@@ -11,9 +11,9 @@
  *   ตัวเลขบนแถบหมวด นับตามหน้า+สถานะที่เลือก · ตัวเลขบนสถานะ นับตามหมวดที่เลือก — อ่านตรงกันเสมอ
  */
 import { useEffect, useRef, useState } from "react";
-import { Box, Stack, Typography, ButtonBase } from "@mui/material";
+import { Box, Stack, Typography, ButtonBase, Menu, MenuItem } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { DescriptionRounded as Description, BuildRounded as Build, EngineeringRounded as Engineering, HourglassEmptyRounded as HourglassEmpty, AppsRounded as Apps, PlayCircleOutlineRounded as PlayCircleOutline, Inventory2Rounded as Inventory2, EventBusyRounded as EventBusy } from "@mui/icons-material";
+import { ExpandMoreRounded as ExpandMore, CheckRounded as Check, DescriptionRounded as Description, BuildRounded as Build, EngineeringRounded as Engineering, HourglassEmptyRounded as HourglassEmpty, AppsRounded as Apps, PlayCircleOutlineRounded as PlayCircleOutline, Inventory2Rounded as Inventory2, EventBusyRounded as EventBusy } from "@mui/icons-material";
 
 const INK = "#0f172a";
 const MUTED = "#64748b";
@@ -118,13 +118,66 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
     ? `linear-gradient(to right, ${fade.l ? "transparent 0, #000 28px" : "#000 0"}, ${fade.r ? "#000 calc(100% - 28px), transparent 100%" : "#000 100%"})`
     : "none";
 
+  const [catMenu, setCatMenu] = useState(null);
+  const stageChip = (k) => {
+    const m = STAGE_META[k];
+    const on = stage === k;
+    return (
+      <ButtonBase key={k} onClick={() => onStage(k)} aria-pressed={on}
+        sx={{
+          gap: 0.6, height: 28, px: 1.1, borderRadius: 99, fontSize: "0.78rem", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0,
+          border: `1px solid ${on ? alpha(m.color, 0.5) : LINE}`, bgcolor: on ? alpha(m.color, 0.08) : "#fff", color: on ? m.color : "#475569",
+          "&:hover": { borderColor: m.color },
+        }}>
+        {k !== "open" && <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: m.color }} />}
+        {isMobile && m.short ? m.short : m.label}
+        <Box component="span" sx={{ fontVariantNumeric: "tabular-nums", color: on ? m.color : MUTED }}>{(counts.byStage[k] ?? 0).toLocaleString()}</Box>
+      </ButtonBase>
+    );
+  };
+
   // หน้า "จบแล้ว"/"รอต่อสัญญา" เลือกจากปุ่มด้านบนแล้ว — แถบล่างเหลือแค่คำอธิบาย
   const showStageRow = (!closed && stages.length > 1) || closed;
 
   return (
-    <Box sx={{ mb: { xs: 1.5, sm: 2 }, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
-      {isMobile && <Box sx={{ px: 1, pt: 1 }}>{scopeSwitch}</Box>}
-      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 0.5, md: 1.25 }, borderBottom: showStageRow ? `1px solid ${LINE}` : 0 }}>
+    /* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ส่วนหัวเยอะมากกว่าจะเลื่อนลงดู" → "ยังดูไม่ลงตัว และรกๆ อยู่")
+       มือถือ: ไม่มีกรอบการ์ดซ้อน — สวิตช์ 3 ปุ่ม · แท็บหมวด (เส้นใต้) · ชิปสถานะย่อยแถวเลื่อนได้ ไม่มีแถบพื้นเทา = เตี้ยลงและโล่งขึ้น */
+    <Box sx={isMobile ? { mb: 1 } : { mb: { xs: 1.5, sm: 2 }, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
+      {isMobile && <Box sx={{ mb: 0.25 }}>{scopeSwitch}</Box>}
+      {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "แถบนี้ตัดให้เป็น select เลือกแทน ให้สวยงามไม่รก ไม่กินพื้นที่") มือถือ: หมวดงาน = ปุ่มเลือก (เมนู) อยู่แถวเดียวกับชิปสถานะย่อย */}
+      {isMobile && (
+        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.75, minWidth: 0 }}>
+          <ButtonBase onClick={(e) => setCatMenu(e.currentTarget)} aria-haspopup="menu" aria-label="เลือกหมวดงาน"
+            sx={{ flexShrink: 0, gap: 0.5, height: 32, pl: 1.1, pr: 0.6, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff", fontFamily: "inherit",
+              fontSize: "0.82rem", fontWeight: 700, color: INK }}>
+            <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: CATEGORY_META[category]?.color || MUTED }} />
+            {CATEGORY_META[category]?.label}
+            <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: MUTED }}>{(counts.byCat[category] ?? 0).toLocaleString()}</Box>
+            <ExpandMore sx={{ fontSize: 18, color: MUTED }} />
+          </ButtonBase>
+          <Menu anchorEl={catMenu} open={Boolean(catMenu)} onClose={() => setCatMenu(null)} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 220 } }}>
+            {cats.map((k) => {
+              const m = CATEGORY_META[k];
+              const on = category === k;
+              return (
+                <MenuItem key={k} selected={on} onClick={() => { setCatMenu(null); if (!on) onCategory(k); }} sx={{ gap: 1, fontSize: "0.88rem", fontWeight: on ? 700 : 500 }}>
+                  <Box component="span" sx={{ display: "inline-flex", "& svg": { fontSize: 18, color: m.color } }}>{m.icon}</Box>
+                  <Box component="span" sx={{ flex: 1 }}>{m.label}</Box>
+                  <Box component="span" sx={{ fontSize: "0.76rem", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{(counts.byCat[k] ?? 0).toLocaleString()}</Box>
+                  {on && <Check sx={{ fontSize: 16, color: m.color }} />}
+                </MenuItem>
+              );
+            })}
+          </Menu>
+          {!closed && stages.length > 1 && (
+            <Stack direction="row" spacing={0.75} sx={{ flex: 1, minWidth: 0, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+              {stages.map((k) => stageChip(k))}
+            </Stack>
+          )}
+        </Stack>
+      )}
+      {!isMobile && (
+      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 0, md: 1.25 }, borderBottom: showStageRow ? `1px solid ${LINE}` : 0 }}>
         {/* หมวดงาน */}
         <Stack ref={catRef} direction="row" sx={{ flex: 1, minWidth: 0, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, maskImage: fadeMask, WebkitMaskImage: fadeMask }}>
           {cats.map((k) => {
@@ -133,7 +186,7 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
             return (
               <ButtonBase key={k} onClick={() => onCategory(k)} aria-pressed={on}
                 sx={{
-                  flexShrink: 0, gap: 0.6, px: { xs: 1, sm: 1.25 }, py: 1.4, position: "relative",
+                  flexShrink: 0, gap: 0.6, px: { xs: 1, sm: 1.25 }, py: isMobile ? 1.1 : 1.4, position: "relative",
                   fontSize: { xs: "0.82rem", sm: "0.86rem" }, fontWeight: on ? 800 : 700, color: on ? INK : MUTED,
                   "& svg": { fontSize: 17, color: on ? m.color : "#94a3b8" },
                   "&::after": { content: '""', position: "absolute", left: 8, right: 8, bottom: 0, height: 3, borderRadius: "3px 3px 0 0", bgcolor: on ? m.color : "transparent" },
@@ -150,27 +203,15 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
         </Stack>
         {!isMobile && scopeSwitch}
       </Stack>
+      )}
 
       {/* สถานะย่อย + คำอธิบาย */}
-      {showStageRow && (
+      {showStageRow && (!isMobile || closed) && (
         <Stack direction="row" alignItems="center" spacing={0.75} useFlexGap
-          sx={{ px: { xs: 1, md: 1.5 }, py: 0.9, bgcolor: "#f8fafc", flexWrap: "wrap", rowGap: 0.75 }}>
-          {!closed && stages.length > 1 && stages.map((k) => {
-            const m = STAGE_META[k];
-            const on = stage === k;
-            return (
-              <ButtonBase key={k} onClick={() => onStage(k)} aria-pressed={on}
-                sx={{
-                  gap: 0.6, height: 28, px: 1.1, borderRadius: 99, fontSize: "0.78rem", fontWeight: 700, whiteSpace: "nowrap",
-                  border: `1px solid ${on ? alpha(m.color, 0.5) : LINE}`, bgcolor: on ? alpha(m.color, 0.08) : "#fff", color: on ? m.color : "#475569",
-                  "&:hover": { borderColor: m.color },
-                }}>
-                {k !== "open" && <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: m.color }} />}
-                {isMobile && m.short ? m.short : m.label}
-                <Box component="span" sx={{ fontVariantNumeric: "tabular-nums", color: on ? m.color : MUTED }}>{(counts.byStage[k] ?? 0).toLocaleString()}</Box>
-              </ButtonBase>
-            );
-          })}
+          sx={isMobile
+            ? { pt: 0.9, flexWrap: closed ? "wrap" : "nowrap", overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }
+            : { px: { xs: 1, md: 1.5 }, py: 0.9, bgcolor: "#f8fafc", flexWrap: "wrap", rowGap: 0.75 }}>
+          {!closed && stages.length > 1 && stages.map((k) => stageChip(k))}
           {closed && stage === "expired" && !isMobile && (
             <Typography sx={{ fontSize: "0.76rem", color: MUTED }}>
               สัญญาที่เลยวันสิ้นสุดแล้วแต่ยังไม่ได้ต่อ — ต้องติดตามลูกค้า · กด “ต่อสัญญาปีถัดไป” เพื่อสร้างสัญญาใหม่จากข้อมูลเดิม

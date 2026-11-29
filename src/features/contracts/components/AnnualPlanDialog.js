@@ -48,8 +48,9 @@ const MANUAL = "#b45309";
 const StateChip = ({ state }) => {
   const st = PLAN_STATES[state] || PLAN_STATES.planned;
   return (
-    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", height: 22, px: 0.9, borderRadius: 99, fontSize: "0.7rem", fontWeight: 800, whiteSpace: "nowrap",
-      color: st.color, bgcolor: st.bg, border: state === "projected" ? `1px dashed ${FAINT}` : `1px solid ${st.color}26` }}>
+    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 22, px: 0.9, borderRadius: 99, fontSize: "0.7rem", fontWeight: 600, whiteSpace: "nowrap",
+      color: st.color, bgcolor: st.bg, fontWeight: 700, border: state === "projected" ? `1px dashed ${FAINT}` : `1px solid ${st.color}22` }}>
+      <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: st.color }} />
       {st.short || st.label}
     </Box>
   );
@@ -73,14 +74,15 @@ const Overview = ({ rounds, per }) => {
         const isNow = key === nowKey;
         return (
           <Box key={key} title={r ? `ครั้งที่ ${r.inYear}/${per} · ${st.label}` : undefined} sx={{
-            minWidth: 0, textAlign: "center", borderRadius: 1.5, py: 0.55, position: "relative",
-            border: `1px ${r?.projected ? "dashed" : "solid"} ${r ? `${st.color}40` : isNow ? ACCENT_LINE : LINE}`,
+            // 🎨 (29 พ.ย. 2569 "สีสันดูไม่คลีน" → "สีสัน ความเข้มหนา ให้มองง่ายแยกง่าย") พื้นสีอ่อนตามสถานะ + ตัวอักษรสีเดียวกัน ขอบจาง (เดิมขอบเข้ม ตัวหนาสุด)
+            minWidth: 0, textAlign: "center", borderRadius: 1.5, py: 0.5, position: "relative",
+            border: `1px ${r?.projected ? "dashed" : "solid"} ${isNow ? ACCENT_LINE : r ? `${st.color}2e` : "#eef2f6"}`,
             bgcolor: r ? st.bg : isNow ? ACCENT_SOFT : "#fff",
           }}>
-            <Typography sx={{ fontSize: "0.64rem", color: r ? st.color : isNow ? ACCENT : FAINT, fontWeight: 700, lineHeight: 1.35 }} noWrap>
+            <Typography sx={{ fontSize: "0.62rem", color: isNow ? ACCENT : r ? st.color : FAINT, fontWeight: isNow || r ? 600 : 500, opacity: r ? 0.85 : 1, lineHeight: 1.35 }} noWrap>
               {isNow ? "เดือนนี้" : thaiMonthLabel(key)}
             </Typography>
-            <Typography sx={{ fontSize: "0.8rem", fontWeight: 900, color: r ? st.color : "transparent", lineHeight: 1.3 }} noWrap>
+            <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: r ? st.color : "transparent", lineHeight: 1.3 }} noWrap>
               {r ? `ครั้งที่ ${r.inYear}` : "–"}
             </Typography>
           </Box>
@@ -233,20 +235,10 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
       </DialogTitle>
 
       <DialogContent sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2, bgcolor: SURFACE }}>
-        {/* วิธีใช้ 3 ขั้น — บอกตรงๆ ว่าอะไรคืออะไร */}
-        <Box sx={{ mt: 1, mb: 1.75, display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 0.75 }}>
-          {[
-            ["1", "เลือกเดือนของครั้งที่ 1"],
-            ["2", plan ? `ครั้งต่อไปเติมให้ทุก ${plan.interval} เดือน` : "ครั้งต่อไประบบเติมให้"],
-            ["3", "เดือนไหนไม่ตรง เลือกใหม่ได้เลย"],
-          ].map(([n, t]) => (
-            <Stack key={n} direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0.4, sm: 1 }} alignItems={{ xs: "flex-start", sm: "center" }}
-              sx={{ px: { xs: 1, sm: 1.25 }, py: { xs: 0.75, sm: 0.9 }, borderRadius: 2, bgcolor: "#fff", border: `1px solid ${LINE}` }}>
-              <Box sx={{ width: 22, height: 22, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", fontSize: "0.74rem", fontWeight: 900, color: "#fff", bgcolor: ACCENT }}>{n}</Box>
-              <Typography sx={{ fontSize: { xs: "0.72rem", sm: "0.8rem" }, fontWeight: 700, color: INK_2, lineHeight: 1.35 }}>{t}</Typography>
-            </Stack>
-          ))}
-        </Box>
+        {/* วิธีใช้ — 🎨 (29 พ.ย. 2569 ผู้ใช้: "สีสันดูไม่คลีน ไม่สบายตา") เดิม 3 กล่องเลขวงน้ำเงินทึบ → บรรทัดคำแนะนำสีเทาบรรทัดเดียว */}
+        <Typography sx={{ mt: 0.5, mb: 1.5, px: 0.25, fontSize: "0.76rem", color: MUTED, lineHeight: 1.6 }}>
+          <Box component="span" sx={{ fontWeight: 700, color: INK_2 }}>วิธีใช้:</Box> เลือกเดือนของครั้งที่ 1 → ครั้งต่อไประบบเติมให้{plan ? `ทุก ${plan.interval} เดือน` : ""} → เดือนไหนไม่ตรง เลือกใหม่ได้เลย
+        </Typography>
 
         {/* ✅ แผนที่ส่งลูกค้าแล้ว — สรุปว่าลงงานตามที่แจ้งไหม */}
         {sent.docs.length > 0 && adh.counts.total > 0 && (
@@ -317,8 +309,8 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
                 return (
                   <Fragment key={r.time}>
                     {yearHead && (
-                      <Box sx={{ px: 2, py: 0.6, bgcolor: r.projected ? "#fafafa" : ACCENT_SOFT, borderBottom: `1px solid ${LINE}` }}>
-                        <Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: r.projected ? MUTED : ACCENT }}>
+                      <Box sx={{ px: 2, py: 0.6, bgcolor: "#f8fafc", borderBottom: `1px solid ${LINE}` }}>
+                        <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, color: r.projected ? MUTED : ACCENT }}>
                           ปีที่ {r.yearIdx}{g?.label ? ` · ${g.label}` : ""}{r.projected ? " · ถ้าต่อสัญญา (ประมาณการ)" : ""}
                         </Typography>
                       </Box>
@@ -328,11 +320,11 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
                       px: { xs: 1.5, sm: 2 }, py: 1.1, borderBottom: `1px solid ${LINE}`, opacity: r.projected ? 0.75 : 1,
                     }}>
                       <Stack direction="row" spacing={1} alignItems="center">
-                        <Box sx={{ width: 28, height: 28, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", fontSize: "0.8rem", fontWeight: 900,
-                          color: r.projected ? MUTED : ACCENT, bgcolor: r.projected ? SURFACE : ACCENT_SOFT, border: `1px solid ${r.projected ? LINE : ACCENT_LINE}` }}>
+                        <Box sx={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", fontSize: "0.76rem", fontWeight: 700,
+                          color: r.projected ? MUTED : INK_2, bgcolor: "#f1f5f9", border: `1px solid ${LINE}` }}>
                           {r.inYear}
                         </Box>
-                        <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: INK_2, whiteSpace: "nowrap" }}>ครั้งที่ {r.inYear}/{plan.per}</Typography>
+                        <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK, whiteSpace: "nowrap" }}>ครั้งที่ {r.inYear}/{plan.per}</Typography>
                       </Stack>
                       <Box sx={{ minWidth: 0 }}>
                         {r.projected ? (

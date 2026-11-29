@@ -13,6 +13,8 @@ import moment from "moment";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { LoginRounded, CheckCircleRounded, ChevronRightRounded, PlaceRounded } from "@mui/icons-material";
 import AttendanceService from "@/shared/services/AttendanceService";
+import { refreshAppBadges } from "@/shared/hooks/useAppBadges";
+import CheckDialog from "./CheckDialog";
 
 const CLOSED = "ดำเนินการเสร็จสิ้น";
 const dayKey = (d) => moment(d).utcOffset(7).format("YYYY-MM-DD");
@@ -36,6 +38,10 @@ export default function TodayCheckInCard({ events = [], userData, sx }) {
       && !seen.has(String(e._id)) && seen.add(String(e._id)));
   }, [events, me, fname]);
   const [mine, setMine] = useState(null); // eventId → เวลาเข้างานวันนี้
+  // ✅ (29 พ.ย. 2569 ผู้ใช้: "ปุ่มบันทึกงานหน้าแรกด้วย เวลากดให้ขึ้นหน้าจะให้กดบันทึกเลย ให้สะดวกและใช้งานง่าย")
+  //    กด "บันทึกเข้างาน" = เปิดหน้าบันทึกเข้างาน (ถ่ายรูป + ตำแหน่ง) ทันที ตัวเดียวกับในหน้างาน · กดที่ชื่องาน = เปิดหน้างานเหมือนเดิม
+  const [checkFor, setCheckFor] = useState(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     if (!jobs.length || !me) return undefined;
@@ -51,7 +57,7 @@ export default function TodayCheckInCard({ events = [], userData, sx }) {
       })
       .catch(() => alive && setMine(new Map()));
     return () => { alive = false; };
-  }, [jobs.length, me]);
+  }, [jobs.length, me, reloadKey]);
 
   if (!jobs.length) return null;
   const doneAt = (e) => mine?.get(String(e._id)) || (e.jobGroupId ? mine?.get(`g:${e.jobGroupId}`) : null) || null;
@@ -93,8 +99,11 @@ export default function TodayCheckInCard({ events = [], userData, sx }) {
                 <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{moment(at).utcOffset(7).format("HH:mm")}</Typography>
               </Stack>
             ) : (
-              <Box component="span" sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.5, height: 32, px: 1.25, borderRadius: 2,
-                bgcolor: "#2563eb", color: "#fff", fontSize: "0.78rem", fontWeight: 800 }}>
+              <Box component="span" role="button" tabIndex={0}
+                onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); setCheckFor(e); }}
+                onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); setCheckFor(e); } }}
+                sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.5, height: 34, px: 1.4, borderRadius: 2, cursor: "pointer",
+                  bgcolor: "#2563eb", color: "#fff", fontSize: "0.8rem", fontWeight: 800, "&:hover": { bgcolor: "#1d4ed8" } }}>
                 <LoginRounded sx={{ fontSize: 16 }} />บันทึกเข้างาน
               </Box>
             )}
@@ -107,6 +116,8 @@ export default function TodayCheckInCard({ events = [], userData, sx }) {
           ดูทั้งหมด {jobs.length} งาน <ChevronRightRounded sx={{ fontSize: 17 }} />
         </ButtonBase>
       )}
+      <CheckDialog open={Boolean(checkFor)} event={checkFor} onClose={() => setCheckFor(null)}
+        onDone={() => { setCheckFor(null); setReloadKey((k) => k + 1); refreshAppBadges(); }} />
     </Box>
   );
 }

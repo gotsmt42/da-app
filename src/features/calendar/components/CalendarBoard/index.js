@@ -565,20 +565,41 @@ function EventCalendar() {
     const dateParam = searchParams.get("date");
     const validDate = dateParam && moment(dateParam, "YYYY-MM-DD", true).isValid();
     setHighlightEventId(eventParam);
-    let moved = !validDate;
+    /**
+     * 🐛 (29 พ.ย. 2569 ผู้ใช้: "กดไปดูงานในตารางยังไปผิดเดือน และไม่เลื่อนไปวันนั้น งานนั้น")
+     *    เดิมเชื่อ ?date= อย่างเดียว — แต่วันที่ส่งมา (เช่นวันที่ทำ OT) ไม่จำเป็นต้องอยู่ในช่วงของงานนั้นจริง
+     *    (อิงงานต่างวัน/งานถูกเลื่อนวันภายหลัง) ปฏิทินจึงไปเดือนที่ไม่มีงาน และหาการ์ดไม่เจอ
+     *    → ไปวันที่ส่งมาก่อน · พอโหลดงานเสร็จ ถ้าวันนั้นไม่อยู่ในช่วงงาน ย้ายไปวันเริ่มของงานจริงแทน
+     *    แล้วเลื่อนจอไปที่การ์ด (หรือช่องวันนั้นถ้างานถูกกรองซ่อนอยู่)
+     */
+    let wentTo = "";
+    let resolved = false;
     let tries = 0;
     let clearT = null;
+    const go = (api, d) => { if (d && d !== wentTo) { api.gotoDate(d); wentTo = d; } };
     const timer = setInterval(() => {
       tries += 1;
       const api = calendarRef.current?.getApi?.();
-      if (!moved && api) { api.gotoDate(dateParam); moved = true; }
-      const el = moved ? document.querySelector(".fc-event-linked-highlight") : null;
+      if (!api) return;
+      if (!resolved) {
+        const fcEv = api.getEventById(String(eventParam));
+        if (fcEv?.start) {
+          const s0 = moment(fcEv.start).startOf("day");
+          const e0 = fcEv.end ? moment(fcEv.end) : moment(s0).add(1, "day");
+          const inRange = validDate && moment(dateParam).isSameOrAfter(s0) && moment(dateParam).isBefore(e0);
+          go(api, inRange ? dateParam : s0.format("YYYY-MM-DD"));
+          resolved = true;
+        } else if (validDate) { go(api, dateParam); if (tries > 40) resolved = true; }
+      }
+      const el = resolved ? document.querySelector(".fc-event-linked-highlight") : null;
       if (el) {
         clearInterval(timer);
-        el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+        requestAnimationFrame(() => el.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" }));
         clearT = setTimeout(() => setHighlightEventId(null), 6000);
       } else if (tries > 100) {
         clearInterval(timer);
+        const cell = wentTo && document.querySelector(`.fc-daygrid-day[data-date="${wentTo}"]`);
+        if (cell) cell.scrollIntoView({ behavior: "smooth", block: "center" });
         setHighlightEventId(null);
       }
     }, 150);

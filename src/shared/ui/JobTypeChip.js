@@ -55,8 +55,12 @@ export const jobTypeColor = (job) => {
   return { bg: hit ? hit[1] : FALLBACK[hash(title.toLowerCase()) % FALLBACK.length], fg: "#fff" };
 };
 
-/** ป้ายประเภทงาน (ชื่อประเภท = job.title) */
-export default function JobTypeChip({ job, title, size = "small", sx }) {
+/**
+ * ป้ายประเภทงาน (ชื่อประเภท = job.title)
+ * @param soft  พื้นอ่อน + ตัวอักษรสีประเภท (ไม่ใช่พื้นทึบ) — ใช้ในรายการที่มีหลายแถว ให้สบายตา ไม่รก
+ *              (29 พ.ย. 2569 ผู้ใช้: "สียังดูเข้มไป ไม่คลีน ไม่ลงตัว ทำให้ดูรกตา")
+ */
+export default function JobTypeChip({ job, title, size = "small", soft = false, sx }) {
   const t = String(title ?? job?.title ?? "").trim();
   if (!t) return null;
   const { bg, fg } = jobTypeColor(job?.title ? job : t);
@@ -64,7 +68,10 @@ export default function JobTypeChip({ job, title, size = "small", sx }) {
   return (
     <Box component="span" sx={{
       display: "inline-flex", alignItems: "center", flexShrink: 0, maxWidth: "100%",
-      height: sm ? 20 : 24, px: sm ? 0.75 : 1, borderRadius: 1, bgcolor: bg, color: fg,
+      height: sm ? 20 : 24, px: sm ? 0.75 : 1, borderRadius: 1,
+      ...(soft
+        ? { bgcolor: `color-mix(in srgb, ${bg} 12%, #fff)`, color: `color-mix(in srgb, ${bg} 82%, #0f172a)`, fontWeight: 700 }
+        : { bgcolor: bg, color: fg }),
       fontSize: sm ? "0.7rem" : "0.78rem", fontWeight: 800, letterSpacing: 0.2, lineHeight: 1,
       whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", ...sx,
     }}>

@@ -77,15 +77,14 @@ export default function OtDayInfo({ date, cfg, holidays, compact = false, note =
   const t = TONE[d.kind];
   const dow = DAY_TH[moment(date).day()];
   if (compact) {
+    // 🎨 (29 พ.ย. 2569 ผู้ใช้: "จัดวางไม่ให้เกะกะ รกสายตา") บรรทัดเดียวสั้นๆ ไม่มีกล่อง: จุดสี · ชนิดวัน · หมายเหตุชั่วโมง
+    //    กติกาเวลาเต็มอยู่ใน title (ชี้ค้าง) และในไกด์อัตราคูณบน PDF
     return (
-      // 🎨 (28 พ.ย. 2569 ผู้ใช้: "สีสัน การจัดวางต่างๆ") กล่องข้อมูลพื้นเทาอ่อน + จุดสีชนิดวัน (เดิมไอคอนสี + ตัวหนังสือสีปนกัน)
-      <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ px: 1.25, py: 0.85, borderRadius: 2, bgcolor: "#f8fafc", border: "1px solid #eef2f7", color: TEXT_SUB }}>
-        <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: t.color, flexShrink: 0, mt: "6px" }} />
-        <Typography sx={{ fontSize: "0.78rem", lineHeight: 1.5, color: TEXT_SUB }}>
-          <Box component="span" sx={{ fontWeight: 700, color: TEXT_MAIN }}>
-            {d.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${d.label}` : t.tag}
-          </Box>
-          {" · "}{RULE[d.kind]}{note ? ` · ${note}` : ""}
+      <Stack direction="row" spacing={0.75} alignItems="center" title={RULE[d.kind]} sx={{ px: 0.25, minWidth: 0 }}>
+        <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: t.color, flexShrink: 0 }} />
+        <Typography noWrap sx={{ fontSize: "0.76rem", color: TEXT_SUB, minWidth: 0 }}>
+          <Box component="span" sx={{ fontWeight: 600, color: "#334155" }}>{d.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${d.label}` : t.tag}</Box>
+          {note ? ` · ${note}` : ""}
         </Typography>
       </Stack>
     );

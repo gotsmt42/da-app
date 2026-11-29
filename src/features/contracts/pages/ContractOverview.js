@@ -48,7 +48,6 @@ import JobTypeService from "@/shared/services/JobTypeService";
 import SystemTypeService from "@/shared/services/SystemTypeService";
 import { provinceOptionsFor, THAILAND_PROVINCES } from "@/features/contracts/utils/thailandProvinces";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
-import { resolveOperationGroup } from "@/shared/utils/overdueJobs";
 import { countUsedRounds, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf, contractYearsOf, perYearOf, MAX_CONTRACT_YEARS, formatRoundLabel, contractYearLabel } from "@/shared/utils/contractRounds";
 import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap } from "@/shared/utils/contractOverdue";
 // ✅ สถานะการวางบิล/รับเงิน — ของกลางชุดเดียวกับหน้า "วางบิล / รับเงิน" (/billing) ห้ามคำนวณซ้ำที่นี่
@@ -91,6 +90,7 @@ import { can, DEPARTMENT, DEPARTMENT_LABEL } from "@/shared/utils/roles";
 import { resolveQuotationGroup, QUOTE_STATUS } from "@/shared/utils/quotationTracking";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import { personValuesOf } from "@/shared/utils/workValue";
+import JobQuickView from "@/shared/ui/JobQuickView";
 
 // 🔁 (25 พ.ย. 2569) กล่องเอกสารประจำงานใช้ชิ้นส่วนชุดเดียวกับหน้าการดำเนินงาน (ไฟล์ใหญ่) — โหลดตอนเปิดครั้งแรก ไม่ถ่วงการเปิดหน้านี้
 const JobDocsDialog = lazyWithRetry(() => import("@/features/documents/components/JobDocsDialog"));
@@ -1821,6 +1821,8 @@ export default function ContractOverview() {
   const [planKey, setPlanKey] = useState(null);        // สัญญาที่เปิดแผนอยู่ (อ่านสดจาก contracts ทุก render)
   const [planEverOpened, setPlanEverOpened] = useState(false);
   const [yearPlanOpen, setYearPlanOpen] = useState(false);
+  // ✅ (29 พ.ย. 2569 ผู้ใช้: "ตรงนี้ด้วยให้เปิดการ์ดงานมา แทนที่กดไปหน้าดำเนินงาน") วันที่ของแต่ละครั้งในตาราง/การ์ด = เปิดการ์ดงาน (JobQuickView)
+  const [peekVisitId, setPeekVisitId] = useState(null);
   const planContract = planKey ? contracts.find((x) => x.key === planKey) || null : null;
   const openPlan = (c) => { setPlanKey(c.key); setPlanEverOpened(true); };
   // ✅ (26 พ.ย. 2569 ผู้ใช้: "ปุ่มดำเนินการให้กดไปหน้านั้นหัวข้อแสดงนั้นจริงๆ") ลิงก์จากหน้าแรก
@@ -5036,12 +5038,10 @@ export default function ContractOverview() {
                                 <Stack spacing={0.25} alignItems="center">
                                   {shownVisits.map((visit) => (
                                     <Box key={visit._id} sx={{ textAlign: "center" }}>
-                                      <Link
-                                        to={`/operation/${visit._id}${resolveOperationGroup(visit) ? `?group=${resolveOperationGroup(visit)}` : ""}`}
-                                        style={{ color: STATUS_COLOR[visit.status] || ACCENT, fontWeight: 600, textDecoration: "none", fontSize: "0.78rem", whiteSpace: "nowrap" }}
-                                      >
+                                      <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); setPeekVisitId(visit._id); }} title="กดเพื่อดูการ์ดงาน"
+                                        sx={{ border: 0, p: 0, bgcolor: "transparent", cursor: "pointer", font: "inherit", color: STATUS_COLOR[visit.status] || ACCENT, fontWeight: 600, fontSize: "0.78rem", whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } }}>
                                         {formatEventDateRange(visit)}
-                                      </Link>
+                                      </Box>
                                       {/* ✅ ทีมที่เข้างานของ "ครั้งนี้" โดยเฉพาะ — อิงจาก visit.team ของ
                                           document นี้ตรงๆ (ข้อมูลเดิมที่มีอยู่แล้ว ไม่ใช่ค่ารวมระดับสัญญา)
                                           เพราะแต่ละครั้งอาจเข้าโดยคนละทีมกัน แก้ไขแยกทีละครั้งได้เลยที่นี่
@@ -5875,12 +5875,10 @@ export default function ContractOverview() {
                       <>
                       {roundVisits.map((visit) => (
                         <Box key={visit._id} sx={{ mb: 0.25 }}>
-                          <Link
-                            to={`/operation/${visit._id}${resolveOperationGroup(visit) ? `?group=${resolveOperationGroup(visit)}` : ""}`}
-                            style={{ color: STATUS_COLOR[visit.status] || ACCENT, fontWeight: 600, textDecoration: "none", fontSize: "0.8rem" }}
-                          >
+                          <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); setPeekVisitId(visit._id); }} title="กดเพื่อดูการ์ดงาน"
+                            sx={{ border: 0, p: 0, bgcolor: "transparent", cursor: "pointer", font: "inherit", color: STATUS_COLOR[visit.status] || ACCENT, fontWeight: 600, fontSize: "0.8rem", "&:hover": { textDecoration: "underline" } }}>
                             {formatEventDateRange(visit)}
-                          </Link>
+                          </Box>
                           {roundTeamEdit?.visitId === visit._id ? (
                             <SelectField
                               autoFocus size="small" variant="standard" value={roundTeamEdit.value}
@@ -6450,7 +6448,8 @@ export default function ContractOverview() {
     });
     return { list: [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th")), unassigned, total: responsibleRows.length };
   })();
-  const mobileActiveCount = activeFilterLabels.length;
+  // ตัวกรองในแผ่นล่าง (ไม่นับคำค้น — ช่องค้นหาอยู่ด้านนอกแล้ว)
+  const mobileFilterOnlyCount = activeFilterLabels.filter((l) => !l.startsWith("ค้นหา ")).length;
   // ตัวกรองชั้นรองที่ตั้งค่าอยู่ — ถ้ามี ให้กางแถวนั้นค้างไว้เสมอ (ไม่ซ่อนตัวกรองที่ทำงานอยู่)
   const moreFilterCount = [departmentFilter, statusFilter, durationFilter].filter((v) => v !== "all").length;
   const showMoreFilters = moreFiltersOpen || moreFilterCount > 0;
@@ -6523,20 +6522,7 @@ export default function ContractOverview() {
             {isMobile ? "แผนทั้งปี" : "แผนงานทั้งปี"}
           </Button>
           <ExportExcelButton onClick={handleExportExcel} loading={exporting} disabled={filtered.length === 0} count={filtered.length} compact={isMobile} />
-          {/* ✅ มือถือ: ปุ่มมุมมอง/ค้นหา/ตัวกรอง ข้างปุ่มเพิ่ม — เปิดแผ่นล่าง */}
-          {isMobile && (
-            <IconButton
-              aria-label="ค้นหาและตัวกรอง" onClick={() => setMobileSheetOpen(true)}
-              sx={{
-                flexShrink: 0, width: 40, height: 40, borderRadius: 2.5, border: `1px solid ${BORDER_MAIN}`,
-                bgcolor: mobileActiveCount ? alpha(ACCENT, 0.08) : "background.paper", color: mobileActiveCount ? ACCENT : "text.primary",
-              }}
-            >
-              <Badge badgeContent={mobileActiveCount} color="error" sx={{ "& .MuiBadge-badge": { fontSize: "0.62rem", height: 16, minWidth: 16 } }}>
-                <Tune sx={{ fontSize: 21 }} />
-              </Badge>
-            </IconButton>
-          )}
+          {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "เอาปุ่มค้นหาไว้ด้านนอก") ปุ่มค้นหา/ตัวกรองของมือถือย้ายไปแถวค้นหาใต้แถบหมวด */}
         </Stack>
       </Stack>
 
@@ -6558,20 +6544,54 @@ export default function ContractOverview() {
           yearText={exportLabels.yearLabel === "ทุกช่วงเวลา" ? "ทุกปี" : /^\d+$/.test(exportLabels.yearLabel) ? `ปี ${exportLabels.yearLabel}` : exportLabels.yearLabel}
         />
       )}
-      {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "หน้ามือถือให้เลือกดูผู้รับผิดชอบง่ายๆด้วย ไม่ซ่อนไว้") — มือถือ: ช่องเลือกผู้รับผิดชอบอยู่บนหน้าเลย
-          (เดิมซ่อนในแผ่นตัวกรอง) · มีรูป/อักษรย่อ + จำนวนของแต่ละคน */}
-      {isMobile && isAdminOrManager && responsibleOptions.total > 0 && (
-        <Box sx={{ mb: 1.5, display: "flex", "& > *": { flex: 1 } }}>
-          <PersonSelectField
-            label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsibleFilter} onChange={setResponsibleFilter}
-            allLabel="ทุกคน" allCount={responsibleOptions.total} unit={unitLabel}
-            options={[
-              ...(responsibleOptions.unassigned > 0 ? [{ id: "unassigned", name: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
-              ...responsibleOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: lookups.employees.find((e) => e.fname === name)?.imageUrl })),
-            ]}
-          />
-        </Box>
-      )}
+
+      {/* ── มือถือ: ค้นหา (ด้านนอก) · ผู้รับผิดชอบ + ตัวกรอง แถวเดียวกัน ──
+          🔁 (29 พ.ย. 2569 ผู้ใช้: "เอาปุ่มค้นหาไว้ด้านนอก" → "ส่วนหัวเยอะมากกว่าจะเลื่อนลงดูในมือถือ ไม่สะดวก ดูงานยาก")
+          รวมผู้รับผิดชอบกับปุ่มตัวกรองไว้แถวเดียว · สรุปตามจังหวัดเหลือแถวบาง — ถึงรายการงานเร็วขึ้น */}
+      {isMobile && (() => {
+        const filterBtn = (
+          <Button onClick={() => setMobileSheetOpen(true)} aria-label="ตัวกรอง"
+            startIcon={<Badge badgeContent={mobileFilterOnlyCount} color="error" sx={{ "& .MuiBadge-badge": { fontSize: "0.62rem", height: 16, minWidth: 16 } }}><Tune sx={{ fontSize: 19 }} /></Badge>}
+            sx={{ flexShrink: 0, height: 40, px: 1.25, borderRadius: 2.5, textTransform: "none", fontWeight: 700, whiteSpace: "nowrap",
+              border: `1px solid ${mobileFilterOnlyCount ? alpha(ACCENT, 0.35) : BORDER_MAIN}`, bgcolor: mobileFilterOnlyCount ? alpha(ACCENT, 0.08) : "background.paper",
+              color: mobileFilterOnlyCount ? ACCENT : "text.primary", "& .MuiButton-startIcon": { mr: 0.5 } }}>
+            ตัวกรอง
+          </Button>
+        );
+        const showPerson = isAdminOrManager && responsibleOptions.total > 0;
+        return (
+          <Stack spacing={1} sx={{ mb: 1 }}>
+            <Stack direction="row" spacing={1} alignItems="center">
+              <TextField
+                fullWidth size="small" placeholder="ค้นหาโครงการ / บริษัท / เลขที่" value={search}
+                onChange={(e) => setSearch(e.target.value)} inputProps={{ "aria-label": "ค้นหา" }}
+                sx={{ "& .MuiOutlinedInput-root": { height: 40, borderRadius: 2.5, bgcolor: "background.paper", "& fieldset": { borderColor: BORDER_MAIN } } }}
+                InputProps={{
+                  startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: "text.disabled" }} /></InputAdornment>,
+                  endAdornment: search ? (
+                    <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => setSearch("")} edge="end"><Close sx={{ fontSize: 16 }} /></IconButton></InputAdornment>
+                  ) : undefined,
+                }}
+              />
+              {!showPerson && filterBtn}
+            </Stack>
+            {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "หน้ามือถือให้เลือกดูผู้รับผิดชอบง่ายๆด้วย ไม่ซ่อนไว้") ช่องเลือกผู้รับผิดชอบอยู่บนหน้าเลย */}
+            {showPerson && (
+              <Stack direction="row" spacing={1} alignItems="center" sx={{ pt: 0.5, "& > :first-of-type": { flex: 1, minWidth: 0 } }}>
+                <PersonSelectField
+                  label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsibleFilter} onChange={setResponsibleFilter}
+                  allLabel="ทุกคน" allCount={responsibleOptions.total} unit={unitLabel}
+                  options={[
+                    ...(responsibleOptions.unassigned > 0 ? [{ id: "unassigned", name: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
+                    ...responsibleOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: lookups.employees.find((e) => e.fname === name)?.imageUrl })),
+                  ]}
+                />
+                {filterBtn}
+              </Stack>
+            )}
+          </Stack>
+        );
+      })()}
 
 
       {/* ✅ ช่วยหางานเก่าที่น่าจะเป็นสัญญาเดียวกันให้ (company/site/system/title ตรงกันเป๊ะ) — เดิม
@@ -6785,16 +6805,17 @@ export default function ContractOverview() {
       )}
 
       {!loading && (
-        <Paper variant="outlined" sx={{ mb: 2, borderRadius: 3, overflow: "hidden", borderColor: BORDER_MAIN }}>
-          <Box sx={{ px: 1.75, py: 1, display: "flex", alignItems: "center", flexWrap: "wrap", gap: 1, bgcolor: "#f8fafc" }}>
+        <Paper variant="outlined" sx={{ mb: isMobile ? 1.25 : 2, borderRadius: 3, overflow: "hidden", borderColor: BORDER_MAIN }}>
+          {/* 🔁 (29 พ.ย. 2569) มือถือ: หัวแผงเหลือแถวเดียว (ชื่อสั้น + วันตามแผน) — จำนวนจังหวัด/พื้นที่ดูได้เมื่อกางแผง */}
+          <Box sx={{ px: isMobile ? 1.25 : 1.75, py: isMobile ? 0.5 : 1, display: "flex", alignItems: "center", flexWrap: isMobile ? "nowrap" : "wrap", gap: 1, bgcolor: "#f8fafc" }}>
             <Button onClick={() => setRegionalSummaryOpen((open) => !open)} aria-expanded={regionalSummaryOpen}
               startIcon={<Apartment sx={{ color: "#475569" }} />} endIcon={regionalSummaryOpen ? <ExpandLess /> : <ExpandMore />}
-              sx={{ flex: 1, minWidth: 260, justifyContent: "flex-start", textAlign: "left", color: "text.primary", textTransform: "none", fontWeight: 800, fontSize: "0.92rem", px: 0.5, py: 0.5, "& .MuiButton-endIcon": { ml: "auto" } }}>
-              สรุปวันเข้างานตามจังหวัด / เมือง
+              sx={{ flex: 1, minWidth: isMobile ? 0 : 260, justifyContent: "flex-start", textAlign: "left", color: "text.primary", textTransform: "none", fontWeight: isMobile ? 700 : 800, fontSize: isMobile ? "0.84rem" : "0.92rem", px: 0.5, py: 0.5, whiteSpace: "nowrap", "& .MuiButton-endIcon": { ml: "auto" } }}>
+              {isMobile ? "สรุปตามจังหวัด / เมือง" : "สรุปวันเข้างานตามจังหวัด / เมือง"}
             </Button>
-            <Chip size="small" variant="outlined" label={`${new Set(regionalVisitSummary.map((r) => r.province)).size} จังหวัด`} sx={{ bgcolor: "#fff", fontWeight: 700 }} />
-            <Chip size="small" variant="outlined" label={`${new Set(regionalVisitSummary.map((r) => `${r.province}/${r.city}`)).size} พื้นที่`} sx={{ bgcolor: "#fff", fontWeight: 700 }} />
-            <Chip size="small" color="success" label={`${regionalVisitSummary.reduce((sum, r) => sum + r.days, 0).toLocaleString()} วันตามแผน`} sx={{ fontWeight: 700 }} />
+            {!isMobile && <Chip size="small" variant="outlined" label={`${new Set(regionalVisitSummary.map((r) => r.province)).size} จังหวัด`} sx={{ bgcolor: "#fff", fontWeight: 700 }} />}
+            {!isMobile && <Chip size="small" variant="outlined" label={`${new Set(regionalVisitSummary.map((r) => `${r.province}/${r.city}`)).size} พื้นที่`} sx={{ bgcolor: "#fff", fontWeight: 700 }} />}
+            <Chip size="small" color="success" label={`${regionalVisitSummary.reduce((sum, r) => sum + r.days, 0).toLocaleString()} วัน${isMobile ? "" : "ตามแผน"}`} sx={{ fontWeight: 700, flexShrink: 0 }} />
           </Box>
           <Collapse in={regionalSummaryOpen} unmountOnExit>
             <Box sx={{ borderTop: `1px solid ${BORDER_MAIN}`, px: { xs: 0.75, sm: 1.25 }, py: 1, bgcolor: "#fff" }}>
@@ -6882,9 +6903,9 @@ export default function ContractOverview() {
       )}
 
       {/* ── มือถือ: สิ่งที่กำลังดูอยู่เป็นชิปบรรทัดเดียว (มุมมอง + ตัวกรอง) · แผงเต็มอยู่ในแผ่นล่าง ── */}
-      {isMobile && !loading && hasActiveFilters && (
+      {isMobile && !loading && mobileFilterOnlyCount > 0 && (
         <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ mb: 1.25, flexWrap: "wrap" }}>
-          {activeFilterLabels.map((l) => (
+          {activeFilterLabels.filter((l) => !l.startsWith("ค้นหา ")).map((l) => (
             <Chip key={l} size="small" label={l} onClick={() => setMobileSheetOpen(true)} sx={{ fontWeight: 700, maxWidth: "100%" }} />
           ))}
           {hasActiveFilters && (
@@ -6899,7 +6920,7 @@ export default function ContractOverview() {
         >
           <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: "#cbd5e1", mx: "auto", mb: 1.25, flexShrink: 0 }} />
           <Stack direction="row" alignItems="center" sx={{ mb: 1.5, flexShrink: 0 }}>
-            <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "1rem" }}>ค้นหาและตัวกรอง</Typography>
+            <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "1rem" }}>ตัวกรอง</Typography>
             {hasActiveFilters && (
               <Button size="small" onClick={clearAllFilters} sx={{ textTransform: "none", fontWeight: 700, color: ACCENT }}>
                 ล้างทั้งหมด
@@ -6908,17 +6929,6 @@ export default function ContractOverview() {
             <IconButton size="small" aria-label="ปิด" onClick={() => setMobileSheetOpen(false)}><Close /></IconButton>
           </Stack>
           <Box sx={{ overflowY: "auto", mx: -2, px: 2, pb: 1 }}>
-            <TextField
-              fullWidth size="small" placeholder="ค้นหาบริษัท / โครงการ / เลขที่สัญญา..." value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              sx={{ mb: 1.75, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SURFACE_SUBTLE, "& fieldset": { borderColor: "transparent" }, "&.Mui-focused": { bgcolor: "background.paper" } } }}
-              InputProps={{
-                startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: "text.disabled" }} /></InputAdornment>,
-                endAdornment: search ? (
-                  <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch("")} edge="end"><Close sx={{ fontSize: 16 }} /></IconButton></InputAdornment>
-                ) : undefined,
-              }}
-            />
             <Stack gap={1.5}>{renderFilterFields()}</Stack>
           </Box>
           <Button
@@ -8623,6 +8633,7 @@ export default function ContractOverview() {
           🔁 (25 พ.ย. 2569 ผู้ใช้: "...แบบเดียวกันกับหน้าการดำเนินงาน ให้อัพเดตตรงกันทั้งหมด") รูปแบบ/สิทธิ์/การแนบ-ลบ
           ชุดเดียวกับการ์ดงานหน้าการดำเนินงาน · แก้แล้วดึงข้อมูลหน้านี้ใหม่ ป้ายเอกสารในตารางเปลี่ยนตามทันที
           ⚠️ วาดค้างไว้หลังเปิดครั้งแรก — ปิดแล้วแผ่นได้เลื่อนลงจนสุด (ไม่หายวาบ) */}
+      {peekVisitId && <JobQuickView eventId={peekVisitId} onClose={() => setPeekVisitId(null)} employees={lookups.employees} showValue={isAdminOrManager} zIndex={1400} />}
       {(planEverOpened || yearPlanOpen) && (
         <Suspense fallback={null}>
           {yearPlanOpen && (

@@ -31,7 +31,7 @@ import {
   useMediaQuery, MenuItem, Tooltip, CircularProgress, Avatar, ButtonBase,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, SendRounded as Send, SaveRounded as Save, AccessTimeRounded as AccessTime, ContentCopyRounded as ContentCopy, AddRounded as Add, EditCalendarRounded as EditCalendar } from "@mui/icons-material";
+import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, SendRounded as Send, SaveRounded as Save, AccessTimeRounded as AccessTime, ContentCopyRounded as ContentCopy, AddRounded as Add, EditCalendarRounded as EditCalendar, SaveOutlined, EditNoteRounded as EditNote } from "@mui/icons-material";
 
 import { thaiDate } from "@/shared/utils/thaiDate";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -112,10 +112,30 @@ const saveOtBasket = (uid, list) => {
 
 const DAY_SHORT = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 
-const TimeField = ({ label, value, onChange, error }) => (
-  <TextField size="small" type="time" label={label} value={value} onChange={(e) => onChange(e.target.value)}
-    InputLabelProps={{ shrink: true }} inputProps={{ step: 300 }} error={error} fullWidth />
+const TimeField = ({ value, onChange, error, label }) => (
+  <TextField size="small" type="time" value={value} onChange={(e) => onChange(e.target.value)}
+    inputProps={{ step: 300, "aria-label": label }} error={error} fullWidth />
 );
+/**
+ * 🎨 (29 พ.ย. 2569 ผู้ใช้: "ux ui ไม่มีความคลีน ไม่สบายตา ปรับให้ดูดีกว่านี้ แบบธีมระบบ")
+ *    ช่องกรอกแบบเดียวกับฟอร์มลงงาน/แก้ไขงาน: ป้ายชื่อเหนือช่อง (ไม่ใช่ป้ายลอยบนเส้นขอบ) · ช่องสูง 44 มุม 10 ขอบเทาอ่อน
+ */
+const Field = ({ label, req, hint, children, sx }) => (
+  <Box sx={{ minWidth: 0, ...sx }}>
+    <Typography component="div" sx={{ mb: 0.75, fontSize: "0.8rem", fontWeight: 600, color: "#475569", lineHeight: 1.3 }}>
+      {label}{req && <Box component="span" sx={{ color: "#dc2626" }}> *</Box>}
+      {hint && <Box component="span" sx={{ ml: 0.75, fontWeight: 400, color: "#94a3b8", fontSize: "0.74rem" }}>{hint}</Box>}
+    </Typography>
+    {children}
+  </Box>
+);
+const FIELD_SX = {
+  "& .MuiOutlinedInput-root": { borderRadius: "10px", bgcolor: "#fff", fontSize: "0.95rem" },
+  "& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)": { height: 44 },
+  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e2e8f0" },
+  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#cbd5e1" },
+  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#2563eb", borderWidth: 1 },
+};
 
 /**
  * @param {object} [presetJob] ✅ (27 ต.ค. 2569 ผู้ใช้: "ให้มีเมนูกดลงโอทีในหน้า editEvent ได้เลย")
@@ -225,10 +245,16 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   const who = owners.length ? owners : [me];
   const jobLabel = (j) => (j ? (j.__label || jobText(j) || j.title || "") : "");
   /** ชื่องานโดยไม่ซ้ำชื่อประเภท (ป้ายสีบอกแล้ว) */
+  /**
+   * ประเภทงาน (ป้ายสี) — งานจากใบที่บันทึกแล้ว (เปิดแก้ไข) มีแค่ชื่อเต็ม "Inspection · CCTV · Grand Hyatt" ไม่มี title
+   * 🐛 (29 พ.ย. 2569 ผู้ใช้: "ตรงเลือกผูกงานดูเพี้ยนๆ") เดิมไม่มี title = ช่องป้ายว่าง 72px ชื่องานเลยลอยกลางช่อง → แยกประเภทจากชื่อเต็ม
+   */
+  const jobType = (j) => String(j?.title || "").trim() || (String(jobLabel(j)).includes(" · ") ? String(jobLabel(j)).split(" · ")[0].trim() : "");
   const jobMain = (j) => {
-    const t = String(j?.title || "").trim();
+    const t = jobType(j);
     const l = jobLabel(j);
-    return t && l.toLowerCase().startsWith(t.toLowerCase()) ? l.slice(t.length).trim() || l : l;
+    const rest = t && l.toLowerCase().startsWith(t.toLowerCase()) ? l.slice(t.length).replace(/^\s*·\s*/, "").trim() : "";
+    return rest || l;
   };
 
   const setItem = (k, patch) => setItems((cur) => cur.map((it) => {
@@ -362,7 +388,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         <Stack direction="row" alignItems="center" spacing={1} sx={{ px: { xs: 2, sm: 2.5 }, py: 1, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}>
           {who.map((p) => (
             <Stack key={p.userId} direction="row" alignItems="center" spacing={0.75}>
-              <Avatar sx={{ width: 24, height: 24, fontSize: "0.72rem", fontWeight: 800, bgcolor: personColor(p.name) }}>{personInitial(p.name)}</Avatar>
+              <Avatar sx={{ width: 24, height: 24, fontSize: "0.72rem", fontWeight: 700, bgcolor: `color-mix(in srgb, ${personColor(p.name)} 14%, #fff)`, color: personColor(p.name) }}>{personInitial(p.name)}</Avatar>
               <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: TEXT_MAIN }}>{p.name}</Typography>
             </Stack>
           ))}
@@ -373,17 +399,27 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         </Stack>
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 1.25, sm: 2.5 }, pt: "14px !important", pb: 1 }}>
+      {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "สีมันจะกลืนกันหมด ทำให้มองแยกยาก") พื้นหลังเนื้อหาเทาอ่อนลงอีกขั้น (#eef2f6)
+          ให้การ์ดรายการสีขาวลอยแยกออกมาชัด · หัวรายการแถบฟ้าอ่อน + ขอบซ้ายน้ำเงิน = รู้ทันทีว่ารายการเริ่มตรงไหน */}
+      <DialogContent sx={{ px: { xs: 1.25, sm: 2.5 }, pt: "14px !important", pb: 1, bgcolor: "#eef2f6", ...FIELD_SX }}>
         <DraftBanner draft={draft} />
+        {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ยังดูรก กินพื้นที่ไปในการอธิบาย" → บรรทัดเดียว "สังเกตได้ยาก จัดวางให้ดี")
+            แถบฟ้าอ่อนขอบซ้ายน้ำเงิน · ไอคอนในวงกลม · "ฉบับร่าง n รายการ" ตัวหนาสีน้ำเงินเข้ม + คำอธิบายสั้นบรรทัดรอง · ปุ่ม "ล้างร่าง" มีกรอบ */}
         {basketMode && items.some((it) => jobsOf(it).length > 0) && (
-          <Alert severity="info" icon={false} sx={{ mb: 1.5, borderRadius: 2.5, bgcolor: OT_ACTION_SOFT, color: "#1e3a8a", border: "1px solid #dbeafe", "& .MuiAlert-message": { width: "100%" } }}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
-              <Box sx={{ flex: 1, fontSize: "0.84rem" }}>
-                <b>ฉบับร่าง OT {items.filter((it) => jobsOf(it).length > 0).length} รายการ</b> — กด “บันทึกฉบับร่าง” แล้วไปกด “ขอ OT งานนี้” ที่งาน/วันอื่นต่อได้ ครบแล้วค่อยส่งขออนุมัติทีเดียว
-              </Box>
-              <Button size="small" onClick={() => setConfirmClear(true)} sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB, flexShrink: 0 }}>ล้างฉบับร่าง</Button>
-            </Stack>
-          </Alert>
+          <Stack direction="row" alignItems="center" spacing={1.25}
+            title="ฉบับร่างเก็บไว้ในเครื่องนี้ — กด “บันทึกร่าง” แล้วไปกด “ขอ OT งานนี้” ที่งาน/วันอื่นต่อได้ ครบแล้วค่อยส่งขออนุมัติทีเดียว"
+            sx={{ mb: 1.25, pl: 1.25, pr: 1, py: 0.9, borderRadius: 2.5, bgcolor: "#eff6ff", border: "1px solid #bfdbfe", boxShadow: `inset 3px 0 0 ${OT_ACTION}` }}>
+            <Box sx={{ width: 32, height: 32, borderRadius: "50%", bgcolor: "#fff", border: "1px solid #bfdbfe", display: "grid", placeItems: "center", flexShrink: 0 }}>
+              <EditNote sx={{ fontSize: 19, color: OT_ACTION }} />
+            </Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography noWrap sx={{ fontSize: "0.88rem", fontWeight: 800, color: "#1e3a8a", lineHeight: 1.3 }}>ฉบับร่าง · {items.filter((it) => jobsOf(it).length > 0).length} รายการ</Typography>
+              <Typography noWrap sx={{ fontSize: "0.74rem", color: "#3b5b9a", lineHeight: 1.35 }}>เพิ่มงานอื่นได้ ครบแล้วค่อยส่งทีเดียว</Typography>
+            </Box>
+            <Button size="small" variant="outlined" onClick={() => setConfirmClear(true)}
+              sx={{ textTransform: "none", fontWeight: 600, height: 30, minWidth: 0, px: 1.1, flexShrink: 0, borderRadius: 1.5, color: "#475569", borderColor: "#cbd5e1", bgcolor: "#fff",
+                "&:hover": { color: "#dc2626", borderColor: "#fca5a5", bgcolor: "#fef2f2" } }}>ล้างร่าง</Button>
+          </Stack>
         )}
         {resubmit && request.rejectReason && (
           <Alert severity="warning" sx={{ mb: 1.5, borderRadius: 2 }}><b>ถูกตีกลับ:</b> {request.rejectReason} — แก้แล้วกด “ส่งใหม่”</Alert>
@@ -405,16 +441,17 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
             const lunchOff = h !== null && rawMin ? Math.round((rawMin / 60 - h) * 100) / 100 : 0;
             const hoursNote = [lunchOff > 0 ? `หักพักเที่ยง ${hoursText(lunchOff)}` : "", crossesMidnight(it.start, it.end) ? "ข้ามเที่ยงคืน" : ""].filter(Boolean).join(" · ");
             return (
-              <Box key={it.key} id={`ot-item-${it.key}`} sx={{ bgcolor: "#fff", border: `1px solid ${bad ? "#fca5a5" : BORDER_MAIN}`, borderRadius: 3, boxShadow: "none", overflow: "hidden", scrollMarginTop: 8 }}>
-                {/* หัวรายการ: เลขที่ · สรุปสั้น (วัน · ชั่วโมง) · คัดลอก/ลบ */}
-                <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: 1.5, py: 0.9, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: "#fcfdfe" }}>
-                  <Box sx={{ width: 26, height: 26, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: "#eef2f7", color: TEXT_MAIN, fontWeight: 900, fontSize: "0.82rem" }}>{i + 1}</Box>
-                  <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: "0.9rem", color: TEXT_MAIN }} noWrap>
+              <Box key={it.key} id={`ot-item-${it.key}`} sx={{ bgcolor: "#fff", border: `1px solid ${bad ? "#fca5a5" : "#dfe5ec"}`, borderRadius: 3, boxShadow: "0 1px 3px rgba(15,23,42,.06)", overflow: "hidden", scrollMarginTop: 8 }}>
+                {/* หัวรายการ: เลขที่ · สรุปสั้น (วัน · ชั่วโมง) · คัดลอก/ลบ
+                    🎨 (29 พ.ย. 2569 ผู้ใช้: "รายการ 1 2 3 ทำให้มองง่ายชัดเจน จัดวางให้ดีกว่านี้ ยังดูเล็กไป")
+                    → "แต่ยังต้องกระชับพื้นที่ให้กะทัดรัด": แถวเดียว — เลขวงกลมน้ำเงิน · "รายการที่ n" ตัวหนา + วันที่ · ชั่วโมงตัวหนาชิดขวา */}
+                <Stack direction="row" alignItems="center" spacing={1} sx={{ px: { xs: 1.25, sm: 1.75 }, py: 0.9, borderBottom: `1px solid ${bad ? "#fee2e2" : "#e3ebfb"}`, bgcolor: bad ? "#fff7f7" : "#f5f8ff", boxShadow: `inset 3px 0 0 ${bad ? "#f87171" : OT_ACTION}` }}>
+                  <Box sx={{ width: 30, height: 30, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: bad ? "#fef2f2" : "#eff6ff", color: bad ? "#dc2626" : OT_ACTION, border: `1px solid ${bad ? "#fecaca" : "#dbeafe"}`, fontWeight: 800, fontSize: "0.9rem" }}>{i + 1}</Box>
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: "0.98rem", color: TEXT_MAIN }}>
                     รายการที่ {i + 1}
-                    <Box component="span" sx={{ ml: 1, fontWeight: 600, fontSize: "0.78rem", color: TEXT_SUB }}>
-                      {DAY_SHORT[moment(it.date).day()]} {thaiDate(it.date)}{h !== null ? ` · ${hoursText(h)}` : ""}
-                    </Box>
+                    <Box component="span" sx={{ ml: 1, fontWeight: 500, fontSize: "0.8rem", color: TEXT_SUB }}>{DAY_SHORT[moment(it.date).day()]} {thaiDate(it.date)}</Box>
                   </Typography>
+                  {h !== null && <Typography sx={{ fontWeight: 800, fontSize: "0.98rem", color: TEXT_MAIN, whiteSpace: "nowrap", pr: 0.25 }}>{hoursText(h)}</Typography>}
                   <Tooltip title="คัดลอกไปวันถัดไป"><IconButton size="small" onClick={() => copyNextDay(it)}><ContentCopy sx={{ fontSize: 17 }} /></IconButton></Tooltip>
                   <Tooltip title={items.length === 1 ? "ต้องมีอย่างน้อย 1 รายการ" : "ลบรายการนี้"}>
                     <span><IconButton size="small" disabled={items.length === 1} onClick={() => setItems((cur) => cur.filter((x) => x.key !== it.key))}><DeleteOutline sx={{ fontSize: 19 }} /></IconButton></span>
@@ -425,33 +462,31 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
                 <Box sx={{ p: { xs: 1.5, sm: 2 }, display: "grid", rowGap: { xs: 2, sm: 2.25 }, columnGap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "repeat(6, 1fr)", md: "repeat(12, 1fr)" } }}>
                   {/* ✅ (25 พ.ย. 2569) วันและงาน = ช่องเดียว แตะแล้วเปิดปฏิทินย่อ · 🎨 ผู้ใช้: "ทำให้ดูสังเกตว่าเป็นปุ่มเลือกงานง่ายกว่านี้"
                       ยังไม่เลือก = กรอบเส้นประสีหลัก + ปุ่มทึบ "เลือกงาน" · เลือกแล้ว = รายชื่องาน + ปุ่ม "เปลี่ยน/เพิ่มงาน" */}
+                  <Field label={`งานที่ทำ OT${jobs.length > 1 ? ` · ${jobs.length} งาน` : ""}`} req sx={{ gridColumn: "1 / -1" }}>
                   <ButtonBase onClick={() => setPickerFor(it.key)} aria-label="เลือกวันและงานที่ทำ OT"
                     sx={{
-                      gridColumn: "1 / -1", display: "flex", alignItems: "stretch", textAlign: "left", width: "100%", borderRadius: 2.5, overflow: "hidden", fontFamily: "inherit",
+                      gridColumn: "1 / -1", display: "flex", alignItems: "stretch", textAlign: "left", width: "100%", overflow: "hidden", fontFamily: "inherit",
                       // 🎨 (28 พ.ย. 2569) กรอบเทาเรียบ — สิ่งที่เด่นคือปุ่ม "เลือกงาน" สีน้ำเงินปุ่มเดียว (เดิมพื้น/กรอบ/ปุ่มฟ้าอมเขียวทั้งกล่อง)
-                      border: `1.5px ${jobs.length ? "solid" : "dashed"} ${touched && !jobs.length ? "#f87171" : jobs.length ? BORDER_MAIN : "#cbd5e1"}`,
+                      border: `1px solid ${touched && !jobs.length ? "#f87171" : "#e2e8f0"}`, borderRadius: "10px",
                       bgcolor: "#fff",
                       transition: "border-color .12s, box-shadow .12s, background-color .12s",
                       "&:hover": { borderColor: alpha(OT_ACTION, 0.5), boxShadow: `0 4px 14px ${alpha(OT_ACTION, 0.1)}` },
-                      "&:hover .pick-cta": jobs.length ? { bgcolor: OT_ACTION_SOFT } : { bgcolor: OT_ACTION_DARK },
+                      "&:hover .pick-cta": { bgcolor: "#dbeafe" },
                     }}>
-                    <Stack alignItems="center" justifyContent="center" sx={{ width: 68, flexShrink: 0, py: 1, bgcolor: "#f8fafc", color: TEXT_SUB, borderRight: `1px solid ${BORDER_MAIN}` }}>
-                      <Typography component="span" sx={{ fontSize: "0.7rem", fontWeight: 800, lineHeight: 1.2 }}>{DAY_SHORT[moment(it.date).day()]}</Typography>
-                      <Typography component="span" sx={{ fontSize: "1.45rem", fontWeight: 900, lineHeight: 1.05, color: TEXT_MAIN }}>{moment(it.date).date()}</Typography>
-                      <Typography component="span" sx={{ fontSize: "0.66rem", fontWeight: 700, lineHeight: 1.2 }}>{thaiDate(it.date).split(" ").slice(1).join(" ")}</Typography>
+                    <Stack alignItems="center" justifyContent="center" sx={{ width: 64, flexShrink: 0, py: 1, bgcolor: "#f8fafc", color: TEXT_SUB, borderRight: "1px solid #eef2f7" }}>
+                      <Typography component="span" sx={{ fontSize: "0.7rem", fontWeight: 600, lineHeight: 1.2 }}>{DAY_SHORT[moment(it.date).day()]}</Typography>
+                      <Typography component="span" sx={{ fontSize: "1.35rem", fontWeight: 700, lineHeight: 1.05, color: TEXT_MAIN }}>{moment(it.date).date()}</Typography>
+                      <Typography component="span" sx={{ fontSize: "0.66rem", fontWeight: 500, lineHeight: 1.2 }}>{thaiDate(it.date).split(" ").slice(1).join(" ")}</Typography>
                     </Stack>
                     <Box sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1.1 }}>
-                      <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: touched && !jobs.length ? "#dc2626" : TEXT_SUB, mb: 0.4 }}>
-                        งานที่ทำ OT *{jobs.length > 1 ? ` · ${jobs.length} งาน` : ""}
-                      </Typography>
                       {jobs.length ? (
                         /* 🎨 (25 พ.ย. 2569 ผู้ใช้: "เวลาเลือกหลายงานยังดูจัดวางแปลกๆ") ตาราง 3 คอลัมน์ — ป้ายประเภท | ชื่องาน | วันที่เท่าไรของงาน
                            ป้ายกว้างเท่ากันทุกแถว ชื่องานเริ่มตรงกัน · แสดงครบทุกงาน (เกิน 5 งานค่อยย่อ) */
                         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "auto minmax(0, 1fr)", sm: "auto minmax(0, 1fr) auto" }, columnGap: 1, rowGap: 0.6, alignItems: "center" }}>
                           {jobs.slice(0, jobs.length > 5 ? 4 : 5).map((j) => (
                             <Box key={j._id || jobLabel(j)} sx={{ display: "contents" }}>
-                              <Box sx={{ display: "flex" }}>{j.title ? <JobTypeChip job={j} sx={{ minWidth: 72, justifyContent: "center" }} /> : <Box sx={{ width: 72 }} />}</Box>
-                              <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: TEXT_MAIN, minWidth: 0 }}>{jobMain(j)}</Typography>
+                              <Box sx={{ display: "flex" }}>{jobType(j) ? <JobTypeChip job={{ ...j, title: jobType(j) }} soft /> : null}</Box>
+                              <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 700, color: TEXT_MAIN, minWidth: 0, gridColumn: jobType(j) ? "auto" : "1 / 3" }}>{jobMain(j)}</Typography>
                               {/* ✅ งานหลายวัน = บอกว่าวันนี้คือวันที่เท่าไรของงาน (ไม่นับรวมวันอื่น) */}
                               <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: "0.72rem", color: TEXT_SUB, textAlign: "right" }}>
                                 {dayOfJobText(j, it.date) ? dayOfJobText(j, it.date).replace(" ของงาน", "") : "งาน 1 วัน"}
@@ -462,7 +497,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
                         </Box>
                       ) : (
                         <>
-                          <Typography sx={{ fontSize: "0.9rem", fontWeight: 700, color: touched ? "#dc2626" : TEXT_MAIN }}>ยังไม่ได้เลือกงาน</Typography>
+                          <Typography sx={{ fontSize: "0.9rem", fontWeight: 600, color: touched ? "#dc2626" : TEXT_MAIN }}>ยังไม่ได้เลือกงาน</Typography>
                           <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>เลือกวันและงานจากปฏิทิน</Typography>
                         </>
                       )}
@@ -473,29 +508,32 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
                         transition: "background-color .12s, color .12s",
                         ...(jobs.length
                           ? { color: OT_ACTION, border: "1px solid #bfdbfe", bgcolor: "#fff" }
-                          : { color: "#fff", bgcolor: OT_ACTION }),
+                          : { color: OT_ACTION, bgcolor: OT_ACTION_SOFT, border: "1px solid #dbeafe" }),
                       }}>
                         <EditCalendar sx={{ fontSize: 19 }} />
                         <Box component="span" sx={{ display: { xs: jobs.length ? "none" : "inline", sm: "inline" } }}>{jobs.length ? "เปลี่ยน / เพิ่มงาน" : "เลือกงาน"}</Box>
                       </Box>
                     </Stack>
                   </ButtonBase>
-                  <Box sx={{ gridColumn: { xs: "span 3", md: "span 3" } }}><TimeField label="เริ่ม" value={it.start} onChange={(v) => setItem(it.key, { start: v })} error={h === null} /></Box>
-                  <Box sx={{ gridColumn: { xs: "span 3", md: "span 3" } }}><TimeField label="เลิก" value={it.end} onChange={(v) => setItem(it.key, { end: v })} error={h === null} /></Box>
+                  </Field>
+                  <Field label="เวลาเริ่ม" sx={{ gridColumn: { xs: "span 3", md: "span 3" } }}><TimeField label="เวลาเริ่ม" value={it.start} onChange={(v) => setItem(it.key, { start: v })} error={h === null} /></Field>
+                  <Field label="เวลาเลิก" sx={{ gridColumn: { xs: "span 3", md: "span 3" } }}><TimeField label="เวลาเลิก" value={it.end} onChange={(v) => setItem(it.key, { end: v })} error={h === null} /></Field>
                   {/* = ชั่วโมง OT (ผลลัพธ์ อ่านอย่างเดียว) — หน้าตาเหมือนช่องกรอก วางต่อจากเวลาเลิก */}
-                  <Box sx={{ gridColumn: { xs: "span 3", md: "span 2" }, position: "relative", height: 40, px: 1.5, display: "flex", alignItems: "center", gap: 0.75,
-                    borderRadius: 1, border: `1px solid ${h === null ? "#f87171" : "#cbd5e1"}`, bgcolor: "#f8fafc" }}>
-                    <Typography component="span" sx={{ position: "absolute", top: -9, left: 9, px: 0.5, bgcolor: "#fff", borderRadius: 0.5, fontSize: "0.72rem", color: TEXT_SUB, lineHeight: 1.4 }}>ชั่วโมง OT</Typography>
-                    <Typography component="span" sx={{ fontWeight: 900, fontSize: "1.08rem", color: h === null ? "#dc2626" : TEXT_MAIN, whiteSpace: "nowrap" }}>{h === null ? "เวลาไม่ถูก" : hoursText(h)}</Typography>
-                  </Box>
-                  <TextField select size="small" label="ประเภท OT" value={it.type} onChange={(e) => setItem(it.key, { type: e.target.value, typeTouched: true })}
-                    sx={{ gridColumn: { xs: "span 3", md: "span 4" }, "& .MuiSelect-select": { color: TEXT_MAIN, fontWeight: 700 } }}>
+                  <Field label="ชั่วโมง OT" sx={{ gridColumn: { xs: "span 2", md: "span 2" } }}>
+                    <Box sx={{ height: 44, px: 1.5, display: "flex", alignItems: "center", borderRadius: "10px", border: `1px solid ${h === null ? "#f87171" : "#e2e8f0"}`, bgcolor: "#f8fafc" }}>
+                      <Typography component="span" sx={{ fontWeight: 700, fontSize: "0.98rem", color: h === null ? "#dc2626" : TEXT_MAIN, whiteSpace: "nowrap" }}>{h === null ? "เวลาไม่ถูก" : hoursText(h)}</Typography>
+                    </Box>
+                  </Field>
+                  <Field label="ประเภท OT" sx={{ gridColumn: { xs: "span 4", md: "span 4" } }}>
+                  <TextField select size="small" fullWidth value={it.type} onChange={(e) => setItem(it.key, { type: e.target.value, typeTouched: true })}
+                    inputProps={{ "aria-label": "ประเภท OT" }} sx={{ "& .MuiSelect-select": { color: TEXT_MAIN, fontWeight: 500 } }}>
                     {OT_TYPES.map((t) => (
                       <MenuItem key={t.value} value={t.value}>
                         {t.label}{cfg?.multipliers?.[t.value] ? ` (×${cfg.multipliers[t.value]})` : ""}
                       </MenuItem>
                     ))}
                   </TextField>
+                  </Field>
                   {dups.length > 0 && (
                     <Alert severity="error" sx={{ gridColumn: "1 / -1", py: 0.25, borderRadius: 2 }}
                       action={<Button size="small" color="inherit" onClick={() => setPickerFor(it.key)} sx={{ textTransform: "none", fontWeight: 800, whiteSpace: "nowrap" }}>เปลี่ยนงาน</Button>}>
@@ -510,22 +548,28 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
                     </Alert>
                   )}
                   {/* ชนิดวัน/กติกา OT ของวันนั้น + เหตุที่ชั่วโมงไม่เท่าช่วงเวลา (พักเที่ยง/ข้ามเที่ยงคืน) */}
-                  <Box sx={{ gridColumn: "1 / -1", mt: -1 }}>
+                  <Box sx={{ gridColumn: "1 / -1", mt: -1.25 }}>
                     <OtDayInfo compact date={it.date} cfg={cfg} holidays={holidays} note={hoursNote} />
                   </Box>
-                  <TextField size="small" label="รายละเอียดงานที่ทำ" value={it.task} onChange={(e) => setItem(it.key, { task: e.target.value })}
-                    sx={{ gridColumn: "1 / -1" }} inputProps={{ maxLength: 300 }}
-                    placeholder="เช่น เดินสายสัญญาณชั้น 5 ต่อจากเวลางาน"
-                    helperText={crossesMidnight(it.start, it.end) ? "ข้ามเที่ยงคืน — นับต่อเนื่องถึงวันถัดไป" : undefined} />
+                  <Field label="รายละเอียดงานที่ทำ" hint="ไม่บังคับ" sx={{ gridColumn: "1 / -1" }}>
+                    <TextField size="small" fullWidth multiline minRows={2} value={it.task} onChange={(e) => setItem(it.key, { task: e.target.value })}
+                      inputProps={{ maxLength: 300, "aria-label": "รายละเอียดงานที่ทำ" }}
+                      placeholder="เช่น เดินสายสัญญาณชั้น 5 ต่อจากเวลางาน"
+                      helperText={crossesMidnight(it.start, it.end) ? "ข้ามเที่ยงคืน — นับต่อเนื่องถึงวันถัดไป" : undefined} />
+                  </Field>
                   {/* บันทึกเข้างาน + หลักฐานของรายการนี้ */}
                   <Box sx={{ gridColumn: "1 / -1", pt: 1.5, borderTop: `1px dashed ${BORDER_MAIN}`, display: "grid", gap: 1.5 }}>
-                    {jobs.length > 0 && (
-                      <Box>
-                        <Typography sx={{ fontWeight: 800, fontSize: "0.8rem", color: TEXT_MAIN, mb: 0.75 }}>บันทึกเข้างานวันนี้</Typography>
-                        <AttendanceDayStrip hasJobs onOpen={gallery.open}
-                          entries={(attByDay.get(it.date) || []).filter((e) => !e.eventId || jobs.some((j) => String(j._id) === String(e.eventId)))} />
-                      </Box>
-                    )}
+                    {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "แบบนี้ก็ดูรกไป มองยาก") แสดงบันทึกเข้างานเฉพาะวันที่มีบันทึก — ไม่มี = ไม่ต้องมีหัวข้อ+ข้อความว่างให้รก */}
+                    {(() => {
+                      const att = jobs.length ? (attByDay.get(it.date) || []).filter((e) => !e.eventId || jobs.some((j) => String(j._id) === String(e.eventId))) : [];
+                      if (!att.length) return null;
+                      return (
+                        <Box>
+                          <Typography sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#334155", mb: 0.75 }}>บันทึกเข้างานวันนี้</Typography>
+                          <AttendanceDayStrip hasJobs onOpen={gallery.open} entries={att} />
+                        </Box>
+                      );
+                    })()}
                     <ItemEvidence files={it.files || []} onChange={(files) => setItem(it.key, { files })}
                       existing={attachments.filter((a) => a.itemRef && a.itemRef === it.key)} />
                   </Box>
@@ -534,16 +578,21 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
             );
           })}
         </Stack>
+        {/* มือถือ: ปุ่มเพิ่มรายการอยู่แถบล่างแล้ว (กดได้ตลอด) — ไม่ซ้ำในเนื้อหา
+            🔁 (29 พ.ย. 2569 ผู้ใช้: "ทำไมหน้ามือถือไม่มีปุ่มกดเพิ่มรายการ" → "เอาแบบเดิม แค่แก้ชื่อปุ่ม") ปุ่มแถบล่างเขียนเต็ม "เพิ่มรายการ" ทุกจอ (เดิมมือถือ "เพิ่ม") */}
         <Button fullWidth variant="outlined" startIcon={<Add />} onClick={addItem}
-          sx={{ mt: 1.25, height: 44, textTransform: "none", fontWeight: 800, borderRadius: 2.5, borderStyle: "dashed", bgcolor: "#fff", color: OT_ACTION, borderColor: "#cbd5e1", "&:hover": { borderStyle: "dashed", borderColor: alpha(OT_ACTION, 0.5), bgcolor: OT_ACTION_SOFT } }}>
+          sx={{ display: { xs: "none", sm: "inline-flex" }, mt: 1.25, height: 44, textTransform: "none", fontWeight: 800, borderRadius: 2.5, borderStyle: "dashed", bgcolor: "#fff", color: OT_ACTION, borderColor: "#cbd5e1", "&:hover": { borderStyle: "dashed", borderColor: alpha(OT_ACTION, 0.5), bgcolor: OT_ACTION_SOFT } }}>
           เพิ่มรายการที่ {items.length + 1}
         </Button>
 
-        <TextField size="small" fullWidth label="เหตุผล / หมายเหตุ (ไม่บังคับ)" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2}
-          inputProps={{ maxLength: 1000 }} placeholder="เช่น ลูกค้าขอให้เข้างานนอกเวลาเพื่อไม่กระทบการเปิดร้าน"
-          sx={{ mt: 1.5, mb: 0.5, bgcolor: "#fff" }} />
+        <Box sx={{ mt: 1.5, mb: 0.5, p: { xs: 1.5, sm: 2 }, bgcolor: "#fff", border: "1px solid #dfe5ec", borderRadius: 3, boxShadow: "0 1px 3px rgba(15,23,42,.06)" }}>
+          <Field label="เหตุผล / หมายเหตุของใบ" hint="ไม่บังคับ">
+            <TextField size="small" fullWidth value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2}
+              inputProps={{ maxLength: 1000, "aria-label": "เหตุผล / หมายเหตุ" }} placeholder="เช่น ลูกค้าขอให้เข้างานนอกเวลาเพื่อไม่กระทบการเปิดร้าน" />
+          </Field>
+        </Box>
         {looseFiles.length > 0 && (
-          <Box sx={{ mt: 1.5, p: 1.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 }}>
+          <Box sx={{ mt: 1.5, p: 1.5, bgcolor: "#fff", border: "1px solid #dfe5ec", borderRadius: 3, boxShadow: "0 1px 3px rgba(15,23,42,.06)" }}>
             <Typography sx={{ fontWeight: 800, fontSize: "0.84rem", color: TEXT_MAIN, mb: 1 }}>หลักฐานเดิมของใบ <Box component="span" sx={{ fontWeight: 500, fontSize: "0.74rem", color: TEXT_SUB }}>· แนบไว้รวมทั้งใบ (ไม่ระบุรายการ)</Box></Typography>
             <EvidenceGallery attachments={looseFiles} />
           </Box>
@@ -564,29 +613,39 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         </Dialog>
       </DialogContent>
 
-      <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: 1, bgcolor: "#fff" }}>
+      {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ปุ่มล่างดูกลมกลืนกันไป") ปุ่มแต่ละอย่างหน้าตาต่างกันชัด:
+          เพิ่มรายการ = กรอบน้ำเงินพื้นฟ้าอ่อน · บันทึกร่าง = กรอบเทา ตัวเข้ม ไอคอนดิสก์ · ส่งขออนุมัติ = น้ำเงินทึบ (มือถือโหมดฉบับร่าง = แถวล่างเต็มกว้าง) */}
+      <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: 1, bgcolor: "#fff", flexWrap: "wrap", "& > :not(style) ~ :not(style)": { ml: 0 } }}>
         {error ? (
           <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{error}</Alert>
         ) : (
-          <Box sx={{ flex: 1 }}>
-            <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>รวม {items.length} รายการ</Typography>
-            <Typography sx={{ fontWeight: 900, lineHeight: 1.1 }}>{hoursText(totalHours)}</Typography>
+          <Box sx={{ flex: "1 0 auto", minWidth: 56 }}>
+            <Typography noWrap sx={{ fontWeight: 800, lineHeight: 1.2, fontSize: "0.98rem", color: TEXT_MAIN }}>{hoursText(totalHours)}</Typography>
+            <Typography noWrap sx={{ color: TEXT_SUB, fontSize: "0.72rem" }}>{items.length} รายการ</Typography>
           </Box>
         )}
         {/* เพิ่มรายการ — อยู่แถบล่างให้กดได้ตลอด ไม่ต้องเลื่อนลงไปหาปุ่มท้ายรายการ */}
         <Button variant="outlined" onClick={addItem} disabled={saving} startIcon={<Add />} aria-label={`เพิ่มรายการที่ ${items.length + 1}`}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, whiteSpace: "nowrap", color: OT_ACTION, borderColor: "#bfdbfe", minWidth: { xs: 44, sm: 0 }, px: { xs: 1.25, sm: 1.75 },
-            "&:hover": { borderColor: alpha(OT_ACTION, 0.5), bgcolor: OT_ACTION_SOFT },
-            "& .MuiButton-startIcon": { mr: { xs: 0, sm: 0.75 } } }}>
-          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>เพิ่มรายการ</Box>
+          sx={{ height: 40, textTransform: "none", fontWeight: 700, borderRadius: 2, whiteSpace: "nowrap", color: OT_ACTION, borderColor: "#bfdbfe", bgcolor: OT_ACTION_SOFT, minWidth: 0, px: { xs: 1.25, sm: 1.75 },
+            "&:hover": { borderColor: alpha(OT_ACTION, 0.5), bgcolor: "#dbeafe" },
+            "& .MuiButton-startIcon": { mr: 0.5 } }}>
+          เพิ่มรายการ
         </Button>
-        <Button onClick={() => onClose?.({ kept: basketMode, count: items.length })} disabled={saving}
-          sx={{ textTransform: "none", color: basketMode ? OT_ACTION : TEXT_SUB, fontWeight: basketMode ? 800 : 500, display: { xs: error || !basketMode ? "none" : "inline-flex", sm: "inline-flex" } }}>
-          {basketMode ? "บันทึกฉบับร่าง" : "ยกเลิก"}
-        </Button>
+        {basketMode ? (
+          <Button variant="outlined" onClick={() => onClose?.({ kept: true, count: items.length })} disabled={saving} startIcon={<SaveOutlined />}
+            sx={{ height: 40, textTransform: "none", fontWeight: 700, borderRadius: 2, whiteSpace: "nowrap", color: "#334155", borderColor: "#cbd5e1", bgcolor: "#fff", minWidth: 0, px: { xs: 1.25, sm: 1.75 },
+              "&:hover": { borderColor: "#94a3b8", bgcolor: "#f8fafc" }, "& .MuiButton-startIcon": { mr: 0.5 } }}>
+            บันทึกร่าง
+          </Button>
+        ) : (
+          <Button onClick={() => onClose?.({ kept: false, count: items.length })} disabled={saving}
+            sx={{ height: 40, textTransform: "none", color: TEXT_SUB, fontWeight: 500, display: { xs: "none", sm: "inline-flex" } }}>
+            ยกเลิก
+          </Button>
+        )}
         <Button variant="contained" onClick={submit} disabled={saving}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : editing && !resubmit ? <Save /> : <Send />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: OT_ACTION, backgroundImage: "none", "&:hover": { bgcolor: OT_ACTION_DARK, boxShadow: "none" } }}>
+          sx={{ height: 40, flexBasis: { xs: basketMode ? "100%" : "auto", sm: "auto" }, textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: OT_ACTION, backgroundImage: "none", "&:hover": { bgcolor: OT_ACTION_DARK, boxShadow: "none" } }}>
           {saving ? "กำลังบันทึก..." : resubmit ? "ส่งใหม่" : editing ? "บันทึก" : "ส่งขออนุมัติ"}
         </Button>
       </DialogActions>

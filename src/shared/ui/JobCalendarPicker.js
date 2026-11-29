@@ -40,7 +40,7 @@
  * แหล่งข้อมูล: /events/event-op แบบ slim — ขอบเขตเดียวกับหน้าการดำเนินงาน (ช่างเห็นเฉพาะงานที่ตัวเองเกี่ยวข้อง)
  *   ซึ่งเป็นขอบเขตเดียวกับช่องเลือกงานของ OT/ใบเบิกเดิม (GET /expenses/jobs) · คำขอซ้ำระหว่างหน้าใช้คำตอบเดียวกัน
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/AuthContext";
 import AuthService from "@/shared/services/authService";
 import { isRole, TECHNICIAN_ROLES } from "@/shared/utils/roles";
@@ -156,6 +156,37 @@ export default function JobCalendarPicker({
   //    คลิกขวา (มือถือ: กดค้าง) ที่การ์ดงาน = กล่องรายละเอียดงานตัวเดียวกับหน้ารายงาน/ลูกค้า (JobQuickView) — ไม่เลือก/ไม่ยกเลิกงาน
   //    เปิดได้เฉพาะงานในรายการนี้ (มาจาก server ตามสิทธิ์อยู่แล้ว) · ไม่แสดงมูลค่างาน
   const [peekId, setPeekId] = useState(null);
+  /**
+   * ปัดลงเพื่อปิดแผ่นรายการงาน (มือถือ) — ลากเกิน 110px = กลับปฏิทิน (ปิดเฉพาะแผ่นนี้)
+   * 🐛 (29 พ.ย. 2569 ผู้ใช้: "เลื่อนลงพื้นที่ว่างด้านล่าง ยังปิดทั้งหมดอยู่ดี · ให้ปิดเฉพาะแถบที่บังล่าสุดก่อน")
+   *    สาเหตุ: ตัวลากปิดกลางของแอป (swipeToClose) จับการลากในแผ่นนี้ไปปิด "หน้าต่างเลือกงานทั้งกล่อง"
+   *    → แผ่นนี้ติด data-no-swipe (ตัวกลางไม่ยุ่ง) และจัดการเอง: ลากลงที่ส่วนหัว หรือในรายการตอนเลื่อนอยู่บนสุด/พื้นที่ว่าง = ปิดแผ่นนี้แผ่นเดียว
+   *    เลื่อนรายการขึ้น (นิ้วขึ้น) / ปัดแนวนอน = ไม่นับ
+   */
+  const sheetRef = useRef(null);
+  const drag = useRef(null);
+  const onSheetTouchStart = (e) => {
+    const sc = e.target.closest?.("[data-sheet-scroll]");
+    if (sc && sc.scrollTop > 0) { drag.current = null; return; }
+    drag.current = { x0: e.touches[0].clientX, y0: e.touches[0].clientY, dy: 0 };
+  };
+  const onSheetTouchMove = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    const dx = Math.abs(e.touches[0].clientX - d.x0);
+    const raw = e.touches[0].clientY - d.y0;
+    if (!d.dy && (raw < -4 || (dx > 12 && dx > Math.abs(raw)))) { drag.current = null; return; }
+    d.dy = Math.max(0, raw);
+    if (sheetRef.current) { sheetRef.current.style.transition = "none"; sheetRef.current.style.transform = `translateY(${d.dy}px)`; }
+  };
+  const onSheetTouchEnd = () => {
+    const d = drag.current;
+    drag.current = null;
+    const el = sheetRef.current;
+    if (!d || !el) return;
+    if (d.dy > 110) { el.style.transform = ""; setSheet(false); return; }
+    el.style.transition = "transform .18s ease"; el.style.transform = "translateY(0)";
+  };
   // canPick(job, เลือกอยู่) → ข้อความเหตุผล (เช่น ใบผู้รับเหมาเลือกได้เฉพาะช่วงของงานเดียวกัน)
   const blockOf = (j, d) => blocked.get(`${j._id}|${d}`) || (d === day ? dayLocks.get(String(j._id)) : "") || (canPick ? canPick(j, sel) : "") || "";
   const isLocked = (j) => lockedIds.some((id) => String(id) === String(j._id));
@@ -336,17 +367,22 @@ export default function JobCalendarPicker({
   const jobList = (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, height: "100%", bgcolor: SOFT }}>
       <Box sx={{ p: { xs: 1.5, sm: 2 }, pb: 1.25, bgcolor: "#fff", borderBottom: `1px solid ${BORDER_MAIN}` }}>
+        {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "แก้ให้หน้านี้เลื่อนลงเพื่อย้อนกลับไปเลือกวันได้ ตอนนี้ต้องกดลูกศรย้อนกลับซึ่งใช้ยากในจอมือถือ")
+            มือถือ: แถบจับด้านบน + ปัดลงที่ไหนก็ได้ (ตอนรายการอยู่บนสุด) = กลับไปปฏิทิน · ปุ่มใหญ่ "เลือกวันอื่น" ยังกดได้ */}
         {isMobile && (
-          <Button size="small" startIcon={<ChevronLeftRounded />} onClick={() => setSheet(false)}
-            sx={{ mb: 0.75, ml: -0.75, textTransform: "none", fontWeight: 800, color: OT_DARK }}>
-            ปฏิทิน (เลือกวันอื่น)
-          </Button>
+          <Stack alignItems="center" sx={{ mt: -0.75, mb: 0.75 }}>
+            <Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: "#cbd5e1" }} />
+            <Button size="small" startIcon={<ChevronLeftRounded />} onClick={() => setSheet(false)}
+              sx={{ mt: 0.75, alignSelf: "stretch", height: 36, borderRadius: 2, textTransform: "none", fontWeight: 700, color: "#334155", bgcolor: SOFT, border: `1px solid ${BORDER_MAIN}` }}>
+              เลือกวันอื่น (หรือปัดลง)
+            </Button>
+          </Stack>
         )}
         {needle ? (
-          <Typography sx={{ fontWeight: 900, fontSize: "0.98rem", color: TEXT_MAIN }}>ผลการค้นหา “{q.trim()}” ({searchResults.length})</Typography>
+          <Typography sx={{ fontWeight: 700, fontSize: "0.96rem", color: TEXT_MAIN }}>ผลการค้นหา “{q.trim()}” ({searchResults.length})</Typography>
         ) : (
           <>
-            <Typography sx={{ fontWeight: 900, fontSize: "0.98rem", color: TEXT_MAIN }}>
+            <Typography sx={{ fontWeight: 700, fontSize: "0.96rem", color: TEXT_MAIN }}>
               วัน{DAY_TH[moment(day).day()]}ที่ {thaiDate(day)}
             </Typography>
             <Typography sx={{ fontSize: "0.76rem", color: selKind ? selKind.color : TEXT_SUB, fontWeight: selKind ? 700 : 400 }}>
@@ -358,7 +394,7 @@ export default function JobCalendarPicker({
           InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 18, color: "#94a3b8" }} /></InputAdornment> }}
           sx={{ mt: 1.25, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SOFT } }} />
       </Box>
-      <Box sx={{ flex: 1, overflowY: "auto", p: { xs: 1.25, sm: 1.5 }, minHeight: 0 }}>
+      <Box data-sheet-scroll sx={{ flex: 1, overflowY: "auto", p: { xs: 1.25, sm: 1.5 }, minHeight: 0, overscrollBehavior: "contain" }}>
         {error && <Typography sx={{ p: 1, fontSize: "0.8rem", color: HOLIDAY }}>{error}</Typography>}
         {events === null ? (
           <Stack alignItems="center" sx={{ py: 5 }}><CircularProgress size={26} sx={{ color: OT_ACCENT }} /></Stack>
@@ -379,7 +415,7 @@ export default function JobCalendarPicker({
                 <ButtonBase key={j._id} onClick={() => toggle(j)} onContextMenu={(ev) => { ev.preventDefault(); setPeekId(j._id); }}
                   title="คลิกขวา = ดูรายละเอียดงาน" aria-pressed={on} aria-disabled={Boolean(lock)} sx={{
                   display: "flex", alignItems: "stretch", textAlign: "left", width: "100%", borderRadius: 2.5, overflow: "hidden", fontFamily: "inherit",
-                  bgcolor: lock ? "#f8fafc" : "#fff", border: `1.5px solid ${on ? OT_ACCENT : BORDER_MAIN}`, boxShadow: on ? `0 0 0 3px ${alpha(OT_ACCENT, 0.15)}` : "0 1px 2px rgba(15,23,42,.04)",
+                  bgcolor: lock ? "#f8fafc" : "#fff", border: `1px solid ${on ? OT_ACCENT : BORDER_MAIN}`, boxShadow: on ? `0 0 0 3px ${alpha(OT_ACCENT, 0.12)}` : "none",
                   cursor: lock ? "not-allowed" : "pointer", transition: "border-color .12s, box-shadow .12s",
                   ...(!lock && { "&:hover": { borderColor: OT_ACCENT, boxShadow: `0 4px 14px ${alpha(OT_ACCENT, 0.15)}` } }),
                 }}>
@@ -390,10 +426,10 @@ export default function JobCalendarPicker({
                         {needle || !dayMode ? jobRangeText(j) : (dayOfJobText(j, day) || `${thaiDate(day)} · 1 วัน`)}
                       </Typography>
                       {mine && !techOnly && (
-                        <Box component="span" sx={{ flexShrink: 0, px: 0.6, borderRadius: 1, fontSize: "0.62rem", fontWeight: 800, lineHeight: "17px", bgcolor: alpha(OT_ACCENT, 0.1), color: OT_DARK }}>คุณอยู่ในงาน</Box>
+                        <Box component="span" sx={{ flexShrink: 0, px: 0.6, borderRadius: 1, fontSize: "0.62rem", fontWeight: 600, lineHeight: "17px", bgcolor: "#f1f5f9", color: TEXT_SUB }}>คุณอยู่ในงาน</Box>
                       )}
                     </Stack>
-                    <Typography sx={{ fontSize: "0.9rem", fontWeight: 800, color: TEXT_MAIN, lineHeight: 1.4 }}>{withoutType(j)}</Typography>
+                    <Typography sx={{ fontSize: "0.9rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4 }}>{withoutType(j)}</Typography>
                     {(j.company || j.status) && (
                       <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB, mt: 0.2 }}>{[j.company, j.status].filter(Boolean).join(" · ")}</Typography>
                     )}
@@ -416,7 +452,7 @@ export default function JobCalendarPicker({
                           {workers.map((w, k) => {
                             const me = (myId && w.userId === myId) || (myName && w.name === myName);
                             return (
-                              <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me ? 800 : w.lead ? 700 : 500, color: me ? OT_DARK : w.lead ? TEXT_MAIN : TEXT_SUB }}>
+                              <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me || w.lead ? 600 : 400, color: me || w.lead ? "#334155" : TEXT_SUB }}>
                                 {k ? ", " : ""}{w.name}{me ? " (คุณ)" : ""}
                               </Box>
                             );
@@ -454,7 +490,7 @@ export default function JobCalendarPicker({
           <CalendarMonthRounded sx={{ fontSize: 20 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1rem", color: TEXT_MAIN, lineHeight: 1.3 }}>{title}</Typography>
+          <Typography sx={{ fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN, lineHeight: 1.3 }}>{title}</Typography>
           <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{subtitle || (dayMode ? "แตะวันในปฏิทิน → แตะงาน (ได้หลายงาน) → ตกลง" : "แตะวันในปฏิทินเพื่อหางาน → แตะงานที่ต้องการ (ได้หลายงาน จากหลายวัน) → ตกลง")}</Typography>
         </Box>
         <IconButton onClick={onClose} aria-label="ปิด"><CloseRounded /></IconButton>
@@ -463,7 +499,8 @@ export default function JobCalendarPicker({
         <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: "hidden" }}>
           <Box sx={{ height: "100%", overflowY: "auto" }}>{calendar}</Box>
           <Slide direction="up" in={sheet} mountOnEnter unmountOnExit>
-            <Box sx={{ position: "absolute", inset: 0, zIndex: 2, boxShadow: "0 -8px 24px rgba(15,23,42,.12)" }}>{jobList}</Box>
+            <Box ref={sheetRef} data-no-swipe onTouchStart={onSheetTouchStart} onTouchMove={onSheetTouchMove} onTouchEnd={onSheetTouchEnd} onTouchCancel={onSheetTouchEnd}
+              sx={{ position: "absolute", inset: 0, zIndex: 2, boxShadow: "0 -8px 24px rgba(15,23,42,.12)" }}>{jobList}</Box>
           </Slide>
         </Box>
       ) : (
@@ -492,7 +529,7 @@ export default function JobCalendarPicker({
         <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ flexShrink: 0 }}>
           <Button onClick={onClose} sx={{ display: { xs: "none", sm: "inline-flex" }, textTransform: "none", color: TEXT_SUB, fontWeight: 700 }}>ยกเลิก</Button>
           <Button variant="contained" disableElevation onClick={confirm} startIcon={<CheckRounded />}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2, whiteSpace: "nowrap", bgcolor: OT_ACCENT, "&:hover": { bgcolor: OT_DARK } }}>
+            sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, px: 2, whiteSpace: "nowrap", bgcolor: OT_ACCENT, backgroundImage: "none", "&:hover": { bgcolor: OT_DARK, backgroundImage: "none" } }}>
             {dayMode
               ? (sel.length ? `ตกลง · ${sel.length} งาน · ${moment(day).date()} ${thaiDate(day).split(" ")[1]}` : `ใช้วันที่ ${moment(day).date()} ${thaiDate(day).split(" ")[1]}`)
               : (sel.length ? `ตกลง · ${sel.length} งาน` : "ไม่ผูกงาน")}

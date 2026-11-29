@@ -26,6 +26,8 @@ import { hasValidAvatar } from "@/shared/utils/user";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import { workersOfRows, personValueOf, jobTotalNet } from "@/shared/utils/workValue";
 import moment from "moment";
+import JobTypeChip from "@/shared/ui/JobTypeChip";
+import { formatRoundLabel } from "@/shared/utils/contractRounds";
 
 const STATUS_COLOR = { "กำลังรอยืนยัน": "#d97706", ยืนยันแล้ว: "#2563eb", กำลังดำเนินการ: "#7c3aed", ดำเนินการเสร็จสิ้น: "#059669" };
 const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`;
@@ -44,16 +46,18 @@ const Field = ({ label, children }) => (
 );
 const Empty = ({ children = "—" }) => <Typography component="span" sx={{ fontSize: "0.86rem", color: "#94a3b8", fontWeight: 600 }}>{children}</Typography>;
 
+/** วันที่เข้างาน (ไม่รวมเวลา) + จำนวนวัน */
 const dateText = (e) => {
   if (!e?.start) return "—";
   const s = moment(e.start);
   const end = e.end ? moment(e.end).subtract(e.allDay ? 1 : 0, "days") : s;
-  const time = e.startTime || e.endTime ? ` · ${e.startTime || "-"}–${e.endTime || "-"} น.` : "";
-  return (end.isSame(s, "day") ? thaiDate(s) : `${thaiDate(s)} – ${thaiDate(end)}`) + time;
+  if (end.isSame(s, "day")) return thaiDate(s);
+  return `${thaiDate(s)} – ${thaiDate(end)} (${end.startOf("day").diff(s.clone().startOf("day"), "days") + 1} วัน)`;
 };
+const timeText = (e) => (e?.startTime || e?.endTime ? `${e.startTime || "-"} – ${e.endTime || "-"} น.` : "ทั้งวัน");
 
 // zIndex — เปิดทับกล่อง Dialog อื่น (เช่น กล่องรายละเอียดลูกค้า) ต้องส่ง 1400 ไม่งั้นแผ่นมือถือ (Drawer 1200) อยู่ใต้ Dialog (1300)
-export default function JobQuickView({ eventId, onClose, employees = [], showValue = false, zIndex }) {
+export default function JobQuickView({ eventId, onClose, employees = [], showValue = false, zIndex, sheetHeight }) {
   const navigate = useNavigate();
   const [ev, setEv] = useState(null);
   const [err, setErr] = useState("");
@@ -74,7 +78,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
   const hasValue = ev && ev.workValue !== null && ev.workValue !== undefined && ev.workValue !== "";
 
   return (
-    <MobileSheet open={Boolean(eventId)} onClose={onClose} maxWidth="lg" zIndex={zIndex}
+    <MobileSheet fit={sheetHeight || true} open={Boolean(eventId)} onClose={onClose} maxWidth="lg" zIndex={zIndex} bodySx={sheetHeight ? undefined : { minHeight: "40dvh" }}
       title={ev ? [ev.title, ev.system].filter(Boolean).join(" · ") || "รายละเอียดงาน" : "รายละเอียดงาน"}
       subtitle={ev ? [ev.site || ev.company, ev.jobNo].filter(Boolean).join(" · ") : ""}
       actions={ev ? (
@@ -92,20 +96,42 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
         // 🔁 (4 พ.ย. 2569 ผู้ใช้: "หน้าต่างงานให้เท่าๆกันกับหน้าอื่นๆ มันเล็กเกินไป") กว้างเท่ากล่องแก้ไขงาน · จอใหญ่ 2 คอลัมน์
         <Box sx={{ p: { xs: 1.25, sm: 2.5 }, display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(0,1fr)" } }}>
         <Stack spacing={1.5}>
-          {/* สถานะ + ข้อมูลงาน */}
+          {/* สถานะ + ข้อมูลงาน
+              🔁 (29 พ.ย. 2569 ผู้ใช้: "อยากให้แสดงรายละเอียด และจัดวางการแสดงข้อมูลให้ครบ ดูง่าย และสมบูรณ์กว่านี้")
+              แถวป้าย: สถานะ · ประเภทงาน/ระบบ · ด่วน · งานสัญญา — ช่องข้อมูลแบ่งกลุ่ม: เวลา (วันที่/เวลา/ครั้งที่) · สถานที่ · ผู้เกี่ยวข้อง */}
           <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, p: { xs: 1.5, sm: 2 } }}>
-            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 28, px: 1.25, borderRadius: 99, mb: 1.25,
-              bgcolor: alpha(tone, 0.1), color: tone, fontSize: "0.82rem", fontWeight: 800 }}>
-              <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: tone }} />{ev.status || "—"}
-              {ev.closeRequested && ev.status !== "ดำเนินการเสร็จสิ้น" ? " · ขอปิดงานแล้ว" : ""}
-            </Box>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "1fr 1fr" }, gap: 1.5 }}>
+            <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.75, mb: 1.5 }}>
+              <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 26, px: 1.1, borderRadius: 99,
+                bgcolor: alpha(tone, 0.1), color: tone, fontSize: "0.8rem", fontWeight: 700 }}>
+                <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: tone }} />{ev.status || "—"}
+                {ev.closeRequested && ev.status !== "ดำเนินการเสร็จสิ้น" ? " · ขอปิดงานแล้ว" : ""}
+              </Box>
+              {ev.title && <JobTypeChip job={ev} soft size="medium" />}
+              {ev.system && <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: INK }}>{ev.system}</Typography>}
+              {ev.priority === "urgent" && <Box component="span" sx={{ px: 0.9, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: "0.72rem", fontWeight: 700, color: "#b91c1c", bgcolor: "#fef2f2" }}>ด่วน</Box>}
+            </Stack>
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 1.5, rowGap: 1.4 }}>
               <Field label="วันที่เข้างาน">{dateText(ev)}</Field>
-              <Field label="ครั้งที่">{ev.time || <Empty />}</Field>
+              <Field label="เวลา">{timeText(ev)}</Field>
+              <Field label="ครั้งที่">{ev.time ? formatRoundLabel(ev.time, ev.visitCount, ev) : <Empty />}</Field>
+              <Field label="เลขที่งาน">{ev.jobNo || <Empty />}</Field>
+            </Box>
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 1.5, rowGap: 1.4, mt: 1.4, pt: 1.4, borderTop: `1px dashed ${LINE}` }}>
               <Field label="โครงการ">{ev.site || <Empty />}</Field>
               <Field label="บริษัท">{ev.company || <Empty />}</Field>
+              <Field label="พื้นที่">{[ev.city, ev.province].filter(Boolean).join(" · ") || <Empty />}</Field>
+              <Field label={ev.contractNo ? "เลขที่สัญญา" : "เลขที่เอกสารอ้างอิง"}>{ev.contractNo || ev.docNo || ev.intakeDocNo || <Empty />}</Field>
+            </Box>
+            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 1.5, rowGap: 1.4, mt: 1.4, pt: 1.4, borderTop: `1px dashed ${LINE}` }}>
               <Field label="ผู้รับผิดชอบงาน">{ev.responsiblePerson || <Empty>ยังไม่มอบหมาย</Empty>}</Field>
-              <Field label="ผู้ติดต่อหน้างาน">{[ev.contactName, ev.contactTel].filter(Boolean).join(" · ") || <Empty />}</Field>
+              <Field label="ผู้ติดต่อหน้างาน">
+                {ev.contactName || ev.contactTel ? (
+                  <>
+                    {ev.contactName || ""}
+                    {ev.contactTel && <Box component="a" href={`tel:${ev.contactTel}`} sx={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#2563eb", textDecoration: "none" }}>{ev.contactTel}</Box>}
+                  </>
+                ) : <Empty />}
+              </Field>
             </Box>
           </Box>
 
@@ -116,9 +142,9 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
                 {workers.map((n, i) => (
                   <Stack key={n} direction="row" alignItems="center" spacing={1}>
                     <Box sx={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: "0.74rem", fontWeight: 800,
-                      bgcolor: i === 0 ? "#2563eb" : "#eef2ff", color: i === 0 ? "#fff" : "#3730a3" }}>{i + 1}</Box>
+                      bgcolor: i === 0 ? "#eff6ff" : "#f1f5f9", color: i === 0 ? "#2563eb" : "#475569" }}>{i + 1}</Box>
                     <Avatar src={hasValidAvatar(avatarOf(n)) ? avatarOf(n) : undefined}
-                      sx={{ width: 30, height: 30, fontSize: 13, fontWeight: 800, bgcolor: personColor(n) }}>{personInitial(n)}</Avatar>
+                      sx={{ width: 30, height: 30, fontSize: 13, fontWeight: 700, bgcolor: `color-mix(in srgb, ${personColor(n)} 14%, #fff)`, color: personColor(n) }}>{personInitial(n)}</Avatar>
                     <Typography sx={{ fontWeight: 700, fontSize: "0.9rem", color: INK, flex: 1, minWidth: 0 }} noWrap>{n}</Typography>
                     {i === 0 && <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 800, color: "#1d4ed8", bgcolor: "#dbeafe", borderRadius: 99, px: 1, py: 0.25 }}>หัวหน้าทีม</Box>}
                   </Stack>
@@ -173,6 +199,13 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
               <Typography sx={{ fontSize: "0.84rem", color: MUTED, whiteSpace: "pre-line", lineHeight: 1.6, mt: ev.description ? 1 : 0 }}>
                 <b>บันทึกเดิมจากช่าง:</b> {ev.workNote}
               </Typography>
+            )}
+            {(ev.equipment || ev.remark || ev.statusNote) && (
+              <Stack spacing={0.75} sx={{ mt: 1.25, pt: 1.25, borderTop: `1px dashed ${LINE}` }}>
+                {ev.equipment && <Typography sx={{ fontSize: "0.84rem", color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: 700 }}>อุปกรณ์ที่ใช้: </Box>{ev.equipment}</Typography>}
+                {ev.remark && <Typography sx={{ fontSize: "0.84rem", color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: 700 }}>หมายเหตุ: </Box>{ev.remark}</Typography>}
+                {ev.statusNote && <Typography sx={{ fontSize: "0.84rem", color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: 700 }}>หมายเหตุสถานะ: </Box>{ev.statusNote}</Typography>}
+              </Stack>
             )}
           </Section>
 

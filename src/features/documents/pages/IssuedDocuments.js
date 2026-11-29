@@ -10,21 +10,21 @@
  * หรือเป็น "คนที่ออกใบนั้นเอง" (ช่างออกใบแจ้งเข้างานได้ จึงต้องตามสถานะใบของตัวเองได้ด้วย ไม่ต้องรบกวน
  * แอดมินทุกใบ) — server บังคับกฎเดียวกันอีกชั้นเสมอ ไม่เชื่อการซ่อนปุ่มฝั่งจอ (routes/issuedDocument.js)
  */
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import {
   Box, Stack, Typography, IconButton, Tooltip, Button,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Skeleton,
-  Chip, MenuItem, Menu, Pagination, useMediaQuery, Collapse, Divider, Alert, CircularProgress, Checkbox,
+  Chip, MenuItem, Menu, Pagination, useMediaQuery, Collapse, Divider, Alert, CircularProgress, Checkbox, TextField, InputAdornment,
 } from "@mui/material";
-import { RefreshRounded as Refresh, TuneRounded as Tune, DescriptionRounded as Description, EventAvailableRounded as EventAvailable, MoreVertRounded as MoreVert, EditNoteRounded as EditNote, OpenInNewRounded as OpenInNew, Inventory2Rounded as Inventory2, VisibilityRounded as Visibility, VisibilityOffRounded as VisibilityOff, EditRounded as EditIcon, FiberNewRounded, DownloadRounded as Download, SwapHorizRounded as SwapHoriz, CloseRounded as CloseIcon } from "@mui/icons-material";
+import { RefreshRounded as Refresh, TuneRounded as Tune, DescriptionRounded as Description, EventAvailableRounded as EventAvailable, MoreVertRounded as MoreVert, EditNoteRounded as EditNote, OpenInNewRounded as OpenInNew, Inventory2Rounded as Inventory2, VisibilityRounded as Visibility, VisibilityOffRounded as VisibilityOff, EditRounded as EditIcon, FiberNewRounded, DownloadRounded as Download, SwapHorizRounded as SwapHoriz, CloseRounded as CloseIcon, AddRounded, SearchRounded } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
 import JobCalendarPicker from "@/shared/ui/JobCalendarPicker";
 import { useHolidays } from "@/features/ot/components/OtDayInfo";
 import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 
 import SelectField from "@/shared/ui/SelectField";
-import MobileFilterSheet, { FilterSheetButton, ActiveFilterChips, SheetOptions, SheetSearch, SheetLabel } from "@/shared/ui/MobileFilterSheet";
+import MobileFilterSheet, { FilterSheetButton, ActiveFilterChips, SheetOptions, SheetLabel } from "@/shared/ui/MobileFilterSheet";
 import {
   PageHeader, Kpi, KpiRow, FilterBar, Panel, EmptyState, DotLabel,
   INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT_DARK, TABLE_HEAD_SX, TABLE_ROW_SX, ICON_BTN_SX,
@@ -33,7 +33,7 @@ import {
 import { Link, useSearchParams } from "react-router-dom";
 import "@/shared/utils/momentThaiLocale";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
-import { thaiDateNumeric } from "@/shared/utils/thaiDate";
+import { thaiDateNumeric, thaiDate as thaiDateShort } from "@/shared/utils/thaiDate";
 import Swal from "@/shared/ui/swal";
 import { jsPDF } from "jspdf";
 import thSarabunFont from "@/assets/fonts/THSarabunNew_base64";
@@ -142,7 +142,8 @@ const IssuedDocuments = () => {
 
   // ✅ จอคอม 10 แถว / มือถือ 5 แถว ต่อหน้า — จอแคบแสดงเป็นการ์ดแนวตั้งซึ่งสูงกว่าแถวตารางหลายเท่า
   // ถ้าใส่จำนวนเท่ากันจะต้องเลื่อนยาวมากกว่าจะถึงปุ่มเปลี่ยนหน้า
-  const PAGE_SIZE = isMobile ? 5 : 10;
+  // 🔁 (29 พ.ย. 2569) มือถือ 10 ใบ/หน้าเท่าจอใหญ่ — เดิม 5 ใบ ต้องกดเปลี่ยนหน้า 15 หน้า
+  const PAGE_SIZE = 10;
 
   // ⚠️ หน่วง 400ms ก่อนยิงค้นหา — พิมพ์คำยาวๆ จะยิงคำขอครั้งเดียวตอนหยุดพิมพ์ ไม่ใช่ทุกตัวอักษร
   useEffect(() => {
@@ -308,6 +309,32 @@ const IssuedDocuments = () => {
     return next;
   });
   const clearSelected = () => setSelected(new Map());
+  /**
+   * มือถือ: โหมดเลือกหลายใบ — ✅ (29 พ.ย. 2569 ผู้ใช้: "ปรับการ select ให้แสดงก็ต่อเมื่อมีการกดค้างที่งานไหนๆ แล้วค่อยให้มีการกดติ๊กเลือก")
+   *   ปกติไม่มีช่องติ๊ก (แตะ = เปิดดูเอกสาร) · กดค้าง ~0.45 วิ ที่การ์ด = เข้าโหมดเลือก พร้อมเลือกใบนั้น
+   *   ในโหมดเลือก: แตะการ์ด = ติ๊ก/เอาออก · ไม่เหลือใบที่เลือก = ออกจากโหมดเอง (หรือกด "ล้างที่เลือก")
+   */
+  const pickMode = !isMobile || selected.size > 0;
+  const press = useRef({ t: 0, x: 0, y: 0, fired: false });
+  const pressStart = (r, e) => {
+    if (!isMobile || !selectable(r)) return;
+    const p0 = e.touches?.[0];
+    press.current = { x: p0?.clientX || 0, y: p0?.clientY || 0, fired: false, t: window.setTimeout(() => {
+      press.current.fired = true;
+      if (!selected.has(r._id)) toggleRow(r);
+      try { navigator.vibrate?.(15); } catch { /* ไม่รองรับ */ }
+    }, 450) };
+  };
+  const pressMove = (e) => {
+    const p0 = e.touches?.[0];
+    if (p0 && (Math.abs(p0.clientX - press.current.x) > 10 || Math.abs(p0.clientY - press.current.y) > 10)) window.clearTimeout(press.current.t);
+  };
+  const pressEnd = () => window.clearTimeout(press.current.t);
+  const tapCard = (r) => {
+    if (press.current.fired) { press.current.fired = false; return; } // นิ้วที่ยกหลังกดค้าง ไม่นับเป็นแตะ
+    if (isMobile && selected.size > 0) { if (selectable(r)) toggleRow(r); return; }
+    openPreview(r);
+  };
 
   /** ดาวน์โหลด PDF ของใบที่เลือก — 1 ใบ = PDF · หลายใบ = ZIP ไฟล์เดียว (สร้างจาก formSnapshot เหมือนปุ่มดู) */
   const bulkDownload = async () => {
@@ -483,7 +510,9 @@ const IssuedDocuments = () => {
         subtitle="ใบแจ้งเข้างาน · ใบส่งมอบงาน ที่ระบบออกให้ — ดู พิมพ์ ส่งอีเมล และติดตามสถานะการเซ็นรับ"
         actions={(
           <Stack direction="row" spacing={1} alignItems="center">
-            {/* ✅ (26 พ.ย. 2569 ผู้ใช้: "ให้ปุ่มออกใบงาน มาเพิ่มตรงนี้") ออกเอกสารได้จากหน้านี้ ไม่ต้องเข้าไปในงาน */}
+            {/* ✅ (26 พ.ย. 2569 ผู้ใช้: "ให้ปุ่มออกใบงาน มาเพิ่มตรงนี้") ออกเอกสารได้จากหน้านี้ ไม่ต้องเข้าไปในงาน
+                🔁 (29 พ.ย. 2569) มือถือ: ปุ่มออกใบย้ายไปแถวของตัวเองใต้หัว (เดิมเบียดชื่อหน้าจนเหลือ "เ...") */}
+            {!isMobile && <>
             <Button variant="contained" disableElevation onClick={() => startIssue("notice")} startIcon={<EventAvailable sx={{ fontSize: 18 }} />}
               sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, height: 40, px: { xs: 1.25, sm: 1.75 }, whiteSpace: "nowrap", bgcolor: DOC_TYPE_META.notice.color, "&:hover": { bgcolor: "#0369a1" } }}>
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>ออกใบแจ้งเข้างาน</Box>
@@ -494,9 +523,8 @@ const IssuedDocuments = () => {
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>ออกใบส่งมอบงาน</Box>
               <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>ส่งมอบงาน</Box>
             </Button>
-            {isMobile
-              ? <FilterSheetButton count={(appliedSearch ? 1 : 0) + (status !== "all" ? 1 : 0) + filterCount} onClick={() => setSheetOpen(true)} />
-              : <Tooltip title="โหลดใหม่"><IconButton onClick={() => fetchRows()} sx={ICON_BTN_SX}><Refresh sx={{ fontSize: 20 }} /></IconButton></Tooltip>}
+            </>}
+            {!isMobile && <Tooltip title="โหลดใหม่"><IconButton onClick={() => fetchRows()} sx={ICON_BTN_SX}><Refresh sx={{ fontSize: 20 }} /></IconButton></Tooltip>}
           </Stack>
         )}
       />
@@ -504,16 +532,52 @@ const IssuedDocuments = () => {
       {/* ✅ มือถือ: ตัวเลขสรุป/ค้นหา/ตัวกรอง อยู่ในแผ่นล่าง (แบบหน้าใบเบิก) — เหลือแค่ชิปตัวกรองที่ใช้อยู่เหนือรายการ */}
       {isMobile && (
         <>
+          {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "หน้าเอกสารของมือถือ ดูข้อมูลยาก ปรับรูปแบบ การจัดวาง ให้ใช้งานง่าย")
+              ปุ่มออกใบ 2 ปุ่มกว้างเท่ากัน พื้นขาว (สีชนิดเอกสารอยู่ที่ไอคอน) · แถบสถานะพร้อมจำนวน แตะกรองได้ทันที */}
+          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, mb: 1.25 }}>
+            {["notice", "delivery"].map((t) => (
+              <Button key={t} onClick={() => startIssue(t)} startIcon={<AddRounded sx={{ fontSize: 18 }} />}
+                sx={{ ...OUTLINE_SX, height: 44, px: 1, justifyContent: "center", color: INK, "& .MuiButton-startIcon": { mr: 0.5, color: DOC_TYPE_META[t].color } }}>
+                ออก{DOC_TYPE_META[t].label}
+              </Button>
+            ))}
+          </Box>
+          {/* ช่องค้นหาอยู่ด้านนอก (พิมพ์ได้ทันที) + ปุ่มตัวกรอง (ชนิด/ช่วงวันที่ ในแผ่นล่าง) — แพตเทิร์นเดียวกับหน้าภาพรวมงาน */}
+          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.25 }}>
+            <TextField fullWidth size="small" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาเลขที่ / โครงการ / เรื่อง"
+              inputProps={{ "aria-label": "ค้นหาเอกสาร" }}
+              sx={{ "& .MuiOutlinedInput-root": { height: 42, borderRadius: 2.5, bgcolor: "#fff", "& fieldset": { borderColor: LINE } } }}
+              InputProps={{
+                startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 19, color: MUTED }} /></InputAdornment>,
+                endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => setSearch("")} edge="end"><CloseIcon sx={{ fontSize: 16 }} /></IconButton></InputAdornment> : null,
+              }} />
+            <FilterSheetButton count={filterCount} onClick={() => setSheetOpen(true)} />
+          </Stack>
+          <Stack direction="row" spacing={0.75} sx={{ mb: 1.25, overflowX: "auto", pb: 0.25, mx: -0.25, px: 0.25, "&::-webkit-scrollbar": { display: "none" } }}>
+            {[{ value: "all", label: "ทั้งหมด", count: totalAll }, ...STATUS_ORDER.map((st) => ({ value: st, label: STATUS_META[st].label, count: statusCounts[st] || 0, color: STATUS_META[st].color }))].map((o) => {
+              const on = status === o.value;
+              return (
+                <Box key={o.value} component="button" type="button" onClick={() => { setStatus(o.value); setPage(1); }} aria-pressed={on}
+                  sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.6, height: 34, px: 1.25, borderRadius: 99, cursor: "pointer", fontFamily: "inherit",
+                    fontSize: "0.8rem", fontWeight: on ? 700 : 500, whiteSpace: "nowrap",
+                    border: `1px solid ${on ? "#bfdbfe" : LINE}`, bgcolor: on ? "#eff6ff" : "#fff", color: on ? ACCENT_DARK : INK_2 }}>
+                  {o.color && <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: o.color }} />}
+                  {o.label}
+                  <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: on ? ACCENT_DARK : MUTED }}>{(o.count || 0).toLocaleString()}</Box>
+                </Box>
+              );
+            })}
+          </Stack>
+          {!selected.size && rows.length > 1 && (
+            <Typography sx={{ fontSize: "0.72rem", color: FAINT, mt: -0.5, mb: 1 }}>กดค้างที่ใบเพื่อเลือกหลายใบ (ดาวน์โหลด / เปลี่ยนสถานะทีเดียว)</Typography>
+          )}
           <ActiveFilterChips items={[
-            appliedSearch && { key: "q", label: `ค้นหา: ${appliedSearch}`, onDelete: () => setSearch("") },
-            status !== "all" && { key: "s", label: `สถานะ: ${STATUS_META[status]?.label}`, onDelete: () => { setStatus("all"); setPage(1); } },
             docType !== "all" && { key: "t", label: DOC_TYPE_META[docType]?.label, onDelete: () => { setDocType("all"); setPage(1); } },
             from && { key: "f", label: `ตั้งแต่ ${thaiDate(from)}`, onDelete: () => { setFrom(""); setPage(1); } },
             to && { key: "to", label: `ถึง ${thaiDate(to)}`, onDelete: () => { setTo(""); setPage(1); } },
           ].filter(Boolean)} />
           <MobileFilterSheet open={sheetOpen} onClose={() => setSheetOpen(false)} onClear={clearFilters}
             activeCount={activeFilters.length} resultLabel={`ดูผลลัพธ์ ${total.toLocaleString()} ฉบับ`}>
-            <SheetSearch value={search} onChange={setSearch} placeholder="ค้นหาเลขที่ / โครงการ / บริษัท / เรื่อง" />
             <SheetLabel>สถานะ</SheetLabel>
             <SheetOptions value={status} onChange={(v) => { setStatus(v); setPage(1); }}
               options={[{ value: "all", label: "ทั้งหมด", count: totalAll }, ...STATUS_ORDER.map((st) => ({ value: st, label: STATUS_META[st].label, count: statusCounts[st] || 0 }))]} />
@@ -569,7 +633,33 @@ const IssuedDocuments = () => {
       {error && <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2 }}>{error}</Alert>}
 
       {/* แถบทำงานกับใบที่เลือก — โผล่เมื่อเลือกอย่างน้อย 1 ใบ */}
-      {selected.size > 0 && (
+      {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ยังดูจัดวางไม่เรียบร้อย") มือถือ: แถบเลือกหลายใบ 2 แถวเป็นระเบียบ
+          แถว 1: ✕ ออกจากโหมดเลือก · "เลือกแล้ว n ใบ" · เลือกทั้งหน้า — แถว 2: ปุ่มดาวน์โหลด | เปลี่ยนสถานะ กว้างเท่ากัน · ติดบนจอตอนเลื่อน */}
+      {isMobile && selected.size > 0 && (
+        <Box sx={{ position: "sticky", top: 8, zIndex: 5, mb: 1, p: 1, bgcolor: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 3, boxShadow: "0 6px 16px -10px rgba(15,23,42,.25)" }}>
+          <Stack direction="row" alignItems="center" spacing={0.5}>
+            <IconButton size="small" onClick={clearSelected} disabled={Boolean(bulk)} aria-label="ออกจากโหมดเลือก"><CloseIcon sx={{ fontSize: 19 }} /></IconButton>
+            <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.88rem", fontWeight: 800, color: "#1e3a8a" }}>
+              {bulk ? `${bulk.label} ${bulk.done}/${bulk.total}…` : `เลือกแล้ว ${selected.size} ใบ`}
+            </Typography>
+            {!pageAllOn && pageSelectable.length > 0 && (
+              <Button size="small" onClick={togglePage} disabled={Boolean(bulk)} sx={{ textTransform: "none", fontWeight: 700, color: ACCENT_DARK, minWidth: 0, px: 1 }}>เลือกทั้งหน้า</Button>
+            )}
+          </Stack>
+          <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, mt: 0.75 }}>
+            <Button variant="contained" disableElevation onClick={bulkDownload} disabled={Boolean(bulk)}
+              startIcon={bulk ? <CircularProgress size={14} color="inherit" /> : <Download />}
+              sx={{ height: 40, textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: ACCENT, backgroundImage: "none", "&:hover": { bgcolor: ACCENT_DARK } }}>
+              {selected.size > 1 ? "ดาวน์โหลด (ZIP)" : "ดาวน์โหลด PDF"}
+            </Button>
+            <Button onClick={(e) => setBulkMenu(e.currentTarget)} disabled={Boolean(bulk)} startIcon={<SwapHoriz />}
+              sx={{ ...OUTLINE_SX, height: 40, px: 1, color: ACCENT_DARK, borderColor: "#bfdbfe" }}>
+              เปลี่ยนสถานะ
+            </Button>
+          </Box>
+        </Box>
+      )}
+      {!isMobile && selected.size > 0 && (
         <Stack direction="row" alignItems="center" spacing={1} useFlexGap
           sx={{ mb: 1.25, px: { xs: 1.25, sm: 1.75 }, py: 1, flexWrap: "wrap", rowGap: 1, bgcolor: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 3 }}>
           <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: "#1e3a8a", mr: "auto" }}>
@@ -611,36 +701,46 @@ const IssuedDocuments = () => {
           hint={activeFilters.length ? activeFilters.join(" · ") : "เอกสารจะถูกบันทึกที่นี่อัตโนมัติเมื่อกดยืนยันออกเอกสารจากหน้างาน"}
           action={activeFilters.length ? <Button size="small" onClick={clearFilters} sx={{ ...OUTLINE_SX, mt: 1 }}>ล้างตัวกรอง</Button> : null} />
       ) : isMobile ? (
-        /* ── มือถือ: รายการการ์ด — เลขที่+ชนิด · โครงการ · เรื่อง · สถานะ/วันที่/ปุ่ม ── */
-        <Panel>
-          {rows.map((r, i) => (
-            <Box key={r._id} onClick={() => openPreview(r)} role="button"
-              sx={{ px: 1.75, py: 1.5, borderTop: i ? `1px solid ${LINE}` : "none", cursor: r.status === "cancelled" ? "default" : "pointer", opacity: r.status === "cancelled" ? 0.55 : 1, "&:active": { bgcolor: r.status === "cancelled" ? "transparent" : SURFACE } }}>
-              <Stack direction="row" spacing={1} alignItems="center">
-                <Checkbox size="small" checked={selected.has(r._id)} disabled={!selectable(r)} onClick={(e) => e.stopPropagation()} onChange={() => toggleRow(r)}
-                  inputProps={{ "aria-label": `เลือก ${r.docNumber}` }} sx={{ p: 0.25, ml: -0.5 }} />
-                <Typography sx={{ fontWeight: 900, fontSize: "0.92rem", color: INK, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
-                <RevisionTag r={r} />
-                <Box sx={{ flex: 1 }} />
-                <TypeLabel value={r.docType} />
-              </Stack>
-              <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", color: INK, mt: 0.5, lineHeight: 1.35 }}>{r.site || "—"}</Typography>
-              {(r.subject || r.customerCompany) && (
-                <Typography sx={{ fontSize: "0.78rem", color: MUTED, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-                  {r.subject || r.customerCompany}
-                </Typography>
-              )}
-              {r.note && <Typography sx={{ fontSize: "0.76rem", color: "#92400e", mt: 0.25 }}>หมายเหตุ: {r.note}</Typography>}
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
-                <StatusChip value={r.status} />
-                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.74rem", color: FAINT }}>
-                  {thaiDate(r.issuedAt)}{r.issuedByName ? ` · ${r.issuedByName}` : ""}
-                </Typography>
-                <RowActions r={r} />
-              </Stack>
-            </Box>
-          ))}
-        </Panel>
+        /* ── มือถือ: การ์ดแยกใบ — ชนิด(ป้าย) + เลขที่ · โครงการ · เรื่อง · งาน/ครั้งที่ · สถานะ + วันที่/ผู้ออก + ปุ่ม ──
+           🔁 (29 พ.ย. 2569 ผู้ใช้: "ดูข้อมูลยาก" · "ให้แสดงผลให้ถูกต้อง และสมบูรณ์")
+           การ์ดแยกกันมีระยะห่าง (เดิมติดกันในกล่องเดียว) · เพิ่มงาน/ครั้งที่ที่จอใหญ่มีแต่มือถือไม่มี · วันที่แบบ "26 พ.ย. 2569" */
+        <Stack spacing={0.75}>
+          {rows.map((r) => {
+            const meta = DOC_TYPE_META[r.docType];
+            const cancelled = r.status === "cancelled";
+            return (
+              <Box key={r._id} onClick={() => tapCard(r)} role="button"
+                onTouchStart={(e) => pressStart(r, e)} onTouchMove={pressMove} onTouchEnd={pressEnd} onTouchCancel={pressEnd}
+                onContextMenu={(e) => e.preventDefault()}
+                sx={{ px: 1.5, pt: 1.1, pb: 0.75, bgcolor: selected.has(r._id) ? "#f5f9ff" : "#fff", border: `1px solid ${selected.has(r._id) ? "#93c5fd" : LINE}`, borderRadius: 3,
+                  userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none",
+                  cursor: cancelled ? "default" : "pointer", opacity: cancelled ? 0.6 : 1, "&:active": { bgcolor: cancelled ? "#fff" : SURFACE } }}>
+                <Stack direction="row" spacing={1} alignItems="center">
+                  {pickMode && (
+                    <Checkbox size="small" checked={selected.has(r._id)} disabled={!selectable(r)} onClick={(e) => e.stopPropagation()} onChange={() => toggleRow(r)}
+                      inputProps={{ "aria-label": `เลือก ${r.docNumber}` }} sx={{ p: 0.25, ml: -0.5 }} />
+                  )}
+                  {meta && (
+                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.75, height: 20, borderRadius: 1.5, flexShrink: 0,
+                      bgcolor: `color-mix(in srgb, ${meta.color} 9%, #fff)`, color: meta.color, fontSize: "0.72rem", fontWeight: 700 }}>
+                      {meta.icon}{meta.label.replace(/^ใบ/, "")}
+                    </Box>
+                  )}
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, textAlign: "right", fontWeight: 700, fontSize: "0.82rem", color: INK_2, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
+                </Stack>
+                {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ปรับลดขนาดให้กะทัดรัด มองง่าย ไม่ต้องแสดงละเอียดเยอะ หน้าแรกเอาสำคัญ")
+                    เหลือ: โครงการ · เรื่อง (บรรทัดเดียว) · สถานะ + วันที่ออก — งาน/ผู้ออก/หมายเหตุ ดูได้ในเอกสาร */}
+                <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.9rem", color: INK, mt: 0.6, lineHeight: 1.35 }}>{r.site || r.customerCompany || "—"}</Typography>
+                {r.subject && <Typography noWrap sx={{ fontSize: "0.78rem", color: MUTED, lineHeight: 1.4 }}>{r.subject}</Typography>}
+                <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
+                  <StatusChip value={r.status} />
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.72rem", color: FAINT }}>{thaiDateShort(r.issuedAt)}</Typography>
+                  {selected.size > 0 ? <Box sx={{ height: 34 }} /> : <Box sx={{ mr: -0.75 }}><RowActions r={r} /></Box>}
+                </Stack>
+              </Box>
+            );
+          })}
+        </Stack>
       ) : (
         <Panel>
           <TableContainer sx={{ overflowX: "auto" }}>

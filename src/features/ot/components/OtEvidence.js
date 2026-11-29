@@ -85,24 +85,88 @@ export function EvidencePicker({ files, onChange, existing = [] }) {
  */
 export const MAX_ITEM_EVIDENCE = 10;
 export function ItemEvidence({ files = [], onChange, existing = [] }) {
-  const room = MAX_ITEM_EVIDENCE - existing.length - files.length;
+  const ref = useRef(null);
+  const total = existing.length + files.length;
+  const room = MAX_ITEM_EVIDENCE - total;
+  const pick = async (picked) => onChange([...files, ...(await prepareEvidence(picked.slice(0, room)))]);
+  /**
+   * 🎨 (29 พ.ย. 2569 ผู้ใช้: "ตรงแนบไฟล์ยังดูเล็ก ไม่สวยงาม" → แถบใหญ่ "ดูรกไป มองยาก" → "ให้กดตรงไหนก็ได้จากกรอบ" · "แสดงรายการให้ดูดีและมองง่าย")
+   *    แถวหัวข้อทั้งแถว = ปุ่มแนบไฟล์ (กดตรงไหนก็ได้) · ไฟล์ที่แนบ = รายการแถวละไฟล์ (รูปย่อ/ไอคอน · ชื่อไฟล์เต็ม · ชนิด/ขนาด · ปุ่มลบ)
+   */
   return (
     <Box>
-      <Stack direction="row" alignItems="baseline" spacing={0.75} sx={{ mb: 0.75, flexWrap: "wrap" }}>
-        <Typography sx={{ fontWeight: 800, fontSize: "0.8rem", color: TEXT_MAIN }}>หลักฐานของรายการนี้</Typography>
-        <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>ไม่บังคับ · รูป/PDF/Word/Excel ไม่เกิน {MAX_ITEM_EVIDENCE} ไฟล์</Typography>
-      </Stack>
-      <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: "wrap", rowGap: 1 }}>
-        {existing.map((a) => <Tile key={a._id} size={64} src={isImg(a.type) ? a.url.replace("/upload/", "/upload/c_fill,w_160,h_160,q_auto,f_auto/") : a.url} name={a.name} type={a.type} href={a.url} />)}
-        {files.map((f, i) => (
-          <Tile key={f.preview} size={64} src={f.preview} name={f.name} type={f.type}
-            onRemove={() => { URL.revokeObjectURL(f.preview); onChange(files.filter((_, j) => j !== i)); }} />
-        ))}
-        {room > 0 && <AddTile size={64} onPick={async (picked) => onChange([...files, ...(await prepareEvidence(picked.slice(0, room)))])} />}
-      </Stack>
+      {room > 0 ? (
+        <ButtonBase onClick={() => ref.current?.click()} sx={{
+          width: "100%", justifyContent: "flex-start", gap: 0.75, px: 1, py: 0.6, mx: -1, boxSizing: "content-box", borderRadius: "10px",
+          fontFamily: "inherit", textAlign: "left", "&:hover": { bgcolor: "#f5f9ff" }, "&:hover .ev-cta": { bgcolor: "#eff6ff", borderColor: "#bfdbfe" },
+        }}>
+          <EvidenceHead total={total} />
+          <Box className="ev-cta" component="span" sx={{
+            display: "inline-flex", alignItems: "center", gap: 0.5, px: 1.25, height: 34, borderRadius: "9px", fontSize: "0.8rem", fontWeight: 600, flexShrink: 0,
+            color: "#2563eb", border: "1px solid #dbeafe", bgcolor: "#fff", transition: "background-color .12s, border-color .12s",
+          }}>
+            <AttachFile sx={{ fontSize: 17 }} />{total ? "เพิ่มไฟล์" : "แนบไฟล์"}
+          </Box>
+        </ButtonBase>
+      ) : (
+        <Stack direction="row" alignItems="center" spacing={0.75} sx={{ py: 0.6 }}><EvidenceHead total={total} /></Stack>
+      )}
+      {total > 0 && (
+        <Stack spacing={0.75} sx={{ mt: 0.75 }}>
+          {existing.map((a) => <FileRow key={a._id} name={a.name} type={a.type} size={a.size} href={a.url}
+            thumb={isImg(a.type) ? a.url.replace("/upload/", "/upload/c_fill,w_96,h_96,q_auto,f_auto/") : ""} />)}
+          {files.map((f, i) => (
+            <FileRow key={f.preview} name={f.name} type={f.type} size={f.file?.size} href={f.preview} thumb={isImg(f.type) ? f.preview : ""}
+              onRemove={() => { URL.revokeObjectURL(f.preview); onChange(files.filter((_, j) => j !== i)); }} />
+          ))}
+        </Stack>
+      )}
+      <input ref={ref} type="file" accept={ACCEPT_ALL} multiple hidden
+        onChange={(e) => { const f = [...(e.target.files || [])]; e.target.value = ""; if (f.length) pick(f); }} />
     </Box>
   );
 }
+
+const EvidenceHead = ({ total }) => (
+  <>
+    <Typography component="span" sx={{ fontWeight: 600, fontSize: "0.8rem", color: "#334155" }}>หลักฐาน</Typography>
+    <Typography component="span" noWrap sx={{ fontSize: "0.72rem", color: "#94a3b8", flex: 1, minWidth: 0 }}>
+      {total ? `${total}/${MAX_ITEM_EVIDENCE} ไฟล์` : "ไม่บังคับ · รูป/PDF/Word/Excel"}
+    </Typography>
+  </>
+);
+
+const fileKind = (name, type) => {
+  const ext = String(name || "").split(".").pop().toLowerCase();
+  if (isImg(type) && !/pdf|docx?|xlsx?/.test(ext)) return { label: "รูปภาพ", color: "#0891b2" };
+  if (ext === "pdf" || /pdf/.test(type || "")) return { label: "PDF", color: "#dc2626" };
+  if (/^docx?$/.test(ext)) return { label: "Word", color: "#2563eb" };
+  if (/^xlsx?$|^csv$/.test(ext)) return { label: "Excel", color: "#16a34a" };
+  return { label: ext ? ext.toUpperCase() : "ไฟล์", color: "#64748b" };
+};
+const sizeText = (n) => (!n ? "" : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+/** แถวไฟล์หลักฐาน — กดชื่อ = เปิดดู (แท็บใหม่) · X = เอาออก */
+const FileRow = ({ name, type, size, href, thumb, onRemove }) => {
+  const k = fileKind(name, type);
+  return (
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ p: 0.75, pr: 0.5, borderRadius: "10px", border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}>
+      <Box component="a" href={href} target="_blank" rel="noreferrer" sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", flexShrink: 0, display: "grid", placeItems: "center",
+        bgcolor: thumb ? "#f1f5f9" : `color-mix(in srgb, ${k.color} 10%, #fff)` }}>
+        {thumb ? <Box component="img" src={thumb} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <InsertDriveFile sx={{ fontSize: 22, color: k.color }} />}
+      </Box>
+      <Box component="a" href={href} target="_blank" rel="noreferrer" sx={{ flex: 1, minWidth: 0, textDecoration: "none" }}>
+        <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 600, color: TEXT_MAIN }} title={name}>{name || "ไฟล์"}</Typography>
+        <Typography noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{[k.label, sizeText(size)].filter(Boolean).join(" · ")}</Typography>
+      </Box>
+      {onRemove && (
+        <IconButton size="small" onClick={onRemove} aria-label={`เอา ${name || "ไฟล์"} ออก`} sx={{ color: "#94a3b8", "&:hover": { color: "#dc2626", bgcolor: "#fef2f2" } }}>
+          <Close sx={{ fontSize: 18 }} />
+        </IconButton>
+      )}
+    </Stack>
+  );
+};
 
 /** หน้ารายละเอียด — attachments จากใบ · canAdd/canRemove ตามสิทธิ์ */
 export function EvidenceGallery({ attachments = [], canAdd, canRemove, busy, onAdd, onRemove }) {

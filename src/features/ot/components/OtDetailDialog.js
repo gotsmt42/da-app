@@ -19,7 +19,8 @@ import usePermissions from "@/shared/hooks/usePermissions";
 import OtService, { errorText } from "../services/OtService";
 import OtStatusBadge from "./OtStatusBadge";
 import HoursFigure from "./HoursFigure";
-import OtCalendarView from "./OtCalendarView";
+import OtCalendarView, { otSheetHeight } from "./OtCalendarView";
+import JobQuickView from "@/shared/ui/JobQuickView";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { useHolidays, dayKind } from "./OtDayInfo";
@@ -32,8 +33,8 @@ import {
  * 🎨 (27 ต.ค. 2569 ผู้ใช้: "ข้อมูลยังดูยาก ไม่เรียบร้อย ดูรก แก้ไขให้ดีกว่านี้")
  *   แถบขั้นตอน → สรุป (ผู้ยื่น + ชั่วโมงตัวใหญ่ + เดือน/ประเภท) → รายการจัดกลุ่มตามงาน → ประวัติแบบไทม์ไลน์
  */
-const Card = ({ title, right, children, flush }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, mb: 1.5, overflow: "hidden" }}>
+const Card = ({ title, right, children, flush, ...rest }) => (
+  <Box {...rest} sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, mb: 1.5, overflow: "hidden" }}>
     {title && (
       <Stack direction="row" alignItems="center" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}` }}>
         <Typography sx={{ fontWeight: 800, fontSize: "0.92rem", flex: 1 }}>{title}</Typography>
@@ -56,27 +57,36 @@ const Steps = ({ e }) => {
     const i = steps.findIndex((s) => !s.done);
     steps[i < 0 ? steps.length - 1 : i] = { label: e.status === "rejected" ? "ตีกลับ" : "ยกเลิก", who: (e.rejectedBy || e.cancelledBy)?.name, at: e.rejectedAt || e.cancelledAt, done: true, bad: true };
   }
+  /**
+   * 🎨 (29 พ.ย. 2569 ผู้ใช้: "ด้านบนดูใหญ่กินพื้นที่ไป") แถบบางในการ์ดสรุป
+   * 🔁 (29 พ.ย. 2569 "แถบดำเนินการดูเพี้ยนๆ แปลก") เดิมขั้นกว้างไม่เท่ากัน เส้นเชื่อมยาวสั้นต่างกัน ข้อความถูกตัด
+   *    → 3 ช่องกว้างเท่ากัน · วงกลมอยู่กลางช่อง เส้นเชื่อมต่อกันเต็มแนว · ชื่อขั้น + ใคร (จอใหญ่มีวันที่) จัดกึ่งกลาง
+   */
   return (
-    <Stack direction="row" alignItems="flex-start" sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, px: { xs: 1, sm: 2 }, py: 1.5, mb: 1.5 }}>
+    <Box data-ot-steps sx={{ display: "grid", gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`, mt: 1.25, pt: 1.25, borderTop: `1px solid ${BORDER_MAIN}` }}>
       {steps.map((s, i) => {
         const tone = s.bad ? "#dc2626" : s.done ? "#16a34a" : "#cbd5e1";
-        const nextDone = steps[i + 1]?.done;
+        const line = (on) => (on ? (s.bad ? "#fecaca" : "#bbf7d0") : "#e6e9ef");
+        const leftOn = i > 0 && s.done;
+        const rightOn = i < steps.length - 1 && steps[i + 1].done;
+        const full = s.done ? [s.who || "-", s.at ? thaiDate(s.at) : ""].filter(Boolean).join(" · ") : "รอดำเนินการ";
         return (
-          <Stack key={i} direction="row" alignItems="flex-start" sx={{ flex: i < steps.length - 1 ? 1 : "0 0 auto", minWidth: 0 }}>
-            <Stack alignItems="center" sx={{ width: { xs: 88, sm: 130 }, flexShrink: 0 }}>
-              <Box sx={{ width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
-                bgcolor: s.done ? tone : "#fff", border: `2px solid ${tone}`, color: s.done ? "#fff" : TEXT_SUB, fontWeight: 800, fontSize: "0.8rem" }}>
-                {s.bad ? <Close sx={{ fontSize: 17 }} /> : s.done ? <Check sx={{ fontSize: 17 }} /> : i + 1}
-              </Box>
-              <Typography sx={{ mt: 0.6, fontSize: "0.8rem", fontWeight: 800, color: s.bad ? "#dc2626" : s.done ? TEXT_MAIN : TEXT_SUB }}>{s.label}</Typography>
-              <Typography noWrap sx={{ fontSize: "0.7rem", color: TEXT_SUB, maxWidth: "100%" }}>{s.done ? s.who || "-" : "รอดำเนินการ"}</Typography>
-              {s.at && s.done && <Typography sx={{ fontSize: "0.68rem", color: "#94a3b8" }}>{thaiDate(s.at)}</Typography>}
-            </Stack>
-            {i < steps.length - 1 && <Box sx={{ flex: 1, height: 2, mt: "13px", mx: { xs: -2.5, sm: -3 }, bgcolor: nextDone ? (steps[i + 1].bad ? "#fecaca" : "#bbf7d0") : "#e6e9ef" }} />}
+          <Stack key={i} alignItems="center" sx={{ minWidth: 0, position: "relative" }} title={full}>
+            {i > 0 && <Box sx={{ position: "absolute", top: 9, left: 0, right: "50%", height: 2, mr: "14px", bgcolor: line(leftOn) }} />}
+            {i < steps.length - 1 && <Box sx={{ position: "absolute", top: 9, left: "50%", right: 0, height: 2, ml: "14px", bgcolor: line(rightOn) }} />}
+            <Box sx={{ width: 20, height: 20, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", position: "relative",
+              bgcolor: s.done ? tone : "#fff", border: `1.5px solid ${tone}`, color: s.done ? "#fff" : TEXT_SUB, fontWeight: 700, fontSize: "0.68rem" }}>
+              {s.bad ? <Close sx={{ fontSize: 13 }} /> : s.done ? <Check sx={{ fontSize: 13 }} /> : i + 1}
+            </Box>
+            <Typography noWrap sx={{ mt: 0.5, maxWidth: "100%", px: 0.5, fontSize: "0.78rem", fontWeight: 700, lineHeight: 1.3, color: s.bad ? "#dc2626" : s.done ? TEXT_MAIN : TEXT_SUB }}>{s.label}</Typography>
+            <Typography noWrap sx={{ maxWidth: "100%", px: 0.5, fontSize: "0.68rem", color: TEXT_SUB, lineHeight: 1.35 }}>
+              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>{s.done ? s.who || "-" : "รอดำเนินการ"}</Box>
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>{full}</Box>
+            </Typography>
           </Stack>
         );
       })}
-    </Stack>
+    </Box>
   );
 };
 
@@ -86,8 +96,8 @@ const dayName = (d) => ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "�
 
 const ACTIONS = {
   review: { title: "ตรวจสอบใบ OT", button: "ยืนยันผลตรวจสอบ", color: "#2563eb", body: "ยืนยันว่าเวลา ชั่วโมง และงานที่อิงถูกต้อง — ส่งต่อให้ผู้อนุมัติ" },
-  reviewApprove: { title: "ตรวจสอบและอนุมัติ", button: "ยืนยันทั้งสองขั้น", color: "#059669", body: "บันทึกทั้งขั้นตรวจสอบและอนุมัติ — ชั่วโมง OT ถูกนับเข้ารายงานรอบนั้น" },
-  approve: { title: "อนุมัติ OT", button: "ยืนยันอนุมัติ", color: "#059669", body: "อนุมัติแล้ว ชั่วโมง OT ถูกนับเข้ารายงานรอบนั้น" },
+  reviewApprove: { title: "ตรวจสอบและอนุมัติ", button: "ยืนยันทั้งสองขั้น", color: "#2563eb", body: "บันทึกทั้งขั้นตรวจสอบและอนุมัติ — ชั่วโมง OT ถูกนับเข้ารายงานรอบนั้น" },
+  approve: { title: "อนุมัติ OT", button: "ยืนยันอนุมัติ", color: "#2563eb", body: "อนุมัติแล้ว ชั่วโมง OT ถูกนับเข้ารายงานรอบนั้น" },
   reject: { title: "ตีกลับให้แก้ไข", button: "ตีกลับ", color: "#dc2626", body: "ผู้ยื่นจะได้รับแจ้งพร้อมเหตุผล และแก้ส่งใหม่ในใบเดิมได้" },
   cancel: { title: "ยกเลิกใบ OT", button: "ยืนยันยกเลิก", color: "#64748b", body: "ยกเลิกแล้วย้อนกลับไม่ได้" },
 };
@@ -97,6 +107,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
   const { userData } = useAuth();
   const { can } = usePermissions();
   const [doc, setDoc] = useState(null);
+  const [peekId, setPeekId] = useState(null); // การ์ดงานที่อิง (กดหัวกลุ่ม/แถวรายการ)
   const [loadError, setLoadError] = useState("");
   const [action, setAction] = useState("");
   const [text, setText] = useState("");
@@ -190,15 +201,15 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
   return (
     <>
       <Dialog open={open} onClose={() => !busy && onClose?.()} fullWidth maxWidth="md" fullScreen={isMobile} PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3 } }}>
-        <DialogTitle sx={{ p: 0 }}>
-          <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}` }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: 2.5, bgcolor: "rgba(8,145,178,0.12)", color: OT_ACCENT, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-              <AccessTime sx={{ fontSize: 21 }} />
+        <DialogTitle data-ot-head sx={{ p: 0 }}>
+          <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1, borderBottom: `1px solid ${BORDER_MAIN}` }}>
+            <Box sx={{ width: 32, height: 32, borderRadius: 2, bgcolor: "#eff6ff", color: "#2563eb", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+              <AccessTime sx={{ fontSize: 19 }} />
             </Box>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: TEXT_MAIN }} noWrap>{e?.docNo || "ใบขออนุมัติ OT"}</Typography>
-              {e && <OtStatusBadge status={e.status} sx={{ mt: 0.4 }} />}
-            </Box>
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN, minWidth: 0 }} noWrap>{e?.docNo || "ใบขออนุมัติ OT"}</Typography>
+              {e && <OtStatusBadge status={e.status} short={isMobile} />}
+            </Stack>
             <IconButton onClick={onClose} disabled={busy}><Close /></IconButton>
           </Stack>
         </DialogTitle>
@@ -209,22 +220,17 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
           {e && (
             <>
               {toast && <Alert severity="success" onClose={() => setToast("")} sx={{ mb: 1.5, borderRadius: 2 }}>{toast}</Alert>}
-              <Steps e={e} />
-
-              {/* สรุป */}
-              <Card>
-                <Stack direction="row" spacing={1.5} alignItems="center">
-                  <Avatar sx={{ width: 44, height: 44, fontWeight: 800, bgcolor: personColor(e.requester?.name) }}>{personInitial(e.requester?.name)}</Avatar>
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: 800, fontSize: "1rem" }}>{e.requester?.name}</Typography>
-                    <Typography noWrap sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>{e.requester?.position || "ผู้ยื่น"} · ยื่นเมื่อ {thaiDate(e.docDate)}</Typography>
-                    <Typography noWrap sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>รอบ {periodLabel(e.period)}{byPerson.length > 1 ? ` · ${byPerson.length} คน` : ""}</Typography>
+              {/* สรุป — ผู้ยื่น · ชั่วโมงรวม · แถบขั้นตอน (การ์ดเดียว) */}
+              <Card data-ot-summary>
+                <Stack direction="row" spacing={1.25} alignItems="center">
+                  <Avatar sx={{ width: 36, height: 36, fontSize: "0.9rem", fontWeight: 700, bgcolor: `color-mix(in srgb, ${personColor(e.requester?.name)} 14%, #fff)`, color: personColor(e.requester?.name) }}>{personInitial(e.requester?.name)}</Avatar>
+                  <Box sx={{ flex: 1, minWidth: 0 }} title={e.requester?.position || ""}>
+                    <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.95rem" }}>{e.requester?.name}</Typography>
+                    <Typography noWrap sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>ยื่น {thaiDate(e.docDate)} · รอบ {periodLabel(e.period)}{byPerson.length > 1 ? ` · ${byPerson.length} คน` : ""}</Typography>
                   </Box>
-                  <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                    <HoursFigure hours={e.totalHours} size="1.8rem" sx={{ lineHeight: 1.1 }} />
-                    <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, fontWeight: 700 }}>ชั่วโมงรวม</Typography>
-                  </Box>
+                  <HoursFigure hours={e.totalHours} size="1.5rem" sx={{ lineHeight: 1.1, flexShrink: 0, fontWeight: 800 }} />
                 </Stack>
+                <Steps e={e} />
                 {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "การแสดงผลซ้ำซ้อน ดูตาลาย รก") ชั่วโมงรวมแสดงที่เดียว (ตัวใหญ่ขวาบน)
                     แยกประเภทแสดงเฉพาะใบที่มีหลายประเภท — ใบประเภทเดียวรู้จากป้ายในรายการอยู่แล้ว (เดิมมีป้ายเดือน/จำนวนรายการ/ประเภทซ้ำกับด้านล่าง) */}
                 {(() => {
@@ -259,7 +265,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, fontWeight: 700, display: { xs: "none", sm: "block" } }}>{e.lines.length} รายการ</Typography>
                   <Stack direction="row" sx={{ p: "3px", borderRadius: "9px", bgcolor: "#eef2f7" }}>
-                    {[{ k: "list", label: "รายการ" }, { k: "calendar", label: "ปฏิทินเทียบงาน" }].map((o) => (
+                    {[{ k: "list", label: "รายการ" }, { k: "calendar", label: "ปฏิทิน" }].map((o) => (
                       <ButtonBase key={o.k} onClick={() => setListMode(o.k)} aria-pressed={listMode === o.k}
                         sx={{ height: 28, px: 1.25, borderRadius: "7px", fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 800,
                           color: listMode === o.k ? "#2563eb" : TEXT_SUB, bgcolor: listMode === o.k ? "#fff" : "transparent", boxShadow: listMode === o.k ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>
@@ -270,93 +276,121 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 </Stack>} flush>
                 {listMode === "calendar" ? <OtCalendarView doc={e} holidays={holidays} cfg={otCfg} isMobile={isMobile} /> : (<>
                 {/* ✅ (25 พ.ย. 2569) 1 รายการอิงได้หลายงาน — กลุ่ม = ชุดงานเดียวกัน · หัวกลุ่มแสดงทุกงานในชุด (ชั่วโมงนับครั้งเดียว) */}
+                {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "หน้ารายการก็ให้กดดูการ์ดงานได้ด้วย และจัดวางให้มองดูง่ายกว่านี้ ในจอคอมพื้นที่เยอะ")
+                    กดหัวกลุ่ม/แถวรายการ = เปิดการ์ดงานที่อิง (JobQuickView) · จอคอม = แถวเป็นคอลัมน์ (วัน | เวลา·ประเภท | รายละเอียด | ดูในตาราง | ชั่วโมง)
+                    มือถือ = ซ้อนบรรทัดแบบเดิม */}
                 {[...new Set(e.lines.map((l) => lineJobText(l)))].map((job, gi, groupsAll) => {
                   const list = e.lines.filter((l) => lineJobText(l) === job).sort((x, y) => String(x.date).localeCompare(String(y.date)));
                   const jobs = lineJobs(list[0]).filter((j) => j.jobTitle);
+                  const headId = lineJobs(list[0]).find((j) => j.eventId)?.eventId;
                   return (
                     <Box key={job || gi} sx={{ borderTop: gi ? `1px solid ${BORDER_MAIN}` : 0 }}>
-                      <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ px: { xs: 1.5, sm: 2 }, py: 1, bgcolor: "#f8fafc" }}>
+                      <Stack direction="row" spacing={1} alignItems="center" role={headId ? "button" : undefined} title={headId ? "กดเพื่อดูการ์ดงาน" : undefined}
+                        onClick={() => headId && setPeekId(headId)}
+                        sx={{ px: { xs: 1.5, sm: 2 }, py: 1, bgcolor: "#f8fafc", cursor: headId ? "pointer" : "default", "&:hover": headId ? { bgcolor: "#f1f5f9" } : {} }}>
                         <Stack spacing={0.4} sx={{ flex: 1, minWidth: 0 }}>
                           {jobs.length ? jobs.map((j) => {
                             const [type, ...rest] = String(j.jobTitle).split(" · ");
                             return (
-                              <Stack key={`${j.eventId}-${j.jobTitle}`} direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-                                <JobTypeChip job={{ title: type }} />
-                                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: "0.86rem" }}>{rest.join(" · ") || type}</Typography>
+                              <Stack key={`${j.eventId}-${j.jobTitle}`} direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}
+                                onClick={(ev) => { if (j.eventId) { ev.stopPropagation(); setPeekId(j.eventId); } }}>
+                                <JobTypeChip job={{ title: type }} soft />
+                                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: "0.88rem" }}>{rest.join(" · ") || type}</Typography>
                               </Stack>
                             );
                           }) : <Typography sx={{ fontWeight: 700, fontSize: "0.86rem" }}>ไม่ระบุงาน</Typography>}
                         </Stack>
                         {groupsAll.length > 1 && list.length > 1 && (
-                          <Typography sx={{ minWidth: 64, textAlign: "right", fontSize: "0.78rem", color: TEXT_SUB, fontWeight: 700, whiteSpace: "nowrap", pt: 0.5 }}>รวม {hoursText(list.reduce((t, l) => t + l.hours, 0))}</Typography>
+                          <Typography sx={{ minWidth: 64, textAlign: "right", fontSize: "0.78rem", color: TEXT_SUB, fontWeight: 700, whiteSpace: "nowrap" }}>รวม {hoursText(list.reduce((t, l) => t + l.hours, 0))}</Typography>
+                        )}
+                        {headId && (
+                          <Stack direction="row" spacing={0.25} alignItems="center" sx={{ color: TEXT_SUB, flexShrink: 0 }}>
+                            <Typography sx={{ fontSize: "0.74rem", display: { xs: "none", sm: "block" } }}>การ์ดงาน</Typography>
+                            <ChevronRight sx={{ fontSize: 18 }} />
+                          </Stack>
                         )}
                       </Stack>
                       {list.map((l) => {
                         const tm = typeMeta(l.type);
-                        return (
-                          <Stack key={l._id} direction="row" spacing={1.5} alignItems="center" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.1, borderTop: `1px solid ${BORDER_MAIN}` }}>
-                            <Box sx={{ width: 46, flexShrink: 0, textAlign: "center", py: 0.4, borderRadius: 2,
-                              border: `1px solid ${dayKind(l.date, holidays, otCfg)?.kind === "work" ? BORDER_MAIN : "#fecaca"}`, bgcolor: dayKind(l.date, holidays, otCfg)?.kind === "work" ? "#fff" : "#fef2f2" }}>
-                              <Typography sx={{ fontSize: "0.66rem", color: TEXT_SUB, fontWeight: 700, lineHeight: 1.2 }}>{dayName(l.date)}</Typography>
-                              <Typography sx={{ fontSize: "1.05rem", fontWeight: 900, lineHeight: 1.1 }}>{moment(l.date).date()}</Typography>
+                        const dk = dayKind(l.date, holidays, otCfg);
+                        const off = dk && dk.kind !== "work" ? dk : null;
+                        const targets = lineJobs(l).filter((j) => j.eventId);
+                        const d = moment(l.date).format("YYYY-MM-DD");
+                        const files = l.itemRef ? (e.attachments || []).filter((a2) => a2.itemRef === l.itemRef) : [];
+                        const dateBox = (
+                          <Box sx={{ width: 46, textAlign: "center", py: 0.4, borderRadius: 2,
+                            border: `1px solid ${dk?.kind === "work" ? BORDER_MAIN : "#fecaca"}`, bgcolor: dk?.kind === "work" ? "#fff" : "#fef2f2" }}>
+                            <Typography sx={{ fontSize: "0.66rem", color: TEXT_SUB, fontWeight: 700, lineHeight: 1.2 }}>{dayName(l.date)}</Typography>
+                            <Typography sx={{ fontSize: "1.05rem", fontWeight: 800, lineHeight: 1.1 }}>{moment(l.date).date()}</Typography>
+                          </Box>
+                        );
+                        const timeType = (
+                          <Stack direction={isMobile ? "row" : "column"} spacing={isMobile ? 0.75 : 0.4} alignItems={isMobile ? "center" : "flex-start"} sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
+                            <Typography sx={{ fontWeight: 800, fontSize: "0.92rem", whiteSpace: "nowrap" }}>{l.start} – {l.end}</Typography>
+                            <Box component="span" sx={{ px: 0.8, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 1.5, bgcolor: tm.bg, color: tm.color, fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+                              {tm.label} ×{l.multiplier}
                             </Box>
-                            <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
-                                <Typography sx={{ fontWeight: 800, fontSize: "0.9rem" }}>{l.start} – {l.end}</Typography>
-                                <Box component="span" sx={{ px: 0.8, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 1.5, bgcolor: tm.bg, color: tm.color, fontSize: "0.72rem", fontWeight: 800, whiteSpace: "nowrap" }}>
-                                  {tm.label} ×{l.multiplier}
-                                </Box>
-                              </Stack>
-                              {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "หน้าตา…ดูแปลกๆ มองยาก") วันที่ · เหตุที่เป็นวันหยุด · คน · งานที่ทำ อยู่บรรทัดเดียวสีเทา
-                                  (เดิมเหตุวันหยุดเป็นบรรทัดสีส้มแยก ซ้ำกับป้ายประเภท "ทำงานวันหยุด") — นักขัตฤกษ์ยังเน้นสีแดง */}
-                              {(() => {
-                                const dk = dayKind(l.date, holidays, otCfg);
-                                const off = dk && dk.kind !== "work" ? dk : null;
-                                return (
-                                  <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, mt: 0.35, lineHeight: 1.45 }}>
-                                    {thaiDate(l.date)}
-                                    {off && <> · <Box component="span" sx={{ color: off.kind === "public" ? "#b91c1c" : TEXT_SUB, fontWeight: off.kind === "public" ? 700 : 400 }}>{off.kind === "public" ? "🎌 " : ""}{off.label}</Box></>}
-                                    {[byPerson.length > 1 ? l.person.name : "", l.task].filter(Boolean).map((x) => ` · ${x}`).join("")}
-                                  </Typography>
-                                );
-                              })()}
-                              {/* ✅ (28 พ.ย. 2569 ผู้ใช้: "ถ้ามีงานหลายช่วงวันจะกดปุ่มดูในตาราง ต้องแยกกันไหม") ปุ่มดูงานอยู่ที่ "แต่ละรายการ"
-                                  — งานหลายช่วงวันแต่ละช่วงเป็นงานคนละใบ (eventId ต่างกัน) · เปิดตารางงานไปที่วันของรายการนั้นพอดี
-                                  รายการที่อิงหลายงาน = ปุ่มละงาน (บอกประเภทงาน) */}
-                              {(() => {
-                                const targets = lineJobs(l).filter((j) => j.eventId);
-                                if (!targets.length) return null;
-                                const d = moment(l.date).format("YYYY-MM-DD");
-                                return (
-                                  <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.6, flexWrap: "wrap", rowGap: 0.5 }}>
-                                    {targets.map((j) => (
-                                      <ButtonBase key={`${l._id}-${j.eventId}`} component={Link} to={`/event?event=${encodeURIComponent(j.eventId)}&date=${d}&t=${Date.now()}`}
-                                        title={`เปิด ${j.jobTitle || "งาน"} วันที่ ${thaiDate(l.date)} ในตารางงาน`}
-                                        sx={{ gap: 0.25, pl: 0.9, pr: 0.5, height: 24, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 800,
-                                          color: "#2563eb", textDecoration: "none", border: "1px solid #dbeafe", bgcolor: "#fff", "&:hover": { bgcolor: "#eff6ff", borderColor: "#bfdbfe" } }}>
-                                        {targets.length > 1 ? `ดูงาน ${String(j.jobTitle || "").split(" · ")[0]}` : "ดูงานวันนี้ในตาราง"}
-                                        <ChevronRight sx={{ fontSize: 15 }} />
-                                      </ButtonBase>
-                                    ))}
-                                  </Stack>
-                                );
-                              })()}
-                              {/* ✅ (25 พ.ย. 2569) หลักฐานของรายการนี้ (แนบแยกรายการ) */}
-                              {l.itemRef && (e.attachments || []).some((a) => a.itemRef === l.itemRef) && (
-                                <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.6, flexWrap: "wrap", rowGap: 0.5 }}>
-                                  {(e.attachments || []).filter((a) => a.itemRef === l.itemRef).map((a) => (
-                                    <Box key={a._id} component="a" href={a.url} target="_blank" rel="noreferrer" title={a.name || "หลักฐาน"}
-                                      sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", border: `1px solid ${BORDER_MAIN}`, bgcolor: "#f8fafc", display: "grid", placeItems: "center", textDecoration: "none" }}>
-                                      {!a.type || String(a.type).startsWith("image/")
-                                        ? <Box component="img" src={String(a.url).replace("/upload/", "/upload/c_fill,w_96,h_96,q_auto,f_auto/")} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                                        : <Typography sx={{ fontSize: "0.58rem", fontWeight: 800, color: TEXT_SUB }}>ไฟล์</Typography>}
-                                    </Box>
-                                  ))}
-                                </Stack>
-                              )}
-                            </Box>
-                            <HoursFigure hours={l.hours} size="1.05rem" />
                           </Stack>
+                        );
+                        // วันที่ · เหตุที่เป็นวันหยุด · คน · งานที่ทำ (นักขัตฤกษ์เน้นสีแดง)
+                        const info = (
+                          <Typography sx={{ fontSize: "0.8rem", color: TEXT_SUB, lineHeight: 1.5 }}>
+                            {thaiDate(l.date)}
+                            {off && <> · <Box component="span" sx={{ color: off.kind === "public" ? "#b91c1c" : TEXT_SUB, fontWeight: off.kind === "public" ? 700 : 400 }}>{off.label}</Box></>}
+                            {byPerson.length > 1 && <> · <Box component="span" sx={{ color: TEXT_MAIN, fontWeight: 600 }}>{l.person.name}</Box></>}
+                            {l.task && <><br /><Box component="span" sx={{ color: "#334155" }}>{l.task}</Box></>}
+                          </Typography>
+                        );
+                        // ปุ่มดูงานในตาราง — ต่อรายการ (งานหลายช่วงวัน = คนละใบ) · อิงหลายงาน = ปุ่มละงาน
+                        const links = targets.length ? (
+                          <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap", rowGap: 0.5, justifyContent: isMobile ? "flex-start" : "flex-end" }}>
+                            {targets.map((j) => (
+                              <ButtonBase key={`${l._id}-${j.eventId}`} component={Link} to={`/event?event=${encodeURIComponent(j.eventId)}&date=${d}&t=${Date.now()}`}
+                                onClick={(ev) => ev.stopPropagation()} title={`เปิด ${j.jobTitle || "งาน"} วันที่ ${thaiDate(l.date)} ในตารางงาน`}
+                                sx={{ gap: 0.25, pl: 0.9, pr: 0.5, height: 26, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 700, whiteSpace: "nowrap",
+                                  color: "#2563eb", textDecoration: "none", border: "1px solid #dbeafe", bgcolor: "#fff", "&:hover": { bgcolor: "#eff6ff", borderColor: "#bfdbfe" } }}>
+                                {targets.length > 1 ? `ดูงาน ${String(j.jobTitle || "").split(" · ")[0]}` : "ดูในตาราง"}
+                                <ChevronRight sx={{ fontSize: 15 }} />
+                              </ButtonBase>
+                            ))}
+                          </Stack>
+                        ) : null;
+                        // หลักฐานของรายการนี้ (แนบแยกรายการ)
+                        const evidence = files.length ? (
+                          <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.6, flexWrap: "wrap", rowGap: 0.5 }}>
+                            {files.map((a2) => (
+                              <Box key={a2._id} component="a" href={a2.url} target="_blank" rel="noreferrer" title={a2.name || "หลักฐาน"} onClick={(ev) => ev.stopPropagation()}
+                                sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", border: `1px solid ${BORDER_MAIN}`, bgcolor: "#f8fafc", display: "grid", placeItems: "center", textDecoration: "none" }}>
+                                {!a2.type || String(a2.type).startsWith("image/")
+                                  ? <Box component="img" src={String(a2.url).replace("/upload/", "/upload/c_fill,w_96,h_96,q_auto,f_auto/")} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                                  : <Typography sx={{ fontSize: "0.58rem", fontWeight: 800, color: TEXT_SUB }}>ไฟล์</Typography>}
+                              </Box>
+                            ))}
+                          </Stack>
+                        ) : null;
+                        return (
+                          <Box key={l._id} role={targets.length ? "button" : undefined} title={targets.length ? "กดเพื่อดูการ์ดงาน" : undefined}
+                            onClick={() => targets[0] && setPeekId(targets[0].eventId)}
+                            sx={{ display: "grid", alignItems: "center", columnGap: 1.5, px: { xs: 1.5, sm: 2 }, py: 1.1, borderTop: `1px solid ${BORDER_MAIN}`,
+                              gridTemplateColumns: isMobile ? "46px minmax(0, 1fr) auto" : "46px 170px minmax(0, 1fr) auto 84px",
+                              cursor: targets.length ? "pointer" : "default", "&:hover": targets.length ? { bgcolor: "#fafcff" } : {} }}>
+                            {dateBox}
+                            {isMobile ? (
+                              <Box sx={{ minWidth: 0 }}>
+                                {timeType}
+                                <Box sx={{ mt: 0.35 }}>{info}</Box>
+                                {links && <Box sx={{ mt: 0.6 }}>{links}</Box>}
+                                {evidence}
+                              </Box>
+                            ) : (
+                              <>
+                                {timeType}
+                                <Box sx={{ minWidth: 0 }}>{info}{evidence}</Box>
+                                <Box>{links}</Box>
+                              </>
+                            )}
+                            <Box sx={{ textAlign: "right" }}><HoursFigure hours={l.hours} size={isMobile ? "1.05rem" : "1.15rem"} sx={{ fontWeight: 800 }} /></Box>
+                          </Box>
                         );
                       })}
                     </Box>
@@ -447,7 +481,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
             {chain && e.status === "pending" && (
               <Tooltip title={selfBlocked ? "ใบที่ตัวเองมีชื่อ ต้องให้หัวหน้าท่านอื่นพิจารณา" : ""} describeChild><span style={isMobile ? { order: -1, flex: "1 1 100%", display: "flex" } : undefined}>
                 <Button variant="contained" fullWidth={isMobile} disabled={selfBlocked} onClick={() => setAction("reviewApprove")} startIcon={<DoneAll />}
-                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#059669", "&:hover": { bgcolor: "#047857", boxShadow: "none" } }}>ตรวจสอบและอนุมัติ</Button>
+                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#2563eb", backgroundImage: "none", "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}>ตรวจสอบและอนุมัติ</Button>
               </span></Tooltip>
             )}
             {canReview && e.status === "pending" && (
@@ -463,7 +497,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
             {canApprove && e.status === "reviewed" && (
               <Tooltip title={selfBlocked ? "อนุมัติใบที่ตัวเองมีชื่อไม่ได้" : reviewedByMe && !can("approveOwnReview") ? "คุณเป็นผู้ตรวจสอบใบนี้แล้ว" : ""} describeChild><span style={isMobile ? { order: -1, flex: "1 1 100%", display: "flex" } : undefined}>
                 <Button variant="contained" fullWidth={isMobile} disabled={selfBlocked || (reviewedByMe && !can("approveOwnReview"))} onClick={() => setAction("approve")} startIcon={<CheckCircle />}
-                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#059669", "&:hover": { bgcolor: "#047857", boxShadow: "none" } }}>อนุมัติ</Button>
+                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#2563eb", backgroundImage: "none", "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}>อนุมัติ</Button>
               </span></Tooltip>
             )}
           </DialogActions>
@@ -471,6 +505,8 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
       </Dialog>
 
       {/* ✅ (27 ต.ค. 2569 ผู้ใช้: "ให้ออกเอกสารเป็น PDF ด้วย") */}
+      {/* การ์ดงานจากหน้ารายการ = ชั้นที่ 1 ขนาดเดียวกับแผ่นวันในมุมมองปฏิทิน (otSheetHeight) */}
+      {peekId && <JobQuickView eventId={peekId} onClose={() => setPeekId(null)} zIndex={1400} sheetHeight={isMobile ? otSheetHeight(1) : undefined} />}
       <PdfPrintDialog
         open={pdfOpen && Boolean(e)}
         onClose={() => setPdfOpen(false)}

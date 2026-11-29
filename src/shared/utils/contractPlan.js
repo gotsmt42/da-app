@@ -262,3 +262,60 @@ export const roundsByMonthOfYear = (plan, beYear) => {
   });
   return cells;
 };
+
+/* ── ข้อมูลประกอบตารางแผนงานทั้งปี ───────────────────────────────────────────
+ * ✅ (29 พ.ย. 2569 ผู้ใช้: "ข้อมูลในตารางแผนงานทั้งปีให้ละเอียดขึ้น เช่น เป็นงานของสัญญาปีไหน หรือรายละเอียดที่สำคัญ
+ *    ดูแล้วเข้าใจได้ทันที ไม่ต้องมาค้นเยอะ" · "รวมถึงใน excel ด้วย")
+ */
+const TH_SHORT_DATE = (d) => {
+  const m = moment(d);
+  return m.isValid() ? `${m.date()} ${TH_MONTHS[m.month()]} ${String(m.year() + 543).slice(-2)}` : "";
+};
+
+/** ปีสัญญาของครั้งนั้น — "2569" / "2569-70" (ตัดคำว่า "ปี" ออก · ผู้ใช้ 29 พ.ย. 2569) · ประมาณการปีถัดไป = "ต่อสัญญา" */
+export const roundYearShort = (c, r, plan) => {
+  if (r?.projected) return "ต่อสัญญา";
+  const label = contractYearLabel(c, r?.yearIdx || 1);
+  if (label) return label;
+  // 🐛 (29 พ.ย. 2569 ผู้ใช้: "อันนี้คืออะไร ทำให้ดูงง" — ขึ้น "ปีที่ 1") สัญญาไม่มีวันเริ่ม/ปีสัญญา
+  //    → ใช้ช่วงปี พ.ศ. ของเดือนตามแผนในปีสัญญาเดียวกันแทน (เช่น "2569-70") ไม่โชว์ "ปีที่ n" ลอยๆ
+  const months = (plan?.rounds || []).filter((x) => !x.projected && x.yearIdx === r?.yearIdx).map((x) => x.month);
+  return planYearSpanLabel(months.length ? months : [r?.month]) || "";
+};
+
+/** ปีสัญญาทั้งหมดที่ตกในปีที่ดู — "2569-70" / "2569-70, 2570-71" (+ "ต่อสัญญา") */
+export const contractYearsInView = (c, cells, plan) => {
+  const list = (cells || []).flat();
+  const labels = [...new Set(list.filter((r) => !r.projected).sort((a, b) => a.yearIdx - b.yearIdx).map((r) => roundYearShort(c, r, plan)).filter(Boolean))];
+  if (list.some((r) => r.projected)) labels.push("ต่อสัญญา");
+  return labels.join(", ");
+};
+
+/** วันที่เข้าจริง/ที่ลงตาราง (ครั้งแรกของรอบ) แบบสั้น "12 พ.ย." — ไม่มี = "" */
+export const roundVisitShort = (r) => {
+  const v = (r?.visits || [])[0];
+  if (!v?.start) return "";
+  const m = moment(v.start);
+  return m.isValid() ? `${m.date()} ${TH_MONTHS[m.month()]}` : "";
+};
+
+/**
+ * สรุปสัญญาสำหรับแถวในตาราง
+ * @returns {{ period: string, years: number, yearsInView: string, freq: string, done: number, inView: number }}
+ *   period "1 มี.ค. 69 – 28 ก.พ. 70" · yearsInView "ปีที่ 1 (2569-70)" ของครั้งที่ตกในปีที่ดู · freq "ทุก 3 เดือน · ปีละ 4 ครั้ง"
+ */
+export const contractRowInfo = (c, plan, cells) => {
+  const a = TH_SHORT_DATE(c?.contractStart);
+  const b = TH_SHORT_DATE(c?.contractEnd);
+  const period = a && b ? `${a} – ${b}` : a ? `เริ่ม ${a}` : b ? `สิ้นสุด ${b}` : "";
+  const years = plan?.years || contractYearsOf(c);
+  const list = (cells || []).flat();
+  const idx = [...new Set(list.filter((r) => !r.projected).map((r) => r.yearIdx))].sort((x, y) => x - y);
+  const yearsInView = idx.map((i) => {
+    const l = contractYearLabel(c, i) || roundYearShort(c, { yearIdx: i }, plan);
+    return years > 1 ? `ปีที่ ${i}/${years}${l ? ` (${l})` : ""}` : l ? `ปีสัญญา ${l}` : "";
+  }).filter(Boolean).join(" · ") + (list.some((r) => r.projected) ? `${idx.length ? " · " : ""}รวมปีต่อสัญญา (ประมาณ)` : "");
+  const per = plan?.per || 0;
+  const freq = `ทุก ${plan?.interval || "-"} เดือน${per ? ` · ปีละ ${per} ครั้ง` : ""}${years > 1 ? ` · ${years} ปี` : ""}`;
+  return { period, years, yearsInView, freq, done: list.filter((r) => r.state === "done").length, inView: list.length };
+};

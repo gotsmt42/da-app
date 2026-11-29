@@ -11,7 +11,7 @@ import moment from "moment";
 import { ISSUER } from "@/features/documents/utils/deliveryNotePdf";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
-import { TH_MONTHS, PLAN_STATES, thaiMonthLabel, roundsByMonthOfYear } from "@/shared/utils/contractPlan";
+import { TH_MONTHS, PLAN_STATES, thaiMonthLabel, roundsByMonthOfYear, contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView } from "@/shared/utils/contractPlan";
 
 /** ป้ายสั้นของสัญญา (ใช้ทั้งชื่อไฟล์และหัวกระดาษ) */
 const contractTitle = (c) => [c.contractNo, c.site || c.company].filter(Boolean).join(" ");
@@ -79,48 +79,215 @@ export async function exportContractPlanExcel({ contract: c, plan }) {
  * @param {Array}  opts.items [{ contract, plan, estimated, note }]
  */
 export async function exportYearPlanExcel({ year, items, includeProjected = false }) {
+  /**
+   * 🔁 (29 พ.ย. 2569 ผู้ใช้: "ข้อมูลแผนงานทั้งปีให้ละเอียดขึ้น เช่น เป็นงานของสัญญาปีไหน … รวมถึงใน excel ด้วย")
+   *   คอลัมน์: โครงการ (เด่น) · ลูกค้า · เลขที่สัญญา · งาน/ระบบ · รอบ · ระยะสัญญา · ปีสัญญาที่ตกในปีนี้ · 12 เดือน · รวม · เข้าแล้ว
+   *   ช่องเดือน: "ครั้งที่/ปีละ" + บรรทัดปีสัญญา (ปี 69-70 / ต่อสัญญา) + วันที่ลงตาราง (ถ้ามี)
+   */
   const { default: ExcelJS } = await import("exceljs");
   const wb = new ExcelJS.Workbook();
   wb.creator = ISSUER.nameEn;
-  const ws = wb.addWorksheet(`แผนงานปี ${year}`, { views: [{ state: "frozen", xSplit: 4, ySplit: 4 }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
-  ws.columns = [{ width: 6 }, { width: 16 }, { width: 30 }, { width: 24 }, { width: 18 }, ...TH_MONTHS.map(() => ({ width: 9 })), { width: 8 }];
+  const FIRST_M = 9; // คอลัมน์แรกของเดือน (1-based)
+  const ws = wb.addWorksheet(`แผนงานปี ${year}`, { views: [{ state: "frozen", xSplit: 2, ySplit: 4 }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
+  ws.columns = [{ width: 5 }, { width: 28 }, { width: 26 }, { width: 15 }, { width: 18 }, { width: 18 }, { width: 22 }, { width: 18 }, ...TH_MONTHS.map(() => ({ width: 10 })), { width: 7 }, { width: 8 }];
   ws.addRow([`แผนงานเข้าปฏิบัติงานประจำปี ${year}`]).font = { bold: true, size: 15, color: { argb: X.title } };
-  ws.addRow([`${items.length} สัญญา · ส่งออกเมื่อ ${thaiDateTime(new Date())}${includeProjected ? " · รวมประมาณการปีถัดไปของสัญญาที่ยังไม่ต่อ" : ""} · ช่องสี = เดือนที่มีงาน (ตัวเลข = ครั้งที่/ปีละกี่ครั้ง)`]).font = { color: { argb: X.sub } };
+  ws.addRow([`${items.length} สัญญา · ส่งออกเมื่อ ${thaiDateTime(new Date())}${includeProjected ? " · รวมประมาณการปีถัดไปของสัญญาที่ยังไม่ต่อ" : ""} · ช่องเดือน = ครั้งที่/ปีละกี่ครั้ง · ปีสัญญา · วันที่ลงตาราง`]).font = { color: { argb: X.sub } };
   ws.addRow([]);
-  headRow(ws, ["#", "เลขที่สัญญา", "ลูกค้า / โครงการ", "งาน / ระบบ", "รอบ", ...TH_MONTHS.map((m) => `${m} ${String(year).slice(-2)}`), "รวม"]);
+  headRow(ws, ["#", "โครงการ", "ลูกค้า", "เลขที่สัญญา", "งาน / ระบบ", "รอบเข้า", "ระยะสัญญา", "ปีสัญญา (ในปีนี้)", ...TH_MONTHS.map((m) => `${m} ${String(year).slice(-2)}`), "รวม", "เข้าแล้ว"]);
   const perMonth = Array(12).fill(0);
   items.forEach(({ contract: c, plan, estimated }, i) => {
     const cells = roundsByMonthOfYear(plan, year);
-    const count = cells.reduce((s, x) => s + x.length, 0);
+    const info = contractRowInfo(c, plan, cells);
+    const count = cells.reduce((s2, x) => s2 + x.length, 0);
     cells.forEach((x, m) => { perMonth[m] += x.length; });
     const row = ws.addRow([
-      i + 1, c.contractNo || "-", [c.company, c.site].filter(Boolean).join("\n"), [c.title, c.system].filter(Boolean).join(" · "),
-      `ทุก ${plan.interval} ด.${estimated ? " (ประมาณ)" : ""}`,
-      ...cells.map((x) => x.map((r) => `${r.inYear}/${plan.per}`).join("\n")),
-      count,
+      i + 1, c.site || c.company || "-", c.site ? (c.company || "") : "", c.contractNo || "-", [c.title, c.system].filter(Boolean).join(" · "),
+      `${info.freq.replace(/ · /g, "\n")}${estimated ? "\n(เดือนครั้งที่ 1 ประมาณ)" : ""}`,
+      info.period || "-", info.yearsInView.replace(/ · /g, "\n") || "-",
+      ...cells.map((x) => x.map((r) => [`${r.inYear}/${plan.per}`, roundYearShort(c, r, plan), roundVisitShort(r)].filter(Boolean).join("\n")).join("\n\n")),
+      count, info.done,
     ]);
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = border;
-      cell.alignment = { vertical: "middle", horizontal: col >= 6 ? "center" : "left", wrapText: true };
+      cell.alignment = { vertical: "middle", horizontal: col >= FIRST_M ? "center" : "left", wrapText: true };
       if (i % 2) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: X.zebra } };
     });
+    row.getCell(2).font = { bold: true };
     cells.forEach((x, m) => {
       if (!x.length) return;
       const st = PLAN_STATES[x[0].state];
-      const cell = row.getCell(6 + m);
+      const cell = row.getCell(FIRST_M + m);
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(st.bg === "#ffffff" ? "#f1f5f9" : st.bg) } };
       cell.font = { bold: true, color: { argb: argb(st.color) }, italic: x[0].projected };
     });
-    if (estimated) row.getCell(5).font = { italic: true, color: { argb: X.sub } };
+    if (estimated) row.getCell(6).font = { italic: true, color: { argb: X.sub } };
   });
-  const total = ws.addRow(["", "", "รวมงานต่อเดือน", "", "", ...perMonth, perMonth.reduce((a, b) => a + b, 0)]);
+  const total = ws.addRow(["", "รวมงานต่อเดือน", "", "", "", "", "", "", ...perMonth, perMonth.reduce((a2, b2) => a2 + b2, 0), ""]);
   total.eachCell({ includeEmpty: true }, (cell, col) => {
     cell.font = { bold: true, color: { argb: X.headText } };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: X.head } };
-    cell.alignment = { vertical: "middle", horizontal: col >= 6 ? "center" : "left" };
+    cell.alignment = { vertical: "middle", horizontal: col >= FIRST_M ? "center" : "left" };
     cell.border = border;
   });
+  // ✅ (29 พ.ย. 2569 ผู้ใช้: "คำอธิบายไม่แสดงใน excel หรือแสดงไม่สมบูรณ์") คำอธิบายเต็ม — ช่องสีจริงของแต่ละสถานะ + วิธีอ่านช่องเดือน
   ws.addRow([]);
-  ws.addRow(["", "สี:", Object.values(PLAN_STATES).map((s) => s.label).join(" · ")]).font = { color: { argb: X.sub }, size: 9 };
+  const legendHead = ws.addRow(["", "คำอธิบาย"]);
+  legendHead.getCell(2).font = { bold: true, size: 11, color: { argb: X.title } };
+  const howTo = [
+    ["วิธีอ่านช่องเดือน", "บรรทัด 1 = ครั้งที่/จำนวนครั้งต่อปี (เช่น 2/4 = ครั้งที่ 2 จากปีละ 4 ครั้ง) · บรรทัด 2 = ปีสัญญาของครั้งนั้น (เช่น 2569-70) · บรรทัด 3 = วันที่ลงตาราง/เข้าจริง (ถ้ามี)"],
+    ["เข้าแล้ว (คอลัมน์ท้าย)", "จำนวนครั้งที่เข้างานเสร็จแล้วในปีนี้ ของสัญญานั้น"],
+    ["(เดือนครั้งที่ 1 ประมาณ)", "ยังไม่ได้บันทึกเดือนของครั้งที่ 1 ในระบบ — เดือนในแผนเป็นค่าที่ระบบคาดการณ์ให้"],
+  ];
+  howTo.forEach(([k, v]) => {
+    const r = ws.addRow(["", k, v]);
+    r.getCell(2).font = { bold: true, size: 9, color: { argb: X.sub } };
+    r.getCell(3).font = { size: 9, color: { argb: X.sub } };
+    ws.mergeCells(r.number, 3, r.number, 3 + 10);
+    r.getCell(3).alignment = { wrapText: true, vertical: "middle" };
+    r.height = 28;
+  });
+  const DESC = {
+    done: "งานครั้งนั้นปิดงานเรียบร้อยแล้ว", scheduled: "ลงวันในตารางงานแล้ว ยังไม่ปิดงาน", due: "ถึงเดือนตามแผนแล้ว แต่ยังไม่ลงวันในตารางงาน",
+    overdue: "เลยเดือนตามแผนแล้ว และยังไม่ลงวันในตารางงาน — ต้องตามงาน", planned: "ยังไม่ถึงเดือนตามแผน", projected: "ประมาณการของปีถัดไป ถ้าลูกค้าต่อสัญญา (ตัวเอียง)",
+  };
+  Object.entries(PLAN_STATES).forEach(([k, st]) => {
+    const r = ws.addRow(["", st.short || st.label, DESC[k] || st.label]);
+    const c2 = r.getCell(2);
+    c2.fill = { type: "pattern", pattern: "solid", fgColor: { argb: argb(st.bg === "#ffffff" ? "#f1f5f9" : st.bg) } };
+    c2.font = { bold: true, size: 9, color: { argb: argb(st.color) }, italic: k === "projected" };
+    c2.border = border;
+    c2.alignment = { horizontal: "center", vertical: "middle" };
+    r.getCell(3).font = { size: 9, color: { argb: X.sub } };
+    ws.mergeCells(r.number, 3, r.number, 3 + 10);
+  });
   await save(wb, `แผนงานทั้งปี ${year} (${moment().format("DD-MM")}).xlsx`);
+}
+
+/* ══ PDF ตารางแผนงานทั้งปี ═══════════════════════════════════════════════════
+ * ✅ (29 พ.ย. 2569 ผู้ใช้: "ให้บันทึกเป็น PDF ตารางนี้ได้ด้วยให้สมบูรณ์")
+ *   A4 แนวนอน · หัวตาราง (เดือน + จำนวนงาน) พิมพ์ซ้ำทุกหน้า · แถวละสัญญา: โครงการ / งาน·ระบบ·รอบ / เลขที่·ปีสัญญา
+ *   ช่องเดือน: กล่องสีตามสถานะ — ครั้งที่/ปีละ · ปีสัญญา · วันที่ลงตาราง · คอลัมน์ท้าย "เข้าแล้ว" · คำอธิบายสีท้ายเอกสาร
+ */
+export async function exportYearPlanPdf({ year, items, includeProjected = false, mode = "open" }) {
+  const [{ jsPDF }, fontModule, { loadBoldFont }, { outputDocument, spaceThaiLatin }] = await Promise.all([
+    import("jspdf"), import("@/assets/fonts/THSarabunNew_base64"), import("@/features/expenses/utils/expensePdf"), import("@/features/documents/utils/deliveryNotePdf"),
+  ]);
+  const boldFont = await loadBoldFont();
+  // แนวนอน — ฟอนต์ชุดเดียวกับ newDoc (ตัวนั้นสร้างแนวตั้งเท่านั้น)
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "A4", compress: true });
+  doc.addFileToVFS("THSarabun.ttf", fontModule.default);
+  doc.addFont("THSarabun.ttf", "THSarabun", "normal");
+  if (boldFont) { doc.addFileToVFS("THSarabunBold.ttf", boldFont); doc.addFont("THSarabunBold.ttf", "THSarabun", "bold"); }
+  const bold = (on) => doc.setFont("THSarabun", on && boldFont ? "bold" : "normal");
+  const rgb = (h) => { const x = String(h || "#000000").replace("#", ""); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); };
+  const T = (t) => spaceThaiLatin(String(t ?? ""));
+  const INK = rgb("#0f172a"); const SUB = rgb("#64748b"); const LINEC = rgb("#e2e8f0"); const HEAD = rgb("#f1f5f9");
+  const PW = 297; const PH = 210; const M = 10;
+  const NO_W = 7; const LEFT_W = 66; const DONE_W = 14;
+  const MW = (PW - M * 2 - NO_W - LEFT_W - DONE_W) / 12;
+  const xMonth = (i) => M + NO_W + LEFT_W + i * MW;
+  const ROW_H = 15; const HEAD_H = 13;
+
+  const perMonth = Array(12).fill(0);
+  const rows = items.map(({ contract: c, plan, estimated }) => {
+    const cells = roundsByMonthOfYear(plan, year);
+    cells.forEach((x, m) => { perMonth[m] += x.length; });
+    return { c, plan, estimated, cells, info: contractRowInfo(c, plan, cells) };
+  });
+
+  let page = 1;
+  const header = () => {
+    doc.setTextColor(...INK); bold(true); doc.setFontSize(18);
+    doc.text(T(`แผนงานเข้าปฏิบัติงานประจำปี ${year}`), M, M + 6);
+    bold(false); doc.setFontSize(11); doc.setTextColor(...SUB);
+    doc.text(T(`${items.length} สัญญา · รวม ${perMonth.reduce((a, b) => a + b, 0)} ครั้ง · พิมพ์เมื่อ ${thaiDateTime(new Date())}${includeProjected ? " · รวมประมาณการปีถัดไป (ถ้าต่อสัญญา)" : ""}`), M, M + 11.5);
+    const y0 = M + 15;
+    doc.setFillColor(...HEAD); doc.setDrawColor(...LINEC); doc.setLineWidth(0.2);
+    doc.rect(M, y0, PW - M * 2, HEAD_H, "FD");
+    doc.setTextColor(...SUB); bold(true); doc.setFontSize(10.5);
+    doc.text("#", M + NO_W / 2, y0 + 8, { align: "center" });
+    doc.text(T("โครงการ / สัญญา"), M + NO_W + 2, y0 + 8);
+    TH_MONTHS.forEach((m, i) => {
+      doc.setTextColor(...INK); bold(true); doc.setFontSize(10.5);
+      doc.text(T(`${m} ${String(year).slice(-2)}`), xMonth(i) + MW / 2, y0 + 5.5, { align: "center" });
+      bold(false); doc.setFontSize(9.5); doc.setTextColor(...SUB);
+      doc.text(`${perMonth[i]} งาน`, xMonth(i) + MW / 2, y0 + 10.5, { align: "center" });
+      doc.line(xMonth(i), y0, xMonth(i), y0 + HEAD_H);
+    });
+    bold(true); doc.setFontSize(10); doc.setTextColor(...SUB);
+    doc.text(T("เข้าแล้ว"), PW - M - DONE_W / 2, y0 + 8, { align: "center" });
+    doc.line(PW - M - DONE_W, y0, PW - M - DONE_W, y0 + HEAD_H);
+    doc.line(M + NO_W, y0, M + NO_W, y0 + HEAD_H);
+    return y0 + HEAD_H;
+  };
+  const footer = () => {
+    bold(false); doc.setFontSize(9); doc.setTextColor(...SUB);
+    doc.text(T(`แผนงานทั้งปี ${year} · หน้า ${page}`), PW - M, PH - 5, { align: "right" });
+  };
+
+  let y = header();
+  rows.forEach((row, idx) => {
+    if (y + ROW_H > PH - 12) { footer(); doc.addPage(); page += 1; y = header(); }
+    const { c, plan, estimated, cells, info } = row;
+    if (idx % 2) { doc.setFillColor(250, 251, 253); doc.rect(M, y, PW - M * 2, ROW_H, "F"); }
+    doc.setDrawColor(...LINEC); doc.setLineWidth(0.2);
+    doc.line(M, y + ROW_H, PW - M, y + ROW_H);
+    doc.line(M + NO_W, y, M + NO_W, y + ROW_H);
+    doc.line(PW - M - DONE_W, y, PW - M - DONE_W, y + ROW_H);
+    for (let i = 0; i < 12; i += 1) doc.line(xMonth(i), y, xMonth(i), y + ROW_H);
+    // # · หัวสัญญา
+    bold(false); doc.setFontSize(10); doc.setTextColor(...SUB);
+    doc.text(String(idx + 1), M + NO_W / 2, y + 5.5, { align: "center" });
+    const lx = M + NO_W + 2; const lw = LEFT_W - 4;
+    bold(true); doc.setFontSize(12); doc.setTextColor(...INK);
+    doc.text(doc.splitTextToSize(T(c.site || c.company || "ไม่ระบุโครงการ"), lw)[0], lx, y + 5);
+    bold(false); doc.setFontSize(9.5); doc.setTextColor(51, 65, 85);
+    doc.text(doc.splitTextToSize(T([c.title, c.system, `ทุก ${plan.interval} เดือน`].filter(Boolean).join(" · ")), lw)[0], lx, y + 9.2);
+    doc.setTextColor(...SUB);
+    const years = contractYearsInView(c, cells, plan);
+    doc.text(doc.splitTextToSize(T([c.contractNo || "ไม่มีเลขที่", years, estimated ? "เดือนครั้งที่ 1 ประมาณ" : ""].filter(Boolean).join(" · ")), lw)[0], lx, y + 13);
+    // ช่องเดือน
+    cells.forEach((list, m) => {
+      if (!list.length) return;
+      const r = list[0];
+      const st = PLAN_STATES[r.state];
+      const bx = xMonth(m) + 1.2; const bw = MW - 2.4; const by = y + 1.3; const bh = ROW_H - 2.6;
+      doc.setFillColor(...rgb(st.bg === "#ffffff" ? "#f8fafc" : st.bg));
+      doc.setDrawColor(...rgb(st.color)); doc.setLineWidth(0.15);
+      if (r.projected) doc.setLineDashPattern([0.8, 0.6], 0);
+      doc.roundedRect(bx, by, bw, bh, 1.2, 1.2, "FD");
+      doc.setLineDashPattern([], 0);
+      const cx = bx + bw / 2;
+      bold(true); doc.setFontSize(11.5); doc.setTextColor(...rgb(st.color));
+      doc.text(`${r.inYear}/${plan.per}${list.length > 1 ? ` +${list.length - 1}` : ""}`, cx, by + 4.3, { align: "center" });
+      bold(false); doc.setFontSize(8.5); doc.setTextColor(...SUB);
+      doc.text(T(roundYearShort(c, r, plan)), cx, by + 7.9, { align: "center" });
+      const d = roundVisitShort(r);
+      if (d) { doc.setTextColor(51, 65, 85); doc.text(T(d), cx, by + 11.2, { align: "center" }); }
+    });
+    bold(true); doc.setFontSize(11); doc.setTextColor(...(info.done && info.done === info.inView ? rgb("#15803d") : INK));
+    doc.text(`${info.done}/${info.inView}`, PW - M - DONE_W / 2, y + ROW_H / 2 + 1.5, { align: "center" });
+    y += ROW_H;
+  });
+
+  // คำอธิบาย
+  const LEG_H = 26;
+  if (y + LEG_H > PH - 10) { footer(); doc.addPage(); page += 1; y = M; } else y += 5;
+  bold(true); doc.setFontSize(11); doc.setTextColor(...INK);
+  doc.text(T("คำอธิบาย"), M, y + 4);
+  bold(false); doc.setFontSize(9.5); doc.setTextColor(...SUB);
+  doc.text(T("ช่องเดือน: บรรทัด 1 = ครั้งที่/ปีละกี่ครั้ง (2/4 = ครั้งที่ 2 จากปีละ 4 ครั้ง) · บรรทัด 2 = ปีสัญญา · บรรทัด 3 = วันที่ลงตาราง/เข้าจริง · เข้าแล้ว = จำนวนครั้งที่ปิดงานแล้วในปีนี้"), M, y + 9);
+  let lx = M; const ly = y + 13;
+  Object.values(PLAN_STATES).forEach((st, i) => {
+    const label = T(st.label);
+    doc.setFillColor(...rgb(st.bg === "#ffffff" ? "#f8fafc" : st.bg)); doc.setDrawColor(...rgb(st.color)); doc.setLineWidth(0.15);
+    if (i === Object.keys(PLAN_STATES).length - 1) doc.setLineDashPattern([0.8, 0.6], 0);
+    doc.roundedRect(lx, ly, 5, 4, 0.8, 0.8, "FD");
+    doc.setLineDashPattern([], 0);
+    doc.setTextColor(...INK); doc.setFontSize(9.5);
+    doc.text(label, lx + 6.5, ly + 3.2);
+    lx += 6.5 + doc.getTextWidth(label) + 6;
+  });
+  footer();
+  return outputDocument(doc, `แผนงานทั้งปี ${year}`, mode);
 }

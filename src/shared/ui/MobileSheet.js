@@ -133,13 +133,15 @@ export const FadeIn = ({ children }) => (
  * @param maxWidth          ความกว้าง Dialog บนจอใหญ่
  * @param zIndex            เปิดซ้อนบนกล่อง SweetAlert (ฟอร์มแก้ไขงาน z 20000) — ส่ง 20010 ขึ้นไป · ปิดการล็อกโฟกัสของ MUI ให้ด้วย
  *                          (ไม่งั้นแย่งโฟกัสกับ Swal จนพิมพ์/กดไม่ได้)
+ * @param fit               (มือถือ) true = สูงเท่าเนื้อหา ไม่เกิน 85% ของจอ · ข้อความ CSS (เช่น "70dvh"/"520px") = สูงคงที่เท่านั้น — เห็นหน้าด้านหลังอยู่ ใช้กับข้อมูลสั้นๆ ที่เปิดซ้อนหน้าเดิม
+ *                          (29 พ.ย. 2569 ผู้ใช้: "เวลากดเปิดงานที่ซ้อนหน้ากันไม่ต้องขึ้นสุด ให้ขึ้นให้พอเห็นตัวด้านหลัง")
  */
-export default function MobileSheet({ open, onClose, title, subtitle, actions, footer, children, maxWidth = "md", bodySx, zIndex }) {
+export default function MobileSheet({ open, onClose, title, subtitle, actions, footer, children, maxWidth = "md", bodySx, zIndex, fit = false }) {
   const layer = zIndex ? { sx: { zIndex }, disableEnforceFocus: true, disableAutoFocus: true } : {};
   const isMobile = useMediaQuery("(max-width:599.95px)");
   const stage = useStagedOpen(open && isMobile);
   const head = (
-    <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "#fff", borderBottom: "1px solid #e6e9ef", pt: isMobile ? "env(safe-area-inset-top)" : 0 }}>
+    <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "#fff", borderBottom: "1px solid #e6e9ef", pt: isMobile && !fit ? "env(safe-area-inset-top)" : 0 }}>
       {isMobile && <Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: "#cbd5e1", mx: "auto", mt: 1 }} />}
       <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, py: isMobile ? 1 : 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -152,7 +154,8 @@ export default function MobileSheet({ open, onClose, title, subtitle, actions, f
     </Box>
   );
   const body = (
-    <Box sx={{ flex: 1, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", bgcolor: "#f8fafc", ...bodySx }}>
+    <Box sx={{ flex: fit === true && isMobile ? "0 1 auto" : 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", bgcolor: "#f8fafc",
+      ...(fit && isMobile && !footer ? { pb: "calc(12px + env(safe-area-inset-bottom))" } : {}), ...bodySx }}>
       {!isMobile || stage.mounted ? children : null}
     </Box>
   );
@@ -173,7 +176,7 @@ export default function MobileSheet({ open, onClose, title, subtitle, actions, f
           transitionDuration={SHEET_DURATION} SlideProps={{ easing: SHEET_EASING }}
           ModalProps={{ keepMounted: stage.mounted, ...(zIndex ? { disableEnforceFocus: true, disableAutoFocus: true } : {}) }}
           sx={zIndex ? { zIndex } : undefined}
-          PaperProps={{ className: "tt-swipe-native", sx: SHEET_PAPER_SX }}>
+          PaperProps={{ className: "tt-swipe-native", sx: fit ? { ...SHEET_PAPER_SX, height: typeof fit === "string" ? fit : "auto", maxHeight: typeof fit === "string" ? fit : "85dvh" } : SHEET_PAPER_SX }}>
           {head}
           {body}
           {foot}
