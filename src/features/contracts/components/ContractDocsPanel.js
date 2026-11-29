@@ -63,13 +63,34 @@ export function ContractDocsChip({ contract: c, onOpen, canEdit = false }) {
       component="button" type="button"
       title="เอกสารของสัญญา — สัญญาฉบับเซ็น · ใบเสนอราคา · PO"
       onClick={(e) => { e.stopPropagation(); onOpen?.(); }}
-      sx={{
-        display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.85, mt: 0.5, maxWidth: "100%",
-        border: 0, borderRadius: 99, cursor: "pointer", font: "inherit", whiteSpace: "nowrap", overflow: "hidden",
-        // 🎨 (29 พ.ย. 2569 "สีดูรกจนเกินไป") ยังไม่แนบ = ตัวหนังสือเทาเรียบ (เดิมป้ายส้มทุกแถว) · มีสัญญาแล้ว = เขียวอ่อน
-        fontSize: "0.68rem", fontWeight: s.hasSigned ? 700 : 500, color: s.hasSigned ? tone : "#64748b", bgcolor: s.hasSigned ? "#f0fdf4" : "transparent", px: s.hasSigned ? 0.85 : 0,
-        "&:hover": { filter: "brightness(0.97)", textDecoration: "underline" },
-      }}
+sx={{
+  display: "inline-flex",
+  alignItems: "center",
+  gap: 0.4,
+  height: 22,
+  mt: 0.5,
+  maxWidth: "100%",
+
+  border: 0,
+  borderRadius: 99,
+  cursor: "pointer",
+  font: "inherit",
+  whiteSpace: "nowrap",
+  overflow: "hidden",
+
+  // ยังไม่แนบ = ตัวหนังสือเทาเรียบ
+  // มีสัญญาแล้ว = เขียวอ่อน
+  fontSize: "0.68rem",
+  fontWeight: s.hasSigned ? 700 : 500,
+  color: s.hasSigned ? tone : "#64748b",
+  bgcolor: s.hasSigned ? "#f0fdf4" : "transparent",
+  px: s.hasSigned ? 0.85 : 0,
+
+  "&:hover": {
+    filter: "brightness(0.97)",
+    textDecoration: "underline",
+  },
+}}
     >
       <AttachFileRounded sx={{ fontSize: 13, transform: "rotate(45deg)", flexShrink: 0 }} />
       <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{label}</Box>
