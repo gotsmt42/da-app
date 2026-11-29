@@ -13,8 +13,7 @@ import { Children, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, IconButton, MenuItem,
   Table, TableHead, TableRow, TableCell, TableBody, TableFooter, Dialog, DialogTitle, DialogContent, DialogActions, CircularProgress,
-  ButtonBase, Avatar,
-} from "@mui/material";
+  ButtonBase, } from "@mui/material";
 import {
   ChevronLeftRounded as ChevronLeft, ChevronRightRounded as ChevronRight, TaskAltRounded as TaskAlt, InboxRounded as Inbox,
   SearchRounded as Search, CloseRounded as Close,
@@ -23,11 +22,11 @@ import moment from "moment";
 
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import OtService, { errorText } from "../services/OtService";
 import HoursFigure from "./HoursFigure";
 import OtStatusBadge from "./OtStatusBadge";
+import OtPersonAvatar from "./OtPersonAvatar";
 import { dayKind } from "./OtDayInfo";
 import {
   OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, typeMeta, hoursText, money, periodLabel, lineJobs,
@@ -53,10 +52,7 @@ const FIELD_SX = {
 };
 
 /** รูปย่อพนักงาน — พื้นอ่อน ตัวอักษรสีประจำคน (ไม่ใช้พื้นทึบ ให้สบายตา) */
-const PersonAvatar = ({ name, size = 30 }) => (
-  <Avatar sx={{ width: size, height: size, fontSize: size * 0.027 + "rem", fontWeight: 700, flexShrink: 0,
-    bgcolor: `color-mix(in srgb, ${personColor(name)} 14%, #fff)`, color: personColor(name) }}>{personInitial(name)}</Avatar>
-);
+const PersonAvatar = ({ userId, name, size = 30 }) => <OtPersonAvatar userId={userId} name={name} size={size} />;
 
 /** ปุ่มสลับแบบแคปซูล (มุมมอง/ชุดข้อมูล) — สีเดียวกับปุ่มสลับ "รายการ/ปฏิทิน" ในหน้ารายละเอียด */
 const Seg = ({ value, onChange, options, sx }) => (
@@ -362,7 +358,7 @@ function PeopleView({ rows, total, isDesktop, onPick }) {
             <ButtonBase key={p.userId} onClick={() => onPick(p.userId)} sx={{ display: "block", width: "100%", textAlign: "left", fontFamily: "inherit",
               px: 1.5, py: 1.25, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0, "&:active": { bgcolor: "#f8fafc" } }}>
               <Stack direction="row" spacing={1.25} alignItems="center">
-                <PersonAvatar name={p.name} size={32} />
+                <PersonAvatar userId={p.userId} name={p.name} size={32} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.9rem", color: TEXT_MAIN }}>{p.name}</Typography>
                   <Typography noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{p.days.size} วัน · {p.docs.size} ใบ</Typography>
@@ -422,7 +418,7 @@ function PeopleView({ rows, total, isDesktop, onPick }) {
             <TableRow key={p.userId} hover onClick={() => onPick(p.userId)} sx={{ cursor: "pointer" }} title="กดเพื่อดูรายละเอียดรายวันของคนนี้">
               <TableCell>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-                  <PersonAvatar name={p.name} size={28} />
+                  <PersonAvatar userId={p.userId} name={p.name} size={28} />
                   <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.86rem", minWidth: 0 }}>{p.name}</Typography>
                 </Stack>
               </TableCell>
@@ -543,7 +539,7 @@ function DaysView({ lines, showPerson, isDesktop, holidays, onOpen }) {
               {showPerson && (
                 <TableCell>
                   <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-                    <PersonAvatar name={l.person?.name} size={24} />
+                    <PersonAvatar userId={l.person?.userId} name={l.person?.name} size={24} />
                     <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 600, minWidth: 0 }}>{l.person?.name}</Typography>
                   </Stack>
                 </TableCell>
@@ -617,7 +613,7 @@ function YearView({ lines, year, isDesktop, onPick }) {
           {rows.map((p) => (
             <Box key={p.userId} sx={{ ...CARD_SX, p: 1.5 }}>
               <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1 }}>
-                <PersonAvatar name={p.name} size={30} />
+                <PersonAvatar userId={p.userId} name={p.name} size={30} />
                 <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: "0.9rem" }}>{p.name}</Typography>
                 <Box sx={{ textAlign: "right" }}>
                   <HoursFigure hours={p.ok} size="1.1rem" muted={!p.ok} sx={{ fontWeight: 800 }} />
@@ -670,7 +666,7 @@ function YearView({ lines, year, isDesktop, onPick }) {
               <TableRow key={p.userId}>
                 <TableCell>
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-                    <PersonAvatar name={p.name} size={26} />
+                    <PersonAvatar userId={p.userId} name={p.name} size={26} />
                     <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.85rem", minWidth: 0 }}>{p.name}</Typography>
                   </Stack>
                 </TableCell>

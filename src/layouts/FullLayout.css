@@ -90,7 +90,7 @@
      (จาก .sidebarArea.desktopSidebar ด้านบน) จึงใช้ position:absolute อิงกับมันได้ตรงๆ */
   .sidebar-collapse-toggle {
     position: absolute;
-    top: 72px;
+    top: 20px /* (29 พ.ย. 2569) การ์ดโปรไฟล์ในเมนูข้างถูกตัดออก — ขยับขึ้นไม่ให้ทับป้ายตัวเลขของเมนู */;
     right: -12px;
     width: 24px;
     height: 24px;

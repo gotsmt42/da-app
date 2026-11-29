@@ -67,12 +67,15 @@ export const contractYearsOf = (c) => {
   if (!c) return 1;
   const src = c.extendedProps ? { ...c.extendedProps, ...c } : c;
   const y = Number(src.contractYears);
-  if (Number.isInteger(y) && y >= 1) return Math.min(y, MAX_CONTRACT_YEARS);
   const a = src.contractStart ? new Date(src.contractStart) : null;
   const b = src.contractEnd ? new Date(src.contractEnd) : null;
-  if (!a || !b || Number.isNaN(a.getTime()) || Number.isNaN(b.getTime()) || b < a) return 1;
-  const days = (b - a) / 86400000 + 1;
-  return Math.min(MAX_CONTRACT_YEARS, Math.max(1, Math.round(days / 365.25)));
+  const hasRange = a && b && !Number.isNaN(a.getTime()) && !Number.isNaN(b.getTime()) && b >= a;
+  const span = hasRange ? Math.min(MAX_CONTRACT_YEARS, Math.max(1, Math.round(((b - a) / 86400000 + 1) / 365.25))) : 0;
+  // 🐛 (29 พ.ย. 2569 ผู้ใช้: "มีบางงานลง 69-72 แต่ไม่แสดงข้อมูล") สัญญา 1 ก.ย. 69 – 1 ก.ย. 72 แต่ช่อง "สัญญากี่ปี" ค้าง 1 ปี
+  //    → แผน/จำนวนครั้งคิดแค่ปีแรก ปี 2571–72 ว่างเปล่า · วันเริ่ม–สิ้นสุดคือระยะสัญญาจริง: มีครบทั้งสองวัน = ยึดช่วงวันที่ก่อน
+  if (span) return span;
+  if (Number.isInteger(y) && y >= 1) return Math.min(y, MAX_CONTRACT_YEARS);
+  return 1;
 };
 
 /** เข้าปีละกี่ครั้ง — จากรอบเข้า (หาร 12 ลงตัว) · ไม่งั้นแบ่งจำนวนครั้งทั้งหมดตามจำนวนปี (หารลงตัว) */
@@ -124,6 +127,11 @@ export const totalRoundsOf = (c) => {
   const n = Number(c?.intervalMonths);
   // ✅ ปีละ N ครั้ง × จำนวนปีของสัญญา (สัญญา 1 ปี = เหมือนเดิมทุกประการ)
   if (n >= 1 && 12 % n === 0) return (12 / n) * contractYearsOf(c);
+  // 🐛 (29 พ.ย. 2569 ผู้ใช้: "ตัวนี้ทำไมข้อมูลไม่สอดคล้องกัน และแสดงผลผิดพลาด") ยังไม่ตั้งรอบเข้า + สัญญาหลายปี:
+  //    ตารางบอก "สัญญา 3 ปี · รวม 6 ครั้ง" (ปีละ × ปี จาก perYearOf) แต่แผนงานทั้งปีนับแค่ visitCount = 2 ครั้ง
+  //    → ใช้กติกาเดียวกับ perYearOf ทุกที่: ปีละกี่ครั้ง × จำนวนปี (หารลงตัว = เท่ากับ visitCount เดิมพอดี)
+  const per = perYearOf(c);
+  if (per >= 1) return per * contractYearsOf(c);
   return Number(c?.visitCount) || 0;
 };
 

@@ -28,7 +28,7 @@ import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, TextField, IconButton, Alert,
-  useMediaQuery, MenuItem, Tooltip, CircularProgress, Avatar, ButtonBase,
+  useMediaQuery, MenuItem, Tooltip, CircularProgress, ButtonBase,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, SendRounded as Send, SaveRounded as Save, AccessTimeRounded as AccessTime, ContentCopyRounded as ContentCopy, AddRounded as Add, EditCalendarRounded as EditCalendar, SaveOutlined, EditNoteRounded as EditNote } from "@mui/icons-material";
@@ -37,7 +37,6 @@ import { thaiDate } from "@/shared/utils/thaiDate";
 import { useAuth } from "@/features/auth/AuthContext";
 import { jobText, jobRangeText } from "@/features/expenses/expenseMeta";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import OtService, { errorText } from "../services/OtService";
 import {
   OT_ACCENT, OT_ACTION, OT_ACTION_DARK, OT_ACTION_SOFT, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, lineHours, hoursText, guessType, timeForType, crossesMidnight, lineJobs,
@@ -48,6 +47,7 @@ import { ItemEvidence, EvidenceGallery } from "./OtEvidence";
 import { useAttendanceByDay, AttendanceDayStrip } from "@/features/expenses/components/AttendanceRefs";
 import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
 import OtJobPicker, { dayOfJobText } from "./OtJobPicker";
+import OtPersonAvatar from "./OtPersonAvatar";
 
 let seq = 0;
 const key = () => `i${Date.now()}_${(seq += 1)}`;
@@ -388,7 +388,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         <Stack direction="row" alignItems="center" spacing={1} sx={{ px: { xs: 2, sm: 2.5 }, py: 1, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}>
           {who.map((p) => (
             <Stack key={p.userId} direction="row" alignItems="center" spacing={0.75}>
-              <Avatar sx={{ width: 24, height: 24, fontSize: "0.72rem", fontWeight: 700, bgcolor: `color-mix(in srgb, ${personColor(p.name)} 14%, #fff)`, color: personColor(p.name) }}>{personInitial(p.name)}</Avatar>
+              <OtPersonAvatar userId={p.userId} name={p.name} size={24} />
               <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: TEXT_MAIN }}>{p.name}</Typography>
             </Stack>
           ))}

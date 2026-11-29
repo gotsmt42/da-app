@@ -53,19 +53,19 @@ describe("buildContractPlan", () => {
   });
 
   it("projects the next year when asked", () => {
-    const plan = buildContractPlan({ ...c, contractYears: 1 }, "2026-05", { today: TODAY, extraYears: 1 });
+    const plan = buildContractPlan({ ...c, contractYears: 1, contractEnd: "2027-03-31" }, "2026-05", { today: TODAY, extraYears: 1 });
     expect(plan.rounds).toHaveLength(8);
     expect(plan.rounds.filter((r) => r.projected).map((r) => r.month)).toEqual(["2027-05", "2027-08", "2027-11", "2028-02"]);
     expect(plan.groups[1].projected).toBe(true);
   });
 
   it("uses months picked by hand and keeps the rest computed", () => {
-    const plan = buildContractPlan({ ...c, contractYears: 1, planMonths: ["", "", "2027-01"] }, "2026-05", { today: TODAY });
+    const plan = buildContractPlan({ ...c, contractYears: 1, contractEnd: "2027-03-31", planMonths: ["", "", "2027-01"] }, "2026-05", { today: TODAY });
     expect(plan.rounds.map((r) => r.month)).toEqual(["2026-05", "2026-08", "2027-01", "2027-02"]);
     expect(plan.rounds.map((r) => r.manual)).toEqual([false, false, true, false]);
     expect(plan.rounds[2].computedMonth).toBe("2026-11");
     // ค่าที่เท่ากับค่าคำนวณ = ไม่นับว่าแก้เอง · ครั้งที่ 1 ใช้ firstMonth เสมอ
-    const same = buildContractPlan({ ...c, contractYears: 1 }, "2026-05", { today: TODAY, overrides: ["2020-01", "2026-08"] });
+    const same = buildContractPlan({ ...c, contractYears: 1, contractEnd: "2027-03-31" }, "2026-05", { today: TODAY, overrides: ["2020-01", "2026-08"] });
     expect(same.rounds.map((r) => r.manual)).toEqual([false, false, false, false]);
     expect(same.rounds[0].month).toBe("2026-05");
   });
@@ -86,17 +86,28 @@ describe("suggestFirstMonth", () => {
   it("prefers the saved month", () => {
     expect(suggestFirstMonth({ ...base, planFirstMonth: "2026-06" }).source).toBe("saved");
   });
-  it("works back from the earliest scheduled round", () => {
-    const s = suggestFirstMonth({ ...base, visits: [{ time: 2, start: "2026-08-20" }] });
+  it("anchors on the contract start even when the first visit was late", () => {
+    const s = suggestFirstMonth({ ...base, visits: [{ time: 1, start: "2026-06-20" }] });
+    expect(s).toMatchObject({ month: "2026-04", source: "start" });
+  });
+  it("works back from scheduled rounds when there is no start date", () => {
+    const s = suggestFirstMonth({ ...base, contractStart: null, visits: [{ time: 2, start: "2026-08-20" }] });
     expect(s).toMatchObject({ month: "2026-05", source: "visits" });
   });
-  it("continues from the previous contract's plan on renewal", () => {
+  it("ignores a start date that clearly does not match the booked rounds", () => {
+    const s = suggestFirstMonth({ ...base, contractStart: "2022-02-01", contractEnd: null, visits: [{ time: 1, start: "2026-10-12" }] });
+    expect(s).toMatchObject({ month: "2026-10", source: "visits" });
+  });
+  it("continues from the previous contract's plan on renewal (no start date)", () => {
     const prev = { ...base, contractStart: "2025-04-01", contractEnd: "2026-03-31", planFirstMonth: "2025-05" };
-    const s = suggestFirstMonth(base, { prev });
+    const s = suggestFirstMonth({ ...base, contractStart: null }, { prev });
     expect(s).toMatchObject({ month: "2026-05", source: "renewal" });
   });
-  it("falls back to the contract start month", () => {
+  it("uses the contract start month", () => {
     expect(suggestFirstMonth(base)).toMatchObject({ month: "2026-04", source: "start" });
+  });
+  it("keeps uneven visit counts inside the year", () => {
+    expect(planIntervalOf({ visitCount: 5 })).toEqual({ interval: 2, assumed: true });
   });
 });
 

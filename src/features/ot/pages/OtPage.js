@@ -22,8 +22,7 @@ import { Link as RouterLink, Navigate, useLocation, useNavigate, useParams } fro
 import {
   Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, Pagination, IconButton,
   Table, TableHead, TableRow, TableCell, TableBody,
-  useMediaQuery, ButtonBase, Avatar,
-} from "@mui/material";
+  useMediaQuery, ButtonBase, } from "@mui/material";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { AddRounded as Add, AccessTimeRounded as AccessTime, SearchRounded as Search, CloseRounded as Close, AppsRounded as Apps, CalendarMonthRounded as CalendarMonth } from "@mui/icons-material";
 import moment from "moment";
@@ -34,13 +33,13 @@ import { refreshAppBadges } from "@/shared/hooks/useAppBadges";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import OtService, { errorText } from "../services/OtService";
 import ViewTiles from "@/shared/ui/ViewTiles";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import OtFormDialog, { loadOtBasket } from "../components/OtFormDialog";
 import { useAuth } from "@/features/auth/AuthContext";
 import OtDetailDialog from "../components/OtDetailDialog";
 import HoursFigure from "../components/HoursFigure";
 import OtStatusBadge from "../components/OtStatusBadge";
 import OtReportView from "../components/OtReportView";
+import OtPersonAvatar from "../components/OtPersonAvatar";
 import { useHolidays } from "../components/OtDayInfo";
 import {
   OT_ACCENT, OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, STATUS_ORDER, otStatus, hoursText, periodLabel, lineJobs,
@@ -149,8 +148,7 @@ const Jobs = ({ r, max = 2, wrap = false }) => {
 const RowCard = ({ r, onOpen }) => (
   <Box role="button" onClick={() => onOpen(r._id)} sx={{ p: 1.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer", "&:active": { bgcolor: "#f8fafc" } }}>
     <Stack direction="row" spacing={1.25} alignItems="center">
-      <Avatar sx={{ width: 32, height: 32, fontSize: "0.82rem", fontWeight: 700, flexShrink: 0,
-        bgcolor: `color-mix(in srgb, ${personColor(r.requester?.name)} 14%, #fff)`, color: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
+      <OtPersonAvatar userId={r.requester?.userId} name={r.requester?.name} size={32} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.92rem", color: TEXT_MAIN }}>{r.requester?.name || "-"}</Typography>
         <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{r.docNo} · ยื่น {thaiDate(r.docDate)}</Typography>
@@ -196,7 +194,7 @@ const RowTable = ({ rows, onOpen }) => (
             </TableCell>
             <TableCell>
               <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
-                <Avatar sx={{ width: 30, height: 30, fontSize: "0.8rem", fontWeight: 700, bgcolor: `color-mix(in srgb, ${personColor(r.requester?.name)} 14%, #fff)`, color: personColor(r.requester?.name), flexShrink: 0 }}>{personInitial(r.requester?.name)}</Avatar>
+                <OtPersonAvatar userId={r.requester?.userId} name={r.requester?.name} size={30} />
                 <Box sx={{ minWidth: 0 }}>
                   <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.86rem" }}>{r.requester?.name}</Typography>
                   {peopleCount(r) > 1 && <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{peopleCount(r)} คน</Typography>}

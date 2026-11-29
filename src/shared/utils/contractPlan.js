@@ -52,6 +52,9 @@ export const planIntervalOf = (c) => {
   if (n >= 1) return { interval: n, assumed: false };
   const per = perYearOf(c);
   if (per >= 1 && 12 % per === 0) return { interval: 12 / per, assumed: true };
+  // 🔁 (29 พ.ย. 2569 ผู้ใช้: "วิเคราะห์ให้เกิดความผิดพลาดได้น้อยในการวางแผนงาน") ปีละกี่ครั้งที่หาร 12 ไม่ลงตัว (เช่น ปีละ 5)
+  //    เดิมใช้ทุก 3 เดือน → 5 ครั้งยาว 13 เดือน เลยวันสิ้นสุดสัญญา · ตอนนี้ปัดลง (12 ÷ 5 → ทุก 2 เดือน) ให้ครบในปีเสมอ
+  if (per >= 1) return { interval: Math.max(1, Math.floor(12 / per)), assumed: true };
   return { interval: DEFAULT_INTERVAL_MONTHS, assumed: true };
 };
 
@@ -69,25 +72,38 @@ export const suggestFirstMonth = (c, { prev = null, today = new Date() } = {}) =
     .map((v) => ({ t: Number(v.time), month: monthKeyOf(v.start), start: new Date(v.start).getTime() }))
     .filter((v) => Number.isInteger(v.t) && v.t >= 1 && v.month)
     .sort((a, b) => a.t - b.t || a.start - b.start);
+  const startMonth = monthKeyOf(c?.contractStart);
+  /**
+   * 🔁 (29 พ.ย. 2569 ผู้ใช้: "ให้คำนวณอัตโนมัติ โดยอิงจากวันที่เดิมต้นสัญญา บางทีวันที่เข้าครั้งแรกอาจจะล่าช้า")
+   *    เดิมคิดย้อนจากครั้งที่ลงตารางแล้วก่อน — เข้าครั้งแรกช้า แผนทั้งสัญญาเลื่อนตามจนเลยวันสิ้นสุด
+   *    → ยึด "เดือนเริ่มสัญญา" ก่อน (ครั้งที่เข้าช้าแสดงเป็น "คลาดจากแผน" แทน) ·
+   *    ⚠️ กันวันเริ่มสัญญากรอกผิด: ถ้างานที่ลงตารางแล้วอยู่นอกช่วงสัญญาชัดๆ (เกินอายุสัญญา + 3 เดือน) ค่อยคิดจากงานจริงแทน
+   */
+  if (startMonth) {
+    const months = contractYearsOf(c) * 12;
+    const fits = !timed.length || timed.every((v) => {
+      const d = monthDiff(startMonth, v.month);
+      return d >= -3 && d <= months + 3;
+    });
+    if (fits) return { month: startMonth, source: "start", note: "ตามเดือนเริ่มสัญญา (เข้าช้า/เร็วกว่าแผน จะแสดงว่าคลาดจากแผน)" };
+  }
   if (timed.length) {
     const first = timed[0];
     return {
       month: addMonthsKey(first.month, -(first.t - 1) * interval),
       source: "visits",
-      note: first.t === 1 ? "จากเดือนที่เข้าครั้งที่ 1 จริง" : `คิดย้อนจากครั้งที่ ${first.t} ที่ลงตารางแล้ว`,
+      note: startMonth
+        ? `วันเริ่มสัญญาไม่ตรงกับงานที่ลงตาราง — คิดจากครั้งที่ ${first.t} ที่ลงแล้วแทน (ตรวจวันเริ่มสัญญาด้วย)`
+        : first.t === 1 ? "ยังไม่มีวันเริ่มสัญญา — ใช้เดือนที่เข้าครั้งที่ 1 จริง" : `ยังไม่มีวันเริ่มสัญญา — คิดย้อนจากครั้งที่ ${first.t} ที่ลงตารางแล้ว`,
     };
   }
-  const startMonth = monthKeyOf(c?.contractStart);
   if (prev) {
     const prevPlan = buildContractPlan(prev, suggestFirstMonth(prev, { today }).month, { today });
     if (prevPlan.rounds.length) {
       const next = addMonthsKey(prevPlan.rounds[prevPlan.rounds.length - 1].month, interval);
-      if (!startMonth || monthDiff(startMonth, next) >= 0) {
-        return { month: next, source: "renewal", note: `ต่อจากแผนสัญญาเดิม${prev.contractNo ? ` ${prev.contractNo}` : ""} (ทุก ${interval} เดือนต่อเนื่อง)` };
-      }
+      return { month: next, source: "renewal", note: `ต่อจากแผนสัญญาเดิม${prev.contractNo ? ` ${prev.contractNo}` : ""} (ทุก ${interval} เดือนต่อเนื่อง)` };
     }
   }
-  if (startMonth) return { month: startMonth, source: "start", note: "เดือนเริ่มสัญญา (ยังไม่ได้ระบุ)" };
   return { month: monthKeyOf(today), source: "none", note: "ยังไม่มีวันเริ่มสัญญา — ใช้เดือนปัจจุบัน" };
 };
 

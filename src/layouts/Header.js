@@ -290,7 +290,7 @@ const Header = ({ toggleMobileSidebar }) => {
               to="/quotations"
               className={`nav-link d-flex align-items-center gap-2 ${location.pathname.startsWith("/quotations") ? "active" : ""}`}
             >
-              <AppIcon.Quotation size={13} /> ติดตามใบเสนอราคา
+              <AppIcon.Quotation size={13} /> ติดตามเสนอราคา · วางบิล
               <HeaderCount n={badges.quotations} />
             </Link>
           </NavItem>

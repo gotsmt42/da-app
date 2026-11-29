@@ -7,7 +7,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Alert, Skeleton,
-  useMediaQuery, TextField, CircularProgress, Tooltip, Avatar, ButtonBase, Menu, MenuItem, ListItemIcon,
+  useMediaQuery, TextField, CircularProgress, Tooltip, ButtonBase, Menu, MenuItem, ListItemIcon,
 } from "@mui/material";
 import { CloseRounded as Close, EditRounded as Edit, UndoRounded as Undo, BlockRounded as Block, FactCheckRounded as FactCheck, CheckCircleRounded as CheckCircle, DoneAllRounded as DoneAll, AccessTimeRounded as AccessTime, CheckRounded as Check, PictureAsPdfRounded as PictureAsPdf, ChevronRightRounded as ChevronRight, MoreHorizRounded as MoreHoriz } from "@mui/icons-material";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
@@ -21,8 +21,8 @@ import OtStatusBadge from "./OtStatusBadge";
 import HoursFigure from "./HoursFigure";
 import OtCalendarView, { otSheetHeight } from "./OtCalendarView";
 import JobQuickView from "@/shared/ui/JobQuickView";
+import OtPersonAvatar from "./OtPersonAvatar";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { useHolidays, dayKind } from "./OtDayInfo";
 import { EvidenceGallery, prepareEvidence } from "./OtEvidence";
 import {
@@ -223,7 +223,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
               {/* สรุป — ผู้ยื่น · ชั่วโมงรวม · แถบขั้นตอน (การ์ดเดียว) */}
               <Card data-ot-summary>
                 <Stack direction="row" spacing={1.25} alignItems="center">
-                  <Avatar sx={{ width: 36, height: 36, fontSize: "0.9rem", fontWeight: 700, bgcolor: `color-mix(in srgb, ${personColor(e.requester?.name)} 14%, #fff)`, color: personColor(e.requester?.name) }}>{personInitial(e.requester?.name)}</Avatar>
+                  <OtPersonAvatar userId={e.requester?.userId} name={e.requester?.name} size={36} />
                   <Box sx={{ flex: 1, minWidth: 0 }} title={e.requester?.position || ""}>
                     <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.95rem" }}>{e.requester?.name}</Typography>
                     <Typography noWrap sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>ยื่น {thaiDate(e.docDate)} · รอบ {periodLabel(e.period)}{byPerson.length > 1 ? ` · ${byPerson.length} คน` : ""}</Typography>
@@ -403,7 +403,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <Card title="สรุปรายคน" flush>
                   {byPerson.map((p, i) => (
                     <Stack key={p.name} direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0 }}>
-                      <Avatar sx={{ width: 28, height: 28, fontSize: "0.75rem", fontWeight: 800, bgcolor: personColor(p.name) }}>{personInitial(p.name)}</Avatar>
+                      <OtPersonAvatar userId={p.userId} name={p.name} size={28} />
                       <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", flex: 1, minWidth: 0 }} noWrap>{p.name}</Typography>
                       <Typography sx={{ fontWeight: 800, fontSize: "0.9rem" }}>{hoursText(p.hours)}</Typography>
                     </Stack>

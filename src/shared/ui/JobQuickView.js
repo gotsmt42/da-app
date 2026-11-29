@@ -15,7 +15,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Avatar, Box, Button, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { OpenInNewRounded } from "@mui/icons-material";
+import { OpenInNewRounded, CalendarMonthRounded, PlaceRounded, PersonRounded, GroupsRounded, PaymentsRounded, NotesRounded } from "@mui/icons-material";
 import MobileSheet, { FadeIn } from "@/shared/ui/MobileSheet";
 import SitePhotos from "@/shared/ui/SitePhotos";
 import JobDocsSummaryCard from "@/shared/ui/JobDocsSummaryCard";
@@ -32,19 +32,50 @@ import { formatRoundLabel } from "@/shared/utils/contractRounds";
 const STATUS_COLOR = { "กำลังรอยืนยัน": "#d97706", ยืนยันแล้ว: "#2563eb", กำลังดำเนินการ: "#7c3aed", ดำเนินการเสร็จสิ้น: "#059669" };
 const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`;
 
-const Section = ({ title, children, sx }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, p: { xs: 1.5, sm: 2 }, ...sx }}>
-    <Typography sx={{ fontWeight: 800, fontSize: "0.98rem", color: INK, mb: 1 }}>{title}</Typography>
-    {children}
+/**
+ * 🔁 (29 พ.ย. 2569 ผู้ใช้: "ตอนนี้ดูแล้วแยกข้อมูลยาก · จอมือถือ จอคอม")
+ *    เดิมทุกช่องหน้าตาเดียวกัน (ป้ายเทา + ค่าตัวหนา) วางตาราง 2 ช่อง ค่ายาวตัดบรรทัดเกยกัน · ช่องว่าง "—" เต็มไปหมด
+ *    → แบ่งเป็นกลุ่มมีหัวข้อ + ไอคอน (กำหนดการ · สถานที่ · ผู้เกี่ยวข้อง) · แต่ละแถว ป้ายซ้าย (คอลัมน์คงที่) ค่าขวา อ่านไล่ลงทีละบรรทัด
+ *      ช่องที่ไม่มีข้อมูลซ่อน · การ์ดที่ยังว่างย่อเหลือบรรทัดเดียว (หัวข้อซ้าย · "ยังไม่มี" ขวา) ไม่กินพื้นที่
+ */
+// 🎨 (29 พ.ย. 2569 ผู้ใช้: "ทำให้มีสีสันนิดหน่อย พอแยกออกว่าข้อมูลอะไร ดูผ่านๆ") — แต่ละกลุ่มมีสีประจำ (ไอคอน/หัวข้อ) โทนอ่อน ไม่ระบายทั้งกล่อง
+const TONES = { time: "#2563eb", place: "#0d9488", people: "#7c3aed", team: "#4f46e5", value: "#059669", note: "#d97706" };
+const soft = (c, pct = 10) => `color-mix(in srgb, ${c} ${pct}%, #fff)`;
+const Head = ({ icon, title, right, tone = "#475569" }) => (
+  <Stack direction="row" alignItems="center" spacing={0.9} sx={{ minWidth: 0 }}>
+    <Box sx={{ width: 28, height: 28, borderRadius: 2, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: soft(tone, 11), color: tone, "& svg": { fontSize: 17 } }}>{icon}</Box>
+    <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: "0.92rem", color: INK }} noWrap>{title}</Typography>
+    {right}
+  </Stack>
+);
+const Section = ({ icon, title, empty, children, sx, tone }) => (
+  <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, px: { xs: 1.5, sm: 1.75 }, py: empty ? 1.1 : { xs: 1.25, sm: 1.5 }, ...sx }}>
+    <Head icon={icon} title={title} tone={tone} right={empty ? <Typography sx={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600, flexShrink: 0 }}>{empty}</Typography> : null} />
+    {!empty && <Box sx={{ mt: 1.1 }}>{children}</Box>}
   </Box>
 );
-const Field = ({ label, children }) => (
-  <Box sx={{ minWidth: 0 }}>
-    <Typography sx={{ fontSize: "0.74rem", fontWeight: 700, color: MUTED }}>{label}</Typography>
-    <Box sx={{ fontSize: "0.9rem", fontWeight: 700, color: INK, wordBreak: "break-word" }}>{children}</Box>
-  </Box>
-);
-const Empty = ({ children = "—" }) => <Typography component="span" sx={{ fontSize: "0.86rem", color: "#94a3b8", fontWeight: 600 }}>{children}</Typography>;
+/** กลุ่มข้อมูลในการ์ดหลัก — หัวข้อเล็ก + แถวป้าย/ค่า (แถวที่ค่าว่าง = ไม่แสดง) */
+const Group = ({ icon, title, rows, first, tone = MUTED }) => {
+  const shown = rows.filter((r) => r && (r.always || (r.value !== "" && r.value != null)));
+  if (!shown.length) return null;
+  return (
+    <Box sx={{ pt: first ? 0 : 1.25, mt: first ? 0 : 1.25, borderTop: first ? 0 : `1px solid ${LINE}` }}>
+      <Stack direction="row" alignItems="center" spacing={0.6} sx={{ mb: 0.6 }}>
+        <Box sx={{ width: 22, height: 22, borderRadius: 1.5, display: "grid", placeItems: "center", bgcolor: soft(tone, 11), color: tone, "& svg": { fontSize: 14 } }}>{icon}</Box>
+        <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, color: tone, letterSpacing: 0.2 }}>{title}</Typography>
+      </Stack>
+      {shown.map((r) => (
+        <Box key={r.label} sx={{ display: "grid", gridTemplateColumns: { xs: "96px minmax(0,1fr)", sm: "112px minmax(0,1fr)" }, columnGap: 1.25, py: 0.45, alignItems: "baseline" }}>
+          <Typography sx={{ fontSize: "0.8rem", color: MUTED, fontWeight: 500 }}>{r.label}</Typography>
+          <Box sx={{ fontSize: "0.88rem", fontWeight: 700, color: INK, wordBreak: "break-word", lineHeight: 1.45 }}>
+            {r.value !== "" && r.value != null ? r.value : <Empty>{r.emptyText || "—"}</Empty>}
+          </Box>
+        </Box>
+      ))}
+    </Box>
+  );
+};
+const Empty = ({ children = "—" }) => <Typography component="span" sx={{ fontSize: "0.84rem", color: "#94a3b8", fontWeight: 600 }}>{children}</Typography>;
 
 /** วันที่เข้างาน (ไม่รวมเวลา) + จำนวนวัน */
 const dateText = (e) => {
@@ -115,8 +146,8 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           {/* สถานะ + ข้อมูลงาน
               🔁 (29 พ.ย. 2569 ผู้ใช้: "อยากให้แสดงรายละเอียด และจัดวางการแสดงข้อมูลให้ครบ ดูง่าย และสมบูรณ์กว่านี้")
               แถวป้าย: สถานะ · ประเภทงาน/ระบบ · ด่วน · งานสัญญา — ช่องข้อมูลแบ่งกลุ่ม: เวลา (วันที่/เวลา/ครั้งที่) · สถานที่ · ผู้เกี่ยวข้อง */}
-          <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, p: { xs: 1.5, sm: 2 } }}>
-            <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.75, mb: 1.5 }}>
+          <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, px: { xs: 1.5, sm: 1.75 }, py: { xs: 1.25, sm: 1.5 } }}>
+            <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.75, mb: 1.25, pb: 1.25, borderBottom: `1px solid ${LINE}` }}>
               <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 26, px: 1.1, borderRadius: 99,
                 bgcolor: alpha(tone, 0.1), color: tone, fontSize: "0.8rem", fontWeight: 700 }}>
                 <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: tone }} />{ev.status || "—"}
@@ -126,33 +157,33 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
               {ev.system && <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: INK }}>{ev.system}</Typography>}
               {ev.priority === "urgent" && <Box component="span" sx={{ px: 0.9, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: "0.72rem", fontWeight: 700, color: "#b91c1c", bgcolor: "#fef2f2" }}>ด่วน</Box>}
             </Stack>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 1.5, rowGap: 1.4 }}>
-              <Field label="วันที่เข้างาน">{dateText(ev)}</Field>
-              <Field label="เวลา">{timeText(ev)}</Field>
-              <Field label="ครั้งที่">{ev.time ? formatRoundLabel(ev.time, ev.visitCount, ev) : <Empty />}</Field>
-              <Field label="เลขที่งาน">{ev.jobNo || <Empty />}</Field>
-            </Box>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 1.5, rowGap: 1.4, mt: 1.4, pt: 1.4, borderTop: `1px dashed ${LINE}` }}>
-              <Field label="โครงการ">{ev.site || <Empty />}</Field>
-              <Field label="บริษัท">{ev.company || <Empty />}</Field>
-              <Field label="พื้นที่">{[ev.city, ev.province].filter(Boolean).join(" · ") || <Empty />}</Field>
-              <Field label={ev.contractNo ? "เลขที่สัญญา" : "เลขที่เอกสารอ้างอิง"}>{ev.contractNo || ev.docNo || ev.intakeDocNo || <Empty />}</Field>
-            </Box>
-            <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", columnGap: 1.5, rowGap: 1.4, mt: 1.4, pt: 1.4, borderTop: `1px dashed ${LINE}` }}>
-              <Field label="ผู้รับผิดชอบงาน">{ev.responsiblePerson || <Empty>ยังไม่มอบหมาย</Empty>}</Field>
-              <Field label="ผู้ติดต่อหน้างาน">
-                {ev.contactName || ev.contactTel ? (
-                  <>
-                    {ev.contactName || ""}
-                    {ev.contactTel && <Box component="a" href={`tel:${ev.contactTel}`} sx={{ display: "block", fontSize: "0.82rem", fontWeight: 600, color: "#2563eb", textDecoration: "none" }}>{ev.contactTel}</Box>}
-                  </>
-                ) : <Empty />}
-              </Field>
-            </Box>
+            <Group first tone={TONES.time} icon={<CalendarMonthRounded />} title="กำหนดการ" rows={[
+              { label: "วันที่เข้างาน", value: dateText(ev), always: true },
+              { label: "เวลา", value: timeText(ev), always: true },
+              { label: "ครั้งที่", value: ev.time ? formatRoundLabel(ev.time, ev.visitCount, ev) : "" },
+              { label: "เลขที่งาน", value: ev.jobNo || "" },
+            ]} />
+            <Group tone={TONES.place} icon={<PlaceRounded />} title="สถานที่ · ลูกค้า" rows={[
+              { label: "โครงการ", value: ev.site || "", always: true },
+              { label: "บริษัท", value: ev.company && ev.company !== ev.site ? ev.company : "" },
+              { label: "พื้นที่", value: [ev.city, ev.province].filter(Boolean).join(" · ") },
+              { label: ev.contractNo ? "เลขที่สัญญา" : "เอกสารอ้างอิง", value: ev.contractNo || ev.docNo || ev.intakeDocNo || "" },
+            ]} />
+            <Group tone={TONES.people} icon={<PersonRounded />} title="ผู้เกี่ยวข้อง" rows={[
+              { label: "ผู้รับผิดชอบ", value: ev.responsiblePerson || "", always: true, emptyText: "ยังไม่มอบหมาย" },
+              { label: "ผู้ติดต่อหน้างาน", value: ev.contactName || ev.contactTel ? (
+                <>
+                  {ev.contactName || ""}
+                  {ev.contactTel && <Box component="a" href={`tel:${ev.contactTel}`} sx={{ display: ev.contactName ? "block" : "inline", fontSize: "0.84rem", fontWeight: 600, color: "#2563eb", textDecoration: "none" }}>{ev.contactTel}</Box>}
+                </>
+              ) : "" },
+            ]} />
           </Box>
-
+        </Stack>
+        {/* 🔁 (29 พ.ย. 2569) จอใหญ่: ซ้าย = ข้อมูลงาน · ขวา = ผู้ปฏิบัติงาน/มูลค่า/รายละเอียด/ไฟล์/เอกสาร — 2 คอลัมน์สูงใกล้กัน ไม่เหลือที่ว่างฝั่งเดียว */}
+        <Stack spacing={1.5}>
           {/* ผู้ปฏิบัติงาน */}
-          <Section title={`ผู้ปฏิบัติงาน${workers.length ? ` (${workers.length} คน)` : ""}`}>
+          <Section tone={TONES.team} icon={<GroupsRounded />} title={`ผู้ปฏิบัติงาน${workers.length ? ` · ${workers.length} คน` : ""}`} empty={workers.length ? "" : "ยังไม่มีผู้ปฏิบัติงาน"}>
             {workers.length ? (
               <Stack spacing={0.75}>
                 {workers.map((n, i) => (
@@ -172,7 +203,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           {/* มูลค่างาน */}
           {showValue && (
             // 🔁 (17 พ.ย. 2569 ผู้ใช้: "แต่ละงานมีมูลค่าครั้งนี้ 1 ค่า · มูลค่างานรวมแสดงเทียบ · ยอดที่ช่างลงเป็นผลงานรายคน ไม่รวมกัน")
-            <Section title="มูลค่าครั้งนี้">
+            <Section tone={TONES.value} icon={<PaymentsRounded />} title="มูลค่าครั้งนี้" empty={!hasValue && jobTotalNet([ev]) === null && !workersOfRows([ev]).length ? "ยังไม่ใส่" : ""}>
               {(() => {
                 const workers = workersOfRows([ev]);
                 const rows = workers.map((n) => ({ n, v: personValueOf([ev], n) }));
@@ -182,7 +213,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
                     {/* มูลค่าครั้งนี้ของงาน (1 ค่า) + มูลค่างานรวมเทียบ */}
                     {hasValue
                       ? <Typography sx={{ fontSize: "1.4rem", fontWeight: 900, color: INK, fontVariantNumeric: "tabular-nums" }}>{baht(ev.workValue)}</Typography>
-                      : <Typography sx={{ fontSize: "0.88rem", fontWeight: 700, color: "#d97706" }}>ยังไม่ใส่มูลค่าครั้งนี้</Typography>}
+                      : <Typography sx={{ fontSize: "0.86rem", fontWeight: 600, color: "#94a3b8" }}>ยังไม่ใส่มูลค่าครั้งนี้</Typography>}
                     {total !== null && (
                       <Typography sx={{ fontSize: "0.78rem", color: MUTED }}>มูลค่างานรวม{ev.contractGroupId ? " (ทั้งสัญญา)" : ""} {baht(total)}</Typography>
                     )}
@@ -204,10 +235,8 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
             </Section>
           )}
 
-        </Stack>
-        <Stack spacing={1.5}>
           {/* 🔁 (4 พ.ย. 2569 ผู้ใช้: "ให้เหลือรายละเอียดงานที่ทำช่องเดียว และดูง่าย") — ช่องเดียว (description) · บันทึกเดิมของช่าง (workNote) ต่อท้าย */}
-          <Section title="รายละเอียดงานที่ทำ">
+          <Section tone={TONES.note} icon={<NotesRounded />} title="รายละเอียดงานที่ทำ" empty={!ev.description && !ev.workNote && !ev.equipment && !ev.remark && !ev.statusNote ? "ยังไม่ได้ระบุ" : ""}>
             {ev.description
               ? <Typography sx={{ fontSize: "0.88rem", color: INK, whiteSpace: "pre-line", lineHeight: 1.7 }}>{ev.description}</Typography>
               : !ev.workNote && <Empty>ยังไม่ได้ระบุ</Empty>}

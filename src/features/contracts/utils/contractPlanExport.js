@@ -11,7 +11,7 @@ import moment from "moment";
 import { ISSUER } from "@/features/documents/utils/deliveryNotePdf";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
-import { TH_MONTHS, PLAN_STATES, thaiMonthLabel, roundsByMonthOfYear, contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView } from "@/shared/utils/contractPlan";
+import { TH_MONTHS, PLAN_STATES, thaiMonthLabel, roundsByMonthOfYear, contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView, monthKeyOf, addMonthsKey } from "@/shared/utils/contractPlan";
 
 /** ป้ายสั้นของสัญญา (ใช้ทั้งชื่อไฟล์และหัวกระดาษ) */
 const contractTitle = (c) => [c.contractNo, c.site || c.company].filter(Boolean).join(" ");
@@ -246,12 +246,44 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
     doc.setFontSize(10); doc.setTextColor(...SUB);
     const years = contractYearsInView(c, cells, plan);
     doc.text(doc.splitTextToSize(T([c.contractNo || "ไม่มีเลขที่", info.period || years, estimated ? "ยังไม่ตั้งเดือนเริ่ม" : ""].filter(Boolean).join(" · ")), lw)[0], lx, y + 14);
+    let markers = null;
+    // ✅ (29 พ.ย. 2569 ผู้ใช้: "ใน PDF ทำให้มีเส้นเริ่ม–สิ้นสุดให้เหมือนกันด้วย") แถบช่วงสัญญาพาดหลังช่องเดือน + ป้าย เริ่ม/สิ้นสุด
+    //    (กติกาเดียวกับหน้าจอ: มีวันเดียว = คิดอีกฝั่งจากจำนวนปี แสดงเส้นประ)
+    {
+      const rawS = monthKeyOf(c.contractStart);
+      const rawE = monthKeyOf(c.contractEnd);
+      const yrs = Math.max(1, plan.years || 1);
+      const sK = rawS || (rawE ? addMonthsKey(rawE, -(yrs * 12 - 1)) : "");
+      const eK = rawE || (rawS ? addMonthsKey(rawS, yrs * 12 - 1) : "");
+      if (sK && eK) {
+        const ce = year - 543;
+        const keyOf = (m) => `${ce}-${String(m + 1).padStart(2, "0")}`;
+        const ins = Array.from({ length: 12 }, (_, m) => keyOf(m) >= sK && keyOf(m) <= eK);
+        const first = ins.indexOf(true);
+        const last = ins.lastIndexOf(true);
+        if (first >= 0) {
+          const isS = keyOf(first) === sK;
+          const isE = keyOf(last) === eK;
+          const x1 = xMonth(first) + (isS ? 2.5 : 0);
+          const x2 = xMonth(last) + MW - (isE ? 2.5 : 0);
+          const ly = y + ROW_H / 2;
+          doc.setDrawColor(...rgb("#93c5fd")); doc.setLineWidth(0.9);
+          if (!(rawS && rawE)) doc.setLineDashPattern([1.6, 1.1], 0);
+          doc.line(x1, ly, x2, ly);
+          doc.setLineDashPattern([], 0);
+          bold(true); doc.setFontSize(8);
+          // ⚠️ ฟอนต์ TH Sarabun ไม่มีอักขระ ▶ ■ — วาดเป็นรูปทรง · วาดหลังช่องเดือน (ดู markers ด้านล่าง) ไม่ให้กล่องบัง
+          markers = { isS, isE, first, last, ly };
+          bold(false);
+        }
+      }
+    }
     // ช่องเดือน
     cells.forEach((list, m) => {
       if (!list.length) return;
       const r = list[0];
       const st = PLAN_STATES[r.state];
-      const bx = xMonth(m) + 1.2; const bw = MW - 2.4; const by = y + 1.3; const bh = ROW_H - 2.6;
+      const bx = xMonth(m) + 2.6; const bw = MW - 5.2; const by = y + 1.3; const bh = ROW_H - 2.6;
       doc.setFillColor(...rgb(st.bg === "#ffffff" ? "#f8fafc" : st.bg));
       doc.setDrawColor(...rgb(st.color)); doc.setLineWidth(0.25);
       if (r.projected) doc.setLineDashPattern([0.8, 0.6], 0);
@@ -265,6 +297,21 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
       const d = roundVisitShort(r);
       if (d) { bold(true); doc.setFontSize(9.5); doc.setTextColor(...INK); doc.text(T(d), cx, by + 12.3, { align: "center" }); bold(false); }
     });
+    if (markers) {
+      const { isS, isE, first, last, ly } = markers;
+      if (isS) {
+        const tx = xMonth(first) + 0.5;
+        doc.setFillColor(...rgb("#1d4ed8"));
+        doc.triangle(tx, ly - 1.3, tx, ly + 1.3, tx + 2, ly, "F");
+        if (!cells[first].length) { bold(true); doc.setFontSize(8); doc.setTextColor(...rgb("#1d4ed8")); doc.text(T("เริ่ม"), tx + 0.2, ly - 2); bold(false); }
+      }
+      if (isE) {
+        const tx = xMonth(last) + MW - 0.5;
+        doc.setFillColor(...rgb("#475569"));
+        doc.rect(tx - 2, ly - 1, 2, 2, "F");
+        if (!cells[last].length) { bold(true); doc.setFontSize(8); doc.setTextColor(...rgb("#475569")); doc.text(T("สิ้นสุด"), tx, ly - 2, { align: "right" }); bold(false); }
+      }
+    }
     bold(true); doc.setFontSize(13); doc.setTextColor(...(info.done && info.done === info.inView ? rgb("#15803d") : INK));
     doc.text(`${info.done}/${info.inView}`, PW - M - DONE_W / 2, y + ROW_H / 2 + 1.5, { align: "center" });
     y += ROW_H;
@@ -288,6 +335,10 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
     doc.text(label, lx + 6.5, ly + 3.2);
     lx += 6.5 + doc.getTextWidth(label) + 6;
   });
+  doc.setDrawColor(...rgb("#93c5fd")); doc.setLineWidth(0.9);
+  doc.line(lx, ly + 2, lx + 7, ly + 2);
+  doc.setTextColor(...INK); doc.setFontSize(9.5);
+  doc.text(T("ช่วงสัญญา (เริ่ม · สิ้นสุด · เส้นประ = ประมาณจากจำนวนปี)"), lx + 8.5, ly + 3.2);
   footer();
   return outputDocument(doc, `แผนงานทั้งปี ${year}`, mode);
 }

@@ -45,6 +45,9 @@ import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { can } from "@/shared/utils/roles";
 import ViewTiles from "@/shared/ui/ViewTiles";
 import SelectField from "@/shared/ui/SelectField";
+import PersonSelectField from "@/shared/ui/PersonSelectField";
+import AuthService from "@/shared/services/authService";
+import { hasValidAvatar } from "@/shared/utils/user";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import { PAGE_SX } from "@/shared/ui/PageKit";
@@ -89,6 +92,18 @@ const PERIODS = [
 const baht = (n) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ymd = (d) => (d ? moment(d).format("YYYY-MM-DD") : "");
 const siteText = (a) => [a.company, a.site].filter(Boolean).join(" · ") || "ไม่ระบุโครงการ";
+/**
+ * ไฟล์ใบเสนอราคาที่เปิดดูได้จริง — นับชุดเดียวกับรายการไฟล์ในกล่องรายละเอียด (AttachmentList ข้ามรายการที่ไม่มี fileUrl)
+ * 🐛 (29 พ.ย. 2569 ผู้ใช้: "ขึ้นเปิดไฟล์ 3 แต่มีไฟล์เดียว") เดิมนับทุกรายการรวมที่อัปโหลดไม่สำเร็จ/ไม่มีลิงก์ → ตัวเลขไม่ตรงกับในกล่อง
+ *    ปุ่มเปิดไฟล์ = ไฟล์ฉบับปัจจุบันล่าสุด (ไม่ใช่ฉบับเดิมที่ถูกแทนแล้ว)
+ */
+const quoteFilesOf = (a) => {
+  const ok = (a?.quotationFiles || []).filter((f) => f?.fileUrl);
+  return [...ok.filter((f) => f.supersededAt), ...ok.filter((f) => !f.supersededAt)];
+};
+/** ชื่อโครงการใต้ชื่อลูกค้า — ซ่อนเมื่อซ้ำกับชื่อลูกค้า (ต่างแค่ช่องว่าง/ตัวพิมพ์) หรือเป็นแค่ "-" */
+const clean = (v) => String(v || "").trim().replace(/^-+$/, "");
+const siteSub = (a) => Boolean(clean(a.site)) && clean(a.site).toLowerCase() !== clean(a.company).toLowerCase();
 const jobText = (a) => [a.title, a.system].filter(Boolean).join(" · ");
 const ownerOf = (a) => a.responsiblePerson || a.team || "";
 /** วันที่อ้างอิงของใบ (ใช้กรองช่วงเวลา/เรียง) — วันที่ใบเสนอราคา > วันที่ส่ง > วันที่งาน */
@@ -182,25 +197,59 @@ const ReqPill = ({ r, sx }) => (
 const DueChip = ({ info }) => {
   if (!info) return null;
   const d = info.daysUntilDue;
-  const [label, color] = d < 0 ? [`เลยกำหนด ${-d} วัน`, "#dc2626"] : d === 0 ? ["ตามวันนี้", "#d97706"] : [`ตามอีก ${d} วัน`, TEXT_SUB];
-  return <Typography component="span" sx={{ fontSize: "0.74rem", fontWeight: 700, color, whiteSpace: "nowrap" }}>{label}</Typography>;
+  // 🔁 (29 พ.ย. 2569 "สีสันให้คลีน") แดงเฉพาะตัวเลขวันที่เลย — ข้อความเป็นสีเข้มปกติ ไม่แดงทั้งบรรทัด
+  const sx = { fontSize: "0.76rem", fontWeight: 700, whiteSpace: "nowrap", color: "#334155" };
+  if (d < 0) return <Typography component="span" sx={sx}>เลยกำหนด <Box component="span" sx={{ color: "#dc2626", fontWeight: 800 }}>{-d}</Box> วัน</Typography>;
+  if (d === 0) return <Typography component="span" sx={{ ...sx, color: "#b45309" }}>ตามวันนี้</Typography>;
+  return <Typography component="span" sx={{ ...sx, color: TEXT_SUB, fontWeight: 600 }}>ตามอีก {d} วัน</Typography>;
 };
 
-const Owner = ({ name, size = 30 }) => (
-  <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-    <Avatar sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: 800, bgcolor: name ? personColor(name) : "#cbd5e1", flexShrink: 0 }}>
-      {name ? personInitial(name) : "?"}
-    </Avatar>
-    <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 700, color: name ? TEXT_MAIN : TEXT_SUB }}>{name || "ไม่ระบุ"}</Typography>
-  </Stack>
-);
+/**
+ * 📷 รูปโปรไฟล์จริงของผู้รับผิดชอบ (ชื่อ → รูป) — โหลดรายชื่อผู้ใช้ครั้งเดียวต่อการเปิดแอป ใช้ร่วมทั้งตาราง/การ์ด/ช่องเลือก
+ *    ✅ (29 พ.ย. 2569 ผู้ใช้: "ใส่รูปแบบ user ให้ดูง่ายเวลาจะเลือก")
+ */
+let photoMap = null;
+let photoPromise = null;
+const loadPhotos = () => {
+  if (!photoPromise) {
+    photoPromise = AuthService.getAllUserData().then((r) => {
+      const m = new Map();
+      (r?.allUser || []).forEach((u) => {
+        if (!hasValidAvatar(u?.imageUrl)) return;
+        [u.fname, [u.fname, u.lname].filter(Boolean).join(" "), u.name].filter(Boolean).forEach((k) => { if (!m.has(k.trim())) m.set(k.trim(), u.imageUrl); });
+      });
+      photoMap = m;
+      return m;
+    }).catch(() => { photoPromise = null; return new Map(); });
+  }
+  return photoPromise;
+};
+const usePhotoMap = () => {
+  const [m, setM] = useState(photoMap);
+  useEffect(() => { if (!photoMap) { let alive = true; loadPhotos().then((x) => alive && setM(x)); return () => { alive = false; }; } return undefined; }, []);
+  return m;
+};
+const Owner = ({ name, size = 30 }) => {
+  const photos = usePhotoMap();
+  const src = name ? photos?.get(String(name).trim()) : undefined;
+  return (
+    <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
+      <Avatar src={src} imgProps={{ loading: "lazy", referrerPolicy: "no-referrer" }}
+        sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: 800, bgcolor: name ? personColor(name) : "#cbd5e1", flexShrink: 0 }}>
+        {name ? personInitial(name) : "?"}
+      </Avatar>
+      <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 700, color: name ? TEXT_MAIN : TEXT_SUB }}>{name || "ไม่ระบุ"}</Typography>
+    </Stack>
+  );
+};
 
 const Kpi = ({ label, value, sub, color = TEXT_MAIN, onClick, active, alert }) => (
   <Box component={onClick ? "button" : "div"} type={onClick ? "button" : undefined} onClick={onClick} sx={{
     textAlign: "left", font: "inherit", cursor: onClick ? "pointer" : "default", minWidth: 0,
     // 🔁 (26 ต.ค. 2569 ผู้ใช้: "ส่วนเมนูด้านบนมันใหญ่ไป ลดขนาดให้กระทัดรัด พอดี") ตัวเลขสรุปเตี้ยลง
-    px: { xs: 1.25, sm: 1.4 }, py: { xs: 0.9, sm: 0.85 }, borderRadius: 2.5, bgcolor: "#fff",
-    border: `1px solid ${active ? "#334155" : BORDER}`, boxShadow: active ? "inset 0 -3px 0 #334155" : "0 1px 2px rgba(15,23,42,.04)",
+    px: { xs: 1.25, sm: 1.4 }, py: { xs: 0.9, sm: 0.85 }, borderRadius: 2.5,
+    // 🔁 (29 พ.ย. 2569) การ์ดที่เลือก = ขอบน้ำเงินธีมหลัก (เดิมขอบดำหนา ดูแข็ง)
+    border: `1px solid ${active ? "#93c5fd" : BORDER}`, boxShadow: active ? "inset 0 -2px 0 #2563eb" : "none", bgcolor: active ? "#f8fbff" : "#fff",
     transition: "border-color .15s", "&:hover": onClick ? { borderColor: "#94a3b8" } : {},
   }}>
     <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB, fontWeight: 700 }}>{label}</Typography>
@@ -257,93 +306,103 @@ const ACTION = {
   approved: { label: "ดู" },
   rejected: { label: "ดู" },
 };
+// 🔁 (29 พ.ย. 2569 ผู้ใช้: "แก้ไขสีสันให้มันดูคลีน มองง่าย และจัดวางให้ใช้ง่าย สวยงาม")
+//    เดิม 9 คอลัมน์ · แดงซ้ำ 3 จุดต่อแถว (ขอบซ้าย + "เลยกำหนด" + ป้ายสถานะ) · ปุ่มฟ้าทุกแถว · "ยังไม่ระบุ" ส้ม → ทั้งตารางดูรก
+//    → 7 คอลัมน์: วันที่ · ลูกค้า/งาน (รวมช่อง) · ใบเสนอราคา · มูลค่า · สถานะ (ป้าย + กำหนดติดตาม รวมช่องเดียว) · ผู้รับผิดชอบ · ปุ่ม
+//      สีแดงเหลือที่เดียว = ตัวเลขวันที่เลยกำหนด · ค่าที่ยังไม่กรอกเป็นเทาจาง · ปุ่มเป็นตัวอักษรน้ำเงิน เด่นขึ้นเมื่อชี้แถว
+const QuoteFileBtn = ({ files, onPreview, sx }) => (
+  <Box component="button" type="button" title="เปิดไฟล์ใบเสนอราคาล่าสุด"
+    onClick={(e) => { e.stopPropagation(); onPreview(files[files.length - 1].fileUrl, files[files.length - 1].fileName); }}
+    sx={{ display: "inline-flex", alignItems: "center", gap: 0.35, height: 22, px: 0.6, border: `1px solid ${BORDER}`, borderRadius: 1.5, cursor: "pointer", font: "inherit",
+      bgcolor: "#fff", color: "#475569", fontSize: "0.7rem", fontWeight: 700, whiteSpace: "nowrap", "&:hover": { borderColor: "#93c5fd", color: "#2563eb", bgcolor: "#f8fbff" }, ...sx }}>
+    <AttachFile sx={{ fontSize: 13 }} />เปิดไฟล์{files.length > 1 ? ` (${files.length})` : ""}
+  </Box>
+);
+const StatusPill = ({ m, sx }) => (
+  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 24, px: 1, borderRadius: 99, whiteSpace: "nowrap",
+    bgcolor: alpha(m.color, 0.08), color: m.color, fontSize: "0.74rem", fontWeight: 700, ...sx }}>
+    <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: m.color }} />{m.label}
+  </Box>
+);
 const DesktopTable = ({ jobs, onOpen, onPreview }) => {
-  const th = { textAlign: "left", fontSize: "0.74rem", fontWeight: 800, color: TEXT_SUB, px: 1.25, py: 1.1, borderBottom: `1px solid ${BORDER}`, whiteSpace: "nowrap", bgcolor: "#f8fafc" };
-  const td = { fontSize: "0.82rem", color: "#334155", px: 1.25, py: 1.2, borderBottom: `1px solid ${BORDER}`, verticalAlign: "top" };
-  const sub = { fontSize: "0.74rem", color: TEXT_SUB, lineHeight: 1.45 };
+  const th = { textAlign: "left", fontSize: "0.72rem", fontWeight: 700, color: TEXT_SUB, px: 1.5, py: 1, borderBottom: `1px solid ${BORDER}`, whiteSpace: "nowrap", bgcolor: "#f8fafc" };
+  const td = { fontSize: "0.82rem", color: "#334155", px: 1.5, py: 1.25, borderBottom: `1px solid #eef1f5`, verticalAlign: "top" };
+  const sub = { fontSize: "0.74rem", color: TEXT_SUB, lineHeight: 1.5 };
   return (
     <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-      <Box component="table" sx={{ width: "100%", minWidth: 1280, borderCollapse: "collapse" }}>
+      <Box component="table" sx={{ width: "100%", minWidth: 1120, borderCollapse: "collapse" }}>
         <thead>
-          <tr>{["วันที่งาน", "งาน", "ลูกค้า / โครงการ", "ใบเสนอราคา", "มูลค่า", "การติดตาม", "ผู้รับผิดชอบ", "สถานะ", ""].map((h, i) => (
-            <Box component="th" key={i} sx={{ ...th, ...(i === 4 ? { textAlign: "right" } : {}) }}>{h}</Box>
+          <tr>{["วันที่งาน", "ลูกค้า / งาน", "ใบเสนอราคา", "มูลค่า", "สถานะ · การติดตาม", "ผู้รับผิดชอบ", ""].map((h, i) => (
+            <Box component="th" key={i} sx={{ ...th, ...(i === 3 ? { textAlign: "right" } : {}), width: [96, "auto", 190, 140, 240, 190, "1%"][i] }}>{h}</Box>
           ))}</tr>
         </thead>
         <tbody>
           {jobs.map((job) => {
             const a = job.anchor;
             const info = job.info;
-            const files = a.quotationFiles || [];
+            const files = quoteFilesOf(a);
+            const nos = quoteNos(a);
             const m = STATUS[job.groupKey] || STATUS.not_sent;
             const req = reqOf(a);
             const act = req ? { label: "ตรวจคำขอ", primary: true, color: REQ_COLOR } : ACTION[job.groupKey] || { label: "เปิด" };
             const actColor = act.color || "#2563eb";
             return (
               <Box component="tr" key={a._id} onClick={() => onOpen(job)}
-                sx={{ cursor: "pointer", "&:hover": { bgcolor: "#f8fafc" }, "&:last-child td": { borderBottom: 0 },
-                  boxShadow: req ? `inset 3px 0 0 ${REQ_COLOR}` : job.groupKey === "follow_up" ? `inset 3px 0 0 ${alpha(m.color, 0.55)}` : "none" }}>
+                sx={{ cursor: "pointer", transition: "background-color .12s", "&:hover": { bgcolor: "#f8fafc" }, "&:hover .qt-act": act.primary ? { bgcolor: alpha(actColor, 0.1) } : { borderColor: "#cbd5e1" },
+                  "&:last-child td": { borderBottom: 0 }, boxShadow: req ? `inset 3px 0 0 ${REQ_COLOR}` : "none" }}>
                 <Box component="td" sx={{ ...td, width: 96 }}><DateCell start={a.start} end={a.end} allDay={a.allDay} /></Box>
-                <Box component="td" sx={{ ...td, minWidth: 180, maxWidth: 230 }}>
-                  {a.quoteOnly ? <QuoteRefLine a={a} dense /> : <JobKindTag event={a} />}
-                  <Typography sx={{ mt: 0.5, fontSize: "0.86rem", fontWeight: 800, color: TEXT_MAIN }}>{jobText(a) || "งาน"}</Typography>
-                  {a.jobNo && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#94a3b8" }}>{a.jobNo}</Typography>}
+                <Box component="td" sx={{ ...td, minWidth: 260 }}>
+                  <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: TEXT_MAIN, lineHeight: 1.35, overflowWrap: "anywhere" }}>{clean(a.company) || clean(a.site) || "ไม่ระบุลูกค้า"}</Typography>
+                  {siteSub(a) && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{a.site}</Typography>}
+                  <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ mt: 0.6, columnGap: 0.75, rowGap: 0.4 }}>
+                    {a.quoteOnly ? <QuoteRefLine a={a} dense /> : <JobKindTag event={a} />}
+                    <Typography component="span" sx={{ fontSize: "0.78rem", fontWeight: 700, color: "#334155" }}>{jobText(a) || "งาน"}</Typography>
+                    {a.jobNo && <Typography component="span" sx={{ fontSize: "0.72rem", color: "#94a3b8" }}>{a.jobNo}</Typography>}
+                  </Stack>
                 </Box>
-                <Box component="td" sx={{ ...td, minWidth: 170, maxWidth: 230 }}>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: TEXT_MAIN, overflowWrap: "anywhere" }}>{a.company || a.site || "ไม่ระบุลูกค้า"}</Typography>
-                  {a.site && a.site !== a.company && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{a.site}</Typography>}
-                </Box>
-                <Box component="td" sx={{ ...td, minWidth: 150 }}>
-                  {quoteNos(a).length ? quoteNos(a).map((no, i) => (
-                    <Typography key={no} sx={{ fontSize: "0.82rem", fontWeight: 800, color: TEXT_MAIN, whiteSpace: "nowrap" }}>
+                <Box component="td" sx={{ ...td, width: 190, minWidth: 160 }}>
+                  {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ตรงนี้ดูงงๆ ไม่สวย") — เดิมเลขที่ซ้าย ปุ่มไฟล์ลอยขวาสุดของช่อง ห่างกันจนดูไม่เกี่ยวกัน
+                      → เรียงลงในแนวเดียว: เลขที่ · ลงวันที่ · ลิงก์เปิดไฟล์ (มีไฟล์แต่ไม่มีเลขที่ = "ไม่มีเลขที่" เล็กจางใต้ลิงก์) */}
+                  {nos.length ? nos.map((no, i) => (
+                    <Typography key={no} sx={{ fontSize: "0.82rem", fontWeight: 700, color: TEXT_MAIN, whiteSpace: "nowrap" }}>
                       {no}{i === 0 && aiFilled(a, "quotationNo") && <AiTag />}
                     </Typography>
-                  )) : <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: "#94a3b8" }}>ไม่มีเลขที่</Typography>}
-                  {quoteNos(a).length > 1 && <Typography sx={{ ...sub, color: "#7c3aed", fontWeight: 800 }}>{quoteNos(a).length} ใบ</Typography>}
-                  {quoteRevOf(a) > 0 && <Typography sx={{ ...sub, color: "#7c3aed", fontWeight: 800 }}>ฉบับแก้ไข {revLabel(quoteRevOf(a))}</Typography>}
-                  {a.quotationDate && <Typography sx={sub}>ลงวันที่ {thaiDate(a.quotationDate)}</Typography>}
-                  {files.length > 0 && (
-                    <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); onPreview(files[files.length - 1].fileUrl, files[files.length - 1].fileName); }}
-                      sx={{ mt: 0.4, display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.85, border: 0, borderRadius: 99, cursor: "pointer", font: "inherit",
-                        bgcolor: alpha("#2563eb", 0.08), color: "#2563eb", fontSize: "0.7rem", fontWeight: 800, "&:hover": { bgcolor: alpha("#2563eb", 0.14) } }}>
-                      <AttachFile sx={{ fontSize: 13 }} />เปิดไฟล์{files.length > 1 ? ` (${files.length})` : ""}
-                    </Box>
+                  )) : !files.length && <Typography sx={{ fontSize: "0.8rem", color: "#94a3b8" }}>ยังไม่แนบ</Typography>}
+                  {(nos.length > 1 || quoteRevOf(a) > 0) && (
+                    <Typography sx={{ ...sub, color: "#7c3aed", fontWeight: 700 }}>
+                      {[nos.length > 1 ? `${nos.length} ใบ` : "", quoteRevOf(a) > 0 ? `ฉบับแก้ไข ${revLabel(quoteRevOf(a))}` : ""].filter(Boolean).join(" · ")}
+                    </Typography>
                   )}
+                  {a.quotationDate && <Typography sx={sub}>ลงวันที่ {thaiDate(a.quotationDate)}</Typography>}
+                  {files.length > 0 && <QuoteFileBtn files={files} onPreview={onPreview} sx={{ mt: nos.length ? 0.5 : 0 }} />}
+                  {files.length > 0 && !nos.length && <Typography sx={{ ...sub, color: "#94a3b8", mt: 0.25 }}>ยังไม่ระบุเลขที่</Typography>}
                 </Box>
-                <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap" }}>
+                <Box component="td" sx={{ ...td, width: 140, textAlign: "right", whiteSpace: "nowrap" }}>
                   {a.quotationAmount ? (
                     <>
-                      <Typography sx={{ fontWeight: 900, fontSize: "0.9rem", color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{aiFilled(a, "quotationAmount") && <AiTag />} {baht(a.quotationAmount)}</Typography>
+                      <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{aiFilled(a, "quotationAmount") && <AiTag />} {baht(a.quotationAmount)}</Typography>
                       <Typography sx={sub}>{a.quotationVatIncluded ? "รวม VAT" : "ก่อน VAT"}</Typography>
                     </>
-                  ) : <Typography sx={{ fontSize: "0.78rem", fontWeight: 700, color: "#d97706" }}>ยังไม่ระบุ</Typography>}
+                  ) : <Typography sx={{ fontSize: "0.8rem", color: "#94a3b8" }}>—</Typography>}
                 </Box>
-                <Box component="td" sx={{ ...td, minWidth: 170 }}>
+                <Box component="td" sx={{ ...td, width: 240, minWidth: 200 }}>
+                  <StatusPill m={m} />
+                  {req && <ReqPill r={req} sx={{ mt: 0.5, display: "flex", width: "fit-content" }} />}
                   {info ? (
-                    <>
+                    <Box sx={{ mt: 0.5 }} title={`เริ่มนับ ${thaiDate(a.quotationSentAt)}`}>
                       <DueChip info={info} />
-                      <Typography sx={sub}>เริ่มนับ {thaiDate(a.quotationSentAt)}</Typography>
                       <Typography sx={sub}>{info.followUpCount ? `ติดตามแล้ว ${info.followUpCount} ครั้ง` : "ยังไม่เคยติดตาม"} · เงียบ {info.daysSinceLastContact} วัน</Typography>
-                    </>
+                    </Box>
                   ) : a.quotationDecisionAt ? (
-                    <>
-                      <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: TEXT_MAIN }}>ลูกค้าตอบ {thaiDate(a.quotationDecisionAt)}</Typography>
-                      {a.quotationPoNo && <Typography sx={sub}>PO {a.quotationPoNo}</Typography>}
-                    </>
-                  ) : <Typography sx={{ fontSize: "0.76rem", color: "#94a3b8" }}>{job.groupKey === "waiting_file" ? "แนบไฟล์แล้วเริ่มนับเอง" : "—"}</Typography>}
+                    <Typography sx={{ ...sub, mt: 0.5 }}>ลูกค้าตอบ {thaiDate(a.quotationDecisionAt)}{a.quotationPoNo ? ` · PO ${a.quotationPoNo}` : ""}</Typography>
+                  ) : job.groupKey === "waiting_file" ? <Typography sx={{ ...sub, mt: 0.5, color: "#94a3b8" }}>แนบไฟล์แล้วเริ่มนับเอง</Typography> : null}
                 </Box>
-                <Box component="td" sx={{ ...td, minWidth: 150 }}><Owner name={ownerOf(a)} size={30} /></Box>
-                <Box component="td" sx={{ ...td, minWidth: 140 }}>
-                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 26, px: 1.1, borderRadius: 99, whiteSpace: "nowrap",
-                    bgcolor: alpha(m.color, 0.09), color: m.color, fontSize: "0.76rem", fontWeight: 700 }}>
-                    <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: m.color }} />{m.label}
-                  </Box>
-                  {req && <ReqPill r={req} sx={{ mt: 0.5 }} />}
-                </Box>
-                <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap" }}>
-                  <Stack direction="row" alignItems="center" gap={0.5} justifyContent="flex-end">
-                    <Button size="small" onClick={(e) => { e.stopPropagation(); onOpen(job); }}
-                      sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, height: 32, px: 1.5, boxShadow: "none",
-                        ...(act.primary ? { bgcolor: alpha(actColor, 0.1), color: actColor, "&:hover": { bgcolor: alpha(actColor, 0.18) } } : { color: TEXT_SUB, border: `1px solid ${BORDER}`, "&:hover": { bgcolor: "#f8fafc" } }) }}>
+                <Box component="td" sx={{ ...td, width: 190, minWidth: 150, maxWidth: 220 }}><Owner name={ownerOf(a)} size={28} /></Box>
+                <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap", width: "1%" }}>
+                  <Stack direction="row" alignItems="center" gap={0.25} justifyContent="flex-end">
+                    <Button size="small" className="qt-act" onClick={(e) => { e.stopPropagation(); onOpen(job); }}
+                      sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, height: 30, px: 1.25, boxShadow: "none", transition: "all .12s",
+                        ...(act.primary ? { color: actColor, "&:hover": { bgcolor: alpha(actColor, 0.14) } } : { color: TEXT_SUB, border: "1px solid transparent", "&:hover": { bgcolor: "#f1f5f9" } }) }}>
                       {act.label}
                     </Button>
                     <ChevronRight sx={{ color: "#cbd5e1", fontSize: 20 }} />
@@ -367,45 +426,36 @@ const MobileCard = ({ job, onOpen, onPreview }) => {
   const req = reqOf(a);
   const act = req ? { label: "ตรวจคำขอ", primary: true, color: REQ_COLOR } : ACTION[job.groupKey] || { label: "เปิด" };
   const actColor = act.color || "#2563eb";
-  const files = a.quotationFiles || [];
+  const files = quoteFilesOf(a);
   const info = job.info;
   return (
     <Box onClick={() => onOpen(job)} role="button"
-      sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderLeft: req ? `3px solid ${REQ_COLOR}` : job.groupKey === "follow_up" ? `3px solid ${alpha(m.color, 0.55)}` : `1px solid ${BORDER}`, borderRadius: 3, cursor: "pointer", overflow: "hidden", "&:active": { bgcolor: "#f8fafc" } }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 1, bgcolor: "#f8fafc", borderBottom: `1px solid ${BORDER}` }}>
+      sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderLeft: req ? `3px solid ${REQ_COLOR}` : `1px solid ${BORDER}`, borderRadius: 3, cursor: "pointer", overflow: "hidden", "&:active": { bgcolor: "#f8fafc" } }}>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 0.9, borderBottom: `1px solid #eef1f5` }}>
         <Box sx={{ flex: 1, minWidth: 0 }}><Owner name={ownerOf(a)} size={24} /></Box>
-        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 24, px: 1, borderRadius: 99, whiteSpace: "nowrap", flexShrink: 0,
-          bgcolor: alpha(m.color, 0.12), color: m.color, border: `1px solid ${alpha(m.color, 0.35)}`, fontSize: "0.72rem", fontWeight: 800 }}>
-          <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: m.color }} />{m.label}
-        </Box>
+        <StatusPill m={m} sx={{ flexShrink: 0, height: 22, fontSize: "0.72rem" }} />
       </Stack>
       {req && <Box sx={{ px: 1.5, pt: 0.9 }}><ReqPill r={req} /></Box>}
       <Box sx={{ px: 1.5, pt: 1.1, pb: 1.25 }}>
         <Stack direction="row" gap={1} alignItems="flex-start">
           <Box sx={{ flex: 1, minWidth: 0 }}>
             {a.quoteOnly ? <QuoteRefLine a={a} dense /> : <JobKindTag event={a} />}
-            <Typography sx={{ mt: 0.5, fontWeight: 800, fontSize: "0.92rem", color: TEXT_MAIN, lineHeight: 1.35 }}>{a.company || a.site || "ไม่ระบุลูกค้า"}</Typography>
+            <Typography sx={{ mt: 0.5, fontWeight: 800, fontSize: "0.92rem", color: TEXT_MAIN, lineHeight: 1.35 }}>{clean(a.company) || clean(a.site) || "ไม่ระบุลูกค้า"}</Typography>
             <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>
-              {[a.site && a.site !== a.company ? a.site : "", jobText(a), formatEventDateRange(a)].filter(Boolean).join(" · ")}
+              {[siteSub(a) ? a.site : "", jobText(a), formatEventDateRange(a)].filter(Boolean).join(" · ")}
             </Typography>
           </Box>
           <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-            <Typography sx={{ fontWeight: 900, fontSize: "0.95rem", color: a.quotationAmount ? TEXT_MAIN : "#d97706" }}>{a.quotationAmount ? baht(a.quotationAmount) : "ยังไม่ระบุ"}</Typography>
+            <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: a.quotationAmount ? TEXT_MAIN : "#94a3b8" }}>{a.quotationAmount ? baht(a.quotationAmount) : "—"}</Typography>
             <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB }}>{a.quotationAmount ? (a.quotationVatIncluded ? "รวม VAT" : "ก่อน VAT") : "มูลค่า"}</Typography>
           </Box>
         </Stack>
-        <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1, px: 1, py: 0.75, borderRadius: 2, bgcolor: "#f8fafc" }}>
+        <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1, px: 1, py: 0.6, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid #eef1f5` }}>
           <Description sx={{ fontSize: 16, color: TEXT_SUB }} />
           <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.78rem", fontWeight: 700, color: a.quotationNo ? TEXT_MAIN : "#94a3b8", overflowWrap: "anywhere" }}>
             {quoteNos(a).length ? `เลขที่ ${quoteNos(a).join(", ")}${quoteNos(a).length > 1 ? ` (${quoteNos(a).length} ใบ)` : ""}` : "ไม่มีเลขที่"}{quoteRevOf(a) > 0 ? ` · ฉบับแก้ไข ${revLabel(quoteRevOf(a))}` : ""}{a.quotationDate ? ` · ${thaiDate(a.quotationDate)}` : ""}
           </Typography>
-          {files.length > 0 && (
-            <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); onPreview?.(files[files.length - 1].fileUrl, files[files.length - 1].fileName); }}
-              sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 24, px: 0.9, border: 0, borderRadius: 99, cursor: "pointer", font: "inherit", flexShrink: 0,
-                bgcolor: alpha("#2563eb", 0.1), color: "#2563eb", fontSize: "0.7rem", fontWeight: 800 }}>
-              <AttachFile sx={{ fontSize: 13 }} />เปิดไฟล์
-            </Box>
-          )}
+          {files.length > 0 && onPreview && <QuoteFileBtn files={files} onPreview={onPreview} sx={{ flexShrink: 0, height: 26, px: 0.85 }} />}
         </Stack>
         <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -1859,6 +1909,7 @@ export function QuotationDialogHost({ eventId, onClose, onChanged }) {
 
 // ═════════════════════════════════════════════════════════════════════════════
 export default function QuotationTracking() {
+  const photos = usePhotoMap();
   const { userData } = useAuth();
   const isDesktop = useMediaQuery("(min-width:900px)");
   const canAccess = can(userData, "viewFinance");
@@ -2059,10 +2110,11 @@ export default function QuotationTracking() {
             endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch("")}><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
           }} />
         <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-          <SelectField label="ผู้รับผิดชอบ" value={owner} onChange={(e) => setOwner(e.target.value)} sx={{ minWidth: { xs: 0, md: 190 }, flex: { xs: "1 1 0", md: "none" } }}>
-            <option value="all">ทุกคน ({scoped.length})</option>
-            {owners.map(([n, c]) => <option key={n} value={n}>{n} ({c})</option>)}
-          </SelectField>
+          {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ใส่รูปแบบ user ให้ดูง่ายเวลาจะเลือก") — ช่องเลือกคนแบบมีรูป ชุดเดียวกับหน้าตารางงาน */}
+          <PersonSelectField label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={owner} onChange={setOwner}
+            allLabel="ทุกคน" allCount={scoped.length} unit="ใบ"
+            options={owners.map(([n, c]) => ({ id: n, name: n, count: c, avatar: n === "ไม่ระบุ" ? undefined : photos?.get(n) }))}
+            sx={{ minWidth: { xs: 0, md: 220 }, flex: { xs: "1 1 0", md: "none" } }} />
           <SelectField label="ช่วงเวลา" value={period} onChange={(e) => setPeriod(e.target.value)} sx={{ minWidth: { xs: 0, md: 150 }, flex: { xs: "1 1 0", md: "none" } }}>
             {PERIODS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
           </SelectField>

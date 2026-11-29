@@ -17,9 +17,10 @@ import {
   ButtonBase,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { CalendarMonthRounded as CalendarMonth, BarChartRounded as BarChart, DonutLargeRounded as DonutLarge, WorkRounded as Work, EngineeringRounded as Engineering, ReceiptLongRounded as ReceiptLong, InsightsRounded as Insights, WarningAmberRounded as WarningAmber, CloseRounded as Close, ExpandMoreRounded as ExpandMore, GroupsRounded as Groups } from "@mui/icons-material";
+import { CalendarMonthRounded as CalendarMonth, BarChartRounded as BarChart, DonutLargeRounded as DonutLarge, WorkRounded as Work, EngineeringRounded as Engineering, ReceiptLongRounded as ReceiptLong, InsightsRounded as Insights, WarningAmberRounded as WarningAmber, CloseRounded as Close, ExpandMoreRounded as ExpandMore, ChevronRightRounded as ChevronRight, GroupsRounded as Groups } from "@mui/icons-material";
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
+import MobileSheet from "@/shared/ui/MobileSheet";
 import SelectField from "@/shared/ui/SelectField";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
@@ -459,6 +460,20 @@ const SlipTable = ({ groups, onOpen, isDesktop }) => {
   );
 };
 
+/** แถวตัวเลือกหมวด — จุดสี · ชื่อ · จำนวนชิดขวา (ไม่มีรายการ = จางลง) */
+const CatOption = ({ label, color, count }) => (
+  <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%", minWidth: 0, opacity: count ? 1 : 0.55 }}>
+    {color
+      ? <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, bgcolor: color }} />
+      : <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, border: "1.5px solid #94a3b8" }} />}
+    <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
+    <Box component="span" sx={{
+      flexShrink: 0, minWidth: 28, textAlign: "center", fontSize: "0.74rem", fontWeight: 700, px: 0.75, py: 0.1, borderRadius: 99,
+      color: count ? "#334155" : "#94a3b8", bgcolor: count ? "#eef2f6" : "transparent", fontVariantNumeric: "tabular-nums",
+    }}>{count || "–"}</Box>
+  </Box>
+);
+
 /** ป้ายเงินค้าง (แถวรายบุคคล) — จุดสี + ข้อความ บนพื้นอ่อน ขอบบาง */
 const AlertTag = ({ text, color }) => (
   <Box component="span" sx={{
@@ -490,12 +505,17 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
     { label: MT.reimburse, full: MT.reimburseHint, value: p.reimburse, color: TONE.reimburse.fg, tone: "reimburse" },
     { label: MT.totalCost, full: MT.totalCostHint, value: p.approvedCost, color: TONE.total.fg, tone: "total", total: true },
   ];
+  const close = () => setOpen(false);
   return (
+    <>
+    {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ให้ทำเป็นเปิดการ์ดเด้งมาแทน พอข้อมูลเยอะมันเลื่อนลงกินพื้นที่ และดูได้ยาก")
+        เดิมกางรายละเอียดใต้แถว (Collapse) → รายการยาวดันแถวคนอื่นลงไปไกล หาต่อยาก
+        → แถวเป็นการ์ดสรุปอย่างเดียว · กดแล้วเปิดการ์ดรายละเอียด (มือถือ = แผ่นเลื่อนขึ้น · จอใหญ่ = หน้าต่างกลางจอ) */}
     <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, overflow: "hidden", bgcolor: "#fff" }}>
       <Box
-        role="button" tabIndex={0} onClick={() => setOpen((v) => !v)}
-        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen((v) => !v); } }}
-        sx={{ px: 1.5, py: { xs: 1.25, md: 1 }, cursor: "pointer", "&:hover": { bgcolor: "#f8fafc" } }}
+        role="button" tabIndex={0} aria-haspopup="dialog" onClick={() => setOpen(true)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); } }}
+        sx={{ px: 1.5, py: { xs: 1.25, md: 1 }, cursor: "pointer", transition: "background-color .15s", "&:hover": { bgcolor: "#f8fafc" } }}
       >
         <Stack direction="row" alignItems={{ xs: "flex-start", sm: "center" }} spacing={1.25}>
           {/* ✅ (11 พ.ย. 2569 ผู้ใช้: "รูปให้แสดงตามรูป user จริง") — รูปโปรไฟล์จริง · ไม่มีรูป/โหลดไม่ได้ = ตัวอักษรย่อสีประจำคน (ขนาดคงที่ ไม่ดันแถว) */}
@@ -521,16 +541,56 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
               <MoneyTile {...cells[3]} strong />
             </Box>
           )}
-          <ExpandMore sx={{ color: TEXT_SUB, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }} />
+          <ChevronRight sx={{ color: "#94a3b8", alignSelf: "center", flexShrink: 0 }} />
         </Stack>
       </Box>
+    </Box>
 
-      <Collapse in={open} unmountOnExit>
-        <Box sx={{ px: 1.5, pb: 1.5, pt: 0.5, borderTop: `1px solid ${BORDER_MAIN}`, bgcolor: "#fcfdfe" }}>
-          {/* ✅ ผู้ใช้: "ข้อมูลยังดูยาก รก สับสน" — เดิมเป็นตารางเบิก + ตารางเคลมแยกกัน ซ้ำวันที่/เลขที่/สถานะทุกบรรทัด
-              และต้องจับคู่เองว่าบรรทัดเบิกไหนเคลียร์ด้วยบรรทัดเคลมไหน
-              → การ์ดละ 1 ใบ: หัวการ์ด = เลขที่ใบ (Advance → ใบเคลม) · วันที่ · ใครเบิก · สถานะ
-                 เนื้อการ์ด = ทีละหมวด  ขอเบิก | ใช้จริง | ส่วนต่าง  วางคู่กันในแถวเดียว */}
+    <MobileSheet open={open} onClose={close} maxWidth="lg"
+      title="ค่าใช้จ่ายรายบุคคล" subtitle="ตัวเลขสรุป · รายการใบเบิก/เคลมทั้งหมดของคนนี้ในช่วงที่เลือก"
+      footer={
+        <Stack direction="row" justifyContent="flex-end">
+          <Button variant="contained" disableElevation onClick={close}
+            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, minWidth: 96 }}>ปิด</Button>
+        </Stack>
+      }>
+      <Box sx={{ p: { xs: 1.25, sm: 2 }, display: "grid", gap: 1.25 }}>
+          {/* หัวการ์ด: รูป · ชื่อ · เงินค้าง · ตัวเลข 4 ช่อง (สีชุดเดียวกับทั้งหน้า) */}
+          <Box sx={{ p: { xs: 1.25, sm: 1.5 }, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}` }}>
+            <Stack direction="row" alignItems="center" spacing={1.25}>
+              <Avatar src={avatar || undefined} alt={p.label} imgProps={{ loading: "lazy", decoding: "async", referrerPolicy: "no-referrer" }}
+                sx={{ width: 42, height: 42, flexShrink: 0, bgcolor: personColor(p.label), fontWeight: 800 }}>{personInitial(p.label)}</Avatar>
+              <Box sx={{ minWidth: 0, flex: 1 }}>
+                <Typography noWrap sx={{ fontWeight: 800, fontSize: "1.02rem", color: TEXT_MAIN, lineHeight: 1.3 }}>{p.label}</Typography>
+                <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>{p.lines.length} รายการ · {slips.length} ใบ</Typography>
+              </Box>
+            </Stack>
+            {alerts.length > 0 && (
+              <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ mt: 1, gap: 0.6 }}>
+                {alerts.map((al) => <AlertTag key={al.text} {...al} />)}
+              </Stack>
+            )}
+            <Box sx={{
+              mt: 1.25, display: "grid", gap: 1,
+              gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", sm: "repeat(4, minmax(0, 1fr))" },
+            }}>
+              {cells.map((c) => {
+                const t = TONE[c.tone];
+                const on = Number(c.value) > 0;
+                return (
+                  <Box key={c.label} title={c.full} sx={{
+                    px: 1.25, py: 0.9, borderRadius: 2, minWidth: 0,
+                    bgcolor: c.total ? t.bg : "#f8fafc", border: `1px solid ${c.total ? "transparent" : BORDER_MAIN}`,
+                  }}>
+                    <Typography noWrap sx={{ fontSize: "0.74rem", fontWeight: 600, color: c.total ? t.fg : TEXT_SUB, lineHeight: 1.4 }}>
+                      <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", bgcolor: on || c.total ? t.fg : "#cbd5e1", mr: 0.6, verticalAlign: "1px" }} />
+                      {c.label}
+                    </Typography>
+                    <Typography sx={{ fontSize: c.total ? "1.1rem" : "1rem", fontWeight: 800, color: on ? t.fg : "#cbd5e1", lineHeight: 1.35, mt: 0.2, ...NUM }}>{baht(c.value)}</Typography>
+                  </Box>
+                );
+              })}
+            </Box>
             <Stack
               direction="row" useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 1, columnGap: 1.25, rowGap: 0.25 }}
               divider={<Box sx={{ width: "1px", height: 12, bgcolor: BORDER_MAIN }} />}
@@ -548,20 +608,6 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
                 </Typography>
               ))}
             </Stack>
-        {!isDesktop && (
-            // ✅ มือถือ: กล่องเดียว ป้ายซ้าย-ตัวเลขขวา (เดิม 5 กล่องซ้อนกัน 3 แถว กินจอ ผู้ใช้แจ้งว่ารก)
-            <Box sx={{ mt: 1, px: 1.25, py: 0.5, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
-              {cells.map((c, ci) => (
-                <Stack key={c.label} direction="row" alignItems="baseline" justifyContent="space-between" spacing={1}
-                  sx={{ py: 0.6, borderTop: ci ? `1px ${c.total ? "solid" : "dashed"} ${BORDER_MAIN}` : 0 }}>
-                  <Typography sx={{ fontSize: "0.8rem", color: c.total ? TEXT_MAIN : TEXT_SUB, fontWeight: c.total ? 800 : 400 }}>
-                    <Box component="span" sx={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", bgcolor: c.color, mr: 0.75, verticalAlign: "1px" }} />{c.label}
-                  </Typography>
-                  <Typography sx={{ fontSize: c.total ? "1rem" : "0.9rem", fontWeight: 800, color: c.value ? c.color : "#cbd5e1", ...NUM }}>{baht(c.value)}</Typography>
-                </Stack>
-              ))}
-            </Box>
-          )}
           {(p.requesters.length > 0 || p.beneficiaries.length > 0) && (
             <Typography sx={{ mt: 1, fontSize: "0.78rem", color: TEXT_SUB, lineHeight: 1.6 }}>
               {p.requesters.length > 0 && <>คนอื่นเบิกให้ — {p.requesters.map((r) => `${r.name} ${baht(r.amount)}`).join(", ")}</>}
@@ -569,13 +615,17 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
               {p.beneficiaries.length > 0 && <>เบิกให้คนอื่น — {p.beneficiaries.map((r) => `${r.name} ${baht(r.amount)}`).join(", ")}</>}
             </Typography>
           )}
-          <Box sx={{ mt: 1 }}>
-            <SlipTable groups={slipPg.rows} onOpen={onOpen} isDesktop={isDesktop} />
           </Box>
-          <PageBar {...slipPg} unit="ใบ" />
+
+          {/* รายการใบ (เลขที่ · วันที่ · หมวด · ขอเบิก/ใช้จริง/ส่วนต่าง · สถานะ) — กดใบเพื่อเปิดดูเต็ม */}
+          <Box sx={{ p: { xs: 1, sm: 1.25 }, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}` }}>
+            <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: TEXT_MAIN, px: 0.5, mb: 0.75 }}>รายการใบเบิก / เคลม</Typography>
+            <SlipTable groups={slipPg.rows} onOpen={onOpen} isDesktop={isDesktop} />
+            <PageBar {...slipPg} unit="ใบ" />
+          </Box>
         </Box>
-      </Collapse>
-    </Box>
+    </MobileSheet>
+    </>
   );
 });
 LedgerRow.displayName = "LedgerRow";
@@ -925,9 +975,38 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
           sx={{ minWidth: { xs: "100%", md: 260 } }}
         />
       )}
-      <SelectField label="หมวดค่าใช้จ่าย" value={category} onChange={(e) => setCategory(e.target.value)} sx={{ minWidth: { md: 190 } }}>
-        <option value="all">ทุกหมวด</option>
-        {categoryOptions.map((c) => <option key={c.value} value={c.value}>{c.label}{c.count ? ` (${c.count} รายการ)` : " (ไม่มีในช่วงนี้)"}</option>)}
+      {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ทำให้ดูแล้วแยกหมวดการค้นหาได้ง่าย") — เดิมเป็นข้อความยาวเรียงกัน "(116 รายการ)" "(ไม่มีในช่วงนี้)" อ่านยาก
+          → จุดสีประจำหมวด · ชื่อหมวดซ้าย · จำนวนเป็นตัวเลขชิดขวา · แบ่ง 2 กลุ่ม "มีรายการในช่วงนี้" / "ไม่มีรายการ" (สีจาง แต่ยังเลือกได้)
+          ช่องที่ปิดอยู่แสดงแค่จุดสี + ชื่อหมวด */}
+      <SelectField
+        label="หมวดค่าใช้จ่าย" value={category} onChange={(e) => setCategory(e.target.value)} sx={{ minWidth: { md: 200 } }}
+        SelectProps={{
+          renderValue: (v) => (v === "all" || !v ? "ทุกหมวด" : (
+            <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
+              <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, bgcolor: categoryMeta(v).color }} />
+              <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{categoryMeta(v).label}</Box>
+            </Box>
+          )),
+          MenuProps: { PaperProps: { sx: { maxHeight: 440, minWidth: 260 } } },
+        }}
+      >
+        <option value="all">
+          <CatOption label="ทุกหมวด" count={categoryOptions.reduce((n, c) => n + c.count, 0)} />
+        </option>
+        {categoryOptions.some((c) => c.count) && (
+          <optgroup label="มีรายการในช่วงนี้">
+            {categoryOptions.filter((c) => c.count).map((c) => (
+              <option key={c.value} value={c.value}><CatOption label={c.label} color={c.color} count={c.count} /></option>
+            ))}
+          </optgroup>
+        )}
+        {categoryOptions.some((c) => !c.count) && (
+          <optgroup label="ไม่มีรายการในช่วงนี้">
+            {categoryOptions.filter((c) => !c.count).map((c) => (
+              <option key={c.value} value={c.value}><CatOption label={c.label} color={c.color} count={0} /></option>
+            ))}
+          </optgroup>
+        )}
       </SelectField>
       {/* 🔁 (11 พ.ย. 2569 ผู้ใช้: "เอามาติดด้านซ้าย · ยังดูไม่ลงตัว") ช่องเลือกหน้าตาเดียวกับตัวกรองอื่นในแถว ต่อจากหมวดค่าใช้จ่าย */}
       <SelectField label="นับยอดใช้จริงตาม" value={basis} onChange={(e) => setBasis(e.target.value)} sx={{ minWidth: { md: 190 } }}>

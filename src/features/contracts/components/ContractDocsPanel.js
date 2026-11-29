@@ -66,7 +66,8 @@ export function ContractDocsChip({ contract: c, onOpen, canEdit = false }) {
       sx={{
         display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.85, mt: 0.5, maxWidth: "100%",
         border: 0, borderRadius: 99, cursor: "pointer", font: "inherit", whiteSpace: "nowrap", overflow: "hidden",
-        fontSize: "0.68rem", fontWeight: 700, color: tone, bgcolor: s.hasSigned ? "#f0fdf4" : "#fffbeb",
+        // 🎨 (29 พ.ย. 2569 "สีดูรกจนเกินไป") ยังไม่แนบ = ตัวหนังสือเทาเรียบ (เดิมป้ายส้มทุกแถว) · มีสัญญาแล้ว = เขียวอ่อน
+        fontSize: "0.68rem", fontWeight: s.hasSigned ? 700 : 500, color: s.hasSigned ? tone : "#64748b", bgcolor: s.hasSigned ? "#f0fdf4" : "transparent", px: s.hasSigned ? 0.85 : 0,
         "&:hover": { filter: "brightness(0.97)", textDecoration: "underline" },
       }}
     >
