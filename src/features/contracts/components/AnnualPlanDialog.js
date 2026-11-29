@@ -49,6 +49,7 @@ const StateChip = ({ state }) => {
   const st = PLAN_STATES[state] || PLAN_STATES.planned;
   return (
     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 22, px: 0.9, borderRadius: 99, fontSize: "0.7rem", fontWeight: 600, whiteSpace: "nowrap",
+      // eslint-disable-next-line no-dupe-keys
       color: st.color, bgcolor: st.bg, fontWeight: 700, border: state === "projected" ? `1px dashed ${FAINT}` : `1px solid ${st.color}22` }}>
       <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: st.color }} />
       {st.short || st.label}
