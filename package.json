@@ -1,6 +1,6 @@
 {
   "name": "da-app",
-  "version": "2.83.1-beta",
+  "version": "2.84.0-beta",
   "private": true,
   "dependencies": {
     "@capacitor-firebase/messaging": "^7.5.0",
@@ -75,7 +75,7 @@
     "cap:sync": "cap sync",
     "cap:android": "npm run build:native && cap open android",
     "cap:ios": "npm run build:native && cap open ios",
-    "cap:assets": "node scripts/make-native-assets.js && capacitor-assets generate --android --ios --iconBackgroundColor \"#0f172a\" --iconBackgroundColorDark \"#0f172a\" --splashBackgroundColor \"#0f172a\" --splashBackgroundColorDark \"#0f172a\""
+    "cap:assets": "node scripts/make-native-assets.js && capacitor-assets generate --android --ios --iconBackgroundColor \"#ffffff\" --iconBackgroundColorDark \"#ffffff\" --splashBackgroundColor \"#ffffff\" --splashBackgroundColorDark \"#ffffff\""
   },
   "eslintConfig": {
     "extends": [

@@ -136,7 +136,7 @@ export async function exportYearPlanExcel({ year, items, includeProjected = fals
   const howTo = [
     ["วิธีอ่านช่องเดือน", "บรรทัด 1 = ครั้งที่/จำนวนครั้งต่อปี (เช่น 2/4 = ครั้งที่ 2 จากปีละ 4 ครั้ง) · บรรทัด 2 = ปีสัญญาของครั้งนั้น (เช่น 2569-70) · บรรทัด 3 = วันที่ลงตาราง/เข้าจริง (ถ้ามี)"],
     ["เข้าแล้ว (คอลัมน์ท้าย)", "จำนวนครั้งที่เข้างานเสร็จแล้วในปีนี้ ของสัญญานั้น"],
-    ["(เดือนครั้งที่ 1 ประมาณ)", "ยังไม่ได้บันทึกเดือนของครั้งที่ 1 ในระบบ — เดือนในแผนเป็นค่าที่ระบบคาดการณ์ให้"],
+    ["(ยังไม่ตั้งเดือนเริ่ม)", "ยังไม่ได้บันทึกเดือนของครั้งที่ 1 ในระบบ — เดือนในแผนเป็นค่าที่ระบบเดาให้ (ตั้งได้ที่แผนงานของสัญญา)"],
   ];
   howTo.forEach(([k, v]) => {
     const r = ws.addRow(["", k, v]);
@@ -181,12 +181,12 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
   const bold = (on) => doc.setFont("THSarabun", on && boldFont ? "bold" : "normal");
   const rgb = (h) => { const x = String(h || "#000000").replace("#", ""); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); };
   const T = (t) => spaceThaiLatin(String(t ?? ""));
-  const INK = rgb("#0f172a"); const SUB = rgb("#64748b"); const LINEC = rgb("#e2e8f0"); const HEAD = rgb("#f1f5f9");
+  const INK = rgb("#0f172a"); const SUB = rgb("#475569"); const INK2 = rgb("#1e293b"); const LINEC = rgb("#e2e8f0"); const HEAD = rgb("#f1f5f9");
   const PW = 297; const PH = 210; const M = 10;
   const NO_W = 7; const LEFT_W = 66; const DONE_W = 14;
   const MW = (PW - M * 2 - NO_W - LEFT_W - DONE_W) / 12;
   const xMonth = (i) => M + NO_W + LEFT_W + i * MW;
-  const ROW_H = 15; const HEAD_H = 13;
+  const ROW_H = 16; const HEAD_H = 13;
 
   const perMonth = Array(12).fill(0);
   const rows = items.map(({ contract: c, plan, estimated }) => {
@@ -199,22 +199,22 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
   const header = () => {
     doc.setTextColor(...INK); bold(true); doc.setFontSize(18);
     doc.text(T(`แผนงานเข้าปฏิบัติงานประจำปี ${year}`), M, M + 6);
-    bold(false); doc.setFontSize(11); doc.setTextColor(...SUB);
+    bold(false); doc.setFontSize(12); doc.setTextColor(...SUB);
     doc.text(T(`${items.length} สัญญา · รวม ${perMonth.reduce((a, b) => a + b, 0)} ครั้ง · พิมพ์เมื่อ ${thaiDateTime(new Date())}${includeProjected ? " · รวมประมาณการปีถัดไป (ถ้าต่อสัญญา)" : ""}`), M, M + 11.5);
     const y0 = M + 15;
     doc.setFillColor(...HEAD); doc.setDrawColor(...LINEC); doc.setLineWidth(0.2);
     doc.rect(M, y0, PW - M * 2, HEAD_H, "FD");
-    doc.setTextColor(...SUB); bold(true); doc.setFontSize(10.5);
+    doc.setTextColor(...INK2); bold(true); doc.setFontSize(11.5);
     doc.text("#", M + NO_W / 2, y0 + 8, { align: "center" });
     doc.text(T("โครงการ / สัญญา"), M + NO_W + 2, y0 + 8);
     TH_MONTHS.forEach((m, i) => {
-      doc.setTextColor(...INK); bold(true); doc.setFontSize(10.5);
+      doc.setTextColor(...INK); bold(true); doc.setFontSize(12);
       doc.text(T(`${m} ${String(year).slice(-2)}`), xMonth(i) + MW / 2, y0 + 5.5, { align: "center" });
-      bold(false); doc.setFontSize(9.5); doc.setTextColor(...SUB);
+      bold(false); doc.setFontSize(10); doc.setTextColor(...INK2);
       doc.text(`${perMonth[i]} งาน`, xMonth(i) + MW / 2, y0 + 10.5, { align: "center" });
       doc.line(xMonth(i), y0, xMonth(i), y0 + HEAD_H);
     });
-    bold(true); doc.setFontSize(10); doc.setTextColor(...SUB);
+    bold(true); doc.setFontSize(11); doc.setTextColor(...INK2);
     doc.text(T("เข้าแล้ว"), PW - M - DONE_W / 2, y0 + 8, { align: "center" });
     doc.line(PW - M - DONE_W, y0, PW - M - DONE_W, y0 + HEAD_H);
     doc.line(M + NO_W, y0, M + NO_W, y0 + HEAD_H);
@@ -236,16 +236,16 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
     doc.line(PW - M - DONE_W, y, PW - M - DONE_W, y + ROW_H);
     for (let i = 0; i < 12; i += 1) doc.line(xMonth(i), y, xMonth(i), y + ROW_H);
     // # · หัวสัญญา
-    bold(false); doc.setFontSize(10); doc.setTextColor(...SUB);
+    bold(false); doc.setFontSize(10.5); doc.setTextColor(...SUB);
     doc.text(String(idx + 1), M + NO_W / 2, y + 5.5, { align: "center" });
     const lx = M + NO_W + 2; const lw = LEFT_W - 4;
-    bold(true); doc.setFontSize(12); doc.setTextColor(...INK);
-    doc.text(doc.splitTextToSize(T(c.site || c.company || "ไม่ระบุโครงการ"), lw)[0], lx, y + 5);
-    bold(false); doc.setFontSize(9.5); doc.setTextColor(51, 65, 85);
-    doc.text(doc.splitTextToSize(T([c.title, c.system, `ทุก ${plan.interval} เดือน`].filter(Boolean).join(" · ")), lw)[0], lx, y + 9.2);
-    doc.setTextColor(...SUB);
+    bold(true); doc.setFontSize(13.5); doc.setTextColor(...INK);
+    doc.text(doc.splitTextToSize(T(c.site || c.company || "ไม่ระบุโครงการ"), lw)[0], lx, y + 5.3);
+    bold(false); doc.setFontSize(10.5); doc.setTextColor(...INK2);
+    doc.text(doc.splitTextToSize(T([c.title, c.system, `ทุก ${plan.interval} เดือน`].filter(Boolean).join(" · ")), lw)[0], lx, y + 9.8);
+    doc.setFontSize(10); doc.setTextColor(...SUB);
     const years = contractYearsInView(c, cells, plan);
-    doc.text(doc.splitTextToSize(T([c.contractNo || "ไม่มีเลขที่", years, estimated ? "เดือนครั้งที่ 1 ประมาณ" : ""].filter(Boolean).join(" · ")), lw)[0], lx, y + 13);
+    doc.text(doc.splitTextToSize(T([c.contractNo || "ไม่มีเลขที่", info.period || years, estimated ? "ยังไม่ตั้งเดือนเริ่ม" : ""].filter(Boolean).join(" · ")), lw)[0], lx, y + 14);
     // ช่องเดือน
     cells.forEach((list, m) => {
       if (!list.length) return;
@@ -253,19 +253,19 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
       const st = PLAN_STATES[r.state];
       const bx = xMonth(m) + 1.2; const bw = MW - 2.4; const by = y + 1.3; const bh = ROW_H - 2.6;
       doc.setFillColor(...rgb(st.bg === "#ffffff" ? "#f8fafc" : st.bg));
-      doc.setDrawColor(...rgb(st.color)); doc.setLineWidth(0.15);
+      doc.setDrawColor(...rgb(st.color)); doc.setLineWidth(0.25);
       if (r.projected) doc.setLineDashPattern([0.8, 0.6], 0);
       doc.roundedRect(bx, by, bw, bh, 1.2, 1.2, "FD");
       doc.setLineDashPattern([], 0);
       const cx = bx + bw / 2;
-      bold(true); doc.setFontSize(11.5); doc.setTextColor(...rgb(st.color));
-      doc.text(`${r.inYear}/${plan.per}${list.length > 1 ? ` +${list.length - 1}` : ""}`, cx, by + 4.3, { align: "center" });
-      bold(false); doc.setFontSize(8.5); doc.setTextColor(...SUB);
-      doc.text(T(roundYearShort(c, r, plan)), cx, by + 7.9, { align: "center" });
+      bold(true); doc.setFontSize(13); doc.setTextColor(...rgb(st.color));
+      doc.text(`${r.inYear}/${plan.per}${list.length > 1 ? ` +${list.length - 1}` : ""}`, cx, by + 4.6, { align: "center" });
+      bold(false); doc.setFontSize(9.5); doc.setTextColor(...INK2);
+      doc.text(T(roundYearShort(c, r, plan)), cx, by + 8.6, { align: "center" });
       const d = roundVisitShort(r);
-      if (d) { doc.setTextColor(51, 65, 85); doc.text(T(d), cx, by + 11.2, { align: "center" }); }
+      if (d) { bold(true); doc.setFontSize(9.5); doc.setTextColor(...INK); doc.text(T(d), cx, by + 12.3, { align: "center" }); bold(false); }
     });
-    bold(true); doc.setFontSize(11); doc.setTextColor(...(info.done && info.done === info.inView ? rgb("#15803d") : INK));
+    bold(true); doc.setFontSize(13); doc.setTextColor(...(info.done && info.done === info.inView ? rgb("#15803d") : INK));
     doc.text(`${info.done}/${info.inView}`, PW - M - DONE_W / 2, y + ROW_H / 2 + 1.5, { align: "center" });
     y += ROW_H;
   });

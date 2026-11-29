@@ -13,10 +13,10 @@
  */
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Avatar, Box, Button, CircularProgress, Stack, Typography } from "@mui/material";
+import { Avatar, Box, Button, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { OpenInNewRounded } from "@mui/icons-material";
-import MobileSheet from "@/shared/ui/MobileSheet";
+import MobileSheet, { FadeIn } from "@/shared/ui/MobileSheet";
 import SitePhotos from "@/shared/ui/SitePhotos";
 import JobDocsSummaryCard from "@/shared/ui/JobDocsSummaryCard";
 import EventService from "@/shared/services/EventService";
@@ -88,12 +88,28 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           เปิดหน้าการดำเนินงาน
         </Button>
       ) : null}>
+      {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "เวลากดเข้าดูงานเหมือนโหลดอะไรเด้งๆ ก่อนจะแสดงข้อมูล ทำให้สมูท")
+          เดิมวงหมุนเล็กกลางกล่อง แล้วกล่องขยายพรวดเมื่อข้อมูลมา → โครงจางๆ ขนาด/ตำแหน่งเดียวกับเนื้อหาจริง แล้วเนื้อหาจางเข้าแทนที่ (กล่องไม่เปลี่ยนขนาด) */}
       {!ev ? (
-        <Stack alignItems="center" sx={{ py: 6 }}>
-          {err ? <Typography sx={{ color: "#dc2626", fontSize: "0.88rem" }}>{err}</Typography> : <CircularProgress size={26} />}
-        </Stack>
+        err ? (
+          <Stack alignItems="center" sx={{ py: 6 }}><Typography sx={{ color: "#dc2626", fontSize: "0.88rem" }}>{err}</Typography></Stack>
+        ) : (
+          <Box aria-busy="true" sx={{ p: { xs: 1.25, sm: 2.5 }, display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(0,1fr)" },
+            "@keyframes ttSkel": { "0%,100%": { opacity: 0.55 }, "50%": { opacity: 1 } }, "& .sk": { animation: "ttSkel 1.2s ease-in-out infinite" } }}>
+            <Stack spacing={1.5}>
+              <Box className="sk" sx={{ height: 268, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 96, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+            </Stack>
+            <Stack spacing={1.5}>
+              <Box className="sk" sx={{ height: 90, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 150, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 120, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+            </Stack>
+          </Box>
+        )
       ) : (
-        // 🔁 (4 พ.ย. 2569 ผู้ใช้: "หน้าต่างงานให้เท่าๆกันกับหน้าอื่นๆ มันเล็กเกินไป") กว้างเท่ากล่องแก้ไขงาน · จอใหญ่ 2 คอลัมน์
+        <FadeIn>
+        {/* 🔁 (4 พ.ย. 2569 ผู้ใช้: "หน้าต่างงานให้เท่าๆกันกับหน้าอื่นๆ มันเล็กเกินไป") กว้างเท่ากล่องแก้ไขงาน · จอใหญ่ 2 คอลัมน์ */}
         <Box sx={{ p: { xs: 1.25, sm: 2.5 }, display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(0,1fr)" } }}>
         <Stack spacing={1.5}>
           {/* สถานะ + ข้อมูลงาน
@@ -221,6 +237,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           </Button>
         </Stack>
         </Box>
+        </FadeIn>
       )}
     </MobileSheet>
   );

@@ -1,7 +1,21 @@
 // Service worker เฉพาะสำหรับรับ Web Push notification (ไม่แตะ cache ของแอปหลัก)
 
 // ✅ เวอร์ชันใหม่ของไฟล์นี้ใช้งานทันที ไม่ต้องรอปิดแอปทุกแท็บก่อน (ไฟล์นี้ไม่มี cache ให้พัง)
-self.addEventListener("install", () => self.skipWaiting());
+/**
+ * ✅ (29 พ.ย. 2569) หน้าออฟไลน์แบบโลโก้ใหม่ — เดิมไม่มีตัวจัดการ fetch Chrome จึงขึ้นหน้า "You're offline" ของตัวเอง
+ *    พร้อมไอคอนที่เก็บไว้ตอนติดตั้งแอป (โลโก้เก่า) → เก็บ /offline.html ไว้ในเครื่อง แล้วแสดงแทนเมื่อเปิดหน้าไม่ได้
+ *    ⚠️ ยุ่งเฉพาะการเปิดหน้า (navigate) — ไฟล์/ API อื่นผ่านตรงเหมือนเดิม ไม่แคชอะไรเพิ่ม
+ */
+const OFFLINE_CACHE = "tt-offline-v1";
+const OFFLINE_URL = "/offline.html";
+self.addEventListener("install", (event) => {
+  self.skipWaiting();
+  event.waitUntil(caches.open(OFFLINE_CACHE).then((c) => c.addAll([OFFLINE_URL, "/app-icon.svg?v=18"])).catch(() => {}));
+});
+self.addEventListener("fetch", (event) => {
+  if (event.request.mode !== "navigate") return;
+  event.respondWith(fetch(event.request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()));
+});
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", (event) => {
