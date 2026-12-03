@@ -21,8 +21,11 @@ import { ReceiptLongRounded, WarningAmberRounded } from "@mui/icons-material";
 import BillingDialog from "./BillingDialog";
 import { billingStatus, baht, BILLING_STATE_META } from "@/shared/utils/billing";
 
-/** @param classic  หน้าตาแถวเดียวแบบเดิม — ใช้ในหน้า Event (ผู้ใช้ 6 พ.ย. 2569: "ยกเว้นการแสดงผลของหน้า Event เป็นแบบเดิม") */
-export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSaved, sx, classic = false }) {
+/**
+ * @param slim     แถวเดียวไม่มีกล่องซ้อน (หน้ารายละเอียดงาน — 3 ธ.ค. 2569 "จัดให้มองง่ายและไม่รก")
+ * @param classic  หน้าตาแถวเดียวแบบเดิม — ใช้ในหน้า Event (ผู้ใช้ 6 พ.ย. 2569: "ยกเว้นการแสดงผลของหน้า Event เป็นแบบเดิม")
+ */
+export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSaved, sx, classic = false, slim = false }) {
   const [ev, setEv] = useState(event);
   const [open, setOpen] = useState(false);
   const prevCount = useRef(filesCount);
@@ -44,6 +47,27 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
     <BillingDialog event={ev} zIndex={zIndex} onClose={() => setOpen(false)}
       onSaved={(updated) => { if (updated) { setEv((p) => ({ ...p, ...updated })); onSaved?.(updated); } }} />
   );
+
+  if (slim) {
+    return (
+      <>
+        <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" onClick={(e) => e.stopPropagation()} sx={{ mt: 0.5, columnGap: 1, rowGap: 0.25, ...sx }}>
+          <Typography sx={{ flex: "1 1 220px", minWidth: 0, fontSize: "0.82rem", color: "#334155", lineHeight: 1.5 }}>
+            {invoiced ? (
+              <>
+                <Box component="span" sx={{ fontWeight: 700, color: tone }}>{st.label}</Box>
+                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""} · ยอดสุทธิ <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: "#b45309" }}>{baht(st.outstanding)}</b></> : null}
+              </>
+            ) : <Box component="span" sx={{ fontWeight: 600, color: "#b45309" }}>ยังไม่ได้บันทึกการวางบิล</Box>}
+          </Typography>
+          <Button size="small" onClick={() => setOpen(true)} sx={{ flexShrink: 0, minHeight: 34, textTransform: "none", fontWeight: 700, borderRadius: 2, fontSize: "0.84rem", color: "#2563eb" }}>
+            {invoiced ? "จัดการวางบิล" : "บันทึกการวางบิล"}
+          </Button>
+        </Stack>
+        {dialog}
+      </>
+    );
+  }
 
   if (classic) {
     return (

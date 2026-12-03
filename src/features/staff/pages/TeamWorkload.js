@@ -31,6 +31,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import EventService from "@/shared/services/EventService";
 import AuthService from "@/shared/services/authService";
 import { can, isRole, TECHNICIAN_ROLES } from "@/shared/utils/roles";
+import fitTable from "@/shared/utils/fitTable";
 
 const WARNING_DAYS_AFTER_END = 7;   // เกณฑ์เดียวกับหน้า Operation/งานของฉัน — เลยกำหนด 1 สัปดาห์ = ค้างงาน
 
@@ -318,7 +319,7 @@ export default function TeamWorkload() {
       ) : filtered.length === 0 ? (
         <EmptyState icon={<Groups />} title={search ? "ไม่พบช่างที่ตรงกับคำค้นหา" : "ยังไม่มีช่างในระบบ"} hint={search ? "" : "เพิ่มพนักงานตำแหน่งช่างได้ที่แท็บ \"ทะเบียนพนักงาน\""} />
       ) : isDesktop ? (
-        <Panel sx={{ overflowX: "auto" }}>
+        <Panel ref={fitTable} sx={{ overflowX: "auto" }}>
           <Table size="small" sx={{ minWidth: 980, ...TABLE_HEAD_SX }}>
             <TableHead>
               <TableRow>

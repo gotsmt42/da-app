@@ -43,6 +43,7 @@ import {
   CARD_SHADOW, TABLE_HEAD_SX, TABLE_ROW_SX, ICON_BTN_SX,
   PAGE_SX,
 } from "@/shared/ui/PageKit";
+import fitTable from "@/shared/utils/fitTable";
 
 const PAGE_SIZE = 15;
 const SORT_OPTIONS = [
@@ -321,8 +322,8 @@ export default function CustomerOverview() {
         <EmptyState icon={<Business />} title={search || filter !== "all" ? "ไม่พบลูกค้าตามตัวกรอง" : "ยังไม่มีข้อมูลลูกค้า"}
           hint={search || filter !== "all" ? "ลองเปลี่ยนคำค้นหาหรือตัวกรอง" : "เพิ่มลูกค้าได้ที่แท็บ \"ทะเบียนลูกค้า\" หรือเมื่อลงงานในปฏิทิน"} />
       ) : isDesktop ? (
-        <Panel sx={{ overflowX: "auto" }}>
-          <Table size="small" sx={{ minWidth: 1000, ...TABLE_HEAD_SX }}>
+        <Panel ref={fitTable} sx={{ overflowX: "auto" }}>
+          <Table size="small" sx={{ minWidth: 940, ...TABLE_HEAD_SX }}>
             <TableHead>
               <TableRow>
                 <TableCell>ลูกค้า</TableCell>

@@ -24,14 +24,10 @@ import useAppBadges, { BADGE_LABEL, badgeTone } from "@/shared/hooks/useAppBadge
 import { dest, barTitle } from "./navConfig";
 import "./MobileBottomNav.css";
 
-const MAX_ITEMS = 5;
-// หน้าอื่นของระบบเบิกที่ไม่ใช่ "ใบ Advance" — ใช้ตัดสินว่าช่องไหนบนแถบล่างควรติดสว่าง
-const EXPENSE_OTHER_PATHS = ["/expenses/claims", "/expenses/contractors", "/expenses/approvals", "/expenses/report"];
-
+const MAX_ITEMS = 4; // 🔁 (3 ธ.ค. 2569 ผู้ใช้: "ตัดเสนอราคาออก ให้เหลือแค่ 4")
 /**
  * ช่องหนึ่งช่องบนแถบล่าง — เอาปลายทางจากทะเบียนกลางมาใส่ชื่อสั้นและเงื่อนไข "กำลังอยู่หน้านี้"
- * ⚠️ match ต้องอยู่ที่นี่ ไม่ย้ายไปทะเบียนกลาง — เป็นเรื่องของแถบนี้ล้วนๆ (เช่น /expenses/<id>
- *    ที่เปิดจากลิงก์แจ้งเตือน ต้องนับเป็นช่อง Advance ไม่งั้นไม่มีช่องไหนติดสว่างเลย)
+ * ⚠️ match ต้องอยู่ที่นี่ ไม่ย้ายไปทะเบียนกลาง — เป็นเรื่องของแถบนี้ล้วนๆ
  */
 const bar = (key, match) => {
   const d = dest(key);
@@ -45,7 +41,6 @@ export const buildBottomNav = (userData) => {
   // ✅ ตัดสินจากสิทธิ์ล้วน (ตารางสิทธิ์) — ชุดเดียวกับเมนูข้าง/หน้าแรก (ดู Sidebar.js)
   const seeAllSchedules = can(userData, "viewAllJobs");
   const serviceObserver = isServiceCalendarObserver(userData);
-  const canExpense = can(userData, "requestExpense") || can(userData, "viewAllExpenses");
   const canViewOperation = can(userData, "editOperation") || can(userData, "receiveDispatch");
   const canPlanWork = canViewOperation || can(userData, "createSalesPlan") || seeAllSchedules || serviceObserver;
   const canRequestDispatch = can(userData, "requestDispatch") && !can(userData, "assignDispatch");
@@ -66,14 +61,11 @@ export const buildBottomNav = (userData) => {
     ));
   }
 
-  // ── เบิกค่าใช้จ่าย ──────────────────────────────────────────────────────
-  if (canExpense) {
-    // ⚠️ /expenses ที่ไม่มี ?tab= (เช่นเปิดใบจากลิงก์แจ้งเตือน /expenses/<id>) เปิดแท็บ Advance เป็นค่าเริ่มต้น
-    // จึงนับเป็นช่อง Advance — ไม่งั้นอยู่ในระบบเบิกแล้วแถบล่างไม่มีช่องไหนติดสว่างเลย
-    // ⚠️ /expenses/<id> (เปิดใบจากลิงก์แจ้งเตือน) นับเป็นช่องนี้ด้วย — ไม่งั้นอยู่ในระบบเบิกแล้วไม่มีช่องไหนสว่างเลย
-    items.push(bar("advance", (loc) => loc.pathname.startsWith("/expenses") && !EXPENSE_OTHER_PATHS.includes(loc.pathname)));
-    items.push(bar("claim", (loc) => loc.pathname === "/expenses/claims"));
-  }
+  // ── งานที่กำลังทำ ────────────────────────────────────────────────────────
+  // 🔁 (3 ธ.ค. 2569 ผู้ใช้: "แก้ไขแถบนี้ให้มีการดำเนินงาน ไม่เอาใบเบิก/เคลม ให้เอาที่เกี่ยวกับงาน")
+  //    แถบล่าง = เรื่องงานล้วน: ตารางงาน → ดำเนินงาน (ช่าง = งานของฉัน) → ภาพรวมงาน · เสนอราคา/เบิก/เคลมเข้าจากหน้าหลักและเมนูข้าง
+  if (seesOperationBoard(userData)) items.push(bar("operation", (loc) => loc.pathname.startsWith("/operation")));
+  else if (can(userData, "receiveDispatch")) items.push(bar("myJobs", (loc) => loc.pathname.startsWith("/technician")));
 
   // ── ภาพรวมงาน ───────────────────────────────────────────────────────────
   if (can(userData, "viewContracts")) {
@@ -82,10 +74,9 @@ export const buildBottomNav = (userData) => {
 
   // ── เติมช่องว่างด้วยเมนูหลักของสายงาน (role ที่ไม่มีสิทธิ์ครบ 4 เมนูข้างบน) ────────────
   const fillers = [];
-  if (canRequestDispatch) fillers.push(bar("sales", (loc) => loc.pathname.startsWith("/sales")));
-  if (seesOperationBoard(userData)) fillers.push(bar("operation", (loc) => loc.pathname.startsWith("/operation")));
-  if (can(userData, "viewDocuments")) fillers.push(bar("documents", (loc) => loc.pathname.startsWith("/documents")));
   if (can(userData, "viewFinance")) fillers.push(bar("finance", (loc) => loc.pathname.startsWith("/finance")));
+  if (canRequestDispatch) fillers.push(bar("sales", (loc) => loc.pathname.startsWith("/sales")));
+  if (can(userData, "viewDocuments")) fillers.push(bar("documents", (loc) => loc.pathname.startsWith("/documents")));
   fillers.forEach((f) => { if (items.length < MAX_ITEMS) items.push(f); });
 
   return items.slice(0, MAX_ITEMS);

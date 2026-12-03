@@ -46,6 +46,7 @@ import {
 } from "../otMeta";
 import { PAGE_SX } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
+import fitTable from "@/shared/utils/fitTable";
 
 const DARK = "#334155";
 const PAGE_SIZE = 10;
@@ -171,7 +172,7 @@ const RowCard = ({ r, onOpen }) => (
  *   เลขที่/ยื่นเมื่อ · ผู้ยื่น · งานที่อิง · วันที่ทำ OT · ชั่วโมง · สถานะ — เดือนอยู่บนหัวกลุ่มแล้ว จึงไม่มีคอลัมน์เดือน
  */
 const RowTable = ({ rows, onOpen }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto" }}>
+  <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto" }}>
     <Table size="small" sx={{ minWidth: 1120, tableLayout: "fixed", "& th": { fontWeight: 800, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1, borderColor: BORDER_MAIN },
       "& td": { py: 1.25, borderColor: BORDER_MAIN, verticalAlign: "middle" }, "& tbody tr:last-of-type td": { borderBottom: 0 } }}>
       {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "จุดไหนที่ควรเด่นสำหรับเมนูนี้") ชั่วโมงคือสิ่งที่ต้องเห็นก่อน — คอลัมน์ชั่วโมงตัวใหญ่ + แยกประเภทเล็กๆ ใต้ตัวเลข

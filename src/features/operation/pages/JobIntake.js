@@ -59,6 +59,7 @@ import MobileSheet from "@/shared/ui/MobileSheet";
 import { getActivityLogMeta } from "@/shared/utils/activityLogMeta";
 import { initialViewMode } from "@/shared/ui/ViewToggle";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
+import fitTable from "@/shared/utils/fitTable";
 
 
 const AMBER = "#d97706";
@@ -340,8 +341,8 @@ function JobTable({ rows, readOnlyOf, requestMode, onSchedule, onDeliver, onUplo
   // เอกสารอ้างอิง (ตอนรับงาน) กับ ใบเสนอราคา (ติดตามภายหลัง) แยกคนละคอลัมน์เสมอ · แท็บรอดำเนินการยังไม่มีใบเสนอราคา
   const COLS = ["", "กำหนดการ", "เลขที่งาน", "งาน / โครงการ", "รายละเอียดงาน", "รับงานจาก", "ผู้ติดต่อ", "สถานะงาน", "เอกสารอ้างอิง", ...(refMode ? [] : ["ติดตาม (ใบเสนอราคาเพิ่ม · วางบิล)"]), "ผู้รับผิดชอบ", ""];
   return (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto" }}>
-      <Box component="table" sx={{ width: "100%", minWidth: 1560, borderCollapse: "collapse" }}>
+    <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto" }}>
+      <Box component="table" sx={{ width: "100%", minWidth: 1400, borderCollapse: "collapse" }}>
         <thead>
           <tr>{COLS.map((h, i) => (
             // ✅ (26 ต.ค. 2569 ผู้ใช้: "ให้สามารถกดหัวตารางเพื่อเรียงวันที่มากไปน้อย หรือน้อยไปมากได้") หัว "กำหนดการ" กดสลับ ใหม่→เก่า / เก่า→ใหม่

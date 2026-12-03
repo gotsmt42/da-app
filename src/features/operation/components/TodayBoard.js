@@ -23,6 +23,7 @@ import { PersonChip } from "@/shared/ui/PersonChip";
 import AttendanceService from "@/shared/services/AttendanceService";
 import { fmtTime, locationBadge } from "@/features/attendance/attendanceMeta";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import fitTable from "@/shared/utils/fitTable";
 
 const CLOSED = "ดำเนินการเสร็จสิ้น";
 const UNASSIGNED = "ยังไม่มอบหมายช่าง";
@@ -310,7 +311,7 @@ function TodayTable({ rows, onOpenJob }) {
   const th = { textAlign: "left", fontSize: "0.74rem", fontWeight: 800, color: "#64748b", px: 1.25, py: 1.1, borderBottom: "1px solid #e6e9ef", whiteSpace: "nowrap", bgcolor: "#f8fafc" };
   const td = { fontSize: "0.82rem", color: "#334155", px: 1.25, py: 1.15, borderBottom: "1px solid #e6e9ef", verticalAlign: "top" };
   return (
-    <Box sx={{ bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Box ref={fitTable} sx={{ bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
       <Box component="table" sx={{ width: "100%", minWidth: 1180, borderCollapse: "collapse" }}>
         <thead><tr>{["เวลานัด", "งาน", "โครงการ / บริษัท", "ช่าง / ทีม", "สถานะวันนี้", "เอกสาร / ขั้นตอน", ""].map((h, i) => <Box component="th" key={i} sx={th}>{h}</Box>)}</tr></thead>
         <tbody>

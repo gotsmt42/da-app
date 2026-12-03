@@ -126,6 +126,31 @@ export const resolveAssignedTechnician = (sessions, userById, userByFname) => {
 // ลิงก์จากที่อื่น (Dashboard, Customer, การแจ้งเตือน ฯลฯ) จะพาไปหน้า Operation แล้วแท็บที่
 // ไฮไลต์ไม่ตรงกับงานที่กำลังดูอยู่จริง (เช่น กดงาน "เสร็จสิ้น" แต่แท็บ "รอคุณอนุมัติ" ติดสว่างแทน)
 // isOverdue: ส่งมาจากจุดที่รู้อยู่แล้วว่างานนี้ค้างงาน (เช่นคำนวณจาก buildDaysPastDueMap ไว้ก่อนแล้ว)
+/**
+ * ✅ (3 ธ.ค. 2569 ผู้ใช้: "การแสดงสถานะทำให้สมบูรณ์ และแสดงจำนวนให้ตรง")
+ * สถานะของ "งาน" (รวมทุกวันของงานเดียวกัน) — ทุกงานที่ยังไม่ปิดมีสถานะเดียวเสมอ จึงได้
+ *   รอยืนยัน + ยืนยันแล้ว + กำลังดำเนินการ = งานที่ยังไม่ปิดทั้งหมด
+ * ปิดครบทุกวัน = เสร็จสิ้น · ยังไม่มีสถานะ = รอยืนยัน (ยังไม่มีใครยืนยัน)
+ */
+export const jobStatusOf = (sessions) => {
+  const open = (sessions || []).filter((e) => e.status !== "ดำเนินการเสร็จสิ้น");
+  if (!open.length) return sessions?.length ? "ดำเนินการเสร็จสิ้น" : "";
+  if (open.some((e) => e.status === "กำลังดำเนินการ")) return "กำลังดำเนินการ";
+  if (open.some((e) => e.status === "ยืนยันแล้ว")) return "ยืนยันแล้ว";
+  return "กำลังรอยืนยัน";
+};
+
+/** Map คีย์งาน (getOverdueGroupKey) → สถานะของงาน */
+export const buildJobStatusMap = (events) => {
+  const groups = new Map();
+  (events || []).forEach((e) => {
+    const k = getOverdueGroupKey(e);
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(e);
+  });
+  return new Map([...groups].map(([k, list]) => [k, jobStatusOf(list)]));
+};
+
 export const resolveOperationGroup = (job, isOverdue = false) => {
   if (!job) return "";
   if (isOverdue) return "overdue";

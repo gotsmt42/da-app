@@ -39,6 +39,7 @@ import {
   PR_ACCENT, PR_DARK, DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, STATUS_ORDER, prStatus, priorityMeta, baht, prJobText, receiveProgress,
 } from "../prMeta";
 import { PAGE_SX } from "@/shared/ui/PageKit";
+import fitTable from "@/shared/utils/fitTable";
 
 const PAGE_SIZE = 10;
 const STATUS_ICON = {
@@ -132,7 +133,7 @@ const MobileCard = ({ r, onOpen, avatars }) => (
 );
 
 const DesktopTable = ({ rows, onOpen, avatars }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+  <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
     <Table size="small" sx={{ minWidth: 900, "& th": { fontWeight: 800, color: TEXT_SUB, fontSize: "0.76rem", bgcolor: "#f8fafc", whiteSpace: "nowrap" } }}>
       <TableHead>
         <TableRow>

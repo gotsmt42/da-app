@@ -42,7 +42,7 @@ export const DEST = {
   eventServiceReadOnly: { title: "ตารางงานช่าง", sub: "ดูอย่างเดียว", href: `/event?dept=${DEPARTMENT.SERVICE}`, icon: AppIcon.Calendar },
   eventSales: { title: "ตารางงานฝ่ายขาย", href: "/event?dept=sales", icon: AppIcon.Sales },
 
-  operation: { title: "การดำเนินงาน", bar: "ดำเนินงาน", sub: "ทุกงาน · เข้างาน · รายงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox" },
+  operation: { title: "การดำเนินงาน", sub: "ทุกงาน · เข้างาน · รายงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox" },
   // ✅ (9 ต.ค. 2569) งานที่ต้องตามต่อ แยกตามขั้นตอน — รับงาน · รอลงแผน · ยังไม่รับงาน · งานไม่เสร็จ · รอปิดงาน
   // ✅ ขั้นที่ 1 "รับงาน" — รับงานจากลูกค้า/LINE/ฝ่ายขาย เก็บเป็นงานรอลงแผน (ผู้ใช้เลือก 9 ต.ค. 2569: เมนูแรกของหมวดงาน)
   // ✅ (9 ต.ค. 2569 ผู้ใช้) ชื่อเมนู "งานใหม่" + ไอคอนเอกสารมีเครื่องหมายบวก (งานที่เพิ่งรับเข้ามา) — ชุดเดียวกับหัวหน้าเพจ
@@ -78,7 +78,7 @@ export const DEST = {
   documents: { title: "เอกสาร", sub: "ใบแจ้งเข้างาน · ใบส่งมอบงาน — ออก ดู พิมพ์ ส่งอีเมล", href: "/documents", icon: AppIcon.Documents },
   // 🔁 (29 พ.ย. 2569 ผู้ใช้: "ชื่อปุ่มเมนูมันมีวางบิล รับเงินด้วย ให้ตั้งให้สอดคล้อง เข้าใจง่าย") หน้านี้มี 2 แท็บ
   //    (ติดตามใบเสนอราคา · วางบิล / รับเงิน) → ชื่อเมนูบอกทั้ง 2 ขั้น ชื่อเดียวกันทุกจุด (เมนูบน · เมนูข้าง · หน้าแรก)
-  finance: { title: "ติดตามเสนอราคา · วางบิล", bar: "ติดตามเสนอราคา · วางบิล", sub: "ติดตามผลใบเสนอราคา · วางบิล / รับเงิน", href: "/finance", icon: AppIcon.Quotation, badgeKey: "quotations" },
+  finance: { title: "ติดตามเสนอราคา · วางบิล", bar: "เสนอราคา", sub: "ติดตามผลใบเสนอราคา · วางบิล / รับเงิน", href: "/finance", icon: AppIcon.Quotation, badgeKey: "quotations" },
 
   // ⚠️ /customers และ /staff คือพาธจริง ส่วน /customer และ /employee เป็นแค่ตัว redirect ของเก่า
   //    ชี้ไปพาธจริงเสมอ ไม่งั้นผู้ใช้ต้องเด้งสองต่อกว่าจะถึงหน้า

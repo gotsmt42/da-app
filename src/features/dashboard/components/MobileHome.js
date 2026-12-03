@@ -71,17 +71,8 @@ const countText = (n) => (n > 99 ? "99+" : String(n));
 /** หมวดที่ไม่แสดงบนหน้าแรก (ยังอยู่ในเมนูข้าง) */
 export const HOME_HIDDEN_CATS = ["website"];
 
-/**
- * สีปุ่มหลัก 4 ช่อง — แบบหน้าแรก Agoda (ผู้ใช้ส่งภาพเทียบ 1 พ.ย. 2569: "ลักษณะแบบ Agoda พื้นขาว สีสัน")
- *    tint พื้นพาสเทลเต็มช่อง · hill เนินสีสดครึ่งวงกลมที่ก้นช่อง (ไอคอนขาววางบนเนิน)
- *    ink สีไอคอน (เฉดเข้มของช่อง) ในวงกลมขาวบนเนิน — ผู้ใช้: "icon สีขาวกลมกลืนเกินไป" (เดิมไอคอนขาวบนเนิน)
- */
-const HUB_TONES = [
-  { tint: "#ffe6e9", ink: "#e11d48", hill: "linear-gradient(180deg, #fb9aaa 0%, #f2718a 100%)" },
-  { tint: "#f2e6fc", ink: "#9333ea", hill: "linear-gradient(180deg, #d3a6f5 0%, #b47ae8 100%)" },
-  { tint: "#ddf3fd", ink: "#0284c7", hill: "linear-gradient(180deg, #8fd0f5 0%, #55b2ea 100%)" },
-  { tint: "#fdf1d2", ink: "#d97706", hill: "linear-gradient(180deg, #fbc56e 0%, #f5a33c 100%)" },
-];
+/** สีไอคอนของปุ่มหลัก 4 ช่อง — พื้นช่องเป็นขาว สีอยู่ที่ไอคอนอย่างเดียว (3 ธ.ค. 2569 "ให้ดูคลีน") */
+const HUB_TONES = [{ ink: "#e11d48" }, { ink: "#7c3aed" }, { ink: "#2563eb" }, { ink: "#d97706" }];
 
 /**
  * @param {object} props
@@ -125,7 +116,7 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
 
   // ── 🎨 (1 พ.ย. 2569 ผู้ใช้: "อยากได้ UX UI สะอาดตาแบบ Agoda") ──────────────────────────────
   //    พื้นขาวล้วน · เส้นขอบบางแทนเงา · หัวข้อน้อย · แบ่งส่วนด้วยแถบเทาเต็มจอ
-  //    1) ปุ่มหลัก 4 ช่องพาสเทล (หมวด "งาน") — ชื่อด้านบน ไอคอนบนเนินสีด้านล่าง
+  //    1) ปุ่มหลัก 4 ช่อง (หมวด "งาน") — ช่องขาว ไอคอนบน ชื่อล่าง
   //    2) เมนูอื่นทั้งหมดในกรอบเดียว ไม่มีหัวหมวด (สีไอคอนบอกหมวดอยู่แล้ว) เรียงตามหมวดเดิม
   //    3) ต้องดำเนินการ — หัวข้อตัวหนาใหญ่ + การ์ดเลื่อนข้างขอบบาง
   const rest = flat.filter((it) => !used.has(it.href));
@@ -224,15 +215,13 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
             const n = countOf(it);
             const tone = HUB_TONES[i % HUB_TONES.length];
             return (
-              <Link key={it.key} to={it.href} className="mh-hub" style={{ "--hub-tint": tone.tint, "--hub-hill": tone.hill }}
+              <Link key={it.key} to={it.href} className="mh-hub" style={{ "--hub-ink": tone.ink }}
                 aria-label={n ? `${it.title} (${BADGE_LABEL[it.badgeKey] || "ค้าง"} ${n})` : it.title}>
-                <span className="mh-hub-title">{labelOf(it)}</span>
-                {/* เนินสีสดที่ก้นช่อง + ไอคอนสีในวงกลมขาววางบนเนิน · ตัวเลขค้างติดมุมวงกลม */}
-                <span className="mh-hub-hill" aria-hidden="true" />
                 <span className="mh-hub-art" aria-hidden="true">
                   <Icon className="mh-hub-icon" style={gradFill(tone.ink)} />
                   {n > 0 && <span className="mh-hub-badge">{countText(n)}</span>}
                 </span>
+                <span className="mh-hub-title">{labelOf(it)}</span>
               </Link>
             );
           })}

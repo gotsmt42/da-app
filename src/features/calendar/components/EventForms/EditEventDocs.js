@@ -26,7 +26,7 @@ import { uploadJobDocFiles, deleteJobDocFile, jobDocErrorText } from "@/shared/u
 
 const IDLE = { type: null, progress: 0, size: "" };
 
-export default function EditEventDocs({ event: initial, currentUser, onChanged }) {
+export default function EditEventDocs({ event: initial, currentUser, onChanged, onReportFiles }) {
   const [event, setEvent] = useState(initial);
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(IDLE);
@@ -37,6 +37,7 @@ export default function EditEventDocs({ event: initial, currentUser, onChanged }
     try {
       const res = await EventService.GetEventById(event._id);
       const ev = res?.event || res;
+      if (ev?._id) onReportFiles?.((ev.reportFiles || []).filter((f) => f?.fileUrl).length);
       if (ev?._id) setEvent((p) => ({ ...p, ...ev, start: p.start, end: p.end, allDay: p.allDay }));
     } catch { /* ใช้ข้อมูลเดิม */ }
     onChanged?.();

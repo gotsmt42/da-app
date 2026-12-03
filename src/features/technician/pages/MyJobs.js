@@ -35,7 +35,7 @@ import JobKindTag from "@/shared/ui/JobKindTag";
 import useTodayCheckins from "@/shared/hooks/useTodayCheckins";
 import { attentionOf, ATTENTION_META, attentionDayText, isTodayJob } from "@/shared/utils/myJobAttention";
 import JobDocsCell from "@/shared/ui/JobDocsCell";
-import RefDoc from "@/shared/ui/RefDoc";
+import RefDoc, { hasRefDoc } from "@/shared/ui/RefDoc";
 import { PersonChip } from "@/shared/ui/PersonChip";
 import {
   Box, Stack, Typography, TextField, InputAdornment, IconButton,
@@ -44,6 +44,7 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { SearchRounded as Search, ClearRounded as Clear, RefreshRounded as Refresh, WorkOutlineRounded as WorkOutline, HourglassTopRounded as HourglassTop, TaskAltRounded as TaskAlt, WarningRounded as Warning, ViewAgendaRounded, TableRowsRounded, CloseRounded as Close, TodayRounded as Today } from "@mui/icons-material";
+import fitTable from "@/shared/utils/fitTable";
 
 // 🔁 (21 ต.ค. 2569) กล่องดูไฟล์ตัวกลาง — เลื่อนดูไฟล์อื่นในช่องเดียวกัน (← → · ปัด · แถบรูปย่อ)
 const FilePreviewDialog = (props) => <FileGalleryDialog {...props} />;
@@ -103,10 +104,10 @@ function MyJobsTable({ groups, allGroups, overdueOf, renderCard, highlightJob, u
   const td = { fontSize: "0.82rem", color: INK_2, px: 1.25, py: 1.25, borderBottom: `1px solid ${LINE}`, verticalAlign: "top" };
   const sub = { fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 };
   // ✅ (19 ต.ค. 2569 ผู้ใช้: "งานของฉัน กับ การดำเนินงาน แสดงผลคล้ายกัน ยกเว้นไม่ต้องมีช่องผู้รับผิดชอบ")
-  const COLS = ["วันที่เข้างาน", "งาน", "โครงการ / บริษัท", "ทีมเข้างาน", "ผู้ติดต่อ", "เอกสารอ้างอิง", "เอกสารที่แนบ", "สถานะ", ""];
+  const COLS = ["วันที่เข้างาน", "งาน", "โครงการ / บริษัท", "ทีมเข้างาน", "เอกสารที่แนบ", "สถานะ", ""];
   return (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-      <Box component="table" sx={{ width: "100%", minWidth: 1360, borderCollapse: "collapse" }}>
+    <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+      <Box component="table" sx={{ width: "100%", minWidth: 1060, borderCollapse: "collapse" }}>
         <thead><tr>{COLS.map((h, i) => <Box component="th" key={i} sx={th}>{h}</Box>)}</tr></thead>
         <tbody>
           {groups.map((sessions) => {
@@ -140,6 +141,14 @@ function MyJobsTable({ groups, allGroups, overdueOf, renderCard, highlightJob, u
                 <Box component="td" sx={{ ...td, minWidth: 170, maxWidth: 240 }}>
                   <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK_2, overflowWrap: "anywhere" }}>{a.site || "—"}</Typography>
                   {a.company && a.company !== a.site && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{a.company}</Typography>}
+                  {/* 🔁 (3 ธ.ค. 2569 "ไม่ล้นขอบทุกขนาดหน้าจอ") ผู้ติดต่อ/เอกสารอ้างอิง ย้ายมาใต้โครงการ แสดงเมื่อมีข้อมูล (เหมือนหน้าการดำเนินงาน) */}
+                  {(a.contactName || a.contactTel) && (
+                    <Box sx={{ mt: 0.5 }} onClick={(e) => a.contactTel && e.stopPropagation()}>
+                      <Typography component="span" sx={sub}>ผู้ติดต่อ {a.contactName || ""} </Typography>
+                      {a.contactTel && <Box component="a" href={`tel:${a.contactTel}`} sx={{ fontSize: "0.76rem", fontWeight: 700, color: ACCENT, textDecoration: "none" }}>{a.contactTel}</Box>}
+                    </Box>
+                  )}
+                  {hasRefDoc(a) && <Box sx={{ mt: 0.5 }}><RefDoc event={a} /></Box>}
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 150, maxWidth: 200 }}>
                   {team.length ? (
@@ -149,15 +158,6 @@ function MyJobsTable({ groups, allGroups, overdueOf, renderCard, highlightJob, u
                     </Stack>
                   ) : <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: "#d97706" }}>ยังไม่มอบหมาย</Typography>}
                 </Box>
-                <Box component="td" sx={{ ...td, minWidth: 130, maxWidth: 170 }} onClick={(e) => a.contactTel && e.stopPropagation()}>
-                  {a.contactName || a.contactTel ? (
-                    <>
-                      {a.contactName && <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, overflowWrap: "anywhere" }}>{a.contactName}</Typography>}
-                      {a.contactTel && <Box component="a" href={`tel:${a.contactTel}`} sx={{ fontSize: "0.78rem", fontWeight: 700, color: ACCENT, textDecoration: "none" }}>{a.contactTel}</Box>}
-                    </>
-                  ) : <Typography sx={{ fontSize: "0.76rem", color: "#cbd5e1" }}>—</Typography>}
-                </Box>
-                <Box component="td" sx={{ ...td, minWidth: 140, maxWidth: 180 }}><RefDoc event={a} /></Box>
                 <Box component="td" sx={{ ...td, minWidth: 200 }}><JobDocsCell event={a} /></Box>
                 <Box component="td" sx={{ ...td, minWidth: 150 }}>
                   <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 28, px: 1.25, borderRadius: 99, whiteSpace: "nowrap",

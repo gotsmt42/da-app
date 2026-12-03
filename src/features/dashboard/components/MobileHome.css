@@ -108,58 +108,47 @@
 .mh-hubs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
+  gap: 4px;
+  padding: 14px 6px 12px;
+  border: 1px solid #e9edf2;
+  border-radius: 16px;
+  background: #fff;
 }
+/* 🔁 (3 ธ.ค. 2569 ผู้ใช้: "สีมองเมนูยาก ให้ดูคลีน" · "กรอบและไอคอนไม่สมดุล") เดิมช่องละกรอบ ชื่อ 1–2 บรรทัดทำให้ที่ว่างล่างไม่เท่ากัน
+   → กรอบเดียวทั้งแถวเหมือนหมวดอื่นด้านล่าง · ไอคอนเท่ากันแนวเดียวกัน ชื่ออยู่ใต้ไอคอน */
 .mh-hub {
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  aspect-ratio: 1 / 1.06;
-  padding: 9px 4px 0;
-  border-radius: 16px;
-  background: var(--hub-tint);
-  overflow: hidden;
+  gap: 7px;
+  padding: 2px;
+  border-radius: 12px;
   text-decoration: none;
   color: var(--mh-ink);
   -webkit-tap-highlight-color: transparent;
 }
-.mh-hub:active { transform: scale(0.97); }
+.mh-hub:active { background: #f8fafc; }
 .mh-hub-title {
-  position: relative;
-  z-index: 1;
   font-size: 0.78rem;
-  font-weight: 700;
-  line-height: 1.22;
+  font-weight: 600;
+  line-height: 1.3;
   text-align: center;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.mh-hub-hill {
-  position: absolute;
-  left: -12%;
-  right: -12%;
-  bottom: -34%;
-  height: 66%;
-  border-radius: 50%;
-  background: var(--hub-hill);
-}
 .mh-hub-art {
-  position: absolute;
-  left: 50%;
-  bottom: 9%;
-  transform: translateX(-50%);
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 4px 10px -4px rgba(17, 24, 39, 0.35);
+  position: relative;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--hub-ink) 10%, #fff);
   display: grid;
   place-items: center;
 }
-.mh .mh-hub-icon { font-size: 22px; }
+.mh .mh-hub-icon { font-size: 27px; }
 .mh-hub-badge {
   position: absolute;
   top: -6px;

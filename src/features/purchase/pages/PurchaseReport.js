@@ -41,6 +41,7 @@ import {
 import { buildPrReport, isLate, pendingReceiveOf, amountOf } from "../utils/prReport";
 import { PAGE_SX } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
+import fitTable from "@/shared/utils/fitTable";
 
 const PRESETS = [
   { value: "month", label: "เดือนนี้", range: () => [moment().startOf("month"), moment()] },
@@ -465,7 +466,7 @@ const PersonRow = ({ g, docs, onOpen, isDesktop }) => {
 
 /** ตารางรายใบ (จอใหญ่) */
 const DocTable = ({ rows, onOpen }) => (
-  <Box sx={{ overflowX: "auto" }}>
+  <Box ref={fitTable} sx={{ overflowX: "auto" }}>
     <Table size="small" sx={{ minWidth: 1040, ...TABLE_SX, "& td": { ...TABLE_SX["& td"], verticalAlign: "top" } }}>
       <TableHead>
         <TableRow>

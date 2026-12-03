@@ -39,6 +39,7 @@ import StatusBadge from "../components/StatusBadge";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import ExpenseBulkPrint from "../components/ExpenseBulkPrint";
 import ExportPdfButton from "@/shared/ui/ExportPdfButton";
+import fitTable from "@/shared/utils/fitTable";
 
 const PRESETS = [
   { value: "month", label: "เดือนนี้", range: () => [moment().startOf("month"), moment()] },
@@ -1299,7 +1300,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
                     <ToggleButton value="reimburse">สำรองจ่าย ({report.reimburseRows.length})</ToggleButton>
                   </ToggleButtonGroup> : null}</Stack>}>
                 {isDesktop ? (
-                  <Box sx={{ overflowX: "auto" }}>
+                  <Box ref={fitTable} sx={{ overflowX: "auto" }}>
                     <Table size="small" sx={{ minWidth: 900, "& th": TH_SX, "& td": { ...TD_SX, verticalAlign: "middle" } }}>
                       <TableHead>
                         <TableRow>

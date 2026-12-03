@@ -21,7 +21,7 @@ import {
 import Swal from "sweetalert2";
 import {
   buildContractPlan, suggestFirstMonth, roundsByMonthOfYear, PLAN_STATES, TH_MONTHS, monthKeyOf, addMonthsKey, sentPlanOf, adherenceOf, ADHERENCE, thaiMonthLabel,
-  contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView,
+  contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView, yearProgress,
 } from "@/shared/utils/contractPlan";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import { thaiDate } from "@/shared/utils/thaiDate";
@@ -102,9 +102,12 @@ const ContractHead = ({ x, big = false, trailing = null }) => {
         <Stack direction="row" spacing={0.75} alignItems="baseline" sx={{ minWidth: 0 }}>
           <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: big ? "0.98rem" : "0.95rem", fontWeight: 800, color: INK }}>{c.site || c.company || "ไม่ระบุโครงการ"}</Typography>
           {/* ตัวเลข = เข้าแล้ว/ทั้งหมดในปีนี้ (ผู้ใช้: "คำว่าเข้าแล้วไม่ต้อง" — อธิบายไว้ที่หัวคอลัมน์) */}
-          <Typography title="เข้าแล้ว / ทั้งหมดในปีนี้" sx={{ flexShrink: 0, fontSize: "0.84rem", fontWeight: 700, color: i.done && i.done === i.inView ? "#15803d" : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-            {i.done}/{i.inView}
-          </Typography>
+          {i.inView > 0 ? (
+            <Typography title={`เข้าแล้ว ${i.done} จาก ${i.inView} ครั้งในปีนี้ (${i.pct}%)`} sx={{ flexShrink: 0, fontSize: "0.84rem", fontWeight: 700, color: i.pct === 100 ? "#15803d" : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+              {i.done}/{i.inView}
+              <Box component="span" sx={{ ml: 0.75, fontSize: "0.76rem", fontWeight: 600, color: i.pct === 100 ? "#15803d" : MUTED }}>{i.pct}%</Box>
+            </Typography>
+          ) : <Typography sx={{ flexShrink: 0, fontSize: "0.74rem", color: FAINT, whiteSpace: "nowrap" }}>ถ้าต่อสัญญา</Typography>}
           {trailing}
         </Stack>
         <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mt: 0.3, minWidth: 0 }}>
@@ -128,6 +131,45 @@ const ContractHead = ({ x, big = false, trailing = null }) => {
 };
 
 /**
+ * สรุปความคืบหน้าของปี — ✅ (3 ธ.ค. 2569 ผู้ใช้: "ให้แสดงผล % งานที่ทำแล้วของปีนั้นๆ" · "ตรงนี้ยังดูรกๆ")
+ *   แถวเดียว: % + แถบเขียวแถบเดียว + "1 จาก 20 ครั้ง" | ที่เหลืออยู่ตรงไหน (กดเพื่อดูเฉพาะสัญญานั้น)
+ *   ตัวเลข "เดือนที่ผ่านมา" ดูได้เมื่อชี้ที่ % (อยู่ใน Excel/PDF ด้วย)
+ */
+const GREEN = "#4fb07d";
+const ProgressSummary = ({ p, year, scope, stateKey, onState, showProjected }) => {
+  const rest = ["scheduled", "due", "overdue", "planned", ...(showProjected ? ["projected"] : [])].filter((k) => p.counts[k] > 0 || k === stateKey);
+  const tip = p.past?.total ? `เดือนที่ผ่านมา (${TH_MONTHS[0]}${p.past.lastMonth ? `–${TH_MONTHS[p.past.lastMonth]}` : ""}) เข้าแล้ว ${p.past.done}/${p.past.total} ครั้ง = ${p.past.pct}%` : "";
+  return (
+    <Box data-year-progress sx={{ flexShrink: 0, mb: 1.25, px: { xs: 1.5, md: 2 }, py: 1.1, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 2.5,
+      display: "flex", flexDirection: { xs: "column", md: "row" }, alignItems: { md: "center" }, gap: { xs: 0.75, md: 2 } }}>
+      <Tooltip title={tip}>
+        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ minWidth: 0 }}>
+          <Typography sx={{ fontSize: "1.35rem", fontWeight: 800, lineHeight: 1, color: p.pct === 100 ? "#15803d" : INK, fontVariantNumeric: "tabular-nums" }}>{p.pct === null ? "–" : `${p.pct}%`}</Typography>
+          <Box role="progressbar" aria-valuenow={p.pct ?? 0} aria-valuemin={0} aria-valuemax={100} sx={{ width: { xs: "auto", md: 200 }, flex: { xs: 1, md: "none" }, height: 8, borderRadius: 99, overflow: "hidden", bgcolor: "#e8edf3" }}>
+            <Box sx={{ width: `${p.pct ?? 0}%`, height: "100%", borderRadius: 99, bgcolor: GREEN, transition: "width .25s" }} />
+          </Box>
+          <Typography sx={{ fontSize: "0.84rem", color: INK_2, whiteSpace: "nowrap" }}>เข้าแล้ว <b>{p.done}</b> จาก {p.total} ครั้ง</Typography>
+        </Stack>
+      </Tooltip>
+      <Typography sx={{ fontSize: "0.76rem", color: MUTED, flex: 1, minWidth: 0, display: { xs: scope ? "block" : "none", md: "block" } }} noWrap>{scope}</Typography>
+      <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.25, mx: { xs: -0.9, md: 0 } }}>
+        {rest.map((k) => {
+          const st = PLAN_STATES[k];
+          const on = stateKey === k;
+          return (
+            <Box key={k} component="button" type="button" aria-pressed={on} onClick={() => onState(on ? null : k)} title={on ? "กดอีกครั้งเพื่อดูทั้งหมด" : `ดูเฉพาะสัญญาที่มีงาน "${st.label}"`}
+              sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, minHeight: 32, px: 0.9, borderRadius: 2, border: 0, cursor: "pointer", font: "inherit", fontSize: "0.8rem", bgcolor: on ? ACCENT_SOFT : "transparent", color: on ? ACCENT : INK_2, "&:hover": { bgcolor: on ? ACCENT_SOFT : SURFACE } }}>
+              <Box component="span" sx={{ width: 7, height: 7, borderRadius: 99, flexShrink: 0, bgcolor: st.color, opacity: 0.75 }} />
+              {st.short || st.label} <b>{p.counts[k]}</b>
+            </Box>
+          );
+        })}
+      </Stack>
+    </Box>
+  );
+};
+
+/**
  * @param contracts  สัญญาจริงที่ผ่านตัวกรองของหน้า
  * @param renewalOf  Map key → สัญญาที่ต่อแล้ว · prevOf Map key → สัญญาฉบับก่อน
  * @param onOpenContract เปิดแผนของสัญญาเดียว
@@ -141,6 +183,7 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
   const [projected, setProjected] = useState(false);
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState("all");
+  const [stateKey, setStateKey] = useState(null); // กดสถานะในแถบสรุป = ดูเฉพาะสัญญาที่มีงานสถานะนั้น
   // กรองเฉพาะสัญญาที่มีงานในเดือนนี้ (0–11) · มือถือเริ่มที่เดือนปัจจุบัน
   const [month, setMonth] = useState(() => (initialMonth !== undefined ? initialMonth : isMobile ? new Date().getMonth() : null));
   const [exporting, setExporting] = useState(false);
@@ -176,20 +219,26 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
     return n;
   });
   const [optAnchor, setOptAnchor] = useState(null);
-  const hiddenCount = (() => all.filter((x) => (!opts.showDone && x.info.inView > 0 && x.info.done === x.info.inView) || (!opts.showEstimated && x.estimated)).length)();
-  const base = useMemo(() => {
+  // pool = ตัวกรอง + คำค้น (ยอด % และยอดต่อเดือนคิดจากชุดนี้) · base = pool ที่ตัดสัญญาที่ผู้ใช้เลือกซ่อน
+  //   ⚠️ ห้ามคิด % จาก base — ซ่อน "สัญญาที่เข้าครบแล้ว" แล้ว % จะต่ำกว่าจริง
+  const pool = useMemo(() => {
     const q = query.trim().toLowerCase();
     return all.filter((x) => matchFilter(x, filter)
-      && (opts.showDone || !(x.info.inView > 0 && x.info.done === x.info.inView))
-      && (opts.showEstimated || !x.estimated)
       && (!q || [x.contract.contractNo, x.contract.company, x.contract.site, x.contract.title, x.contract.system].some((v) => String(v || "").toLowerCase().includes(q))));
-  }, [all, query, filter, opts.showDone, opts.showEstimated]);
-  const rows = useMemo(() => (month === null ? base : base.filter((x) => x.cells[month].length)), [base, month]);
-  const perMonth = useMemo(() => Array.from({ length: 12 }, (_, m) => base.reduce((n, x) => n + x.cells[m].length, 0)), [base]);
+  }, [all, query, filter]);
+  const base = useMemo(() => pool.filter((x) => (opts.showDone || x.info.pct !== 100) && (opts.showEstimated || !x.estimated)), [pool, opts.showDone, opts.showEstimated]);
+  const hiddenCount = pool.length - base.length;
+  const rows = useMemo(() => base.filter((x) => {
+    const list = month === null ? x.cells.flat() : x.cells[month];
+    return stateKey ? list.some((r) => r.state === stateKey) : list.length > 0;
+  }), [base, month, stateKey]);
+  const prog = useMemo(() => yearProgress(pool.map((x) => x.cells), year, nowKey), [pool, year, nowKey]);
+  const perMonth = prog.months.map((x) => x.total + x.projected);
   const maxPerMonth = Math.max(1, ...perMonth);
+  const scope = [pool.length !== all.length ? `เฉพาะ ${pool.length} สัญญาที่กรอง` : "", hiddenCount ? `รวมที่ซ่อนไว้ ${hiddenCount}` : ""].filter(Boolean).join(" · ");
   const estimatedCount = all.filter((x) => x.estimated).length;
   const ce = year - 543;
-  const changeYear = (d) => { setYear((y) => y + d); setMonth(isMobile && year + d === thisYear ? new Date().getMonth() : null); };
+  const changeYear = (d) => { setYear((y) => y + d); setStateKey(null); setMonth(isMobile && year + d === thisYear ? new Date().getMonth() : null); };
 
   const exportExcel = async () => {
     setExporting(true);
@@ -295,7 +344,7 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography sx={{ fontSize: "1.05rem", fontWeight: 800, color: INK, lineHeight: 1.3 }}>แผนงานทั้งปี</Typography>
             <Typography sx={{ fontSize: "0.76rem", color: MUTED }} noWrap>
-              {all.length} สัญญามีงานในปี {year} · รวม {all.reduce((n, x) => n + x.count, 0)} ครั้ง
+              {all.length} สัญญามีงานในปี {year}
             </Typography>
           </Box>
           <Stack direction="row" alignItems="center" sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 2, flexShrink: 0 }}>
@@ -309,19 +358,19 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
 
       <DialogContent sx={{ px: { xs: 1.25, sm: 2.5 }, py: { xs: 1.25, sm: 2 }, bgcolor: SURFACE, display: "flex", flexDirection: "column", minHeight: 0 }}>
         {/* แถบเครื่องมือ */}
-        <Stack direction={{ xs: "column", md: "row" }} spacing={1.1} alignItems={{ md: "center" }} sx={{ mt: { xs: 0.5, sm: 1 }, mb: 1.25, flexShrink: 0 }}>
+        <Stack direction={{ xs: "column", md: "row" }} alignItems={{ md: "center" }} useFlexGap sx={{ gap: 1.1, flexWrap: { md: "wrap" }, mt: { xs: 0.5, sm: 1 }, mb: 1.25, flexShrink: 0 }}>
           {filterChips}
           <TextField size="small" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาสัญญา / ลูกค้า / โครงการ"
-            sx={{ bgcolor: "#fff", width: { md: 280 } }} InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 18, color: FAINT }} /></InputAdornment> }} />
+            sx={{ bgcolor: "#fff", width: { md: 240, lg: 280 } }} InputProps={{ startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 18, color: FAINT }} /></InputAdornment> }} />
           <Box sx={{ flex: 1, display: { xs: "none", md: "block" } }} />
-          <Stack direction="row" alignItems="center" spacing={1} justifyContent="space-between">
-            <FormControlLabel sx={{ mr: 0 }}
-              control={<Switch size="small" checked={projected} onChange={(e) => setProjected(e.target.checked)} />}
-              label={<Typography sx={{ fontSize: "0.8rem", color: INK_2, whiteSpace: "nowrap" }}>รวมปีถัดไป <Box component="span" sx={{ color: MUTED, display: { xs: "none", sm: "inline" } }}>(สัญญาที่ยังไม่ต่อ)</Box></Typography>} />
+          <Stack direction="row" alignItems="center" useFlexGap sx={{ gap: 1, flexWrap: "wrap", "& > button": { flex: { xs: "1 1 0", sm: "none" }, minWidth: 0 } }}>
+            <FormControlLabel sx={{ mr: 0, ml: { xs: 0, sm: -0.5 }, width: { xs: "100%", sm: "auto" } }}
+              control={<Switch size="small" checked={projected} onChange={(e) => { setProjected(e.target.checked); if (stateKey === "projected") setStateKey(null); }} />}
+              label={<Typography sx={{ fontSize: "0.8rem", color: INK_2, whiteSpace: "nowrap" }}>รวมปีถัดไป <Box component="span" sx={{ color: MUTED }}>(สัญญาที่ยังไม่ต่อ)</Box></Typography>} />
             {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ให้บันทึกเป็น PDF ตารางนี้ได้ด้วย") */}
             <Button onClick={(e) => setOptAnchor(e.currentTarget)} startIcon={<Tune sx={{ fontSize: 18 }} />}
               sx={{ ...OUTLINE_SX, flexShrink: 0, ...(hiddenCount ? { color: ACCENT, borderColor: "#bfdbfe", bgcolor: ACCENT_SOFT } : {}) }}>
-              การแสดงผล{hiddenCount ? ` · ซ่อน ${hiddenCount}` : ""}
+              {isMobile ? "แสดงผล" : "การแสดงผล"}{hiddenCount ? ` · ซ่อน ${hiddenCount}` : ""}
             </Button>
             <Menu anchorEl={optAnchor} open={Boolean(optAnchor)} onClose={() => setOptAnchor(null)} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 280 } }}>
               <Typography sx={{ px: 2, pt: 1, pb: 0.5, fontSize: "0.72rem", fontWeight: 700, color: MUTED }}>สัญญาที่แสดง</Typography>
@@ -358,6 +407,8 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
           </Stack>
         </Stack>
 
+        {pool.length > 0 && <ProgressSummary p={prog} year={year} scope={scope} stateKey={stateKey} onState={setStateKey} showProjected={projected} />}
+
         {isMobile ? (
           <>
             {/* เลือกเดือน — แถบเลื่อน: ทั้งปี + 12 เดือน (ตัวเลข = จำนวนงาน) */}
@@ -372,14 +423,14 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
                       border: `1px solid ${on ? ACCENT : isNow ? "#bfdbfe" : LINE}`, bgcolor: on ? ACCENT : "#fff", color: on ? "#fff" : INK_2 }}>
                     <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, lineHeight: 1.3 }}>{m === null ? "ทั้งปี" : TH_MONTHS[m]}</Typography>
                     <Typography sx={{ fontSize: "0.68rem", fontWeight: 700, opacity: on ? 0.9 : 1, color: on ? "#fff" : n ? INK : FAINT, lineHeight: 1.3 }}>
-                      {m === null ? `${n} สัญญา` : `${n} งาน`}
+                      {m === null ? `${n} สัญญา` : prog.months[m].total ? `${prog.months[m].done}/${prog.months[m].total}` : n ? `${n} งาน` : "–"}
                     </Typography>
                   </Box>
                 );
               })}
             </Stack>
             <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: MUTED, mb: 0.75, px: 0.25, flexShrink: 0 }}>
-              {month === null ? `ทั้งปี ${year} · ${rows.length} สัญญา` : `${thaiMonthLabel(`${ce}-${String(month + 1).padStart(2, "0")}`, { full: true })} · ต้องเข้า ${rows.length} สัญญา`}
+              {month === null ? `ทั้งปี ${year} · ${rows.length} สัญญา` : `${thaiMonthLabel(`${ce}-${String(month + 1).padStart(2, "0")}`, { full: true })} · ${rows.length} สัญญา${prog.months[month].total ? ` · เข้าแล้ว ${prog.months[month].done}/${prog.months[month].total} ครั้ง (${prog.months[month].pct}%)` : ""}`}
             </Typography>
             <Stack spacing={1} sx={{ flexShrink: 0 }}>
               {rows.map((x) => <MobileCard key={x.contract.key} x={x} />)}
@@ -392,21 +443,28 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
               <Box component="thead" sx={{ position: "sticky", top: 0, zIndex: 3, bgcolor: "#fff" }}>
                 <Box component="tr">
                   <Box component="th" sx={{ position: "sticky", left: 0, zIndex: 4, bgcolor: "#fff", textAlign: "left", px: "12px !important", py: "8px !important", minWidth: LEFT_W, borderRight: `1px solid ${LINE}` }}>
-                    <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: MUTED }}>โครงการ / สัญญา <Box component="span" sx={{ fontWeight: 600, color: FAINT }}>· ตัวเลขขวา = เข้าแล้ว/ทั้งหมดในปีนี้</Box></Typography>
+                    <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: MUTED }}>โครงการ / สัญญา <Box component="span" sx={{ fontWeight: 600, color: FAINT }}>· ตัวเลข = เข้าแล้ว/ทั้งหมด</Box></Typography>
                     <Typography sx={{ fontSize: "0.68rem", color: FAINT }}>แตะเดือนเพื่อกรอง · แตะแถวเพื่อตั้งแผน/ดูรายละเอียด</Typography>
                   </Box>
                   {TH_MONTHS.map((m, i) => {
                     const key = `${ce}-${String(i + 1).padStart(2, "0")}`;
                     const on = month === i;
+                    const mp = prog.months[i];
                     return (
                       <Box component="th" key={m} sx={{ width: COL_W, minWidth: COL_W, bgcolor: on ? ACCENT_SOFT : "#fff" }}>
                         <Box component="button" type="button" onClick={() => setMonth(on ? null : i)} aria-pressed={on}
                           sx={{ width: "100%", border: 0, bgcolor: "transparent", cursor: "pointer", font: "inherit", py: 0.75, px: 0.25 }}>
                           <Typography sx={{ fontSize: "0.82rem", fontWeight: 600, color: key === nowKey || on ? ACCENT : INK_2 }}>{m}</Typography>
                           <Box sx={{ mx: "auto", mt: 0.4, width: 22, height: 26, display: "flex", alignItems: "flex-end", bgcolor: SURFACE, borderRadius: 0.75, overflow: "hidden" }}>
-                            <Box sx={{ width: "100%", height: `${(perMonth[i] / maxPerMonth) * 100}%`, bgcolor: on ? ACCENT : "#93c5fd", transition: "height .2s" }} />
+                            {/* สูง = จำนวนงานของเดือน · ส่วนเขียว = เข้าแล้ว */}
+                            <Box sx={{ width: "100%", height: `${(perMonth[i] / maxPerMonth) * 100}%`, bgcolor: on ? "#93c5fd" : "#cfe0fb", display: "flex", alignItems: "flex-end", transition: "height .2s" }}>
+                              <Box sx={{ width: "100%", height: `${perMonth[i] ? (mp.done / perMonth[i]) * 100 : 0}%`, bgcolor: GREEN }} />
+                            </Box>
                           </Box>
-                          <Typography sx={{ fontSize: "0.8rem", fontWeight: 600, color: perMonth[i] ? INK : FAINT, mt: 0.25 }}>{perMonth[i]}</Typography>
+                          <Typography title={mp.total ? `เข้าแล้ว ${mp.done} จาก ${mp.total} ครั้ง` : undefined} sx={{ fontSize: "0.78rem", fontWeight: 600, color: !perMonth[i] ? FAINT : mp.pct === 100 ? "#15803d" : INK, mt: 0.25, lineHeight: 1.35, fontVariantNumeric: "tabular-nums" }}>
+                            {mp.total ? `${mp.done}/${mp.total}` : mp.projected ? "" : "–"}
+                            {mp.projected > 0 && <Box component="span" title="งานของปีถัดไป ถ้าต่อสัญญา" sx={{ color: FAINT, fontWeight: 500 }}> +{mp.projected}</Box>}
+                          </Typography>
                         </Box>
                       </Box>
                     );
@@ -499,7 +557,7 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
 
         {/* คำอธิบายสี */}
         <Stack direction="row" sx={{ flexWrap: "wrap", columnGap: 1.25, rowGap: 0.5, mt: 1.25, alignItems: "center" }}>
-          {Object.entries(PLAN_STATES).map(([k, st]) => (
+          {Object.entries(PLAN_STATES).filter(([k]) => projected || k !== "projected").map(([k, st]) => (
             <Stack key={k} direction="row" spacing={0.5} alignItems="center">
               <Box sx={{ width: 12, height: 12, borderRadius: 0.75, bgcolor: st.bg, border: `1px ${k === "projected" ? "dashed" : "solid"} ${st.color}80` }} />
               <Typography sx={{ fontSize: "0.7rem", color: MUTED }}>{st.short || st.label}</Typography>

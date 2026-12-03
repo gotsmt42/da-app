@@ -11,7 +11,7 @@ import moment from "moment";
 import { ISSUER } from "@/features/documents/utils/deliveryNotePdf";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
-import { TH_MONTHS, PLAN_STATES, thaiMonthLabel, roundsByMonthOfYear, contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView, monthKeyOf, addMonthsKey } from "@/shared/utils/contractPlan";
+import { TH_MONTHS, PLAN_STATES, thaiMonthLabel, roundsByMonthOfYear, contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView, monthKeyOf, addMonthsKey, yearProgress } from "@/shared/utils/contractPlan";
 
 /** ป้ายสั้นของสัญญา (ใช้ทั้งชื่อไฟล์และหัวกระดาษ) */
 const contractTitle = (c) => [c.contractNo, c.site || c.company].filter(Boolean).join(" ");
@@ -89,24 +89,25 @@ export async function exportYearPlanExcel({ year, items, includeProjected = fals
   wb.creator = ISSUER.nameEn;
   const FIRST_M = 9; // คอลัมน์แรกของเดือน (1-based)
   const ws = wb.addWorksheet(`แผนงานปี ${year}`, { views: [{ state: "frozen", xSplit: 2, ySplit: 4 }], pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0, paperSize: 9 } });
-  ws.columns = [{ width: 5 }, { width: 28 }, { width: 26 }, { width: 15 }, { width: 18 }, { width: 18 }, { width: 22 }, { width: 18 }, ...TH_MONTHS.map(() => ({ width: 10 })), { width: 7 }, { width: 8 }];
+  ws.columns = [{ width: 5 }, { width: 28 }, { width: 26 }, { width: 15 }, { width: 18 }, { width: 18 }, { width: 22 }, { width: 18 }, ...TH_MONTHS.map(() => ({ width: 10 })), { width: 7 }, { width: 8 }, { width: 9 }];
+  // ✅ (3 ธ.ค. 2569) % งานที่ทำแล้วของปี — ตัวคิดเดียวกับหน้าจอ (ไม่นับครั้งประมาณการของปีถัดไป)
+  const prog = yearProgress(items.map(({ plan }) => roundsByMonthOfYear(plan, year)), year);
+  const pastText = prog.past?.total ? ` · เดือนที่ผ่านมา (ถึง ${TH_MONTHS[prog.past.lastMonth]}) เข้าแล้ว ${prog.past.done}/${prog.past.total} (${prog.past.pct}%)` : "";
   ws.addRow([`แผนงานเข้าปฏิบัติงานประจำปี ${year}`]).font = { bold: true, size: 15, color: { argb: X.title } };
   ws.addRow([`${items.length} สัญญา · ส่งออกเมื่อ ${thaiDateTime(new Date())}${includeProjected ? " · รวมประมาณการปีถัดไปของสัญญาที่ยังไม่ต่อ" : ""} · ช่องเดือน = ครั้งที่/ปีละกี่ครั้ง · ปีสัญญา · วันที่ลงตาราง`]).font = { color: { argb: X.sub } };
-  ws.addRow([]);
-  headRow(ws, ["#", "โครงการ", "ลูกค้า", "เลขที่สัญญา", "งาน / ระบบ", "รอบเข้า", "ระยะสัญญา", "ปีสัญญา (ในปีนี้)", ...TH_MONTHS.map((m) => `${m} ${String(year).slice(-2)}`), "รวม", "เข้าแล้ว"]);
-  const perMonth = Array(12).fill(0);
+  ws.addRow([prog.total ? `เข้าแล้ว ${prog.done} จาก ${prog.total} ครั้ง (${prog.pct}%)${pastText}` : ""]).font = { bold: true, color: { argb: X.title } };
+  headRow(ws, ["#", "โครงการ", "ลูกค้า", "เลขที่สัญญา", "งาน / ระบบ", "รอบเข้า", "ระยะสัญญา", "ปีสัญญา (ในปีนี้)", ...TH_MONTHS.map((m) => `${m} ${String(year).slice(-2)}`), "รวม", "เข้าแล้ว", "% เข้าแล้ว"]);
   items.forEach(({ contract: c, plan, estimated }, i) => {
     const cells = roundsByMonthOfYear(plan, year);
     const info = contractRowInfo(c, plan, cells);
-    const count = cells.reduce((s2, x) => s2 + x.length, 0);
-    cells.forEach((x, m) => { perMonth[m] += x.length; });
     const row = ws.addRow([
       i + 1, c.site || c.company || "-", c.site ? (c.company || "") : "", c.contractNo || "-", [c.title, c.system].filter(Boolean).join(" · "),
       `${info.freq.replace(/ · /g, "\n")}${estimated ? "\n(เดือนครั้งที่ 1 ประมาณ)" : ""}`,
       info.period || "-", info.yearsInView.replace(/ · /g, "\n") || "-",
       ...cells.map((x) => x.map((r) => [`${r.inYear}/${plan.per}`, roundYearShort(c, r, plan), roundVisitShort(r)].filter(Boolean).join("\n")).join("\n\n")),
-      count, info.done,
+      info.inView, info.done, info.pct === null ? "" : info.pct / 100,
     ]);
+    row.getCell(FIRST_M + 14).numFmt = "0%";
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = border;
       cell.alignment = { vertical: "middle", horizontal: col >= FIRST_M ? "center" : "left", wrapText: true };
@@ -122,20 +123,25 @@ export async function exportYearPlanExcel({ year, items, includeProjected = fals
     });
     if (estimated) row.getCell(6).font = { italic: true, color: { argb: X.sub } };
   });
-  const total = ws.addRow(["", "รวมงานต่อเดือน", "", "", "", "", "", "", ...perMonth, perMonth.reduce((a2, b2) => a2 + b2, 0), ""]);
-  total.eachCell({ includeEmpty: true }, (cell, col) => {
+  const totals = [
+    ws.addRow(["", "รวมงานต่อเดือน", "", "", "", "", "", "", ...prog.months.map((m) => m.total), prog.total, "", ""]),
+    ws.addRow(["", "เข้าแล้ว", "", "", "", "", "", "", ...prog.months.map((m) => m.done), "", prog.done, ""]),
+    ws.addRow(["", "% เข้าแล้ว", "", "", "", "", "", "", ...prog.months.map((m) => (m.pct === null ? "" : m.pct / 100)), "", "", prog.pct === null ? "" : prog.pct / 100]),
+  ];
+  totals.forEach((total, ti) => total.eachCell({ includeEmpty: true }, (cell, col) => {
     cell.font = { bold: true, color: { argb: X.headText } };
     cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: X.head } };
     cell.alignment = { vertical: "middle", horizontal: col >= FIRST_M ? "center" : "left" };
     cell.border = border;
-  });
+    if (ti === 2 && col >= FIRST_M) cell.numFmt = "0%";
+  }));
   // ✅ (29 พ.ย. 2569 ผู้ใช้: "คำอธิบายไม่แสดงใน excel หรือแสดงไม่สมบูรณ์") คำอธิบายเต็ม — ช่องสีจริงของแต่ละสถานะ + วิธีอ่านช่องเดือน
   ws.addRow([]);
   const legendHead = ws.addRow(["", "คำอธิบาย"]);
   legendHead.getCell(2).font = { bold: true, size: 11, color: { argb: X.title } };
   const howTo = [
     ["วิธีอ่านช่องเดือน", "บรรทัด 1 = ครั้งที่/จำนวนครั้งต่อปี (เช่น 2/4 = ครั้งที่ 2 จากปีละ 4 ครั้ง) · บรรทัด 2 = ปีสัญญาของครั้งนั้น (เช่น 2569-70) · บรรทัด 3 = วันที่ลงตาราง/เข้าจริง (ถ้ามี)"],
-    ["เข้าแล้ว (คอลัมน์ท้าย)", "จำนวนครั้งที่เข้างานเสร็จแล้วในปีนี้ ของสัญญานั้น"],
+    ["เข้าแล้ว / % เข้าแล้ว", "จำนวนครั้งที่ปิดงานแล้วในปีนี้ เทียบกับจำนวนครั้งทั้งหมดของปีนี้ (ปัดเศษลง · ไม่นับงานของปีถัดไปที่ยังไม่ต่อสัญญา)"],
     ["(ยังไม่ตั้งเดือนเริ่ม)", "ยังไม่ได้บันทึกเดือนของครั้งที่ 1 ในระบบ — เดือนในแผนเป็นค่าที่ระบบเดาให้ (ตั้งได้ที่แผนงานของสัญญา)"],
   ];
   howTo.forEach(([k, v]) => {
@@ -188,19 +194,25 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
   const xMonth = (i) => M + NO_W + LEFT_W + i * MW;
   const ROW_H = 16; const HEAD_H = 13;
 
-  const perMonth = Array(12).fill(0);
   const rows = items.map(({ contract: c, plan, estimated }) => {
     const cells = roundsByMonthOfYear(plan, year);
-    cells.forEach((x, m) => { perMonth[m] += x.length; });
     return { c, plan, estimated, cells, info: contractRowInfo(c, plan, cells) };
   });
 
+  const prog = yearProgress(rows.map((r) => r.cells), year);
   let page = 1;
   const header = () => {
+    // ✅ (3 ธ.ค. 2569) มุมขวาบน: % งานที่ทำแล้วของปี (ตัวคิดเดียวกับหน้าจอ)
+    if (prog.total) {
+      bold(true); doc.setFontSize(18); doc.setTextColor(...(prog.pct === 100 ? rgb("#15803d") : INK));
+      doc.text(T(`เข้าแล้ว ${prog.pct}%`), PW - M, M + 6, { align: "right" });
+      bold(false); doc.setFontSize(12); doc.setTextColor(...SUB);
+      doc.text(T(`${prog.done} จาก ${prog.total} ครั้ง${prog.past?.total ? ` · เดือนที่ผ่านมา (ถึง ${TH_MONTHS[prog.past.lastMonth]}) ${prog.past.done}/${prog.past.total} = ${prog.past.pct}%` : ""}`), PW - M, M + 11.5, { align: "right" });
+    }
     doc.setTextColor(...INK); bold(true); doc.setFontSize(18);
     doc.text(T(`แผนงานเข้าปฏิบัติงานประจำปี ${year}`), M, M + 6);
     bold(false); doc.setFontSize(12); doc.setTextColor(...SUB);
-    doc.text(T(`${items.length} สัญญา · รวม ${perMonth.reduce((a, b) => a + b, 0)} ครั้ง · พิมพ์เมื่อ ${thaiDateTime(new Date())}${includeProjected ? " · รวมประมาณการปีถัดไป (ถ้าต่อสัญญา)" : ""}`), M, M + 11.5);
+    doc.text(T(`${items.length} สัญญา · พิมพ์เมื่อ ${thaiDateTime(new Date())}${includeProjected ? " · รวมประมาณการปีถัดไป (ถ้าต่อสัญญา)" : ""}`), M, M + 11.5);
     const y0 = M + 15;
     doc.setFillColor(...HEAD); doc.setDrawColor(...LINEC); doc.setLineWidth(0.2);
     doc.rect(M, y0, PW - M * 2, HEAD_H, "FD");
@@ -211,7 +223,8 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
       doc.setTextColor(...INK); bold(true); doc.setFontSize(12);
       doc.text(T(`${m} ${String(year).slice(-2)}`), xMonth(i) + MW / 2, y0 + 5.5, { align: "center" });
       bold(false); doc.setFontSize(10); doc.setTextColor(...INK2);
-      doc.text(`${perMonth[i]} งาน`, xMonth(i) + MW / 2, y0 + 10.5, { align: "center" });
+      const mp = prog.months[i];
+      doc.text(mp.total ? `${mp.done}/${mp.total} · ${mp.pct}%` : mp.projected ? `+${mp.projected}` : "-", xMonth(i) + MW / 2, y0 + 10.5, { align: "center" });
       doc.line(xMonth(i), y0, xMonth(i), y0 + HEAD_H);
     });
     bold(true); doc.setFontSize(11); doc.setTextColor(...INK2);
@@ -313,7 +326,11 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
       }
     }
     bold(true); doc.setFontSize(13); doc.setTextColor(...(info.done && info.done === info.inView ? rgb("#15803d") : INK));
-    doc.text(`${info.done}/${info.inView}`, PW - M - DONE_W / 2, y + ROW_H / 2 + 1.5, { align: "center" });
+    doc.text(info.inView ? `${info.done}/${info.inView}` : "-", PW - M - DONE_W / 2, y + ROW_H / 2 + (info.inView ? -0.3 : 1.5), { align: "center" });
+    if (info.inView) {
+      bold(false); doc.setFontSize(10.5); doc.setTextColor(...SUB);
+      doc.text(`${info.pct}%`, PW - M - DONE_W / 2, y + ROW_H / 2 + 4.6, { align: "center" });
+    }
     y += ROW_H;
   });
 
@@ -323,7 +340,7 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
   bold(true); doc.setFontSize(11); doc.setTextColor(...INK);
   doc.text(T("คำอธิบาย"), M, y + 4);
   bold(false); doc.setFontSize(9.5); doc.setTextColor(...SUB);
-  doc.text(T("ช่องเดือน: บรรทัด 1 = ครั้งที่/ปีละกี่ครั้ง (2/4 = ครั้งที่ 2 จากปีละ 4 ครั้ง) · บรรทัด 2 = ปีสัญญา · บรรทัด 3 = วันที่ลงตาราง/เข้าจริง · เข้าแล้ว = จำนวนครั้งที่ปิดงานแล้วในปีนี้"), M, y + 9);
+  doc.text(T("ช่องเดือน: บรรทัด 1 = ครั้งที่/ปีละกี่ครั้ง (2/4 = ครั้งที่ 2 จากปีละ 4 ครั้ง) · บรรทัด 2 = ปีสัญญา · บรรทัด 3 = วันที่ลงตาราง/เข้าจริง · เข้าแล้ว = จำนวนครั้งที่ปิดงานแล้ว/ทั้งหมดในปีนี้"), M, y + 9);
   let lx = M; const ly = y + 13;
   Object.values(PLAN_STATES).forEach((st, i) => {
     const label = T(st.label);

@@ -53,26 +53,25 @@ export default function RoundDueBadge({ info, onAdd }) {
     <Stack direction="row" alignItems="center" spacing={1}
       sx={{
         px: 1.25, py: 0.9, borderRadius: 2,
-        bgcolor: solid ? info.color : alpha(info.color, 0.08),
-        border: `1px solid ${solid ? info.color : alpha(info.color, 0.3)}`,
-        color: solid ? "#fff" : info.color,
-        ...(solid ? { animation: `${pulse} 2s ease-in-out infinite` } : {}),
+        // 🔁 (3 ธ.ค. 2569 "หน้ามือถือดูเพี้ยนๆ") เลยกำหนดเคยเป็นกล่องแดงทึบกะพริบ หนักกว่าข้อมูลอื่นทั้งหน้า → พื้นอ่อน + ขอบซ้ายเข้ม
+        bgcolor: alpha(info.color, solid ? 0.07 : 0.08),
+        border: `1px solid ${alpha(info.color, 0.3)}`,
+        ...(solid ? { borderLeft: `4px solid ${info.color}` } : {}),
+        color: info.color,
       }}>
       <Icon sx={{ fontSize: 22, flexShrink: 0 }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontSize: "0.84rem", fontWeight: 900, lineHeight: 1.3, color: "inherit" }}>{head}</Typography>
-        <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, lineHeight: 1.35, color: solid ? "rgba(255,255,255,.9)" : "#475569" }}>
+        <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, lineHeight: 1.35, color: "#475569" }}>
           {info.roundLabel} · ต้องเข้า {info.dueMonthLabel} · ยังไม่ได้ลงแผนงาน
         </Typography>
       </Box>
       {onAdd && (
-        <Button size="small" variant={solid ? "contained" : "outlined"} disableElevation startIcon={<Add sx={{ fontSize: "16px !important" }} />}
+        <Button size="small" variant="outlined" startIcon={<Add sx={{ fontSize: "16px !important" }} />}
           onClick={(e) => { e.stopPropagation(); onAdd(); }}
           sx={{
             flexShrink: 0, height: 30, px: 1.1, borderRadius: 2, textTransform: "none", fontSize: "0.74rem", fontWeight: 800, whiteSpace: "nowrap",
-            ...(solid
-              ? { bgcolor: "#fff", color: info.color, "&:hover": { bgcolor: "#fef2f2" } }
-              : { color: info.color, borderColor: alpha(info.color, 0.5), bgcolor: "#fff", "&:hover": { borderColor: info.color, bgcolor: "#fff" } }),
+            color: info.color, borderColor: alpha(info.color, 0.5), bgcolor: "#fff", "&:hover": { borderColor: info.color, bgcolor: "#fff" },
           }}>
           ลงครั้งถัดไป
         </Button>

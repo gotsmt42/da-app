@@ -95,6 +95,7 @@ import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 // ⚠️ lazy — ฟอร์มใบเบิกใหญ่ (MUI Autocomplete/DatePicker/แนบไฟล์) และน้อยคนที่เปิดจากหน้าปฏิทิน ไม่ควรถ่วง
 // การโหลดหน้าปฏิทินซึ่งเป็นหน้าที่เปิดบ่อยที่สุดของแอป
 const ExpenseFormDialog = lazyWithRetry(() => import("@/features/expenses/components/ExpenseFormDialog"));
+const ServiceReportSummaryDialog = lazyWithRetry(() => import("@/features/documents/components/ServiceReportSummaryDialog"));
 const OtFormDialog = lazyWithRetry(() => import("@/features/ot/components/OtFormDialog"));
 
 // ✅ คำอธิบายสถานะแบบยาว (ใช้เป็น tooltip ของไอคอนสถานะบน event)
@@ -1209,6 +1210,7 @@ function EventCalendar() {
       setLoading,
       onOpenWorkNotice: setWorkNoticeJob,
       onOpenDeliveryNote: setDeliveryNoteJob,
+      onOpenServiceReport: setServiceReportJob,
       onRequestAdvance: setAdvanceJob,
       // ✅ (27 ต.ค. 2569 ผู้ใช้: "ให้อิงวันที่ที่กดในตารางอัตโนมัติเลย แต่ยังมีให้เลือก") — แนบวันที่ของช่องที่กดเปิดงาน
       onRequestOt: (job) => setOtJob({ ...job, preferDate: clickedDateRef.current }),
@@ -1281,6 +1283,8 @@ function EventCalendar() {
   // ✅ งานที่กำลังจะออกใบส่งมอบ — หน้าแก้ไขงาน (SweetAlert2 + HTML ล้วน) เรนเดอร์ React Dialog
   // เองไม่ได้ จึงส่ง callback เข้าไปให้มันเรียกกลับมาตั้ง state ตัวนี้แทน แล้วเรนเดอร์กล่องที่นี่
   const [deliveryNoteJob, setDeliveryNoteJob] = useState(null);
+  // ✅ (3 ธ.ค. 2569) งานที่กำลังเปิดสรุป Service Report (เมนูในหน้าแก้ไขงาน)
+  const [serviceReportJob, setServiceReportJob] = useState(null);
   // ✅ งานที่กำลังจะออกใบแจ้งเข้าปฏิบัติงาน — กลไกเดียวกับ deliveryNoteJob ทุกประการ
   const [workNoticeJob, setWorkNoticeJob] = useState(null);
   // ✅ งานที่กำลังจะเบิก Advance (เมนู "เบิก Advance งานนี้" ในหน้าแก้ไขงาน) — กลไกเดียวกับ deliveryNoteJob
@@ -3891,6 +3895,16 @@ function EventCalendar() {
           onClose={() => setDeliveryNoteJob(null)}
           job={deliveryNoteJob}
         />
+      )}
+
+      {serviceReportJob && (
+        <Suspense fallback={null}>
+          <ServiceReportSummaryDialog
+            open onClose={() => setServiceReportJob(null)}
+            event={{ ...(serviceReportJob.extendedProps || {}), _id: serviceReportJob.extendedProps?._id || serviceReportJob.id || serviceReportJob._id,
+              title: serviceReportJob.extendedProps?.title || serviceReportJob.title, start: serviceReportJob.start, end: serviceReportJob.end, allDay: serviceReportJob.allDay }}
+          />
+        </Suspense>
       )}
 
       {/* ✅ หน้ารายละเอียดนัดหมายฝ่ายขาย — ขั้นตอน + รูปหน้างาน (ดู SalesAppointmentDialog) */}

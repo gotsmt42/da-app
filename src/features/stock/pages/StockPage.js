@@ -39,6 +39,7 @@ import StockRequestDetail from "../components/StockRequestDetail";
 import ItemInsight from "../components/ItemInsight";
 import StockReturnDetail, { RtBadge, CondTag } from "../components/StockReturnDetail";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
+import fitTable from "@/shared/utils/fitTable";
 
 const TABS = ["items", "requests", "loans", "returns", "moves"];
 const CARD = { bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 };
@@ -204,7 +205,7 @@ const Num = ({ v, color, onClick }) => (v && onClick ? (
 ));
 
 const ItemTable = ({ rows, canManage, onRequest, onAdjust, onEdit, onView, onDamaged }) => (
-  <Box sx={{ ...CARD, overflowX: "auto" }}>
+  <Box ref={fitTable} sx={{ ...CARD, overflowX: "auto" }}>
     <Table size="small" sx={{ minWidth: 900, ...TABLE_SX }}>
       <TableHead>
         <TableRow>
@@ -258,7 +259,7 @@ const ItemTable = ({ rows, canManage, onRequest, onAdjust, onEdit, onView, onDam
 );
 
 const RequestTable = ({ rows, onOpen, itemById }) => (
-  <Box sx={{ ...CARD, overflowX: "auto" }}>
+  <Box ref={fitTable} sx={{ ...CARD, overflowX: "auto" }}>
     <Table size="small" sx={{ minWidth: 900, ...TABLE_SX }}>
       <TableHead>
         <TableRow>
@@ -365,7 +366,7 @@ const MoveRow = ({ m, item }) => {
 const condsOf = (r) => [...new Set(r.lines.map((l) => l.condition))];
 
 const ReturnTable = ({ rows, onOpen, itemById }) => (
-  <Box sx={{ ...CARD, overflowX: "auto" }}>
+  <Box ref={fitTable} sx={{ ...CARD, overflowX: "auto" }}>
     <Table size="small" sx={{ minWidth: 900, ...TABLE_SX }}>
       <TableHead>
         <TableRow>

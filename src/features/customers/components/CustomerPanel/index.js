@@ -35,6 +35,7 @@ import {
   CARD_SHADOW, TABLE_HEAD_SX, TABLE_ROW_SX, PRIMARY_BTN_SX, ICON_BTN_SX,
   PAGE_SX,
 } from "@/shared/ui/PageKit";
+import fitTable from "@/shared/utils/fitTable";
 
 const EMPTY_FORM = { cCompany: "", cSite: "", cEmail: "", cName: "", address: "", tel: "", tax: "" };
 const PAGE_SIZE = 15;
@@ -510,7 +511,7 @@ const Customer = () => {
             ))}
           </Box>
         ) : (
-          <Panel sx={{ overflowX: "auto" }}>
+          <Panel ref={fitTable} sx={{ overflowX: "auto" }}>
             <Table size="small" sx={{ minWidth: 960, ...TABLE_HEAD_SX }}>
               <TableHead>
                 <TableRow>

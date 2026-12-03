@@ -37,6 +37,7 @@ import {
   CARD_SHADOW, TABLE_HEAD_SX, TABLE_ROW_SX, PRIMARY_BTN_SX,
   PAGE_SX,
 } from "@/shared/ui/PageKit";
+import fitTable from "@/shared/utils/fitTable";
 
 /** สีจุดของ Rank — ไล่ระดับเข้มตามลำดับชั้น (ใช้เป็นจุดเล็กๆ เท่านั้น) */
 const RANK_DOT = {
@@ -650,7 +651,7 @@ const Employee = () => {
             ))}
           </Box>
         ) : (
-          <Panel sx={{ overflowX: "auto" }}>
+          <Panel ref={fitTable} sx={{ overflowX: "auto" }}>
             <Table size="small" sx={{ minWidth: 900, ...TABLE_HEAD_SX }}>
               <TableHead>
                 <TableRow>

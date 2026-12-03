@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import moment from "moment";
-import { ISSUE_STATUS, issueStats, splitQty } from "./serviceReportData";
+import { ISSUE_STATUS, issueStats, splitQty, sectionsOf, workLines, groupIssues, issueLine, unclearList } from "./serviceReportData";
 
 /**
  * serviceReportExcel.js — สรุป Service Report (ที่ AI อ่าน + คนตรวจ) ลง Excel ใช้ทำรายงานสรุปได้จริง
@@ -96,7 +96,7 @@ export function addServiceReportSheets(wb, jobs, subtitle = "") {
       no: i + 1, jobNo: info.jobNo, company: info.company, site: info.site, system: info.system, jobType: info.jobType,
       dates: (info.dates || "").split(" · ").join("\n"), team: info.team,
       summary: d.summary || "",
-      work: (d.workDone || []).map((w, k) => `${k + 1}. ${w}`).join("\n"),
+      work: workText(d),
       issueSummary: d.issueSummary || (st.total ? "" : "ไม่พบปัญหา"),
       issues: st.total, pending: st.pending, needQuote: st.needQuote, fixed: st.fixed,
       status: confirmed ? "ยืนยันแล้ว" : "ร่าง",
@@ -141,11 +141,125 @@ export function addServiceReportSheets(wb, jobs, subtitle = "") {
   if (all.length) ws2.autoFilter = { from: { row: 4, column: 1 }, to: { row: 4 + all.length, column: cols2.length } };
 }
 
-/** ดาวน์โหลด Excel สรุป Service Report (ใช้กับงานเดียวหรือหลายงาน) */
-export async function exportServiceReportExcel(jobs, fileName, subtitle) {
+/** งานที่ทำ 1 ช่อง (ชีตรวม) — หัวข้อ/เลขข้อ/รายละเอียดย่อยชุดเดียวกับ PDF */
+function workText(d) {
+  return workLines(sectionsOf(d)).map((l) => (l.kind === "heading" ? `${l.no} ${l.text}` : l.kind === "detail" ? `      - ${l.text}` : `${l.mark ? `${l.mark} ` : ""}${l.text}`)).join("\n");
+}
+
+/** โลโก้ (ย่อแล้วเป็น data URL) → { base64, extension, width, height } · ใช้ไม่ได้ = null */
+const logoForExcel = (src) => new Promise((resolve) => {
+  const m = String(src || "").match(/^data:image\/(png|jpe?g);base64,/);
+  if (!m || typeof Image === "undefined") { resolve(null); return; }
+  const img = new Image();
+  img.onload = () => resolve(img.naturalWidth && img.naturalHeight
+    ? { base64: src, extension: m[1] === "png" ? "png" : "jpeg", width: img.naturalWidth, height: img.naturalHeight } : null);
+  img.onerror = () => resolve(null);
+  img.src = src;
+});
+
+/**
+ * ชีต "สรุปรายงานบริการ" — หน้าตาเดียวกับ PDF
+ * ✅ (3 ธ.ค. 2569 ผู้ใช้: "ทำให้สามารถ export มาเป็น excel ได้รูปแบบเดียวกันกับที่สรุปใน pdf")
+ *    หัวกระดาษบริษัท · ชื่อเอกสาร · 1. รายละเอียดงานที่ทำ (หัวข้อ/เลขข้อ/รายละเอียดย่อย) · 2. สรุปปัญหาที่พบ (กลุ่มสี) · ท้ายเอกสาร
+ *    A4 แนวตั้ง พิมพ์พอดีหน้า · 1 บรรทัด = 1 แถว แก้/คัดลอกต่อได้
+ */
+async function addReportSheet(wb, { info, summary }, meta = {}) {
+  const d = summary?.data || {};
+  const W = [4, 5, 4, 80];
+  const total = W.reduce((n, x) => n + x, 0);
+  const ws = wb.addWorksheet("สรุปรายงานบริการ", {
+    pageSetup: { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.5, right: 0.5, top: 0.5, bottom: 0.6, header: 0.2, footer: 0.3 } },
+    views: [{ showGridLines: false }],
+    headerFooter: { oddFooter: `&L&9สรุปรายงานบริการ ${info.jobNo || ""}&R&9หน้า &P / &N` },
+  });
+  ws.columns = W.map((width) => ({ width }));
+  let r = 0;
+  /** แถวข้อความ: from = คอลัมน์เริ่ม (ผสานถึงคอลัมน์สุดท้าย) · mark = เลขข้อ/จุดในคอลัมน์ก่อนหน้า */
+  const line = (text, { from = 1, mark = "", markCol = from - 1, size = 11, bold = false, color = "FF1E293B", markColor = "FF2563EB", markBold = true, align = "left", fill, indentLines = 0 } = {}) => {
+    r += 1;
+    if (from < W.length) ws.mergeCells(r, from, r, W.length);
+    const cell = ws.getCell(r, from);
+    cell.value = text;
+    cell.font = { name: FONT, size, bold, color: { argb: color } };
+    cell.alignment = { vertical: "top", horizontal: align, wrapText: true };
+    if (mark) {
+      const m = ws.getCell(r, markCol);
+      m.value = mark;
+      m.font = { name: FONT, size, bold: markBold, color: { argb: markColor } };
+      m.alignment = { vertical: "top", horizontal: "right" };
+    }
+    if (fill) for (let i = 1; i <= W.length; i += 1) ws.getCell(r, i).fill = { type: "pattern", pattern: "solid", fgColor: { argb: fill } };
+    const width = (from === 1 ? total : W.slice(from - 1).reduce((n, x) => n + x, 0)) * (11 / size);
+    ws.getRow(r).height = Math.min(409, Math.max(18, (linesFor(text, width) + indentLines) * (size * 1.5) + 4));
+    return cell;
+  };
+  const gap = (h = 8) => { r += 1; ws.getRow(r).height = h; };
+  const rule = (argb = "FFDBEAFE", style = "medium") => { for (let i = 1; i <= W.length; i += 1) ws.getCell(r, i).border = { bottom: { style, color: { argb } } }; };
+
+  // หัวกระดาษบริษัท (ข้อมูลเดียวกับ PDF — จากตั้งค่าองค์กร)
+  // โหลดตอนใช้เท่านั้น (โมดูลเอกสารมีฟอนต์ไทยก้อนใหญ่) · โลโก้โหลดไม่ได้ = ออกไฟล์ต่อแบบไม่มีโลโก้
+  const { ISSUER, preparePrintAssets, printAsset } = await import("./deliveryNotePdf");
+  await preparePrintAssets();
+  const logo = await logoForExcel(printAsset(ISSUER.logo));
+  const textFrom = logo ? 4 : 1;
+  const top = r + 1;
+  line(ISSUER.nameTh, { from: textFrom, size: 14, bold: true, color: C.title });
+  line(ISSUER.nameEn, { from: textFrom, size: 9, color: C.sub });
+  line(ISSUER.address, { from: textFrom, size: 9, color: C.sub });
+  if (ISSUER.taxId) line(ISSUER.taxId, { from: textFrom, size: 9, color: C.sub });
+  if (logo) {
+    const h = 62; const w = Math.min(96, h * (logo.width / logo.height));
+    ws.addImage(wb.addImage({ base64: logo.base64, extension: logo.extension }), { tl: { col: 0.1, row: top - 0.9 }, ext: { width: w, height: w * (logo.height / logo.width) } });
+  }
+  rule("FFDC2626");
+  gap(10);
+  line("สรุปรายงานบริการ", { size: 16, bold: true, color: C.title, align: "center" });
+  gap(6);
+
+  const section = (n, name) => { line(`${n}. ${name}`, { size: 13, bold: true, color: "FF2563EB" }); rule(); gap(4); };
+
+  section(1, "รายละเอียดงานที่ทำ");
+  if (d.summary) { line(d.summary, { fill: "FFEFF6FF", bold: true, size: 11 }); gap(5); }
+  const work = workLines(sectionsOf(d));
+  work.forEach((l, i) => {
+    if (l.kind === "heading") { if (i) gap(4); line(`${l.no}  ${l.text}`, { size: 11.5, bold: true, color: C.title }); }
+    else if (l.kind === "detail") line(l.text, { from: 4, mark: "-", markCol: 3, color: "FF475569", markColor: C.muted, size: 10.5 });
+    else line(l.text, l.mark ? { from: 3, mark: l.mark, markCol: 2 } : { from: 2 });
+  });
+  if (!d.summary && !work.length) line("- ไม่มีรายละเอียดในเอกสาร -", { color: C.sub });
+  gap(8);
+
+  section(2, "สรุปปัญหาที่พบ");
+  const issues = d.issues || [];
+  if (!issues.length && !d.issueSummary) line("ไม่พบปัญหา", { bold: true, color: C.ok });
+  if (d.issueSummary) { line(d.issueSummary); gap(4); }
+  const BG = { fixed: "FFF0FDF4", pending: "FFFFFBEB", need_quote: "FFFFF7ED", unknown: "FFF8FAFC" };
+  groupIssues(issues).forEach((g) => {
+    line(`${g.title} (${g.items.length} รายการ)`, { bold: true, color: STATUS_ARGB[g.key] || C.muted, fill: BG[g.key] });
+    g.items.forEach((x) => line(issueLine(x), { from: 3, mark: "•", markCol: 2, markColor: STATUS_ARGB[g.key] || C.muted }));
+    gap(4);
+  });
+
+  gap(6);
+  rule("FFE2E8F0", "thin");
+  const left = unclearList(d).length;
+  line([
+    meta.fileCount ? `สรุปจาก Service Report ${meta.fileCount} ไฟล์` : "สรุปจาก Service Report",
+    summary?.status === "confirmed" ? `ตรวจและยืนยันโดย ${summary.confirmedBy || "-"}${summary.confirmedAt ? ` ${moment(summary.confirmedAt).format("D/MM/")}${moment(summary.confirmedAt).year() + 543}` : ""}` : "ฉบับร่าง (ยังไม่ได้ยืนยัน)",
+    left ? `มี ${left} จุดที่รอตรวจกับต้นฉบับ` : "", ISSUER.nameTh,
+  ].filter(Boolean).join(" · "), { size: 9, color: C.sub });
+  ws.pageSetup.printArea = `A1:D${r}`;
+}
+
+/**
+ * ดาวน์โหลด Excel สรุป Service Report
+ * งานเดียว: ชีตแรกหน้าตาเดียวกับ PDF + ชีตข้อมูล (ปัญหาทีละแถว จำนวนเป็นตัวเลข) ไว้รวมยอด/กรอง · หลายงาน: ชีตข้อมูลอย่างเดียว
+ */
+export async function exportServiceReportExcel(jobs, fileName, subtitle, meta = {}) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "DA-APP";
   wb.created = new Date();
+  if (jobs.length === 1) await addReportSheet(wb, jobs[0], meta);
   addServiceReportSheets(wb, jobs, subtitle);
   const buf = await wb.xlsx.writeBuffer();
   saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), fileName);

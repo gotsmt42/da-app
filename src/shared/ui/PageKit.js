@@ -7,6 +7,7 @@
  *   โครงเดียวกับหน้าใบเบิก / ใบขอซื้อ / ติดตามใบเสนอราคา: หัวเพจกล่องขาว → ตัวเลขสรุป → แถบค้นหา → รายการ
  * ⚠️ สีหลักเป็นเทา-น้ำเงินเข้ม (slate) · สีอื่นใช้แค่ "จุด" เล็กๆ หรือเมื่อเป็นเรื่องที่ต้องจัดการด่วน (แดง)
  */
+import { forwardRef } from "react";
 import { useLocation } from "react-router-dom";
 import { navIconForPath } from "@/layouts/navConfig";
 import { Box, Stack, Typography, TextField, InputAdornment, IconButton } from "@mui/material";
@@ -125,9 +126,9 @@ export function FilterBar({ search, onSearch, placeholder = "ค้นหา", c
 }
 
 /** กล่องรายการสีขาว (ใส่ตาราง/รายการการ์ด) */
-export function Panel({ children, sx }) {
-  return <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: CARD_SHADOW, ...sx }}>{children}</Box>;
-}
+export const Panel = forwardRef(function Panel({ children, sx }, ref) {
+  return <Box ref={ref} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: CARD_SHADOW, ...sx }}>{children}</Box>;
+});
 
 export function EmptyState({ icon, title, hint, action }) {
   return (

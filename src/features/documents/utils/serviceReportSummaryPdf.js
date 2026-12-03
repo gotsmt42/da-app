@@ -15,7 +15,7 @@ import {
   preparePrintAssets, createDocument, drawLetterheadModern, drawDocTitle, drawFooter, outputDocument,
   createFlow, setBold, spaceThaiLatin, wrapText, LM, CW, ISSUER,
 } from "./deliveryNotePdf";
-import { groupIssues, issueLine } from "./serviceReportData";
+import { groupIssues, issueLine, sectionsOf, workLines, unclearList } from "./serviceReportData";
 
 const beYear = (m) => m.year() + 543;
 const INK = [30, 41, 59];
@@ -91,13 +91,29 @@ export const generateServiceReportSummaryPdf = async ({ jsPDF, thSarabunFont, da
     lines.forEach((ln) => { doc.text(ln, LM + 4.5, f.y + 0.8); f.y += lh; });
     f.y += 4.5;
   };
-  /** รายการเลขข้อ — บรรทัดที่ตัดต่อเยื้องตรงกับข้อความ */
-  const list = (items) => {
-    items.filter(Boolean).forEach((it, i) => {
-      const lines = wrapText(doc, spaceThaiLatin(it), CW - 8);
-      f.need(lh * Math.min(lines.length, 2) - lh);
-      setBold(doc, true); color(ACCENT); doc.text(`${i + 1}.`, LM + 1, f.y); setBold(doc, false); color(INK);
-      lines.forEach((ln) => { f.need(0); doc.text(ln, LM + 8, f.y); f.y += lh; });
+  /**
+   * งานที่ทำแบบมีหัวข้อ — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "อันไหนควรมีเลขกำกับแถว อันไหนควรเป็นหัวข้อ ให้มืออาชีพ อ่านง่าย")
+   *   หัวข้อ 1.1 ตัวหนา · รายการ 1) / • / ย่อหน้า · รายละเอียดย่อยเยื้องเข้า ขึ้นต้นด้วยขีด
+   */
+  const workBlock = (lines) => {
+    lines.forEach((l, i) => {
+      if (l.kind === "heading") {
+        const hl = wrapText(doc, spaceThaiLatin(l.text), CW - 14);
+        if (i) f.y += lh * 0.3;
+        f.need(lh * (hl.length + 1));
+        setBold(doc, true); color(INK);
+        doc.text(l.no, LM + 1, f.y);
+        hl.forEach((ln) => { f.need(0); doc.text(ln, LM + 11, f.y); f.y += lh; });
+        setBold(doc, false);
+        return;
+      }
+      const base = lines.some((x) => x.kind === "heading") ? 5 : 0;
+      const x = l.kind === "detail" ? LM + base + 13 : LM + base + (l.mark ? 8 : 1);
+      const t = wrapText(doc, spaceThaiLatin(l.text), CW - (x - LM));
+      f.need(lh * Math.min(t.length, 2) - lh);
+      if (l.kind === "detail") { color(SUB); doc.text("-", x - 3.5, f.y); color(INK); }
+      else if (l.mark) { setBold(doc, true); color(ACCENT); doc.text(l.mark, LM + base + 1, f.y); setBold(doc, false); color(INK); }
+      t.forEach((ln) => { f.need(0); doc.text(ln, x, f.y); f.y += lh; });
     });
   };
   /** รายการแบบจุด (•) — ปัญหาที่พบแต่ละข้อ */
@@ -115,10 +131,10 @@ export const generateServiceReportSummaryPdf = async ({ jsPDF, thSarabunFont, da
   //    เนื้อหาเริ่มที่รายละเอียดงานที่ทำเลย · เลขที่งานยังอยู่ที่ท้ายกระดาษและหัวหน้าต่อ
 
   // ── 1. รายละเอียดงานที่ทำ ─────────────────────────────────────────────────
-  const work = d.workDone || [];
+  const work = workLines(sectionsOf(d));
   section("รายละเอียดงานที่ทำ");
   if (d.summary) leadBox(d.summary);
-  if (work.length) list(work);
+  if (work.length) workBlock(work);
   if (!d.summary && !work.length) para("- ไม่มีรายละเอียดในเอกสาร -", { sub: true });
 
   // ── 2. สรุปปัญหาที่พบ ─────────────────────────────────────────────────────
@@ -147,8 +163,9 @@ export const generateServiceReportSummaryPdf = async ({ jsPDF, thSarabunFont, da
   para([
     meta.fileCount ? `สรุปจาก Service Report ${meta.fileCount} ไฟล์` : "สรุปจาก Service Report",
     meta.confirmedBy ? `ตรวจและยืนยันโดย ${meta.confirmedBy}${meta.confirmedAt ? ` ${moment(meta.confirmedAt).format("D MMM")} ${beYear(moment(meta.confirmedAt))}` : ""}` : "ฉบับร่าง (ยังไม่ได้ยืนยัน)",
+    unclearList(d).length ? `มี ${unclearList(d).length} จุดที่รอตรวจกับต้นฉบับ` : "",
     ISSUER.nameTh,
-  ].join(" · "), { size: fs - 2, sub: true });
+  ].filter(Boolean).join(" · "), { size: fs - 2, sub: true });
 
   drawFooter(doc, `สรุปรายงานบริการ · ${info.jobNo || info.site || ""}`);
   const name = `สรุปรายงานบริการ ${info.jobNo || ""} ${info.site || ""}`.trim();

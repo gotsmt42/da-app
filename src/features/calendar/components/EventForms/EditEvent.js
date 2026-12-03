@@ -1565,6 +1565,8 @@ export const getEditEvent = async ({
   // EventCalendar/index.js (ซึ่งเป็น React จริง) เป็นคนเปิดกล่องให้แทน
   onOpenWorkNotice,
   onOpenDeliveryNote,
+  // ✅ (3 ธ.ค. 2569 ผู้ใช้: "เพิ่มเมนูสรุป Service Report ตรงนี้ด้วย เฉพาะงานที่อัปแล้วเท่านั้น") — หน้าต่างสรุป (React) เปิดที่ CalendarBoard
+  onOpenServiceReport,
   // ✅ เบิก Advance ของงานนี้ — ฟอร์มใบเบิกเป็น React Dialog เหมือนกล่องเอกสารด้านบน (ดู advanceJob ใน CalendarBoard)
   onRequestAdvance,
   // ✅ (27 ต.ค. 2569 ผู้ใช้: "ให้มีเมนูกดลงโอทีวันที่ลงเวลา ในหน้า editEvent ได้เลย") — ฟอร์ม OT (React) เปิดที่ CalendarBoard
@@ -2091,6 +2093,12 @@ export const getEditEvent = async ({
   const mapSearchHref = mapSearchUrl(eventSite, eventCompany);
 
   // มีอะไรให้ใส่ในเมนู "เพิ่มเติม" ไหม — ถ้าไม่มีเลย (เช่น เซลเปิดดูอย่างเดียว) ก็ไม่ต้องมีปุ่มเมนู
+  // เมนู "สรุป Service Report" — เห็นเมื่องานนี้ (ทุกวันของงาน) มีไฟล์ Service Report แล้ว · แนบ/ลบในฟอร์มนี้ เมนูขึ้น/หายตามทันที
+  const reportFilesOf = (x) => (x?.extendedProps?.reportFiles || x?.reportFiles || []).filter((f) => f?.fileUrl);
+  const siblingHasReport = siblingEvents.some((x) => reportFilesOf(x).length > 0);
+  const canServiceReport = Boolean(onOpenServiceReport && canViewOperation);
+  const hasServiceReport = canServiceReport && (siblingHasReport || reportFilesOf(ev).length > 0);
+  const srStatusText = { draft: "ร่าง", confirmed: "ยืนยันแล้ว" }[ev.extendedProps?.serviceReportAi?.status] || "";
   const hasMoreActions = Boolean(
     canViewOperation || canRequestAdvance || canRequestOt || !readOnly || (canEditDocFields && onOpenDeliveryNote)
       || canAttachToContract || canDeleteEvent
@@ -3024,6 +3032,7 @@ export const getEditEvent = async ({
       <div id="ee-advance-range-list" class="ee-range-picker" hidden></div>` : ""}
       ${canRequestOt ? `<button class="ee-more-item" id="btnRequestOt"><span>⏰</span> <b class="ee-more-item-text">ขอ OT งานนี้</b></button>` : ""}
       ${canViewOperation ? `<button class="ee-more-item" id="btnViewSchedule"><span>📊</span> ${showBoard ? "การดำเนินงาน" : "งานของฉัน"}</button>` : ""}
+      ${canServiceReport ? `<button class="ee-more-item" id="btnServiceReport" ${hasServiceReport ? "" : 'style="display:none"'}><span>✨</span> <span class="ee-more-item-text">สรุป Service Report${srStatusText ? ` <small style="color:#64748b;font-weight:500">· ${srStatusText}</small>` : ""}</span></button>` : ""}
       ${readOnly ? "" : `<button class="ee-more-item" id="btnGeneratePDF"><span>📄</span> ออกใบแจ้งเข้างาน</button>`}
       ${canEditDocFields && onOpenDeliveryNote ? `<button class="ee-more-item" id="btnDeliveryNote"><span>📦</span> ออกใบส่งมอบงาน</button>` : ""}
       ${canAttachToContract ? `<button class="ee-more-item" id="btnAttachContract"><span>🔗</span> ย้ายเข้าสัญญา</button>` : ""}
@@ -3364,7 +3373,8 @@ export const getEditEvent = async ({
           popup.__docsRoot = root;
           // 🔁 (26 ต.ค. 2569 ผู้ใช้: "เปิดดู และตรวจเอกสารหน้านี้ได้เลย ไม่ต้องเด้งไปหน้าการดำเนินงาน") กางช่องเอกสารในฟอร์มนี้
           root.render(createElement(Suspense, { fallback: createElement(JobDocsSummaryCard, { event: evt, sx: { mt: 0, mb: 1.5 } }) },
-            createElement(EditEventDocs, { event: evt, currentUser: userData, onChanged: () => { popup.__docsChanged = true; } })));
+            createElement(EditEventDocs, { event: evt, currentUser: userData, onChanged: () => { popup.__docsChanged = true; },
+              onReportFiles: (n) => { const b = document.getElementById("btnServiceReport"); if (b) b.style.display = n > 0 || siblingHasReport ? "" : "none"; } })));
         }
       }
       /**
@@ -4886,6 +4896,12 @@ export const getEditEvent = async ({
           Swal.close();
           onOpenDeliveryNote?.(ev);
         });
+
+      /* ✅ สรุป Service Report — ปิดหน้าแก้ไขก่อนแล้วเปิดหน้าต่างสรุป (แบบเดียวกับใบส่งมอบงาน ไม่ซ้อนกล่อง) */
+      document.getElementById("btnServiceReport")?.addEventListener("click", () => {
+        Swal.close();
+        onOpenServiceReport?.(ev);
+      });
 
       /* ✅ เบิก Advance งานนี้ — ปิดหน้าแก้ไขก่อนแล้วเปิดฟอร์มใบเบิก (React Dialog) ที่ผูกงานนี้ไว้ให้
          🔒 ตรวจทันทีที่เปิดหน้า ว่างานนี้มีใบ Advance แล้วหรือยัง (1 งานออกได้ใบเดียว):

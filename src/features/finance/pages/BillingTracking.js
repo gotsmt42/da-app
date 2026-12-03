@@ -33,6 +33,7 @@ import { PAGE_SX, PageHeader, Kpi, KpiRow, FilterBar, EmptyState, ICON_BTN_SX, I
 import DateCell from "@/shared/ui/DateCell";
 import JobKindTag from "@/shared/ui/JobKindTag";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
+import fitTable from "@/shared/utils/fitTable";
 
 const BLUE = "#2563eb";
 
@@ -312,7 +313,7 @@ export default function BillingTracking() {
         </>
       ) : (
         <>
-          <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+          <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
             <Box component="table" sx={{ width: "100%", minWidth: 1200, borderCollapse: "collapse" }}>
               <thead>
                 <tr>{["วันที่เข้างาน", "งาน", "ลูกค้า / โครงการ", "ใบวางบิล", "ครบกำหนดชำระ", "ยอดสุทธิ / ค้างรับ", "สถานะ", ""].map((h, i) => (

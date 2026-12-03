@@ -28,6 +28,7 @@ import { CARD } from "@/shared/ui/modernUi";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import AttachmentList from "@/shared/ui/AttachmentList";
 import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
+import fitTable from "@/shared/utils/fitTable";
 const JobQuickView = lazy(() => import("@/shared/ui/JobQuickView"));
 
 const TONE = { ok: "#16a34a", warn: "#d97706", muted: "#94a3b8" };
@@ -576,7 +577,7 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
   const sub = { fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 };
   const COLS = ["วันที่ · เวลา", "ผู้บันทึก", "ทีม", "งาน", "โครงการ / บริษัท", "ตำแหน่ง", "หมายเหตุ", "รูป", ""];
   return (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
       <Box component="table" sx={{ width: "100%", minWidth: 1240, borderCollapse: "collapse" }}>
         <thead><tr>{COLS.map((h, i) => <Box component="th" key={i} sx={th}>{h}</Box>)}</tr></thead>
         <tbody>

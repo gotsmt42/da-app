@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addMonthsKey, monthDiff, thaiMonthLabel, buildContractPlan, suggestFirstMonth, roundsByMonthOfYear, planIntervalOf, compactOverrides, planYearSpanLabel, sentPlanOf, adherenceOf } from "./contractPlan";
+import { addMonthsKey, monthDiff, thaiMonthLabel, buildContractPlan, suggestFirstMonth, roundsByMonthOfYear, planIntervalOf, compactOverrides, planYearSpanLabel, sentPlanOf, adherenceOf, yearProgress, percentOf } from "./contractPlan";
 
 const TODAY = new Date("2026-11-26T10:00:00");
 
@@ -161,5 +161,32 @@ describe("sent plan tracking", () => {
   it("is empty when nothing was sent", () => {
     const plan = buildContractPlan({ ...c, planSentDocs: [] }, "2026-05", { today: TODAY });
     expect(adherenceOf(plan, sentPlanOf({}), TODAY).counts.total).toBe(0);
+  });
+});
+
+describe("year progress (%)", () => {
+  const R = (state) => ({ state, projected: state === "projected" });
+  const cells = (map) => Array.from({ length: 12 }, (_, m) => (map[m] || []).map(R));
+  const list = [cells({ 0: ["done"], 5: ["done"], 10: ["overdue"] }), cells({ 0: ["done"], 11: ["scheduled", "projected"] })];
+  it("rounds down so an unfinished year never shows 100%", () => {
+    expect(percentOf(299, 300)).toBe(99);
+    expect(percentOf(1, 500)).toBe(1);
+    expect(percentOf(0, 5)).toBe(0);
+    expect(percentOf(5, 5)).toBe(100);
+    expect(percentOf(0, 0)).toBe(null);
+  });
+  it("counts the whole year, each month and months already past; projected rounds are excluded", () => {
+    const p = yearProgress(list, 2569, "2026-12");
+    expect(p).toMatchObject({ total: 5, done: 3, pct: 60 });
+    expect(p.counts).toMatchObject({ done: 3, overdue: 1, scheduled: 1, projected: 1 });
+    expect(p.months[0]).toMatchObject({ total: 2, done: 2, pct: 100 });
+    expect(p.months[11]).toMatchObject({ total: 1, done: 0, pct: 0, projected: 1 });
+    expect(p.months[3].pct).toBe(null);
+    expect(p.past).toMatchObject({ total: 4, done: 3, pct: 75, lastMonth: 10 });
+  });
+  it("has no past-months figure for other years or January", () => {
+    expect(yearProgress(list, 2568, "2026-12").past).toBe(null);
+    expect(yearProgress(list, 2570, "2026-12").past).toBe(null);
+    expect(yearProgress(list, 2569, "2026-01").past).toBe(null);
   });
 });

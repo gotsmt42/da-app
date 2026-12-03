@@ -55,6 +55,7 @@ import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import QuoteOnlyDialog from "@/features/finance/components/QuoteOnlyDialog";
 import Swal from "@/shared/ui/swal";
 import AddRounded from "@mui/icons-material/AddRounded";
+import fitTable from "@/shared/utils/fitTable";
 
 const TEXT_MAIN = "#0f172a";
 const TEXT_SUB = "#64748b";
@@ -329,11 +330,11 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
   const td = { fontSize: "0.82rem", color: "#334155", px: 1.5, py: 1.25, borderBottom: `1px solid #eef1f5`, verticalAlign: "top" };
   const sub = { fontSize: "0.74rem", color: TEXT_SUB, lineHeight: 1.5 };
   return (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-      <Box component="table" sx={{ width: "100%", minWidth: 1120, borderCollapse: "collapse" }}>
+    <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+      <Box component="table" sx={{ width: "100%", minWidth: 910, borderCollapse: "collapse" }}>
         <thead>
           <tr>{["วันที่งาน", "ลูกค้า / งาน", "ใบเสนอราคา", "มูลค่า", "สถานะ · การติดตาม", "ผู้รับผิดชอบ", ""].map((h, i) => (
-            <Box component="th" key={i} sx={{ ...th, ...(i === 3 ? { textAlign: "right" } : {}), width: [96, "auto", 190, 140, 240, 190, "1%"][i] }}>{h}</Box>
+            <Box component="th" key={i} sx={{ ...th, ...(i === 3 ? { textAlign: "right" } : {}), width: [96, "auto", 170, 125, 215, 165, "1%"][i] }}>{h}</Box>
           ))}</tr>
         </thead>
         <tbody>
@@ -351,7 +352,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
                 sx={{ cursor: "pointer", transition: "background-color .12s", "&:hover": { bgcolor: "#f8fafc" }, "&:hover .qt-act": act.primary ? { bgcolor: alpha(actColor, 0.1) } : { borderColor: "#cbd5e1" },
                   "&:last-child td": { borderBottom: 0 }, boxShadow: req ? `inset 3px 0 0 ${REQ_COLOR}` : "none" }}>
                 <Box component="td" sx={{ ...td, width: 96 }}><DateCell start={a.start} end={a.end} allDay={a.allDay} /></Box>
-                <Box component="td" sx={{ ...td, minWidth: 260 }}>
+                <Box component="td" sx={{ ...td, minWidth: 200 }}>
                   <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: TEXT_MAIN, lineHeight: 1.35, overflowWrap: "anywhere" }}>{clean(a.company) || clean(a.site) || "ไม่ระบุลูกค้า"}</Typography>
                   {siteSub(a) && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{a.site}</Typography>}
                   <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ mt: 0.6, columnGap: 0.75, rowGap: 0.4 }}>
@@ -360,7 +361,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
                     {a.jobNo && <Typography component="span" sx={{ fontSize: "0.72rem", color: "#94a3b8" }}>{a.jobNo}</Typography>}
                   </Stack>
                 </Box>
-                <Box component="td" sx={{ ...td, width: 190, minWidth: 160 }}>
+                <Box component="td" sx={{ ...td, width: 170, minWidth: 130 }}>
                   {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ตรงนี้ดูงงๆ ไม่สวย") — เดิมเลขที่ซ้าย ปุ่มไฟล์ลอยขวาสุดของช่อง ห่างกันจนดูไม่เกี่ยวกัน
                       → เรียงลงในแนวเดียว: เลขที่ · ลงวันที่ · ลิงก์เปิดไฟล์ (มีไฟล์แต่ไม่มีเลขที่ = "ไม่มีเลขที่" เล็กจางใต้ลิงก์) */}
                   {nos.length ? nos.map((no, i) => (
@@ -377,7 +378,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
                   {files.length > 0 && <QuoteFileBtn files={files} onPreview={onPreview} sx={{ mt: nos.length ? 0.5 : 0 }} />}
                   {files.length > 0 && !nos.length && <Typography sx={{ ...sub, color: "#94a3b8", mt: 0.25 }}>ยังไม่ระบุเลขที่</Typography>}
                 </Box>
-                <Box component="td" sx={{ ...td, width: 140, textAlign: "right", whiteSpace: "nowrap" }}>
+                <Box component="td" sx={{ ...td, width: 125, textAlign: "right", whiteSpace: "nowrap" }}>
                   {a.quotationAmount ? (
                     <>
                       <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{aiFilled(a, "quotationAmount") && <AiTag />} {baht(a.quotationAmount)}</Typography>
@@ -385,7 +386,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
                     </>
                   ) : <Typography sx={{ fontSize: "0.8rem", color: "#94a3b8" }}>—</Typography>}
                 </Box>
-                <Box component="td" sx={{ ...td, width: 240, minWidth: 200 }}>
+                <Box component="td" sx={{ ...td, width: 215, minWidth: 175 }}>
                   <StatusPill m={m} />
                   {req && <ReqPill r={req} sx={{ mt: 0.5, display: "flex", width: "fit-content" }} />}
                   {info ? (
@@ -397,7 +398,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
                     <Typography sx={{ ...sub, mt: 0.5 }}>ลูกค้าตอบ {thaiDate(a.quotationDecisionAt)}{a.quotationPoNo ? ` · PO ${a.quotationPoNo}` : ""}</Typography>
                   ) : job.groupKey === "waiting_file" ? <Typography sx={{ ...sub, mt: 0.5, color: "#94a3b8" }}>แนบไฟล์แล้วเริ่มนับเอง</Typography> : null}
                 </Box>
-                <Box component="td" sx={{ ...td, width: 190, minWidth: 150, maxWidth: 220 }}><Owner name={ownerOf(a)} size={28} /></Box>
+                <Box component="td" sx={{ ...td, width: 165, minWidth: 120, maxWidth: 200 }}><Owner name={ownerOf(a)} size={28} /></Box>
                 <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap", width: "1%" }}>
                   <Stack direction="row" alignItems="center" gap={0.25} justifyContent="flex-end">
                     <Button size="small" className="qt-act" onClick={(e) => { e.stopPropagation(); onOpen(job); }}

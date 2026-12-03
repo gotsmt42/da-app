@@ -12,7 +12,7 @@
  */
 
 import MultiDayGroupHeader, { multiDayCardSx, useGroupAttendance, SessionList } from "@/shared/ui/MultiDayGroup";
-import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from "react";
 import SectionTabs from "@/shared/ui/SectionTabs";
 import PdfBlobView from "@/shared/components/PdfBlobView";
 import useRealtime from "@/shared/realtime/useRealtime";
@@ -25,7 +25,7 @@ import Swal from "@/shared/ui/swal";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import {
-  buildDaysPastDueMap, isFlaggedDays, isSevereDays, countFlaggedJobs, countDistinctJobs, getOverdueGroupKey,
+  buildDaysPastDueMap, isFlaggedDays, isSevereDays, countFlaggedJobs, countDistinctJobs, getOverdueGroupKey, jobStatusOf, buildJobStatusMap,
 } from "@/shared/utils/overdueJobs";
 import { getApprovalState, isPendingApproval, isRejected } from "@/shared/utils/approvalStatus";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
@@ -73,10 +73,10 @@ import ServiceReportAiBar from "@/features/documents/components/ServiceReportAiB
 import MobileSheet, { SHEET_DURATION, SHEET_EASING, useLinger, useStagedOpen, OpeningBar, LazyMount } from "@/shared/ui/MobileSheet";
 import FileGalleryDialog from "@/shared/ui/FileGalleryDialog";
 import JobDocsCell from "@/shared/ui/JobDocsCell";
-import RefDoc from "@/shared/ui/RefDoc";
+import RefDoc, { hasRefDoc } from "@/shared/ui/RefDoc";
+import fitTable from "@/shared/utils/fitTable";
+import JobRowActions from "@/features/operation/components/JobRowActions";
 import { printFile, shareFile, isMobileDevice } from "@/shared/utils/fileActions";
-import DeliveryNoteDialog from "@/features/documents/components/DeliveryNoteDialog";
-import WorkNoticeDialog from "@/features/documents/components/WorkNoticeDialog";
 import { JobFlowChips, JobFlowPanel, JobFlowFlags, nextStepOf } from "@/shared/ui/JobFlow";
 import SitePhotos from "@/shared/ui/SitePhotos";
 import CheckInOutPanel, { MiniSteps, jobStepOf } from "@/features/attendance/components/CheckInOutPanel";
@@ -114,6 +114,7 @@ import { canEditJobFiles, canDeleteJobFile } from "@/shared/utils/jobDocPermissi
 import { initialViewMode } from "@/shared/ui/ViewToggle";
 import ExportExcelButton, { ExcelIcon } from "@/shared/ui/ExportExcelButton";
 import InvoiceBillingBar from "@/features/finance/components/InvoiceBillingBar";
+
 /** แถวใบเสนอราคาแยกที่อิงงานนี้ (เต็มความกว้างของกริดการ์ดเอกสาร) — ไม่มีใบ = ไม่วาดแถว (ไม่เหลือช่องว่าง) */
 const RefQuotesCell = ({ event }) => {
   const list = useRefQuotes();
@@ -319,7 +320,8 @@ const getFileType = (fileName = "") => {
  *    กล่องผลตรวจเอกสารด้วย AI ในคำขอปิดงาน — ผ่าน (เขียว) / ไม่ผ่าน (แดง พร้อมรายการ) / ยังไม่ตรวจ (ปุ่มให้ AI ตรวจ)
  *    💰 ไฟล์ไม่เปลี่ยน = เซิร์ฟเวอร์ส่งผลเดิมทันที ไม่เรียก AI ซ้ำ
  */
-function AiCloseCheckBox({ event }) {
+/** @param inline  ข้อความบรรทัดเดียว ไม่มีกล่อง (แถบรออนุมัติปิดงาน) — ตรวจไม่ผ่านจึงแสดงรายการปัญหา */
+function AiCloseCheckBox({ event, inline = false }) {
   const [chk, setChk] = useState(event.closeCheck || null);
   const [busy, setBusy] = useState(false);
   useEffect(() => { setChk(event.closeCheck || null); }, [event.closeCheck]);
@@ -330,6 +332,26 @@ function AiCloseCheckBox({ event }) {
   };
   const neutral = !chk || chk.error || chk.skipped;
   const tone = neutral ? "#64748b" : chk.ok ? "#15803d" : "#b91c1c";
+  if (inline) {
+    const canRun = (!chk || chk.error || !chk.ok) && !chk?.skipped;
+    return (
+      <Box>
+        <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ columnGap: 0.75 }}>
+          {chk && <Typography sx={{ fontSize: "0.8rem", fontWeight: 600, color: tone }}>{chk.error ? chk.error : chk.skipped ? "ยังไม่เปิดใช้ AI ตรวจเอกสาร" : chk.ok ? "AI ตรวจเอกสารแล้ว · ผ่าน" : `AI ตรวจเอกสาร · ไม่ผ่าน ${chk.problems?.length || 0} ข้อ`}</Typography>}
+          {canRun && (
+            <ButtonBase onClick={run} disabled={busy} sx={{ minHeight: 28, gap: 0.5, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 700, color: ACCENT, "&:hover": { textDecoration: "underline" } }}>
+              {busy ? <><CircularProgress size={13} /> AI กำลังตรวจเอกสาร…</> : chk ? "ตรวจอีกครั้ง" : "ให้ AI ตรวจเอกสารก่อน"}
+            </ButtonBase>
+          )}
+        </Stack>
+        {chk && !chk.ok && (chk.problems || []).length > 0 && (
+          <Box component="ul" sx={{ m: 0, mt: 0.25, pl: 2.25, "& li": { fontSize: "0.8rem", color: "#7f1d1d", mb: 0.25 } }}>
+            {chk.problems.map((p, i) => <li key={i}>{p.slotLabel ? `${p.slotLabel}: ` : ""}{p.text}</li>)}
+          </Box>
+        )}
+      </Box>
+    );
+  }
   return (
     <Box sx={{ mb: 1, px: 1.25, py: 1, borderRadius: 2, bgcolor: neutral ? "#f8fafc" : chk.ok ? "#f0fdf4" : "#fef2f2", border: `1px solid ${neutral ? "#e6e9ef" : chk.ok ? "#bbf7d0" : "#fecaca"}` }}>
       <Stack direction="row" alignItems="center" gap={1}>
@@ -585,8 +607,10 @@ const LiveTrackingPanel = ({ events, onRefresh, lastRefreshed }) => {
  *    ✅ มุมมอง "ทั้งหมด" จัดเป็นหัวข้อตามลำดับ "สิ่งที่ต้องทำก่อน" แทน (ดู JOB_SECTIONS) — คำขอปิดงานคือหัวข้อแรก
  *       เปิดการ์ดดูเอกสารแล้วอนุมัติ/ไม่อนุมัติได้ในการ์ดเลย (ไม่ต้องกด "ตรวจสอบ" แล้วถูกพาไปอีกที่)
  */
+// สีของ "รออนุมัติปิดงาน" ทั้งหน้า — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "รออนุมัติปิดควรใช้สีให้เตะตา เห็นได้ง่าย") ส้มสด (ไม่ซ้ำสีสถานะอื่น)
+const CLOSE_REQ = "#ea580c";
 const JOB_SECTIONS = {
-  pending:   { label: "คำขอปิดงาน", hint: "รอคุณตรวจสอบ · เปิดการ์ดดูเอกสารแล้วอนุมัติหรือไม่อนุมัติ", color: "#0891b2" },
+  pending:   { label: "คำขอปิดงาน", hint: "รอคุณตรวจสอบ · เปิดการ์ดดูเอกสารแล้วอนุมัติหรือไม่อนุมัติ", color: CLOSE_REQ },
   overdue:   { label: "ค้างงาน", hint: "เลยกำหนดแล้วยังไม่ปิด · เรียงจากค้างนานสุด", color: "#dc2626" },
   waiting:   { label: "รอยืนยัน", hint: "ยังไม่ยืนยันนัดหมาย", color: "#d97706" },
   working:   { label: "กำลังดำเนินการ", hint: "ช่างกำลังเข้างาน", color: "#7c3aed" },
@@ -617,8 +641,8 @@ const SectionHeader = ({ section, count }) => {
 // ไม่ใช่แค่ตอนเปิดหน้า Operation ค้างไว้เท่านั้น
 
 // ─── ActivityLogMini ──────────────────────────────────────────────────
-const ActivityLogMini = ({ logs = [] }) => {
-  const [open, setOpen] = useState(false);
+const ActivityLogMini = ({ logs = [], defaultOpen = false }) => {
+  const [open, setOpen] = useState(defaultOpen);
   if (logs.length === 0) return null;
   const sorted = [...logs].reverse();
   return (
@@ -806,7 +830,7 @@ export const FileUploadSection = ({
   // ✅ (11 พ.ย. 2569 ผู้ใช้: "เปิดเอกสารประจำงาน ... ยังดูเล็กๆไปหน้าจอคอม") roomy = การ์ดขนาดใหญ่ (หน้าต่างเอกสารในหน้า Event)
   roomy = false,
   // ✅ (25 พ.ย. 2569) ป้ายต่อไฟล์เพิ่มเติม (f) => string|null — เช่น "ครั้งที่ N" ที่เข้าหลายช่วง บอกว่าไฟล์มาจากช่วงไหน
-  tagOf = null,
+  tagOf = null, flat = false,
 }) => {
   const [dragging, setDragging] = useState(false);
   const inputRef = React.useRef();
@@ -873,7 +897,7 @@ export const FileUploadSection = ({
       onDragLeave={card && canEdit ? () => setDragging(false) : undefined}
       onDrop={card && canEdit ? handleDrop : undefined}
       className={card ? "tt-doc-card" : undefined}
-      sx={card ? {
+      sx={flat ? { py: 1.5, bgcolor: dragging ? ACCENT_SOFT : "transparent" } : card ? {
         borderRadius: "14px", bgcolor: dragging ? ACCENT_SOFT : "#fff",
         // 🔁 (12 พ.ย. 2569 ผู้ใช้: "ยังดูรกนิดหน่อย สีสันยังไม่ลงตัว") ขอบเทาเดียวกันทุกการ์ด — สถานะ (แนบแล้ว/ยังไม่แนบ) บอกด้วยบรรทัดสถานะ
         border: `1px solid ${dragging ? ACCENT : "#e6e9ef"}`,
@@ -883,7 +907,7 @@ export const FileUploadSection = ({
       {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "รูปแบบยังไม่สวย ดูล้าสมัย ปุ่มใหญ่เกินไป จัดวางให้พอดี")
           หัวแถวเดียว: ไอคอน · ชื่อ + สถานะ/บังคับเป็นบรรทัดเล็กใต้ชื่อ · ปุ่ม "แนบ" เล็กชิดขวา
           (เดิมป้ายสถานะ + ป้ายบังคับ + ปุ่มแนบใหญ่ + ข้อความชนิดไฟล์ แยกกัน 2 แถว ดูรก) */}
-      <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: hasFiles || notApplicable || uploading || (!card && canEdit) ? 1 : 0 }}>
+      <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: flat ? 0 : hasFiles || notApplicable || uploading || (!card && canEdit) ? 1 : 0 }}>
         <Box sx={{
           width: roomy ? 44 : card ? 34 : 30, height: roomy ? 44 : card ? 34 : 30, borderRadius: roomy ? "12px" : "10px", flexShrink: 0,
           display: "flex", alignItems: "center", justifyContent: "center",
@@ -894,7 +918,7 @@ export const FileUploadSection = ({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ fontWeight: 800, fontSize: roomy ? "1.02rem" : "0.92rem", color: INK, lineHeight: 1.3 }}>{label}</Typography>
           {/* ✅ (4 พ.ย. 2569) เอกสารการเงิน: บอกว่าแนบอะไรได้บ้าง */}
-          {type === "invoice" && (
+          {type === "invoice" && !flat && (
             <Typography sx={{ fontSize: roomy ? "0.8rem" : "0.74rem", color: MUTED, lineHeight: 1.35 }}>ใบวางบิล / ใบกำกับภาษี / ใบเสร็จ</Typography>
           )}
           <Stack direction="row" alignItems="center" gap={0.5} sx={{ mt: roomy ? 0.35 : 0.15 }}>
@@ -930,7 +954,10 @@ export const FileUploadSection = ({
           onOpen={(f, i, list) => onPreview?.(f.fileUrl, f.fileName, list, i)}
           onRowMenu={(el, f) => handleOpenFileMenu(el, fileList.find((x) => (x._id && x._id === f._id) || x.fileUrl === f.fileUrl) || f)}
           uploading={uploading ? { progress, sizeText: uploading_size } : null}
-          sx={{ mb: canEdit && !card ? 1 : 0, maxHeight: 320, overflowY: "auto", px: 0.25 }} />
+          thumbSize={flat ? 34 : 40}
+          sx={flat
+            ? { mt: 0.5, pl: { md: "44px" }, "& > div": { display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0,1fr) minmax(0,1fr)" }, columnGap: 2 }, "& > div > .MuiStack-root": { borderTop: 0, py: 0.5 } }
+            : { mb: canEdit && !card ? 1 : 0, maxHeight: 320, overflowY: "auto", px: 0.25 }} />
       )}
       {!sharedList && hasFiles && (
         <Stack spacing={0.75} sx={{ mb: uploading || canEdit ? 1 : 0, maxHeight: 260, overflowY: "auto" }}>
@@ -941,11 +968,11 @@ export const FileUploadSection = ({
       )}
 
       {/* ✅ (25 ต.ค. 2569) Service Report: ให้ AI อ่านใบแล้วสรุป → ตรวจ/แก้ → ออก PDF สรุปรายงานบริการ */}
-      {type === "report" && hasFiles && event?._id && !embedded && <ServiceReportAiBar event={event} sx={{ mb: uploading || (!card && canEdit) ? 1 : 0 }} />}
+      {type === "report" && hasFiles && event?._id && !embedded && <ServiceReportAiBar slim={flat} event={event} sx={flat ? { ml: { xs: -1, md: "36px" }, mt: 0.25 } : { mb: uploading || (!card && canEdit) ? 1 : 0 }} />}
 
       {/* ✅ (4 พ.ย. 2569) ใบวางบิล: แนบแล้วบันทึกการวางบิล (เลขที่/ยอด) ต่อได้ทันที — เชื่อมหน้า "วางบิล / รับเงิน" */}
       {type === "invoice" && hasFiles && event?._id && (
-        <InvoiceBillingBar event={event} filesCount={fileList.length} zIndex={embedded ? 20030 : undefined} classic={embedded} sx={{ mb: uploading || canEdit ? 1 : 0 }} />
+        <InvoiceBillingBar event={event} filesCount={fileList.length} zIndex={embedded ? 20030 : undefined} classic={embedded} slim={flat} sx={flat ? { pl: { md: "44px" } } : { mb: uploading || canEdit ? 1 : 0 }} />
       )}
 
       {/* เมนู "⋮" ต่อไฟล์ — ดาวน์โหลด/พิมพ์/แชร์/ลบ รวมไว้ที่เดียว แทนไอคอนแยกเรียงเต็มแถว */}
@@ -998,7 +1025,7 @@ export const FileUploadSection = ({
         </Box>
       ) : notApplicable ? (
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}
-          sx={{ px: 1.25, py: 0.75, borderRadius: 2, bgcolor: SURFACE }}>
+          sx={flat ? { pl: { md: "44px" }, mt: 0.25 } : { px: 1.25, py: 0.75, borderRadius: 2, bgcolor: SURFACE }}>
           <Typography sx={{ fontSize: "0.8rem", color: INK_2, display: "inline-flex", alignItems: "center", gap: 0.6 }}>
             <RemoveCircleOutline sx={{ fontSize: 16, color: FAINT }} />
             ช่างระบุว่างานนี้ไม่มี{label}
@@ -1043,11 +1070,12 @@ export const FileUploadSection = ({
  */
 export const JobDocCards = ({
   event, currentUser, onUpload, onDelete, onPreview, uploadOf,
-  embedded = false, roomy = false, columns = 1, refQuotes = true, tagOf = null,
+  embedded = false, roomy = false, columns = 1, flat = false, refQuotes = true, tagOf = null,
 }) => {
   const two = columns === 2;
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: two ? { xs: "minmax(0,1fr)", md: "repeat(2, minmax(0,1fr))" } : "minmax(0,1fr)", gap: two ? { xs: 1.25, md: 1.5 } : 1.25 }}>
+    /* flat = รายการต่อเนื่องคั่นเส้น ไม่มีกล่องซ้อน (หน้ารายละเอียดงาน — 3 ธ.ค. 2569 "จัดให้มองง่ายและไม่รก") */
+    <Box sx={flat ? { display: "block", "& > *:not(:empty) ~ *:not(:empty)": { borderTop: `1px solid ${LINE}` } } : { display: "grid", gridTemplateColumns: two ? { xs: "minmax(0,1fr)", md: "repeat(2, minmax(0,1fr))" } : "minmax(0,1fr)", gap: two ? { xs: 1.25, md: 1.5 } : 1.25 }}>
       {/* ✅ (10 พ.ย. 2569) ใบเสนอราคาแยกที่อิงงานนี้ — สถานะ + กดเปิดในหน้าติดตามใบเสนอราคา */}
       {refQuotes && <RefQuotesCell event={event} />}
       {JOB_DOC_TYPES.map((t) => {
@@ -1055,7 +1083,7 @@ export const JobDocCards = ({
         return (
           <Box key={t.key} sx={{ minWidth: 0 }}>
             <FileUploadSection
-              card event={event} embedded={embedded} roomy={roomy}
+              card flat={flat} event={event} embedded={embedded} roomy={roomy}
               eventId={event._id} type={t.key} label={t.label}
               files={event[t.field]}
               applicable={t.key === "report" ? undefined : event[`${t.key}Applicable`]}
@@ -1167,6 +1195,7 @@ const EventRowCard = ({
   onFileUpload, onDeleteFile, onPreview, onDelete, onApproveClose, onRejectClose,
   uploadingState, isUploadingState, uploadProgressState, uploadingFileSizeState,
   currentUser, onAssignResponsible,
+  onMore, groupSessions, // เมนู ⋮ ชุดเดียวกับตาราง (JobRowActions)
   // ✅ เปิดกางรายละเอียดไว้ตั้งแต่แรก — ใช้ในแผงรายละเอียด (กดจากตาราง) ซึ่งเปิดมาเพื่อดูรายละเอียดอยู่แล้ว
   defaultExpanded = false,
   // ✅ แสดงรายละเอียด (เอกสาร/คุยกับช่าง/ประวัติ) กางลงในตัวการ์ด แทนการเปิดหน้าต่างซ้อน — ใช้ในแผงด้านข้าง
@@ -1192,6 +1221,8 @@ const EventRowCard = ({
   const [open,       setOpen]       = useState(defaultExpanded || inlineDetails);
   // 🔁 (11 พ.ย. 2569 ผู้ใช้: "หน้าการดำเนินงานให้แสดงเอกสารต่อลงมาเลย แค่ให้ย่อ/ขยายได้ ตั้งต้นให้ขยายเปิดไว้")
   const [docsOpen,   setDocsOpen]   = useState(true);
+  // แท็บในหน้ารายละเอียด — "info" มีเฉพาะจอแคบ (จอคอมข้อมูลงานอยู่คอลัมน์ขวาเสมอ)
+  const [detailTabRaw, setDetailTab] = useState("");
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "กดตรวจสอบแล้ว ยังต้องมากดเปิดเพื่อดูปุ่มอีก ไม่สะดวก") — ถูกสั่งให้กาง (ไฮไลต์) ทีหลัง = กางทันที
   useEffect(() => { if (defaultExpanded) setOpen(true); }, [defaultExpanded]);
   const [expanded,   setExpanded]   = useState(false);
@@ -1199,7 +1230,6 @@ const EventRowCard = ({
   const [docNo,      setDocNo]      = useState(event.docNo || "");
   const [anchorEl,   setAnchorEl]   = useState(null);
   // ✅ เมนู "⋮" ของการ์ดงาน — เดิมปุ่มลบงานเป็นไอคอนสีแดงโชว์ตลอดเวลาข้างปุ่มพับ/กาง ดูรกและเสี่ยงกดพลาด
-  const [moreAnchorEl, setMoreAnchorEl] = useState(null);
   const [localStatus,setLocalStatus]= useState(event.status || "");
   // ✅ งานกลุ่มเดียวกัน (jobGroupId) เปลี่ยนสถานะพร้อมกันทุกวันจริงอยู่แล้วที่ฝั่ง state/DB (ดู
   // handleStatusUpdate/getGroupEventIds) แต่ localStatus เป็น state ของการ์ดตัวเอง เดิม sync แค่
@@ -1218,10 +1248,8 @@ const EventRowCard = ({
   const [showDocsOverride, setShowDocsOverride] = useState(false);
   // ✅ ใบส่งมอบงาน — จุดหลักที่ควรกดออกเอกสารนี้คือ "ตรงการ์ดงานที่ทำเสร็จแล้ว" เพราะเป็นลำดับ
   // การทำงานจริง (งานเสร็จ → ส่งมอบเอกสารให้ลูกค้าเซ็นรับ) ไม่ต้องจำเลขงานแล้วไปเปิดหาที่หน้าอื่น
-  const [deliveryNoteOpen, setDeliveryNoteOpen] = useState(false);
   // ✅ ใบแจ้งเข้างาน — เอกสารคู่กันของงานเดียวกัน คนละหัวคนละท้ายของงาน (แจ้งก่อนเข้า / ส่งมอบหลังเสร็จ)
   // ควรอยู่จุดเดียวกันเสมอ ไม่งั้นออกใบหนึ่งได้จากหน้านี้ แต่อีกใบต้องไปเปิดหาที่หน้าปฏิทินแทน
-  const [workNoticeOpen, setWorkNoticeOpen] = useState(false);
   // พิกัดหน้างานของโครงการนี้ — อ่านจากแคชกลาง (ทั้งหน้ายิงโหลดทะเบียนลูกค้าครั้งเดียว ไม่ใช่ต่อการ์ด)
   const { href: mapHref, saved: hasSiteMap } = useSiteMapUrl(event.company, event.site);
   const theme  = useTheme();
@@ -1347,7 +1375,7 @@ const EventRowCard = ({
    */
   const docsSheetContent = (!hideDocuments || showDocsOverride) ? (
     // หัวข้อ "เอกสารประจำงาน x/4" อยู่ในกล่องสรุปด้านบนแล้ว — ไม่ซ้ำ · การ์ดเอกสารชุดเดียวทั้งแอป (JobDocCards)
-    <JobDocCards event={event} currentUser={currentUser}
+    <JobDocCards flat event={event} currentUser={currentUser}
       onUpload={onFileUpload} onDelete={onDeleteFile} onPreview={onPreview}
       uploadOf={(type) => ({
         uploading: isUploadingState[type] && uploadingState[type] === event._id,
@@ -1407,13 +1435,125 @@ const EventRowCard = ({
     </Grid>
   );
 
-  const Wrapper = noOuterCard ? React.Fragment : GlassCard;
+  /**
+   * แถบรออนุมัติปิดงาน — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "จัดจุดวางให้ถูกต้อง จัดการและดูได้ง่าย" · "ยังดูไม่ลงตัว")
+   *   บนสุดของรายละเอียด: ใครขอ เมื่อไร + เอกสารครบไหม | ปุ่มตัดสินใจอยู่แถวเดียวกัน (มือถือ = ปุ่มเต็มแถวด้านล่าง)
+   *   งานหลายวัน: ปุ่มมีผลทั้งงาน จึงแสดงที่การ์ดหลักใบเดียว (hideDocuments = การ์ดวันอื่น)
+   */
+  const docsAll = docDone === JOB_DOC_TYPES.length;
+  const closeRequestBox = !hideDocuments && event.closeRequested && localStatus !== "ดำเนินการเสร็จสิ้น" ? (
+    <Box id={`close-req-${event._id}`} sx={{ borderRadius: 3, bgcolor: "#fff7ed", border: "1px solid #fed7aa", px: { xs: 1.5, sm: 1.75 }, py: 1.1, scrollMarginTop: 80 }}>
+      <Stack direction={{ xs: "column", md: "row" }} alignItems={{ md: "center" }} sx={{ columnGap: 2, rowGap: 1 }}>
+        <Stack direction="row" alignItems="center" gap={1.1} sx={{ flex: 1, minWidth: 0 }}>
+          <AssignmentTurnedIn sx={{ fontSize: 24, color: CLOSE_REQ, flexShrink: 0 }} />
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography sx={{ fontSize: "0.92rem", fontWeight: 700, color: CLOSE_REQ, lineHeight: 1.4 }}>
+              รออนุมัติปิดงาน
+              <Box component="span" sx={{ fontWeight: 600, color: docsAll ? "#047857" : "#b91c1c" }}> · เอกสาร {docDone}/{JOB_DOC_TYPES.length} {docsAll ? "ครบ" : "ยังไม่ครบ"}</Box>
+            </Typography>
+            <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ columnGap: 1 }}>
+              <Typography sx={{ fontSize: "0.8rem", color: "#57534e", lineHeight: 1.45 }}>
+                {event.closeRequestedBy || "ช่าง"}{event.closeRequestedAt ? ` · ${formatThai(moment(event.closeRequestedAt), "D MMM YY HH:mm")} น.` : ""}
+              </Typography>
+              {!event.closeOverride?.reason && <AiCloseCheckBox inline event={event} />}
+            </Stack>
+          </Box>
+        </Stack>
+        {isAdminOrManager && (
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "auto auto" }, gap: 1, flexShrink: 0, "& .MuiButton-root": { height: 38, minHeight: 38, borderRadius: 2.5, fontWeight: 700, fontSize: "0.86rem", m: 0, px: 2, whiteSpace: "nowrap", boxShadow: "none", backgroundImage: "none" } }}>
+            <Button variant="outlined" onClick={() => setRejectDialogOpen(true)} disabled={approving || rejecting} sx={{ color: "#dc2626", borderColor: "#fca5a5", bgcolor: "#fff", textTransform: "none", "&:hover": { borderColor: "#dc2626", bgcolor: "#fef2f2" } }}>ไม่อนุมัติ</Button>
+            <Button variant="contained" disableElevation onClick={handleApprove} disabled={approving || rejecting} sx={{ bgcolor: "#16a34a", color: "#fff", textTransform: "none", "&:hover": { bgcolor: "#15803d" } }}>
+              {approving ? "กำลังอนุมัติ..." : "อนุมัติปิดงาน"}
+            </Button>
+          </Box>
+        )}
+      </Stack>
+      {/* ⚠️ (26 ต.ค. 2569) ขอปิดแม้เอกสารไม่ผ่านการตรวจด้วย AI — ผู้อนุมัติต้องเห็นเหตุผลและปัญหาก่อน */}
+      {event.closeOverride?.reason && (
+        <Box sx={{ mt: 1, pt: 1, borderTop: "1px solid #fed7aa" }}>
+          <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: "#b91c1c" }}>เอกสารไม่ผ่านการตรวจ — ช่างขอให้พิจารณาปิดงาน</Typography>
+          <Typography sx={{ fontSize: "0.84rem", color: INK }}>เหตุผล: {event.closeOverride.reason}</Typography>
+          {(event.closeOverride.problems || []).length > 0 && (
+            <Box component="ul" sx={{ m: 0, mt: 0.25, pl: 2.25, "& li": { fontSize: "0.8rem", color: "#7f1d1d", mb: 0.25 } }}>
+              {event.closeOverride.problems.map((p, i) => <li key={i}>{p.slotLabel ? `${p.slotLabel}: ` : ""}{p.text}</li>)}
+            </Box>
+          )}
+        </Box>
+      )}
+    </Box>
+  ) : null;
+
+  /**
+   * ส่วนหลักของรายละเอียด — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "เอกสารงานเอาไว้ด้านซ้าย จัดวางให้ดูดี ดูง่าย")
+   *   แท็บเดียวกันทุกจอ: เอกสาร · รูปและไฟล์อื่น · คุยกับช่าง · ประวัติ — ไม่ต้องเลื่อนผ่านทุกอย่างลงมายาวๆ
+   */
+  const commentCount = (event.comments || []).length;
+  const logCount = (event.activityLog || []).length;
+  const detailTab = isDesktop ? (detailTabRaw && detailTabRaw !== "info" ? detailTabRaw : "docs") : (detailTabRaw || "info");
+  const detailTabs = [
+    ...(isDesktop ? [] : [{ key: "info", label: "ข้อมูลงาน", count: "" }]),
+    { key: "docs", label: "เอกสาร", count: hideDocuments ? "" : `${docDone}/${JOB_DOC_TYPES.length}`, ok: docsAll },
+    { key: "files", label: "รูปและไฟล์อื่น", count: (event.sitePhotoFiles || []).length || "" },
+    { key: "chat", label: "คุยกับช่าง", count: commentCount || "" },
+    ...(logCount ? [{ key: "log", label: "ประวัติ", count: logCount }] : []),
+  ];
+  const docsPane = (
+    <>
+      {!hideDocuments && !docsUnlocked(event) && <DocsLockedRow event={event} />}
+      {(!hideDocuments || showDocsOverride) && docsUnlocked(event) && <LazyMount delay={SHEET_DURATION.enter + 120} minHeight={260}>{docsSheetContent}</LazyMount>}
+      {hideDocuments && !showDocsOverride && (
+        <Button size="small" onClick={() => setShowDocsOverride(true)} sx={{ textTransform: "none", fontSize: "0.8rem", color: "text.secondary" }}>
+          <Description sx={{ fontSize: 15, mr: 0.5 }} />เอกสารหลักอยู่ที่การ์ดวันล่าสุด — กดเพื่อแนบ/แก้ไฟล์เฉพาะวันนี้
+        </Button>
+      )}
+    </>
+  );
+  const detailMain = (
+    <Box sx={{ minWidth: 0, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
+      <Box role="tablist" sx={{ display: "flex", gap: 0.25, px: 1, borderBottom: `1px solid ${LINE}`, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+        {detailTabs.map((t) => {
+          const on = detailTab === t.key;
+          return (
+            <ButtonBase key={t.key} role="tab" aria-selected={on} onClick={() => setDetailTab(t.key)}
+              sx={{ flexShrink: 0, height: 48, px: 1.25, gap: 0.75, fontFamily: "inherit", fontSize: "0.9rem", fontWeight: on ? 700 : 500, color: on ? ACCENT : INK_2, boxShadow: on ? `inset 0 -2.5px 0 ${ACCENT}` : "none", whiteSpace: "nowrap" }}>
+              {t.label}
+              {t.count !== "" && <Box component="span" sx={{ minWidth: 22, px: 0.75, borderRadius: 99, fontSize: "0.76rem", fontWeight: 700, lineHeight: "20px", bgcolor: t.ok ? "#dcfce7" : "#eef2f6", color: t.ok ? "#15803d" : "#475569" }}>{t.count}</Box>}
+            </ButtonBase>
+          );
+        })}
+      </Box>
+      <Box sx={{ px: { xs: 1.5, sm: 2 }, py: detailTab === "docs" ? 0.5 : 1.5, display: detailTab === "info" ? "none" : "block" }}>
+        {detailTab === "docs" && docsPane}
+        {detailTab === "files" && <SitePhotos event={event} canEdit={canEdit} onPreview={onPreview} sx={{ mt: 0, bgcolor: "#f8fafc" }} />}
+        {detailTab === "chat" && <CommentThread comments={event.comments} onSend={handleSendComment} myRole={currentUser} />}
+        {detailTab === "log" && <ActivityLogMini logs={event.activityLog} defaultOpen />}
+      </Box>
+    </Box>
+  );
+  const rejectNote = !hideDocuments && !event.closeRequested && event.closeRejectReason && localStatus !== "ดำเนินการเสร็จสิ้น" ? (
+    <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 2.5, bgcolor: "#fef2f2", border: "1px solid #fecaca" }}>
+      <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: "#b91c1c" }}>
+        ไม่อนุมัติคำขอปิดงาน{event.closeRejectedAt ? <Box component="span" sx={{ fontWeight: 500, color: MUTED }}> · {moment(event.closeRejectedAt).locale("th").format("DD MMM HH:mm")}</Box> : null}
+      </Typography>
+      <Typography sx={{ fontSize: "0.86rem", color: INK, mt: 0.25, wordBreak: "break-word" }}>{event.closeRejectReason}</Typography>
+    </Box>
+  ) : null;
+  const workNote = (event.description || event.workNote) ? (
+    <Box sx={{ mt: 1.5, px: 1.5, py: 1.25, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }}>
+      <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: INK_2, mb: 0.5 }}>รายละเอียดงานที่ทำ</Typography>
+      <Typography sx={{ fontSize: "0.88rem", color: INK, whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.6 }}>{event.description}</Typography>
+      {event.workNote && <Typography sx={{ fontSize: "0.82rem", color: MUTED, whiteSpace: "pre-line", mt: event.description ? 0.75 : 0 }}><b>บันทึกเดิมจากช่าง:</b> {event.workNote}</Typography>}
+    </Box>
+  ) : null;
+
+  // ในหน้าต่างรายละเอียด หน้าต่างคือการ์ดอยู่แล้ว — ไม่ซ้อนกรอบ/เงาอีกชั้น
+  const Wrapper = noOuterCard ? React.Fragment : inlineDetails ? Box : GlassCard;
   // ✅ เดิมตั้ง transform:"none" ทับค่า default ของ GlassCard (ยกการ์ดขึ้นตอน hover) ทำให้ hover
   // แทบไม่รู้สึกอะไรเลยนอกจากเงาจางๆ ผู้ใช้ไม่รู้ว่ากดได้ — ใส่ animation ยกขึ้น + เงาเข้มขึ้น +
   // เส้นขอบเน้นสีชัดเจนตอน hover ให้เห็นชัดว่าเป็นการ์ดที่กดได้ (ทั้งการ์ดคลิกได้เพื่อดูรายละเอียด)
   const wrapperProps = noOuterCard
     ? {}
-    : { sx: {
+    : inlineDetails ? {} : { sx: {
         mb: 1.5,
         transition: "transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease",
         // 🐛 (20 ต.ค. 2569 ผู้ใช้: "กดดูรายละเอียดมันเด้งๆ กระพริบ ไม่สมูท") มือถือแตะแล้วค้างสถานะ hover → การ์ดยกขึ้น/ลง
@@ -1434,7 +1574,7 @@ const EventRowCard = ({
                   person={event.responsiblePerson} personSrc={avatarMap.get(event.responsiblePerson)}
                   personSub={event.team ? `หัวหน้าทีม ${event.team}` : "ผู้รับผิดชอบงาน"}
                   right={canEdit ? (
-                    <IconButton onClick={(e) => { e.stopPropagation(); setMoreAnchorEl(e.currentTarget); }} sx={{ p: 0.75, mt: -0.5, mr: -0.75 }}>
+                    <IconButton onClick={(e) => { e.stopPropagation(); onMore?.(e.currentTarget, { sessions: groupSessions || [event] }, { inDetail: open }); }} sx={{ p: 0.75, mt: -0.5, mr: -0.75 }}>
                       <MoreVert fontSize="small" />
                     </IconButton>
                   ) : null}
@@ -1454,11 +1594,18 @@ const EventRowCard = ({
         {/* ✅ (20 ต.ค. 2569 ผู้ใช้: "หน้าการดำเนินงาน ให้เป็นรูปแบบเดียวกับหน้ารับงาน — หน้าแรกข้อมูลไม่เยอะแต่สำคัญ")
             มือถือตอนพับ = หัวการ์ดย่อ (ปฏิทิน · ชื่องาน · โครงการ · ผู้รับผิดชอบ + สถานะ · ขั้นถัดไป) · กดแล้วกางหัวการ์ดเต็ม + รายละเอียด */}
         {!o && <Box sx={{ display: { xs: "block", sm: "none" } }}>{mobileSummary}</Box>}
-        <Box onClick={() => { if (inlineDetails) setOpen((p) => !p); else if (!o) setOpen(true); }} sx={{ cursor: o && !inlineDetails ? "default" : "pointer", display: { xs: o ? "block" : "none", sm: "block" } }} role="button" aria-expanded={o}>
+        {/* รออนุมัติปิดงาน = เรื่องที่ต้องตัดสินใจก่อน อยู่บนสุดของการ์ด */}
+        {o && closeRequestBox && <Box onClick={(e) => e.stopPropagation()} sx={{ mb: 1.75 }}>{closeRequestBox}</Box>}
+        {/* กางรายละเอียด (จอคอม): ซ้าย = เอกสาร/แท็บ · ขวา = ข้อมูลงานและขั้นตอน · มือถือ: ข้อมูลงานเป็นแท็บแรก */}
+        <Box sx={o ? { display: "grid", gap: { xs: 1.25, md: 2 }, alignItems: "start", gridTemplateColumns: isDesktop ? "minmax(0,1fr) 380px" : "minmax(0,1fr)" } : undefined}>
+        <Box sx={o ? { minWidth: 0, order: 1, display: isDesktop || detailTab === "info" ? "block" : "none" } : undefined}>
+        <Box onClick={() => { if (!o) setOpen(true); }} sx={{ cursor: o ? "default" : "pointer", display: { xs: o ? "block" : "none", sm: "block" },
+          ...(o ? { p: 1.5, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` } : {}) }} role={o ? undefined : "button"} aria-expanded={o ? undefined : false}>
           {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ทำให้พอดีการ์ด เหมือนส่วนอื่นๆ") ปุ่ม ⋮/ย่อ ลอยมุมขวาบน — เนื้อหาหัวการ์ด (กล่องข้อมูล) กว้างเต็มการ์ด */}
           <Stack direction="row" alignItems="flex-start" gap={1.5} sx={{ position: "relative" }}>
             <Avatar sx={{
-              display: { xs: "none", sm: "flex" },
+              // ในหน้ารายละเอียด (กางแล้ว) ไม่มีวงกลม — ทุกกล่องชิดขอบซ้ายแนวเดียวกัน (3 ธ.ค. 2569 "ดูแหว่งๆ ไม่ตรง")
+              display: { xs: "none", sm: o ? "none" : "flex" },
               width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 }, flexShrink: 0, fontSize: "0.8rem", fontWeight: 700,
               background: OP_COLOR[localStatus] ? alpha(OP_COLOR[localStatus], 0.15) : alpha(theme.palette.grey[500], 0.15),
               color: OP_COLOR[localStatus] || theme.palette.text.secondary,
@@ -1469,7 +1616,7 @@ const EventRowCard = ({
               })}
             </Avatar>
             <Box minWidth={0} flex={1}>
-              <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap" sx={{ pr: (canEdit ? 5 : 0) + (inlineDetails || !o ? 4 : 0) }}>
+              <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap" sx={{ pr: (canEdit ? 5 : 0) + (!o ? 4 : 0) }}>
                 <Tooltip title="เปลี่ยนสถานะ">
                   <Box onClick={e => { e.stopPropagation(); canEdit && setAnchorEl(e.currentTarget); }} sx={{ cursor: canEdit ? "pointer" : "default" }}>
                     <StatusBadge color={OP_COLOR[localStatus]}>
@@ -1574,22 +1721,22 @@ const EventRowCard = ({
 
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ครั้งที่ให้เข้ามาต่อตรง Fire Alarm") ชื่องาน · ระบบ · ครั้งที่ อยู่บรรทัดเดียว (ยาวเกินตัดบรรทัดได้) */}
               {/* 🧹 (12 พ.ย. 2569 ผู้ใช้: "ตรงนี้ควรตัดไปแสดงด้านบนสุดเลย ดูซ้ำซ้อน") ในแผ่นรายละเอียด ชื่องาน/ครั้งที่/เลข Job อยู่หัวแผ่นแล้ว */}
-              {!(o && !inlineDetails) && <Typography fontWeight={800} fontSize="1.05rem" sx={{ letterSpacing: "-0.01em", mt: 0.75, color: INK, lineHeight: 1.4 }}>
+              {!o && <Typography fontWeight={800} fontSize="1.05rem" sx={{ letterSpacing: "-0.01em", mt: 0.75, color: INK, lineHeight: 1.4 }}>
                 {event.title || "ไม่ระบุประเภทงาน"}
                 {event.system && <Box component="span" sx={{ fontWeight: 600, color: INK_2 }}>{` · ${event.system}`}</Box>}
                 {event.time && <Box component="span" sx={{ fontWeight: 600, color: MUTED, fontSize: "0.92rem" }}>{` · ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}`}</Box>}
               </Typography>}
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "โครงการก็ใส่คำว่าโครงการก่อน · เลข Job หาที่จัดวางให้ดูดีกว่านี้")
                   โครงการ/ครั้งที่ และเลข Job ย้ายเข้าแถวข้อมูลในกล่องด้านล่าง (มีป้ายกำกับ) · ชิปเหลือเฉพาะสถานะ (ด่วน/ครบกำหนด/รับทราบ) */}
-              <JobFlowChips event={event} showAck hideJobNo={o && !inlineDetails} />
+              <JobFlowChips event={event} showAck hideJobNo={o} />
               {/* ✅ (11 ต.ค. 2569 ผู้ใช้: "ข้อมูลงานควรอยู่ตรง header เลย จัดวางให้ดีๆ ไม่กินพื้นที่")
                   ผู้รับผิดชอบ · หัวหน้าทีมเข้างาน (+ลูกทีม) · ผู้ติดต่อ อยู่ในหัวการ์ด เห็นโดยไม่ต้องกาง
                   (เดิมอยู่ในส่วนกางใต้หัวข้อ "ข้อมูลงาน") · มอบหมายได้ตรงนี้เลย */}
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ส่วนหัวการ์ด จัดรูปแบบให้ดูง่ายกว่านี้") ข้อมูลคน/มูลค่า/ผู้ติดต่อ อยู่ในกล่องเดียว
                   พื้นเทาอ่อน มีเส้นคั่นทุกแถว — อ่านไล่ลงเป็นตาราง ไม่ลอยปนกับชื่องาน */}
               <JobInfoPanel sx={{ mt: 1.25 }}>
-                <Box sx={{ display: "grid", rowGap: 0 }}>
-                  {!(o && !inlineDetails) && <InfoLine label="โครงการ">{companySite(event.company, event.site)}</InfoLine>}
+                <Box sx={{ display: "grid", rowGap: 0, columnGap: 3, ...(o ? { gridTemplateColumns: "minmax(0,1fr)" } : {}) }}>
+                  {!o && <InfoLine label="โครงการ">{companySite(event.company, event.site)}</InfoLine>}
 
                   <InfoLine label="ผู้รับผิดชอบ" center>
                     <AssignableResponsible responsible={event.responsiblePerson} avatars={avatarMap} size={20} onAssign={canAssign ? setAssignAnchor : undefined} />
@@ -1625,7 +1772,7 @@ const EventRowCard = ({
                     return (
                       // 🔁 (18 พ.ย. 2569 ผู้ใช้: "มูลค่าตรงนี้ด้วย · จัดวางให้ดูง่าย สวยงาม") กล่องขาวเดียว · แถวละช่อง: ชื่อ + หน้าที่ (ซ้าย) · ยอด + ดินสอ (ขวา)
                       //    แก้ยอด = ช่องกรอกลงบรรทัดใหม่เต็มความกว้าง (ไม่บีบชื่อ) · ตัดหมายเหตุยาวท้ายกล่อง เหลือคำอธิบายสั้นใต้ชื่อแต่ละช่อง
-                      <Box sx={{ mt: 1, mb: 0.5, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff" }}>
+                      <Box className="tt-value-box" sx={{ mt: 1, mb: 0.5, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff", }}>
                         <ValueRow label="มูลค่างานรวม" hint={event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน"}>
                           <JobValueEdit event={event} canEdit={can(currentUser, "editContracts") || responsible} />
                         </ValueRow>
@@ -1741,12 +1888,12 @@ const EventRowCard = ({
             </Box>
             <Stack direction="row" alignItems="center" gap={0.25} flexShrink={0} sx={{ position: "absolute", top: -4, right: -6 }}>
             {canEdit && (
-              <IconButton onClick={e => { e.stopPropagation(); setMoreAnchorEl(e.currentTarget); }} sx={{ p: 1 }}>
+              <IconButton onClick={e => { e.stopPropagation(); onMore?.(e.currentTarget, { sessions: groupSessions || [event] }, { inDetail: open }); }} sx={{ p: 1 }}>
                 <MoreVert fontSize="small" />
               </IconButton>
             )}
               {/* 🧹 (12 พ.ย. 2569 ผู้ใช้: "ตัว ^ ไม่ให้ใช้งานก็ตัดออก") ในแผ่นรายละเอียด (กางเต็มแล้ว ย่อไม่ได้) ไม่ต้องมีลูกศร */}
-              {(inlineDetails || !o) && <ExpandMore sx={{ fontSize: 22, color: MUTED, transition: "transform .2s", transform: o ? "rotate(180deg)" : "none" }} />}
+              {!o && <ExpandMore sx={{ fontSize: 22, color: MUTED, transition: "transform .2s", transform: o ? "rotate(180deg)" : "none" }} />}
             </Stack>
           </Stack>
 
@@ -1805,222 +1952,25 @@ const EventRowCard = ({
           )}
         </Box>
 
-        {/* เมนู "⋮" ของการ์ดงาน — ปุ่มลบ (เดิมโชว์เป็นไอคอนสีแดงตลอดเวลา) ย้ายมารวมที่นี่ */}
-        <Menu {...FAST_MENU_PROPS} anchorEl={moreAnchorEl} open={Boolean(moreAnchorEl)} onClose={() => setMoreAnchorEl(null)}
-          PaperProps={{ sx: { borderRadius: 2, boxShadow: "0 8px 32px rgba(0,0,0,0.12)" } }}>
-          {/* ✅ ออกใบส่งมอบงาน — เฉพาะแอดมิน/manager (เป็นเอกสารที่ส่งออกไปหาลูกค้าในนามบริษัท
-              และ backend ก็กันไว้อีกชั้นตอนขอเลขที่เอกสาร ดู routes/docNumber.js)
-              ⚠️ ไม่บังคับว่าต้องปิดงานก่อนถึงจะออกได้ แต่ถ้ายังไม่เสร็จจะมีคำเตือนกำกับในเมนู —
-              เพราะของจริงมีเคสที่ต้องส่งมอบเอกสารบางส่วนก่อนปิดงานทั้งก้อน (เช่น ส่งรายงานให้ตรวจ
-              ก่อนแล้วค่อยปิด) ถ้าล็อกตายจะกลายเป็นทำงานไม่ได้ทั้งที่เป็นขั้นตอนปกติ */}
-          {/* ✅ ใบแจ้งเข้างานมาก่อนใบส่งมอบงานในเมนู — เรียงตามลำดับเวลาที่ใช้จริง (แจ้งก่อนเข้า →
-              ส่งมอบหลังเสร็จ) คนที่กวาดตาหาจะเจอใบที่ต้องใช้ตามจังหวะงานของตัวเองได้เร็วกว่าเรียงมั่ว */}
-          {isAdminOrManager && (
-            <MenuItem
-              onClick={() => { setMoreAnchorEl(null); setWorkNoticeOpen(true); }}
-              sx={{ gap: 1.5, minHeight: 44 }}
-            >
-              <ListItemIcon><EventAvailable fontSize="small" sx={{ color: "#0284c7" }} /></ListItemIcon>
-              <ListItemText
-                primary="ออกใบแจ้งเข้างาน"
-                secondary={localStatus === "ดำเนินการเสร็จสิ้น" ? "งานนี้ปิดแล้ว — ปกติใบนี้ออกก่อนเข้างาน" : undefined}
-                secondaryTypographyProps={{ fontSize: "0.7rem", color: "#b45309" }}
-              />
-            </MenuItem>
-          )}
-          {isAdminOrManager && (
-            <MenuItem
-              onClick={() => { setMoreAnchorEl(null); setDeliveryNoteOpen(true); }}
-              sx={{ gap: 1.5, minHeight: 44 }}
-            >
-              <ListItemIcon><Description fontSize="small" sx={{ color: "#dc2626" }} /></ListItemIcon>
-              <ListItemText
-                primary="ออกใบส่งมอบงาน"
-                secondary={localStatus === "ดำเนินการเสร็จสิ้น" ? undefined : "งานนี้ยังไม่ปิด — ออกได้แต่ตรวจวันที่ให้ดีก่อน"}
-                secondaryTypographyProps={{ fontSize: "0.7rem", color: "#b45309" }}
-              />
-            </MenuItem>
-          )}
-          {isAdminOrManager && <Divider sx={{ my: 0.5 }} />}
-          <MenuItem onClick={() => { setMoreAnchorEl(null); onDelete(event._id); }} sx={{ gap: 1.5, minHeight: 44, color: "error.main" }}>
-            <ListItemIcon><Delete fontSize="small" color="error" /></ListItemIcon>
-            <ListItemText>ลบงานนี้</ListItemText>
-          </MenuItem>
-        </Menu>
-
-        {/* ⚠️ mount เฉพาะตอนเปิดจริง — การ์ดงานมีเป็นร้อยใบในหน้าเดียว ถ้า mount Dialog ทิ้งไว้ทุกใบ
-            จะเสียทั้งหน่วยความจำและเวลา render โดยไม่ได้ใช้เลยแม้แต่ใบเดียวในกรณีปกติ */}
-        {deliveryNoteOpen && (
-          <DeliveryNoteDialog
-            open={deliveryNoteOpen}
-            onClose={() => setDeliveryNoteOpen(false)}
-            job={event}
-          />
-        )}
-        {workNoticeOpen && (
-          <WorkNoticeDialog
-            open={workNoticeOpen}
-            onClose={() => setWorkNoticeOpen(false)}
-            job={event}
-            canUseRunningNumber={isAdminOrManager}
-          />
-        )}
-
-        {/* ── รายละเอียด (กางจากหัวการ์ด) ── */}
-        <Collapse in={o} unmountOnExit>
-          <Box onClick={(e) => e.stopPropagation()} sx={{ mt: 1.5, pt: 1.5, borderTop: `1px solid ${LINE}` }}>
-            {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "สีสันยังดูรกๆ ตัดกัน มองยาก แก้ไขให้มืออาชีพ")
-                ข้อมูลทั้งหมดเป็นรายการ "ป้าย : ค่า" ชุดเดียว ไม่มีกล่องซ้อนกล่อง/พื้นสี — สีเหลือแค่ปุ่มกด (น้ำเงิน) กับเรื่องเตือน */}
-          {/* ✅ (11 ต.ค. 2569 ผู้ใช้: "หน้าการดำเนินงานปรับรูปแบบให้คล้ายงานของฉัน")
-              ลำดับเดียวกับการ์ดหน้างานของฉัน: ข้อมูลงาน → แถบขั้นตอน → เอกสารประจำงาน → คำขอปิดงาน → ไฟล์แนบ */}
-          <CheckInOutPanel compact event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />
-
-          {/* ✅ ขั้นตอนทำงาน: รอข้อมูล · อุปกรณ์ · ยืนยันนัด (ขั้นถัดไปของงานที่ใช้ระบบเข้างาน อยู่ในแถบขั้นตอนแล้ว) */}
-          {!hideDocuments && <JobFlowPanel event={event} mode="admin" onPatched={onPatched} onStatusUpdate={onStatusUpdate} />}
-
-          {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "เอกสารงานด้วยต้องเด่นและดูง่าย")
-              เดิมเป็นแถบบางๆ ท้ายการ์ด — ตอนนี้เป็นกล่องเด่นต่อจากขั้นตอนงาน (ชุดเดียวกับฝั่งช่าง):
-              จำนวนที่ครบ · รายการ 4 ชนิดพร้อมเครื่องหมายถูก · ปุ่มหลัก "ดู / ตรวจเอกสาร" (ครบแล้วกล่องเป็นสีเขียว) */}
-          {!hideDocuments && !docsUnlocked(event) && <DocsLockedRow event={event} />}
-          {(!hideDocuments || showDocsOverride) && docsUnlocked(event) && (
-            <>
-              {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ทำให้เอกสารงานอยู่ในกรอบเดียว ให้สังเกตง่าย") เอกสาร 4 ชนิดอยู่ในกรอบสรุปเดียวกัน
-                  ✅ (11 พ.ย. 2569) วาดรายการเอกสาร (ภาพย่อหลายรูป) หลังแผ่นเปิดเสร็จ กันเฟรมแรกหนัก · ที่ว่างสูงคงที่ระหว่างรอ */}
-              <JobDocsSummaryCard event={event} expanded={o ? docsOpen : undefined}
-                openLabel="ดู / ตรวจเอกสาร"
-                onOpen={() => (o ? setDocsOpen((v) => !v) : setOpen(true))}>
-                {o ? <LazyMount delay={SHEET_DURATION.enter + 120} minHeight={260}>{docsSheetContent}</LazyMount> : null}
-              </JobDocsSummaryCard>
-            </>
-          )}
-
-
-          {/* แจ้งเตือนคำขอปิดงานจากช่าง (ยังไม่อนุมัติ) — ใช้ Box แทน Alert action slot
-              เพราะ Alert วางข้อความ+ปุ่มแถวเดียวกันแล้วทับ/ล้นกันบนจอมือถือ
-              ✅ งานที่เข้าหลายวัน (กลุ่มเดียวกัน) ตอนขอปิดงานตอนนี้ตั้ง closeRequested:true ให้ทุกวัน
-              ในกลุ่มพร้อมกัน (ดู handleRequestClose) — ถ้าไม่ซ่อนตรงนี้ด้วย แต่ละวันในกลุ่มจะโชว์กล่อง
-              อนุมัติ/ไม่อนุมัติซ้ำกันทุกวัน ทั้งที่กดปุ่มไหนก็ปิดทั้งกลุ่มเหมือนกันหมด (onApproveClose/
-              onRejectClose resolve ทั้งกลุ่มอยู่แล้ว) จึงโชว์แค่การ์ดตัวแทนของกลุ่มพอ (เทียบ pattern
-              เดียวกับ hideDocuments ที่ซ่อนเอกสารประจำงานในการ์ดรายวันที่เหลือ) */}
-          {!hideDocuments && event.closeRequested && localStatus !== "ดำเนินการเสร็จสิ้น" && (
-            // 🔁 (17 ต.ค. 2569 ผู้ใช้: "คำขอปิดงาน ทำให้ชัดเจน ดูง่าย สวยงาม") — กล่องเด่นสีฟ้าอมเขียว (สีเดียวกับแถบคำขอปิดงาน)
-            //    หัวกล่อง · ใครขอ/เมื่อไร · บันทึกจากช่าง · เอกสารครบกี่อย่าง · ปุ่มใหญ่ อนุมัติ (เขียว) / ไม่อนุมัติ (ขอบแดง)
-            <Box id={`close-req-${event._id}`} sx={{ mt: 1.5, borderRadius: "14px", bgcolor: "#fff", border: "1.5px solid #67e8f9", overflow: "hidden", scrollMarginTop: 80 }}>
-              <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 1.75, py: 1.25, bgcolor: "#ecfeff", borderBottom: "1px solid #a5f3fc" }}>
-                <Box sx={{ width: 32, height: 32, borderRadius: "50%", bgcolor: "#0891b2", color: "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>
-                  <AssignmentTurnedIn sx={{ fontSize: 18 }} />
-                </Box>
-                <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.92rem", fontWeight: 900, color: "#155e75", lineHeight: 1.3 }}>คำขอปิดงาน · รอตรวจสอบ</Typography>
-                  <Typography sx={{ fontSize: "0.76rem", color: "#0e7490" }}>
-                    {event.closeRequestedBy || "ช่าง"} ขอปิดงาน
-                    {event.closeRequestedAt && ` · ${formatThai(moment(event.closeRequestedAt), "D MMM YY HH:mm")} น.`}
-                  </Typography>
-                </Box>
-                {/* ✅ (2 พ.ย. 2569) มูลค่าครั้งนี้ของงาน — แอดมินเห็นก่อนอนุมัติ */}
-                {event.workValue != null && event.workValue !== "" && (
-                  <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                    <Typography sx={{ fontSize: "0.68rem", fontWeight: 700, color: "#0e7490" }}>มูลค่าครั้งนี้</Typography>
-                    <Typography sx={{ fontSize: "0.98rem", fontWeight: 900, color: "#155e75", lineHeight: 1.2 }}>{baht(event.workValue)}</Typography>
-                    <Typography sx={{ fontSize: "0.66rem", color: "#64748b" }}>{vatLabel(event.workValueVatIncluded)}</Typography>
-                  </Box>
-                )}
-              </Stack>
-              <Box sx={{ px: 1.75, py: 1.25 }}>
-                {/* ✅ (26 ต.ค. 2569) ผลตรวจเอกสารด้วย AI — แอดมินเห็นก่อนอนุมัติ · คำขอเก่าที่ยังไม่เคยตรวจ กดให้ AI ตรวจได้เลย */}
-                {!event.closeOverride?.reason && <AiCloseCheckBox event={event} />}
-                {/* ⚠️ (26 ต.ค. 2569) ขอปิดแม้เอกสารไม่ผ่านการตรวจด้วย AI — แอดมินต้องเห็นเหตุผลและปัญหาก่อนอนุมัติ */}
-                {event.closeOverride?.reason && (
-                  <Box sx={{ mb: 1, px: 1.25, py: 1, borderRadius: 2, bgcolor: "#fef2f2", border: "1px solid #fecaca" }}>
-                    <Typography sx={{ fontSize: "0.8rem", fontWeight: 900, color: "#b91c1c" }}>เอกสารไม่ผ่านการตรวจ — ช่างขอให้พิจารณาปิดงาน</Typography>
-                    <Typography sx={{ fontSize: "0.82rem", color: INK, mt: 0.25 }}>เหตุผล: {event.closeOverride.reason}</Typography>
-                    {(event.closeOverride.problems || []).length > 0 && (
-                      <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, "& li": { fontSize: "0.78rem", color: "#7f1d1d", mb: 0.25 } }}>
-                        {event.closeOverride.problems.map((p, i) => <li key={i}>{p.slotLabel ? `${p.slotLabel}: ` : ""}{p.text}</li>)}
-                      </Box>
-                    )}
-                  </Box>
-                )}
-                {(event.description || event.workNote) && (
-                  <Typography sx={{ fontSize: "0.84rem", color: INK, bgcolor: SURFACE, borderRadius: 2, px: 1.25, py: 0.9, mb: 1, whiteSpace: "pre-line", wordBreak: "break-word" }}>
-                    <Box component="span" sx={{ display: "block", fontSize: "0.7rem", fontWeight: 800, color: MUTED, mb: 0.25 }}>รายละเอียดงานที่ทำ</Box>
-                    {[event.description, event.workNote].filter(Boolean).join("\n")}
-                  </Typography>
-                )}
-                <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: isAdminOrManager ? 1.25 : 0 }}>
-                  <Description sx={{ fontSize: 16, color: docDone === JOB_DOC_TYPES.length ? "#059669" : "#d97706" }} />
-                  <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: docDone === JOB_DOC_TYPES.length ? "#047857" : "#b45309" }}>
-                    เอกสารประจำงาน {docDone}/{JOB_DOC_TYPES.length}{docDone === JOB_DOC_TYPES.length ? " · ครบแล้ว" : " · ตรวจเอกสารด้านบนก่อนอนุมัติ"}
-                  </Typography>
-                </Stack>
-                {isAdminOrManager && (
-                  <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
-                    <Button variant="contained" disableElevation
-                      startIcon={<TaskAlt sx={{ fontSize: 18 }} />}
-                      onClick={handleApprove} disabled={approving || rejecting}
-                      sx={{ ...MBTN.success, flex: 1, height: 42, borderRadius: 2.5, fontWeight: 800, fontSize: "0.9rem" }}>
-                      {approving ? "กำลังอนุมัติ..." : "อนุมัติปิดงาน"}
-                    </Button>
-                    <Button variant="outlined"
-                      startIcon={<Cancel sx={{ fontSize: 18 }} />}
-                      onClick={() => setRejectDialogOpen(true)} disabled={approving || rejecting}
-                      sx={{ ...MBTN.outline("#dc2626"), flex: 1, height: 42, borderRadius: 2.5, fontWeight: 800, fontSize: "0.9rem" }}>
-                      ไม่อนุมัติ
-                    </Button>
-                  </Stack>
-                )}
-              </Box>
-            </Box>
-          )}
-
-          {/* ประวัติการไม่อนุมัติล่าสุด (ถ้ายังไม่มีการขอปิดงานใหม่เข้ามา) — ซ่อนในการ์ดรายวันที่เหลือ
-              ของกลุ่มเหมือนกัน (ดูเหตุผลด้านบน) เพราะไม่อนุมัติก็ propagate ไปทั้งกลุ่มเหมือนกันแล้ว */}
-          {!hideDocuments && !event.closeRequested && event.closeRejectReason && localStatus !== "ดำเนินการเสร็จสิ้น" && (
-            <Box sx={{
-              mt: 1.5, p: 1.5, borderRadius: 2,
-              bgcolor: alpha("#ef4444", 0.08),
-              border: "1px solid", borderColor: alpha("#ef4444", 0.25),
-            }}>
-              <Stack direction="row" alignItems="center" gap={0.75}>
-                <Cancel sx={{ fontSize: 16, color: "#ef4444", flexShrink: 0 }} />
-                <Typography variant="body2" fontWeight={700} color="#ef4444">
-                  ไม่อนุมัติคำขอปิดงาน
-                </Typography>
-                {event.closeRejectedAt && (
-                  <Typography variant="caption" color="text.disabled">
-                    · {moment(event.closeRejectedAt).locale("th").format("DD MMM HH:mm")}
-                  </Typography>
-                )}
-              </Stack>
-              <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, wordBreak: "break-word" }}>
-                "{event.closeRejectReason}"
-              </Typography>
-            </Box>
-          )}
-
-
-            {/* ✅ (10 ต.ค. 2569) รูปและไฟล์หน้างานที่ช่างแนบ — แอดมินดู/เพิ่ม/ลบได้ (ย้ายลงมาใต้เอกสาร/คำขอปิดงาน 11 ต.ค. 2569) */}
-            {/* ✅ (25 ต.ค. 2569 perf) ส่วนล่าง (รูป/ไฟล์ · เอกสาร · คุยกับช่าง · ประวัติ) วาดหลังแผ่นเลื่อนขึ้นเสร็จ — ดู LazyMount */}
-            {/* 🔁 (12 พ.ย. 2569) เส้นคั่นแยก "ไฟล์อื่นๆ" ออกจากเอกสารประจำงาน 4 ชนิด — กันเข้าใจผิดว่าเป็นเอกสารชนิดที่ 5 */}
-            <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 2.25, mb: 1 }}>
-              <Box sx={{ flex: 1, height: "1px", bgcolor: "#e2e8f0" }} />
-              <Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: "#64748b", whiteSpace: "nowrap" }}>ไฟล์อื่นๆ · นอกเหนือเอกสารประจำงาน</Typography>
-              <Box sx={{ flex: 1, height: "1px", bgcolor: "#e2e8f0" }} />
-            </Stack>
-            <LazyMount minHeight={80}><SitePhotos event={event} canEdit={canEdit} onPreview={onPreview} sx={{ mt: 0, bgcolor: "#f8fafc" }} /></LazyMount>
-
-            {/* เอกสาร/คุยกับช่าง/ประวัติ — แผงด้านข้างแสดงต่อท้ายเลย (การ์ดในรายการ: แถบ "สรุปงาน" อยู่ท้ายการ์ดเสมอ ดูด้านล่าง) */}
-            {inlineDetails && (
-              <Box sx={{ mt: 2, pt: 1.5, borderTop: `1px solid ${LINE}` }}><LazyMount minHeight={400}>{expandedContent}</LazyMount></Box>
-            )}
+        {/* ── รายละเอียด ── */}
+        {o && (
+          <Box onClick={(e) => e.stopPropagation()} sx={{ mt: 1.5 }}>
+            <CheckInOutPanel compact event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />
+            {/* ✅ ขั้นตอนทำงาน: รอข้อมูล · อุปกรณ์ · ยืนยันนัด (ขั้นถัดไปของงานที่ใช้ระบบเข้างาน อยู่ในแถบขั้นตอนแล้ว) */}
+            {!hideDocuments && <JobFlowPanel event={event} mode="admin" onPatched={onPatched} onStatusUpdate={onStatusUpdate} />}
+            {workNote}
+            {rejectNote}
           </Box>
-        </Collapse>
+        )}
+        </Box>
+        {o && <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0, order: 0 }}>{detailMain}</Box>}
+        </Box>
 
         {/* ✅ (11 ต.ค. 2569 ผู้ใช้: "แถวสรุปงานควรอยู่การ์ดหน้าแรก และให้กดเปิดดูได้เลย")
             แถบ "สรุปงาน · คุยกับช่าง · ประวัติ" ท้ายการ์ดเสมอ (ไม่ต้องกางการ์ดก่อน) → เปิดอีกหน้า */}
-        {!inlineDetails && (
+        {!inlineDetails && !o && (
           <ButtonBase onClick={(e) => { e.stopPropagation(); setExpanded(true); }}
-            sx={{ width: "100%", mt: 1.25, px: 1.25, py: 0.85, gap: 1, justifyContent: "flex-start", borderRadius: "10px", display: { xs: o ? "flex" : "none", sm: "flex" },
+            sx={{ width: "100%", mt: 1.25, px: 1.25, py: 0.85, gap: 1, justifyContent: "flex-start", borderRadius: "10px", display: { xs: "none", sm: "flex" },
               fontFamily: "inherit", bgcolor: SURFACE, "&:hover": { bgcolor: "#eef2f6" } }}>
             <Typography noWrap sx={{ flex: 1, minWidth: 0, textAlign: "left", fontSize: "0.78rem", color: INK_2 }}>
               {[(event.description || event.workNote) ? "รายละเอียดงานที่ทำ ✓" : "รายละเอียดงานที่ทำ", `คุยกับช่าง${(event.comments || []).length ? ` ${event.comments.length}` : ""}`, "ประวัติ"].join(" · ")}
@@ -2095,7 +2045,7 @@ const EventRowCard = ({
 
   return (
     <Wrapper {...wrapperProps}>
-      <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
+      <CardContent sx={inlineDetails && !noOuterCard ? { p: "0 !important" } : { p: 2, "&:last-child": { pb: 2 } }}>
         {sheet && isXs ? mobileSummary : cardBody}
       </CardContent>
       <MobileSheet open={sheet} onClose={() => setOpen(false)} maxWidth="lg"
@@ -2154,19 +2104,20 @@ const EventRowCard = ({
 // ─── StatusStrip ─────────────────────────────────────────────────────
 /** แถบสถานะแถวเดียว: จุดสี + ชื่อ + ตัวเลข · แถบที่เลือกพื้นสีอ่อน · ตัวเลขแดงเมื่อเป็นเรื่องที่ต้องรีบจัดการ */
 // ✅ (17 ต.ค. 2569) เส้นคั่นกลุ่ม: ทั้งหมด | ลำดับงาน (รอยืนยัน → … → คำขอปิดงาน) | ค้างงาน (ข้อยกเว้น) | เสร็จสิ้น (คลัง)
-const STRIP_SEP_BEFORE = new Set(["today", "waiting", "overdue", "closed"]);
+const STRIP_SEP_BEFORE = new Set(["waiting", "today", "closed"]);
 const StatusStrip = ({ items, value, onChange }) => (
-  <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, p: 0.5, mb: 1.5, bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3, overflowX: "auto",
-    scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+  // จอกว้าง = แถวเดียว · จอแคบลง = 2 แถว แถวละ 4 (แถวบน = สถานะงาน · แถวล่าง = งานที่ต้องจัดการ) ไม่ต้องเลื่อนซ้าย-ขวา
+  <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", alignItems: "center", gap: 0.5, p: 0.5, mb: 1.5, bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3,
+    "& > .strip-sep": { display: "none" }, "@media (min-width: 1600px)": { display: "flex", "& > .strip-sep": { display: "block" } } }}>
     {items.map((it) => {
       const on = value === it.value;
       const hot = it.alert && it.count > 0;
       return (
         <React.Fragment key={it.value}>
-        {STRIP_SEP_BEFORE.has(it.value) && <Box sx={{ width: "1px", alignSelf: "stretch", my: 1, bgcolor: "#e6e9ef", flexShrink: 0 }} />}
+        {STRIP_SEP_BEFORE.has(it.value) && <Box className="strip-sep" sx={{ width: "1px", alignSelf: "stretch", my: 1, bgcolor: "#e6e9ef", flexShrink: 0 }} />}
         <ButtonBase onClick={() => onChange(it.value)}
           sx={{
-            flex: "1 0 auto", minWidth: 0, height: 44, px: 1.5, gap: 0.9, borderRadius: 2.5, fontFamily: "inherit", whiteSpace: "nowrap",
+            flex: "1 0 auto", minWidth: 0, height: 42, px: 1.25, gap: 0.75, borderRadius: 2.5, fontFamily: "inherit", whiteSpace: "nowrap",
             bgcolor: on ? alpha(it.color, 0.1) : "transparent",
             boxShadow: on ? `inset 0 0 0 1.5px ${alpha(it.color, 0.55)}` : "none",
             transition: "background-color .15s", "&:hover": { bgcolor: on ? alpha(it.color, 0.12) : "#f8fafc" },
@@ -2177,7 +2128,7 @@ const StatusStrip = ({ items, value, onChange }) => (
             minWidth: 24, height: 22, px: 0.75, borderRadius: 99, display: "inline-grid", placeItems: "center", fontSize: "0.76rem", fontWeight: 800,
             bgcolor: hot ? "#dc2626" : on ? it.color : "#f1f5f9", color: hot || on ? "#fff" : "#475569",
           }}>{it.count}</Box>
-          {it.sub && <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 700, color: "#dc2626" }}>{it.sub}</Typography>}
+          {it.sub && <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 700, color: "#dc2626", "@media (max-width: 1099.98px)": { display: "none" } }}>{it.sub}</Typography>}
         </ButtonBase>
         </React.Fragment>
       );
@@ -2424,28 +2375,67 @@ export const FilePreviewDialog = (props) => <FileGalleryDialog {...props} />;
 
 // ✅ (25 ต.ค. 2569 ผู้ใช้: "เปิดฟอร์มหน่วง กระตุก") memo — กดแถวเพื่อเปิดรายละเอียดไม่ต้องวาดตารางทั้งตารางใหม่
 //    (เดิมกดแถวแล้วรอ ~0.5 วินาทีก่อนหน้าต่างเริ่มเลื่อนขึ้น เพราะวาดทุกแถวใหม่หมด)
-const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, employee, canAssign, onAssignResponsible, showValue = false, onSaveValue }) => {
+const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMore, employee, canAssign, onAssignResponsible, showValue = false, onSaveValue }) => {
   const avatarMap = useAvatarMap(employee);
   const [assign, setAssign] = useState(null); // { anchor, job } | null
   const th = { fontWeight: 800, fontSize: "0.74rem", bgcolor: SURFACE, color: MUTED, whiteSpace: "nowrap", borderColor: LINE, py: 1.1 };
   const sub = { fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 };
-  const dash = <Typography sx={{ fontSize: "0.76rem", color: "#cbd5e1" }}>—</Typography>;
+  /**
+   * 🔁 (3 ธ.ค. 2569 ผู้ใช้: "แก้ให้การแสดงผลไม่ล้นขอบทุกขนาดหน้าจอ") เดิมตารางกว้างตายตัว 1500 — คอลัมน์สถานะถูกตัดขอบขวา
+   *    ผู้ติดต่อ/เอกสารอ้างอิง (ส่วนใหญ่ว่าง) ย้ายไปใต้โครงการ แสดงเมื่อมีข้อมูล · พื้นที่แคบลงรวมคอลัมน์ให้เอง:
+   *    กว้าง = แยกครบ · กลาง = รวมผู้รับผิดชอบ+ผู้ปฏิบัติงาน และมูลค่า+สถานะ · แคบ = รวมงาน+โครงการด้วย (ยังเหลือล้นนิดหน่อย fitTable ย่อให้พอดี)
+   */
+  const wrapRef = useRef(null);
+  const [wrapW, setWrapW] = useState(0);
+  useLayoutEffect(() => {
+    const node = wrapRef.current;
+    if (!node || typeof ResizeObserver === "undefined") return undefined;
+    setWrapW(node.clientWidth);
+    const ro = new ResizeObserver(() => setWrapW(node.clientWidth));
+    ro.observe(node);
+    return () => ro.disconnect();
+  }, []);
+  const setWrap = useCallback((node) => { wrapRef.current = node; fitTable(node); }, []);
+  const level = !wrapW || wrapW >= 1240 ? "wide" : wrapW >= 940 ? "mid" : "slim";
+  const wide = level === "wide";
+  const slim = level === "slim";
+  const projectInfo = (a) => (
+    <>
+      <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK_2, lineHeight: 1.35, overflowWrap: "anywhere" }}>{a.site || "—"}</Typography>
+      {a.company && a.company !== a.site && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{a.company}</Typography>}
+      {(a.contactName || a.contactTel) && (
+        <Box sx={{ mt: 0.5 }} onClick={a.contactTel ? (e) => e.stopPropagation() : undefined}>
+          <Typography component="span" sx={sub}>ผู้ติดต่อ {a.contactName || ""} </Typography>
+          {a.contactTel && <TelLink tel={a.contactTel} size="0.76rem" />}
+        </Box>
+      )}
+      {hasRefDoc(a) && <Box sx={{ mt: 0.5 }}><RefDoc event={a} /></Box>}
+    </>
+  );
+  const jobInfo = (a) => (
+    <>
+      {/* ประเภทงาน (สัญญา/โปรเจค/ทั่วไป + ครั้งที่) บรรทัดแรก → ชื่องาน → เลขที่งาน */}
+      <JobKindTag event={a} />
+      <Typography sx={{ mt: 0.5, fontSize: "0.86rem", fontWeight: 800, color: INK, lineHeight: 1.35 }}>
+        {a.title || "งาน"}{a.system ? ` · ${a.system}` : ""}
+      </Typography>
+      {a.jobNo && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#94a3b8" }}>{a.jobNo}</Typography>}
+    </>
+  );
   return (
-  <TableContainer sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-    <Table size="small" sx={{ minWidth: 1500, width: "100%", "& td": { borderColor: LINE, verticalAlign: "top", py: 1.25, px: 1.25 }, "& th": { px: 1.25 } }}>
+  <TableContainer ref={setWrap} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Table size="small" sx={{ minWidth: wide ? 1180 : slim ? 740 : 930, width: "100%", "& td": { borderColor: LINE, verticalAlign: "top", py: 1.25, px: 1.25 }, "& th": { px: 1.25 } }}>
       <TableHead>
         <TableRow sx={{ "& th": th }}>
           <TableCell>วันที่เข้างาน</TableCell>
-          <TableCell>งาน</TableCell>
-          <TableCell>โครงการ / บริษัท</TableCell>
-          <TableCell>ผู้รับผิดชอบ</TableCell>
-          <TableCell>ผู้ปฏิบัติงาน</TableCell>
-          <TableCell>ผู้ติดต่อ</TableCell>
-          <TableCell>เอกสารอ้างอิง</TableCell>
+          <TableCell>{slim ? "งาน / โครงการ" : "งาน"}</TableCell>
+          {!slim && <TableCell>โครงการ / บริษัท</TableCell>}
+          {wide && <TableCell>ผู้รับผิดชอบ</TableCell>}
+          <TableCell>{wide ? "ผู้ปฏิบัติงาน" : "ผู้รับผิดชอบ / ผู้ปฏิบัติงาน"}</TableCell>
           <TableCell>เอกสารที่แนบ</TableCell>
-          {showValue && <TableCell align="right">มูลค่าครั้งนี้</TableCell>}
-          <TableCell>สถานะ</TableCell>
-          <TableCell sx={{ width: 32 }} />
+          {showValue && wide && <TableCell align="right">มูลค่าครั้งนี้</TableCell>}
+          <TableCell>{showValue && !wide ? "สถานะ / มูลค่าครั้งนี้" : "สถานะ"}</TableCell>
+          <TableCell sx={{ width: 44 }} />
         </TableRow>
       </TableHead>
       <TableBody>
@@ -2453,11 +2443,29 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, emplo
           const a = job.sessions[0];
           const overdueDays = daysPastDueMap.get(a._id)?.days;
           const isOverdue = isFlaggedDays(overdueDays);
+          // ✅ (3 ธ.ค. 2569 ผู้ใช้: "งานที่รออนุมัติปิดให้มีสัญลักษณ์บอก ให้ดูได้ง่าย") แถวพื้นฟ้าอ่อน ขอบซ้ายฟ้า + ป้าย "รออนุมัติปิด" ใต้วันที่และใต้สถานะ
+          const closeReq = job.sessions.find((e) => e.closeRequested && e.status !== "ดำเนินการเสร็จสิ้น");
           // ⚠️ ตัดชื่อซ้ำ — หัวหน้าทีม (team) มักอยู่ใน teamMembers ด้วย
           const teamNames = teamNamesOf(a);
+          const responsible = (
+            <AssignableResponsible
+              responsible={a.responsiblePerson} avatars={avatarMap}
+              onAssign={canAssign ? (anchor) => setAssign({ anchor, job: a }) : undefined}
+            />
+          );
+          // 🔁 (17 พ.ย. 2569 ผู้ใช้: "แต่ละงานมีมูลค่าครั้งนี้ 1 ค่า · มูลค่างานรวมแสดงเทียบ") แก้มูลค่าครั้งนี้ได้ (ทุกวันของงานนี้)
+          const hit = showValue ? jobWorkValueHit(job.sessions) : null;
+          const total = showValue ? jobTotalNet(job.sessions) : null;
+          const valueCell = showValue && (
+            <>
+              <WorkValueField compact value={hit ? hit.workValue : null} vatIncluded={hit?.workValueVatIncluded} event={job.sessions[0]} source={hit?.workValueSource}
+                disabled={!onSaveValue} onSave={(v, meta) => onSaveValue?.(job, v, meta)} />
+              {total !== null && <Typography sx={{ fontSize: "0.7rem", color: MUTED }}>จากมูลค่างานรวม {baht(total)}</Typography>}
+            </>
+          );
           return (
             <TableRow key={a._id} hover onClick={() => onOpenJob(job)}
-              sx={{ cursor: "pointer", "&:last-child td": { borderBottom: 0 }, ...(isOverdue ? { boxShadow: "inset 3px 0 0 #dc2626" } : {}) }}>
+              sx={{ cursor: "pointer", "&:last-child td": { borderBottom: 0 }, ...(closeReq ? { bgcolor: "#fff7ed", boxShadow: `inset 5px 0 0 ${CLOSE_REQ}`, "&:hover": { bgcolor: "#ffedd5 !important" } } : isOverdue ? { boxShadow: "inset 3px 0 0 #dc2626" } : {}) }}>
               {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "เอาช่องวันที่ไปไว้หน้าสุด ชัดเจน สวยงาม") กล่องวันที่แบบปฏิทิน + ช่วงวันอื่น + ค้าง */}
               <TableCell sx={{ width: 84 }}>
                 <DateCell start={a.start} end={a.end} allDay={a.allDay}>
@@ -2469,28 +2477,22 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, emplo
                   )}
                 </DateCell>
               </TableCell>
-              {/* งาน: ประเภท · ระบบ + เลขที่งาน + ครั้งที่ */}
-              <TableCell sx={{ minWidth: 190, maxWidth: 240 }}>
-                {/* ประเภทงาน (สัญญา/โปรเจค/ทั่วไป + ครั้งที่) บรรทัดแรก → ชื่องาน → เลขที่งาน */}
-                <JobKindTag event={a} />
-                <Typography sx={{ mt: 0.5, fontSize: "0.86rem", fontWeight: 800, color: INK, lineHeight: 1.35 }}>
-                  {a.title || "งาน"}{a.system ? ` · ${a.system}` : ""}
-                </Typography>
-                {a.jobNo && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#94a3b8" }}>{a.jobNo}</Typography>}
+              {/* งาน: ประเภท · ระบบ + เลขที่งาน + ครั้งที่ · โครงการเป็นบรรทัดหลัก (มีค่าเสมอ) บริษัทเป็นบรรทัดรอง */}
+              <TableCell sx={{ minWidth: 180, maxWidth: slim ? 300 : 240 }}>
+                {jobInfo(a)}
+                {slim && <Box sx={{ mt: 0.75 }}>{projectInfo(a)}</Box>}
               </TableCell>
-              {/* โครงการเป็นบรรทัดหลัก (มีค่าเสมอ) · บริษัทเป็นบรรทัดรอง */}
-              <TableCell sx={{ minWidth: 170, maxWidth: 230 }}>
-                <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK_2, lineHeight: 1.35, overflowWrap: "anywhere" }}>{a.site || "—"}</Typography>
-                {a.company && a.company !== a.site && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{a.company}</Typography>}
-              </TableCell>
-              <TableCell sx={{ minWidth: 150 }} onClick={canAssign ? (e) => e.stopPropagation() : undefined}>
-                <AssignableResponsible
-                  responsible={a.responsiblePerson} avatars={avatarMap}
-                  onAssign={canAssign ? (anchor) => setAssign({ anchor, job: a }) : undefined}
-                />
-              </TableCell>
+              {!slim && <TableCell sx={{ minWidth: 170, maxWidth: 260 }}>{projectInfo(a)}</TableCell>}
+              {wide && <TableCell sx={{ minWidth: 140 }} onClick={canAssign ? (e) => e.stopPropagation() : undefined}>{responsible}</TableCell>}
               {/* ทีม: ชื่อละบรรทัด หัวหน้าทีมอยู่บนสุด */}
-              <TableCell sx={{ minWidth: 150, maxWidth: 200 }}>
+              <TableCell sx={{ minWidth: 160, maxWidth: 210 }}>
+                {!wide && (
+                  <Box sx={{ mb: 0.75 }} onClick={canAssign ? (e) => e.stopPropagation() : undefined}>
+                    <Typography sx={{ ...sub, mb: 0.25 }}>ผู้รับผิดชอบ</Typography>
+                    {responsible}
+                    <Typography sx={{ ...sub, mt: 0.75 }}>ผู้ปฏิบัติงาน</Typography>
+                  </Box>
+                )}
                 {teamNames.length > 0 ? (
                   <Stack spacing={0.5}>
                     {/* ✅ (2 พ.ย. 2569 ผู้ใช้: "แสดงผู้ที่เข้างาน แยกกันอย่างละเอียดทุกคน") — แสดงครบทุกคน ไม่ตัด "+ อีก N คน" */}
@@ -2500,44 +2502,39 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, emplo
                   </Stack>
                 ) : <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: "#d97706" }}>ยังไม่มอบหมาย</Typography>}
               </TableCell>
-              <TableCell sx={{ minWidth: 130, maxWidth: 170 }} onClick={a.contactTel ? (e) => e.stopPropagation() : undefined}>
-                {(a.contactName || a.contactTel) ? (
-                  <>
-                    {a.contactName && <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: INK_2, overflowWrap: "anywhere" }}>{a.contactName}</Typography>}
-                    {a.contactTel && <TelLink tel={a.contactTel} size="0.76rem" />}
-                  </>
-                ) : dash}
-              </TableCell>
-              {/* เอกสารอ้างอิง (ตอนรับงาน) แยกจากเอกสารที่แนบภายหลัง */}
-              <TableCell sx={{ minWidth: 140, maxWidth: 180 }}><RefDoc event={a} /></TableCell>
               {/* เอกสารที่แนบ — ตรรกะเดียวกับการ์ดงาน (x/4 · ครบ/ต้องมี/ไม่มี) · ใบเสนอราคากดติดตามได้ทันที */}
               <TableCell sx={{ minWidth: 200 }}><JobDocsCell event={a} /></TableCell>
-              {showValue && (() => {
-                // 🔁 (17 พ.ย. 2569 ผู้ใช้: "แต่ละงานมีมูลค่าครั้งนี้ 1 ค่า · มูลค่างานรวมแสดงเทียบ") แก้มูลค่าครั้งนี้ได้ (ทุกวันของงานนี้)
-                const hit = jobWorkValueHit(job.sessions);
-                const total = jobTotalNet(job.sessions);
-                return (
-                  <TableCell align="right" sx={{ minWidth: 130, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>
-                    <WorkValueField compact value={hit ? hit.workValue : null} vatIncluded={hit?.workValueVatIncluded} event={job.sessions[0]} source={hit?.workValueSource}
-                      disabled={!onSaveValue} onSave={(v, meta) => onSaveValue?.(job, v, meta)} />
-                    {total !== null && <Typography sx={{ fontSize: "0.7rem", color: MUTED }}>จากมูลค่างานรวม {baht(total)}</Typography>}
-                  </TableCell>
-                );
-              })()}
+              {showValue && wide && <TableCell align="right" sx={{ minWidth: 130, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>{valueCell}</TableCell>}
               {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "สถานะงานให้เอาไว้หลังสุด และทำให้ชัดเจน") — ป้ายทึบสีตามสถานะ ตัวหนา อ่านได้จากระยะไกล */}
               <TableCell sx={{ minWidth: 150 }}>
                 {(() => {
-                  const tone = OP_COLOR[a.status] || "#64748b";
+                  const status = jobStatusOf(job.sessions);
+                  const tone = OP_COLOR[status] || "#64748b";
                   return (
                     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 28, px: 1.25, borderRadius: 99, whiteSpace: "nowrap",
                       bgcolor: alpha(tone, 0.12), color: tone, border: `1px solid ${alpha(tone, 0.35)}`, fontSize: "0.8rem", fontWeight: 800 }}>
-                      <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: tone }} />{a.status || "—"}
+                      <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: tone }} />{status || "—"}
                     </Box>
                   );
                 })()}
+                {closeReq && (
+                  <Box sx={{ mt: 0.6 }}>
+                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 26, px: 1, borderRadius: 99, whiteSpace: "nowrap", bgcolor: CLOSE_REQ, color: "#fff", fontSize: "0.78rem", fontWeight: 700 }}>
+                      <AssignmentTurnedIn sx={{ fontSize: 15 }} />รออนุมัติปิด
+                    </Box>
+                    <Typography sx={{ fontSize: "0.7rem", color: "#9a3412", mt: 0.25, lineHeight: 1.4 }}>
+                      {closeReq.closeRequestedBy || "ช่าง"}{closeReq.closeRequestedAt ? ` · ${formatThai(moment(closeReq.closeRequestedAt), "D MMM HH:mm")}` : ""}
+                    </Typography>
+                  </Box>
+                )}
                 <JobFlowFlags event={a} />
+                {showValue && !wide && <Box sx={{ mt: 0.75, display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={(e) => e.stopPropagation()}>{valueCell}</Box>}
               </TableCell>
-              <TableCell align="center" sx={{ verticalAlign: "middle !important" }}><ChevronRight sx={{ color: "#cbd5e1", fontSize: 20 }} /></TableCell>
+              <TableCell align="center" sx={{ verticalAlign: "middle !important", px: "4px !important" }} onClick={(e) => e.stopPropagation()}>
+                <IconButton aria-label="เมนูของงานนี้" title="เมนูของงานนี้" onClick={(e) => onMore(e.currentTarget, job)} sx={{ width: 38, height: 38, color: "#64748b", "&:hover": { bgcolor: "#eef2f6", color: "#2563eb" } }}>
+                  <MoreVert sx={{ fontSize: 20 }} />
+                </IconButton>
+              </TableCell>
             </TableRow>
           );
         })}
@@ -2563,7 +2560,16 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, emplo
  *    • ปิดแล้วคงเนื้อหาเดิมไว้จนแผงเลื่อนพ้นจอ — ไม่เป็นแผงว่างวาบลงไป
  * ผู้เรียกสั่งผ่าน ref: open(jobId) / close()
  */
-const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigate, renderBlock }, ref) => {
+const DetailShell = ({ isMobile, wide, children, ...drawer }) => (isMobile
+  ? <SwipeableDrawer {...drawer}>{children}</SwipeableDrawer>
+  : (
+    <Dialog open={drawer.open} onClose={drawer.onClose} fullWidth maxWidth={false}
+      PaperProps={{ sx: { width: "100%", maxWidth: wide ? 1160 : 760, maxHeight: "92vh", m: 2, borderRadius: 4, bgcolor: "#f8fafc", overflow: "hidden", display: "flex", flexDirection: "column" } }}>
+      {children}
+    </Dialog>
+  ));
+
+const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigate, renderBlock, currentUser }, ref) => {
   const [detailJobId, setDetailJobId] = useState(null);
   const close = useCallback(() => setDetailJobId(null), []);
   React.useImperativeHandle(ref, () => ({ open: (id) => setDetailJobId(id), close }), [close]);
@@ -2590,8 +2596,10 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
   return (
     <>
     {isMobile && <OpeningBar on={stage.preparing} />}
-    <SwipeableDrawer
-      anchor={isMobile ? "bottom" : "right"}
+    {/* 🔁 (3 ธ.ค. 2569 ผู้ใช้: "ให้เปิดเป็นการ์ดเด้งขึ้นมา") จอคอม = การ์ดกลางจอ (เดิมแผงแคบชิดขวา ต้องเลื่อนยาว) · มือถือ = แผ่นเลื่อนขึ้นเหมือนเดิม */}
+    <DetailShell
+      anchor="bottom"
+      isMobile={isMobile} wide={!isRole(currentUser, ...TECHNICIAN_ROLES)}
       open={drawerOpen}
       onClose={close}
       ModalProps={{ keepMounted: isMobile ? stage.mounted : undefined }}
@@ -2599,10 +2607,10 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
       disableSwipeToOpen
       transitionDuration={SHEET_DURATION} SlideProps={{ easing: SHEET_EASING }}
       PaperProps={{ className: "tt-swipe-native", sx: {
-        width: isMobile ? "100%" : "min(640px, 92vw)",
+        width: "100%",
         // เต็มจอบนมือถือ (24 ต.ค. 2569 "เลื่อนขึ้นจนเต็ม")
-        height: isMobile ? "100dvh" : "100%", pt: isMobile ? "env(safe-area-inset-top)" : 0,
-        borderTopLeftRadius: isMobile ? 16 : 0, borderTopRightRadius: isMobile ? 16 : 0,
+        height: "100dvh", pt: "env(safe-area-inset-top)",
+        borderTopLeftRadius: 16, borderTopRightRadius: 16,
         bgcolor: "#f8fafc", overflow: "hidden",
       } }}
     >
@@ -2618,7 +2626,7 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
                   {head.site || head.company || "รายละเอียดงาน"}
                 </Typography>
                 <Typography noWrap sx={{ fontSize: "0.76rem", color: "text.secondary" }}>
-                  {[head.title, head.system, head.company && head.site ? head.company : ""].filter(Boolean).join(" · ")}
+                  {[head.title, head.system, head.time ? `ครั้งที่ ${formatRoundLabel(head.time, head.visitCount, head)}` : "", head.jobNo, head.company && head.site && head.company !== head.site ? head.company : ""].filter(Boolean).join(" · ")}
                 </Typography>
               </Box>
               <Button
@@ -2640,7 +2648,7 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
           </>
         );
       })()}
-    </SwipeableDrawer>
+    </DetailShell>
     </>
   );
 });
@@ -2666,7 +2674,7 @@ const JobGroupBlock = ({ sessions, currentUser, ...cardProps }) => {
     return isRole(currentUser, ...TECHNICIAN_ROLES) ? (
       <TechnicianJobCard key={event._id} event={event} {...cardProps} isTechnicianView={true} hideDocuments={hideDocuments} noOuterCard={isGrouped} />
     ) : (
-      <EventRowCard key={event._id} event={event} {...cardProps} currentUser={currentUser} hideDocuments={hideDocuments} noOuterCard={isGrouped} />
+      <EventRowCard key={event._id} event={event} {...cardProps} groupSessions={sessions} currentUser={currentUser} hideDocuments={hideDocuments} noOuterCard={isGrouped} />
     );
   };
 
@@ -2742,6 +2750,9 @@ const Operation = () => {
   useEffect(() => {
     try { localStorage.setItem("operation.viewMode", viewMode); } catch {}
   }, [viewMode]);
+  // จอแคบ (มือถือ/แท็บเล็ตเล็ก) = การ์ดเสมอ — ตารางจะแคบจนอ่านไม่ออก (3 ธ.ค. 2569 "ไม่ล้นขอบทุกขนาดหน้าจอ")
+  const isNarrow = useMediaQuery("(max-width:760px)", { noSsr: true });
+  const tableView = viewMode === "table" && !isNarrow;
   const [lastRefreshed,setLastRefreshed]= useState(null);
 
   // ✅ แยกกลุ่มงานให้ชัดเจน แทนที่จะปนกันเป็นลิสต์เดียวเรียงตามวันที่อย่างเดียว
@@ -3035,6 +3046,9 @@ const Operation = () => {
     });
   }, [events, dateSearch, filterType, filterSystem, filterTeam, filterStatus, filterOP, filterResponsible, filterMember, search]);
 
+  // 🔁 (3 ธ.ค. 2569 "แสดงจำนวนให้ตรง") สถานะระดับงาน — แท็บ จำนวน และป้ายในตารางใช้ตัวเดียวกัน
+  const jobStatusMap = useMemo(() => buildJobStatusMap(events), [events]);
+  const statusOfJob = useCallback((e) => jobStatusMap.get(getOverdueGroupKey(e)) || e.status, [jobStatusMap]);
   const pendingCount = useMemo(
     () => countDistinctJobs(countBase, e => e.closeRequested === true && e.status !== "ดำเนินการเสร็จสิ้น"),
     [countBase]
@@ -3093,7 +3107,7 @@ const Operation = () => {
     // สถานะเลย (status ยังเป็น "กำลังรอยืนยัน" อยู่ แต่ closeRequested:true แล้ว) ถูกตัดออกจากรายการ
     // ทั้งที่ pendingCount/ClosureRequestsPanel นับรวมงานนี้ไว้แล้ว ทำให้เห็น badge "2 งาน" แต่เปิด
     // แท็บมาแล้วเจอ "ไม่พบรายการ" ว่างเปล่า ต้องงดเว้นตัดออกในกลุ่มนี้ด้วยเช่นกัน
-    const matchNotPending = (filterOP === "กำลังรอยืนยัน" || group === "overdue" || group === "pending" || group === "all" || group === "waiting" || group === "today")
+    const matchNotPending = (filterOP === "กำลังรอยืนยัน" || group === "overdue" || group === "pending" || group === "all" || ["waiting", "confirmed", "working", "today"].includes(group))
       ? true
       : event.status !== "กำลังรอยืนยัน";
 
@@ -3108,12 +3122,13 @@ const Operation = () => {
       && !isFlaggedDays(daysPastDueMap.get(event._id)?.days);
     else if (group === "overdue") matchGroup = isFlaggedDays(daysPastDueMap.get(event._id)?.days);
     // ✅ (15 ต.ค. 2569 ผู้ใช้: "ต้องมีสถานะยืนยันด้วย") — แยกตามสายงาน: รอยืนยัน · ยืนยันแล้ว · กำลังดำเนินการ
-    //    (ไม่รวมงานที่ขอปิดแล้ว/ค้างเกินกำหนด — อยู่แถบของตัวเอง แต่ละงานอยู่แถบเดียว)
+    // 🔁 (3 ธ.ค. 2569 ผู้ใช้: "การแสดงสถานะทำให้สมบูรณ์ และแสดงจำนวนให้ตรง") เดิมงานที่ค้าง/ขอปิดแล้วถูกตัดออกจากแท็บสถานะ
+    //    → ป้ายในตารางเขียน "กำลังดำเนินการ" แต่แท็บนับ 0 · ตอนนี้นับตามป้ายจริง (ค้างงาน/คำขอปิดงาน = มุมมองเพิ่มของงานชุดเดียวกัน)
     else if (["waiting", "confirmed", "working"].includes(group)) {
       const st = { waiting: "กำลังรอยืนยัน", confirmed: "ยืนยันแล้ว", working: "กำลังดำเนินการ" }[group];
-      matchGroup = event.status === st && !event.closeRequested && !isFlaggedDays(daysPastDueMap.get(event._id)?.days);
+      matchGroup = statusOfJob(event) === st;
     }
-    else                          matchGroup = event.status === "ดำเนินการเสร็จสิ้น"; // "closed"
+    else                          matchGroup = statusOfJob(event) === "ดำเนินการเสร็จสิ้น"; // "closed"
 
     const keyword = search.toLowerCase();
     const matchSearch = keyword
@@ -3125,7 +3140,7 @@ const Operation = () => {
 
     return matchMonth && matchType && matchSystem && matchStatus && matchOP && matchTeam && matchSearch && matchNotPending && matchGroup;
   });
-}, [id, selectedEvent, events, dateSearch, filterType, filterSystem, filterStatus, filterOP, filterTeam, search, statusGroup, currentUser, daysPastDueMap]);
+}, [id, selectedEvent, events, dateSearch, filterType, filterSystem, filterStatus, filterOP, filterTeam, search, statusGroup, currentUser, daysPastDueMap, statusOfJob]);
 
   // ✅ แท็บ "ค้างงาน" เดิมเรียงตามวันที่เริ่มงานเหมือนแท็บอื่นๆ ทำให้ป้าย "เลยกำหนด X วัน" โผล่มาแบบ
   // สลับมั่วไม่มีลำดับ (เช่น 10, 14, 13, 20 วัน สลับกันไปมา) ดูยากว่างานไหนควรรีบทำก่อน — เรียง
@@ -3163,7 +3178,7 @@ const Operation = () => {
 
   // นับจำนวนงานแต่ละกลุ่มไว้โชว์บน toggle — อ้างอิงจาก events ทั้งหมด ไม่ผ่านตัวกรองอื่น
   // ✅ ใช้ countDistinctJobs จัดกลุ่มก่อนนับเหมือนกัน (เทียบเหตุผลเดียวกับ pendingCount ด้านบน)
-  const closedCount   = useMemo(() => countDistinctJobs(countBase, e => e.status === "ดำเนินการเสร็จสิ้น"), [countBase]);
+  const closedCount   = useMemo(() => countDistinctJobs(countBase, e => statusOfJob(e) === "ดำเนินการเสร็จสิ้น"), [countBase, statusOfJob]);
   const allJobsCount  = useMemo(() => countDistinctJobs(countBase, () => true), [countBase]);
   // 🐛 BUG ที่แก้ (งานค้างโผล่ซ้ำ 2 แถบ): เดิมนับงานสถานะ "ยืนยันแล้ว/กำลังดำเนินการ" ทั้งหมดเข้ากลุ่มนี้
   // โดยไม่สนว่าเลยกำหนดไปแล้วหรือยัง — งานที่ค้างเกิน 1 สัปดาห์จึงถูกนับ/แสดงทั้งใน "กำลังดำเนินการ"
@@ -3182,12 +3197,14 @@ const Operation = () => {
     [countBase, daysPastDueMap]
   );
   const overdueCount     = useMemo(() => countFlaggedJobs(countBase, daysPastDueMap, isFlaggedDays), [countBase, daysPastDueMap]);
-  const flowCount = useCallback((status) => countDistinctJobs(
-    countBase, (e) => e.status === status && !e.closeRequested && !isFlaggedDays(daysPastDueMap.get(e._id)?.days),
-  ), [countBase, daysPastDueMap]);
+  const flowCount = useCallback((status) => countDistinctJobs(countBase, (e) => statusOfJob(e) === status), [countBase, statusOfJob]);
   const waitingCount   = useMemo(() => flowCount("กำลังรอยืนยัน"), [flowCount]);
   const confirmedCount = useMemo(() => flowCount("ยืนยันแล้ว"), [flowCount]);
   const workingCount   = useMemo(() => flowCount("กำลังดำเนินการ"), [flowCount]);
+  // ในแต่ละสถานะมีงานค้างกี่งาน — บอกข้างตัวเลขของแท็บ
+  const lateIn = useCallback((status) => countDistinctJobs(countBase, (e) => statusOfJob(e) === status && isFlaggedDays(daysPastDueMap.get(e._id)?.days)), [countBase, statusOfJob, daysPastDueMap]);
+  const lateConfirmed = useMemo(() => lateIn("ยืนยันแล้ว"), [lateIn]);
+  const lateWorking = useMemo(() => lateIn("กำลังดำเนินการ"), [lateIn]);
   const severeOverdueCount = useMemo(() => countFlaggedJobs(countBase, daysPastDueMap, isSevereDays), [countBase, daysPastDueMap]);
   const todayCount = useMemo(() => countBase.filter((e) => isTodayJob(e)).length, [countBase]);
 
@@ -3221,7 +3238,7 @@ const Operation = () => {
    *    (แท็บอื่น/เลือกสถานะเอง/เปิดงานเจาะจง ไม่แยก — ผลตรงตามที่เลือก)
    */
   const splitClosed = effectiveGroup === "all" && !filterStatus && !id;
-  const isClosedGroup = (sessions) => sessions.every((e) => e.status === "ดำเนินการเสร็จสิ้น");
+  const isClosedGroup = useCallback((sessions) => statusOfJob(sessions[0]) === "ดำเนินการเสร็จสิ้น", [statusOfJob]);
   /**
    * ✅ (17 ต.ค. 2569 ผู้ใช้: "วางลำดับให้เข้าใจง่าย ทำงานมีประสิทธิภาพสูงสุด") — มุมมอง "ทั้งหมด" เรียงตาม "ต้องทำอะไรก่อน"
    *    คำขอปิดงาน (เก่าสุดก่อน) → ค้างงาน (ค้างนานสุดก่อน) → รอยืนยัน → กำลังดำเนินการ → ยืนยันแล้ว (ตามวันเข้างาน)
@@ -3247,7 +3264,7 @@ const Operation = () => {
         || (a.sec === "pending" ? reqAt(a.g) - reqAt(b.g) : 0)
         || a.i - b.i)
       .map((x) => x.g);
-  }, [allJobGroups, splitClosed, sectionOfGroup, daysPastDueMap]);
+  }, [allJobGroups, splitClosed, sectionOfGroup, daysPastDueMap, isClosedGroup]);
   const sectionCounts = useMemo(() => {
     const c = {};
     if (splitClosed) jobGroups.forEach((g) => { const k = sectionOfGroup(g); c[k] = (c[k] || 0) + 1; });
@@ -3346,6 +3363,8 @@ const Operation = () => {
   const setDetailJobId = useCallback((id) => { if (id) detailCtl.current?.open(id); else detailCtl.current?.close(); }, []);
   const openJobFromRow = useCallback((job) => setDetailJobId(job.sessions[0]._id), [setDetailJobId]);
   const openJobById = useCallback((jid) => setDetailJobId(jid), [setDetailJobId]);
+  const rowActions = useRef(null);
+  const openRowMenu = useCallback((anchor, job, opts) => rowActions.current?.open(anchor, job, opts), []);
   // ฟังก์ชันที่ส่งให้ตารางต้อง "ตัวเดิม" ทุกครั้ง ไม่งั้น memo ไม่ได้ผล (ดู OperationTable)
   const assignResponsibleStable = useCallback((...args) => assignRef.current?.(...args), []);
 
@@ -3710,18 +3729,20 @@ const Operation = () => {
     title: "",
     items: [
       { value: "all", label: "ทั้งหมด", count: Math.max(0, allJobsCount - closedCount), unit: "งาน", icon: <AppsIcon />, color: "#475569" },
-      // ✅ (17 ต.ค. 2569 ผู้ใช้: "ขอแทปงานวันนี้ ดูว่าช่างทำงานไหนบ้าง กดบันทึกเข้างานหรือยัง")
-      { value: "today", label: "งานวันนี้", count: todayCount, unit: "งาน", icon: <Today />, color: "#0f766e" },
       // ✅ (15 ต.ค. 2569 ผู้ใช้: "แถบสถานะงานของช่างแสดงให้ครบแบบแอดมิน แค่เห็นแค่งานของตัวเอง")
       //    ทุกคนเห็นแถบครบเหมือนกัน — ช่างนับจากงานที่ตัวเองเกี่ยวข้อง (server กรองให้แล้ว) · ช่าง: "ขอปิดงานแล้ว" ไม่ใช่เรื่องเร่งด่วนของตัวเอง
+      // 🔁 (3 ธ.ค. 2569) ชุดสถานะ: รอยืนยัน + ยืนยันแล้ว + กำลังดำเนินการ = ทั้งหมด (เสมอ)
       { value: "waiting", label: "รอยืนยัน", count: waitingCount, unit: "งาน", icon: <HourglassTop />, color: "#d97706" },
-      { value: "confirmed", label: "ยืนยันแล้ว", count: confirmedCount, unit: "งาน", icon: <EventAvailable />, color: "#2563eb" },
-      { value: "working", label: "กำลังดำเนินการ", count: workingCount, unit: "งาน", icon: <PendingActions />, color: "#7c3aed" },
+      { value: "confirmed", label: "ยืนยันแล้ว", count: confirmedCount, unit: "งาน", icon: <EventAvailable />, color: "#2563eb", sub: lateConfirmed ? `ค้าง ${lateConfirmed}` : undefined },
+      { value: "working", label: "กำลังดำเนินการ", count: workingCount, unit: "งาน", icon: <PendingActions />, color: "#7c3aed", sub: lateWorking ? `ค้าง ${lateWorking}` : undefined },
+      // ชุดที่ต้องจัดการ — งานชุดเดียวกับด้านบน มองอีกมุม (นับซ้ำกับสถานะได้)
+      // ✅ (17 ต.ค. 2569 ผู้ใช้: "ขอแทปงานวันนี้ ดูว่าช่างทำงานไหนบ้าง กดบันทึกเข้างานหรือยัง")
+      { value: "today", label: "งานวันนี้", count: todayCount, unit: "งาน", icon: <Today />, color: "#0f766e" },
       isAdminOrManager
-        ? { value: "pending", label: "คำขอปิดงาน", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: "#0891b2", alert: true }
-        : { value: "pending", label: "ขอปิดงานแล้ว", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: "#0891b2" },
+        ? { value: "pending", label: "คำขอปิดงาน", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ, alert: true }
+        : { value: "pending", label: "ขอปิดงานแล้ว", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ },
       { value: "overdue", label: "ค้างงาน", count: overdueCount, unit: "งาน", icon: <Warning />, color: "#dc2626", alert: true,
-        sub: severeOverdueCount > 0 ? `${severeOverdueCount} เกิน 2 สัปดาห์` : undefined },
+        sub: severeOverdueCount > 0 ? `เกิน 2 สัปดาห์ ${severeOverdueCount}` : undefined },
       { value: "closed", label: "เสร็จสิ้น", count: closedCount, unit: "งาน", icon: <CheckCircle />, color: "#059669" },
     ],
   }];
@@ -3878,10 +3899,10 @@ const Operation = () => {
                 <MenuItem onClick={() => { setHeaderMenuAnchor(null); fetchEventsFromDB(); }}>
                   <ListItemIcon><Refresh fontSize="small" /></ListItemIcon><ListItemText>รีเฟรชข้อมูล</ListItemText>
                 </MenuItem>
-                <MenuItem onClick={() => { setHeaderMenuAnchor(null); setViewMode(viewMode === "card" ? "table" : "card"); }}>
+                {!isNarrow && <MenuItem onClick={() => { setHeaderMenuAnchor(null); setViewMode(viewMode === "card" ? "table" : "card"); }}>
                   <ListItemIcon>{viewMode === "card" ? <TableChart fontSize="small" /> : <ViewList fontSize="small" />}</ListItemIcon>
                   <ListItemText>{viewMode === "card" ? "ดูแบบตาราง" : "ดูแบบการ์ด"}</ListItemText>
-                </MenuItem>
+                </MenuItem>}
                 {isAdminOrManager && (
                   <MenuItem disabled={exporting || jobGroups.length === 0} onClick={() => { setHeaderMenuAnchor(null); handleExportExcel(); }}>
                     <ListItemIcon><ExcelIcon /></ListItemIcon>
@@ -4084,14 +4105,14 @@ const Operation = () => {
           {loading ? (
             [1, 2, 3].map(i => <Skeleton key={i} variant="rounded" height={96} sx={{ mb: 1.5, borderRadius: 2 }} />)
           ) : effectiveGroup === "today" ? (
-            <TodayBoard events={responsibleFiltered} employees={employee} view={isMobile ? "card" : viewMode} onOpenJob={openJobById} />
+            <TodayBoard events={responsibleFiltered} employees={employee} view={tableView ? "table" : "card"} onOpenJob={openJobById} />
           ) : sortedEvents.length === 0 ? (
             <Box sx={{ textAlign: "center", py: 10, color: "text.secondary" }}>
               <FolderOpen sx={{ fontSize: 56, opacity: 0.25, mb: 1 }} />
               <Typography fontWeight={600}>ไม่พบรายการ</Typography>
               <Typography variant="body2" color="text.disabled">ลองเปลี่ยนเงื่อนไขการค้นหา</Typography>
             </Box>
-          ) : viewMode === "table" ? (
+          ) : tableView ? (
             /* ✅ มุมมองตาราง — กดแถวแล้วสลับกลับไปมุมมองการ์ดพร้อมไฮไลต์งานนั้น (การ์ดคือที่เดียวที่
                จัดการงานได้จริง: แนบเอกสาร/เช็คอิน/คอมเมนต์) จึงไม่ทำ dialog ซ้อนอีกชั้นให้ซับซ้อน */
             <>
@@ -4108,6 +4129,7 @@ const Operation = () => {
               daysPastDueMap={daysPastDueMap}
               // ✅ กดแถว = เปิดแผงรายละเอียดทับบนตาราง (ไม่สลับทั้งหน้าไปมุมมองการ์ดเหมือนเดิม)
               onOpenJob={openJobFromRow}
+              onMore={openRowMenu}
             />
             {paginationBar}{closedBar}
             </>
@@ -4161,14 +4183,14 @@ const Operation = () => {
                             //    แถบแยกจากการ์ด (มีช่องไฟ) บรรทัดเดียว · ปุ่ม "ตรวจสอบ" เล็กชิดขวา (เดิมปุ่มน้ำเงินเต็มแถว)
                             mb: 1, py: 1, px: 1.25, borderRadius: "12px",
                             // 🔁 (12 พ.ย. 2569 ผู้ใช้: "หน้าแรก ... สีสัน ... ตาลาย") โทนน้ำเงินของแอป (เดิมฟ้าอมเขียว) ไม่เพิ่มสีใหม่ในหน้า
-                            bgcolor: "#eff6ff", border: "1px solid #bfdbfe",
+                            bgcolor: "#fff7ed", border: `1px solid ${alpha(CLOSE_REQ, 0.45)}`,
                           }}>
                           <Stack direction="row" alignItems="center" gap={1} sx={{ flex: 1, minWidth: 0 }}>
-                            <Box sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: "#2563eb", color: "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                            <Box sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: CLOSE_REQ, color: "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>
                               <AssignmentTurnedIn sx={{ fontSize: 17 }} />
                             </Box>
                             <Box sx={{ minWidth: 0 }}>
-                              <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: "#1e3a8a", lineHeight: 1.3 }}>ช่างขอปิดงาน</Typography>
+                              <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: "#9a3412", lineHeight: 1.3 }}>รออนุมัติปิดงาน</Typography>
                               <Typography noWrap sx={{ fontSize: "0.74rem", color: "#475569" }}>
                                 {req.closeRequestedBy || "ช่าง"}{req.closeRequestedAt ? ` · ขอเมื่อ ${moment(req.closeRequestedAt).locale("th").fromNow()}` : ""}
                               </Typography>
@@ -4181,7 +4203,7 @@ const Operation = () => {
                               setTimeout(() => document.getElementById(`close-req-${sessions[0]._id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 450);
                             }}
                             sx={{ flexShrink: 0, height: 36, px: 1.75, borderRadius: "10px", textTransform: "none", fontWeight: 800, fontSize: "0.84rem",
-                              bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8" } }}>
+                              bgcolor: CLOSE_REQ, backgroundImage: "none", "&:hover": { bgcolor: "#c2410c" } }}>
                             ตรวจสอบ
                           </Button>
                         </Stack>
@@ -4203,6 +4225,7 @@ const Operation = () => {
                     )}
                     <JobGroupBlock
                       sessions={sessions}
+                      onMore={openRowMenu}
                       currentUser={currentUser}
                       onAssignResponsible={handleAssignResponsible}
                       employee={employee}
@@ -4245,16 +4268,19 @@ const Operation = () => {
 
       {/* ── แผงรายละเอียดงาน (จากตาราง) — ขวามือบนจอใหญ่ · เต็มจอบนมือถือ ── */}
       {/* ✅ (20 ต.ค. 2569 ผู้ใช้: "เลื่อนขึ้นแบบนี้ แต่สมูท เลื่อนลงปิดได้ง่ายๆ") มือถือ: ลากลงเพื่อปิด (SwipeableDrawer) · มีขีดจับ */}
+      <JobRowActions ref={rowActions} currentUser={currentUser} onOpenJob={openJobFromRow} onPreview={handlePreviewFile} onUpload={handleFileUpload} onChanged={() => fetchEventsFromDB(true)} onDelete={handleDeleteRow} isMobile={isMobile} />
       <JobDetailDrawer
         ref={detailCtl}
         jobGroups={jobGroups}
         events={events}
         isMobile={isMobile}
+        currentUser={currentUser}
         navigate={navigate}
         renderBlock={(sessions, id, close) => (
           <JobGroupBlock
             key={id}
             inlineDetails
+            onMore={openRowMenu}
             sessions={sessions}
             currentUser={currentUser}
             onAssignResponsible={handleAssignResponsible}

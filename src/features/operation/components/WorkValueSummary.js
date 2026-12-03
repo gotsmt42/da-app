@@ -15,10 +15,10 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
-import { Box, ButtonBase, Stack, Typography, useMediaQuery } from "@mui/material";
+import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import {
-  ChevronRightRounded, PersonOutlineRounded, PaymentsRounded, ReportProblemRounded, HourglassEmptyRounded, InsightsRounded,
+  ChevronRightRounded, PersonOutlineRounded, PaymentsRounded, ReportProblemRounded, HourglassEmptyRounded,
   TaskAltRounded, GroupsRounded, AccountTreeRounded, InfoRounded,
 } from "@mui/icons-material";
 import MobileSheet from "@/shared/ui/MobileSheet";
@@ -34,9 +34,10 @@ const WARN = "#d97706";
 const WARN_TEXT = "#b45309";
 const WARN_SOFT = "#fffbeb";
 const WARN_LINE = "#fde68a";
-const TEAL = "#0d9488";
 const SLATE = "#64748b";
 const TRACK = "#e8edf4";
+const BAR_BLUE = ACCENT;
+const BAR_WARN = "#f59e0b";
 const NUM = { fontVariantNumeric: "tabular-nums" };
 const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 0 })}`;
 
@@ -108,140 +109,47 @@ function Tile({ icon, tone = SLATE, label, value, sub, onClick, hero = false, di
   );
 }
 
-/** แถบความครบ (สัดส่วนตามจำนวนงาน) · parts = [[จำนวน, สี], ...] */
-function CoverageBar({ parts, done, n, label }) {
-  if (!n) return null;
-  const shown = parts.filter(([c]) => c);
+/**
+ * แถบสรุปมูลค่า — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "มันดูรกและใหญ่ไป แก้ให้ดูง่าย")
+ *   เดิมหัวกล่อง + 4 ช่องใหญ่ + วงกลม สูงเกือบ 200px · ตัวเลขชุดเดียวกันซ้ำ 2 ที่ (ช่อง/คำอธิบายวง)
+ *   → แถวเดียว: ชื่อ + ยอดหลัก | ต้องตรวจ · ยังไม่ใส่ (กดดูได้) | แถบความครบ | แจกแจงที่มา · มือถือขึ้นบรรทัดใหม่เอง
+ * @param chips [{ label, value, color?, onClick? }]
+ */
+function CompactBar({ title, sub, value, valueSub, onValue, chips, done, n, doneLabel, onDetail }) {
+  const pct = n ? Math.floor((done / n) * 100) : 0;
   return (
-    <Box sx={{ mt: 1.4, px: 0.25 }}>
-      <Stack direction="row" alignItems="baseline" sx={{ mb: 0.6 }}>
-        <Typography sx={{ flex: 1, fontSize: "0.76rem", color: MUTED }}>{label}</Typography>
-        <Typography sx={{ fontSize: "0.78rem", color: INK_2, fontWeight: 700, ...NUM }}>
-          {done}/{n} งาน <Box component="span" sx={{ color: ACCENT }}>{Math.round((done / n) * 100)}%</Box>
-        </Typography>
-      </Stack>
-      <Box sx={{ display: "flex", gap: "3px", height: 6, borderRadius: 3, overflow: "hidden", bgcolor: shown.length ? "transparent" : TRACK }}>
-        {shown.map(([c, color]) => <Box key={color} sx={{ flex: c, bgcolor: color, borderRadius: 3 }} />)}
-      </Box>
-    </Box>
-  );
-}
-
-/** หัวกล่อง: ไอคอน + ชื่อ + รายละเอียด + ปุ่มขวา */
-function CardHead({ icon, title, sub, action }) {
-  return (
-    <Stack direction="row" alignItems="center" gap={1.1} sx={{ mb: 1.4 }}>
-      <IconBadge icon={icon} tone={ACCENT} size={34} />
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontSize: "0.98rem", fontWeight: 800, color: INK, lineHeight: 1.3 }}>{title}</Typography>
-        <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>{sub}</Typography>
-      </Box>
-      {action}
-    </Stack>
-  );
-}
-
-/** ตารางช่อง: ช่องแรก (ยอดหลัก) เต็มแถวบนมือถือ · จอกว้าง 3 ช่องเรียงกัน */
-function TileGrid({ first, children }) {
-  return (
-    <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", md: "1.5fr 1fr 1fr" } }}>
-      <Box sx={{ gridColumn: { xs: "1 / -1", md: "auto" }, minWidth: 0 }}>{first}</Box>
-      {children}
-    </Box>
-  );
-}
-
-/** ปุ่ม "แจกแจงที่มา" มุมขวาของหัวกล่อง */
-function DetailButton({ onClick }) {
-  return (
-    <ButtonBase onClick={onClick}
-      sx={{ flexShrink: 0, pl: 1.25, pr: 0.75, py: 0.6, borderRadius: 99, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 800,
-        color: ACCENT, bgcolor: ACCENT_SOFT, border: `1px solid ${ACCENT_LINE}`, "&:hover": { bgcolor: alpha(ACCENT, 0.12) } }}>
-      แจกแจงที่มา<ChevronRightRounded sx={{ fontSize: 18 }} />
-    </ButtonBase>
-  );
-}
-
-/* ── จอคอม: แถบตัวเลขต่อกันเป็นแผ่นเดียว + วงความครบ ───────────────────────────────
-   🔁 (20 พ.ย. 2569 ผู้ใช้: "ตรงนี้ก็ยังดูไม่สวย") จอกว้าง 3 กล่องลอยแยกกันกว้างเกือบ 600px ต่อกล่อง เหลือที่ว่างเยอะ
-   แถบความครบเส้นบางยาวเต็มจอมีสีแค่ปลายนิดเดียว ดูแปลก · "ต้องตรวจ" ตัวเลขสีเทาจาง ดูเหมือนปิดใช้งาน
-   → แผ่นเดียวคั่นเส้น 4 ช่อง: ยอดหลัก (พื้นฟ้าอ่อน) · ช่องรอง 2 ช่อง · วงความครบ (% กลางวง + คำอธิบายสีครบ)
-   มือถือใช้แบบเดิม (ยอดหลักเต็มแถว + 2 ช่อง + แถบ) */
-function StripCell({ icon, tone = SLATE, label, value, sub, onClick, hero = false, valueColor }) {
-  return (
-    <ButtonBase onClick={onClick} disabled={!onClick} component="div"
-      sx={{ display: "block", textAlign: "left", fontFamily: "inherit", px: 2, py: 1.75, minWidth: 0, height: "100%",
-        background: hero ? `linear-gradient(135deg, ${alpha(ACCENT, 0.1)} 0%, ${alpha(ACCENT, 0.02)} 85%)` : "#fff",
-        transition: "background-color .15s ease", "&:hover": onClick ? { bgcolor: hero ? undefined : "#f8fbff", backgroundImage: hero ? `linear-gradient(135deg, ${alpha(ACCENT, 0.14)} 0%, ${alpha(ACCENT, 0.04)} 85%)` : undefined } : {} }}>
-      <Stack direction="row" alignItems="center" gap={1}>
-        <IconBadge icon={icon} tone={tone} size={hero ? 32 : 28} />
-        <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.82rem", fontWeight: 700, color: hero ? ACCENT : INK_2 }}>{label}</Typography>
-        {onClick && <ChevronRightRounded sx={{ fontSize: 18, color: hero ? ACCENT : "#cbd5e1" }} />}
-      </Stack>
-      <Typography noWrap sx={{ mt: 1.1, fontSize: hero ? "1.85rem" : "1.4rem", fontWeight: 800, color: valueColor || INK, lineHeight: 1.12, letterSpacing: "-0.01em", ...NUM }}>{value}</Typography>
-      <Typography sx={{ mt: 0.45, fontSize: "0.76rem", color: MUTED, lineHeight: 1.4 }}>{sub}</Typography>
-    </ButtonBase>
-  );
-}
-
-/** วงความครบ — parts = [[จำนวน, สี], ...] วนตามเข็มจากด้านบน */
-function Ring({ parts, n, size = 74, stroke = 9 }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const done = parts[0]?.[0] || 0;
-  let off = 0;
-  return (
-    <Box sx={{ position: "relative", width: size, height: size, flexShrink: 0 }}>
-      <svg width={size} height={size} style={{ transform: "rotate(-90deg)", display: "block" }} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={TRACK} strokeWidth={stroke} />
-        {parts.filter(([v, color]) => v > 0 && color !== BAR_EMPTY).map(([v, color]) => {
-          const len = Math.max((v / n) * c, 2.5); // ส่วนเล็กมากยังเห็นเป็นจุด
-          const el = <circle key={color} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={color} strokeWidth={stroke}
-            strokeDasharray={`${len} ${c - len}`} strokeDashoffset={-off} strokeLinecap="round" />;
-          off += len;
-          return el;
-        })}
-      </svg>
-      <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center" }}>
-        <Typography sx={{ fontSize: "1rem", fontWeight: 900, color: INK, ...NUM }}>{n ? Math.round((done / n) * 100) : 0}%</Typography>
-      </Box>
-    </Box>
-  );
-}
-
-function CoverageCell({ parts, done, n, label, legend }) {
-  return (
-    <Stack direction="row" alignItems="center" gap={1.75} sx={{ px: 2, py: 1.5, minWidth: 0, bgcolor: "#fcfdff" }}>
-      <Ring parts={parts} n={n} />
+    <Box data-value-bar sx={{ mb: 1.5, px: { xs: 1.5, sm: 2 }, py: 1.1, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}`,
+      display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2.5, rowGap: 0.75 }}>
       <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: INK_2 }}>{label}</Typography>
-        <Typography sx={{ fontSize: "1.05rem", fontWeight: 800, color: INK, ...NUM }}>{done.toLocaleString()} <Box component="span" sx={{ fontSize: "0.8rem", fontWeight: 600, color: MUTED }}>/ {n.toLocaleString()} งาน</Box></Typography>
-        <Stack sx={{ mt: 0.5, gap: 0.25 }}>
-          {legend.map(([color, text]) => (
-            <Stack key={text} direction="row" alignItems="center" gap={0.75}>
-              <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, flexShrink: 0 }} />
-              <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED, ...NUM }}>{text}</Typography>
-            </Stack>
-          ))}
+        <Typography title={sub} sx={{ fontSize: "0.74rem", color: MUTED, lineHeight: 1.35 }}>{title} <Box component="span" sx={{ color: FAINT }}>· {sub}</Box></Typography>
+        <Stack direction="row" alignItems="baseline" gap={1} useFlexGap flexWrap="wrap">
+          <Typography component={onValue ? "button" : "span"} type={onValue ? "button" : undefined} onClick={onValue}
+            sx={{ border: 0, p: 0, bgcolor: "transparent", font: "inherit", fontSize: "1.25rem !important", fontWeight: "800 !important", color: INK, lineHeight: 1.3, ...NUM, ...(onValue ? { cursor: "pointer", "&:hover": { color: ACCENT } } : {}) }}>{value}</Typography>
+          <Typography component="span" sx={{ fontSize: "0.78rem", color: MUTED, ...NUM }}>{valueSub}</Typography>
         </Stack>
       </Box>
-    </Stack>
-  );
-}
-
-function StatStrip({ children }) {
-  return (
-    <Box sx={{ display: "grid", gridTemplateColumns: "1.4fr 1fr 1fr 1.25fr", border: `1px solid ${LINE}`, borderRadius: "14px", overflow: "hidden",
-      "& > *:not(:first-of-type)": { borderLeft: `1px solid ${LINE}` } }}>
-      {children}
+      <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.5}>
+        {chips.map((x) => (
+          <ButtonBase key={x.label} component={x.onClick ? "button" : "div"} disabled={!x.onClick} onClick={x.onClick}
+            sx={{ minHeight: 32, px: 1.1, borderRadius: 2, gap: 0.6, fontFamily: "inherit", fontSize: "0.8rem", color: x.color || INK_2, bgcolor: "#f6f8fa", ...NUM, "&:hover": x.onClick ? { bgcolor: ACCENT_SOFT } : {} }}>
+            {x.label} <b>{x.value}</b>{x.onClick && <ChevronRightRounded sx={{ fontSize: 16, color: FAINT, mr: -0.5 }} />}
+          </ButtonBase>
+        ))}
+      </Stack>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ flex: { xs: "1 1 100%", md: 1 }, minWidth: 0, justifyContent: { md: "flex-end" } }}>
+        <Box title={`${doneLabel} ${done} จาก ${n} งาน`} sx={{ width: { xs: "auto", md: 120 }, flex: { xs: 1, md: "none" }, height: 6, borderRadius: 99, bgcolor: TRACK, overflow: "hidden" }}>
+          <Box sx={{ width: `${pct}%`, minWidth: done ? 4 : 0, height: "100%", borderRadius: 99, bgcolor: ACCENT }} />
+        </Box>
+        <Typography sx={{ fontSize: "0.78rem", color: MUTED, whiteSpace: "nowrap", ...NUM }}>{doneLabel} <b style={{ color: INK }}>{done}/{n}</b></Typography>
+        {onDetail && (
+          <ButtonBase onClick={onDetail} sx={{ flexShrink: 0, minHeight: 32, px: 0.75, borderRadius: 2, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 700, color: ACCENT, "&:hover": { bgcolor: ACCENT_SOFT } }}>
+            แจกแจงที่มา<ChevronRightRounded sx={{ fontSize: 18 }} />
+          </ButtonBase>
+        )}
+      </Stack>
     </Box>
   );
 }
-
-const CARD_SX = { mb: 1.5, p: { xs: 1.5, sm: 1.75 }, borderRadius: "16px", bgcolor: "#fff", border: `1px solid ${LINE}`, boxShadow: "0 1px 2px rgba(15,23,42,.04)" };
-const BAR_BLUE = ACCENT;
-const BAR_WARN = "#f59e0b";
-const BAR_EMPTY = TRACK;
 
 /**
  * กล่องสรุปมูลค่า (แอดมิน/ผู้จัดการ)
@@ -251,74 +159,24 @@ const BAR_EMPTY = TRACK;
  * @param onOpenDetail (filter) => void — "all" | "whole" | "counted" · เลือกคน: "p-all" | "p-done" | "p-missing"
  */
 export function WorkValueSummaryCard({ s, periodText, member, onOpenDetail }) {
-  const period = periodText ? ` · ${periodText}` : "";
-  const desk = useMediaQuery("(min-width:900px)");
-  // 🐛 (18 พ.ย. 2569 ผู้ใช้: "ค้นหาแล้วแสดงเพี้ยนมากๆ") เลือกผู้ปฏิบัติงานแล้วหัวข้อถูกบีบเหลือคำละบรรทัด
-  //    → ใช้โครงเดียวกับกล่องรวม: หัวกล่อง + ช่องตัวเลข + แถบความครบ
+  const sub = ["ก่อน VAT", periodText].filter(Boolean).join(" · ");
   if (member) {
     const notYet = Math.max(0, s.jobs - s.ownCount);
-    // ✅ (18 พ.ย. 2569 ผู้ใช้: "ให้กดดูที่มาได้แบบดูทั้งหมดทุกคนด้วย") กดดูได้เหมือนกล่องรวม
     return (
-      <Box sx={CARD_SX}>
-        <CardHead icon={GroupsRounded} title={`ผลงานของ ${member}`} sub={`ยอดที่ลงเอง · ก่อน VAT${period} · ${s.jobs} งาน`}
-          action={<DetailButton onClick={() => onOpenDetail(s.ownCount ? "p-done" : "p-all")} />} />
-        {desk ? (
-          <StatStrip>
-            <StripCell hero icon={PaymentsRounded} tone={ACCENT} label="ผลงานที่ลงเอง" value={baht(s.own)}
-              sub={s.ownCount ? `ลงแล้ว ${s.ownCount} งาน` : "ยังไม่ได้ลงผลงาน"} onClick={s.ownCount ? () => onOpenDetail("p-done") : undefined} />
-            <StripCell icon={InsightsRounded} tone={TEAL} label="เฉลี่ยต่องาน" value={s.ownCount ? baht(s.own / s.ownCount) : "—"} sub="เฉพาะงานที่ลงแล้ว" />
-            <StripCell icon={HourglassEmptyRounded} tone={WARN} label="ยังไม่ลง" value={`${notYet} งาน`} sub="ยังไม่มีผลงานรายคน"
-              onClick={notYet ? () => onOpenDetail("p-missing") : undefined} />
-            <CoverageCell parts={[[s.ownCount, BAR_BLUE], [notYet, BAR_EMPTY]]} done={s.ownCount} n={s.jobs} label="ลงผลงานแล้ว"
-              legend={[[BAR_BLUE, `ลงแล้ว ${s.ownCount} งาน`], ["#cbd5e1", `ยังไม่ลง ${notYet} งาน`]]} />
-          </StatStrip>
-        ) : (
-          <>
-            <TileGrid first={
-              <Tile hero icon={PaymentsRounded} tone={ACCENT} label="ผลงานที่ลงเอง" value={baht(s.own)}
-                sub={s.ownCount ? `ลงแล้ว ${s.ownCount} งาน` : "ยังไม่ได้ลงผลงาน"} onClick={s.ownCount ? () => onOpenDetail("p-done") : undefined} />
-            }>
-              <Tile icon={InsightsRounded} tone={TEAL} label="เฉลี่ยต่องาน" value={s.ownCount ? baht(s.own / s.ownCount) : "—"} sub="เฉพาะงานที่ลงแล้ว" />
-              <Tile icon={HourglassEmptyRounded} tone={WARN} label="ยังไม่ลง" value={`${notYet} งาน`} sub="ยังไม่มีผลงานรายคน"
-                onClick={notYet ? () => onOpenDetail("p-missing") : undefined} />
-            </TileGrid>
-            <CoverageBar parts={[[s.ownCount, BAR_BLUE], [notYet, BAR_EMPTY]]} done={s.ownCount} n={s.jobs} label="ลงผลงานแล้ว" />
-          </>
-        )}
-      </Box>
+      <CompactBar title={`ผลงานของ ${member}`} sub={`ยอดที่ลงเอง · ${sub}`} value={baht(s.own)} valueSub={s.ownCount ? `เฉลี่ย ${baht(s.own / s.ownCount)} / งาน` : "ยังไม่ได้ลงผลงาน"}
+        onValue={s.ownCount ? () => onOpenDetail("p-done") : undefined}
+        chips={notYet ? [{ label: "ยังไม่ลง", value: `${notYet} งาน`, onClick: () => onOpenDetail("p-missing") }] : []}
+        done={s.ownCount} n={s.jobs} doneLabel="ลงแล้ว" onDetail={() => onOpenDetail(s.ownCount ? "p-done" : "p-all")} />
     );
   }
-  const jobs = s.withValue + s.wholeCount + s.missing;
   return (
-    <Box sx={CARD_SX}>
-      <CardHead icon={PaymentsRounded} title="มูลค่าครั้งนี้ของงาน" sub={`ก่อน VAT${period} · ${jobs} งาน`}
-        action={s.items.length > 0 && <DetailButton onClick={() => onOpenDetail("all")} />} />
-      {desk ? (
-        <StatStrip>
-          <StripCell hero icon={TaskAltRounded} tone={ACCENT} label="นับแล้ว" value={baht(s.total)}
-            sub={s.withValue ? `${s.withValue} งาน · เฉลี่ย ${baht(s.total / s.withValue)} / งาน` : "ยังไม่มีงานที่นับได้"}
-            onClick={s.withValue ? () => onOpenDetail("counted") : undefined} />
-          <StripCell icon={ReportProblemRounded} tone={WARN} label="ต้องตรวจ" value={s.wholeCount ? baht(s.wholeTotal) : "—"} valueColor={s.wholeCount ? WARN_TEXT : FAINT}
-            sub={s.wholeCount ? `${s.wholeCount} งาน · ใส่เท่ามูลค่างานรวม ไม่นับ` : "ไม่มี"} onClick={s.wholeCount ? () => onOpenDetail("whole") : undefined} />
-          <StripCell icon={HourglassEmptyRounded} tone={SLATE} label="ยังไม่ใส่" value={`${s.missing} งาน`} sub="ยังไม่มีมูลค่าครั้งนี้" />
-          <CoverageCell parts={[[s.withValue, BAR_BLUE], [s.wholeCount, BAR_WARN], [s.missing, BAR_EMPTY]]} done={s.withValue} n={jobs} label="ใส่มูลค่าครั้งนี้แล้ว"
-            legend={[[BAR_BLUE, `นับแล้ว ${s.withValue} งาน`], ...(s.wholeCount ? [[BAR_WARN, `ต้องตรวจ ${s.wholeCount} งาน`]] : []), ["#cbd5e1", `ยังไม่ใส่ ${s.missing} งาน`]]} />
-        </StatStrip>
-      ) : (
-        <>
-          <TileGrid first={
-            <Tile hero icon={TaskAltRounded} tone={ACCENT} label="นับแล้ว" value={baht(s.total)}
-              sub={s.withValue ? `${s.withValue} งาน · เฉลี่ย ${baht(s.total / s.withValue)} / งาน` : "ยังไม่มีงานที่นับได้"}
-              onClick={s.withValue ? () => onOpenDetail("counted") : undefined} />
-          }>
-            <Tile icon={ReportProblemRounded} tone={WARN} label="ต้องตรวจ" value={s.wholeCount ? baht(s.wholeTotal) : "—"} valueColor={s.wholeCount ? WARN_TEXT : FAINT}
-              sub={s.wholeCount ? `${s.wholeCount} งาน · ใส่เท่ามูลค่างานรวม ไม่นับ` : "ไม่มี"} onClick={s.wholeCount ? () => onOpenDetail("whole") : undefined} />
-            <Tile icon={HourglassEmptyRounded} tone={SLATE} label="ยังไม่ใส่" value={`${s.missing} งาน`} sub="ยังไม่มีมูลค่าครั้งนี้" />
-          </TileGrid>
-          <CoverageBar parts={[[s.withValue, BAR_BLUE], [s.wholeCount, BAR_WARN], [s.missing, BAR_EMPTY]]} done={s.withValue} n={jobs} label="ใส่มูลค่าครั้งนี้แล้ว" />
-        </>
-      )}
-    </Box>
+    <CompactBar title="มูลค่าครั้งนี้ของงาน" sub={sub} value={baht(s.total)} valueSub={s.withValue ? `เฉลี่ย ${baht(s.total / s.withValue)} / งาน` : "ยังไม่มีงานที่นับได้"}
+      onValue={s.withValue ? () => onOpenDetail("counted") : undefined}
+      chips={[
+        ...(s.wholeCount ? [{ label: `ต้องตรวจ ${s.wholeCount} งาน`, value: baht(s.wholeTotal), color: WARN_TEXT, onClick: () => onOpenDetail("whole") }] : []),
+        ...(s.missing ? [{ label: "ยังไม่ใส่", value: `${s.missing} งาน` }] : []),
+      ]}
+      done={s.withValue} n={s.withValue + s.wholeCount + s.missing} doneLabel="ใส่แล้ว" onDetail={s.items.length > 0 ? () => onOpenDetail("all") : undefined} />
   );
 }
 

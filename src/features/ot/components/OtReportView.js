@@ -31,6 +31,7 @@ import { dayKind } from "./OtDayInfo";
 import {
   OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, typeMeta, hoursText, money, periodLabel, lineJobs,
 } from "../otMeta";
+import fitTable from "@/shared/utils/fitTable";
 
 const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const DOW = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
@@ -383,7 +384,7 @@ function PeopleView({ rows, total, isDesktop, onPick }) {
     );
   }
   return (
-    <Box sx={{ ...CARD_SX, overflowX: "auto" }}>
+    <Box ref={fitTable} sx={{ ...CARD_SX, overflowX: "auto" }}>
       <Table size="small" sx={{ minWidth: 980, tableLayout: "fixed",
         "& th": { fontWeight: 700, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1 },
         "& td": { borderColor: BORDER_MAIN, py: 1.1, whiteSpace: "nowrap", fontSize: "0.85rem" },
@@ -504,7 +505,7 @@ function DaysView({ lines, showPerson, isDesktop, holidays, onOpen }) {
   }
 
   return (
-    <Box sx={{ ...CARD_SX, overflowX: "auto" }}>
+    <Box ref={fitTable} sx={{ ...CARD_SX, overflowX: "auto" }}>
       <Table size="small" sx={{ minWidth: 1040, tableLayout: "fixed",
         "& th": { fontWeight: 700, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1 },
         "& td": { borderColor: BORDER_MAIN, py: 1, fontSize: "0.85rem", verticalAlign: "top" } }}>
@@ -646,7 +647,7 @@ function YearView({ lines, year, isDesktop, onPick }) {
 
   return (
     <>
-      <Box sx={{ ...CARD_SX, overflowX: "auto" }}>
+      <Box ref={fitTable} sx={{ ...CARD_SX, overflowX: "auto" }}>
         <Table size="small" sx={{ minWidth: 1000, tableLayout: "fixed",
           "& th": { fontWeight: 700, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1 },
           "& td": { borderColor: BORDER_MAIN, py: 0.9, fontSize: "0.82rem", verticalAlign: "top" },

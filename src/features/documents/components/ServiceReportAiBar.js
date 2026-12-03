@@ -18,7 +18,8 @@ const STATUS = {
   confirmed: { text: "สรุปยืนยันแล้ว · พร้อมออก PDF", tone: "#15803d" },
 };
 
-export default function ServiceReportAiBar({ event, onChanged, sx }) {
+/** @param slim  ปุ่มบรรทัดเดียว (หน้ารายละเอียดงาน) */
+export default function ServiceReportAiBar({ event, onChanged, sx, slim = false }) {
   const [open, setOpen] = useState(false);
   // สถานะล่าสุดจากหน้าต่างสรุป — หน้าจอของคนที่กดเองไม่ได้รับสัญญาณเรียลไทม์ของตัวเอง จึงจำไว้ที่นี่
   const [localStatus, setLocalStatus] = useState(null);
@@ -27,6 +28,15 @@ export default function ServiceReportAiBar({ event, onChanged, sx }) {
   const st = STATUS[status] || STATUS[""];
   return (
     <>
+      {slim ? (
+        <ButtonBase onClick={(e) => { e.stopPropagation(); setOpen(true); }}
+          sx={{ gap: 0.6, minHeight: 34, px: 1, ml: -1, borderRadius: 2, fontFamily: "inherit", fontSize: "0.84rem", fontWeight: 700, color: ACCENT, "&:hover": { bgcolor: ACCENT_SOFT }, ...sx }}>
+          <AutoAwesome sx={{ fontSize: 17 }} />
+          {status ? "ดูสรุป Service Report" : "สรุป Service Report ด้วย AI"}
+          {status && <Box component="span" sx={{ fontWeight: 500, color: st.tone }}>· {status === "confirmed" ? "ยืนยันแล้ว" : "ร่าง"}</Box>}
+          <ChevronRight sx={{ fontSize: 18 }} />
+        </ButtonBase>
+      ) : (
       <ButtonBase onClick={(e) => { e.stopPropagation(); setOpen(true); }}
         sx={{ width: "100%", justifyContent: "flex-start", gap: 1, px: 1.25, py: 0.9, borderRadius: "12px", bgcolor: ACCENT_SOFT,
           border: "1px solid #dbeafe", textAlign: "left", fontFamily: "inherit", ...sx }}>
@@ -41,6 +51,7 @@ export default function ServiceReportAiBar({ event, onChanged, sx }) {
         </Stack>
         <ChevronRight sx={{ fontSize: 20, color: ACCENT }} />
       </ButtonBase>
+      )}
       {open && (
         <Suspense fallback={null}>
           <ServiceReportSummaryDialog open={open} onClose={() => setOpen(false)} event={event} onChanged={(st2) => { setLocalStatus(st2); onChanged?.(st2); }} />

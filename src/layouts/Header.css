@@ -366,3 +366,18 @@
 
 /* ✅ (4 พ.ย. 2569 ผู้ใช้: "ขยับให้ห่างจากแถบแจ้งเตือนอีกหน่อย ดูชิดไป") รูปโปรไฟล์บนแถบหัวเว้นจากปุ่มกระดิ่ง */
 .profile-img.d-lg-block { margin-left: 14px; }
+
+/* 🔁 (3 ธ.ค. 2569 ผู้ใช้: "แก้ให้การแสดงผลไม่ล้นขอบทุกขนาดหน้าจอ") จอคอมขนาดเล็ก: เมนูบนเคยตัดเป็น 2 บรรทัด และดันรูปโปรไฟล์ล้นขอบขวา
+   → บรรทัดเดียวเสมอ · ค่อยๆ ลดระยะ/ซ่อนไอคอน · แคบมากซ่อนเมนูท้ายๆ (มีครบในเมนูข้าง) */
+.navbar-nav .nav-link { white-space: nowrap; }
+@media (min-width: 993px) and (max-width: 1439.98px) {
+  .fix-header .navbar-nav { gap: 0; }
+  .fix-header .navbar-nav .nav-link { padding: 8px 9px !important; font-size: 13px; gap: 6px !important; }
+}
+@media (min-width: 993px) and (max-width: 1299.98px) {
+  .fix-header .navbar-nav .nav-link { padding: 8px 7px !important; font-size: 12.5px; gap: 4px !important; }
+  .fix-header .navbar-nav .nav-link > svg:first-child { display: none; }
+}
+@media (min-width: 992px) and (max-width: 1159.98px) {
+  .fix-header .navbar-nav > .nav-item:nth-child(n + 5) { display: none; }
+}

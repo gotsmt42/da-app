@@ -333,5 +333,48 @@ export const contractRowInfo = (c, plan, cells) => {
   }).filter(Boolean).join(" · ") + (list.some((r) => r.projected) ? `${idx.length ? " · " : ""}รวมปีต่อสัญญา (ประมาณ)` : "");
   const per = plan?.per || 0;
   const freq = `ทุก ${plan?.interval || "-"} เดือน${per ? ` · ปีละ ${per} ครั้ง` : ""}${years > 1 ? ` · ${years} ปี` : ""}`;
-  return { period, years, yearsInView, freq, done: list.filter((r) => r.state === "done").length, inView: list.length };
+  // ครั้งของ "ปีถัดไป (ถ้าต่อสัญญา)" ยังไม่ใช่งานจริง — ไม่นับในยอดเข้าแล้ว/ทั้งหมด
+  const real = list.filter((r) => !r.projected);
+  const done = real.filter((r) => r.state === "done").length;
+  return { period, years, yearsInView, freq, done, inView: real.length, pct: percentOf(done, real.length) };
+};
+
+/**
+ * % แบบไม่หลอกตา: ปัดลงเสมอ (99.6% ไม่กลายเป็น 100%) · ทำไปบ้างแล้วอย่างน้อย 1% · ไม่มีงาน = null
+ */
+export function percentOf(done, total) {
+  if (!total) return null;
+  if (done >= total) return 100;
+  return done > 0 ? Math.max(1, Math.floor((done / total) * 100)) : 0;
+}
+
+/**
+ * ✅ (3 ธ.ค. 2569 ผู้ใช้: "ให้แสดงผล % งานที่ทำแล้วของปีนั้นๆ ให้ประเมินการทำงานได้ง่าย")
+ * สรุปความคืบหน้าของปี จากช่อง 12 เดือนของทุกสัญญา (หน้าจอ · Excel · PDF ใช้ตัวเดียวกัน ตัวเลขจึงตรงกัน)
+ *   total/done/pct      ทั้งปี (ไม่นับครั้งประมาณการของปีถัดไป)
+ *   counts              จำนวนครั้งแยกตามสถานะ
+ *   months[12]          { total, done, pct, projected }
+ *   past                เฉพาะเดือนที่ผ่านไปแล้วของปีนี้ { total, done, pct, lastMonth } · ปีก่อน/ปีหน้า/ม.ค. = null
+ */
+export const yearProgress = (cellsList, beYear, nowKey = monthKeyOf(new Date())) => {
+  const counts = Object.fromEntries(Object.keys(PLAN_STATES).map((k) => [k, 0]));
+  const months = Array.from({ length: 12 }, () => ({ total: 0, done: 0, projected: 0 }));
+  (cellsList || []).forEach((cells) => cells.forEach((list, m) => list.forEach((r) => {
+    counts[r.state] = (counts[r.state] || 0) + 1;
+    if (r.projected) { months[m].projected += 1; return; }
+    months[m].total += 1;
+    if (r.state === "done") months[m].done += 1;
+  })));
+  const sum = (arr, k) => arr.reduce((n, x) => n + x[k], 0);
+  months.forEach((x) => { x.pct = percentOf(x.done, x.total); });
+  const total = sum(months, "total");
+  const done = sum(months, "done");
+  const [ny, nm] = String(nowKey).split("-").map(Number);
+  let past = null;
+  if (ny === Number(beYear) - 543 && nm > 1) {
+    const seg = months.slice(0, nm - 1);
+    past = { total: sum(seg, "total"), done: sum(seg, "done"), lastMonth: nm - 2 };
+    past.pct = percentOf(past.done, past.total);
+  }
+  return { total, done, pct: percentOf(done, total), counts, months, past };
 };

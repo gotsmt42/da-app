@@ -45,6 +45,7 @@ import { generateWorkNoticePdf } from "../utils/workNoticePdf";
 import { generateDeliveryNotePdf } from "../utils/deliveryNotePdf";
 import DocumentPreviewDialog from "../components/DocumentPreviewDialog";
 import { can } from "@/shared/utils/roles";
+import fitTable from "@/shared/utils/fitTable";
 
 // กล่องออกเอกสารโหลดเมื่อกดใช้เท่านั้น (ฟอร์มยาว + ตัวสร้าง PDF)
 const WorkNoticeDialog = lazyWithRetry(() => import("../components/WorkNoticeDialog"));
@@ -743,7 +744,7 @@ const IssuedDocuments = () => {
         </Stack>
       ) : (
         <Panel>
-          <TableContainer sx={{ overflowX: "auto" }}>
+          <TableContainer ref={fitTable} sx={{ overflowX: "auto" }}>
             <Table size="small" sx={{ minWidth: 920, tableLayout: "fixed" }}>
               <TableHead sx={TABLE_HEAD_SX}>
                 <TableRow>
