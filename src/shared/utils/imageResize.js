@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * imageResize.js — ย่อรูปในเบราว์เซอร์ก่อนอัปโหลด
  *
@@ -30,7 +31,7 @@ export async function resizeImage(file, { max = 512, square = false, quality = 0
   const canvas = document.createElement("canvas");
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#fff"; // PNG โปร่งใส → พื้นขาว (JPEG ไม่มีความโปร่งใส)
+  ctx.fillStyle = C.white; // PNG โปร่งใส → พื้นขาว (JPEG ไม่มีความโปร่งใส)
   ctx.fillRect(0, 0, w, h);
   ctx.imageSmoothingQuality = "high";
   ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);

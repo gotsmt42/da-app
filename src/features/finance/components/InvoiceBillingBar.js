@@ -14,6 +14,7 @@
  * @param zIndex     เปิดซ้อนบนกล่อง Swal/แผ่นเอกสาร (ฟอร์มแก้ไขงาน)
  * @param onSaved    (event) => void — งานที่อัปเดตแล้ว
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -41,7 +42,7 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
   }, [filesCount, invoiced]);
 
   if (!ev?._id || filesCount <= 0) return null;
-  const tone = invoiced ? (BILLING_STATE_META[st.state]?.color || "#0891b2") : "#d97706";
+  const tone = invoiced ? (BILLING_STATE_META[st.state]?.color || C.cyan) : C.amber;
 
   const dialog = open && (
     <BillingDialog event={ev} zIndex={zIndex} onClose={() => setOpen(false)}
@@ -52,15 +53,15 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
     return (
       <>
         <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" onClick={(e) => e.stopPropagation()} sx={{ mt: 0.5, columnGap: 1, rowGap: 0.25, ...sx }}>
-          <Typography sx={{ flex: "1 1 220px", minWidth: 0, fontSize: "0.82rem", color: "#334155", lineHeight: 1.5 }}>
+          <Typography sx={{ flex: "1 1 220px", minWidth: 0, fontSize: FS.base, color: C.text, lineHeight: 1.5 }}>
             {invoiced ? (
               <>
-                <Box component="span" sx={{ fontWeight: 700, color: tone }}>{st.label}</Box>
-                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""} · ยอดสุทธิ <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: "#b45309" }}>{baht(st.outstanding)}</b></> : null}
+                <Box component="span" sx={{ fontWeight: FW.semi, color: tone }}>{st.label}</Box>
+                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""} · ยอดสุทธิ <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}
               </>
-            ) : <Box component="span" sx={{ fontWeight: 600, color: "#b45309" }}>ยังไม่ได้บันทึกการวางบิล</Box>}
+            ) : <Box component="span" sx={{ fontWeight: FW.semi, color: C.amberDark }}>ยังไม่ได้บันทึกการวางบิล</Box>}
           </Typography>
-          <Button size="small" onClick={() => setOpen(true)} sx={{ flexShrink: 0, minHeight: 34, textTransform: "none", fontWeight: 700, borderRadius: 2, fontSize: "0.84rem", color: "#2563eb" }}>
+          <Button size="small" onClick={() => setOpen(true)} sx={{ flexShrink: 0, minHeight: 34, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, fontSize: FS.base, color: C.blue }}>
             {invoiced ? "จัดการวางบิล" : "บันทึกการวางบิล"}
           </Button>
         </Stack>
@@ -79,23 +80,23 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
             <Box sx={{ flex: 1, minWidth: 0 }}>
               {invoiced ? (
                 <>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: "#0f172a" }}>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>
                     วางบิลแล้ว{ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""} · <Box component="span" sx={{ color: tone }}>{st.label}</Box>
                   </Typography>
-                  <Typography sx={{ fontSize: "0.76rem", color: "#475569" }}>
+                  <Typography sx={{ fontSize: FS.sm, color: C.sub }}>
                     ยอดสุทธิ {baht(st.net)} · รับแล้ว {baht(st.paid)}{st.outstanding > 0 ? ` · ค้างรับ ${baht(st.outstanding)}` : ""}
                   </Typography>
                 </>
               ) : (
                 <>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: "#92400e" }}>แนบเอกสารการเงินแล้ว — ยังไม่ได้บันทึกการวางบิล</Typography>
-                  <Typography sx={{ fontSize: "0.76rem", color: "#a16207" }}>บันทึกเลขที่และจำนวนเงิน เพื่อติดตามการรับเงินในหน้า "วางบิล / รับเงิน"</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.amberDark }}>แนบเอกสารการเงินแล้ว — ยังไม่ได้บันทึกการวางบิล</Typography>
+                  <Typography sx={{ fontSize: FS.sm, color: C.amberDark }}>บันทึกเลขที่และจำนวนเงิน เพื่อติดตามการรับเงินในหน้า "วางบิล / รับเงิน"</Typography>
                 </>
               )}
             </Box>
             <Button size="small" variant={invoiced ? "outlined" : "contained"} disableElevation onClick={() => setOpen(true)}
-              sx={{ flexShrink: 0, textTransform: "none", fontWeight: 800, borderRadius: 2, whiteSpace: "nowrap",
-                ...(invoiced ? { color: tone, borderColor: alpha(tone, 0.5), bgcolor: "#fff" } : { bgcolor: "#d97706", "&:hover": { bgcolor: "#b45309" } }) }}>
+              sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, whiteSpace: "nowrap",
+                ...(invoiced ? { color: tone, borderColor: alpha(tone, 0.5), bgcolor: C.white } : { bgcolor: C.amber, "&:hover": { bgcolor: C.amberDark } }) }}>
               {invoiced ? "จัดการวางบิล / รับเงิน" : "บันทึกการวางบิล"}
             </Button>
           </Stack>
@@ -114,33 +115,33 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
         sx={{ mt: 1, p: 1.5, borderRadius: "12px", border: `1px solid ${alpha(tone, 0.3)}`, bgcolor: alpha(tone, 0.05), ...sx }}>
         <Stack direction="row" alignItems="center" spacing={1}>
           {invoiced ? <ReceiptLongRounded sx={{ color: tone, fontSize: 20 }} /> : <WarningAmberRounded sx={{ color: tone, fontSize: 20 }} />}
-          <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.88rem", fontWeight: 800, color: invoiced ? "#0f172a" : "#92400e", lineHeight: 1.35 }}>
+          <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.bold, color: invoiced ? C.ink : C.amberDark, lineHeight: 1.35 }}>
             {invoiced ? `วางบิลแล้ว${ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}` : "ยังไม่ได้บันทึกการวางบิล"}
           </Typography>
           {invoiced && (
-            <Box component="span" sx={{ flexShrink: 0, px: 1, py: 0.25, borderRadius: 99, fontSize: "0.74rem", fontWeight: 800, color: tone, bgcolor: alpha(tone, 0.12), whiteSpace: "nowrap" }}>
+            <Box component="span" sx={{ flexShrink: 0, px: 1, py: 0.25, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold, color: tone, bgcolor: alpha(tone, 0.12), whiteSpace: "nowrap" }}>
               {st.label}
             </Box>
           )}
         </Stack>
         {invoiced ? (
           <Box sx={{ mt: 1.1, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 0.75 }}>
-            {[["ยอดสุทธิ", st.net, "#0f172a"], ["รับแล้ว", st.paid, "#15803d"], ["ค้างรับ", st.outstanding, st.outstanding > 0 ? "#b45309" : "#64748b"]].map(([label, v, c]) => (
-              <Box key={label} sx={{ bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: "10px", px: 1, py: 0.75, minWidth: 0 }}>
-                <Typography sx={{ fontSize: "0.7rem", color: "#64748b", fontWeight: 600 }}>{label}</Typography>
-                <Typography noWrap sx={{ fontSize: "0.88rem", fontWeight: 800, color: c, fontVariantNumeric: "tabular-nums" }}>{baht(v)}</Typography>
+            {[["ยอดสุทธิ", st.net, C.ink], ["รับแล้ว", st.paid, C.greenDark], ["ค้างรับ", st.outstanding, st.outstanding > 0 ? C.amberDark : C.muted]].map(([label, v, c]) => (
+              <Box key={label} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: "10px", px: 1, py: 0.75, minWidth: 0 }}>
+                <Typography sx={{ fontSize: FS.micro, color: C.muted, fontWeight: FW.semi }}>{label}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: c, fontVariantNumeric: "tabular-nums" }}>{baht(v)}</Typography>
               </Box>
             ))}
           </Box>
         ) : (
-          <Typography sx={{ mt: 0.5, fontSize: "0.78rem", color: "#a16207", lineHeight: 1.5 }}>
+          <Typography sx={{ mt: 0.5, fontSize: FS.sm, color: C.amberDark, lineHeight: 1.5 }}>
             บันทึกเลขที่และยอดเงิน เพื่อติดตามการรับเงินในหน้า "วางบิล / รับเงิน"
           </Typography>
         )}
         <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1.1 }}>
           <Button variant={invoiced ? "outlined" : "contained"} disableElevation onClick={() => setOpen(true)}
-            sx={{ width: { xs: "100%", sm: "auto" }, minHeight: 40, textTransform: "none", fontWeight: 800, borderRadius: "10px", whiteSpace: "nowrap",
-              ...(invoiced ? { color: tone, borderColor: alpha(tone, 0.5), bgcolor: "#fff" } : { bgcolor: "#d97706", "&:hover": { bgcolor: "#b45309" } }) }}>
+            sx={{ width: { xs: "100%", sm: "auto" }, minHeight: 40, textTransform: "none", fontWeight: FW.bold, borderRadius: "10px", whiteSpace: "nowrap",
+              ...(invoiced ? { color: tone, borderColor: alpha(tone, 0.5), bgcolor: C.white } : { bgcolor: C.amber, "&:hover": { bgcolor: C.amberDark } }) }}>
             {invoiced ? "จัดการวางบิล / รับเงิน" : "บันทึกการวางบิล"}
           </Button>
         </Stack>

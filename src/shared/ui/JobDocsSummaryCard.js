@@ -12,6 +12,7 @@
  *    ส่ง children มา = กรอบเดียว: หัวสรุป (กดย่อ/ขยาย) → การ์ดเอกสาร 4 ชนิดอยู่ข้างใน
  *    เช็กลิสต์ 2×2 แสดงตลอด · ขยายอยู่ = ไม่มีปุ่มใหญ่ซ้ำ (ย่อได้จากหัวกรอบ)
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Box, Stack, Typography, Button, ButtonBase, Collapse, LinearProgress } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { CheckCircleRounded as CheckCircle, RadioButtonUncheckedRounded as RadioButtonUnchecked, DescriptionRounded as Description, TaskAltRounded as TaskAlt, ExpandMoreRounded as ExpandMore } from "@mui/icons-material";
@@ -23,7 +24,7 @@ export default function JobDocsSummaryCard({ event, onOpen, openLabel = "ดู 
   const done = JOB_DOC_TYPES.filter((t) => isDocComplete(event, t.key)).length;
   const total = JOB_DOC_TYPES.length;
   const allDone = done === total;
-  const tone = allDone ? "#16a34a" : ACCENT;
+  const tone = allDone ? C.green : ACCENT;
   return (
     // 🔁 (12 พ.ย. 2569 ผู้ใช้: "ระยะห่างขอบข้างการ์ดข้างในดูเยอะไป ลดลงให้พอดี") มีรายการเอกสารข้างใน = ขอบข้างแคบลง
     <Box sx={{ ...CARD, mt: 1.5, p: children ? { xs: 1.25, sm: 1.75 } : { xs: 1.75, sm: 2 }, borderColor: alpha(tone, 0.3), boxShadow: `0 1px 2px rgba(15,23,42,.04), 0 8px 20px -12px ${alpha(tone, 0.45)}`, ...sx }}>
@@ -34,18 +35,18 @@ export default function JobDocsSummaryCard({ event, onOpen, openLabel = "ดู 
           {allDone ? <TaskAlt sx={{ fontSize: 22 }} /> : <Description sx={{ fontSize: 22 }} />}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: "0.98rem", fontWeight: 900, color: INK }}>เอกสารประจำงาน</Typography>
-          <Typography sx={{ fontSize: "0.76rem", color: MUTED }}>
+          <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK }}>เอกสารประจำงาน</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
             {allDone ? "ครบแล้ว — พร้อมปิดงาน" : `ช่างแนบ/ระบุแล้ว ${done} จาก ${total} รายการ`}
           </Typography>
         </Box>
-        <Typography sx={{ flexShrink: 0, fontSize: "1.35rem", fontWeight: 900, color: tone, fontVariantNumeric: "tabular-nums" }}>
+        <Typography sx={{ flexShrink: 0, fontSize: FS.display, fontWeight: FW.bold, color: tone, fontVariantNumeric: "tabular-nums" }}>
           {done}/{total}
         </Typography>
         {children && onOpen && (
           <Stack alignItems="center" sx={{ flexShrink: 0, color: MUTED, ml: -0.25 }}>
             <ExpandMore sx={{ fontSize: 22, transition: "transform .2s", transform: expanded ? "rotate(180deg)" : "none" }} />
-            <Typography component="span" sx={{ fontSize: "0.66rem", fontWeight: 700, lineHeight: 1 }}>{expanded ? "ย่อ" : "แสดง"}</Typography>
+            <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, lineHeight: 1 }}>{expanded ? "ย่อ" : "แสดง"}</Typography>
           </Stack>
         )}
       </Stack>
@@ -59,9 +60,9 @@ export default function JobDocsSummaryCard({ event, onOpen, openLabel = "ดู 
           return (
             <Stack key={t.key} direction="row" alignItems="center" gap={0.6} sx={{ minWidth: 0 }}>
               {ok
-                ? <CheckCircle sx={{ fontSize: 17, color: "#16a34a", flexShrink: 0 }} />
-                : <RadioButtonUnchecked sx={{ fontSize: 17, color: "#cbd5e1", flexShrink: 0 }} />}
-              <Typography noWrap sx={{ fontSize: "0.8rem", fontWeight: ok ? 600 : 800, color: ok ? MUTED : INK }}>
+                ? <CheckCircle sx={{ fontSize: 17, color: C.green, flexShrink: 0 }} />
+                : <RadioButtonUnchecked sx={{ fontSize: 17, color: C.lineStrong, flexShrink: 0 }} />}
+              <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: ok ? FW.semi : FW.bold, color: ok ? MUTED : INK }}>
                 {t.label}{files > 1 ? ` · ${files}` : ""}{!ok && isDocRequired(event, t.key) ? " *" : ""}
               </Typography>
             </Stack>
@@ -71,8 +72,8 @@ export default function JobDocsSummaryCard({ event, onOpen, openLabel = "ดู 
       {children && (
         <Collapse in={Boolean(expanded)} timeout={220} unmountOnExit>
           {/* การ์ดเอกสารข้างในกรอบ — พื้นเทาอ่อน ไม่มีเงา แยกจากกรอบนอกชัด */}
-          <Box sx={{ mt: 1.25, pt: 1.25, mx: { xs: -0.5, sm: 0 }, borderTop: "1px solid #eef2f7",
-            "& .tt-doc-card": { bgcolor: "#f8fafc", borderColor: "#eef2f7", px: { xs: 1.1, sm: 1.5 }, borderRadius: "12px" } }}>{children}</Box>
+          <Box sx={{ mt: 1.25, pt: 1.25, mx: { xs: -0.5, sm: 0 }, borderTop: `1px solid ${C.fill}`,
+            "& .tt-doc-card": { bgcolor: C.surface, borderColor: C.fill, px: { xs: 1.1, sm: 1.5 }, borderRadius: "12px" } }}>{children}</Box>
         </Collapse>
       )}
       {onOpen && !(children && expanded) && (

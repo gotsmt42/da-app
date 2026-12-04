@@ -3,42 +3,43 @@
  * ⚠️ ค่าดิบ (type/status) ต้องตรงกับ da-app-server/src/models/OtRequest.js
  * ⚠️ ชั่วโมง/เงินที่คำนวณในหน้าจอเป็นพรีวิวเท่านั้น — server คำนวณใหม่ทุกครั้ง (routes/ot.js)
  */
+import { C } from "@/shared/theme";
 import moment from "moment";
 
 // 🎨 (27 ต.ค. 2569 ผู้ใช้: "ไม่ให้สีเหมือน advance") สีประจำหมวด "บุคคล" ชุดเดียวกับไอคอนหมวดบนหน้าแรก (ฟ้าอมเขียว)
-export const OT_ACCENT = "#0891b2";
-export const OT_DARK = "#0e7490";
+export const OT_ACCENT = C.blue;
+export const OT_DARK = C.blueDark;
 /**
  * 🎨 (28 พ.ย. 2569 ผู้ใช้: "การจัดวางจุดต่างๆ สีสันที่ใช้ ยังมองยาก…ให้เน้นสบายตา จุดไหนที่ควรเด่น…สวยงามมืออาชีพ")
  *    ฟ้าอมเขียว (OT_ACCENT) = สีประจำเมนูเท่านั้น (ไอคอนหัวเพจ/หัวกล่อง แบบพื้นอ่อน)
  *    ปุ่ม/ตัวเลือก/สิ่งที่กดได้ = น้ำเงินระบบ ชุดเดียวกับทั้งแอป (กฎสีหลัก #2563eb) — ไม่ใช้ไล่สี/พื้นสีทั้งกล่อง
  */
-export const OT_ACTION = "#2563eb";
-export const OT_ACTION_DARK = "#1d4ed8";
-export const OT_ACTION_SOFT = "#eff6ff";
-export const TEXT_MAIN = "#0f172a";
-export const TEXT_SUB = "#64748b";
-export const BORDER_MAIN = "#e6e9ef";
+export const OT_ACTION = C.blue;
+export const OT_ACTION_DARK = C.blueDark;
+export const OT_ACTION_SOFT = C.blueSoft;
+export const TEXT_MAIN = C.ink;
+export const TEXT_SUB = C.muted;
+export const BORDER_MAIN = C.line;
 
 /** ประเภท OT — สีใช้เฉพาะจุดเล็ก/ป้ายอ่อน (ผู้ใช้แจ้งว่าสีเยอะแล้วรกตา) */
 export const OT_TYPES = [
-  { value: "workdayOT", label: "OT วันทำงาน", short: "วันทำงาน", color: "#1d4ed8", bg: "#eff6ff" },
-  { value: "holidayWork", label: "ทำงานวันหยุด", short: "วันหยุด", color: "#b45309", bg: "#fffbeb" },
-  { value: "holidayOT", label: "OT วันหยุด", short: "OT วันหยุด", color: "#be123c", bg: "#fff1f2" },
+  { value: "workdayOT", label: "OT วันทำงาน", short: "วันทำงาน", color: C.blueDark, bg: C.blueSoft },
+  { value: "holidayWork", label: "ทำงานวันหยุด", short: "วันหยุด", color: C.amberDark, bg: C.amberSoft },
+  { value: "holidayOT", label: "OT วันหยุด", short: "OT วันหยุด", color: C.redDark, bg: C.redSoft },
 ];
 export const typeMeta = (v) => OT_TYPES.find((t) => t.value === v) || OT_TYPES[0];
 
 /** สถานะ — ชุดสี/คำเดียวกับระบบเบิก (ผู้ใช้อ่านแบบเดียวกันทั้งแอป) */
 export const OT_STATUS = {
-  pending: { label: "รอตรวจสอบ", color: "#b45309", bg: "#fffbeb", border: "#fcd34d" },
-  reviewed: { label: "รออนุมัติ", color: "#6d28d9", bg: "#f5f3ff", border: "#c4b5fd" },
+  pending: { label: "รอตรวจสอบ", color: C.amberDark, bg: C.amberSoft, border: C.amberLine },
+  reviewed: { label: "รออนุมัติ", color: C.purpleDark, bg: C.purpleSoft, border: C.purpleLine },
   // 🔁 (27 ต.ค. 2569) ระบบ OT ไม่ยุ่งกับเงินแล้ว — อนุมัติ = จบ · ปิดรอบ = ส่งชั่วโมงให้ฝ่ายบุคคล/บัญชีแล้ว
-  approved: { label: "อนุมัติแล้ว", short: "อนุมัติแล้ว", color: "#15803d", bg: "#f0fdf4", border: "#86efac" },
-  paid: { label: "ปิดรอบแล้ว · ส่งชั่วโมงแล้ว", short: "ปิดรอบแล้ว", color: "#475569", bg: "#f8fafc", border: "#cbd5e1" },
-  rejected: { label: "ตีกลับให้แก้", color: "#b91c1c", bg: "#fef2f2", border: "#fca5a5" },
-  cancelled: { label: "ยกเลิก", color: "#64748b", bg: "#f8fafc", border: "#cbd5e1" },
+  approved: { label: "อนุมัติแล้ว", short: "อนุมัติแล้ว", color: C.greenDark, bg: C.greenSoft, border: C.greenLine },
+  paid: { label: "ปิดรอบแล้ว · ส่งชั่วโมงแล้ว", short: "ปิดรอบแล้ว", color: C.sub, bg: C.surface, border: C.lineStrong },
+  rejected: { label: "ตีกลับให้แก้", color: C.redDark, bg: C.redSoft, border: C.redLine },
+  cancelled: { label: "ยกเลิก", color: C.muted, bg: C.surface, border: C.lineStrong },
 };
-export const otStatus = (s) => OT_STATUS[s] || { label: s || "-", color: TEXT_SUB, bg: "#f8fafc", border: BORDER_MAIN };
+export const otStatus = (s) => OT_STATUS[s] || { label: s || "-", color: TEXT_SUB, bg: C.surface, border: BORDER_MAIN };
 export const STATUS_ORDER = ["pending", "reviewed", "rejected", "approved", "paid", "cancelled"];
 
 export const money = (n) => Math.round((Number(n) || 0) * 100) / 100;

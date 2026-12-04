@@ -3,6 +3,7 @@
  * ชีต: สรุปสถานะ · รายเดือน · ตามโครงการ · ตามระบบงาน · ตามผู้รับผิดชอบ · รายการงาน
  * ⚠️ คอลัมน์เท่าที่ใช้เช็ค (ผู้ใช้: "จัดวางให้เช็คได้ง่ายๆ ข้อมูลไม่ยุ่งยาก ไม่เยอะ")
  */
+import { C } from "@/shared/theme";
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { addTable, monthName } from "./workerLogExcel";
@@ -57,7 +58,7 @@ export async function exportJobSummary(jobs, summary, { periodLabel, filterLabel
       { key: "job", header: "งาน", width: 24, wrap: true },
       { key: "responsible", header: "ผู้รับผิดชอบ", width: 16 },
       { key: "workers", header: "ผู้ปฏิบัติงาน", width: 24, wrap: true },
-      { key: "status", header: "สถานะ", width: 16, align: "center", color: (v) => `FF${(Object.values(GROUP_BY_KEY).find((g) => g.label === v)?.color || "#0f172a").slice(1).toUpperCase()}` },
+      { key: "status", header: "สถานะ", width: 16, align: "center", color: (v) => `FF${(Object.values(GROUP_BY_KEY).find((g) => g.label === v)?.color || C.ink).slice(1).toUpperCase()}` },
       { key: "overdue", header: "ค้าง (วัน)", width: 10, align: "center" },
       ...valCol,
     ],

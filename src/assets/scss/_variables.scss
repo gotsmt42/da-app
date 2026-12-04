@@ -6,14 +6,14 @@ $font-family-sans-serif: "Poppins", sans-serif;
 /*******************/
 // Theme Colors
 /********************/
-$primary: #1e88e5;
-$info: #26c6da;
+$primary: #2563eb;
+$info: #0891b2;
 $danger: #f62d51;
 $success: #39c449;
 $warning: #ffbc34;
-$dark: #343a40;
-$light: #eaf2fb;
-$secondary: #35363b;
+$dark: #334155;
+$light: #eff6ff;
+$secondary: #334155;
 $pink: #FF638E;
 
 $theme-colors: (
@@ -26,24 +26,24 @@ $theme-colors: (
   "danger": $danger,
   "light": $light,
   "dark": $dark,
-  "light-primary": #d6e4f3,
-  "light-success": #d5f3f2,
+  "light-primary": #bfdbfe,
+  "light-success": #f0fdfa,
   "light-info": #d3edfa,
   "light-warning": #f8ecdc,
-  "light-danger": #f8dddd,
+  "light-danger": #fecaca,
 );
 // scss-docs-start gray-color-variables
-$white: #fff !default;
-$gray-100: #f8f9fa !default;
-$gray-200: #f2f7f8 !default;
-$gray-300: #dee2e6 !default;
-$gray-400: #ced4da !default;
-$gray-500: #adb5bd !default;
-$gray-600: #757e85 !default;
-$gray-700: #495057 !default;
-$gray-800: #343a40 !default;
-$gray-900: #1e2a35 !default;
-$black: #000 !default;
+$white: #ffffff !default;
+$gray-100: #f8fafc !default;
+$gray-200: #f6f7f9 !default;
+$gray-300: #e6e9ef !default;
+$gray-400: #cbd5e1 !default;
+$gray-500: #cbd5e1 !default;
+$gray-600: #64748b !default;
+$gray-700: #475569 !default;
+$gray-800: #334155 !default;
+$gray-900: #0f172a !default;
+$black: #000000 !default;
 
 /*******************/
 // Theme Text Contrast

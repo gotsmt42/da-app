@@ -12,6 +12,7 @@
  *    • ดูอย่างเดียว ใช้ 150 dpi + JPEG — งานวาด/ถอดภาพเบากว่าเดิมราวครึ่งหนึ่ง ยังซูมอ่านตัวเล็กได้
  *    • จอคอม: ฝัง iframe หลังท่าเปิดกล่องจบ (ตัวอ่าน PDF ของเบราว์เซอร์หนัก โหลดพร้อมท่าเปิดแล้วกระตุก)
  */
+import { FS, C, FW } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import { Stack, Button, Typography } from "@mui/material";
 import { OpenInNewRounded as OpenInNew } from "@mui/icons-material";
@@ -67,9 +68,9 @@ export default function PdfBlobView({ url, height = 780, title = "PDF" }) {
   if (failed) {
     return (
       <Stack alignItems="center" spacing={1.5} sx={{ py: 6, px: 2, textAlign: "center" }}>
-        <Typography sx={{ fontSize: "0.9rem", color: "#64748b" }}>แสดงตัวอย่างในเครื่องนี้ไม่ได้</Typography>
+        <Typography sx={{ fontSize: FS.md, color: C.muted }}>แสดงตัวอย่างในเครื่องนี้ไม่ได้</Typography>
         <Button variant="contained" startIcon={<OpenInNew />} onClick={() => window.open(url, "_blank")}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, boxShadow: "none" }}>เปิดไฟล์ PDF</Button>
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, boxShadow: "none" }}>เปิดไฟล์ PDF</Button>
       </Stack>
     );
   }

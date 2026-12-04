@@ -15,6 +15,7 @@
  *    • ปิดแล้วเนื้อหายังอยู่จนแผ่นเลื่อนพ้นจอ (เดิมเนื้อหาหายทันทีที่เริ่มปิด → แผ่นเปล่าวาบลงไป)
  *    • พื้นหลังมืดจางตามนิ้วตอนลากลง (เดิมปิดไว้บน Android → ลากแล้วพื้นหลังดำค้าง แล้วหายวาบ)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { startTransition, useEffect, useState } from "react";
 import { Box, Dialog, IconButton, Stack, SwipeableDrawer, Typography, useMediaQuery } from "@mui/material";
 import { CloseRounded as Close } from "@mui/icons-material";
@@ -26,7 +27,7 @@ export const SHEET_EASING = { enter: "cubic-bezier(.32,.72,0,1)", exit: "cubic-b
 export const SHEET_DURATION = { enter: 340, exit: 220 };
 export const SHEET_PAPER_SX = {
   height: "100dvh", maxHeight: "100dvh", borderTopLeftRadius: 16, borderTopRightRadius: 16,
-  overflow: "hidden", display: "flex", flexDirection: "column", bgcolor: "#f8fafc",
+  overflow: "hidden", display: "flex", flexDirection: "column", bgcolor: C.surface,
   willChange: "transform", contain: "layout paint",
 };
 
@@ -92,7 +93,7 @@ export const OpeningBar = ({ on }) => (on ? (
   <Box aria-hidden sx={{
     position: "fixed", top: 0, left: 0, right: 0, height: 3, zIndex: 20000, overflow: "hidden", pointerEvents: "none",
     "&::after": {
-      content: '""', position: "absolute", inset: 0, width: "40%", bgcolor: "#2563eb", borderRadius: 99,
+      content: '""', position: "absolute", inset: 0, width: "40%", bgcolor: C.blue, borderRadius: 99,
       animation: "ttOpenBar .9s ease-in-out infinite",
     },
     "@keyframes ttOpenBar": { from: { transform: "translateX(-100%)" }, to: { transform: "translateX(260%)" } },
@@ -114,7 +115,7 @@ export function useLinger(open, ms = SHEET_DURATION.exit + 60) {
 export const SheetPlaceholder = () => (
   <Box sx={{ p: 2, display: "grid", gap: 1.25 }}>
     {[72, 120, 96].map((h, i) => (
-      <Box key={i} sx={{ height: h, borderRadius: 3, bgcolor: "#fff", border: "1px solid #e6e9ef", opacity: 0.7 }} />
+      <Box key={i} sx={{ height: h, borderRadius: 3, bgcolor: C.white, border: `1px solid ${C.line}`, opacity: 0.7 }} />
     ))}
   </Box>
 );
@@ -141,12 +142,12 @@ export default function MobileSheet({ open, onClose, title, subtitle, actions, f
   const isMobile = useMediaQuery("(max-width:599.95px)");
   const stage = useStagedOpen(open && isMobile);
   const head = (
-    <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: "#fff", borderBottom: "1px solid #e6e9ef", pt: isMobile && !fit ? "env(safe-area-inset-top)" : 0 }}>
-      {isMobile && <Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: "#cbd5e1", mx: "auto", mt: 1 }} />}
+    <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: C.white, borderBottom: `1px solid ${C.line}`, pt: isMobile && !fit ? "env(safe-area-inset-top)" : 0 }}>
+      {isMobile && <Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: C.lineStrong, mx: "auto", mt: 1 }} />}
       <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, py: isMobile ? 1 : 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          {title && <Typography noWrap sx={{ fontWeight: 900, fontSize: "1rem", color: "#0f172a", lineHeight: 1.3 }}>{title}</Typography>}
-          {subtitle && <Typography noWrap sx={{ fontSize: "0.76rem", color: "#64748b" }}>{subtitle}</Typography>}
+          {title && <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: C.ink, lineHeight: 1.3 }}>{title}</Typography>}
+          {subtitle && <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{subtitle}</Typography>}
         </Box>
         {actions}
         <IconButton size="small" onClick={onClose} aria-label="ปิด"><Close fontSize="small" /></IconButton>
@@ -154,13 +155,13 @@ export default function MobileSheet({ open, onClose, title, subtitle, actions, f
     </Box>
   );
   const body = (
-    <Box sx={{ flex: fit === true && isMobile ? "0 1 auto" : 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", bgcolor: "#f8fafc",
+    <Box sx={{ flex: fit === true && isMobile ? "0 1 auto" : 1, minHeight: 0, overflowY: "auto", WebkitOverflowScrolling: "touch", overscrollBehavior: "contain", bgcolor: C.surface,
       ...(fit && isMobile && !footer ? { pb: "calc(12px + env(safe-area-inset-bottom))" } : {}), ...bodySx }}>
       {!isMobile || stage.mounted ? children : null}
     </Box>
   );
   const foot = footer ? (
-    <Box sx={{ flexShrink: 0, bgcolor: "#fff", borderTop: "1px solid #e6e9ef", boxShadow: "0 -6px 16px -12px rgba(15,23,42,.18)",
+    <Box sx={{ flexShrink: 0, bgcolor: C.white, borderTop: `1px solid ${C.line}`, boxShadow: "0 -6px 16px -12px rgba(15,23,42,.18)",
       px: 2, pt: 1.25, pb: isMobile ? "calc(12px + env(safe-area-inset-bottom))" : 1.5 }}>
       {footer}
     </Box>

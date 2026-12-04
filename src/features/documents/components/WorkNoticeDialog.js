@@ -23,6 +23,7 @@
  *    กำหนดการเลือกได้ "ระบุวันที่" (รายวัน แบบเดิม) หรือ "ระบุแค่เดือน" (ครั้งที่ · ช่วงเดือน · รายละเอียด)
  *    งานสัญญาเติมทุกครั้งของปีสัญญาให้ตามแผนงานทั้งปี · planPreset = เปิดมาจากหน้าแผนงานทั้งปีของสัญญา
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography,
@@ -62,7 +63,7 @@ import { INK_2, MUTED, FAINT, LINE, SURFACE, DANGER, PRIMARY_BTN_SX } from "@/sh
 // ✅ สีประจำเอกสารชนิดนี้เป็น "ฟ้า" ไม่ใช่แดงเหมือนใบส่งมอบงาน — ตรงกับสีปุ่ม "📄 ออกใบแจ้งเข้างาน"
 // ในหน้าแก้ไขงาน (.ee-btn-info = #0ea5e9) ผู้ใช้จึงเชื่อมโยงได้ทันทีว่ากล่องนี้มาจากปุ่มไหน และแยกออก
 // จากกล่องใบส่งมอบงาน (แดง #dc2626 / ปุ่ม .ee-btn-delivery เขียวน้ำเงิน) ตั้งแต่แวบแรกที่เปิด
-const ACCENT = "#0284c7";
+const ACCENT = C.blue;
 const TEXT_SUB = MUTED;
 
 /** จับคู่งานกับทะเบียนลูกค้า (โครงการ + บริษัท ก่อน แล้วค่อยอย่างใดอย่างหนึ่ง) */
@@ -551,7 +552,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
 
   if (!form) return null;
 
-  const fieldSx = { bgcolor: "#fff" };
+  const fieldSx = { bgcolor: C.white };
   const locked = Boolean(existing.doc) && !mode;
   const modeLabel = mode === "edit" ? `แก้ไขใบเลขที่ ${existing.doc?.docNumber} (เลขเดิม)` : mode === "reissue" ? `ออกใบใหม่แทนเลขที่ ${existing.doc?.docNumber}` : "";
 
@@ -590,13 +591,13 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
             changeBlockedReason={existing.doc && !canChangeIssued ? "แก้ไข/ออกใหม่แทนได้เฉพาะผู้ออกใบนี้ หรือผู้มีสิทธิ์แก้เอกสาร" : ""} />
         )}
         {mode && (
-          <Box sx={{ mb: 1.75, p: 1.5, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
+          <Box sx={{ mb: 1.75, p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
             <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: INK_2 }}>
+                <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK_2 }}>
                   {mode === "edit" ? `กำลังแก้ไขใบเลขที่ ${existing.doc?.docNumber}` : `กำลังออกใบใหม่แทนเลขที่ ${existing.doc?.docNumber}`}
                 </Typography>
-                <Typography sx={{ fontSize: "0.76rem", color: MUTED, lineHeight: 1.5 }}>
+                <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
                   {mode === "edit"
                     ? "ใช้เลขที่เดิม · กดดูตัวอย่าง แล้ว “บันทึกการแก้ไข” — ระบบเก็บฉบับก่อนแก้ไว้ในประวัติ"
                     : "ได้เลขที่ใหม่ตอนยืนยัน · ใบเดิมถูกยกเลิกในทะเบียนให้อัตโนมัติ (ยังเปิดดูย้อนหลังได้)"}
@@ -605,12 +606,12 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
               <Button size="small" onClick={() => { setMode(null); setError(""); }} sx={{ ...OUTLINE_BTN_SX, flexShrink: 0 }}>ยกเลิกการแก้</Button>
             </Stack>
             {scheduleChanged && (
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ mt: 1.25, p: 1.1, borderRadius: 2, bgcolor: "#fffbeb", border: "1px solid #fde68a" }}>
-                <Typography sx={{ flex: 1, fontSize: "0.78rem", color: "#92400e", lineHeight: 1.5 }}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ mt: 1.25, p: 1.1, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
+                <Typography sx={{ flex: 1, fontSize: FS.sm, color: C.amberDark, lineHeight: 1.5 }}>
                   วันในตารางงานตอนนี้ <b>{form.jobDateText}</b> ไม่ตรงกับกำหนดการในใบ ({docDays.length} วัน)
                 </Typography>
                 <Button size="small" onClick={() => { regenerateDays(); }} startIcon={<Refresh sx={{ fontSize: 16 }} />}
-                  sx={{ ...OUTLINE_BTN_SX, flexShrink: 0, color: "#92400e", borderColor: "#fcd34d" }}>
+                  sx={{ ...OUTLINE_BTN_SX, flexShrink: 0, color: C.amberDark, borderColor: C.amberLine }}>
                   ใช้วันตามตารางงานล่าสุด
                 </Button>
               </Stack>
@@ -623,7 +624,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
         {!locked && (<Box>
           {/* 🔁 (17 ต.ค. 2569 ผู้ใช้: "ควรลำดับจากหัวกระดาษมาล่าง ให้เข้าใจง่าย และใช้คำง่ายๆ ไม่กำกวม")
               เรียงตามเอกสารจริง บนลงล่าง: ① ถึงใคร → ② หัวเรื่อง → ③ เนื้อหาหลัก (เปิดไว้) → ④ ข้อความในจดหมาย → ⑤ ผู้ลงชื่อ */}
-          <Typography sx={{ fontSize: "0.76rem", color: MUTED, mt: 0.5, mb: 1.25, px: 0.5 }}>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.5, mb: 1.25, px: 0.5 }}>
             ระบบกรอกให้ครบแล้ว เรียงตามเอกสารจากบนลงล่าง — ตรวจ แล้วกด “แก้ไข” เฉพาะส่วนที่ต้องเปลี่ยน
           </Typography>
           <FoldSection step={1} title="ถึงลูกค้า"
@@ -646,7 +647,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                 }}
                 renderOption={(props, o) => (
                   <Box component="li" {...props} key={o._id} sx={{ display: "block !important", py: 1 }}>
-                    <Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>{o.cSite}</Typography>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{o.cSite}</Typography>
                     <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
                       {o.cCompany || "— ไม่ระบุบริษัท —"}{o.tax ? ` · เลขภาษี ${o.tax}` : ""}
                     </Typography>
@@ -730,17 +731,17 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
             )}>
             {/* ✅ (26 พ.ย. 2569) เลือกแบบกำหนดการ — ระบุวันที่ (เดิม) / ระบุแค่เดือน (แจ้งแผนล่วงหน้า) */}
             <Box role="radiogroup" aria-label="แบบกำหนดการ"
-              sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75, p: 0.5, mb: 1.5, borderRadius: 2.5, bgcolor: "#eef2f7" }}>
+              sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75, p: 0.5, mb: 1.5, borderRadius: 2.5, bgcolor: C.fill }}>
               {SCHEDULE_MODES.map((o) => {
                 const on = (form.scheduleMode || "days") === o.value;
                 return (
                   <Box key={o.value} component="button" type="button" role="radio" aria-checked={on} onClick={() => switchScheduleMode(o.value)}
                     sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.25, py: 0.9, border: 0, borderRadius: 2, cursor: "pointer", font: "inherit", textAlign: "left",
-                      bgcolor: on ? "#fff" : "transparent", boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none", color: on ? ACCENT : MUTED, transition: "background-color .15s" }}>
+                      bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none", color: on ? ACCENT : MUTED, transition: "background-color .15s" }}>
                     {o.value === "days" ? <Today sx={{ fontSize: 20 }} /> : <CalendarMonth sx={{ fontSize: 20 }} />}
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: on ? INK_2 : MUTED, lineHeight: 1.3 }}>{o.label}</Typography>
-                      <Typography sx={{ fontSize: "0.7rem", color: MUTED, lineHeight: 1.3 }} noWrap>{o.hint}</Typography>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: on ? INK_2 : MUTED, lineHeight: 1.3 }}>{o.label}</Typography>
+                      <Typography sx={{ fontSize: FS.micro, color: MUTED, lineHeight: 1.3 }} noWrap>{o.hint}</Typography>
                     </Box>
                   </Box>
                 );
@@ -756,7 +757,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                 [() => applyFirstToAll("time"), <ContentPaste key="i" fontSize="small" />, "ใช้เวลาของวันแรกกับทุกวัน"],
                 [() => applyFirstToAll("detail"), <ContentPaste key="i" fontSize="small" />, "ใช้รายละเอียดของวันแรกกับทุกวัน"],
               ]).map(([fn, icon, label]) => (
-                <MenuItem key={label} onClick={() => { fn(); setToolsAnchor(null); }} sx={{ fontSize: "0.86rem" }}>
+                <MenuItem key={label} onClick={() => { fn(); setToolsAnchor(null); }} sx={{ fontSize: FS.base }}>
                   <ListItemIcon sx={{ color: INK_2 }}>{icon}</ListItemIcon>{label}
                 </MenuItem>
               ))}
@@ -781,10 +782,10 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                     <TextField size="small" fullWidth multiline label="งานที่เข้าทำ (ใช้กับทุกครั้ง)" value={shared} onChange={(e) => setShared(e.target.value)}
                       placeholder="เช่น เข้าทำการตรวจเช็คและบำรุงรักษา ระบบ Fire Alarm" helperText="พิมพ์ครั้งเดียว ใช้กับทุกแถวในตาราง" sx={fieldSx} />
                   </Box>
-                  <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden", bgcolor: "#fff" }}>
+                  <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white }}>
                     <Box sx={{ display: { xs: "none", sm: "grid" }, gridTemplateColumns: cols, columnGap: 1.5, px: 1.75, py: 0.9, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>
                       {["ครั้งที่", "เดือนที่จะเข้า", "ถึงเดือน (ถ้าเข้าหลายเดือน)", ""].map((h, k) => (
-                        <Typography key={k} sx={{ fontSize: "0.74rem", fontWeight: 800, color: MUTED }}>{h}</Typography>
+                        <Typography key={k} sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: MUTED }}>{h}</Typography>
                       ))}
                     </Box>
                     {rows.map((r, i) => {
@@ -793,9 +794,9 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                         <Box key={i} sx={{ px: { xs: 1.25, sm: 1.75 }, py: 1.4, borderTop: i ? `1px solid ${LINE}` : "none" }}>
                           <Box sx={{ display: "grid", gridTemplateColumns: cols, columnGap: 1.5, rowGap: 1.25, alignItems: "center" }}>
                             <TextField size="small" placeholder="1/4" value={r.round || ""} onChange={(e) => updateMonth(i, "round", e.target.value)}
-                              inputProps={{ "aria-label": `ครั้งที่ แถว ${i + 1}`, style: { textAlign: "center", fontWeight: 800 } }} sx={fieldSx} />
+                              inputProps={{ "aria-label": `ครั้งที่ แถว ${i + 1}`, style: { textAlign: "center", fontWeight: FW.bold } }} sx={fieldSx} />
                             <ThaiMonthSelect value={r.month} onChange={(v) => updateMonth(i, "month", v)} around={r.month || form.jobStartDate?.slice(0, 7)}
-                              sx={{ ...fieldSx, "& .MuiSelect-select": { fontWeight: 700 } }} />
+                              sx={{ ...fieldSx, "& .MuiSelect-select": { fontWeight: FW.semi } }} />
                             <Box sx={{ gridColumn: { xs: "2 / 3", sm: "auto" }, gridRow: { xs: 2, sm: "auto" }, minWidth: 0 }}>
                               <ThaiMonthSelect value={r.monthTo} emptyLabel={isMobile ? "ถึงเดือน (ถ้ามี)" : "— เดือนเดียว —"} around={r.month}
                                 min={isMonthKey(r.month) ? addMonthsKey(r.month, 1) : undefined} max={isMonthKey(r.month) ? addMonthsKey(r.month, 24) : undefined} disabled={!isMonthKey(r.month)}
@@ -813,7 +814,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                             </Stack>
                           ) : i > 0 && (
                             <Button size="small" onClick={() => updateMonth(i, "customDetail", true)}
-                              sx={{ mt: 0.5, ml: { sm: `calc(${roundW}px + 12px)` }, p: 0, px: 0.5, minWidth: 0, textTransform: "none", fontSize: "0.72rem", fontWeight: 700, color: MUTED, "&:hover": { color: ACCENT, bgcolor: "transparent" } }}>
+                              sx={{ mt: 0.5, ml: { sm: `calc(${roundW}px + 12px)` }, p: 0, px: 0.5, minWidth: 0, textTransform: "none", fontSize: FS.xs, fontWeight: FW.semi, color: MUTED, "&:hover": { color: ACCENT, bgcolor: "transparent" } }}>
                               + แยกงานเฉพาะครั้งนี้
                             </Button>
                           )}
@@ -822,7 +823,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                     })}
                     {rows.length === 0 && (
                       <Box sx={{ py: 3, textAlign: "center" }}>
-                        <Typography sx={{ fontSize: "0.82rem", color: MUTED }}>ยังไม่มีแผน — กด "เพิ่มเดือน" หรือ "ตัวช่วย"</Typography>
+                        <Typography sx={{ fontSize: FS.base, color: MUTED }}>ยังไม่มีแผน — กด "เพิ่มเดือน" หรือ "ตัวช่วย"</Typography>
                       </Box>
                     )}
                   </Box>
@@ -830,11 +831,11 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
               );
             })()}
             {/* ✅ รายการเดียวคั่นเส้น (ไม่ซ้อนกล่องในกล่อง) · วันที่/เวลาแถวเดียวกัน · ปุ่มลบอยู่ขวาของหัววัน */}
-            {!byMonth && <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2, overflow: "hidden", bgcolor: "#fff" }}>
+            {!byMonth && <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2, overflow: "hidden", bgcolor: C.white }}>
               {(form.dayRows || []).map((r, i) => (
                 <Box key={i} sx={{ px: { xs: 1.25, sm: 1.75 }, pt: 1.25, pb: 1.75, borderTop: i ? `1px solid ${LINE}` : "none" }}>
                   <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-                    <Typography sx={{ flex: 1, fontSize: "0.8rem", fontWeight: 800, color: INK_2 }}>วันที่ {i + 1}</Typography>
+                    <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.bold, color: INK_2 }}>วันที่ {i + 1}</Typography>
                     <IconButton size="small" onClick={() => removeDay(i)} aria-label={`ลบวันที่ ${i + 1}`} sx={{ color: FAINT, p: 0.5 }}>
                       <DeleteOutline sx={{ fontSize: 18 }} />
                     </IconButton>
@@ -858,7 +859,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
               ))}
               {(form.dayRows || []).length === 0 && (
                 <Box sx={{ py: 2.5, textAlign: "center" }}>
-                  <Typography sx={{ fontSize: "0.82rem", color: MUTED }}>ยังไม่มีกำหนดการ — กด "เพิ่มวัน" หรือ "ตัวช่วย"</Typography>
+                  <Typography sx={{ fontSize: FS.base, color: MUTED }}>ยังไม่มีกำหนดการ — กด "เพิ่มวัน" หรือ "ตัวช่วย"</Typography>
                 </Box>
               )}
             </Box>}
@@ -879,13 +880,13 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                 ["เปิดพื้นที่ + ไฟฟ้าทดสอบ", SUPPORT_REQUEST_PRESETS[2]],
               ].map(([label, text]) => (
                 <Button key={label} size="small" onClick={() => set("supportNote")(text)}
-                  sx={{ ...OUTLINE_BTN_SX, fontSize: "0.76rem", py: 0.25, borderRadius: 99,
+                  sx={{ ...OUTLINE_BTN_SX, fontSize: FS.sm, py: 0.25, borderRadius: 99,
                     ...(form.supportNote === text ? { borderColor: ACCENT, color: ACCENT, bgcolor: `${ACCENT}0f` } : {}) }}>
                   {label}
                 </Button>
               ))}
               {form.supportNote && (
-                <Button size="small" onClick={() => set("supportNote")("")} sx={{ ...OUTLINE_BTN_SX, fontSize: "0.76rem", py: 0.25, borderRadius: 99, color: MUTED }}>
+                <Button size="small" onClick={() => set("supportNote")("")} sx={{ ...OUTLINE_BTN_SX, fontSize: FS.sm, py: 0.25, borderRadius: 99, color: MUTED }}>
                   ไม่ใส่หมายเหตุ
                 </Button>
               )}
@@ -922,7 +923,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                   renderOption={({ key, ...liProps }, o) => (
                     <li {...liProps} key={o.userId}>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }} noWrap>{o.name}</Typography>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{o.name}</Typography>
                         <Typography variant="caption" sx={{ color: FAINT }}>{[o.position, o.tel].filter(Boolean).join(" · ") || o.role}</Typography>
                       </Box>
                     </li>
@@ -943,14 +944,14 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                 <FormControlLabel
                   control={<Switch size="small" checked={useMySignature && signerIsMe} disabled={!signerIsMe} onChange={(e) => setUseMySignature(e.target.checked)} />}
                   label={(
-                    <Typography sx={{ fontSize: "0.84rem", color: INK_2 }}>
+                    <Typography sx={{ fontSize: FS.base, color: INK_2 }}>
                       ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน
                       {!signerIsMe && <Box component="span" sx={{ color: FAINT }}> — ใช้ได้เมื่อผู้ลงนามเป็นคุณ</Box>}
                     </Typography>
                   )}
                 />
               ) : (
-                <Typography sx={{ fontSize: "0.76rem", color: FAINT }}>
+                <Typography sx={{ fontSize: FS.sm, color: FAINT }}>
                   ยังไม่ได้ตั้งลายเซ็นอิเล็กทรอนิกส์ — เอกสารจะเว้นช่องให้เซ็นมือ (ตั้งได้ที่ ตั้งค่า › ลายเซ็น)
                 </Typography>
               )}
@@ -963,12 +964,12 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
 
       <DialogActions sx={{ px: { xs: 1.5, sm: 3 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1, flexWrap: "wrap" }}>
         {!locked && missing.length > 0 && (
-          <Typography sx={{ flexBasis: { xs: "100%", sm: "auto" }, mr: { sm: "auto" }, fontSize: "0.78rem", fontWeight: 700, color: DANGER }}>
+          <Typography sx={{ flexBasis: { xs: "100%", sm: "auto" }, mr: { sm: "auto" }, fontSize: FS.sm, fontWeight: FW.semi, color: DANGER }}>
             ยังไม่ได้กรอก: {missing.join(" · ")}
           </Typography>
         )}
         <Box sx={{ flex: { xs: 1, sm: "none" }, ml: { sm: missing.length > 0 && !locked ? 0 : "auto" } }} />
-        <Button onClick={closeAll} disabled={busy} sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>
+        <Button onClick={closeAll} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>
           {locked ? "ปิด" : "ยกเลิก"}
         </Button>
         {/* ✅ ปุ่มหลักปุ่มเดียว — ไปดูตัวอย่างก่อนเสมอ (ออกเอกสารจริงอยู่ในกล่องตัวอย่าง) · ออกแล้ว = ดูใบเดิม */}

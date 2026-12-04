@@ -15,6 +15,7 @@
  *    เนื้อหาย้ายไปตัวกลาง JobDocsBody (ใช้ร่วมกับกล่องเอกสารหน้าภาพรวมงาน) · แนบ/ลบบันทึกประวัติแบบเดียวกับหน้าการดำเนินงาน (jobDocActions)
  *    หน้านี้คง layout "roomy" (การ์ดใหญ่ 2 คอลัมน์บนจอคอม) ตามที่ผู้ใช้ขอไว้ 11 พ.ย.
  */
+import { C, FS } from "@/shared/theme";
 import { useState } from "react";
 import { Stack, Typography } from "@mui/material";
 import MobileSheet from "@/shared/ui/MobileSheet";
@@ -70,12 +71,12 @@ export default function EditEventDocs({ event: initial, currentUser, onChanged, 
   return (
     <>
       <JobDocsSummaryCard event={event} onOpen={() => setOpen(true)} openLabel="ดู / ตรวจเอกสาร"
-        sx={{ mt: 0, mb: 1.5, borderRadius: "14px", borderColor: "#e6e9ef", boxShadow: "0 1px 2px rgba(15,23,42,.04)" }} />
+        sx={{ mt: 0, mb: 1.5, borderRadius: "14px", borderColor: C.line, boxShadow: "0 1px 2px rgba(15,23,42,.04)" }} />
       <MobileSheet open={open} onClose={() => setOpen(false)} zIndex={20010} maxWidth="md"
         title="เอกสารประจำงาน"
         subtitle={[event.title, event.system, event.site].filter(Boolean).join(" · ")}>
         <Stack spacing={1.5} sx={{ p: { xs: 1.25, sm: 2.5 } }}>
-          {err && <Typography sx={{ fontSize: "0.8rem", color: "#b91c1c", px: 0.5 }}>{err}</Typography>}
+          {err && <Typography sx={{ fontSize: FS.sm, color: C.redDark, px: 0.5 }}>{err}</Typography>}
           {/* 🔁 (11 พ.ย. 2569 ผู้ใช้: "กดเปิดเอกสารประจำงานทำให้ดูดีกว่านี้ จัดการง่าย ดูง่าย ยังดูเล็กๆไปหน้าจอคอม")
               ฝั่งแอดมิน: แถบความคืบหน้า x/4 บนสุด · การ์ดเอกสารขนาดใหญ่ (roomy) · จอคอมวาง 2 คอลัมน์ เห็นครบ 4 ชนิดในจอเดียว */}
           <JobDocsBody embedded layout="roomy" event={event} currentUser={currentUser}

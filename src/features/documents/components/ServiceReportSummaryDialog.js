@@ -12,6 +12,7 @@
  * ⚠️ jsPDF + ฟอนต์ไทย (~0.5MB) และ ExcelJS โหลดตอนกดปุ่มเท่านั้น — หน้าต่างเปิดเร็ว ไม่กระตุก
  * ⚠️ ข้อมูลอยู่ฝั่งเซิร์ฟเวอร์ (ServiceReportSummary) — งานหลายวันใช้สรุปเดียวกันทั้งงาน
  */
+import { FW, FS, C } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, IconButton, LinearProgress,
@@ -29,7 +30,7 @@ import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, ACCENT_SOFT, PRIMARY_B
 import { ExcelIcon } from "@/shared/ui/ExportExcelButton";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 
-const BTN = { textTransform: "none", fontWeight: 800, borderRadius: 2, whiteSpace: "nowrap", minHeight: 38 };
+const BTN = { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, whiteSpace: "nowrap", minHeight: 38 };
 const EMPTY = { found: true, fileChecks: [], summary: "", workSections: [], workDone: [], issueSummary: "", issues: [], reviewNotes: [], confidence: "medium" };
 const withDefaults = (d) => {
   const x = { ...EMPTY, ...(d || {}) };
@@ -39,37 +40,37 @@ const fmtAt = (d) => (d ? new Date(d).toLocaleString("th-TH", { day: "numeric", 
 
 // ─── ชิ้นส่วนแสดงผล ─────────────────────────────────────────────────────────
 const Section = ({ n, title, children, right }) => (
-  <Box sx={{ mt: 2 }}>
+  <Box sx={{ mt: 3 }}>
     <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap" sx={{ mb: 0.75 }}>
-      <Box sx={{ minWidth: 22, height: 22, px: 0.5, borderRadius: 99, display: "grid", placeItems: "center", bgcolor: ACCENT_SOFT, color: ACCENT, fontSize: "0.74rem", fontWeight: 900 }}>{n}</Box>
-      <Typography sx={{ flex: 1, fontWeight: 900, fontSize: "0.95rem", color: INK, whiteSpace: "nowrap" }}>{title}</Typography>
+      <Box sx={{ minWidth: 22, height: 22, px: 0.5, borderRadius: 99, display: "grid", placeItems: "center", bgcolor: ACCENT_SOFT, color: ACCENT, fontSize: FS.xs, fontWeight: FW.bold }}>{n}</Box>
+      <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: INK, whiteSpace: "nowrap" }}>{title}</Typography>
       {right}
     </Stack>
     {children}
   </Box>
 );
-const Card = ({ children, sx }) => <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}`, ...sx }}>{children}</Box>;
+const Card = ({ children, sx }) => <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, ...sx }}>{children}</Box>;
 const Bullets = ({ items, numbered }) => (
-  <Box component={numbered ? "ol" : "ul"} sx={{ m: 0, pl: 2.5, "& li": { fontSize: "0.88rem", color: INK_2, lineHeight: 1.6, mb: 0.25 } }}>
+  <Box component={numbered ? "ol" : "ul"} sx={{ m: 0, pl: 2.5, "& li": { fontSize: FS.md, color: INK_2, lineHeight: 1.6, mb: 0.25 } }}>
     {items.map((t, i) => <li key={i}>{t}</li>)}
   </Box>
 );
-const ISSUE_TONE = { fixed: "#15803d", pending: "#b45309", need_quote: "#c2410c", unknown: MUTED };
+const ISSUE_TONE = { fixed: C.greenDark, pending: C.amberDark, need_quote: C.orangeDark, unknown: MUTED };
 
-const ISSUE_BG = { fixed: "#f0fdf4", pending: "#fffbeb", need_quote: "#fff7ed", unknown: "#f8fafc" };
+const ISSUE_BG = { fixed: C.greenSoft, pending: C.amberSoft, need_quote: C.orangeSoft, unknown: C.surface };
 
 /** ข้อความที่ระบายจุดกำกวม (พื้นเหลือง) ให้เห็นว่าตรงไหนยังต้องตรวจ */
 const Marked = ({ text, unclear }) => markUnclear(text, unclear).map((x, i) => (x.hit
-  ? <Box key={i} component="mark" sx={{ bgcolor: "#fef3c7", color: "#92400e", borderBottom: "1.5px dashed #d97706", px: 0.25, borderRadius: 0.5 }}>{x.t}</Box>
+  ? <Box key={i} component="mark" sx={{ p: 0, px: 0.4, bgcolor: C.amberSoft, color: "inherit", fontWeight: FW.semi, borderRadius: 0.75, boxShadow: `inset 0 -2px 0 ${C.amberLine}` }}>{x.t}</Box>
   : <span key={i}>{x.t}</span>));
 
 /** ปัญหาเป็นแถว — เลขในวงกลม · เส้นคั่นบาง */
 const IssueRows = ({ items }) => (
   <Box>
     {items.map((x, i) => (
-      <Stack key={i} direction="row" gap={1.1} sx={{ py: 0.85, borderTop: i ? `1px solid ${LINE}` : "none" }}>
-        <Box sx={{ width: 22, height: 22, mt: "1px", borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: "#f1f5f9", color: INK_2, fontSize: "0.72rem", fontWeight: 800 }}>{i + 1}</Box>
-        <Typography component="div" sx={{ flex: 1, minWidth: 0, fontSize: "0.88rem", color: INK, lineHeight: 1.55, overflowWrap: "anywhere" }}><Marked text={issueLine(x)} unclear={x.unclear} /></Typography>
+      <Stack key={i} direction="row" gap={1.1} sx={{ py: 1.25, borderTop: i ? `1px solid ${LINE}` : "none" }}>
+        <Box sx={{ width: 22, height: 22, mt: "1px", borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.fill, color: INK_2, fontSize: FS.xs, fontWeight: FW.bold }}>{i + 1}</Box>
+        <Typography component="div" sx={{ flex: 1, minWidth: 0, fontSize: FS.md, color: INK, lineHeight: 1.55, overflowWrap: "anywhere" }}><Marked text={issueLine(x)} unclear={x.unclear} /></Typography>
       </Stack>
     ))}
   </Box>
@@ -80,20 +81,20 @@ const IssueRows = ({ items }) => (
  *   หัวข้อ 1.1 ตัวหนา · รายการ 1) / • / ย่อหน้า · รายละเอียดย่อยเยื้องเข้า (โครงเดียวกับ PDF / Excel)
  */
 const WorkView = ({ sections }) => (
-  <Box sx={{ px: 1.5, py: 1 }}>
+  <Box sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.75 }}>
     {workLines(sections).map((l, i) => {
       if (l.kind === "heading") return (
-        <Stack key={i} direction="row" gap={1} sx={{ mt: i ? 1.5 : 0.25, mb: 0.25, pb: 0.5, borderBottom: `1px solid ${LINE}` }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", color: ACCENT, flexShrink: 0 }}>{l.no}</Typography>
-          <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: "0.92rem", color: INK, lineHeight: 1.45 }}>{l.text}</Typography>
+        <Stack key={i} direction="row" gap={1} sx={{ mt: i ? 2.5 : 0, mb: 0.5, pb: 0.75, borderBottom: `1px solid ${LINE}` }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: ACCENT, flexShrink: 0 }}>{l.no}</Typography>
+          <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.md, color: INK, lineHeight: 1.45 }}>{l.text}</Typography>
         </Stack>
       );
       const detail = l.kind === "detail";
       const unclear = sections[l.si].items[l.ii].unclear;
       return (
-        <Stack key={i} direction="row" gap={0.75} sx={{ pt: detail ? 0.15 : 0.6, pl: detail ? 3.5 : 0 }}>
-          {(detail || l.mark) && <Box sx={{ minWidth: detail ? 10 : 22, flexShrink: 0, fontSize: "0.88rem", lineHeight: 1.6, fontWeight: detail ? 400 : 700, color: detail ? MUTED : ACCENT, textAlign: detail ? "left" : "right", fontVariantNumeric: "tabular-nums" }}>{detail ? "–" : l.mark}</Box>}
-          <Typography component="div" sx={{ flex: 1, minWidth: 0, fontSize: detail ? "0.85rem" : "0.89rem", color: detail ? INK_2 : INK, lineHeight: 1.6, overflowWrap: "anywhere" }}><Marked text={l.text} unclear={unclear} /></Typography>
+        <Stack key={i} direction="row" gap={0.75} sx={{ pt: detail ? 0.4 : 1, pl: detail ? 3.5 : 0 }}>
+          {(detail || l.mark) && <Box sx={{ minWidth: detail ? 10 : 22, flexShrink: 0, fontSize: FS.md, lineHeight: 1.6, fontWeight: detail ? FW.regular : FW.semi, color: detail ? MUTED : ACCENT, textAlign: detail ? "left" : "right", fontVariantNumeric: "tabular-nums" }}>{detail ? "–" : l.mark}</Box>}
+          <Typography component="div" sx={{ flex: 1, minWidth: 0, fontSize: detail ? FS.base : FS.md, color: detail ? INK_2 : INK, lineHeight: 1.6, overflowWrap: "anywhere" }}><Marked text={l.text} unclear={unclear} /></Typography>
         </Stack>
       );
     })}
@@ -108,36 +109,43 @@ const WorkView = ({ sections }) => (
 function UnclearPanel({ list, canEdit, busy, fileNameOf, onOpenFile, onResolve, onEdit }) {
   const [typing, setTyping] = useState(null); // { key, value }
   if (!list.length) return null;
-  const chip = { textTransform: "none", fontWeight: 700, borderRadius: 2, minHeight: 34, px: 1.25, fontSize: "0.82rem", whiteSpace: "normal", textAlign: "left", lineHeight: 1.3 };
+  const chip = { textTransform: "none", fontWeight: FW.medium, borderRadius: 99, minHeight: 38, px: 1.75, fontSize: FS.base, whiteSpace: "normal", textAlign: "left", lineHeight: 1.35 };
   return (
-    <Box sx={{ mb: 1.5, borderRadius: 2.5, bgcolor: "#fffbeb", border: "1px solid #fde68a", overflow: "hidden" }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.5, py: 1 }}>
-        <HelpOutlineRounded sx={{ fontSize: 20, color: "#b45309", flexShrink: 0 }} />
+    // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "การจัดวางยังชิดดูยาก" · "ไฮไลต์เหลืองดูเข้มไป") แยกเป็นการ์ดละจุด เว้นช่องไฟ:
+    //    เลขจุด + หัวข้อ + ลิงก์ใบจริงชิดขวา → เหตุผล → ข้อความจริงในกล่องเทา → ตัวเลือก (เดิมทุกอย่างติดกันในกล่องเหลืองเดียว)
+    <Box sx={{ mb: 2.5 }}>
+      <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: 1.5 }}>
+        <Box sx={{ width: 36, height: 36, borderRadius: "12px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.amberSoft, color: C.amber }}><HelpOutlineRounded sx={{ fontSize: 20 }} /></Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", color: "#92400e", lineHeight: 1.4 }}>AI ไม่แน่ใจ {list.length} จุด — ตรวจก่อนออกเอกสาร</Typography>
-          <Typography sx={{ fontSize: "0.76rem", color: "#a16207", lineHeight: 1.4 }}>คำที่ระบายเหลืองคือคำที่สงสัย เทียบกับใบจริงแล้วเลือกคำที่ถูก</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, lineHeight: 1.4 }}>AI ไม่แน่ใจ <Box component="span" sx={{ color: C.amber }}>{list.length}</Box> จุด</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>เทียบคำที่ขีดเหลืองกับใบจริง แล้วเลือกคำที่ถูก</Typography>
         </Box>
       </Stack>
       {list.map((x, n) => (
-        <Box key={x.key} sx={{ px: 1.5, py: 1.1, bgcolor: "#fff", borderTop: "1px solid #fde68a" }}>
-          <Typography sx={{ fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 }}>
-            {n + 1}. {x.title}{x.u.reason ? ` · ${x.u.reason}` : ""}
+        <Box key={x.key} sx={{ p: { xs: 1.75, sm: 2 }, mb: 1.5, bgcolor: C.white, borderRadius: "16px", border: `1px solid ${LINE}`, "&:last-of-type": { mb: 0 } }}>
+          <Stack direction="row" alignItems="flex-start" gap={1.25}>
+            <Box sx={{ minWidth: 24, height: 24, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.fill, color: C.sub, fontSize: FS.sm, fontWeight: FW.semi }}>{n + 1}</Box>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK, lineHeight: 1.5 }}>{x.title}</Typography>
+              {x.u.reason && <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>{x.u.reason}</Typography>}
+            </Box>
             {x.u.file > 0 && (
-              <Box component="button" type="button" onClick={() => onOpenFile(x.u.file)} sx={{ border: 0, bgcolor: "transparent", p: 0, ml: 0.75, font: "inherit", fontWeight: 700, color: ACCENT, cursor: "pointer", textDecoration: "underline", textUnderlineOffset: 2 }}>
-                ดูใบจริง (ไฟล์ที่ {x.u.file}{fileNameOf(x.u.file) ? ` ${fileNameOf(x.u.file)}` : ""})
-              </Box>
+              <Button size="small" onClick={() => onOpenFile(x.u.file)} title={fileNameOf(x.u.file) || undefined}
+                sx={{ flexShrink: 0, minWidth: 0, px: 1, textTransform: "none", fontWeight: FW.medium, fontSize: FS.base, color: ACCENT }}>ดูใบจริง {x.u.file} ›</Button>
             )}
-          </Typography>
-          <Typography component="div" sx={{ mt: 0.25, fontSize: "0.9rem", color: INK, lineHeight: 1.6, overflowWrap: "anywhere" }}><Marked text={x.text} unclear={[x.u]} /></Typography>
+          </Stack>
+          <Box sx={{ mt: 1.25, px: 1.75, py: 1.25, borderRadius: "12px", bgcolor: C.surface }}>
+            <Typography component="div" sx={{ fontSize: FS.lg, color: INK, lineHeight: 1.8, overflowWrap: "anywhere" }}><Marked text={x.text} unclear={[x.u]} /></Typography>
+          </Box>
           {canEdit && (typing?.key === x.key ? (
-            <Stack direction={{ xs: "column", sm: "row" }} gap={0.75} sx={{ mt: 0.75 }}>
+            <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ mt: 1.5 }}>
               <TextField size="small" fullWidth autoFocus label={`แก้คำว่า “${x.u.fragment}” เป็น`} value={typing.value} onChange={(e) => setTyping({ key: x.key, value: e.target.value })}
                 onKeyDown={(e) => { if (e.key === "Enter" && typing.value.trim()) { onResolve(x, typing.value.trim()); setTyping(null); } }} />
               <Button variant="contained" disabled={busy || !typing.value.trim()} onClick={() => { onResolve(x, typing.value.trim()); setTyping(null); }} sx={{ ...PRIMARY_BTN_SX, ...chip }}>บันทึก</Button>
               <Button onClick={() => setTyping(null)} sx={{ ...chip, color: MUTED }}>ยกเลิก</Button>
             </Stack>
           ) : (
-            <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
+            <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" gap={1} sx={{ mt: 1.5 }}>
               <Button variant="outlined" color="success" disabled={busy} onClick={() => onResolve(x)} startIcon={<TaskAlt sx={{ fontSize: "17px !important" }} />} sx={chip}>“{x.u.fragment}” ถูกแล้ว</Button>
               {canSwap(x) && x.u.options.map((o) => <Button key={o} variant="outlined" disabled={busy} onClick={() => onResolve(x, o)} sx={{ ...chip, color: INK, borderColor: LINE }}>ใช้ “{o}”</Button>)}
               <Button disabled={busy} startIcon={<EditRounded sx={{ fontSize: "16px !important" }} />} onClick={() => (canSwap(x) ? setTyping({ key: x.key, value: x.u.fragment }) : onEdit())} sx={{ ...chip, color: ACCENT }}>พิมพ์แก้เอง</Button>
@@ -150,10 +158,10 @@ function UnclearPanel({ list, canEdit, busy, fileNameOf, onOpenFile, onResolve, 
 }
 
 /** ตัวเลขสรุปบนสุด — เห็นภาพรวมก่อนอ่านรายละเอียด */
-const StatTile = ({ label, value, tone = INK, bg = "#fff" }) => (
+const StatTile = ({ label, value, tone = INK, bg = C.white }) => (
   <Box sx={{ flex: 1, minWidth: 0, px: 1.25, py: 1, borderRadius: 2.5, bgcolor: bg, border: `1px solid ${LINE}` }}>
-    <Typography sx={{ fontSize: "1.25rem", fontWeight: 900, color: tone, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-    <Typography noWrap sx={{ fontSize: "0.74rem", fontWeight: 700, color: MUTED }}>{label}</Typography>
+    <Typography sx={{ fontSize: FS.xxl, fontWeight: FW.bold, color: tone, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+    <Typography noWrap sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: MUTED }}>{label}</Typography>
   </Box>
 );
 
@@ -172,18 +180,18 @@ function SummaryView({ d }) {
       <Stack direction="row" gap={0.75} sx={{ mt: 0.5 }}>
         <StatTile label="งานที่ทำ (ข้อ)" value={count} />
         <StatTile label="ปัญหาที่พบ" value={st.total} tone={st.total ? ISSUE_TONE.pending : ISSUE_TONE.fixed} />
-        <StatTile label="ต้องเสนอราคา" value={st.needQuote} tone={st.needQuote ? ISSUE_TONE.need_quote : MUTED} bg={st.needQuote ? ISSUE_BG.need_quote : "#fff"} />
+        <StatTile label="ต้องเสนอราคา" value={st.needQuote} tone={st.needQuote ? ISSUE_TONE.need_quote : MUTED} bg={st.needQuote ? ISSUE_BG.need_quote : C.white} />
       </Stack>
 
       <Section n={1} title="รายละเอียดงานที่ทำ">
         <Card sx={{ p: 0, overflow: "hidden" }}>
           {d.summary && (
-            <Typography sx={{ px: 1.5, py: 1.25, fontSize: "0.9rem", fontWeight: 600, color: INK, lineHeight: 1.65, bgcolor: ACCENT_SOFT, borderBottom: count ? `1px solid ${LINE}` : "none" }}>
+            <Typography sx={{ px: 1.5, py: 1.25, fontSize: FS.md, fontWeight: FW.semi, color: INK, lineHeight: 1.65, bgcolor: ACCENT_SOFT, borderBottom: count ? `1px solid ${LINE}` : "none" }}>
               {d.summary}
             </Typography>
           )}
           {count > 0 && <WorkView sections={sections} />}
-          {!d.summary && !count && <Typography sx={{ p: 1.5, fontSize: "0.86rem", color: FAINT }}>ไม่มีรายละเอียดในเอกสาร</Typography>}
+          {!d.summary && !count && <Typography sx={{ p: 1.5, fontSize: FS.base, color: FAINT }}>ไม่มีรายละเอียดในเอกสาร</Typography>}
         </Card>
       </Section>
 
@@ -191,17 +199,17 @@ function SummaryView({ d }) {
         {!st.total && !d.issueSummary ? (
           <Card sx={{ display: "flex", alignItems: "center", gap: 1 }}>
             <CheckCircleRounded sx={{ color: ISSUE_TONE.fixed, fontSize: 20 }} />
-            <Typography sx={{ fontSize: "0.9rem", color: ISSUE_TONE.fixed, fontWeight: 800 }}>ไม่พบปัญหา</Typography>
+            <Typography sx={{ fontSize: FS.md, color: ISSUE_TONE.fixed, fontWeight: FW.bold }}>ไม่พบปัญหา</Typography>
           </Card>
         ) : (
           <Stack spacing={1}>
-            {d.issueSummary && <Card><Typography sx={{ fontSize: "0.9rem", color: INK, lineHeight: 1.65 }}>{d.issueSummary}</Typography></Card>}
+            {d.issueSummary && <Card><Typography sx={{ fontSize: FS.md, color: INK, lineHeight: 1.65 }}>{d.issueSummary}</Typography></Card>}
             {/* 🔁 (25 ต.ค. 2569 "ถ้ามีระบุอุปกรณ์ ให้แยกเป็นข้อๆ ... อ่านง่าย และมืออาชีพ") ข้อๆ จัดกลุ่มตามสิ่งที่ต้องทำต่อ — ตรงกับ PDF */}
             {groups.map((g) => (
-              <Box key={g.key} sx={{ borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderLeft: `4px solid ${ISSUE_TONE[g.key]}`, overflow: "hidden" }}>
+              <Box key={g.key} sx={{ borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderLeft: `4px solid ${ISSUE_TONE[g.key]}`, overflow: "hidden" }}>
                 <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1.5, py: 0.9, bgcolor: ISSUE_BG[g.key] }}>
-                  <Typography sx={{ fontWeight: 900, fontSize: "0.88rem", color: ISSUE_TONE[g.key] }}>{g.title}</Typography>
-                  <Box component="span" sx={{ px: 1, borderRadius: 99, fontSize: "0.74rem", fontWeight: 900, color: "#fff", bgcolor: ISSUE_TONE[g.key] }}>{g.items.length}</Box>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: ISSUE_TONE[g.key] }}>{g.title}</Typography>
+                  <Box component="span" sx={{ px: 1, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold, color: C.white, bgcolor: ISSUE_TONE[g.key] }}>{g.items.length}</Box>
                 </Stack>
                 <Box sx={{ px: 1.5, py: 0.25 }}><IssueRows items={g.items} /></Box>
               </Box>
@@ -222,7 +230,7 @@ function RowEditor({ rows, cols, onChange, blank }) {
   return (
     <Stack spacing={1}>
       {rows.map((r, i) => (
-        <Stack key={i} direction={{ xs: "column", sm: "row" }} gap={0.75} sx={{ p: 1, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff" }}>
+        <Stack key={i} direction={{ xs: "column", sm: "row" }} gap={0.75} sx={{ p: 1, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white }}>
           {cols.map((c) => (
             <TextField key={c.key} {...tf} label={c.label} value={r[c.key] ?? ""} select={Boolean(c.select)}
               onChange={(e) => set(i, c.key, e.target.value)} sx={{ flex: c.flex || 1 }} multiline={c.multiline}>
@@ -246,9 +254,9 @@ function SectionsEditor({ sections, onChange }) {
   const move = (arr, i, dir) => { const a = [...arr]; const [x] = a.splice(i, 1); a.splice(i + dir, 0, x); return a; };
   return (
     <Stack spacing={1} sx={{ mt: 1.25 }}>
-      <Typography sx={{ fontSize: "0.78rem", color: MUTED }}>1 บรรทัด = 1 ข้อ · ขึ้นต้นด้วย “- ” = รายละเอียดย่อยของข้อข้างบน · ไม่ต้องพิมพ์เลขข้อ ระบบใส่ให้</Typography>
+      <Typography sx={{ fontSize: FS.sm, color: MUTED }}>1 บรรทัด = 1 ข้อ · ขึ้นต้นด้วย “- ” = รายละเอียดย่อยของข้อข้างบน · ไม่ต้องพิมพ์เลขข้อ ระบบใส่ให้</Typography>
       {sections.map((x, i) => (
-        <Box key={i} sx={{ p: 1.25, borderRadius: 2.5, border: `1px solid ${LINE}`, bgcolor: "#fff" }}>
+        <Box key={i} sx={{ p: 1.25, borderRadius: 2.5, border: `1px solid ${LINE}`, bgcolor: C.white }}>
           <Stack direction={{ xs: "column", sm: "row" }} gap={0.75} sx={{ mb: 1 }}>
             <TextField {...tf} label={`หัวข้อที่ ${i + 1} (เว้นว่างได้)`} value={x.heading} onChange={(e) => set(i, { heading: e.target.value })} sx={{ flex: 2 }} />
             <Stack direction="row" gap={0.5} alignItems="center" sx={{ flex: 1.2 }}>
@@ -280,7 +288,7 @@ function SummaryEditor({ d, setD }) {
       </Section>
       <Section n={2} title="สรุปปัญหาที่พบ">
         <TextField {...tf} multiline minRows={3} label="สรุปปัญหาที่พบ (ไม่พบปัญหา = เว้นว่าง)" value={d.issueSummary} onChange={(e) => setD({ ...d, issueSummary: e.target.value })} />
-        <Typography sx={{ fontSize: "0.78rem", color: MUTED, fontWeight: 700, mt: 1.25, mb: 0.75 }}>รายการปัญหา / อุปกรณ์ที่ต้องเปลี่ยน (1 แถว = 1 จุด หรือ 1 รุ่น)</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: MUTED, fontWeight: FW.semi, mt: 1.25, mb: 0.75 }}>รายการปัญหา / อุปกรณ์ที่ต้องเปลี่ยน (1 แถว = 1 จุด หรือ 1 รุ่น)</Typography>
         <RowEditor rows={d.issues} onChange={(v) => setD({ ...d, issues: v })} blank={{ location: "", problem: "", part: "", qty: "", status: "pending" }}
           cols={[{ key: "location", label: "ตำแหน่ง" }, { key: "problem", label: "ปัญหา / อาการ", flex: 2, multiline: true }, { key: "part", label: "อุปกรณ์ / รุ่น", flex: 1.4 },
             { key: "qty", label: "จำนวน", flex: 0.7 }, { key: "status", label: "สถานะ", select: ISSUE_STATUS }]} />
@@ -357,7 +365,7 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
     if (!openSpots.length) return true;
     const r = await Swal.fire({
       icon: "warning", title: `ยังมี ${openSpots.length} จุดที่ AI ไม่แน่ใจ`,
-      html: `<div style="text-align:left;font-size:14px;line-height:1.6">${openSpots.slice(0, 4).map((x) => `• <b>${escapeHtml(x.u.fragment)}</b>${x.u.reason ? ` — ${escapeHtml(x.u.reason)}` : ""}`).join("<br>")}${openSpots.length > 4 ? `<br>และอีก ${openSpots.length - 4} จุด` : ""}</div>`,
+      html: `<div style="text-align:left;font-size:${FS.md};line-height:1.6">${openSpots.slice(0, 4).map((x) => `• <b>${escapeHtml(x.u.fragment)}</b>${x.u.reason ? ` — ${escapeHtml(x.u.reason)}` : ""}`).join("<br>")}${openSpots.length > 4 ? `<br>และอีก ${openSpots.length - 4} จุด` : ""}</div>`,
       showCancelButton: true, confirmButtonText: "กลับไปตรวจ", cancelButtonText: `${what}ต่อเลย`, reverseButtons: true, allowOutsideClick: true,
     });
     if (r.isConfirmed) { if (editing) setEditing(false); bodyRef.current?.scrollTo?.({ top: 0, behavior: "smooth" }); return false; }
@@ -442,15 +450,15 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
     <>
       <Dialog open={open} onClose={scanning || saving ? undefined : onClose} fullScreen={isMobile} fullWidth maxWidth="md"
         PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, bgcolor: SURFACE } }}>
-        <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 2, py: 1.25, bgcolor: "#fff", borderBottom: `1px solid ${LINE}`, pt: isMobile ? "calc(10px + env(safe-area-inset-top))" : 1.25 }}>
+        <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 2, py: 1.25, bgcolor: C.white, borderBottom: `1px solid ${LINE}`, pt: isMobile ? "calc(10px + env(safe-area-inset-top))" : 1.25 }}>
           <Box sx={{ width: 36, height: 36, borderRadius: 2, display: "grid", placeItems: "center", bgcolor: ACCENT_SOFT, color: ACCENT, flexShrink: 0 }}><AutoAwesome sx={{ fontSize: 20 }} /></Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap sx={{ fontWeight: 900, fontSize: "1rem", color: INK }}>สรุป Service Report</Typography>
-            <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>{[event?.jobNo, event?.site || event?.company].filter(Boolean).join(" · ")}</Typography>
+            <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>สรุป Service Report</Typography>
+            <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{[event?.jobNo, event?.site || event?.company].filter(Boolean).join(" · ")}</Typography>
           </Box>
           {summary && (
             <Chip size="small" icon={confirmed ? <CheckCircleRounded /> : undefined} label={confirmed ? "ยืนยันแล้ว" : "ร่าง"}
-              sx={{ fontWeight: 800, bgcolor: confirmed ? "#f0fdf4" : "#fffbeb", color: confirmed ? "#15803d" : "#b45309", "& .MuiChip-icon": { color: "#16a34a" } }} />
+              sx={{ fontWeight: FW.bold, bgcolor: confirmed ? C.greenSoft : C.amberSoft, color: confirmed ? C.greenDark : C.amberDark, "& .MuiChip-icon": { color: C.green } }} />
           )}
           <IconButton onClick={onClose} disabled={scanning || saving} aria-label="ปิด"><Close /></IconButton>
         </Stack>
@@ -463,15 +471,15 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
           ) : scanning ? (
             <Card sx={{ textAlign: "center", py: 4 }}>
               <AutoAwesome sx={{ fontSize: 34, color: ACCENT, mb: 1 }} />
-              <Typography sx={{ fontWeight: 800, color: INK }}>AI กำลังอ่าน Service Report {files.length} ไฟล์…</Typography>
-              <Typography sx={{ fontSize: "0.82rem", color: MUTED, mt: 0.5, mb: 2 }}>อ่านเนื้อหางานที่ทำและปัญหาที่พบ (ข้ามหัวกระดาษ/ลายเซ็น) — ใช้เวลาประมาณ 30 วินาที ถึง 2 นาที อย่าปิดหน้านี้</Typography>
+              <Typography sx={{ fontWeight: FW.bold, color: INK }}>AI กำลังอ่าน Service Report {files.length} ไฟล์…</Typography>
+              <Typography sx={{ fontSize: FS.base, color: MUTED, mt: 0.5, mb: 2 }}>อ่านเนื้อหางานที่ทำและปัญหาที่พบ (ข้ามหัวกระดาษ/ลายเซ็น) — ใช้เวลาประมาณ 30 วินาที ถึง 2 นาที อย่าปิดหน้านี้</Typography>
               <LinearProgress sx={{ maxWidth: 320, mx: "auto", borderRadius: 99 }} />
             </Card>
           ) : !summary ? (
             <Card sx={{ py: 3, textAlign: "center" }}>
               <Description sx={{ fontSize: 40, color: FAINT }} />
-              <Typography sx={{ fontWeight: 800, color: INK, mt: 1 }}>{files.length ? `มี Service Report ${files.length} ไฟล์ในงานนี้` : "ยังไม่มีไฟล์ Service Report ในงานนี้"}</Typography>
-              <Typography sx={{ fontSize: "0.84rem", color: MUTED, mt: 0.5, maxWidth: 460, mx: "auto" }}>
+              <Typography sx={{ fontWeight: FW.bold, color: INK, mt: 1 }}>{files.length ? `มี Service Report ${files.length} ไฟล์ในงานนี้` : "ยังไม่มีไฟล์ Service Report ในงานนี้"}</Typography>
+              <Typography sx={{ fontSize: FS.base, color: MUTED, mt: 0.5, maxWidth: 460, mx: "auto" }}>
                 AI อ่านเฉพาะเนื้อหาในทุกไฟล์ (รูปถ่าย/สแกน/PDF รวมลายมือ) ไม่อ่านหัวกระดาษและท้ายกระดาษ แล้วสรุปเป็น 2 หัวข้อ: รายละเอียดงานที่ทำ · สรุปปัญหาที่พบ — ตรวจ/แก้ได้ก่อนออก PDF / Excel
               </Typography>
               {!state.enabled && <Alert severity="warning" sx={{ mt: 2, textAlign: "left" }}>ยังไม่ได้เปิดใช้งาน AI ที่เซิร์ฟเวอร์ (ต้องตั้งค่า ANTHROPIC_API_KEY)</Alert>}
@@ -486,25 +494,25 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
                 onResolve={resolveSpot} onEdit={() => { setDraft(withDefaults(summary.data)); setEditing(true); }} />}
               {/* 🔁 (6 พ.ย. 2569) กล่องจุดที่ควรตรวจ: ย่อเป็นแถบเดียว แตะเพื่อดูทั้งหมด — ไม่กินครึ่งจอเหมือนเดิม */}
               {(data.reviewNotes.length > 0 || lowConfidence || !data.found) && !confirmed && (
-                <Box sx={{ mb: 1.25, borderRadius: 2.5, bgcolor: "#fffbeb", border: "1px solid #fde68a" }}>
+                <Box sx={{ mb: 1.25, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
                   <Stack direction="row" alignItems="center" gap={1} role={data.reviewNotes.length ? "button" : undefined}
                     onClick={data.reviewNotes.length ? () => setNotesOpen((v) => !v) : undefined}
                     sx={{ px: 1.5, py: 1, cursor: data.reviewNotes.length ? "pointer" : "default" }}>
-                    <WarningAmberRounded sx={{ fontSize: 20, color: "#b45309", flexShrink: 0 }} />
-                    <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: "0.86rem", color: "#92400e", lineHeight: 1.4 }}>
+                    <WarningAmberRounded sx={{ fontSize: 20, color: C.amberDark, flexShrink: 0 }} />
+                    <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.base, color: C.amberDark, lineHeight: 1.4 }}>
                       {!data.found ? "AI ไม่แน่ใจว่าไฟล์เป็น Service Report" : lowConfidence ? "AI อ่านได้ไม่ชัดหลายจุด — ตรวจกับต้นฉบับ" : "ควรตรวจกับต้นฉบับ"}
                       {data.reviewNotes.length > 0 && ` (${data.reviewNotes.length} จุด)`}
                     </Typography>
                     {data.reviewNotes.length > 0 && (
-                      <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: "#b45309", whiteSpace: "nowrap" }}>{notesOpen ? "ซ่อน" : "ดู"}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.amberDark, whiteSpace: "nowrap" }}>{notesOpen ? "ซ่อน" : "ดู"}</Typography>
                     )}
                   </Stack>
                   {notesOpen && data.reviewNotes.length > 0 && (
-                    <Box sx={{ px: 1.5, pb: 1, "& li": { fontSize: "0.82rem !important", color: "#78350f !important" } }}><Bullets items={data.reviewNotes} /></Box>
+                    <Box sx={{ px: 1.5, pb: 1, "& li": { fontSize: `${FS.base} !important`, color: `${C.amberDark} !important` } }}><Bullets items={data.reviewNotes} /></Box>
                   )}
                 </Box>
               )}
-              <Typography sx={{ fontSize: "0.74rem", color: FAINT, mb: 0.75 }}>
+              <Typography sx={{ fontSize: FS.xs, color: FAINT, mb: 0.75 }}>
                 อ่านจาก {meta.fileCount} ไฟล์ · {fmtAt(summary.scannedAt)}{summary.scannedBy ? ` · ${summary.scannedBy}` : ""}
                 {summary.editedAt ? ` · แก้ไข ${fmtAt(summary.editedAt)}` : ""}
                 {confirmed ? ` · ยืนยันโดย ${summary.confirmedBy} ${fmtAt(summary.confirmedAt)}` : ""}
@@ -512,21 +520,21 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
               {/* ⛔ (25 ต.ค. 2569 ผู้ใช้: "ไฟล์ไหนที่ AI อ่านไม่ได้ ... บอกมาตรงๆ ไม่เดา · และไม่สามารถออกเอกสารให้ได้") */}
               {badFiles.length > 0 && (
                 <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2.5, "& .MuiAlert-message": { width: "100%" } }}>
-                  <Typography sx={{ fontWeight: 900, fontSize: "0.88rem", mb: 0.25 }}>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, mb: 0.25 }}>
                     AI อ่านไม่ได้/อ่านไม่ครบ {badFiles.length} ไฟล์ — ยังออกเอกสารไม่ได้
                   </Typography>
                   <Bullets items={badFiles.map((x) => `ไฟล์ที่ ${x.no}${fileNameOf(x.no) ? ` (${fileNameOf(x.no)})` : ""}: ${x.status === "unreadable" ? "อ่านไม่ได้" : "อ่านได้ไม่ครบ"} — ${x.note || "ภาพไม่ชัด"}`)} />
-                  <Typography sx={{ fontSize: "0.8rem", mt: 0.5 }}>ถ่ายใหม่ให้ชัด (แสงพอ ถือนิ่ง เห็นทั้งแผ่น) แนบแทนไฟล์เดิม แล้วกด "อ่านใหม่"</Typography>
+                  <Typography sx={{ fontSize: FS.sm, mt: 0.5 }}>ถ่ายใหม่ให้ชัด (แสงพอ ถือนิ่ง เห็นทั้งแผ่น) แนบแทนไฟล์เดิม แล้วกด "อ่านใหม่"</Typography>
                 </Alert>
               )}
               {!editing && fileChecks.length > 0 && (
-                <Box component="details" sx={{ mb: 1, "& summary": { cursor: "pointer", fontSize: "0.74rem", color: MUTED, fontWeight: 700 } }}>
+                <Box component="details" sx={{ mb: 1, "& summary": { cursor: "pointer", fontSize: FS.xs, color: MUTED, fontWeight: FW.semi } }}>
                   <summary>AI ตรวจ {fileChecks.length} ไฟล์ · อ่านได้ครบ {fileChecks.filter((x) => x.status === "ok").length} — ดูรายไฟล์</summary>
-                  <Box sx={{ mt: 0.5, "& li": { fontSize: "0.78rem !important" } }}>
+                  <Box sx={{ mt: 0.5, "& li": { fontSize: `${FS.sm} !important` } }}>
                     <Bullets items={fileChecks.map((x) => `ไฟล์ที่ ${x.no}${fileNameOf(x.no) ? ` (${fileNameOf(x.no)})` : ""} · ${{ ok: "อ่านได้", partial: "อ่านได้ไม่ครบ", unreadable: "อ่านไม่ได้" }[x.status]}${x.note ? ` · ${x.note}` : ""}`)} />
                     {/* 💰 ค่า AI ที่ใช้จริง (25 ต.ค. 2569 ผู้ใช้: "ทำให้ประหยัดขึ้น 2 เท่า") — ย้ายมาไว้ในรายละเอียด ไม่รกบรรทัดบน */}
                     {summary.usage?.costUsd > 0 && (
-                      <Typography sx={{ fontSize: "0.74rem", color: FAINT, mt: 0.5 }}>
+                      <Typography sx={{ fontSize: FS.xs, color: FAINT, mt: 0.5 }}>
                         ค่า AI ~${summary.usage.costUsd.toFixed(3)}{summary.scanCount > 1 ? ` (รวม $${(summary.totalCostUsd || 0).toFixed(3)} จาก ${summary.scanCount} ครั้ง)` : ""}
                       </Typography>
                     )}
@@ -539,7 +547,7 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
         </DialogContent>
 
         {summary && !scanning && (
-          <DialogActions sx={{ px: 2, py: 1.25, bgcolor: "#fff", borderTop: `1px solid ${LINE}`, gap: 1, flexWrap: "wrap", "& > :not(style) ~ :not(style)": { ml: 0 }, pb: isMobile ? "calc(10px + env(safe-area-inset-bottom))" : 1.25 }}>
+          <DialogActions sx={{ px: 2, py: 1.25, bgcolor: C.white, borderTop: `1px solid ${LINE}`, gap: 1, flexWrap: "wrap", "& > :not(style) ~ :not(style)": { ml: 0 }, pb: isMobile ? "calc(10px + env(safe-area-inset-bottom))" : 1.25 }}>
             {editing ? (
               <>
                 <Button onClick={() => setEditing(false)} disabled={saving} sx={{ ...BTN, color: MUTED }}>ยกเลิก</Button>
@@ -558,11 +566,11 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
                   if (ok.isConfirmed) scan(false);
                 }} disabled={!state.enabled || rescanLeft <= 0} sx={{ ...BTN, color: MUTED }}>{rescanLeft <= 0 ? "อ่านใหม่ (ครบวันนี้)" : `อ่านใหม่ (${rescanLeft})`}</Button>}
                 {state.canEdit && <Button startIcon={<EditRounded />} onClick={() => { setDraft(withDefaults(summary.data)); setEditing(true); }} sx={{ ...BTN, color: ACCENT }}>แก้ไข</Button>}
-                <Button startIcon={xlsBusy ? <CircularProgress size={16} /> : <ExcelIcon />} onClick={makeExcel} disabled={xlsBusy || badFiles.length > 0} sx={{ ...BTN, color: "#0f172a" }}>{xlsBusy ? "กำลังส่งออก…" : "ส่งออก Excel"}</Button>
+                <Button startIcon={xlsBusy ? <CircularProgress size={16} /> : <ExcelIcon />} onClick={makeExcel} disabled={xlsBusy || badFiles.length > 0} sx={{ ...BTN, color: C.ink }}>{xlsBusy ? "กำลังส่งออก…" : "ส่งออก Excel"}</Button>
                 {/* มือถือ: ปุ่มรองแถวบน · ยืนยัน/สร้าง PDF แถวล่างเต็มกว้าง */}
                 <Box sx={isMobile ? { flexBasis: "100%", height: 0 } : { flex: 1 }} />
                 {state.canEdit && !confirmed && <Button variant="outlined" color="success" startIcon={<TaskAlt />} onClick={() => save(true)} disabled={saving || badFiles.length > 0} sx={{ ...BTN, flex: isMobile ? 1 : "none" }}>ยืนยันสรุป</Button>}
-                <Button variant="contained" startIcon={pdfBusy ? <CircularProgress size={16} sx={{ color: "#fff" }} /> : <PictureAsPdf />} onClick={makePdf} disabled={pdfBusy || badFiles.length > 0} sx={{ ...PRIMARY_BTN_SX, ...BTN, flex: isMobile ? 1 : "none" }}>
+                <Button variant="contained" startIcon={pdfBusy ? <CircularProgress size={16} sx={{ color: C.white }} /> : <PictureAsPdf />} onClick={makePdf} disabled={pdfBusy || badFiles.length > 0} sx={{ ...PRIMARY_BTN_SX, ...BTN, flex: isMobile ? 1 : "none" }}>
                   สร้าง PDF
                 </Button>
               </>
@@ -574,7 +582,7 @@ export default function ServiceReportSummaryDialog({ open, onClose, event, onCha
           <Stack alignItems="center" justifyContent="center" spacing={1.25}
             sx={{ position: "absolute", inset: 0, zIndex: 2, bgcolor: "rgba(248,250,252,.82)" }}>
             <CircularProgress size={30} />
-            <Typography sx={{ fontWeight: 800, color: INK, fontSize: "0.9rem" }}>กำลังสร้าง PDF…</Typography>
+            <Typography sx={{ fontWeight: FW.bold, color: INK, fontSize: FS.md }}>กำลังสร้าง PDF…</Typography>
           </Stack>
         )}
       </Dialog>

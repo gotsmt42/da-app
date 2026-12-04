@@ -82,7 +82,7 @@
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background-color: #f8fafc; /* เติมสีพื้นหลังให้อ่อนโยนสบายตา */
+    background-color: var(--c-surface); /* เติมสีพื้นหลังให้อ่อนโยนสบายตา */
   }
 
   /* ✅ ปุ่มย่อ/ขยายแถบ — วงกลมลอยคาบเกี่ยวขอบขวาของ sidebar กับ content (pattern ที่คุ้นตาจาก
@@ -96,8 +96,8 @@
     height: 24px;
     border-radius: 50%;
     border: 1px solid rgba(15, 23, 42, 0.1);
-    background: #ffffff;
-    color: #475569;
+    background: var(--c-white);
+    color: var(--c-sub);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -108,8 +108,8 @@
     padding: 0;
   }
   .sidebar-collapse-toggle:hover {
-    background: #dc2626;
-    color: #ffffff;
+    background: var(--c-red);
+    color: var(--c-white);
     transform: scale(1.08);
   }
 }
@@ -138,7 +138,7 @@
     max-width: 86vw;
     z-index: 10000;
     transition: transform 0.3s ease-in-out, visibility 0.3s;
-    background-color: #1e293b;
+    background-color: var(--c-ink);
   }
 
   /* สถานะตอนสั่ง "หุบซ่อน" Sidebar บนมือถือ */
@@ -273,7 +273,8 @@
 /* 🎨 (1 พ.ย. 2569 ผู้ใช้: "ธีมสะอาดตาแบบ Agoda · ทุกหน้าแนวเดียวกัน") มือถือ: พื้นหน้าสีขาวทุกหน้า
    การ์ด/กล่องใช้เส้นขอบบางแทนเงา (ธีม MUI + PageKit) — จอคอมยังพื้นเทาอ่อนเพื่อแยกเมนูข้างกับเนื้อหา */
 @media (max-width: 767.98px) {
-  .contentArea { background-color: #fff !important; }
+  .contentArea { background-color: var(--c-white) !important; }
+  .contentArea.soft-page { background-color: var(--c-page) !important; }
 }
 
 /* ✅ (2 พ.ย. 2569 ผู้ใช้: "ระยะย่น บน ล่าง มากเกินไป ลดลงให้พอดีสวยงาม")

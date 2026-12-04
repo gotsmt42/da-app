@@ -11,6 +11,7 @@
  * "ปุ่มอะไรโผล่" — ถ้าแยก 3 ไฟล์จะกลายเป็นของที่ต้องแก้พร้อมกันตลอดไปแล้ววันหนึ่งจะลืมแก้ตัวหนึ่ง
  * (บทเรียนเดียวกับ BillingDialog ที่เคยเกือบถูกก๊อปเป็น 2 ชุด)
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import moment from "moment";
@@ -41,7 +42,7 @@ import {
   jobStatusColor,
 } from "../dispatchMeta";
 
-const FAINT_DOT = "#94a3b8";
+const FAINT_DOT = C.faint;
 
 const EMPTY_TEXT = {
   board: { title: "ยังไม่มีคำขอมอบหมายงาน", sub: "เมื่อมีคนแจ้งงานเข้ามา จะมาโผล่ที่นี่" },
@@ -89,7 +90,7 @@ const StatusPill = ({ meta }) => (
     border: "1px solid", borderColor: alpha(meta.color, 0.25),
   }}>
     <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: meta.color }} />
-    <Typography component="span" sx={{ fontSize: "0.7rem", fontWeight: 800, color: meta.color, whiteSpace: "nowrap", lineHeight: 1.4 }}>
+    <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: meta.color, whiteSpace: "nowrap", lineHeight: 1.4 }}>
       {meta.label}
     </Typography>
   </Box>
@@ -98,10 +99,10 @@ const StatusPill = ({ meta }) => (
 const UrgentPill = () => (
   <Box component="span" sx={{
     display: "inline-flex", alignItems: "center", gap: 0.25, flexShrink: 0,
-    px: 0.75, py: 0.2, borderRadius: 99, bgcolor: "#fef2f2", border: "1px solid #fecaca",
+    px: 0.75, py: 0.2, borderRadius: 99, bgcolor: C.redSoft, border: `1px solid ${C.redLine}`,
   }}>
-    <Bolt sx={{ fontSize: 13, color: "#dc2626" }} />
-    <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 800, color: "#dc2626", lineHeight: 1.4 }}>ด่วน</Typography>
+    <Bolt sx={{ fontSize: 13, color: C.red }} />
+    <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: C.red, lineHeight: 1.4 }}>ด่วน</Typography>
   </Box>
 );
 
@@ -133,7 +134,7 @@ const DispatchCard = ({ d, onOpen, myId }) => {
       role="button" tabIndex={0}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onOpen(d); } }}
       sx={{
-        position: "relative", overflow: "hidden", cursor: "pointer", bgcolor: "#fff",
+        position: "relative", overflow: "hidden", cursor: "pointer", bgcolor: C.white,
         borderRadius: 3, border: "1px solid", borderColor: mine ? alpha(DISPATCH_ACCENT, 0.45) : BORDER_MAIN,
         boxShadow: "0 1px 2px rgba(15, 23, 42, .05)",
         transition: "border-color .15s, box-shadow .15s, transform .15s",
@@ -147,7 +148,7 @@ const DispatchCard = ({ d, onOpen, myId }) => {
       <Box sx={{ pl: 2, pr: 1.75, pt: 1.4, pb: 1.25 }}>
         {/* ── แถบบน: เลขที่ใบ · ด่วน · สถานะ ── */}
         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.75 }}>
-          <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: TEXT_SUB, fontVariantNumeric: "tabular-nums", letterSpacing: ".02em" }} noWrap>
+          <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB, fontVariantNumeric: "tabular-nums", letterSpacing: ".02em" }} noWrap>
             {d.dispatchNo || "ใบแจ้งงาน"}
           </Typography>
           {d.priority === "urgent" && <UrgentPill />}
@@ -156,17 +157,17 @@ const DispatchCard = ({ d, onOpen, myId }) => {
         </Stack>
 
         {/* ── ชื่อโครงการ + ประเภทงาน ── */}
-        <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", lineHeight: 1.35, color: "#0f172a" }} noWrap>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.35, color: C.ink }} noWrap>
           {companySite(d.customer?.company, d.customer?.site)}
         </Typography>
         {typeLine && (
-          <Typography sx={{ color: "#475569", fontSize: "0.78rem", fontWeight: 600, mt: 0.2 }} noWrap>
+          <Typography sx={{ color: C.sub, fontSize: FS.sm, fontWeight: FW.semi, mt: 0.2 }} noWrap>
             {typeLine}
           </Typography>
         )}
         {(d.detail || d.note) && (
           <Typography sx={{
-            color: TEXT_SUB, fontSize: "0.76rem", mt: 0.6, lineHeight: 1.5,
+            color: TEXT_SUB, fontSize: FS.sm, mt: 0.6, lineHeight: 1.5,
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
           }}>
             {d.detail || d.note}
@@ -175,18 +176,18 @@ const DispatchCard = ({ d, onOpen, myId }) => {
 
         {/* ── คน: ผู้แจ้ง → ผู้รับผิดชอบ ── */}
         <Box sx={{ mt: 1.1, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 1, rowGap: 0.6, alignItems: "center" }}>
-          <Typography sx={{ fontSize: "0.68rem", fontWeight: 700, color: TEXT_SUB }}>ผู้แจ้ง</Typography>
+          <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB }}>ผู้แจ้ง</Typography>
           <Box sx={{ minWidth: 0, display: "flex" }}>
             {d.requestedBy?.name
               ? <PersonChip name={d.requestedBy.name} badge={requesterDept(d)} size={20} />
-              : <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>-</Typography>}
+              : <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>-</Typography>}
           </Box>
-          <Typography sx={{ fontSize: "0.68rem", fontWeight: 700, color: TEXT_SUB }}>ผู้รับผิดชอบ</Typography>
+          <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB }}>ผู้รับผิดชอบ</Typography>
           <Box sx={{ minWidth: 0, display: "flex", flexWrap: "wrap", gap: 0.5 }}>
             {responsible ? <PersonChip name={responsible} strong size={20} /> : <UnassignedChip />}
             {team.length > 0 && (
               <Tooltip title={team.join(", ")}>
-                <Typography component="span" sx={{ alignSelf: "center", fontSize: "0.7rem", fontWeight: 700, color: TEXT_SUB }}>
+                <Typography component="span" sx={{ alignSelf: "center", fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB }}>
                   +{team.length} ทีม
                 </Typography>
               </Tooltip>
@@ -195,7 +196,7 @@ const DispatchCard = ({ d, onOpen, myId }) => {
         </Box>
 
         {d.status === "rejected" && d.rejectedReason && (
-          <Typography sx={{ mt: 1, fontSize: "0.74rem", color: "#b91c1c", fontWeight: 600, bgcolor: "#fef2f2", borderRadius: 1.5, px: 1, py: 0.5 }}>
+          <Typography sx={{ mt: 1, fontSize: FS.xs, color: C.redDark, fontWeight: FW.semi, bgcolor: C.redSoft, borderRadius: 1.5, px: 1, py: 0.5 }}>
             ต้องแก้ไข: {d.rejectedReason}
           </Typography>
         )}
@@ -209,23 +210,23 @@ const DispatchCard = ({ d, onOpen, myId }) => {
         {d.job?.start ? (
           <Tooltip title="วันเข้างาน">
             <Stack direction="row" alignItems="center" spacing={0.4}>
-              <CalendarMonth sx={{ fontSize: 14, color: "#2563eb" }} />
-              <Typography sx={{ fontSize: "0.72rem", color: "#1e3a8a", fontWeight: 700 }} noWrap>
+              <CalendarMonth sx={{ fontSize: 14, color: C.blue }} />
+              <Typography sx={{ fontSize: FS.xs, color: C.blueDark, fontWeight: FW.semi }} noWrap>
                 {formatThai(moment(d.job.start), "D MMM YY")}
               </Typography>
             </Stack>
           </Tooltip>
         ) : (
           <Stack direction="row" alignItems="center" spacing={0.4}>
-            <CalendarMonth sx={{ fontSize: 14, color: "#d97706" }} />
-            <Typography sx={{ fontSize: "0.72rem", color: "#b45309", fontWeight: 700 }} noWrap>ยังไม่ลงวัน</Typography>
+            <CalendarMonth sx={{ fontSize: 14, color: C.amber }} />
+            <Typography sx={{ fontSize: FS.xs, color: C.amberDark, fontWeight: FW.semi }} noWrap>ยังไม่ลงวัน</Typography>
           </Stack>
         )}
         {d.dueAt && (
           <Tooltip title={overdue ? "เลยกำหนดเสร็จแล้ว" : "กำหนดเสร็จ"}>
             <Stack direction="row" alignItems="center" spacing={0.4}>
-              <Schedule sx={{ fontSize: 14, color: overdue ? "#dc2626" : TEXT_SUB }} />
-              <Typography sx={{ fontSize: "0.72rem", color: overdue ? "#dc2626" : "#475569", fontWeight: 700 }} noWrap>
+              <Schedule sx={{ fontSize: 14, color: overdue ? C.red : TEXT_SUB }} />
+              <Typography sx={{ fontSize: FS.xs, color: overdue ? C.red : C.sub, fontWeight: FW.semi }} noWrap>
                 {formatThai(moment(d.dueAt), "D MMM")}
               </Typography>
             </Stack>
@@ -240,7 +241,7 @@ const DispatchCard = ({ d, onOpen, myId }) => {
         )}
         {d.requestedAt && (
           <Tooltip title={`แจ้งเมื่อ ${formatThai(moment(d.requestedAt), "D MMM YY HH:mm")}`}>
-            <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB, fontWeight: 600 }} noWrap>
+            <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, fontWeight: FW.semi }} noWrap>
               {moment(d.requestedAt).fromNow()}
             </Typography>
           </Tooltip>
@@ -273,7 +274,7 @@ const DispatchTable = ({ rows, onOpen }) => (
             <TableCell
               key={h}
               sx={{
-                fontWeight: 800, fontSize: "0.74rem", color: "#334155",
+                fontWeight: FW.bold, fontSize: FS.xs, color: C.text,
                 letterSpacing: ".04em", whiteSpace: "nowrap", py: 1.25,
                 borderBottom: "1px solid", borderBottomColor: BORDER_MAIN,
               }}
@@ -299,11 +300,11 @@ const DispatchTable = ({ rows, onOpen }) => (
             >
               <TableCell sx={{ maxWidth: 260, borderLeft: "4px solid", borderLeftColor: m.color }}>
                 {d.dispatchNo && (
-                  <Typography sx={{ fontSize: "0.68rem", fontWeight: 700, color: TEXT_SUB, fontVariantNumeric: "tabular-nums" }} noWrap>{d.dispatchNo}</Typography>
+                  <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB, fontVariantNumeric: "tabular-nums" }} noWrap>{d.dispatchNo}</Typography>
                 )}
                 <Stack direction="row" alignItems="center" spacing={0.5}>
-                  {d.priority === "urgent" && <Bolt sx={{ fontSize: 14, color: "#dc2626", flexShrink: 0 }} />}
-                  <Typography sx={{ fontWeight: 700, fontSize: "0.82rem", minWidth: 0, color: "#0f172a" }} noWrap>{d.title}</Typography>
+                  {d.priority === "urgent" && <Bolt sx={{ fontSize: 14, color: C.red, flexShrink: 0 }} />}
+                  <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, minWidth: 0, color: C.ink }} noWrap>{d.title}</Typography>
                 </Stack>
                 {/* ✅ ระบบ — เทียบ pattern "ประเภทงาน · ระบบ" ของตาราง OperationBoard เป๊ะ (บรรทัดรอง
                     สีจางใต้ชื่อประเภทงาน) เดิมคอลัมน์นี้ไม่มีข้อมูล "ระบบ" เลยทั้งที่มีอยู่ในฐานข้อมูล */}
@@ -325,7 +326,7 @@ const DispatchTable = ({ rows, onOpen }) => (
                 )}
               </TableCell>
               <TableCell sx={{ maxWidth: 220 }}>
-                <Typography variant="body2" sx={{ fontSize: "0.78rem", fontWeight: 600 }} noWrap>{d.customer?.company}</Typography>
+                <Typography variant="body2" sx={{ fontSize: FS.sm, fontWeight: FW.semi }} noWrap>{d.customer?.company}</Typography>
                 {/* ⚠️ ถ้า company/site เป็นค่าเดียวกัน (ใบที่ไม่ได้กรอกบริษัท — server ใส่ค่า site
                     ลงไปแทนให้เพื่อไม่ให้ช่องว่าง) ไม่ต้องโชว์ซ้ำสองบรรทัดเหมือนกันเป๊ะ */}
                 {d.customer?.site && d.customer.site !== d.customer?.company && (
@@ -334,7 +335,7 @@ const DispatchTable = ({ rows, onOpen }) => (
               </TableCell>
               <TableCell sx={{ maxWidth: 200 }}>
                 {d.requestedBy?.name ? <PersonChip name={d.requestedBy.name} size={20} /> : "-"}
-                <Typography sx={{ display: "block", fontSize: "0.68rem", color: TEXT_SUB, mt: 0.3, pl: 0.5 }} noWrap>{requesterDept(d)}</Typography>
+                <Typography sx={{ display: "block", fontSize: FS.micro, color: TEXT_SUB, mt: 0.3, pl: 0.5 }} noWrap>{requesterDept(d)}</Typography>
               </TableCell>
               <TableCell><StatusPill meta={m} /></TableCell>
               <TableCell sx={{ maxWidth: 200 }}>
@@ -342,12 +343,12 @@ const DispatchTable = ({ rows, onOpen }) => (
               </TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
                 {d.job?.start
-                  ? <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: "#1e3a8a" }}>{formatThai(moment(d.job.start), "D MMM YY")}</Typography>
-                  : <Typography sx={{ fontSize: "0.74rem", fontWeight: 700, color: "#b45309" }}>ยังไม่ลงวัน</Typography>}
+                  ? <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.blueDark }}>{formatThai(moment(d.job.start), "D MMM YY")}</Typography>
+                  : <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.amberDark }}>ยังไม่ลงวัน</Typography>}
               </TableCell>
-              <TableCell sx={{ fontSize: "0.74rem", color: TEXT_SUB, fontWeight: 600, whiteSpace: "nowrap" }}>
+              <TableCell sx={{ fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
                 {formatThai(moment(d.requestedAt), "D MMM")}
-                <Typography sx={{ display: "block", fontSize: "0.68rem", color: TEXT_SUB }}>{moment(d.requestedAt).fromNow()}</Typography>
+                <Typography sx={{ display: "block", fontSize: FS.micro, color: TEXT_SUB }}>{moment(d.requestedAt).fromNow()}</Typography>
               </TableCell>
             </TableRow>
           );
@@ -516,7 +517,7 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
           filter={quick} onFilter={setQuick}
           filters={[
             { key: "all", label: "ทั้งหมด", count: filtered.length },
-            { key: "urgent", label: "ด่วน", count: filtered.filter(QUICK.urgent).length, color: "#dc2626" },
+            { key: "urgent", label: "ด่วน", count: filtered.filter(QUICK.urgent).length, color: C.red },
             { key: "unassigned", label: "ยังไม่มีผู้รับผิดชอบ", count: filtered.filter(QUICK.unassigned).length, color: AMBER },
             { key: "soon", label: "เข้างานใน 7 วัน", count: filtered.filter(QUICK.soon).length, color: BLUE },
           ]}
@@ -541,9 +542,9 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
                       key={d._id} urgent={d.priority === "urgent"} onOpen={() => open(d)}
                       date={d.job?.start} dateTone="amber"
                       top={<>
-                        <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: TEXT_SUB, fontVariantNumeric: "tabular-nums" }}>{d.dispatchNo || "ใบแจ้งงาน"}</Typography>
+                        <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB, fontVariantNumeric: "tabular-nums" }}>{d.dispatchNo || "ใบแจ้งงาน"}</Typography>
                         {d.priority === "urgent" && <UrgentPill />}
-                        {(d.attachments || []).some((x) => DOC_TYPE_META[x.docType]?.commercial) && <SoftPill color="#059669" icon={<Description />}>มี QT/PO</SoftPill>}
+                        {(d.attachments || []).some((x) => DOC_TYPE_META[x.docType]?.commercial) && <SoftPill color={C.green} icon={<Description />}>มี QT/PO</SoftPill>}
                         {d.customer?.mapUrl && <SoftPill color={BLUE} icon={<Place />}>มีแผนที่</SoftPill>}
                       </>}
                       title={companySite(d.customer?.company, d.customer?.site)}
@@ -552,11 +553,11 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
                       people={<>
                         <PeopleField label="ผู้แจ้ง">{d.requestedBy?.name ? <PersonChip name={d.requestedBy.name} badge={requesterDept(d)} size={20} /> : "-"}</PeopleField>
                         <PeopleField label="ผู้รับผิดชอบ">{resp ? <PersonChip name={resp} strong size={20} /> : <UnassignedChip />}</PeopleField>
-                        {d.requestedAt && <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>แจ้ง {moment(d.requestedAt).fromNow()}</Typography>}
+                        {d.requestedAt && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>แจ้ง {moment(d.requestedAt).fromNow()}</Typography>}
                       </>}
                       actions={
                         <Button variant="contained" startIcon={<EventAvailable />} onClick={() => open(d)}
-                          sx={{ textTransform: "none", fontWeight: 600, fontSize: "0.84rem", borderRadius: "10px", boxShadow: "none", bgcolor: BLUE, minHeight: 38, py: 0.5, "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}>
+                          sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.base, borderRadius: "10px", boxShadow: "none", bgcolor: BLUE, minHeight: 38, py: 0.5, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
                           ตรวจและลงแผนงาน
                         </Button>
                       }
@@ -571,7 +572,7 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
             {!section && <SectionHead color={BLUE} title="ลงแผนงานแล้ว" count={assignedRows.length} hint="ลงตารางงานแล้ว — งานที่กำลังทำ/ปิดงานดูต่อที่หน้าการดำเนินงาน" />}
             {assignedRows.length === 0 ? (
               section ? <EmptyState icon={<EventAvailable />} title={search ? "ไม่พบคำขอที่ค้นหา" : "ยังไม่มีใบที่ลงแผนงาน"} hint="ใบแจ้งงานที่ลงแผนงานแล้วจะอยู่ที่นี่ — งานที่กำลังทำดูต่อที่หน้าการดำเนินงาน" />
-                : <Typography sx={{ px: 0.5, fontSize: "0.8rem", color: TEXT_SUB }}>ยังไม่มีใบที่ลงแผนงาน</Typography>
+                : <Typography sx={{ px: 0.5, fontSize: FS.sm, color: TEXT_SUB }}>ยังไม่มีใบที่ลงแผนงาน</Typography>
             ) : (
               <>
                 {upcoming.length > 0 && <RowGroup title="กำลังจะเข้างาน" count={upcoming.length} color={BLUE}>{upcoming.map(assignedRow)}</RowGroup>}
@@ -606,7 +607,7 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
       <Box
         sx={{
           mb: 2, p: 1, display: "flex", gap: 1, alignItems: "center", flexWrap: { xs: "wrap", sm: "nowrap" },
-          bgcolor: "#fff", border: "1px solid", borderColor: BORDER_MAIN, borderRadius: 3,
+          bgcolor: C.white, border: "1px solid", borderColor: BORDER_MAIN, borderRadius: 3,
           boxShadow: "none",
         }}
       >
@@ -624,10 +625,10 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
           sx={{
             flex: { xs: "1 1 100%", sm: "1 1 auto" }, maxWidth: { sm: 420 },
             "& .MuiOutlinedInput-root": {
-              borderRadius: 2.5, bgcolor: SURFACE_SUBTLE, height: 40, fontSize: "0.86rem",
+              borderRadius: 2.5, bgcolor: SURFACE_SUBTLE, height: 40, fontSize: FS.base,
               "& fieldset": { borderColor: "transparent" },
               "&:hover fieldset": { borderColor: BORDER_MAIN },
-              "&.Mui-focused": { bgcolor: "#fff" },
+              "&.Mui-focused": { bgcolor: C.white },
             },
           }}
         />
@@ -640,7 +641,7 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
             <option value="all">ทั้งหมด</option>
           </SelectField>
         )}
-        <Typography sx={{ display: { xs: "none", md: "block" }, fontSize: "0.78rem", fontWeight: 700, color: TEXT_SUB, whiteSpace: "nowrap", ml: 0.5 }}>
+        <Typography sx={{ display: { xs: "none", md: "block" }, fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_SUB, whiteSpace: "nowrap", ml: 0.5 }}>
           {filtered.length.toLocaleString()} ใบ
         </Typography>
         <Box sx={{ flex: 1 }} />
@@ -657,9 +658,9 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
 
       {/* ✅ หน้าว่างแบบเรียบ — เดิมมีทั้งเส้นประ พื้นเทา และวงกลมสีส้ม สำหรับ "ไม่มีอะไรเลย" */}
       {filtered.length === 0 ? (
-        <Box sx={{ py: 6, px: 2, textAlign: "center", bgcolor: "#fff", border: "1px dashed", borderColor: BORDER_MAIN, borderRadius: 3 }}>
-          <Inbox sx={{ fontSize: 40, color: "#cbd5e1", mb: 1 }} />
-          <Typography sx={{ fontWeight: 700, color: "#334155" }}>
+        <Box sx={{ py: 6, px: 2, textAlign: "center", bgcolor: C.white, border: "1px dashed", borderColor: BORDER_MAIN, borderRadius: 3 }}>
+          <Inbox sx={{ fontSize: 40, color: C.lineStrong, mb: 1 }} />
+          <Typography sx={{ fontWeight: FW.semi, color: C.text }}>
             {search ? "ไม่พบรายการที่ค้นหา" : empty.title}
           </Typography>
           {!search && (
@@ -681,19 +682,19 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
                 // ✅ คอลัมน์พื้นขาวขอบเทา (เดิมพื้น/ขอบสีตามสถานะ) — สีสถานะเหลือแค่จุดหน้าหัวข้อ
                 sx={{
                   mb: isDesktop ? 0 : 2, p: 1.25, borderRadius: 3,
-                  bgcolor: "#fff", border: "1px solid", borderColor: BORDER_MAIN, boxShadow: "none",
+                  bgcolor: C.white, border: "1px solid", borderColor: BORDER_MAIN, boxShadow: "none",
                 }}
               >
                 <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 0.25, mb: 1.25 }}>
                   <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: m.color, flexShrink: 0 }} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", color: "#0f172a", lineHeight: 1.3 }}>{m.label}</Typography>
-                    <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB }} noWrap>{COLUMN_META[status]?.hint}</Typography>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.ink, lineHeight: 1.3 }}>{m.label}</Typography>
+                    <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB }} noWrap>{COLUMN_META[status]?.hint}</Typography>
                   </Box>
                   <Box sx={{
                     minWidth: 30, height: 26, px: 1, borderRadius: 99, display: "flex", alignItems: "center", justifyContent: "center",
-                    bgcolor: list.length ? "#eff6ff" : "#f1f5f9", color: list.length ? "#1d4ed8" : TEXT_SUB,
-                    fontWeight: 800, fontSize: "0.8rem", fontVariantNumeric: "tabular-nums",
+                    bgcolor: list.length ? C.blueSoft : C.fill, color: list.length ? C.blueDark : TEXT_SUB,
+                    fontWeight: FW.bold, fontSize: FS.sm, fontVariantNumeric: "tabular-nums",
                   }}>
                     {list.length}
                   </Box>
@@ -706,9 +707,9 @@ export default function DispatchList({ mode = "board", myId = "", embedded = fal
                       sx={{ minHeight: 110, px: 2, borderRadius: 2.5, textAlign: "center", border: "1px dashed", borderColor: BORDER_MAIN, bgcolor: SURFACE_SUBTLE }}
                     >
                       {status === "requested"
-                        ? <TaskAlt sx={{ fontSize: 26, color: "#94a3b8" }} />
+                        ? <TaskAlt sx={{ fontSize: 26, color: C.faint }} />
                         : <Inbox sx={{ fontSize: 26, color: alpha(TEXT_SUB, 0.5) }} />}
-                      <Typography sx={{ fontSize: "0.78rem", fontWeight: 600, color: TEXT_SUB }}>
+                      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_SUB }}>
                         {COLUMN_EMPTY_TEXT[status] || "ไม่มีรายการ"}
                       </Typography>
                     </Stack>

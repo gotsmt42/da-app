@@ -10,6 +10,8 @@
  * หรือเป็น "คนที่ออกใบนั้นเอง" (ช่างออกใบแจ้งเข้างานได้ จึงต้องตามสถานะใบของตัวเองได้ด้วย ไม่ต้องรบกวน
  * แอดมินทุกใบ) — server บังคับกฎเดียวกันอีกชั้นเสมอ ไม่เชื่อการซ่อนปุ่มฝั่งจอ (routes/issuedDocument.js)
  */
+import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { C, FW, FS } from "@/shared/theme";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import {
@@ -51,24 +53,24 @@ import fitTable from "@/shared/utils/fitTable";
 const WorkNoticeDialog = lazyWithRetry(() => import("../components/WorkNoticeDialog"));
 const DeliveryNoteDialog = lazyWithRetry(() => import("../components/DeliveryNoteDialog"));
 
-const ACCENT = "#2563eb";
-const OUTLINE_SX = { textTransform: "none", fontWeight: 700, borderRadius: 2, height: 40, px: 1.75, color: INK_2, border: `1px solid ${LINE}`, bgcolor: "#fff", whiteSpace: "nowrap" };
+const ACCENT = C.blue;
+const OUTLINE_SX = { textTransform: "none", fontWeight: FW.semi, borderRadius: 2, height: 40, px: 1.75, color: INK_2, border: `1px solid ${LINE}`, bgcolor: C.white, whiteSpace: "nowrap" };
 
 // ✅ ชนิดเอกสารใช้สีเดียวกับกล่องออกเอกสารของมัน (ฟ้า = ใบแจ้งเข้างาน, แดง = ใบส่งมอบงาน)
 // ผู้ใช้จึงกวาดตาแยกออกทันทีว่าแถวไหนเป็นเอกสารชนิดไหน โดยไม่ต้องอ่านตัวหนังสือ
 const DOC_TYPE_META = {
-  notice: { label: "ใบแจ้งเข้างาน", color: "#0284c7", icon: <EventAvailable sx={{ fontSize: 15 }} /> },
-  delivery: { label: "ใบส่งมอบงาน", color: "#dc2626", icon: <Description sx={{ fontSize: 15 }} /> },
+  notice: { label: "ใบแจ้งเข้างาน", color: C.cyan, icon: <EventAvailable sx={{ fontSize: 15 }} /> },
+  delivery: { label: "ใบส่งมอบงาน", color: C.red, icon: <Description sx={{ fontSize: 15 }} /> },
 };
 
 // ✅ สถานะไล่ตามลำดับการใช้งานจริงหลังออกเอกสาร — สีไล่จาก "เพิ่งออก" (เทา) ไปจนถึง "จบแล้ว" (เขียว)
 // ⚠️ "ยกเลิก" ไม่ได้ลบแถวทิ้ง เอกสารที่กินเลขไปแล้วต้องคงอยู่ในทะเบียนเสมอ ไม่งั้นเลขจะขาดช่วงโดยไม่มี
 // อะไรอธิบายว่าหายไปไหน
 const STATUS_META = {
-  issued: { label: "ออกแล้ว", color: "#64748b", desc: "ออกเลขที่เรียบร้อย ยังไม่ได้ส่งให้ลูกค้า" },
-  sent: { label: "ส่งให้ลูกค้าแล้ว", color: "#0284c7", desc: "ส่งไปแล้ว รอลูกค้าตอบรับ/เซ็นรับ" },
-  acknowledged: { label: "ลูกค้ารับแล้ว", color: "#16a34a", desc: "ลูกค้ารับทราบ/เซ็นรับเรียบร้อย" },
-  cancelled: { label: "ยกเลิก", color: "#b45309", desc: "ยกเลิกใบนี้ (เลขที่ยังถูกใช้ไปแล้ว)" },
+  issued: { label: "ออกแล้ว", color: C.muted, desc: "ออกเลขที่เรียบร้อย ยังไม่ได้ส่งให้ลูกค้า" },
+  sent: { label: "ส่งให้ลูกค้าแล้ว", color: C.cyan, desc: "ส่งไปแล้ว รอลูกค้าตอบรับ/เซ็นรับ" },
+  acknowledged: { label: "ลูกค้ารับแล้ว", color: C.green, desc: "ลูกค้ารับทราบ/เซ็นรับเรียบร้อย" },
+  cancelled: { label: "ยกเลิก", color: C.amberDark, desc: "ยกเลิกใบนี้ (เลขที่ยังถูกใช้ไปแล้ว)" },
 };
 const STATUS_ORDER = ["issued", "sent", "acknowledged", "cancelled"];
 
@@ -84,8 +86,8 @@ const RevisionTag = ({ r }) => {
     : r.revisionNo ? `แก้ไข ${r.revisionNo} ครั้ง` : "";
   if (!text) return null;
   return (
-    <Box component="span" sx={{ display: "inline-block", mt: 0.25, px: 0.75, borderRadius: 1, fontSize: "0.66rem", fontWeight: 800, lineHeight: "18px", whiteSpace: "nowrap",
-      bgcolor: "#f1f5f9", color: "#475569" }}>{text}</Box>
+    <Box component="span" sx={{ display: "inline-block", mt: 0.25, px: 0.75, borderRadius: 1, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: "18px", whiteSpace: "nowrap",
+      bgcolor: C.fill, color: C.sub }}>{text}</Box>
   );
 };
 
@@ -278,7 +280,7 @@ const IssuedDocuments = () => {
         showCancelButton: true,
         confirmButtonText: "ยกเลิกใบนี้",
         cancelButtonText: "ไม่ยกเลิก",
-        confirmButtonColor: "#dc2626",
+        confirmButtonColor: C.red,
         reverseButtons: true,
       });
       if (!ok.isConfirmed) return;
@@ -394,7 +396,7 @@ const IssuedDocuments = () => {
       showCancelButton: true,
       confirmButtonText: next === "cancelled" ? "ยกเลิกใบเหล่านี้" : "เปลี่ยนสถานะ",
       cancelButtonText: "ไม่ทำ",
-      confirmButtonColor: next === "cancelled" ? "#dc2626" : ACCENT,
+      confirmButtonColor: next === "cancelled" ? C.red : ACCENT,
       reverseButtons: true,
     });
     if (!ok.isConfirmed) return;
@@ -449,7 +451,7 @@ const IssuedDocuments = () => {
       showCancelButton: true,
       confirmButtonText: "บันทึก",
       cancelButtonText: "ยกเลิก",
-      confirmButtonColor: "#2563eb",
+      confirmButtonColor: C.blue,
     });
     if (!isConfirmed) return;
     try {
@@ -472,7 +474,7 @@ const IssuedDocuments = () => {
     return (
       <Stack direction="row" spacing={0.5} alignItems="center" sx={{ color: meta.color, minWidth: 0 }}>
         {meta.icon}
-        <Typography noWrap sx={{ fontSize: "0.76rem", fontWeight: 700, color: INK_2 }}>{meta.label}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>{meta.label}</Typography>
       </Stack>
     );
   };
@@ -482,7 +484,7 @@ const IssuedDocuments = () => {
     <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
       {r.status === "cancelled" ? (
         <Tooltip title="ยกเลิกแล้ว — ดู/พิมพ์ไม่ได้">
-          <span><IconButton size="small" disabled aria-label="ยกเลิกแล้ว ดูไม่ได้"><VisibilityOff sx={{ fontSize: 19, color: "#cbd5e1" }} /></IconButton></span>
+          <span><IconButton size="small" disabled aria-label="ยกเลิกแล้ว ดูไม่ได้"><VisibilityOff sx={{ fontSize: 19, color: C.lineStrong }} /></IconButton></span>
         </Tooltip>
       ) : (
         <Tooltip title="ดูเอกสาร · พิมพ์ · ส่งอีเมล">
@@ -515,12 +517,12 @@ const IssuedDocuments = () => {
                 🔁 (29 พ.ย. 2569) มือถือ: ปุ่มออกใบย้ายไปแถวของตัวเองใต้หัว (เดิมเบียดชื่อหน้าจนเหลือ "เ...") */}
             {!isMobile && <>
             <Button variant="contained" disableElevation onClick={() => startIssue("notice")} startIcon={<EventAvailable sx={{ fontSize: 18 }} />}
-              sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, height: 40, px: { xs: 1.25, sm: 1.75 }, whiteSpace: "nowrap", bgcolor: DOC_TYPE_META.notice.color, "&:hover": { bgcolor: "#0369a1" } }}>
+              sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, height: 40, px: { xs: 1.25, sm: 1.75 }, whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>ออกใบแจ้งเข้างาน</Box>
               <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>แจ้งเข้างาน</Box>
             </Button>
             <Button variant="contained" disableElevation onClick={() => startIssue("delivery")} startIcon={<Description sx={{ fontSize: 18 }} />}
-              sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, height: 40, px: { xs: 1.25, sm: 1.75 }, whiteSpace: "nowrap", bgcolor: DOC_TYPE_META.delivery.color, "&:hover": { bgcolor: "#b91c1c" } }}>
+              sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, height: 40, px: { xs: 1.25, sm: 1.75 }, whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.redDark } }}>
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>ออกใบส่งมอบงาน</Box>
               <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>ส่งมอบงาน</Box>
             </Button>
@@ -547,30 +549,17 @@ const IssuedDocuments = () => {
           <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1.25 }}>
             <TextField fullWidth size="small" value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาเลขที่ / โครงการ / เรื่อง"
               inputProps={{ "aria-label": "ค้นหาเอกสาร" }}
-              sx={{ "& .MuiOutlinedInput-root": { height: 42, borderRadius: 2.5, bgcolor: "#fff", "& fieldset": { borderColor: LINE } } }}
+              sx={{ "& .MuiOutlinedInput-root": { height: 42, borderRadius: 2.5, bgcolor: C.white, "& fieldset": { borderColor: LINE } } }}
               InputProps={{
                 startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 19, color: MUTED }} /></InputAdornment>,
                 endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => setSearch("")} edge="end"><CloseIcon sx={{ fontSize: 16 }} /></IconButton></InputAdornment> : null,
               }} />
             <FilterSheetButton count={filterCount} onClick={() => setSheetOpen(true)} />
           </Stack>
-          <Stack direction="row" spacing={0.75} sx={{ mb: 1.25, overflowX: "auto", pb: 0.25, mx: -0.25, px: 0.25, "&::-webkit-scrollbar": { display: "none" } }}>
-            {[{ value: "all", label: "ทั้งหมด", count: totalAll }, ...STATUS_ORDER.map((st) => ({ value: st, label: STATUS_META[st].label, count: statusCounts[st] || 0, color: STATUS_META[st].color }))].map((o) => {
-              const on = status === o.value;
-              return (
-                <Box key={o.value} component="button" type="button" onClick={() => { setStatus(o.value); setPage(1); }} aria-pressed={on}
-                  sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.6, height: 34, px: 1.25, borderRadius: 99, cursor: "pointer", fontFamily: "inherit",
-                    fontSize: "0.8rem", fontWeight: on ? 700 : 500, whiteSpace: "nowrap",
-                    border: `1px solid ${on ? "#bfdbfe" : LINE}`, bgcolor: on ? "#eff6ff" : "#fff", color: on ? ACCENT_DARK : INK_2 }}>
-                  {o.color && <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: o.color }} />}
-                  {o.label}
-                  <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: on ? ACCENT_DARK : MUTED }}>{(o.count || 0).toLocaleString()}</Box>
-                </Box>
-              );
-            })}
-          </Stack>
+          <MobileStatusPills value={status} onChange={(v) => { setStatus(v); setPage(1); }}
+            items={[{ value: "all", label: "ทั้งหมด", count: totalAll }, ...STATUS_ORDER.map((st) => ({ value: st, label: STATUS_META[st].label, count: statusCounts[st] || 0 }))]} />
           {!selected.size && rows.length > 1 && (
-            <Typography sx={{ fontSize: "0.72rem", color: FAINT, mt: -0.5, mb: 1 }}>กดค้างที่ใบเพื่อเลือกหลายใบ (ดาวน์โหลด / เปลี่ยนสถานะทีเดียว)</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: FAINT, mt: -0.5, mb: 1 }}>กดค้างที่ใบเพื่อเลือกหลายใบ (ดาวน์โหลด / เปลี่ยนสถานะทีเดียว)</Typography>
           )}
           <ActiveFilterChips items={[
             docType !== "all" && { key: "t", label: DOC_TYPE_META[docType]?.label, onDelete: () => { setDocType("all"); setPage(1); } },
@@ -605,13 +594,13 @@ const IssuedDocuments = () => {
 
       <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาเลขที่ / โครงการ / บริษัท / เรื่อง / ผู้ออก">
         <Button onClick={() => setFiltersOpen((v) => !v)} startIcon={<Tune sx={{ fontSize: 18 }} />}
-          sx={{ ...OUTLINE_SX, width: { xs: "100%", sm: "auto" }, ...(filterCount ? { color: ACCENT_DARK, borderColor: "#bfdbfe", bgcolor: "#eff6ff" } : {}) }}>
+          sx={{ ...OUTLINE_SX, width: { xs: "100%", sm: "auto" }, ...(filterCount ? { color: ACCENT_DARK, borderColor: C.blueLine, bgcolor: C.blueSoft } : {}) }}>
           ตัวกรอง{filterCount ? ` · ${filterCount}` : ""}
         </Button>
       </FilterBar>
 
       <Collapse in={filtersOpen}>
-        <Box sx={{ mb: 1.5, p: 1.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, display: "grid", gap: 1.25, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" } }}>
+        <Box sx={{ mb: 1.5, p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, display: "grid", gap: 1.25, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" } }}>
           <SelectField label="ชนิดเอกสาร" value={docType} onChange={(e) => { setDocType(e.target.value); setPage(1); }}>
             <option value="all">ทุกชนิด</option>
             {Object.entries(DOC_TYPE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -625,9 +614,9 @@ const IssuedDocuments = () => {
 
       {!isMobile && activeFilters.length > 0 && (
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 1.25, flexWrap: "wrap", rowGap: 0.75 }} useFlexGap>
-          <Typography sx={{ fontSize: "0.76rem", color: MUTED, fontWeight: 700 }}>กรองอยู่:</Typography>
-          {activeFilters.map((f) => <Chip key={f} size="small" label={f} sx={{ height: 22, fontSize: "0.72rem", fontWeight: 600, bgcolor: "#fff", border: `1px solid ${LINE}` }} />)}
-          <Button size="small" onClick={clearFilters} sx={{ textTransform: "none", fontWeight: 700, color: ACCENT_DARK, minWidth: 0 }}>ล้างทั้งหมด</Button>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, fontWeight: FW.semi }}>กรองอยู่:</Typography>
+          {activeFilters.map((f) => <Chip key={f} size="small" label={f} sx={{ height: 22, fontSize: FS.xs, fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${LINE}` }} />)}
+          <Button size="small" onClick={clearFilters} sx={{ textTransform: "none", fontWeight: FW.semi, color: ACCENT_DARK, minWidth: 0 }}>ล้างทั้งหมด</Button>
         </Stack>
       )}
 
@@ -637,24 +626,24 @@ const IssuedDocuments = () => {
       {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ยังดูจัดวางไม่เรียบร้อย") มือถือ: แถบเลือกหลายใบ 2 แถวเป็นระเบียบ
           แถว 1: ✕ ออกจากโหมดเลือก · "เลือกแล้ว n ใบ" · เลือกทั้งหน้า — แถว 2: ปุ่มดาวน์โหลด | เปลี่ยนสถานะ กว้างเท่ากัน · ติดบนจอตอนเลื่อน */}
       {isMobile && selected.size > 0 && (
-        <Box sx={{ position: "sticky", top: 8, zIndex: 5, mb: 1, p: 1, bgcolor: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 3, boxShadow: "0 6px 16px -10px rgba(15,23,42,.25)" }}>
+        <Box sx={{ position: "sticky", top: 8, zIndex: 5, mb: 1, p: 1, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, borderRadius: 3, boxShadow: "0 6px 16px -10px rgba(15,23,42,.25)" }}>
           <Stack direction="row" alignItems="center" spacing={0.5}>
             <IconButton size="small" onClick={clearSelected} disabled={Boolean(bulk)} aria-label="ออกจากโหมดเลือก"><CloseIcon sx={{ fontSize: 19 }} /></IconButton>
-            <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.88rem", fontWeight: 800, color: "#1e3a8a" }}>
+            <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.bold, color: C.blueDark }}>
               {bulk ? `${bulk.label} ${bulk.done}/${bulk.total}…` : `เลือกแล้ว ${selected.size} ใบ`}
             </Typography>
             {!pageAllOn && pageSelectable.length > 0 && (
-              <Button size="small" onClick={togglePage} disabled={Boolean(bulk)} sx={{ textTransform: "none", fontWeight: 700, color: ACCENT_DARK, minWidth: 0, px: 1 }}>เลือกทั้งหน้า</Button>
+              <Button size="small" onClick={togglePage} disabled={Boolean(bulk)} sx={{ textTransform: "none", fontWeight: FW.semi, color: ACCENT_DARK, minWidth: 0, px: 1 }}>เลือกทั้งหน้า</Button>
             )}
           </Stack>
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1, mt: 0.75 }}>
             <Button variant="contained" disableElevation onClick={bulkDownload} disabled={Boolean(bulk)}
               startIcon={bulk ? <CircularProgress size={14} color="inherit" /> : <Download />}
-              sx={{ height: 40, textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: ACCENT, backgroundImage: "none", "&:hover": { bgcolor: ACCENT_DARK } }}>
+              sx={{ height: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: ACCENT, backgroundImage: "none", "&:hover": { bgcolor: ACCENT_DARK } }}>
               {selected.size > 1 ? "ดาวน์โหลด (ZIP)" : "ดาวน์โหลด PDF"}
             </Button>
             <Button onClick={(e) => setBulkMenu(e.currentTarget)} disabled={Boolean(bulk)} startIcon={<SwapHoriz />}
-              sx={{ ...OUTLINE_SX, height: 40, px: 1, color: ACCENT_DARK, borderColor: "#bfdbfe" }}>
+              sx={{ ...OUTLINE_SX, height: 40, px: 1, color: ACCENT_DARK, borderColor: C.blueLine }}>
               เปลี่ยนสถานะ
             </Button>
           </Box>
@@ -662,32 +651,32 @@ const IssuedDocuments = () => {
       )}
       {!isMobile && selected.size > 0 && (
         <Stack direction="row" alignItems="center" spacing={1} useFlexGap
-          sx={{ mb: 1.25, px: { xs: 1.25, sm: 1.75 }, py: 1, flexWrap: "wrap", rowGap: 1, bgcolor: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: 3 }}>
-          <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: "#1e3a8a", mr: "auto" }}>
+          sx={{ mb: 1.25, px: { xs: 1.25, sm: 1.75 }, py: 1, flexWrap: "wrap", rowGap: 1, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, borderRadius: 3 }}>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.blueDark, mr: "auto" }}>
             {bulk ? `${bulk.label} ${bulk.done}/${bulk.total}…` : `เลือกแล้ว ${selected.size} ใบ`}
             {!bulk && [...selected.keys()].some((id) => !rows.some((r) => r._id === id)) && (
-              <Box component="span" sx={{ ml: 0.75, fontWeight: 600, fontSize: "0.74rem", color: "#3b5bdb" }}>(รวมหน้าอื่น)</Box>
+              <Box component="span" sx={{ ml: 0.75, fontWeight: FW.semi, fontSize: FS.xs, color: C.blue }}>(รวมหน้าอื่น)</Box>
             )}
           </Typography>
           <Button size="small" variant="contained" disableElevation onClick={bulkDownload} disabled={Boolean(bulk)}
             startIcon={bulk ? <CircularProgress size={14} color="inherit" /> : <Download />}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, bgcolor: ACCENT, backgroundImage: "none", "&:hover": { bgcolor: ACCENT_DARK } }}>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: ACCENT, backgroundImage: "none", "&:hover": { bgcolor: ACCENT_DARK } }}>
             {selected.size > 1 ? `ดาวน์โหลด PDF (ZIP ${selected.size} ใบ)` : "ดาวน์โหลด PDF"}
           </Button>
           <Button size="small" onClick={(e) => setBulkMenu(e.currentTarget)} disabled={Boolean(bulk)} startIcon={<SwapHoriz />}
-            sx={{ ...OUTLINE_SX, height: 32, color: ACCENT_DARK, borderColor: "#bfdbfe" }}>
+            sx={{ ...OUTLINE_SX, height: 32, color: ACCENT_DARK, borderColor: C.blueLine }}>
             เปลี่ยนสถานะ
           </Button>
           <Button size="small" onClick={clearSelected} disabled={Boolean(bulk)} startIcon={<CloseIcon sx={{ fontSize: 16 }} />}
-            sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>
+            sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>
             ล้างที่เลือก
           </Button>
         </Stack>
       )}
       <Menu open={Boolean(bulkMenu)} anchorEl={bulkMenu} onClose={() => setBulkMenu(null)} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 220 } }}>
-        <Typography sx={{ px: 2, pt: 1, pb: 0.5, fontSize: "0.74rem", fontWeight: 800, color: MUTED }}>เปลี่ยน {selected.size} ใบเป็น</Typography>
+        <Typography sx={{ px: 2, pt: 1, pb: 0.5, fontSize: FS.xs, fontWeight: FW.bold, color: MUTED }}>เปลี่ยน {selected.size} ใบเป็น</Typography>
         {STATUS_ORDER.map((st) => (
-          <MenuItem key={st} onClick={() => bulkStatus(st)} sx={{ fontSize: "0.86rem", color: st === "cancelled" ? "#b91c1c" : undefined }}>
+          <MenuItem key={st} onClick={() => bulkStatus(st)} sx={{ fontSize: FS.base, color: st === "cancelled" ? C.redDark : undefined }}>
             <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: STATUS_META[st].color, mr: 1.25, flexShrink: 0 }} />
             {STATUS_META[st].label}
           </MenuItem>
@@ -713,9 +702,9 @@ const IssuedDocuments = () => {
               <Box key={r._id} onClick={() => tapCard(r)} role="button"
                 onTouchStart={(e) => pressStart(r, e)} onTouchMove={pressMove} onTouchEnd={pressEnd} onTouchCancel={pressEnd}
                 onContextMenu={(e) => e.preventDefault()}
-                sx={{ px: 1.5, pt: 1.1, pb: 0.75, bgcolor: selected.has(r._id) ? "#f5f9ff" : "#fff", border: `1px solid ${selected.has(r._id) ? "#93c5fd" : LINE}`, borderRadius: 3,
+                sx={{ px: 1.5, pt: 1.1, pb: 0.75, bgcolor: selected.has(r._id) ? C.surface : C.white, border: `1px solid ${selected.has(r._id) ? C.blueMid : LINE}`, borderRadius: 3,
                   userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none",
-                  cursor: cancelled ? "default" : "pointer", opacity: cancelled ? 0.6 : 1, "&:active": { bgcolor: cancelled ? "#fff" : SURFACE } }}>
+                  cursor: cancelled ? "default" : "pointer", opacity: cancelled ? 0.6 : 1, "&:active": { bgcolor: cancelled ? C.white : SURFACE } }}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   {pickMode && (
                     <Checkbox size="small" checked={selected.has(r._id)} disabled={!selectable(r)} onClick={(e) => e.stopPropagation()} onChange={() => toggleRow(r)}
@@ -723,19 +712,19 @@ const IssuedDocuments = () => {
                   )}
                   {meta && (
                     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.75, height: 20, borderRadius: 1.5, flexShrink: 0,
-                      bgcolor: `color-mix(in srgb, ${meta.color} 9%, #fff)`, color: meta.color, fontSize: "0.72rem", fontWeight: 700 }}>
+                      bgcolor: `color-mix(in srgb, ${meta.color} 9%, ${C.white})`, color: meta.color, fontSize: FS.xs, fontWeight: FW.semi }}>
                       {meta.icon}{meta.label.replace(/^ใบ/, "")}
                     </Box>
                   )}
-                  <Typography noWrap sx={{ flex: 1, minWidth: 0, textAlign: "right", fontWeight: 700, fontSize: "0.82rem", color: INK_2, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, textAlign: "right", fontWeight: FW.semi, fontSize: FS.base, color: INK_2, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
                 </Stack>
                 {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ปรับลดขนาดให้กะทัดรัด มองง่าย ไม่ต้องแสดงละเอียดเยอะ หน้าแรกเอาสำคัญ")
                     เหลือ: โครงการ · เรื่อง (บรรทัดเดียว) · สถานะ + วันที่ออก — งาน/ผู้ออก/หมายเหตุ ดูได้ในเอกสาร */}
-                <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.9rem", color: INK, mt: 0.6, lineHeight: 1.35 }}>{r.site || r.customerCompany || "—"}</Typography>
-                {r.subject && <Typography noWrap sx={{ fontSize: "0.78rem", color: MUTED, lineHeight: 1.4 }}>{r.subject}</Typography>}
+                <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK, mt: 0.6, lineHeight: 1.35 }}>{r.site || r.customerCompany || "—"}</Typography>
+                {r.subject && <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.4 }}>{r.subject}</Typography>}
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
                   <StatusChip value={r.status} />
-                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.72rem", color: FAINT }}>{thaiDateShort(r.issuedAt)}</Typography>
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.xs, color: FAINT }}>{thaiDateShort(r.issuedAt)}</Typography>
                   {selected.size > 0 ? <Box sx={{ height: 34 }} /> : <Box sx={{ mr: -0.75 }}><RowActions r={r} /></Box>}
                 </Stack>
               </Box>
@@ -771,22 +760,22 @@ const IssuedDocuments = () => {
                         inputProps={{ "aria-label": `เลือก ${r.docNumber}` }} />
                     </TableCell>
                     <TableCell>
-                      <Typography sx={{ fontWeight: 800, fontSize: "0.84rem", color: INK, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
+                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
                       <RevisionTag r={r} />
                     </TableCell>
                     <TableCell><TypeLabel value={r.docType} /></TableCell>
                     <TableCell sx={{ maxWidth: 360 }}>
-                      <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.84rem", color: INK }}>{r.site || "—"}</Typography>
-                      <Typography noWrap sx={{ fontSize: "0.74rem", color: MUTED }}>{r.subject || r.customerCompany || ""}</Typography>
-                      {r.note && <Typography noWrap sx={{ fontSize: "0.72rem", color: "#92400e" }}>หมายเหตุ: {r.note}</Typography>}
+                      <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base, color: INK }}>{r.site || "—"}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{r.subject || r.customerCompany || ""}</Typography>
+                      {r.note && <Typography noWrap sx={{ fontSize: FS.xs, color: C.amberDark }}>หมายเหตุ: {r.note}</Typography>}
                     </TableCell>
                     <TableCell>
-                      <Typography noWrap sx={{ fontSize: "0.8rem", color: INK_2 }}>{r.workLabel || "—"}</Typography>
-                      {r.roundLabel && <Typography sx={{ fontSize: "0.72rem", color: MUTED }}>ครั้งที่ {r.roundLabel}</Typography>}
+                      <Typography noWrap sx={{ fontSize: FS.sm, color: INK_2 }}>{r.workLabel || "—"}</Typography>
+                      {r.roundLabel && <Typography sx={{ fontSize: FS.xs, color: MUTED }}>ครั้งที่ {r.roundLabel}</Typography>}
                     </TableCell>
                     <TableCell>
-                      <Typography sx={{ fontSize: "0.8rem", color: INK_2, fontVariantNumeric: "tabular-nums" }}>{thaiDate(r.issuedAt)}</Typography>
-                      <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED }}>{r.issuedByName || "—"}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: INK_2, fontVariantNumeric: "tabular-nums" }}>{thaiDate(r.issuedAt)}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{r.issuedByName || "—"}</Typography>
                     </TableCell>
                     <TableCell><StatusChip value={r.status} /></TableCell>
                     <TableCell align="right"><RowActions r={r} /></TableCell>
@@ -802,42 +791,42 @@ const IssuedDocuments = () => {
       <Menu open={Boolean(menu)} onClose={() => setMenu(null)} anchorReference="anchorPosition" anchorPosition={menu?.pos}
         transformOrigin={{ vertical: "top", horizontal: "right" }} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 240 } }}>
         {menu?.row && menu.row.status !== "cancelled" && [
-          <MenuItem key="edit" onClick={() => startChangeDoc(menu.row, "edit")} sx={{ fontSize: "0.86rem", py: 1 }}>
+          <MenuItem key="edit" onClick={() => startChangeDoc(menu.row, "edit")} sx={{ fontSize: FS.base, py: 1 }}>
             <EditIcon sx={{ fontSize: 18, mr: 1.25, color: ACCENT }} />
             <Box>
-              <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }}>แก้ไขเอกสาร</Typography>
-              <Typography sx={{ fontSize: "0.72rem", color: MUTED }}>เลขที่เดิม · เก็บฉบับก่อนแก้ไว้</Typography>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>แก้ไขเอกสาร</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: MUTED }}>เลขที่เดิม · เก็บฉบับก่อนแก้ไว้</Typography>
             </Box>
           </MenuItem>,
-          <MenuItem key="reissue" onClick={() => startChangeDoc(menu.row, "reissue")} sx={{ fontSize: "0.86rem", py: 1 }}>
+          <MenuItem key="reissue" onClick={() => startChangeDoc(menu.row, "reissue")} sx={{ fontSize: FS.base, py: 1 }}>
             <FiberNewRounded sx={{ fontSize: 18, mr: 1.25, color: ACCENT }} />
             <Box>
-              <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }}>ออกใบใหม่แทน</Typography>
-              <Typography sx={{ fontSize: "0.72rem", color: MUTED }}>เลขที่ใหม่ · ยกเลิกใบนี้ให้อัตโนมัติ</Typography>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ออกใบใหม่แทน</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: MUTED }}>เลขที่ใหม่ · ยกเลิกใบนี้ให้อัตโนมัติ</Typography>
             </Box>
           </MenuItem>,
           <Divider key="d0" sx={{ my: 0.5 }} />,
         ]}
         {/* ใบที่ยกเลิกแล้ว = จบ เปลี่ยนสถานะกลับไม่ได้ (ไม่งั้นกลับมาดู/พิมพ์ได้อีก) */}
         {menu?.row?.status === "cancelled" ? (
-          <Typography sx={{ px: 2, py: 1, maxWidth: 280, fontSize: "0.78rem", color: MUTED }}>ใบนี้ยกเลิกแล้ว — ดู พิมพ์ หรือเปลี่ยนสถานะไม่ได้</Typography>
-        ) : <Typography sx={{ px: 2, pt: 1, pb: 0.5, display: "block", fontSize: "0.74rem", fontWeight: 800, color: MUTED }}>เปลี่ยนสถานะเป็น</Typography>}
+          <Typography sx={{ px: 2, py: 1, maxWidth: 280, fontSize: FS.sm, color: MUTED }}>ใบนี้ยกเลิกแล้ว — ดู พิมพ์ หรือเปลี่ยนสถานะไม่ได้</Typography>
+        ) : <Typography sx={{ px: 2, pt: 1, pb: 0.5, display: "block", fontSize: FS.xs, fontWeight: FW.bold, color: MUTED }}>เปลี่ยนสถานะเป็น</Typography>}
         {menu?.row?.status !== "cancelled" && STATUS_ORDER.map((s) => {
           const meta = STATUS_META[s];
           const current = menu?.row?.status === s;
           return (
-            <MenuItem key={s} disabled={current} onClick={() => changeStatus(menu.row, s)} sx={{ fontSize: "0.86rem", fontWeight: current ? 800 : 500 }}>
+            <MenuItem key={s} disabled={current} onClick={() => changeStatus(menu.row, s)} sx={{ fontSize: FS.base, fontWeight: current ? FW.bold : FW.medium }}>
               <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: meta.color, mr: 1.25, flexShrink: 0 }} />
               {meta.label}{current ? " (ปัจจุบัน)" : ""}
             </MenuItem>
           );
         })}
         <Divider sx={{ my: 0.5 }} />
-        <MenuItem onClick={() => editNote(menu.row)} sx={{ fontSize: "0.86rem" }}>
+        <MenuItem onClick={() => editNote(menu.row)} sx={{ fontSize: FS.base }}>
           <EditNote sx={{ fontSize: 18, mr: 1.25, color: MUTED }} /> บันทึกเพิ่มเติม
         </MenuItem>
         {menu?.row?.eventId && (
-          <MenuItem component={Link} to={`/operation/${menu.row.eventId}`} onClick={() => setMenu(null)} sx={{ fontSize: "0.86rem" }}>
+          <MenuItem component={Link} to={`/operation/${menu.row.eventId}`} onClick={() => setMenu(null)} sx={{ fontSize: FS.base }}>
             <OpenInNew sx={{ fontSize: 17, mr: 1.25, color: MUTED }} /> เปิดงานต้นทาง
           </MenuItem>
         )}
@@ -847,7 +836,7 @@ const IssuedDocuments = () => {
       <JobCalendarPicker open={issue?.step === "pick"} onClose={() => setIssue(null)} mode="jobs" max={1} onlyMine="auto" holidays={holidays}
         title={issue?.type === "delivery" ? "เลือกงานที่จะออกใบส่งมอบงาน" : "เลือกงานที่จะออกใบแจ้งเข้างาน"}
         subtitle={canEdit ? "แตะวันในปฏิทิน → แตะงาน → ตกลง · ไม่เลือกงาน = ออกใบที่ไม่ผูกงาน (กรอกเอง)" : "แตะวันในปฏิทิน → แตะงานที่คุณเกี่ยวข้อง → ตกลง"}
-        accent={DOC_TYPE_META[issue?.type]?.color || ACCENT} accentDark={issue?.type === "delivery" ? "#b91c1c" : "#0369a1"}
+        accent={DOC_TYPE_META[issue?.type]?.color || ACCENT} accentDark={issue?.type === "delivery" ? C.redDark : C.cyanDark}
         onPick={onPickJob} />
       {issueBusy && (
         <Box sx={{ position: "fixed", inset: 0, zIndex: 1500, display: "grid", placeItems: "center", bgcolor: "rgba(15,23,42,.18)" }}>
@@ -891,7 +880,7 @@ const IssuedDocuments = () => {
       {totalPages > 1 && (
         <Stack alignItems="center" spacing={0.75} sx={{ mt: 2 }}>
           <Pagination count={totalPages} page={Math.min(page, totalPages)} onChange={(_, p) => setPage(p)} shape="rounded" />
-          <Typography sx={{ fontSize: "0.76rem", color: MUTED }}>ทั้งหมด {total.toLocaleString()} ฉบับ · หน้า {Math.min(page, totalPages)}/{totalPages}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>ทั้งหมด {total.toLocaleString()} ฉบับ · หน้า {Math.min(page, totalPages)}/{totalPages}</Typography>
         </Stack>
       )}
     </Box>

@@ -1,3 +1,4 @@
+import { C, FS, FW } from "@/shared/theme";
 import { useMemo, useState } from "react";
 import { Avatar, Box, ButtonBase, Stack, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -25,10 +26,10 @@ import { personColor, personInitial } from "@/shared/utils/personAvatar";
  * @param noteOf   (name) => string — บรรทัดเล็กใต้ยอดเงิน (เช่น "คนอื่นเบิกให้ +฿3,000") ไม่ส่ง = ไม่แสดง
  */
 
-const ACCENT = "#dc2626";
-const AMBER = "#d97706";
-const BORDER = "#e6e9ef";
-const TEXT_SUB = "#64748b";
+const ACCENT = C.blue;
+const AMBER = C.amber;
+const BORDER = C.line;
+const TEXT_SUB = C.muted;
 const colorOf = personColor;
 const initialOf = personInitial;
 
@@ -108,18 +109,18 @@ export default function ResponsibleSummary({
             <PersonOff sx={{ fontSize: 19 }} />
           </Avatar>
         ) : (
-          <Avatar src={avatar} sx={{ width: 34, height: 34, bgcolor: color, fontSize: "0.95rem", fontWeight: 700 }}>
+          <Avatar src={avatar} sx={{ width: 34, height: 34, bgcolor: color, fontSize: FS.lg, fontWeight: FW.semi }}>
             {initialOf(name)}
           </Avatar>
         )}
-        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: "0.88rem", color: muted ? AMBER : "text.primary" }}>
+        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: FW.semi, fontSize: FS.md, color: muted ? AMBER : "text.primary" }}>
           {name}
         </Typography>
         <Box sx={{ textAlign: "right", lineHeight: 1 }}>
-          <Typography component="span" sx={{ fontWeight: 800, fontSize: "1.35rem", color: selected ? color : "text.primary", fontVariantNumeric: "tabular-nums" }}>
+          <Typography component="span" sx={{ fontWeight: FW.bold, fontSize: FS.display, color: selected ? color : "text.primary", fontVariantNumeric: "tabular-nums" }}>
             {count}
           </Typography>
-          <Typography component="span" sx={{ ml: 0.4, fontSize: "0.72rem", color: TEXT_SUB, fontWeight: 600 }}>{unit}</Typography>
+          <Typography component="span" sx={{ ml: 0.4, fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi }}>{unit}</Typography>
         </Box>
       </Stack>
       {/* แถบสัดส่วนเทียบกับคนที่ถืองานมากที่สุด — เห็นภาระงานต่างกันแค่ไหนโดยไม่ต้องอ่านตัวเลข */}
@@ -128,20 +129,20 @@ export default function ResponsibleSummary({
       </Box>
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ minHeight: 18 }}>
         {amountOf ? (
-          <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, color: selected ? color : "#334155", fontVariantNumeric: "tabular-nums" }}>
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: selected ? color : C.text, fontVariantNumeric: "tabular-nums" }}>
             {formatAmount(amount || 0)}
           </Typography>
         ) : (
-          <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB }}>
+          <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB }}>
             {Math.round((count / total) * 100)}% ของทั้งหมด
           </Typography>
         )}
         {noteOf && !muted && noteOf(name) && (
-          <Typography component="span" noWrap sx={{ fontSize: "0.68rem", fontWeight: 700, color: "#6d28d9", minWidth: 0, ml: 0.75 }}>{noteOf(name)}</Typography>
+          <Typography component="span" noWrap sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: C.purpleDark, minWidth: 0, ml: 0.75 }}>{noteOf(name)}</Typography>
         )}
         {overdue > 0 && (
           <Tooltip title={`เลยกำหนดรอบเข้างาน ${overdue} ${unit}`}>
-            <Box component="span" sx={{ fontSize: "0.68rem", fontWeight: 700, color: ACCENT, bgcolor: alpha(ACCENT, 0.08), px: 0.75, py: 0.1, borderRadius: 1 }}>
+            <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: ACCENT, bgcolor: alpha(ACCENT, 0.08), px: 0.75, py: 0.1, borderRadius: 1 }}>
               เลยกำหนด {overdue}
             </Box>
           </Tooltip>
@@ -153,29 +154,29 @@ export default function ResponsibleSummary({
   if (collapsible && folded) {
     // แบบพับ: หัวข้อ + รายชื่อเป็นชิปเล็กบรรทัดเดียว (กดกรองได้เหมือนเดิม) · กดลูกศรเพื่อกางการ์ดเต็ม
     return (
-      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5, px: 1.25, py: 0.75, border: "1px solid", borderColor: BORDER, borderRadius: 3, bgcolor: "#fff", minWidth: 0 }}>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5, px: 1.25, py: 0.75, border: "1px solid", borderColor: BORDER, borderRadius: 3, bgcolor: C.white, minWidth: 0 }}>
         <Stack direction="row" alignItems="center" gap={0.6} sx={{ flexShrink: 0, px: 0.25 }}>
           <Groups sx={{ fontSize: 18, color: ACCENT }} />
-          <Typography sx={{ fontWeight: 800, fontSize: "0.82rem", whiteSpace: "nowrap" }}>{title}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, whiteSpace: "nowrap" }}>{title}</Typography>
         </Stack>
         <Box sx={{ flex: 1, minWidth: 0, display: "flex", gap: 0.6, overflowX: "auto", scrollbarWidth: "thin", py: 0.25 }}>
           {people.map((p) => {
             const sel = value === p.name; const c = colorOf(p.name);
             return (
               <ButtonBase key={p.name} onClick={() => toggle(p.name)} aria-pressed={sel}
-                sx={{ flexShrink: 0, gap: 0.6, pl: 0.4, pr: 1, py: 0.3, borderRadius: 99, border: "1px solid", borderColor: sel ? c : BORDER, bgcolor: sel ? alpha(c, 0.08) : "#fff", "&:hover": { borderColor: c } }}>
-                <Avatar src={avatarOf.get(p.name)} sx={{ width: 22, height: 22, fontSize: "0.7rem", fontWeight: 700, bgcolor: c }}>{initialOf(p.name)}</Avatar>
-                <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, whiteSpace: "nowrap" }}>{p.name.split(" ")[0]}</Typography>
-                <Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: sel ? c : TEXT_SUB, fontVariantNumeric: "tabular-nums" }}>{p.count}</Typography>
+                sx={{ flexShrink: 0, gap: 0.6, pl: 0.4, pr: 1, py: 0.3, borderRadius: 99, border: "1px solid", borderColor: sel ? c : BORDER, bgcolor: sel ? alpha(c, 0.08) : C.white, "&:hover": { borderColor: c } }}>
+                <Avatar src={avatarOf.get(p.name)} sx={{ width: 22, height: 22, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: c }}>{initialOf(p.name)}</Avatar>
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, whiteSpace: "nowrap" }}>{p.name.split(" ")[0]}</Typography>
+                <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: sel ? c : TEXT_SUB, fontVariantNumeric: "tabular-nums" }}>{p.count}</Typography>
               </ButtonBase>
             );
           })}
         </Box>
         {value !== "all" && (
-          <ButtonBase onClick={() => onChange("all")} sx={{ flexShrink: 0, fontSize: "0.76rem", fontWeight: 700, color: ACCENT, px: 1, py: 0.4, borderRadius: 1.5 }}>ดูทุกคน</ButtonBase>
+          <ButtonBase onClick={() => onChange("all")} sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, px: 1, py: 0.4, borderRadius: 1.5 }}>ดูทุกคน</ButtonBase>
         )}
         {/* ปุ่มกาง — ป้ายชัด กดง่าย (ผู้ใช้: "กดเปิดปิดพับยาก") */}
-        <ButtonBase onClick={toggleFold} sx={{ flexShrink: 0, height: 32, px: 1.25, gap: 0.4, borderRadius: 2, border: `1px solid ${BORDER}`, fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 700, color: "#334155", "&:hover": { bgcolor: "#f8fafc", borderColor: "#cbd5e1" } }}>
+        <ButtonBase onClick={toggleFold} sx={{ flexShrink: 0, height: 32, px: 1.25, gap: 0.4, borderRadius: 2, border: `1px solid ${BORDER}`, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.text, "&:hover": { bgcolor: C.surface, borderColor: C.lineStrong } }}>
           ดูยอดรายคน <ExpandMore sx={{ fontSize: 18 }} />
         </ButtonBase>
       </Stack>
@@ -183,29 +184,29 @@ export default function ResponsibleSummary({
   }
 
   return (
-    <Box sx={{ mb: 2, border: "1px solid", borderColor: BORDER, borderRadius: 3, bgcolor: "#fbfcfe", p: { xs: 1.25, sm: 1.5 } }}>
+    <Box sx={{ mb: 2, border: "1px solid", borderColor: BORDER, borderRadius: 3, bgcolor: C.white, p: { xs: 1.25, sm: 1.5 } }}>
       <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.25 }}>
         <Groups sx={{ fontSize: 20, color: ACCENT }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.95rem" }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>
             {title}
-            <Box component="span" sx={{ ml: 0.75, color: TEXT_SUB, fontWeight: 600, fontSize: "0.8rem" }}>
+            <Box component="span" sx={{ ml: 0.75, color: TEXT_SUB, fontWeight: FW.semi, fontSize: FS.sm }}>
               {people.length} คน · {total} {unit}
             </Box>
           </Typography>
           {!isMobile && (
-            <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>
+            <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
               {hint}
             </Typography>
           )}
         </Box>
         {value !== "all" && (
-          <ButtonBase onClick={() => onChange("all")} sx={{ fontSize: "0.78rem", fontWeight: 700, color: ACCENT, px: 1, py: 0.5, borderRadius: 1.5, "&:hover": { bgcolor: alpha(ACCENT, 0.06) } }}>
+          <ButtonBase onClick={() => onChange("all")} sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, px: 1, py: 0.5, borderRadius: 1.5, "&:hover": { bgcolor: alpha(ACCENT, 0.06) } }}>
             ดูทุกคน
           </ButtonBase>
         )}
         {collapsible && (
-          <ButtonBase onClick={toggleFold} sx={{ height: 32, px: 1.25, gap: 0.4, borderRadius: 2, border: `1px solid ${BORDER}`, fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 700, color: "#334155", "&:hover": { bgcolor: "#f8fafc", borderColor: "#cbd5e1" } }}>
+          <ButtonBase onClick={toggleFold} sx={{ height: 32, px: 1.25, gap: 0.4, borderRadius: 2, border: `1px solid ${BORDER}`, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.text, "&:hover": { bgcolor: C.surface, borderColor: C.lineStrong } }}>
             ย่อ <ExpandLess sx={{ fontSize: 18 }} />
           </ButtonBase>
         )}
@@ -234,7 +235,7 @@ export default function ResponsibleSummary({
       {extra > 0 && (
           <ButtonBase
             onClick={() => setExpanded((v) => !v)}
-            sx={{ mt: 1, width: "100%", py: 0.6, borderRadius: 2, fontSize: "0.8rem", fontWeight: 700, color: TEXT_SUB, gap: 0.5, "&:hover": { bgcolor: alpha("#0f172a", 0.04) } }}
+            sx={{ mt: 1, width: "100%", py: 0.6, borderRadius: 2, fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_SUB, gap: 0.5, "&:hover": { bgcolor: alpha(C.ink, 0.04) } }}
           >
             {expanded ? <ExpandLess sx={{ fontSize: 18 }} /> : <ExpandMore sx={{ fontSize: 18 }} />}
             {expanded ? "ย่อ" : `ดูทุกคน (+${extra} คน)`}

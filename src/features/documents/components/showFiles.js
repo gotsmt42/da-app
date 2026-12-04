@@ -1,3 +1,4 @@
+import { C, FW } from "@/shared/theme";
 import { useState, useEffect, useMemo } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import FileService from "@/shared/services/FileService";
@@ -51,17 +52,17 @@ import { formatThai } from "@/shared/utils/thaiDate";
 // ✅ ผู้ใช้สั่ง (3 ต.ค. 2569): "หน้าเอกสารยังไม่เข้าธีม" — เดิมใช้โทนเขียวหม่น/ครีมของตัวเอง ไม่เหมือนหน้าไหนในแอป
 //    เปลี่ยนเป็นชุดสีกลางของแอป (PageKit: เทา/ขาว + น้ำเงินเป็นสีเลือก)
 const COLOR = {
-  bg: "#f8fafc",
-  surface: "#FFFFFF",
-  ink: "#0f172a",
-  sub: "#64748b",
-  line: "#e6e9ef",
-  accent: "#2563eb",
-  accentSoft: "#eff6ff",
-  accentDeep: "#1d4ed8",
-  danger: "#dc2626",
-  dangerSoft: "#fef2f2",
-  gold: "#94a3b8",
+  bg: C.surface,
+  surface: C.white,
+  ink: C.ink,
+  sub: C.muted,
+  line: C.line,
+  accent: C.blue,
+  accentSoft: C.blueSoft,
+  accentDeep: C.blueDark,
+  danger: C.red,
+  dangerSoft: C.redSoft,
+  gold: C.faint,
 };
 
 // ✅ ใช้ฟอนต์ชุดเดียวกับทั้งแอป (ตัวแปร --app-font ที่ตั้งไว้ใน src/index.css) — เดิมไฟล์นี้ประกาศ
@@ -76,16 +77,16 @@ const FONT_UI = `var(--app-font)`;
 const fileVisual = (filename = "") => {
   const ext = filename.split(".").pop()?.toLowerCase() || "";
   if (["pdf"].includes(ext))
-    return { icon: PictureAsPdfIcon, color: "#B5453A", label: "PDF" };
+    return { icon: PictureAsPdfIcon, color: C.red, label: "PDF" };
   if (["xls", "xlsx", "csv"].includes(ext))
-    return { icon: TableChartIcon, color: "#3C7A52", label: ext.toUpperCase() };
+    return { icon: TableChartIcon, color: C.green, label: ext.toUpperCase() };
   if (["doc", "docx"].includes(ext))
-    return { icon: ArticleIcon, color: "#2E5F9E", label: ext.toUpperCase() };
+    return { icon: ArticleIcon, color: C.blue, label: ext.toUpperCase() };
   if (["png", "jpg", "jpeg", "gif", "webp"].includes(ext))
-    return { icon: ImageIcon, color: "#B08B3F", label: ext.toUpperCase() };
+    return { icon: ImageIcon, color: C.amber, label: ext.toUpperCase() };
   if (["zip", "rar", "7z"].includes(ext))
-    return { icon: ArchiveIcon, color: "#6C7278", label: ext.toUpperCase() };
-  return { icon: InsertDriveFileIcon, color: "#6C7278", label: ext.toUpperCase() || "FILE" };
+    return { icon: ArchiveIcon, color: C.muted, label: ext.toUpperCase() };
+  return { icon: InsertDriveFileIcon, color: C.muted, label: ext.toUpperCase() || "FILE" };
 };
 
 const PAGE_SIZE = 8;
@@ -468,10 +469,10 @@ const ShowFiles = () => {
                   size="small"
                   sx={{
                     fontFamily: FONT_UI,
-                    fontWeight: 600,
+                    fontWeight: FW.semi,
                     bgcolor: categorySearch === "" ? COLOR.accentSoft : COLOR.bg,
                     color: categorySearch === "" ? COLOR.accentDeep : COLOR.sub,
-                    border: categorySearch === "" ? "1px solid #bfdbfe" : "1px solid transparent",
+                    border: categorySearch === "" ? `1px solid ${C.blueLine}` : "1px solid transparent",
                   }}
                 />
                 {uniqueCategory.slice(0, 10).map((cat) => (
@@ -482,7 +483,7 @@ const ShowFiles = () => {
                     size="small"
                     sx={{
                       fontFamily: FONT_UI,
-                      fontWeight: 500,
+                      fontWeight: FW.medium,
                       bgcolor: categorySearch === cat ? COLOR.accentSoft : COLOR.bg,
                       color: categorySearch === cat ? COLOR.accentDeep : COLOR.sub,
                       border: categorySearch === cat ? `1px solid ${COLOR.accent}` : "1px solid transparent",
@@ -509,7 +510,7 @@ const ShowFiles = () => {
                 justifyContent: "space-between",
               }}
             >
-              <Typography sx={{ fontFamily: FONT_UI, fontWeight: 600, color: COLOR.accentDeep, pl: 1 }}>
+              <Typography sx={{ fontFamily: FONT_UI, fontWeight: FW.semi, color: COLOR.accentDeep, pl: 1 }}>
                 เลือกแล้ว {selectedRows.length} ไฟล์
               </Typography>
               <Stack direction="row" spacing={1}>
@@ -517,7 +518,7 @@ const ShowFiles = () => {
                   size="small"
                   startIcon={<DownloadIcon />}
                   onClick={handleDownload}
-                  sx={{ textTransform: "none", fontFamily: FONT_UI, color: COLOR.accentDeep, fontWeight: 600 }}
+                  sx={{ textTransform: "none", fontFamily: FONT_UI, color: COLOR.accentDeep, fontWeight: FW.semi }}
                 >
                   ดาวน์โหลด
                 </Button>
@@ -525,7 +526,7 @@ const ShowFiles = () => {
                   size="small"
                   startIcon={<DeleteOutlineIcon />}
                   onClick={handleDelete}
-                  sx={{ textTransform: "none", fontFamily: FONT_UI, color: COLOR.danger, fontWeight: 600 }}
+                  sx={{ textTransform: "none", fontFamily: FONT_UI, color: COLOR.danger, fontWeight: FW.semi }}
                 >
                   ลบ
                 </Button>
@@ -572,7 +573,7 @@ const ShowFiles = () => {
               }}
             >
               <InventoryOutlinedIcon sx={{ fontSize: 44, color: COLOR.line, mb: 1 }} />
-              <Typography sx={{ fontFamily: FONT_DISPLAY, fontWeight: 600, color: COLOR.ink }}>
+              <Typography sx={{ fontFamily: FONT_DISPLAY, fontWeight: FW.semi, color: COLOR.ink }}>
                 ไม่พบไฟล์ที่ตรงกับตัวกรอง
               </Typography>
               <Typography sx={{ fontFamily: FONT_UI, color: COLOR.sub, fontSize: 14, mt: 0.5 }}>
@@ -612,12 +613,12 @@ const ShowFiles = () => {
                           sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontFamily: FONT_UI, height: 34 } }} />
                       ) : (
                         <Typography noWrap title={file.filename}
-                          sx={{ fontFamily: FONT_UI, fontWeight: 700, fontSize: 14, color: COLOR.ink, lineHeight: 1.35 }}>
+                          sx={{ fontFamily: FONT_UI, fontWeight: FW.semi, fontSize: 14, color: COLOR.ink, lineHeight: 1.35 }}>
                           {file.filename}
                         </Typography>
                       )}
                       <Typography noWrap sx={{ fontFamily: FONT_UI, fontSize: 12, color: COLOR.sub, lineHeight: 1.4, mt: 0.25 }}>
-                        <Box component="span" sx={{ color: visual.color, fontWeight: 700 }}>{visual.label}</Box>
+                        <Box component="span" sx={{ color: visual.color, fontWeight: FW.semi }}>{visual.label}</Box>
                         {file.category && file.category !== "uncategorized" ? ` · ${file.category}` : ""}
                         {who ? ` · ${who}` : ""}
                         {` · ${formatThai(moment(file.updatedAt), "D MMM YY")}`}

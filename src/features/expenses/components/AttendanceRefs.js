@@ -7,6 +7,7 @@
  * ⚠️ อ่านสดจากระบบบันทึกเข้างาน (ไม่คัดลอกเก็บในใบ) — แก้/อนุมัติแก้เวลาในงาน ใบเบิกเห็นค่าล่าสุดเสมอ
  * ⚠️ คนที่ไม่มีสิทธิ์ดูงานนั้น = ไม่แสดงอะไร (ไม่ขึ้นข้อผิดพลาด)
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
@@ -15,8 +16,8 @@ import { CheckCircleRounded, HelpOutlineRounded } from "@mui/icons-material";
 import AttendanceService from "@/shared/services/AttendanceService";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 
-const GREEN = "#16a34a";
-const MUTED = "#64748b";
+const GREEN = C.green;
+const MUTED = C.muted;
 
 /** Map "YYYY-MM-DD" → [{ at, outAt, by, note, summary, photos, job }] ของงานที่ระบุ */
 export function useAttendanceByDay(eventIds) {
@@ -62,9 +63,9 @@ export function AttendanceDayStrip({ entries, onOpen, hasJobs = true }) {
   if (!hasJobs) return null;
   if (!entries?.length) {
     return (
-      <Stack direction="row" alignItems="center" gap={0.5} sx={{ gridColumn: "1 / -1", color: "#94a3b8" }}>
+      <Stack direction="row" alignItems="center" gap={0.5} sx={{ gridColumn: "1 / -1", color: C.faint }}>
         <HelpOutlineRounded sx={{ fontSize: 14 }} />
-        <Typography sx={{ fontSize: "0.72rem" }}>ไม่มีบันทึกเข้างานของวันนี้ในงานที่อ้างอิง</Typography>
+        <Typography sx={{ fontSize: FS.xs }}>ไม่มีบันทึกเข้างานของวันนี้ในงานที่อ้างอิง</Typography>
       </Stack>
     );
   }
@@ -73,25 +74,25 @@ export function AttendanceDayStrip({ entries, onOpen, hasJobs = true }) {
     <Box sx={{ gridColumn: "1 / -1", display: "flex", alignItems: "center", gap: 1, px: 1, py: 0.6, borderRadius: 1.5, bgcolor: alpha(GREEN, 0.06), border: `1px solid ${alpha(GREEN, 0.18)}`, minWidth: 0 }}>
       <CheckCircleRounded sx={{ fontSize: 16, color: GREEN, flexShrink: 0 }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontSize: "0.76rem", fontWeight: 800, color: "#14532d" }}>
+        <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.greenDark }}>
           บันทึกเข้างาน {entries.map((e) => `${t(e.at)}${e.outAt ? `–${t(e.outAt)}` : ""}`).join(", ")}
-          <Box component="span" sx={{ fontWeight: 600, color: MUTED }}>
+          <Box component="span" sx={{ fontWeight: FW.semi, color: MUTED }}>
             {" · "}{[...new Set(entries.map((e) => e.by).filter(Boolean))].join(", ") || "ไม่ระบุ"}
             {entries.some((e) => e.team) ? ` · ทีม ${Math.max(...entries.map((e) => e.team || 0))} คน` : ""}
           </Box>
         </Typography>
         {(entries[0].note || entries[0].summary) && (
-          <Typography noWrap sx={{ fontSize: "0.7rem", color: MUTED }}>{entries.map((e) => e.summary || e.note).filter(Boolean).join(" · ")}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>{entries.map((e) => e.summary || e.note).filter(Boolean).join(" · ")}</Typography>
         )}
       </Box>
       {photos.length > 0 && (
         <Stack direction="row" gap={0.4} sx={{ flexShrink: 0 }}>
           {photos.slice(0, 3).map((p, i) => (
             <ButtonBase key={`${p.fileUrl}-${i}`} onClick={() => onOpen?.(p.fileUrl, p.fileName || `รูป ${i + 1}`, photos, i)}
-              sx={{ position: "relative", width: 34, height: 34, borderRadius: 1, overflow: "hidden", border: "1px solid #e6e9ef" }}>
+              sx={{ position: "relative", width: 34, height: 34, borderRadius: 1, overflow: "hidden", border: `1px solid ${C.line}` }}>
               <Box component="img" src={thumbUrl(p.fileUrl, 80)} alt="" loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
               {i === 2 && photos.length > 3 && (
-                <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", bgcolor: "rgba(15,23,42,.55)", color: "#fff", fontSize: "0.7rem", fontWeight: 800 }}>+{photos.length - 3}</Box>
+                <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", bgcolor: "rgba(15,23,42,.55)", color: C.white, fontSize: FS.micro, fontWeight: FW.bold }}>+{photos.length - 3}</Box>
               )}
             </ButtonBase>
           ))}

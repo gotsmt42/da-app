@@ -6,20 +6,21 @@
  *    ใช้ในช่องเลือกงาน (ใบ Advance/เคลม · ค่าจ้างผู้รับเหมา · OT · ใบขอซื้อ) และจุดที่แสดงงานที่ผูกไว้
  *    สี: ใช้สีงานจริงบนปฏิทิน (backgroundColor) ถ้ามี — ไม่มีก็ใช้สีประจำประเภทชุดเดียวกันทุกหน้า
  */
+import { C, FW, FS } from "@/shared/theme";
 import { Box, Stack, Typography } from "@mui/material";
 
 const TYPE_COLORS = [
-  [/^pm\b|preventive/i, "#4f46e5"],
-  [/^service|^svc|บริการ|ซ่อม/i, "#0891b2"],
-  [/^po\b|purchase|สั่งซื้อ/i, "#16a34a"],
-  [/inspection|ตรวจสอบ|ตรวจเช็ค/i, "#d97706"],
-  [/สำรวจ|survey/i, "#0284c7"],
-  [/ติดตั้ง|install/i, "#7c3aed"],
-  [/เปลี่ยน|replace/i, "#ea580c"],
-  [/คุยงาน|ประชุม|meeting/i, "#475569"],
-  [/ส่งของ|ส่งมอบ|deliver/i, "#0d9488"],
+  [/^pm\b|preventive/i, C.blue],
+  [/^service|^svc|บริการ|ซ่อม/i, C.cyan],
+  [/^po\b|purchase|สั่งซื้อ/i, C.green],
+  [/inspection|ตรวจสอบ|ตรวจเช็ค/i, C.amber],
+  [/สำรวจ|survey/i, C.cyanDark],
+  [/ติดตั้ง|install/i, C.purple],
+  [/เปลี่ยน|replace/i, C.orange],
+  [/คุยงาน|ประชุม|meeting/i, C.sub],
+  [/ส่งของ|ส่งมอบ|deliver/i, C.teal],
 ];
-const FALLBACK = ["#db2777", "#65a30d", "#9333ea", "#0369a1", "#b45309", "#be123c"];
+const FALLBACK = [C.pink, C.greenDark, C.purpleDark, C.blueDark, C.amberDark, C.pinkDark];
 
 const hash = (s) => [...String(s)].reduce((h, c) => ((h * 31) + c.charCodeAt(0)) >>> 0, 7);
 
@@ -43,7 +44,7 @@ const luminance = (color) => {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 };
 /** สีตัวอักษรที่อ่านออกบนพื้นนี้ */
-export const readableText = (bg) => (luminance(bg) > 0.45 ? "#1f2937" : "#fff");
+export const readableText = (bg) => (luminance(bg) > 0.45 ? C.ink : C.white);
 
 /** สีพื้น/สีตัวอักษรของประเภทงาน */
 export const jobTypeColor = (job) => {
@@ -52,7 +53,7 @@ export const jobTypeColor = (job) => {
     return { bg: job.backgroundColor, fg: readableText(job.backgroundColor) };
   }
   const hit = TYPE_COLORS.find(([re]) => re.test(title));
-  return { bg: hit ? hit[1] : FALLBACK[hash(title.toLowerCase()) % FALLBACK.length], fg: "#fff" };
+  return { bg: hit ? hit[1] : FALLBACK[hash(title.toLowerCase()) % FALLBACK.length], fg: C.white };
 };
 
 /**
@@ -70,9 +71,9 @@ export default function JobTypeChip({ job, title, size = "small", soft = false, 
       display: "inline-flex", alignItems: "center", flexShrink: 0, maxWidth: "100%",
       height: sm ? 20 : 24, px: sm ? 0.75 : 1, borderRadius: 1,
       ...(soft
-        ? { bgcolor: `color-mix(in srgb, ${bg} 12%, #fff)`, color: `color-mix(in srgb, ${bg} 82%, #0f172a)`, fontWeight: 700 }
+        ? { bgcolor: `color-mix(in srgb, ${bg} 12%, ${C.white})`, color: `color-mix(in srgb, ${bg} 82%, ${C.ink})`, fontWeight: FW.semi }
         : { bgcolor: bg, color: fg }),
-      fontSize: sm ? "0.7rem" : "0.78rem", fontWeight: 800, letterSpacing: 0.2, lineHeight: 1,
+      fontSize: sm ? FS.micro : FS.sm, fontWeight: FW.bold, letterSpacing: 0.2, lineHeight: 1,
       whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", ...sx,
     }}>
       {t}
@@ -92,10 +93,10 @@ export function JobOptionRow({ job, main, sub, extra }) {
     <Box sx={{ minWidth: 0, flex: 1 }}>
       <Stack direction="row" alignItems="center" spacing={0.75} sx={{ flexWrap: "wrap", rowGap: 0.25 }}>
         <JobTypeChip job={job} />
-        <Typography component="span" sx={{ fontSize: "0.86rem", fontWeight: 700, lineHeight: 1.35, minWidth: 0 }}>{text || (t ? "" : "งาน")}</Typography>
+        <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, lineHeight: 1.35, minWidth: 0 }}>{text || (t ? "" : "งาน")}</Typography>
         {extra}
       </Stack>
-      {sub && <Typography variant="caption" sx={{ color: "#64748b", display: "block", lineHeight: 1.4 }} component="div">{sub}</Typography>}
+      {sub && <Typography variant="caption" sx={{ color: C.muted, display: "block", lineHeight: 1.4 }} component="div">{sub}</Typography>}
     </Box>
   );
 }

@@ -23,6 +23,7 @@
  * @param uploading  { progress: 0–100, sizeText } — หน้าที่อัปโหลดเอง (ไม่ผ่าน upload) แสดงแถว "กำลังอัปโหลด" แบบเดียวกัน
  * ไฟล์: tag = ข้อความ หรือ { text, color, old } (old = ฉบับเดิม แสดงจางพร้อม 🔒) · uploadedBy แสดงในบรรทัดรอง
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, IconButton, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -34,10 +35,10 @@ import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { fileKindOf, fileSizeText } from "@/shared/utils/fileKind";
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e6e9ef";
-const ACCENT = "#2563eb";
+const INK = C.ink;
+const MUTED = C.muted;
+const LINE = C.line;
+const ACCENT = C.blue;
 const DEFAULT_ACCEPT = "image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx";
 let seq = 0;
 
@@ -95,7 +96,7 @@ export default function AttachmentList({
     // confirmDelete=false = หน้านั้นถามยืนยันเองแล้ว (ไม่ถามซ้ำ 2 รอบ)
     const r = !confirmDelete ? { isConfirmed: true } : await Swal.fire({
       icon: "warning", title: "ลบไฟล์นี้?", text: f.fileName || "ไฟล์",
-      showCancelButton: true, confirmButtonText: "ลบไฟล์", cancelButtonText: "ไม่ลบ", confirmButtonColor: "#dc2626", reverseButtons: true,
+      showCancelButton: true, confirmButtonText: "ลบไฟล์", cancelButtonText: "ไม่ลบ", confirmButtonColor: C.red, reverseButtons: true,
     });
     if (!r.isConfirmed) return;
     setDeleting(f.fileUrl + (f._id || ""));
@@ -111,8 +112,8 @@ export default function AttachmentList({
   return (
     <Box sx={sx}>
       {title && (
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: INK }}>
-          {title}{count ? <Box component="span" sx={{ color: MUTED, fontWeight: 600 }}> · {count} ไฟล์</Box> : ""}
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>
+          {title}{count ? <Box component="span" sx={{ color: MUTED, fontWeight: FW.semi }}> · {count} ไฟล์</Box> : ""}
         </Typography>
       )}
       {canAdd && <input ref={inputRef} type="file" hidden multiple accept={accept} onChange={onPick} />}
@@ -128,26 +129,26 @@ export default function AttachmentList({
                 sx={{ ...row, cursor: "pointer", borderTop: i ? `1px solid ${LINE}` : 0, opacity: deleting === delKey ? 0.45 : tag?.old ? 0.72 : 1, "&:hover .fn": { color: ACCENT } }}>
                 <FileKindThumb name={f.fileName} url={f.fileUrl} size={thumbSize} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography className="fn" noWrap title={f.fileName} sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK, lineHeight: 1.35 }}>{f.fileName || "ไฟล์"}</Typography>
+                  <Typography className="fn" noWrap title={f.fileName} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.35 }}>{f.fileName || "ไฟล์"}</Typography>
                   {(tag || sub) && (
-                    <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED, lineHeight: 1.35 }}>
-                      {tag && <Box component="span" sx={{ color: tag.color || MUTED, fontWeight: 700 }}>{tag.old ? "🔒 " : ""}{tag.text}</Box>}
+                    <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.35 }}>
+                      {tag && <Box component="span" sx={{ color: tag.color || MUTED, fontWeight: FW.semi }}>{tag.old ? "🔒 " : ""}{tag.text}</Box>}
                       {tag && sub ? " · " : ""}{sub}
                     </Typography>
                   )}
                 </Box>
                 {onRowMenu ? (
                   <IconButton size="small" aria-label="ดาวน์โหลด/พิมพ์/แชร์/ลบ" onClick={(e) => { e.stopPropagation(); onRowMenu(e.currentTarget, f); }}
-                    sx={{ flexShrink: 0, color: "#94a3b8" }}>
+                    sx={{ flexShrink: 0, color: C.faint }}>
                     <MoreVertRounded sx={{ fontSize: 19 }} />
                   </IconButton>
                 ) : onDelete && !readOnly ? (
                   <IconButton size="small" aria-label="ลบไฟล์" disabled={deleting === delKey}
                     onClick={(e) => { e.stopPropagation(); remove(f); }}
-                    sx={{ flexShrink: 0, color: "#94a3b8", "&:hover": { color: "#dc2626", bgcolor: "#fef2f2" } }}>
+                    sx={{ flexShrink: 0, color: C.faint, "&:hover": { color: C.red, bgcolor: C.redSoft } }}>
                     <CloseRounded sx={{ fontSize: 18 }} />
                   </IconButton>
-                ) : <ChevronRightRounded sx={{ fontSize: 20, color: "#cbd5e1", flexShrink: 0 }} />}
+                ) : <ChevronRightRounded sx={{ fontSize: 20, color: C.lineStrong, flexShrink: 0 }} />}
               </Stack>
             );
           })}
@@ -155,10 +156,10 @@ export default function AttachmentList({
             <Stack key={p.id} direction="row" alignItems="center" gap={1.25} sx={{ ...row, borderTop: items.length || i ? `1px solid ${LINE}` : 0 }}>
               <FileKindThumb name={p.name} localUrl={p.localUrl} busy={!p.failed} size={thumbSize} />
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 700, color: p.failed ? "#94a3b8" : INK, lineHeight: 1.35 }}>{p.name}</Typography>
-                <Typography noWrap sx={{ fontSize: "0.72rem", lineHeight: 1.35, color: p.failed ? "#dc2626" : ACCENT, fontWeight: 700 }}>
+                <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: p.failed ? C.faint : INK, lineHeight: 1.35 }}>{p.name}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.xs, lineHeight: 1.35, color: p.failed ? C.red : ACCENT, fontWeight: FW.semi }}>
                   {p.failed ? "อัปโหลดไม่สำเร็จ" : p.progress >= 1 ? "กำลังบันทึก…" : `กำลังอัปโหลด${p.progress > 0 ? ` ${Math.round(p.progress * 100)}%` : "…"}`}
-                  {!p.failed && fileSizeText(p.size) ? <Box component="span" sx={{ color: MUTED, fontWeight: 500 }}> · {fileSizeText(p.size)}</Box> : null}
+                  {!p.failed && fileSizeText(p.size) ? <Box component="span" sx={{ color: MUTED, fontWeight: FW.medium }}> · {fileSizeText(p.size)}</Box> : null}
                 </Typography>
                 {!p.failed && (
                   <Box sx={{ mt: 0.4, height: 3, borderRadius: 99, bgcolor: alpha(ACCENT, 0.12), overflow: "hidden" }}>
@@ -168,21 +169,21 @@ export default function AttachmentList({
               </Box>
               {p.failed && (
                 <IconButton size="small" aria-label="เอาออก" onClick={() => setPending((x) => { if (p.localUrl) URL.revokeObjectURL(p.localUrl); return x.filter((y) => y.id !== p.id); })}
-                  sx={{ flexShrink: 0, color: "#94a3b8" }}>
+                  sx={{ flexShrink: 0, color: C.faint }}>
                   <CloseRounded sx={{ fontSize: 18 }} />
                 </IconButton>
               )}
             </Stack>
           ))}
         </Box>
-      ) : emptyText ? <Typography sx={{ mt: title ? 0.5 : 0, fontSize: "0.78rem", color: "#94a3b8" }}>{emptyText}</Typography> : null}
+      ) : emptyText ? <Typography sx={{ mt: title ? 0.5 : 0, fontSize: FS.sm, color: C.faint }}>{emptyText}</Typography> : null}
       {canAdd && (
         <Box sx={{ mt: 1, display: "grid", gridTemplateColumns: `repeat(${Math.min(actions.length, 3)}, minmax(0, 1fr))`, gap: 0.75 }}>
           {actions.map((a) => {
             const Icon = a.icon || AttachFileRounded;
             return (
               <Button key={a.key} size="small" disabled={busy} onClick={() => pick(a.key)} startIcon={<Icon sx={{ fontSize: "17px !important" }} />}
-                sx={{ height: 40, borderRadius: 2, textTransform: "none", fontWeight: 800, fontSize: "0.82rem", whiteSpace: "nowrap",
+                sx={{ height: 40, borderRadius: 2, textTransform: "none", fontWeight: FW.bold, fontSize: FS.base, whiteSpace: "nowrap",
                   color: ACCENT, border: `1px dashed ${alpha(ACCENT, 0.45)}`, bgcolor: alpha(ACCENT, 0.03), "&:hover": { bgcolor: alpha(ACCENT, 0.07) },
                   "& .MuiButton-startIcon": { mr: 0.6 } }}>
                 {a.label}

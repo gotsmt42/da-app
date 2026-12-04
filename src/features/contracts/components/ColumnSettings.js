@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import { useRef, useState } from "react";
 import { Box, Button, Checkbox, Divider, IconButton, Popover, Stack, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -14,8 +15,8 @@ import { OVERVIEW_COLUMNS } from "@/features/contracts/hooks/useColumnLayout";
  * @param layout ผลจาก useColumnLayout
  * @param unavailable Set ของคีย์ที่แท็บนี้ไม่มี (เช่น ระยะเวลาสัญญาในแท็บงานทั่วไป) — ยังจัดลำดับได้ แค่บอกไว้
  */
-const ACCENT = "#dc2626";
-const TEXT_SUB = "#64748b";
+const ACCENT = C.blue;
+const TEXT_SUB = C.muted;
 const LABEL = Object.fromEntries(OVERVIEW_COLUMNS.map((c) => [c.key, c]));
 
 export default function ColumnSettings({ layout, unavailable = new Set(), compact = false }) {
@@ -32,9 +33,9 @@ export default function ColumnSettings({ layout, unavailable = new Set(), compac
           size="small" onClick={(e) => setAnchor(e.currentTarget)}
           startIcon={<ViewColumn sx={{ fontSize: 18 }} />}
           sx={{
-            textTransform: "none", fontWeight: 700, borderRadius: 2, flexShrink: 0,
+            textTransform: "none", fontWeight: FW.semi, borderRadius: 2, flexShrink: 0,
             color: layout.isCustomized ? ACCENT : "text.secondary",
-            border: "1px solid", borderColor: layout.isCustomized ? alpha(ACCENT, 0.45) : "#e6e9ef",
+            border: "1px solid", borderColor: layout.isCustomized ? alpha(ACCENT, 0.45) : C.line,
             bgcolor: layout.isCustomized ? alpha(ACCENT, 0.05) : "background.paper", px: 1.25,
             "&:hover": { bgcolor: alpha(ACCENT, 0.06), borderColor: alpha(ACCENT, 0.45) },
           }}
@@ -49,8 +50,8 @@ export default function ColumnSettings({ layout, unavailable = new Set(), compac
         slotProps={{ paper: { sx: { width: 320, maxWidth: "calc(100vw - 24px)", borderRadius: 3, mt: 0.75 } } }}
       >
         <Box sx={{ px: 2, pt: 1.5, pb: 1 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.95rem" }}>คอลัมน์ในตาราง</Typography>
-          <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>คอลัมน์ในตาราง</Typography>
+          <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
             ติ๊กเพื่อแสดง · ลากหรือกดลูกศรเพื่อสลับตำแหน่ง (บนสุด = ซ้ายสุด)
           </Typography>
         </Box>
@@ -79,22 +80,22 @@ export default function ColumnSettings({ layout, unavailable = new Set(), compac
                   display: "flex", alignItems: "center", gap: 0.5, borderRadius: 2, pl: 0.25, pr: 0.5, py: 0.25,
                   opacity: dragKey === key ? 0.45 : 1,
                   boxShadow: isOver ? `inset 0 ${over.side === "left" ? 2 : -2}px 0 ${ACCENT}` : "none",
-                  "&:hover": { bgcolor: "#f8fafc" },
+                  "&:hover": { bgcolor: C.surface },
                   "&:hover .co-grip": { color: TEXT_SUB },
                 }}
               >
-                <DragIndicator className="co-grip" sx={{ fontSize: 18, color: "#cbd5e1", cursor: "grab", flexShrink: 0 }} />
+                <DragIndicator className="co-grip" sx={{ fontSize: 18, color: C.lineStrong, cursor: "grab", flexShrink: 0 }} />
                 <Checkbox
                   size="small" checked={!hidden} disabled={meta.locked}
                   onChange={() => layout.toggleHidden(key)}
                   sx={{ p: 0.5, "&.Mui-checked": { color: ACCENT } }}
                 />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontSize: "0.85rem", fontWeight: 600, color: hidden ? "text.disabled" : "text.primary" }}>
+                  <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: hidden ? "text.disabled" : "text.primary" }}>
                     {meta.label}
                     {meta.locked && <Lock sx={{ fontSize: 12, ml: 0.5, color: "text.disabled", verticalAlign: "-1px" }} />}
                   </Typography>
-                  {na && <Typography sx={{ fontSize: "0.68rem", color: "text.disabled" }}>ไม่มีในแท็บนี้</Typography>}
+                  {na && <Typography sx={{ fontSize: FS.micro, color: "text.disabled" }}>ไม่มีในแท็บนี้</Typography>}
                 </Box>
                 <IconButton size="small" disabled={i === 0} onClick={() => layout.moveBy(key, -1)} aria-label={`เลื่อน ${meta.label} ไปทางซ้าย`}>
                   <ArrowUpward sx={{ fontSize: 16 }} />
@@ -108,11 +109,11 @@ export default function ColumnSettings({ layout, unavailable = new Set(), compac
         </Box>
         <Divider />
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1.5, py: 1 }}>
-          <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>จำไว้ในเครื่องนี้อัตโนมัติ</Typography>
+          <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>จำไว้ในเครื่องนี้อัตโนมัติ</Typography>
           <Button
             size="small" startIcon={<RestartAlt sx={{ fontSize: 17 }} />} disabled={!layout.isCustomized}
             onClick={layout.reset}
-            sx={{ textTransform: "none", fontWeight: 700, color: ACCENT }}
+            sx={{ textTransform: "none", fontWeight: FW.semi, color: ACCENT }}
           >
             คืนค่าเริ่มต้น
           </Button>

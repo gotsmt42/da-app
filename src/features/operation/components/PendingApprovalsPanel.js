@@ -11,6 +11,7 @@
  * getEvents() (ไม่กรองตาม role) + GetDraftEvents() เองเสมอ ห้ามเปลี่ยนไปใช้ข้อมูลของหน้าแม่
  */
 
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { initialViewMode } from "@/shared/ui/ViewToggle";
@@ -266,7 +267,7 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
         filters={[
           { key: "all", label: "ทั้งหมด", count: searched.length },
           { key: "scheduled", label: "ลงตารางแล้ว", count: searched.filter(QUICK.scheduled).length, color: BLUE },
-          { key: "unscheduled", label: "ยังไม่ลงตาราง", count: searched.filter(QUICK.unscheduled).length, color: "#0e7490" },
+          { key: "unscheduled", label: "ยังไม่ลงตาราง", count: searched.filter(QUICK.unscheduled).length, color: C.cyanDark },
           { key: "unassigned", label: "ยังไม่มีผู้รับผิดชอบ", count: searched.filter(QUICK.unassigned).length, color: AMBER },
         ]}
         view={viewMode} onView={setViewMode} onRefresh={() => fetchData()} loading={loading}
@@ -285,9 +286,9 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
         <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2.5, overflowX: "auto" }}>
           <Table size="small" sx={{ minWidth: 760 }}>
             <TableHead>
-              <TableRow sx={{ bgcolor: "#f8fafc" }}>
+              <TableRow sx={{ bgcolor: C.surface }}>
                 {["งาน", "โครงการ / ไซต์", "ประเภท", "วันที่", "ทีมที่เข้างาน", ""].map((h, i) => (
-                  <TableCell key={i} sx={{ fontWeight: 800, fontSize: "0.74rem", color: "text.secondary", whiteSpace: "nowrap" }}>{h}</TableCell>
+                  <TableCell key={i} sx={{ fontWeight: FW.bold, fontSize: FS.xs, color: "text.secondary", whiteSpace: "nowrap" }}>{h}</TableCell>
                 ))}
               </TableRow>
             </TableHead>
@@ -307,13 +308,13 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                 return (
                   <TableRow key={key} hover sx={{ "&:last-child td": { border: 0 } }}>
                     <TableCell sx={{ maxWidth: 240 }}>
-                      <Typography sx={{ fontWeight: 700, fontSize: "0.8rem" }} noWrap>{head.title || "งาน"}</Typography>
+                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.sm }} noWrap>{head.title || "งาน"}</Typography>
                       {head.system && (
                         <Typography variant="caption" sx={{ color: "text.secondary" }} noWrap>{head.system}</Typography>
                       )}
                     </TableCell>
-                    <TableCell sx={{ maxWidth: 220, fontSize: "0.78rem" }}>
-                      <Typography variant="body2" sx={{ fontSize: "0.78rem" }} noWrap>{companySite || "ไม่ระบุ"}</Typography>
+                    <TableCell sx={{ maxWidth: 220, fontSize: FS.sm }}>
+                      <Typography variant="body2" sx={{ fontSize: FS.sm }} noWrap>{companySite || "ไม่ระบุ"}</Typography>
                     </TableCell>
                     <TableCell>
                       {/* ⚠️ งานเก่าบางใบไม่มีข้อมูลประเภท (สร้างก่อนมีฟิลด์นี้) — ต้องมีป้าย
@@ -321,17 +322,17 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                       {jcMeta ? (
                         <Chip
                           size="small" label={jcMeta.label}
-                          sx={{ height: 19, fontSize: "0.63rem", fontWeight: 700, bgcolor: alpha(jcMeta.color, 0.14), color: jcMeta.color }}
+                          sx={{ height: 19, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(jcMeta.color, 0.14), color: jcMeta.color }}
                         />
                       ) : (
                         <Typography variant="caption" sx={{ color: "text.disabled" }}>ไม่ระบุ</Typography>
                       )}
                       {head.unscheduled && (
-                        <Chip size="small" label="ยังไม่ลงตาราง" sx={{ ml: 0.4, height: 19, fontSize: "0.63rem", fontWeight: 700, bgcolor: alpha("#0891b2", 0.14), color: "#0e7490" }} />
+                        <Chip size="small" label="ยังไม่ลงตาราง" sx={{ ml: 0.4, height: 19, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(C.cyan, 0.14), color: C.cyanDark }} />
                       )}
                     </TableCell>
-                    <TableCell sx={{ fontSize: "0.75rem", color: "text.secondary", whiteSpace: "nowrap" }}>{dateLabel}</TableCell>
-                    <TableCell sx={{ fontSize: "0.75rem", color: "text.secondary", maxWidth: 150 }}>
+                    <TableCell sx={{ fontSize: FS.xs, color: "text.secondary", whiteSpace: "nowrap" }}>{dateLabel}</TableCell>
+                    <TableCell sx={{ fontSize: FS.xs, color: "text.secondary", maxWidth: 150 }}>
                       <Typography variant="caption" noWrap sx={{ display: "block" }}>
                         {teamNames.length ? teamNames.join(", ") : "— ยังไม่มอบหมาย"}
                       </Typography>
@@ -341,14 +342,14 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                         <Button
                           size="small" color="success" variant="contained" disabled={busy}
                           onClick={(e) => { e.stopPropagation(); handleApprove(sessions); }}
-                          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 1.5, minWidth: 0, px: 1.25 }}
+                          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 1.5, minWidth: 0, px: 1.25 }}
                         >
                           อนุมัติ
                         </Button>
                         <Button
                           size="small" color="error" variant="outlined" disabled={busy}
                           onClick={(e) => { e.stopPropagation(); setRejectTarget(sessions); setRejectReason(""); }}
-                          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 1.5, minWidth: 0, px: 1.25 }}
+                          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 1.5, minWidth: 0, px: 1.25 }}
                         >
                           ไม่อนุมัติ
                         </Button>
@@ -377,10 +378,10 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                 top={<>
                   <SoftPill color={AMBER} icon={<HourglassTop />}>รออนุมัติ</SoftPill>
                   {jcMeta && <SoftPill color={jcMeta.color}>{jcMeta.label}</SoftPill>}
-                  {head.unscheduled && <SoftPill color="#0e7490" icon={<EventNote />}>ยังไม่ลงตาราง</SoftPill>}
+                  {head.unscheduled && <SoftPill color={C.cyanDark} icon={<EventNote />}>ยังไม่ลงตาราง</SoftPill>}
                   {sessions.length > 1 && <SoftPill color={BLUE}>เข้างาน {sessions.length} ช่วง</SoftPill>}
                   {/* ✅ (19 พ.ย. 2569) ไฟล์แนบ/หลักฐานที่คนขอแนบมา (ขอลงตาราง/ขอลงงาน) — กดดูงานเพื่อเปิดไฟล์ */}
-                  {(head.sitePhotoFiles || []).length > 0 && <SoftPill color="#475569" icon={<AttachFile />}>ไฟล์แนบ {head.sitePhotoFiles.length}</SoftPill>}
+                  {(head.sitePhotoFiles || []).length > 0 && <SoftPill color={C.sub} icon={<AttachFile />}>ไฟล์แนบ {head.sitePhotoFiles.length}</SoftPill>}
                 </>}
                 title={[head.company, head.site].filter(Boolean).join(" · ") || "ไม่ระบุโครงการ"}
                 sub={[head.title, head.system, head.time ? `ครั้งที่ ${formatRoundLabel(head.time, head.visitCount, head)}` : ""].filter(Boolean).join(" · ")}
@@ -388,7 +389,7 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                 note={head.description || ""}
                 people={<>
                   <PeopleField label="ผู้ส่ง">{head.approvalRequestedBy ? <PersonChip name={head.approvalRequestedBy} size={20} /> : "-"}</PeopleField>
-                  {head.approvalRequestedAt && <Typography sx={{ fontSize: "0.72rem", color: "text.secondary" }}>ส่ง {moment(head.approvalRequestedAt).locale("th").fromNow()}</Typography>}
+                  {head.approvalRequestedAt && <Typography sx={{ fontSize: FS.xs, color: "text.secondary" }}>ส่ง {moment(head.approvalRequestedAt).locale("th").fromNow()}</Typography>}
                   <Stack direction="row" spacing={0.25}>
                     <Tooltip title="ดูในปฏิทิน"><IconButton size="small" onClick={(e) => { e.stopPropagation(); goToCalendar(head); }}><CalendarMonth sx={{ fontSize: 16 }} /></IconButton></Tooltip>
                     <Tooltip title="ดูรายละเอียดงาน"><IconButton size="small" onClick={(e) => { e.stopPropagation(); goToDetail(head); }}><ArrowForwardIos sx={{ fontSize: 13 }} /></IconButton></Tooltip>
@@ -401,8 +402,8 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                     onChange={(e) => handleAssignResponsible(sessions, e.target.value)}
                     InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}
                     helperText={isAssigning ? "กำลังบันทึก..." : responsibleName ? "" : "ควรเลือกก่อนอนุมัติ"}
-                    FormHelperTextProps={{ sx: { m: 0, mt: 0.25, fontSize: "0.68rem", color: AMBER } }}
-                    sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: responsibleName ? "#fff" : alpha(AMBER, 0.05) } }}
+                    FormHelperTextProps={{ sx: { m: 0, mt: 0.25, fontSize: FS.micro, color: AMBER } }}
+                    sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: responsibleName ? C.white : alpha(AMBER, 0.05) } }}
                   >
                     <MenuItem value=""><em>— ยังไม่มอบหมาย —</em></MenuItem>
                     {employees.map((e) => <MenuItem key={e._id} value={e.fname}>{e.fname}</MenuItem>)}
@@ -413,14 +414,14 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                     <Button
                       variant="contained" startIcon={<TaskAlt sx={{ fontSize: 17 }} />}
                       onClick={() => handleApprove(sessions)} disabled={busy || isAssigning}
-                      sx={{ flex: 1, textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#16a34a", "&:hover": { bgcolor: "#15803d", boxShadow: "none" } }}
+                      sx={{ flex: 1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.green, "&:hover": { bgcolor: C.greenDark, boxShadow: "none" } }}
                     >
                       {busy ? "กำลังอนุมัติ..." : "อนุมัติ"}
                     </Button>
                     <Button
                       variant="outlined" color="error" startIcon={<Cancel sx={{ fontSize: 17 }} />}
                       onClick={() => { setRejectTarget(sessions); setRejectReason(""); }} disabled={busy || isAssigning}
-                      sx={{ flex: 1, textTransform: "none", fontWeight: 700, borderRadius: 2 }}
+                      sx={{ flex: 1, textTransform: "none", fontWeight: FW.semi, borderRadius: 2 }}
                     >
                       ไม่อนุมัติ
                     </Button>
@@ -435,20 +436,20 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
       {/* ไม่อนุมัติล่าสุด — ข้อมูลอ้างอิง (ไม่มีปุ่มทำงาน) แถวกระชับแบบเดียวกับหมวด "ลงแผนงานแล้ว" ของฝั่งขาย */}
       {!loading && rejectedAll.length > 0 && (
         <Box sx={{ mt: 1 }}>
-          <SectionHead color="#dc2626" title="ไม่อนุมัติล่าสุด" count={rejectedAll.length}
+          <SectionHead color={C.red} title="ไม่อนุมัติล่าสุด" count={rejectedAll.length}
             hint={rejectedAll.length > rejectedGroups.length ? `แสดง ${rejectedGroups.length} รายการล่าสุด` : "รอเจ้าของงานแก้ไขแล้วส่งใหม่"} />
-          <RowGroup title="งานที่ไม่อนุมัติ" count={rejectedGroups.length} color="#dc2626" defaultOpen={showRejected}>
+          <RowGroup title="งานที่ไม่อนุมัติ" count={rejectedGroups.length} color={C.red} defaultOpen={showRejected}>
             {rejectedGroups.map((sessions) => {
               const head = sessions[0];
               return (
                 <QueueRow
-                  key={getOverdueGroupKey(head)} onOpen={() => goToDetail(head)} edge="#dc2626"
+                  key={getOverdueGroupKey(head)} onOpen={() => goToDetail(head)} edge={C.red}
                   date={head.unscheduled ? null : head.start} dateTone={head.unscheduled ? "amber" : "grey"}
                   title={[head.company, head.site].filter(Boolean).join(" · ") || head.title || "งาน"}
                   sub={`${[head.title, head.system].filter(Boolean).join(" · ")} — ${head.approvalRejectReason ? `เหตุผล: ${head.approvalRejectReason}` : "ไม่ได้ระบุเหตุผล"}`}
                   right={<>
                     {head.responsiblePerson ? <PersonChip name={head.responsiblePerson} strong size={20} /> : <UnassignedChip />}
-                    <Typography sx={{ fontSize: "0.72rem", color: "text.secondary", whiteSpace: "nowrap" }}>
+                    <Typography sx={{ fontSize: FS.xs, color: "text.secondary", whiteSpace: "nowrap" }}>
                       {head.approvalDecidedBy || "แอดมิน"}{head.approvalDecidedAt ? ` · ${moment(head.approvalDecidedAt).locale("th").fromNow()}` : ""}
                     </Typography>
                   </>}

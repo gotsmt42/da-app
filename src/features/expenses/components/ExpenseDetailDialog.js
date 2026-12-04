@@ -6,6 +6,7 @@
  * กดไปก็โดนปฏิเสธ ยกเว้น "อนุมัติใบตัวเอง" ที่โชว์เป็นปุ่มปิดพร้อมเหตุผล ให้หัวหน้ารู้ว่าทำไมกดไม่ได้
  * ⚠️ นี่เป็นแค่การซ่อนปุ่ม — ขอบเขตความปลอดภัยจริงอยู่ที่ server ทุกเส้นทาง
  */
+import { FS, FW, C as C_ } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
@@ -16,7 +17,7 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import SheetSelectField, { FORM_FIELD_SX } from "@/shared/ui/SheetSelectField";
-import { CloseRounded as Close, PrintRounded as Print, EditRounded as Edit, CheckCircleRounded as CheckCircle, UndoRounded as Undo, BlockRounded as Block, PaymentsRounded as Payments, ReceiptLongRounded as ReceiptLong, AttachFileRounded as AttachFile, OpenInNewRounded as OpenInNew, LinkRounded as LinkIcon, HistoryRounded as History, TaskAltRounded as TaskAlt, WarningAmberRounded as WarningAmber, DescriptionRounded as Description, ExpandMoreRounded as ExpandMore, AccountBalanceWalletRounded as AccountBalanceWallet, ContentCopyRounded as ContentCopy, CheckRounded as Check, HistoryEduRounded as HistoryEdu, FactCheckRounded as FactCheck, DoneAllRounded as DoneAll, EngineeringRounded as Engineering, CalendarMonthRounded as CalendarMonth, BuildRounded as Build } from "@mui/icons-material";
+import { CloseRounded as Close, PrintRounded as Print, EditRounded as Edit, CheckCircleRounded as CheckCircle, UndoRounded as Undo, BlockRounded as Block, PaymentsRounded as Payments, ReceiptLongRounded as ReceiptLong, AttachFileRounded as AttachFile, OpenInNewRounded as OpenInNew, LinkRounded as LinkIcon, HistoryRounded as History, TaskAltRounded as TaskAlt, WarningAmberRounded as WarningAmber, DescriptionRounded as Description, ExpandMoreRounded as ExpandMore, AccountBalanceWalletRounded as AccountBalanceWallet, ContentCopyRounded as ContentCopy, CheckRounded as Check, HistoryEduRounded as HistoryEdu, FactCheckRounded as FactCheck, DoneAllRounded as DoneAll, ContactPageRounded as WagePage, CalendarMonthRounded as CalendarMonth, BuildRounded as Build } from "@mui/icons-material";
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import { ACCEPT_ALL } from "@/shared/utils/fileUpload";
@@ -68,17 +69,17 @@ const PayToBox = ({ payTo, dense = false }) => {
       sx={{ p: dense ? 1 : 1.25, border: `1px solid ${alpha(bank.color, 0.35)}`, borderRadius: 2, bgcolor: alpha(bank.color, 0.06) }}>
       <BankLogo code={payTo.bankCode} size={dense ? 32 : 38} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: dense ? "0.95rem" : "1.05rem", fontWeight: 800, color: TEXT_MAIN, letterSpacing: 0.4 }}>
+        <Typography sx={{ fontSize: dense ? FS.lg : FS.xl, fontWeight: FW.bold, color: TEXT_MAIN, letterSpacing: 0.4 }}>
           {formatAccountNo(payTo.accountNo)}
         </Typography>
-        <Typography variant="caption" sx={{ color: bank.color, fontWeight: 800, display: "block", lineHeight: 1.3 }}>
+        <Typography variant="caption" sx={{ color: bank.color, fontWeight: FW.bold, display: "block", lineHeight: 1.3 }}>
           {bank.name}
         </Typography>
         <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>ชื่อบัญชี {payTo.accountName}</Typography>
       </Box>
       <Tooltip title={copied ? "คัดลอกแล้ว" : "คัดลอกเลขบัญชี"} describeChild>
         <IconButton size="small" onClick={copy}>
-          {copied ? <Check sx={{ fontSize: 17, color: "#059669" }} /> : <ContentCopy sx={{ fontSize: 16, color: TEXT_SUB }} />}
+          {copied ? <Check sx={{ fontSize: 17, color: C_.green }} /> : <ContentCopy sx={{ fontSize: 16, color: TEXT_SUB }} />}
         </IconButton>
       </Tooltip>
     </Stack>
@@ -103,8 +104,8 @@ const MoneyCallout = ({ tone, direction, amount, who, note, icon }) => (
         {icon}
       </Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: tone, lineHeight: 1.3 }}>{direction}</Typography>
-        <Typography sx={{ fontSize: "1.45rem", fontWeight: 900, color: TEXT_MAIN, lineHeight: 1.25 }}>{amount}</Typography>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: tone, lineHeight: 1.3 }}>{direction}</Typography>
+        <Typography sx={{ fontSize: FS.display, fontWeight: FW.bold, color: TEXT_MAIN, lineHeight: 1.25 }}>{amount}</Typography>
         {who && <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", lineHeight: 1.35 }}>{who}</Typography>}
       </Box>
     </Stack>
@@ -121,20 +122,20 @@ const MoneyCallout = ({ tone, direction, amount, who, note, icon }) => (
  */
 const InfoCell = ({ label, children, span }) => (
   <Box sx={{ minWidth: 0, gridColumn: span ? "1 / -1" : "auto" }}>
-    <Typography sx={{ fontSize: "0.72rem", color: "#94a3b8", fontWeight: 600, display: "block", lineHeight: 1.4, mb: 0.25, letterSpacing: ".01em" }}>{label}</Typography>
-    <Box sx={{ fontSize: "0.95rem", fontWeight: 700, color: "#0f172a", lineHeight: 1.45, wordBreak: "break-word" }}>{children || "-"}</Box>
+    <Typography sx={{ fontSize: FS.xs, color: C_.faint, fontWeight: FW.semi, display: "block", lineHeight: 1.4, mb: 0.25, letterSpacing: ".01em" }}>{label}</Typography>
+    <Box sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: C_.ink, lineHeight: 1.45, wordBreak: "break-word" }}>{children || "-"}</Box>
   </Box>
 );
 
 /** ผู้เบิก — แถวเด่น: วงกลมอักษรย่อสีประจำคน + ชื่อตัวหนา + ตำแหน่ง (ผู้ใช้ขอ "เน้นดูชื่อผู้เบิก") */
 const RequesterRow = ({ label, name, position, extra }) => (
-  <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
-    <Avatar sx={{ width: 40, height: 40, bgcolor: personColor(name), fontWeight: 800, fontSize: "1rem" }}>{personInitial(name)}</Avatar>
+  <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2, bgcolor: C_.surface, border: `1px solid ${BORDER_MAIN}` }}>
+    <Avatar sx={{ width: 40, height: 40, bgcolor: personColor(name), fontWeight: FW.bold, fontSize: FS.lg }}>{personInitial(name)}</Avatar>
     <Box sx={{ minWidth: 0, flex: 1 }}>
-      <Typography sx={{ fontSize: "0.72rem", color: "#94a3b8", fontWeight: 600, lineHeight: 1.3 }}>{label}</Typography>
-      <Typography sx={{ fontSize: "1rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.35 }} noWrap>{name || "-"}</Typography>
+      <Typography sx={{ fontSize: FS.xs, color: C_.faint, fontWeight: FW.semi, lineHeight: 1.3 }}>{label}</Typography>
+      <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C_.ink, lineHeight: 1.35 }} noWrap>{name || "-"}</Typography>
       {(position || extra) && (
-        <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, fontWeight: 500 }} noWrap>{[position, extra].filter(Boolean).join(" · ")}</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.medium }} noWrap>{[position, extra].filter(Boolean).join(" · ")}</Typography>
       )}
     </Box>
   </Box>
@@ -146,8 +147,8 @@ const RequesterRow = ({ label, name, position, extra }) => (
  */
 const KV = ({ label, children, color }) => (
   <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5, px: 1.5, py: 1.1, "& + &": { borderTop: `1px solid ${BORDER_MAIN}` } }}>
-    <Typography sx={{ fontSize: "0.82rem", color: TEXT_SUB, fontWeight: 500, flexShrink: 0, minWidth: 92 }}>{label}</Typography>
-    <Box sx={{ flex: 1, minWidth: 0, textAlign: "right", fontSize: "0.92rem", fontWeight: 700, color: color || "#0f172a", wordBreak: "break-word" }}>{children || "-"}</Box>
+    <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, fontWeight: FW.medium, flexShrink: 0, minWidth: 92 }}>{label}</Typography>
+    <Box sx={{ flex: 1, minWidth: 0, textAlign: "right", fontSize: FS.md, fontWeight: FW.semi, color: color || C_.ink, wordBreak: "break-word" }}>{children || "-"}</Box>
   </Box>
 );
 
@@ -155,7 +156,7 @@ const KV = ({ label, children, color }) => (
 const SubTitle = ({ icon, children, color }) => (
   <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.85 }}>
     <Box sx={{ display: "inline-flex", color: color || TEXT_SUB, "& svg": { fontSize: 17 } }}>{icon}</Box>
-    <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: "#334155", letterSpacing: ".02em" }}>{children}</Typography>
+    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C_.text, letterSpacing: ".02em" }}>{children}</Typography>
   </Stack>
 );
 
@@ -163,30 +164,30 @@ const SubTitle = ({ icon, children, color }) => (
 const ApprovalRow = ({ label, name, date, detail, last }) => (
   <Box sx={{ display: "flex", gap: 1.25 }}>
     <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
-      <Box sx={{ width: 24, height: 24, borderRadius: "50%", bgcolor: "#dcfce7", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Box sx={{ width: 24, height: 24, borderRadius: "50%", bgcolor: C_.greenTint, color: C_.green, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Check sx={{ fontSize: 15 }} />
       </Box>
-      {!last && <Box sx={{ flex: 1, width: 2, bgcolor: "#bbf7d0", my: 0.25, minHeight: 14 }} />}
+      {!last && <Box sx={{ flex: 1, width: 2, bgcolor: C_.greenLine, my: 0.25, minHeight: 14 }} />}
     </Box>
     <Box sx={{ minWidth: 0, flex: 1, pb: last ? 0 : 1.25 }}>
       <Stack direction="row" alignItems="center" spacing={1}>
-        <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, fontWeight: 600, flex: 1, minWidth: 0 }} noWrap>{label}</Typography>
+        <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi, flex: 1, minWidth: 0 }} noWrap>{label}</Typography>
         {date && (
-          <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569", bgcolor: "#f1f5f9", px: 0.85, py: 0.2, borderRadius: 1, whiteSpace: "nowrap" }}>{date}</Box>
+          <Box component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C_.sub, bgcolor: C_.fill, px: 0.85, py: 0.2, borderRadius: 1, whiteSpace: "nowrap" }}>{date}</Box>
         )}
       </Stack>
-      <Typography sx={{ fontSize: "0.94rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.35 }}>{name || "-"}</Typography>
-      {detail && <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, lineHeight: 1.4, mt: 0.15 }}>{detail}</Typography>}
+      <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C_.ink, lineHeight: 1.35 }}>{name || "-"}</Typography>
+      {detail && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.4, mt: 0.15 }}>{detail}</Typography>}
     </Box>
   </Box>
 );
 
 const Card = ({ title, icon, children, action }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
+  <Box sx={{ bgcolor: C_.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
     {title && (
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.25 }}>
         {icon}
-        <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", flex: 1 }}>{title}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, flex: 1 }}>{title}</Typography>
         {action}
       </Stack>
     )}
@@ -208,7 +209,7 @@ const FooterProgress = ({ steps, status, color }) => {
   const rejected = status === "rejected";
   const cancelled = status === "cancelled";
   const complete = !rejected && !cancelled && done >= total;
-  const tone = cancelled ? "#94a3b8" : rejected ? "#dc2626" : complete ? "#059669" : color;
+  const tone = cancelled ? C_.faint : rejected ? C_.red : complete ? C_.green : color;
   const text = cancelled ? "ยกเลิกแล้ว"
     : rejected ? "ถูกตีกลับ · รอแก้ไข"
       : complete ? "เสร็จสมบูรณ์"
@@ -228,7 +229,7 @@ const FooterProgress = ({ steps, status, color }) => {
               <Box key={i} sx={{
                 // ✅ ขั้นที่กำลังรอ = วงโหลดหมุน (ผู้ใช้ขอ "วงๆโหลด แบบแอพมืออาชีพ") · ขั้นอื่นเป็นจุดนิ่ง
                 width: isCurrent ? 12 : 7, height: isCurrent ? 12 : 7, borderRadius: "50%", boxSizing: "border-box",
-                bgcolor: isCurrent ? "transparent" : rejected && st.danger ? tone : filled ? tone : "#e6e9ef",
+                bgcolor: isCurrent ? "transparent" : rejected && st.danger ? tone : filled ? tone : C_.line,
                 border: isCurrent ? `2px solid ${alpha(tone, 0.2)}` : "none",
                 borderTopColor: isCurrent ? tone : undefined,
                 transition: "background-color .3s",
@@ -241,7 +242,7 @@ const FooterProgress = ({ steps, status, color }) => {
           })}
         </Box>
       )}
-      <Typography noWrap sx={{ minWidth: 0, fontSize: "0.78rem", fontWeight: 700, color: complete || rejected || cancelled ? tone : "text.primary" }}>
+      <Typography noWrap sx={{ minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi, color: complete || rejected || cancelled ? tone : "text.primary" }}>
         {complete ? "✓ " : ""}{text}
       </Typography>
     </Box>
@@ -254,28 +255,28 @@ const Steps = ({ steps, color }) => (
     {steps.map((s, i) => {
       const done = Boolean(s.done);
       const current = !done && (i === 0 || steps[i - 1].done);
-      const c = s.danger ? "#dc2626" : done ? color : current ? alpha(color, 0.9) : "#cbd5e1";
+      const c = s.danger ? C_.red : done ? color : current ? alpha(color, 0.9) : C_.lineStrong;
       return (
         <Box key={s.label} sx={{ flex: 1, minWidth: 0, position: "relative", textAlign: "center" }}>
           {i > 0 && (
-            <Box sx={{ position: "absolute", top: 11, right: "50%", width: "100%", height: 2, bgcolor: done || current ? alpha(color, 0.5) : "#e6e9ef", zIndex: 0 }} />
+            <Box sx={{ position: "absolute", top: 11, right: "50%", width: "100%", height: 2, bgcolor: done || current ? alpha(color, 0.5) : C_.line, zIndex: 0 }} />
           )}
           <Box sx={{
             width: 24, height: 24, mx: "auto", borderRadius: "50%", position: "relative", zIndex: 1,
-            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800,
-            bgcolor: done ? c : "#fff", color: done ? "#fff" : c, border: `2px solid ${c}`,
+            display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: FW.bold,
+            bgcolor: done ? c : C_.white, color: done ? C_.white : c, border: `2px solid ${c}`,
             boxShadow: current ? `0 0 0 4px ${alpha(color, 0.15)}` : "none",
           }}>
             {/* ⚠️ "เคลียร์" เป็นงานติดตามหลังเงินออก ไม่ใช่ขั้นอนุมัติ — ไม่ให้เลขขั้น ไม่งั้นจะนับเป็น 4 ส่วน */}
             {done ? <TaskAlt sx={{ fontSize: 15 }} /> : s.followUp ? "•" : i + 1}
           </Box>
-          <Typography sx={{ fontSize: { xs: "0.68rem", sm: "0.76rem" }, fontWeight: current || done ? 800 : 600, color: done || current ? TEXT_MAIN : TEXT_SUB, mt: 0.5, lineHeight: 1.2 }}>
+          <Typography sx={{ fontSize: { xs: FS.micro, sm: FS.sm }, fontWeight: current || done ? FW.bold : FW.semi, color: done || current ? TEXT_MAIN : TEXT_SUB, mt: 0.5, lineHeight: 1.2 }}>
             {s.label}
           </Typography>
-          <Typography sx={{ fontSize: "0.66rem", color: TEXT_SUB, lineHeight: 1.2 }}>{s.date ? thaiDate(s.date) : " "}</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, lineHeight: 1.2 }}>{s.date ? thaiDate(s.date) : " "}</Typography>
           {/* ✅ ส่วนที่รวมสองมือ (ตรวจสอบ/อนุมัติ) บอกว่าตอนนี้อยู่มือไหน */}
           {s.sub && (
-            <Typography sx={{ fontSize: "0.63rem", fontWeight: 700, color: alpha(color, 0.95), lineHeight: 1.2 }}>{s.sub}</Typography>
+            <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: alpha(color, 0.95), lineHeight: 1.2 }}>{s.sub}</Typography>
           )}
         </Box>
       );
@@ -291,7 +292,7 @@ const Steps = ({ steps, color }) => (
 const CompareTable = ({ items, advanceItems, wide }) => {
   const { rows, plannedTotal, actualTotal } = compareItems(items || [], advanceItems || []);
   const diffTotal = money(actualTotal - plannedTotal);
-  const diffColor = (d) => (d === 0 ? TEXT_SUB : d > 0 ? "#1d4ed8" : "#d97706");
+  const diffColor = (d) => (d === 0 ? TEXT_SUB : d > 0 ? C_.blueDark : C_.amber);
   const diffText = (d) => (d === 0 ? "—" : `${d > 0 ? "+" : "−"}${fmtMoney(Math.abs(d))}`);
   if (!rows.length) return null;
 
@@ -304,46 +305,46 @@ const CompareTable = ({ items, advanceItems, wide }) => {
           return (
             <Box key={r.key} sx={{ p: 1, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, opacity: faded ? 0.8 : 1 }}>
               <Stack direction="row" spacing={0.75} alignItems="baseline">
-                <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, fontWeight: 700 }}>{i + 1}.</Typography>
-                <Typography sx={{ fontWeight: 700, fontSize: "0.86rem", flex: 1, minWidth: 0, textDecoration: faded ? "line-through" : "none" }}>{r.description}{r.person?.name ? <Box component="span" sx={{ fontWeight: 600, color: TEXT_SUB }}> · {r.person.name}</Box> : null}</Typography>
-                {COMPARE_KIND_LABEL[r.kind] && <Chip size="small" label={COMPARE_KIND_LABEL[r.kind]} sx={{ height: 18, fontSize: "0.62rem", fontWeight: 800 }} />}
+                <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi }}>{i + 1}.</Typography>
+                <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, flex: 1, minWidth: 0, textDecoration: faded ? "line-through" : "none" }}>{r.description}{r.person?.name ? <Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_SUB }}> · {r.person.name}</Box> : null}</Typography>
+                {COMPARE_KIND_LABEL[r.kind] && <Chip size="small" label={COMPARE_KIND_LABEL[r.kind]} sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.bold }} />}
               </Stack>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", ml: 2 }}>
-                <Box component="span" sx={{ color: cat.color, fontWeight: 700 }}>{cat.label}</Box>
+                <Box component="span" sx={{ color: cat.color, fontWeight: FW.semi }}>{cat.label}</Box>
                 {r.actual ? ` · ${qtyText(r.actual)}` : ""}{r.receiptNo ? ` · ใบเสร็จ ${r.receiptNo}` : ""}
               </Typography>
               <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 0.8fr", gap: 0.5, mt: 0.75 }}>
-                <Box sx={{ px: 0.75, py: 0.4, borderRadius: 1.5, bgcolor: "#f8fafc" }}>
-                  <Typography sx={{ fontSize: "0.62rem", color: KIND_META.advance.dark, fontWeight: 800 }}>ตั้งเบิก</Typography>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: KIND_META.advance.dark }}>{r.planned ? fmtMoney(r.plannedAmount) : "-"}</Typography>
+                <Box sx={{ px: 0.75, py: 0.4, borderRadius: 1.5, bgcolor: C_.surface }}>
+                  <Typography sx={{ fontSize: FS.micro, color: KIND_META.advance.dark, fontWeight: FW.bold }}>ตั้งเบิก</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: KIND_META.advance.dark }}>{r.planned ? fmtMoney(r.plannedAmount) : "-"}</Typography>
                 </Box>
-                <Box sx={{ px: 0.75, py: 0.4, borderRadius: 1.5, bgcolor: "#f8fafc" }}>
-                  <Typography sx={{ fontSize: "0.62rem", color: KIND_META.claim.dark, fontWeight: 800 }}>ใช้จริง</Typography>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: KIND_META.claim.dark }}>{fmtMoney(r.actualAmount)}</Typography>
+                <Box sx={{ px: 0.75, py: 0.4, borderRadius: 1.5, bgcolor: C_.surface }}>
+                  <Typography sx={{ fontSize: FS.micro, color: KIND_META.claim.dark, fontWeight: FW.bold }}>ใช้จริง</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: KIND_META.claim.dark }}>{fmtMoney(r.actualAmount)}</Typography>
                 </Box>
                 <Box sx={{ px: 0.75, py: 0.4, textAlign: "right" }}>
-                  <Typography sx={{ fontSize: "0.62rem", color: TEXT_SUB, fontWeight: 800 }}>ต่าง</Typography>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: TEXT_SUB }}>{diffText(r.diff)}</Typography>
+                  <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, fontWeight: FW.bold }}>ต่าง</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_SUB }}>{diffText(r.diff)}</Typography>
                 </Box>
               </Box>
             </Box>
           );
         })}
-        <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 0.8fr", gap: 0.5, p: 1, borderRadius: 2, bgcolor: "#f1f5f9" }}>
-          <Typography sx={{ fontSize: "0.84rem", fontWeight: 900, color: KIND_META.advance.dark }}>{fmtMoney(plannedTotal)}</Typography>
-          <Typography sx={{ fontSize: "0.84rem", fontWeight: 900, color: KIND_META.claim.dark }}>{fmtMoney(actualTotal)}</Typography>
-          <Typography sx={{ fontSize: "0.84rem", fontWeight: 900, textAlign: "right", color: diffColor(diffTotal) }}>{diffText(diffTotal)}</Typography>
+        <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr 0.8fr", gap: 0.5, p: 1, borderRadius: 2, bgcolor: C_.fill }}>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: KIND_META.advance.dark }}>{fmtMoney(plannedTotal)}</Typography>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: KIND_META.claim.dark }}>{fmtMoney(actualTotal)}</Typography>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, textAlign: "right", color: diffColor(diffTotal) }}>{diffText(diffTotal)}</Typography>
         </Box>
       </Stack>
     );
   }
 
   const grid = "32px minmax(0, 1fr) 118px 118px 96px";
-  const cell = { px: 1, py: 0.85, fontSize: "0.84rem" };
-  const head = { ...cell, fontSize: "0.74rem", fontWeight: 800, color: TEXT_SUB };
+  const cell = { px: 1, py: 0.85, fontSize: FS.base };
+  const head = { ...cell, fontSize: FS.xs, fontWeight: FW.bold, color: TEXT_SUB };
   return (
     <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, overflow: "hidden" }}>
-      <Box sx={{ display: "grid", gridTemplateColumns: grid, bgcolor: "#f8fafc", borderBottom: `1px solid ${BORDER_MAIN}` }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: grid, bgcolor: C_.surface, borderBottom: `1px solid ${BORDER_MAIN}` }}>
         <Typography sx={head}>#</Typography>
         <Typography sx={head}>รายการ</Typography>
         {/* 🔁 (24 ต.ค. 2569 ผู้ใช้: "เอกสารใบเคลมสีสันดูรกเกินไป") คอลัมน์ไม่ระบายสี — ตัวเลขใช้จริงตัวเข้ม · สีเหลือแค่ส่วนต่างรวม */}
@@ -357,30 +358,30 @@ const CompareTable = ({ items, advanceItems, wide }) => {
         const faded = r.kind === "unused";
         return (
           <Box key={r.key} sx={{ display: "grid", gridTemplateColumns: grid, borderBottom: `1px solid ${BORDER_MAIN}`, alignItems: "stretch" }}>
-            <Typography sx={{ ...cell, color: TEXT_SUB, fontWeight: 700 }}>{i + 1}</Typography>
+            <Typography sx={{ ...cell, color: TEXT_SUB, fontWeight: FW.semi }}>{i + 1}</Typography>
             <Box sx={{ ...cell, minWidth: 0, opacity: faded ? 0.75 : 1 }}>
               <Stack direction="row" spacing={0.75} alignItems="center">
-                <Typography sx={{ fontWeight: 700, fontSize: "0.86rem", textDecoration: faded ? "line-through" : "none" }}>{r.description}{r.person?.name ? <Box component="span" sx={{ fontWeight: 600, color: TEXT_SUB }}> · {r.person.name}</Box> : null}</Typography>
-                {COMPARE_KIND_LABEL[r.kind] && <Chip size="small" label={COMPARE_KIND_LABEL[r.kind]} sx={{ height: 18, fontSize: "0.62rem", fontWeight: 800 }} />}
+                <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, textDecoration: faded ? "line-through" : "none" }}>{r.description}{r.person?.name ? <Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_SUB }}> · {r.person.name}</Box> : null}</Typography>
+                {COMPARE_KIND_LABEL[r.kind] && <Chip size="small" label={COMPARE_KIND_LABEL[r.kind]} sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.bold }} />}
               </Stack>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
-                <Box component="span" sx={{ color: cat.color, fontWeight: 700 }}>{cat.label}</Box>
+                <Box component="span" sx={{ color: cat.color, fontWeight: FW.semi }}>{cat.label}</Box>
                 {r.actual ? ` · ${qtyText(r.actual)}` : r.planned ? ` · ตั้งไว้ ${qtyText(r.planned)}` : ""}
                 {r.receiptNo ? ` · ใบเสร็จ ${r.receiptNo}` : ""}{r.detail ? ` · ${r.detail}` : ""}
               </Typography>
             </Box>
-            <Typography sx={{ ...cell, textAlign: "right", color: KIND_META.advance.dark, fontWeight: 700 }}>{r.planned ? fmtMoney(r.plannedAmount) : "-"}</Typography>
-            <Typography sx={{ ...cell, textAlign: "right", color: KIND_META.claim.dark, fontWeight: 800 }}>{fmtMoney(r.actualAmount)}</Typography>
-            <Typography sx={{ ...cell, textAlign: "right", color: TEXT_SUB, fontWeight: 600 }}>{diffText(r.diff)}</Typography>
+            <Typography sx={{ ...cell, textAlign: "right", color: KIND_META.advance.dark, fontWeight: FW.semi }}>{r.planned ? fmtMoney(r.plannedAmount) : "-"}</Typography>
+            <Typography sx={{ ...cell, textAlign: "right", color: KIND_META.claim.dark, fontWeight: FW.bold }}>{fmtMoney(r.actualAmount)}</Typography>
+            <Typography sx={{ ...cell, textAlign: "right", color: TEXT_SUB, fontWeight: FW.semi }}>{diffText(r.diff)}</Typography>
           </Box>
         );
       })}
-      <Box sx={{ display: "grid", gridTemplateColumns: grid, bgcolor: "#f1f5f9" }}>
+      <Box sx={{ display: "grid", gridTemplateColumns: grid, bgcolor: C_.fill }}>
         <Box />
-        <Typography sx={{ ...cell, fontWeight: 900 }}>รวม</Typography>
-        <Typography sx={{ ...cell, textAlign: "right", fontWeight: 900, color: KIND_META.advance.dark }}>{fmtMoney(plannedTotal)}</Typography>
-        <Typography sx={{ ...cell, textAlign: "right", fontWeight: 900, color: KIND_META.claim.dark }}>{fmtMoney(actualTotal)}</Typography>
-        <Typography sx={{ ...cell, textAlign: "right", fontWeight: 900, color: diffColor(diffTotal) }}>{diffText(diffTotal)}</Typography>
+        <Typography sx={{ ...cell, fontWeight: FW.bold }}>รวม</Typography>
+        <Typography sx={{ ...cell, textAlign: "right", fontWeight: FW.bold, color: KIND_META.advance.dark }}>{fmtMoney(plannedTotal)}</Typography>
+        <Typography sx={{ ...cell, textAlign: "right", fontWeight: FW.bold, color: KIND_META.claim.dark }}>{fmtMoney(actualTotal)}</Typography>
+        <Typography sx={{ ...cell, textAlign: "right", fontWeight: FW.bold, color: diffColor(diffTotal) }}>{diffText(diffTotal)}</Typography>
       </Box>
     </Box>
   );
@@ -464,7 +465,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
      * ⚠️ "ตรวจสอบ" ไม่ใช่ "อนุมัติ" — ต้องพูดให้ชัดว่ายังต้องรออีกขั้น ไม่งั้นคนกดเข้าใจว่าจบแล้ว
      */
     review: {
-      title: "ตรวจสอบใบเบิก · ขั้นที่ 2 จาก 3", color: "#b45309", button: "ยืนยันผลตรวจสอบ",
+      title: "ตรวจสอบใบเบิก · ขั้นที่ 2 จาก 3", color: C_.amberDark, button: "ยืนยันผลตรวจสอบ",
       body: `ยืนยันว่ารายการและหลักฐานของยอด ${baht(expense?.total)} ถูกต้อง — ระบบจะส่งต่อให้${STEP_OWNER.approve}พิจารณาอนุมัติ`,
     },
     /**
@@ -472,30 +473,30 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
      * ⚠️ ระบบยังบันทึกแยกเป็น 2 ขั้น (ชื่อ/เวลา/ลายเซ็นลงทั้งช่องผู้ตรวจสอบและผู้อนุมัติ) ไม่ใช่การข้ามขั้น
      */
     reviewApprove: {
-      title: "ตรวจสอบและอนุมัติ · ขั้นที่ 2 จาก 3", color: "#059669", button: "ยืนยันทั้งสองมือ",
+      title: "ตรวจสอบและอนุมัติ · ขั้นที่ 2 จาก 3", color: C_.green, button: "ยืนยันทั้งสองมือ",
       body: zeroDiff
         ? `คุณจะลงนามทั้งช่อง "ผู้ตรวจสอบ" และ "ผู้อนุมัติ" — ${ctr ? "ยอดสุทธิเป็น 0 (หักมัดจำครบ)" : "ใช้จริงพอดีกับยอด Advance"} ใบจะปิดจบทันที`
         : `คุณจะลงนามทั้งช่อง "ผู้ตรวจสอบ" และ "ผู้อนุมัติ" ของใบนี้ด้วยตัวเอง — จากนั้นส่งต่อให้${STEP_OWNER.disburse}อนุมัติเบิกจ่าย (${disburseWhat})`,
     },
     approve: {
-      title: "อนุมัติใบเบิก · ขั้นที่ 2 จาก 3", color: "#059669", button: "ยืนยันอนุมัติ",
+      title: "อนุมัติใบเบิก · ขั้นที่ 2 จาก 3", color: C_.green, button: "ยืนยันอนุมัติ",
       body: zeroDiff
         ? (ctr ? "ยอดสุทธิเป็น 0 (หักมัดจำ/เบิกล่วงหน้าครบ) ไม่มีเงินต้องจ่าย — อนุมัติแล้วปิดใบทันที" : "ใช้จริงพอดีกับยอด Advance ไม่มีเงินต้องเบิกจ่าย — อนุมัติแล้วใบ Advance จะเคลียร์ทันที")
         : `อนุมัติแล้วระบบจะส่งต่อให้${STEP_OWNER.disburse}อนุมัติเบิกจ่าย (${disburseWhat})`,
     },
     reject: {
-      title: "ตีกลับให้แก้ไข", color: "#dc2626", button: "ตีกลับ",
+      title: "ตีกลับให้แก้ไข", color: C_.red, button: "ตีกลับ",
       body: expense?.status === "pending"
         ? "ผู้เบิกจะได้รับแจ้งพร้อมเหตุผล และแก้ไขส่งใหม่ในใบเดิมได้"
         : "ผู้เบิกและผู้ที่ตรวจสอบ/อนุมัติไปแล้วจะได้รับแจ้งพร้อมเหตุผล — ผลตรวจสอบ อนุมัติ และลายเซ็นเดิมจะถูกล้าง เมื่อแก้ไขแล้วใบจะเริ่มที่ขั้นตรวจสอบใหม่",
     },
     /** ✅ (15 พ.ย. 2569 ผู้ใช้: "ให้ย้อนกลับได้เวลากดอนุมัติผิด · เฉพาะ Super Admin") */
     revert: {
-      title: "ย้อนขั้นอนุมัติ", color: "#7c3aed", button: "ยืนยันย้อนขั้น",
+      title: "ย้อนขั้นอนุมัติ", color: C_.purple, button: "ยืนยันย้อนขั้น",
       body: revertBody(expense),
     },
     cancel: {
-      title: "ยกเลิกใบนี้", color: "#64748b", button: "ยืนยันยกเลิก",
+      title: "ยกเลิกใบนี้", color: C_.muted, button: "ยืนยันยกเลิก",
       // ⚠️ ใบสำรองจ่ายไม่มี Advance ให้คืนสถานะ — ข้อความของใบเคลมใช้กับมันไม่ได้
       body: expense?.kind === "claim" && !reimburse && !ctr
         ? "ใบ Advance ที่อ้างถึงจะกลับไปรอเคลียร์ และออกใบเคลมใหม่ได้"
@@ -525,7 +526,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
           body: "ขั้นที่ 3 จาก 3 — ลงนามผู้อนุมัติเบิกจ่ายและบันทึกการจ่ายเงิน ใบ Advance ที่อ้างถึงจะเคลียร์เรียบร้อย",
         }
         : {
-          title: "ยืนยันรับเงินคืนจากพนักงาน", color: "#c2410c", button: "ยืนยันรับเงินคืน",
+          title: "ยืนยันรับเงินคืนจากพนักงาน", color: C_.orangeDark, button: "ยืนยันรับเงินคืน",
           body: "ขั้นที่ 3 จาก 3 — ลงนามช่องผู้อนุมัติเบิกจ่ายเพื่อยืนยันว่าได้รับเงินคืนครบแล้ว ใบ Advance ที่อ้างถึงจะเคลียร์เรียบร้อย",
         },
   }[action];
@@ -538,7 +539,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
     // 🔁 (26 ต.ค. 2569 ผู้ใช้: "แก้ไขขนาดหน้าอนุมัติด้วย มันเล็กไป ขยายออกให้พอดี สวยงาม")
     //    กล่องจ่ายเงิน (มียอด · บัญชี · วันที่ · วิธีจ่าย · หลักฐาน) กว้างขึ้น (sm) และจัดช่องเป็น 2 คอลัมน์ · กล่องอื่นคงขนาดเดิม
     <Dialog open onClose={() => !busy && onCancel()} fullWidth maxWidth={payLike ? "sm" : "xs"}>
-      <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>{cfg.title}</DialogTitle>
+      <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>{cfg.title}</DialogTitle>
       <DialogContent sx={FORM_FIELD_SX}>
         <Typography variant="body2" sx={{ color: TEXT_SUB, mb: 2 }}>{cfg.body}</Typography>
         {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
@@ -547,7 +548,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
             <>
               {/* ✅ ยอดและทิศทางเงินเป็นสิ่งแรกที่เห็น — กันกดผิดใบ/ผิดทิศทาง */}
               <MoneyCallout
-                tone={returningToCompany ? "#c2410c" : cfg.color}
+                tone={returningToCompany ? C_.orangeDark : cfg.color}
                 icon={returningToCompany ? <Undo /> : <Payments />}
                 direction={returningToCompany
                   ? "พนักงานคืนเงินให้บริษัท"
@@ -567,7 +568,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
               {/* ⚠️ กล่องบัญชีขึ้นเฉพาะตอนบริษัทเป็นฝ่ายโอนให้ผู้เบิก — ตอน "รับเงินคืน" ไม่ต้องมี */}
               {payLike && expense?.payTo?.accountNo && !returningToCompany && (
                 <Box>
-                  <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 700, display: "block", mb: 0.5 }}>
+                  <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, display: "block", mb: 0.5 }}>
                     {action === "pay" ? "โอนเงิน Advance เข้าบัญชีของผู้เบิก" : ctr ? "โอนเข้าบัญชีของผู้รับเหมา" : "โอนเข้าบัญชีของผู้เบิก"}
                   </Typography>
                   <PayToBox payTo={expense.payTo} dense />
@@ -593,7 +594,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
               )}
               <input ref={fileRef} type="file" hidden accept={ACCEPT_ALL} multiple onChange={(e) => { const fl = Array.from(e.target.files || []); setForm((f) => ({ ...f, files: [...(f.files || []), ...fl].slice(0, 5) })); e.target.value = ""; }} />
               <Box>
-                <Button size="small" startIcon={<AttachFile />} onClick={() => fileRef.current?.click()} sx={{ textTransform: "none", fontWeight: 700 }}>
+                <Button size="small" startIcon={<AttachFile />} onClick={() => fileRef.current?.click()} sx={{ textTransform: "none", fontWeight: FW.semi }}>
                   {returningToCompany ? "แนบหลักฐานการรับเงินคืน" : "แนบสลิป / หลักฐานการโอน"}
                 </Button>
                 {(form.files || []).map((f, i) => (
@@ -625,7 +626,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
                 label={(
                   <Stack direction="row" alignItems="center" spacing={0.75}>
                     <HistoryEdu sx={{ fontSize: 17, color: cfg.color }} />
-                    <Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>
                       ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน (ช่อง{SIGN_BOX_LABEL[action]})
                     </Typography>
                   </Stack>
@@ -643,7 +644,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
           variant="contained" disabled={busy || (needReason && !String(form.reason || "").trim())}
           onClick={() => onSubmit(form)}
           startIcon={busy ? <CircularProgress size={15} color="inherit" /> : null}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: cfg.color, "&:hover": { bgcolor: cfg.color, filter: "brightness(0.92)", boxShadow: "none" } }}
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: cfg.color, "&:hover": { bgcolor: cfg.color, filter: "brightness(0.92)", boxShadow: "none" } }}
         >
           {cfg.button}
         </Button>
@@ -957,25 +958,25 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
           {/* ✅ หัวกล่องเป็นสีประจำชนิดใบ — Advance เขียวอมฟ้า / Claim ม่วง พร้อมป้าย ADVANCE/CLAIM */}
           <Stack direction="row" alignItems="center" spacing={1.5} sx={{
             px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}`,
-            borderTop: `4px solid ${meta.color}`, bgcolor: "#fff",
+            bgcolor: C_.white,
           }}>
             <Box sx={{
               width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              bgcolor: meta.color, color: "#fff",
+              bgcolor: C_.blueSoft, color: C_.blue,
             }}>
-              {isCtr ? <Engineering sx={{ fontSize: 21 }} /> : isReimburse ? <AccountBalanceWallet sx={{ fontSize: 21 }} /> : isClaimKind ? <ReceiptLong sx={{ fontSize: 21 }} /> : <Payments sx={{ fontSize: 21 }} />}
+              {isCtr ? <WagePage sx={{ fontSize: 21 }} /> : isReimburse ? <AccountBalanceWallet sx={{ fontSize: 21 }} /> : isClaimKind ? <ReceiptLong sx={{ fontSize: 21 }} /> : <Payments sx={{ fontSize: 21 }} />}
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
                 <KindBadge kind={slip} />
-                <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", lineHeight: 1.3, color: meta.dark }} noWrap>
+                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: C_.ink }} noWrap>
                   {e?.docNo || meta.label}
                 </Typography>
               </Stack>
               {e && (
                 <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.4 }}>
                   <StatusBadge status={e.status} kind={slip} />
-                  {overdue && <Chip size="small" icon={<WarningAmber sx={{ fontSize: "14px !important" }} />} label="เลยกำหนดเคลียร์" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 800, bgcolor: alpha("#dc2626", 0.1), color: "#dc2626" }} />}
+                  {overdue && <Chip size="small" icon={<WarningAmber sx={{ fontSize: "14px !important" }} />} label="เลยกำหนดเคลียร์" sx={{ height: 20, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: alpha(C_.red, 0.1), color: C_.red }} />}
                 </Stack>
               )}
             </Box>
@@ -983,7 +984,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
           </Stack>
         </DialogTitle>
 
-        <DialogContent sx={{ bgcolor: "#f8fafc", px: { xs: 1.25, sm: 2.5 }, pt: "14px !important" }}>
+        <DialogContent sx={{ bgcolor: C_.surface, px: { xs: 1.25, sm: 2.5 }, pt: "14px !important" }}>
           {loadError && <Alert severity="error" action={<Button color="inherit" size="small" onClick={load}>ลองใหม่</Button>}>{loadError}</Alert>}
           {!e && loading && (
             <Stack spacing={1.5}>
@@ -1003,20 +1004,20 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
               <Card>
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "flex-start" }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: "1.05rem", lineHeight: 1.35 }}>{e.subject}</Typography>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, lineHeight: 1.35 }}>{e.subject}</Typography>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>
                       {thaiDateFull(e.docDate)} · {personFullName(e.requester)}{e.requester?.position ? ` (${e.requester.position})` : ""}
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: { sm: "right" } }}>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>{isCtr ? "ยอดจ่ายสุทธิ" : isReimburse ? "ยอดขอเบิกคืน" : kind === "claim" ? "ใช้จ่ายจริง" : "ยอดขอเบิก"}</Typography>
-                    <Typography sx={{ fontWeight: 900, fontSize: "1.45rem", color: meta.color, lineHeight: 1.1 }}>{baht(isCtr ? e.difference : e.total)}</Typography>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: C_.ink, lineHeight: 1.1 }}>{baht(isCtr ? e.difference : e.total)}</Typography>
                     {isCtr && <Typography variant="caption" sx={{ color: TEXT_SUB }}>ค่าจ้าง {baht(e.total)}</Typography>}
                   </Box>
                 </Stack>
-                {nextStep && <Alert severity={nextStep.severity} sx={{ mt: 1.5, borderRadius: 2, py: 0.25, "& .MuiAlert-message": { fontSize: "0.84rem", fontWeight: 600 },
-                  ...(nextStep.severity === "info" ? { bgcolor: "#f8fafc", border: "1px solid #e6e9ef", color: "#334155", "& .MuiAlert-icon": { color: "#2563eb" } } : {}) }}>{nextStep.text}</Alert>}
-                {e.status !== "cancelled" && <Steps steps={steps} color={meta.color} />}
+                {nextStep && <Alert severity={nextStep.severity} sx={{ mt: 1.5, borderRadius: 2, py: 0.25, "& .MuiAlert-message": { fontSize: FS.base, fontWeight: FW.semi },
+                  ...(nextStep.severity === "info" ? { bgcolor: C_.surface, border: `1px solid ${C_.line}`, color: C_.text, "& .MuiAlert-icon": { color: C_.blue } } : {}) }}>{nextStep.text}</Alert>}
+                {e.status !== "cancelled" && <Steps steps={steps} color={C_.blue} />}
               </Card>
 
               {/* ✅ ใบค่าจ้างผู้รับเหมา: ผู้รับเงิน · งวดงาน · ยอดหัก · ยอดสะสมตามสัญญา — ข้อมูลที่ผู้ตรวจ/ผู้จ่ายเงินต้องใช้ */}
@@ -1029,10 +1030,10 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                 const left = money(cv - cum);
                 const C = KIND_META.contractor;
                 return (
-                  <Card title="ผู้รับเหมาและงวดงาน" icon={<Engineering sx={{ fontSize: 18, color: C.color }} />}>
+                  <Card title="ผู้รับเหมาและงวดงาน" icon={<WagePage sx={{ fontSize: 18, color: C.color }} />}>
                     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)" }, gap: 1.5, mb: 1.5 }}>
                       <InfoCell label={e.contractor?.isCompany ? "ผู้รับเหมา (นิติบุคคล)" : "ผู้รับเหมา (บุคคลธรรมดา)"} span>
-                        <Typography sx={{ fontWeight: 800, fontSize: "1rem" }}>{e.contractor?.name || "-"}</Typography>
+                        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>{e.contractor?.name || "-"}</Typography>
                       </InfoCell>
                       <InfoCell label="เลขประจำตัวผู้เสียภาษี">{e.contractor?.taxId}</InfoCell>
                       <InfoCell label="เบอร์โทร">{e.contractor?.phone}</InfoCell>
@@ -1048,27 +1049,27 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                         ...(d.deposit ? [["หักเงินมัดจำ / เบิกล่วงหน้า", d.deposit, true]] : []),
                       ].map(([label, v, minus]) => (
                         <Stack key={label} direction="row" justifyContent="space-between" sx={{ py: 0.3 }}>
-                          <Typography sx={{ fontSize: "0.86rem", color: minus ? "#b45309" : TEXT_SUB, fontWeight: 600 }}>{label}</Typography>
-                          <Typography sx={{ fontSize: "0.9rem", fontWeight: 700, color: minus ? "#b45309" : TEXT_MAIN }}>{minus ? "− " : ""}{fmtMoney(v)}</Typography>
+                          <Typography sx={{ fontSize: FS.base, color: minus ? C_.amberDark : TEXT_SUB, fontWeight: FW.semi }}>{label}</Typography>
+                          <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: minus ? C_.amberDark : TEXT_MAIN }}>{minus ? "− " : ""}{fmtMoney(v)}</Typography>
                         </Stack>
                       ))}
                       <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ borderTop: `1px solid ${alpha(C.color, 0.3)}`, mt: 0.5, pt: 0.75 }}>
-                        <Typography sx={{ fontWeight: 900, color: C.dark }}>ยอดจ่ายสุทธิ</Typography>
-                        <Typography sx={{ fontWeight: 900, fontSize: "1.3rem", color: C.dark }}>{fmtMoney(e.difference)}</Typography>
+                        <Typography sx={{ fontWeight: FW.bold, color: C.dark }}>ยอดจ่ายสุทธิ</Typography>
+                        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: C.dark }}>{fmtMoney(e.difference)}</Typography>
                       </Stack>
                       <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", textAlign: "right" }}>( {bahtText(e.difference)} )</Typography>
                     </Box>
                     {(hist.length > 0 || cv > 0) && (
                       <Box sx={{ mt: 1.5 }}>
-                        <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, mb: 0.75 }}>ยอดเบิกสะสมของผู้รับเหมารายนี้ในงานนี้</Typography>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, mb: 0.75 }}>ยอดเบิกสะสมของผู้รับเหมารายนี้ในงานนี้</Typography>
                         {hist.map((h) => {
                           return (
                             <Stack key={h._id} direction="row" spacing={1} alignItems="center" sx={{ py: 0.3 }}>
-                              <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, minWidth: 64 }}>{installmentText(h.installment) || "ไม่ระบุงวด"}</Typography>
-                              <Button size="small" onClick={() => onOpenOther?.(h._id)} sx={{ p: 0, minWidth: 0, textTransform: "none", fontWeight: 700, fontSize: "0.8rem" }}>{h.docNo}</Button>
+                              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, minWidth: 64 }}>{installmentText(h.installment) || "ไม่ระบุงวด"}</Typography>
+                              <Button size="small" onClick={() => onOpenOther?.(h._id)} sx={{ p: 0, minWidth: 0, textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm }}>{h.docNo}</Button>
                               <StatusBadge status={h.status} kind="contractor" />
                               <Box sx={{ flex: 1 }} />
-                              <Typography sx={{ fontSize: "0.82rem", fontWeight: 800 }}>{fmtMoney(h.total)}</Typography>
+                              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold }}>{fmtMoney(h.total)}</Typography>
                             </Stack>
                           );
                         })}
@@ -1077,7 +1078,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                           {cv > 0 && <InfoCell label="มูลค่าตามสัญญา">{baht(cv)}</InfoCell>}
                           {cv > 0 && (
                             <InfoCell label="คงเหลือตามสัญญา">
-                              <Box component="span" sx={{ color: left < 0 ? "#dc2626" : "#059669", fontWeight: 800 }}>{left < 0 ? `เกินสัญญา ${baht(-left)}` : baht(left)}</Box>
+                              <Box component="span" sx={{ color: left < 0 ? C_.red : C_.green, fontWeight: FW.bold }}>{left < 0 ? `เกินสัญญา ${baht(-left)}` : baht(left)}</Box>
                             </InfoCell>
                           )}
                         </Box>
@@ -1093,7 +1094,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                 <Card title={isDesktop ? "เทียบรายการ: ตั้งเบิก (Advance) กับ ใช้จริง (Claim)" : "เทียบกับใบ Advance"} icon={<LinkIcon sx={{ fontSize: 18, color: meta.color }} />}
                   action={e.advanceId && (
                     <Button size="small" onClick={() => onOpenOther?.(e.advanceId)} endIcon={<OpenInNew sx={{ fontSize: 15 }} />}
-                      sx={{ textTransform: "none", fontWeight: 800, color: KIND_META.advance.dark, whiteSpace: "nowrap" }}>
+                      sx={{ textTransform: "none", fontWeight: FW.bold, color: KIND_META.advance.dark, whiteSpace: "nowrap" }}>
                       {e.advance?.docNo}
                     </Button>
                   )}>
@@ -1101,17 +1102,17 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                     const d = differenceMeta(e.difference, slip);
                     return (
                       <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)" }, gap: 1, mb: 1.5 }}>
-                        <Box sx={{ p: 1.1, borderRadius: 2, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${KIND_META.advance.color}` }}>
-                          <Typography variant="caption" sx={{ color: KIND_META.advance.dark, fontWeight: 800 }}>ยอดเบิก Advance</Typography>
-                          <Typography sx={{ fontWeight: 900, fontSize: "1.1rem", color: KIND_META.advance.dark }}>{baht(e.advance?.total)}</Typography>
+                        <Box sx={{ p: 1.1, borderRadius: 2, bgcolor: C_.white, border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${KIND_META.advance.color}` }}>
+                          <Typography variant="caption" sx={{ color: KIND_META.advance.dark, fontWeight: FW.bold }}>ยอดเบิก Advance</Typography>
+                          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: KIND_META.advance.dark }}>{baht(e.advance?.total)}</Typography>
                         </Box>
-                        <Box sx={{ p: 1.1, borderRadius: 2, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${KIND_META.claim.color}` }}>
-                          <Typography variant="caption" sx={{ color: KIND_META.claim.dark, fontWeight: 800 }}>ใช้จ่ายจริง</Typography>
-                          <Typography sx={{ fontWeight: 900, fontSize: "1.1rem", color: KIND_META.claim.dark }}>{baht(e.total)}</Typography>
+                        <Box sx={{ p: 1.1, borderRadius: 2, bgcolor: C_.white, border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${KIND_META.claim.color}` }}>
+                          <Typography variant="caption" sx={{ color: KIND_META.claim.dark, fontWeight: FW.bold }}>ใช้จ่ายจริง</Typography>
+                          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: KIND_META.claim.dark }}>{baht(e.total)}</Typography>
                         </Box>
-                        <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, p: 1.1, borderRadius: 2, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${d.color}` }}>
-                          <Typography variant="caption" sx={{ color: d.color, fontWeight: 800 }}>{d.label}</Typography>
-                          <Typography sx={{ fontWeight: 900, fontSize: "1.1rem", color: d.color }}>{d.amount ? baht(d.amount) : "—"}</Typography>
+                        <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" }, p: 1.1, borderRadius: 2, bgcolor: C_.white, border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${d.color}` }}>
+                          <Typography variant="caption" sx={{ color: d.color, fontWeight: FW.bold }}>{d.label}</Typography>
+                          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: d.color }}>{d.amount ? baht(d.amount) : "—"}</Typography>
                         </Box>
                       </Box>
                     );
@@ -1126,7 +1127,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                 <Box sx={{ mb: 1.5 }}>
                   <Button fullWidth onClick={() => setPanelOpen((v) => !v)}
                     endIcon={<ExpandMore sx={{ transform: panelOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />}
-                    sx={{ justifyContent: "space-between", textTransform: "none", fontWeight: 800, color: "#334155", bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, px: 1.5 }}>
+                    sx={{ justifyContent: "space-between", textTransform: "none", fontWeight: FW.bold, color: C_.text, bgcolor: C_.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, px: 1.5 }}>
                     {panelOpen ? "ซ่อนรายละเอียดใบ Advance" : `ดูรายละเอียดใบ Advance ${e.advance?.docNo || ""}`}
                   </Button>
                   <Collapse in={panelOpen} unmountOnExit>
@@ -1135,7 +1136,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                 </Box>
               )}
 
-              <Card title="ข้อมูลเอกสาร" icon={<Description sx={{ fontSize: 18, color: meta.color }} />}>
+              <Card title="ข้อมูลเอกสาร" icon={<Description sx={{ fontSize: 18, color: C_.muted }} />}>
                 {/* ✅ ผู้ใช้: "ตัวหนังสือกลมกลืนกันหมด อ่านยาก ไม่สวย" — แบ่งเป็นก้อนชัดๆ แทนกริดช่องหน้าตาเดียวกันทั้งหมด:
                     ผู้เบิก (แถวเด่น) · ข้อมูลใบ (ตารางป้ายซ้าย-ค่าขวา) · งานที่ผูก · สายอนุมัติ (เส้นเวลา) · บัญชีรับเงิน */}
                 <Stack spacing={2}>
@@ -1151,11 +1152,11 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                     <KV label="วันที่">{thaiDate(e.docDate)}</KV>
                     <KV label="ถึง">{e.to}</KV>
                     {isReimburse && <KV label="ที่มาของเงิน">สำรองจ่ายเอง (ไม่มีใบ Advance)</KV>}
-                    {kind === "advance" && e.dueClearAt && <KV label="กำหนดเคลียร์" color={overdue ? "#dc2626" : undefined}>{thaiDate(e.dueClearAt)}{overdue ? " · เลยกำหนด" : ""}</KV>}
+                    {kind === "advance" && e.dueClearAt && <KV label="กำหนดเคลียร์" color={overdue ? C_.red : undefined}>{thaiDate(e.dueClearAt)}{overdue ? " · เลยกำหนด" : ""}</KV>}
                     {kind === "advance" && e.claimId && (
                       <KV label="ใบเคลม">
                         <Button size="small" endIcon={<OpenInNew sx={{ fontSize: "14px !important" }} />} onClick={() => onOpenOther?.(e.claimId)}
-                          sx={{ p: 0, minWidth: 0, textTransform: "none", fontWeight: 800, fontSize: "0.92rem" }}>
+                          sx={{ p: 0, minWidth: 0, textTransform: "none", fontWeight: FW.bold, fontSize: FS.md }}>
                           {e.claimDocNo}
                         </Button>
                       </KV>
@@ -1166,7 +1167,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                   {/* ✅ งานที่ผูก — การ์ดขาวขอบเทาชุดเดียวกับตารางข้อมูลด้านบน (ผู้ใช้: "ไม่เข้าธีม" — เดิมกล่องพื้นสี + อีโมจิ)
                       ชื่องานตัวหนา · ครั้งที่/ช่วงวันที่เป็นป้ายเทา · วันที่มีไอคอนปฏิทินแบบเดียวกับทั้งแอป */}
                   <Box>
-                    <SubTitle icon={<Build />} color={meta.color}>{jobsOf(e).length > 1 ? `งานที่อ้างอิง (${jobsOf(e).length} งาน)` : "งานที่ผูก"}</SubTitle>
+                    <SubTitle icon={<Build />}>{jobsOf(e).length > 1 ? `งานที่อ้างอิง (${jobsOf(e).length} งาน)` : "งานที่ผูก"}</SubTitle>
                     {jobsOf(e).length ? <Stack spacing={0.75}>{jobsOf(e).map((jj, ji) => (() => {
                       // ✅ (24 ต.ค. 2569) ใบเดียวอ้างอิงได้หลายงาน — การ์ดละงาน · งานแรก = งานหลัก
                       const one = jobsOf(e).length === 1;
@@ -1177,23 +1178,23 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                       const tags = [!one && ji === 0 ? "งานหลัก" : "", round, jobPartText(jj), jj.jobNo || ""].filter(Boolean);
                       const when = (one && jobRangesText(e)) || jobRangeText(jj) || (jj.start ? thaiDate(jj.start) : "");
                       return (
-                        <Box key={jj.eventId || ji} sx={{ p: 1.25, px: 1.5, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}>
+                        <Box key={jj.eventId || ji} sx={{ p: 1.25, px: 1.5, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: C_.white }}>
                           {/* 🧹 ตัดไอคอนประแจในการ์ดออก (ผู้ใช้ขอ) — หัวข้อด้านบนมีไอคอนอยู่แล้ว */}
                           <Box sx={{ minWidth: 0 }}>
                             <Stack direction="row" alignItems="center" spacing={0.75} sx={{ flexWrap: "wrap", rowGap: 0.25 }}>
                               {/* 🎨 (27 ต.ค. 2569) ป้ายประเภทงานแยกสี */}
                               <JobTypeChip job={jj} />
-                              <Typography sx={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.45 }}>{(jj.title && title.startsWith(jj.title) ? title.slice(jj.title.length).trim() : title) || "-"}</Typography>
+                              <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C_.ink, lineHeight: 1.45 }}>{(jj.title && title.startsWith(jj.title) ? title.slice(jj.title.length).trim() : title) || "-"}</Typography>
                             </Stack>
                             {(tags.length > 0 || when) && (
                               <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" spacing={0.75} sx={{ mt: 0.6 }}>
                                 {tags.map((t) => (
-                                  <Box key={t} component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569", bgcolor: "#f1f5f9", px: 0.85, py: 0.2, borderRadius: 1, whiteSpace: "nowrap" }}>{t}</Box>
+                                  <Box key={t} component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C_.sub, bgcolor: C_.fill, px: 0.85, py: 0.2, borderRadius: 1, whiteSpace: "nowrap" }}>{t}</Box>
                                 ))}
                                 {when && (
                                   <Stack direction="row" alignItems="center" spacing={0.4} sx={{ color: TEXT_SUB }}>
                                     <CalendarMonth sx={{ fontSize: 15 }} />
-                                    <Typography sx={{ fontSize: "0.78rem", fontWeight: 600 }}>{when}</Typography>
+                                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{when}</Typography>
                                   </Stack>
                                 )}
                               </Stack>
@@ -1201,7 +1202,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                           </Box>
                         </Box>
                       );
-                    })())}</Stack> : <Typography sx={{ fontSize: "0.86rem", color: TEXT_SUB, px: 1.25, py: 1, borderRadius: 2, bgcolor: "#f8fafc", border: `1px dashed ${BORDER_MAIN}` }}>ไม่ผูกงาน</Typography>}
+                    })())}</Stack> : <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, px: 1.25, py: 1, borderRadius: 2, bgcolor: C_.surface, border: `1px dashed ${BORDER_MAIN}` }}>ไม่ผูกงาน</Typography>}
                   </Box>
 
                   {(() => {
@@ -1222,7 +1223,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                     if (!steps.length) return null;
                     return (
                       <Box>
-                        <SubTitle icon={<FactCheck />} color={meta.color}>สายอนุมัติ</SubTitle>
+                        <SubTitle icon={<FactCheck />}>สายอนุมัติ</SubTitle>
                         <Box sx={{ pl: 0.25 }}>
                           {steps.map(({ key, ...st }, i) => <ApprovalRow key={key} {...st} last={i === steps.length - 1} />)}
                         </Box>
@@ -1234,39 +1235,37 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                       ⚠️ ใบที่ผู้เบิกต้องคืนเงินบริษัท ไม่โชว์บัญชี (คนละทิศทางเงิน) แต่โชว์ยอดที่ต้องคืนแทน */}
                   {moneyToRequester && (
                     <Box>
-                      <SubTitle icon={<AccountBalanceWallet />} color={meta.color}>{isCtr ? "บัญชีรับเงินของผู้รับเหมา" : "บัญชีรับเงินของผู้เบิก"}</SubTitle>
+                      <SubTitle icon={<AccountBalanceWallet />}>{isCtr ? "บัญชีรับเงินของผู้รับเหมา" : "บัญชีรับเงินของผู้เบิก"}</SubTitle>
                       {e.payTo?.accountNo
                         ? <PayToBox payTo={e.payTo} />
-                        : <Typography sx={{ fontSize: "0.86rem", color: TEXT_SUB, px: 1.25, py: 1, borderRadius: 2, bgcolor: "#f8fafc", border: `1px dashed ${BORDER_MAIN}` }}>{isCtr ? "จ่ายเป็นเงินสด / เช็ค" : "ไม่ระบุบัญชี — รับเป็นเงินสด"}</Typography>}
+                        : <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, px: 1.25, py: 1, borderRadius: 2, bgcolor: C_.surface, border: `1px dashed ${BORDER_MAIN}` }}>{isCtr ? "จ่ายเป็นเงินสด / เช็ค" : "ไม่ระบุบัญชี — รับเป็นเงินสด"}</Typography>}
                     </Box>
                   )}
                   {mustReturn && (
                     <Box>
-                      <SubTitle icon={<Undo />} color="#c2410c">ยอดที่ผู้เบิกต้องคืนบริษัท</SubTitle>
-                      <Stack direction="row" alignItems="center" spacing={1} sx={{ p: 1.25, borderRadius: 2, border: "1px solid #fdba74", bgcolor: "#fff7ed" }}>
-                        <Undo sx={{ fontSize: 20, color: "#c2410c" }} />
-                        <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontSize: "1.05rem", fontWeight: 900, color: "#9a3412", lineHeight: 1.2 }}>
-                            {baht(Math.abs(money(e.difference)))}
-                          </Typography>
-                          <Typography variant="caption" sx={{ color: TEXT_SUB }}>
+                      {/* 🔁 (4 ธ.ค. 2569 ผู้ใช้: "สีเหลืองดูไม่คลีน") กล่องเทาอ่อน · รับคืนแล้ว = เขียว · ยังไม่คืน = เหลืองเฉพาะตัวหนังสือ */}
+                      <SubTitle icon={<Undo />}>ยอดที่ผู้เบิกต้องคืนบริษัท</SubTitle>
+                      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 1.75, py: 1.25, borderRadius: 2.5, bgcolor: C_.surface }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography sx={{ fontSize: FS.sm, color: e.status === "settled" ? C_.greenDark : C_.amberDark }}>
                             {e.status === "settled" ? "รับคืนเรียบร้อยแล้ว" : "ผู้เบิกนำส่งคืนบริษัท แล้วผู้อนุมัติเบิกจ่ายกด “ยืนยันรับเงินคืน” ในระบบ"}
                           </Typography>
                         </Box>
+                        <Typography sx={{ flexShrink: 0, fontSize: FS.xl, fontWeight: FW.bold, color: C_.ink, fontVariantNumeric: "tabular-nums" }}>{baht(Math.abs(money(e.difference)))}</Typography>
                       </Stack>
                     </Box>
                   )}
                   {e.note && (
                     <Box>
-                      <SubTitle icon={<HistoryEdu />} color={meta.color}>หมายเหตุ</SubTitle>
-                      <Typography sx={{ fontSize: "0.88rem", color: "#334155", px: 1.25, py: 1, borderRadius: 2, bgcolor: "#f8fafc", whiteSpace: "pre-wrap" }}>{e.note}</Typography>
+                      <SubTitle icon={<HistoryEdu />}>หมายเหตุ</SubTitle>
+                      <Typography sx={{ fontSize: FS.md, color: C_.text, px: 1.25, py: 1, borderRadius: 2, bgcolor: C_.surface, whiteSpace: "pre-wrap" }}>{e.note}</Typography>
                     </Box>
                   )}
                 </Stack>
               </Card>
 
               {!isClearClaim && (
-                <Card title={`${isCtr ? "รายการค่าจ้าง" : "รายการ"} (${e.items?.length || 0})`} action={<Typography sx={{ fontWeight: 800, color: meta.color }}>{baht(e.total)}</Typography>}>
+                <Card title={`${isCtr ? "รายการค่าจ้าง" : "รายการ"} (${e.items?.length || 0})`} action={<Typography sx={{ fontWeight: FW.bold, color: C_.ink }}>{baht(e.total)}</Typography>}>
                   {attGallery.dialog}
                   {!e.items?.length && <Typography variant="body2" sx={{ color: TEXT_SUB }}>ไม่มีรายการค่าใช้จ่าย{e.note ? " — ดูหมายเหตุ" : ""}</Typography>}
                   <Stack divider={<Divider flexItem />} spacing={1}>
@@ -1274,11 +1273,11 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                       const cat = categoryMeta(it.category);
                       return (
                         <Stack key={it._id || i} direction="row" spacing={1.25} alignItems="flex-start">
-                          <Typography sx={{ width: 20, color: TEXT_SUB, fontWeight: 700, fontSize: "0.82rem", pt: 0.2 }}>{i + 1}</Typography>
+                          <Typography sx={{ width: 20, color: TEXT_SUB, fontWeight: FW.semi, fontSize: FS.base, pt: 0.2 }}>{i + 1}</Typography>
                           <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <Typography sx={{ fontWeight: 700, fontSize: "0.9rem" }}>{itemTitle(it)}{it.person?.name ? <Box component="span" sx={{ fontWeight: 600, color: TEXT_SUB }}> · {it.person.name}</Box> : null}</Typography>
+                            <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md }}>{itemTitle(it)}{it.person?.name ? <Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_SUB }}> · {it.person.name}</Box> : null}</Typography>
                             <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.75} alignItems="center" sx={{ mt: 0.25 }}>
-                              <Chip size="small" label={cat.label} sx={{ height: 18, fontSize: "0.66rem", fontWeight: 700, bgcolor: alpha(cat.color, 0.1), color: cat.color }} />
+                              <Chip size="small" label={cat.label} sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(cat.color, 0.1), color: cat.color }} />
                               <Typography variant="caption" sx={{ color: TEXT_SUB }}>{qtyText(it)}</Typography>
                               {it.receiptNo && <Typography variant="caption" sx={{ color: TEXT_SUB }}>· ใบเสร็จ {it.receiptNo}</Typography>}
                             </Stack>
@@ -1290,7 +1289,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                             )}
                           </Box>
                           <Box sx={{ textAlign: "right" }}>
-                            <Typography sx={{ fontWeight: 800, fontSize: "0.92rem" }}>{fmtMoney(it.amount)}</Typography>
+                            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{fmtMoney(it.amount)}</Typography>
                           </Box>
                         </Stack>
                       );
@@ -1301,7 +1300,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
 
               <Card title={`หลักฐาน / ไฟล์แนบ (${e.attachments?.length || 0})`} icon={<AttachFile sx={{ fontSize: 18, color: TEXT_SUB }} />}
                 action={canAddFiles && (
-                  <Button size="small" startIcon={<AttachFile />} disabled={busy} onClick={() => fileRef.current?.click()} sx={{ textTransform: "none", fontWeight: 700 }}>แนบเพิ่ม</Button>
+                  <Button size="small" startIcon={<AttachFile />} disabled={busy} onClick={() => fileRef.current?.click()} sx={{ textTransform: "none", fontWeight: FW.semi }}>แนบเพิ่ม</Button>
                 )}>
                 <input ref={fileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={(ev) => { uploadFiles(ev.target.files); ev.target.value = ""; }} />
                 {!e.attachments?.length ? (
@@ -1314,9 +1313,9 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                       <Box key={group.value || "other"}>
                         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.75 }}>
                           <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: group.color }} />
-                          <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: group.color }}>{group.label}</Typography>
+                          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: group.color }}>{group.label}</Typography>
                           <Chip size="small" label={`${group.files.length} ไฟล์`}
-                            sx={{ height: 18, fontSize: "0.68rem", fontWeight: 700, bgcolor: alpha(group.color, 0.12), color: group.color }} />
+                            sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(group.color, 0.12), color: group.color }} />
                         </Stack>
                         {/* 🔁 (10 พ.ย. 2569 ผู้ใช้: "Module การจัดการไฟล์และรูปภาพ รูปแบบเดียวกันทั้งแอพ") — แถวไฟล์ชุดกลาง (ภาพย่อ/ป้ายชนิด · ประเภท · ผู้แนบ · เวลา · ลบ) */}
                         <Box sx={{ px: 1.25, py: 0.25, border: `1px solid ${BORDER_MAIN}`, borderLeft: `3px solid ${alpha(group.color, 0.55)}`, borderRadius: 2 }}>
@@ -1334,9 +1333,9 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                 <Stack spacing={1}>
                   {[...(e.activityLog || [])].reverse().map((a, i) => (
                     <Stack key={a._id || i} direction="row" spacing={1.25}>
-                      <Box sx={{ width: 8, height: 8, mt: 0.8, borderRadius: "50%", flexShrink: 0, bgcolor: i === 0 ? meta.color : "#cbd5e1" }} />
+                      <Box sx={{ width: 8, height: 8, mt: 0.8, borderRadius: "50%", flexShrink: 0, bgcolor: i === 0 ? meta.color : C_.lineStrong }} />
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ fontSize: "0.84rem", fontWeight: 600 }}>{a.detail}</Typography>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{a.detail}</Typography>
                         <Typography variant="caption" sx={{ color: TEXT_SUB }}>{a.userName} · {thaiDateTime(a.timestamp)}</Typography>
                       </Box>
                     </Stack>
@@ -1358,22 +1357,22 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
             px: { xs: 1, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: { xs: 0.5, sm: 0.75 }, flexWrap: "wrap", justifyContent: "flex-end",
             // ✅ จอมือถือ: ปุ่มกระชับขึ้น (ระยะ/ตัวอักษร/ไอคอน) ให้ปุ่มคำสั่งอยู่แถวเดียวกันได้
             "& > :not(style) ~ :not(style)": { ml: 0 },
-            "& .MuiButton-root": { minWidth: 0, px: { xs: 1, sm: 2 }, py: 0.75, justifyContent: "center", fontSize: { xs: "0.8rem", sm: "0.875rem" }, whiteSpace: "nowrap" },
+            "& .MuiButton-root": { minWidth: 0, px: { xs: 1, sm: 2 }, py: 0.75, justifyContent: "center", fontSize: { xs: FS.sm, sm: FS.md }, whiteSpace: "nowrap" },
             "& .MuiButton-startIcon": { mr: { xs: 0.4, sm: 1 } },
             // ✅ แถว 2 เต็มความกว้าง (ผู้ใช้: ไม่อยากให้มีช่องว่าง) — ปุ่มไอคอนคงขนาด ปุ่มข้อความยืดเท่าๆ กัน
             "& > .MuiButton-root, & > span": { flex: "1 1 auto", display: "flex" },
             "& > span > .MuiButton-root": { width: "100%" },
           }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0, flexBasis: "100%" }}>
-              <Button onClick={() => setPrintOpen(true)} startIcon={<Print sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700, flexShrink: 0 }}>
+              <Button onClick={() => setPrintOpen(true)} startIcon={<Print sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi, flexShrink: 0 }}>
                 พิมพ์ / แชร์
               </Button>
-              <FooterProgress steps={steps} status={e.status} color={meta.color} />
+              <FooterProgress steps={steps} status={e.status} color={C_.blue} />
             </Box>
             {canRevert && (
               <Tooltip title="ย้อนขั้นอนุมัติ 1 ขั้น (Super Admin)">
                 <Button onClick={() => setAction("revert")} startIcon={<Undo sx={{ fontSize: 17 }} />} variant="outlined"
-                  sx={{ textTransform: "none", fontWeight: 700, color: "#7c3aed", borderColor: "#ddd6fe", borderRadius: 2, "&:hover": { borderColor: "#7c3aed", bgcolor: "#f5f3ff" } }}>
+                  sx={{ textTransform: "none", fontWeight: FW.semi, color: C_.sub, borderColor: C_.line, borderRadius: 2, "&:hover": { borderColor: C_.lineStrong, bgcolor: C_.surface } }}>
                   ย้อนขั้น
                 </Button>
               </Tooltip>
@@ -1387,7 +1386,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
             )}
             {canEdit && (
               e.status === "rejected" ? (
-                <Button onClick={() => onEdit?.(e)} startIcon={<Edit sx={{ fontSize: 17 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>
+                <Button onClick={() => onEdit?.(e)} startIcon={<Edit sx={{ fontSize: 17 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>
                   แก้ไข / ส่งใหม่
                 </Button>
               ) : (
@@ -1400,7 +1399,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
             )}
             {/* ✅ ตีกลับได้เฉพาะขั้นที่ตัวเองรับผิดชอบ (ตรวจสอบ / อนุมัติ / อนุมัติเบิกจ่าย) — server บังคับซ้ำ */}
             {canActOnCurrentStep && (
-              <Button onClick={() => setAction("reject")} disabled={selfBlocked} startIcon={<Undo sx={{ fontSize: 17 }} />} variant="outlined" sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626", borderColor: "#fecaca", borderRadius: 2, "&:hover": { borderColor: "#dc2626", bgcolor: "#fef2f2" } }}>
+              <Button onClick={() => setAction("reject")} disabled={selfBlocked} startIcon={<Undo sx={{ fontSize: 17 }} />} variant="outlined" sx={{ textTransform: "none", fontWeight: FW.semi, color: C_.red, borderColor: C_.redLine, borderRadius: 2, "&:hover": { borderColor: C_.red, bgcolor: C_.redSoft } }}>
                 ตีกลับ
               </Button>
             )}
@@ -1410,8 +1409,8 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                 <span>
                   <Button variant={canChainBothSteps ? "outlined" : "contained"} disabled={selfBlocked} onClick={() => setAction("review")} startIcon={<FactCheck sx={{ fontSize: 18 }} />}
                     sx={canChainBothSteps
-                      ? { textTransform: "none", fontWeight: 800, borderRadius: 2, color: "#b45309", borderColor: "#fcd34d" }
-                      : { textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#b45309", "&:hover": { bgcolor: "#92400e", boxShadow: "none" } }}>
+                      ? { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C_.blue, borderColor: C_.blueLine }
+                      : { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C_.blue, "&:hover": { bgcolor: C_.blueDark, boxShadow: "none" } }}>
                     ตรวจสอบ
                   </Button>
                 </span>
@@ -1422,7 +1421,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
               <Tooltip title={selfBlocked ? "ใบของตัวเองต้องให้หัวหน้าท่านอื่นพิจารณา" : "ตรวจสอบและอนุมัติในขั้นตอนเดียว"} describeChild>
                 <span>
                   <Button variant="contained" disabled={selfBlocked} onClick={() => setAction("reviewApprove")} startIcon={<DoneAll sx={{ fontSize: 18 }} />}
-                    sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#059669", "&:hover": { bgcolor: "#047857", boxShadow: "none" } }}>
+                    sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C_.green, "&:hover": { bgcolor: C_.greenDark, boxShadow: "none" } }}>
                     อนุมัติ
                   </Button>
                 </span>
@@ -1438,7 +1437,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
               >
                 <span>
                   <Button variant="contained" disabled={selfBlocked || (reviewedByMe && !canApproveOwnReview)} onClick={() => setAction("approve")} startIcon={<CheckCircle sx={{ fontSize: 18 }} />}
-                    sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#059669", "&:hover": { bgcolor: "#047857", boxShadow: "none" } }}>
+                    sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C_.green, "&:hover": { bgcolor: C_.greenDark, boxShadow: "none" } }}>
                     อนุมัติ
                   </Button>
                 </span>
@@ -1450,7 +1449,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                 <span>
                   <Button variant="contained" disabled={selfBlocked} onClick={() => setAction(kind === "advance" ? "pay" : "settle")}
                     startIcon={kind === "advance" ? <Payments sx={{ fontSize: 18 }} /> : <TaskAlt sx={{ fontSize: 18 }} />}
-                    sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}>
+                    sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C_.blue, "&:hover": { bgcolor: C_.blueDark, boxShadow: "none" } }}>
                     {mustReturn ? "ยืนยันรับเงินคืน" : "อนุมัติเบิกจ่าย"}
                   </Button>
                 </span>
@@ -1458,7 +1457,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
             )}
             {kind === "advance" && e.status === "paid" && (isOwner || viewAll) && (
               <Button variant="contained" onClick={() => onCreateClaim?.(e)} startIcon={<ReceiptLong sx={{ fontSize: 18 }} />}
-                sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: KIND_META.claim.color, "&:hover": { bgcolor: KIND_META.claim.dark, boxShadow: "none" } }}>
+                sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C_.blue, "&:hover": { bgcolor: C_.blueDark, boxShadow: "none" } }}>
                 ออกใบเคลม
               </Button>
             )}

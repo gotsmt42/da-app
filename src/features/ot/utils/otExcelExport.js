@@ -19,7 +19,7 @@ export async function exportOtReport(report) {
     "ชม. อนุมัติรวม", "ปิดรอบแล้ว (ชม.)", "รออนุมัติ (ชม.)",
   ]);
   head.font = { bold: true };
-  head.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } }; });
+  head.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6E9EF" } }; });
   report.people.forEach((p) => {
     const bt = p.approved.byType || {};
     ws.addRow([
@@ -37,7 +37,7 @@ export async function exportOtReport(report) {
     tot.font = { bold: true };
     tot.eachCell((c) => { c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF1F5F9" } }; });
   }
-  const border = { style: "thin", color: { argb: "FFE2E8F0" } };
+  const border = { style: "thin", color: { argb: "FFE6E9EF" } };
   for (let r = head.number; r <= ws.lastRow.number; r += 1) {
     ws.getRow(r).eachCell({ includeEmpty: true }, (c) => { c.border = { top: border, left: border, bottom: border, right: border }; });
   }
@@ -59,7 +59,7 @@ export async function exportOtReport(report) {
 const HEAD_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0E7490" } };
 const ZEBRA = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
 const TOTAL_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFECFEFF" } };
-const LINE = { style: "thin", color: { argb: "FFE2E8F0" } };
+const LINE = { style: "thin", color: { argb: "FFE6E9EF" } };
 const DAY = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const LIVE = (r) => !["cancelled", "rejected"].includes(r.status);
 const APPROVED = (r) => ["approved", "paid"].includes(r.status);

@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import {
   Box, Button, CircularProgress, FormControlLabel, IconButton, Link, MenuItem, Skeleton, Stack, Switch,
@@ -104,29 +105,29 @@ export default function WebsiteSettings() {
       {!s ? <Skeleton variant="rounded" height={420} /> : (
         <Stack spacing={2}>
           {/* ── คู่มือหน้านี้ — ผู้ใช้สั่ง "อธิบายหน้าการตั้งค่าทั้งหมดว่าทำอะไร เปลี่ยนแปลงหน้าไหน" ── */}
-          <Box sx={{ ...cardSx, bgcolor: "#f8fafc" }}>
-            <Typography sx={{ fontWeight: 800, mb: 0.5 }}>หน้านี้ตั้งค่าอะไรได้บ้าง</Typography>
-            <Typography sx={{ color: UI.sub, fontSize: "0.84rem", mb: 1.5 }}>
+          <Box sx={{ ...cardSx, bgcolor: C.surface }}>
+            <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>หน้านี้ตั้งค่าอะไรได้บ้าง</Typography>
+            <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
               ทุกกล่องมีป้าย <b>“แสดงที่”</b> บอกว่าค่านั้นไปโผล่หน้าไหนของเว็บ และมี <b>ตัวอย่าง</b> ให้ดูหน้าตาก่อนบันทึก ·
               กล่อง 1–6 ต้องกด <b>“บันทึก”</b> ที่แถบล่างสุดถึงจะขึ้นเว็บ (ขึ้นภายในไม่กี่วินาที) · กล่อง 7 (ยี่ห้อ) บันทึกทันทีที่กด
             </Typography>
-            <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 0.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, fontSize: "0.84rem" }}>
+            <Box component="ol" sx={{ m: 0, pl: 2.5, display: "grid", gap: 0.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, fontSize: FS.base }}>
               {GUIDE.map(([id, title, where]) => (
                 <li key={id}>
-                  <Link href={`#${id}`} underline="hover" sx={{ fontWeight: 700 }}>{title}</Link>
-                  <Typography component="span" sx={{ color: UI.sub, fontSize: "0.8rem" }}> — {where}</Typography>
+                  <Link href={`#${id}`} underline="hover" sx={{ fontWeight: FW.semi }}>{title}</Link>
+                  <Typography component="span" sx={{ color: UI.sub, fontSize: FS.sm }}> — {where}</Typography>
                 </li>
               ))}
             </Box>
           </Box>
 
           <Box sx={cardSx} id="ws-contact">
-            <Typography sx={{ fontWeight: 800, mb: 0.5 }}>1. ช่องทางติดต่อบนเว็บไซต์</Typography>
+            <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>1. ช่องทางติดต่อบนเว็บไซต์</Typography>
             <WhereShown items={[
               { label: "ท้ายเว็บทุกหน้า", path: "" }, { label: "หน้าติดต่อเรา", path: "/contact" },
               { label: "ปุ่มลอยมุมขวาล่าง", path: "" }, { label: "ปุ่มโทรบนแถบเมนู (ใช้โทรศัพท์)", path: "" },
             ]} />
-            <Typography sx={{ color: UI.sub, fontSize: "0.84rem", mb: 1.5 }}>
+            <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
               ตั้งแยกเฉพาะเว็บไซต์บริษัท — <b>ไม่เกี่ยวกับตั้งค่าองค์กรของแอป</b> (เบอร์บนเอกสาร PDF และเมนูติดต่อในแอปยังแก้ที่ตั้งค่าองค์กร) ·
               ช่องไหนเว้นว่าง เว็บจะไม่แสดงช่องทางนั้น · เรียงบนเว็บตามลำดับนี้: สายด่วน → โทรศัพท์ → อีเมล → LINE → Facebook
             </Typography>
@@ -145,15 +146,15 @@ export default function WebsiteSettings() {
           </Box>
 
           <Box sx={cardSx} id="ws-sections">
-            <Typography sx={{ fontWeight: 800, mb: 0.5 }}>2. ส่วนที่แสดงบนเว็บ</Typography>
+            <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>2. ส่วนที่แสดงบนเว็บ</Typography>
             <WhereShown items={[{ label: "หน้าแรก", path: "/" }, { label: "เมนูบทความ · ท้ายเว็บ · sitemap", path: "/articles" }]} />
-            <Typography sx={{ color: UI.sub, fontSize: "0.84rem", mb: 1.5 }}>
+            <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
               เปิด/ปิดส่วนต่างๆ ของหน้าแรกได้โดยไม่ต้องลบข้อมูล — ปิดแล้วเปิดกลับมา ข้อมูลยังอยู่ครบ
             </Typography>
             <Stack spacing={0.5}>
               {SECTION_TOGGLES.map(([k, label, hint]) => (
                 <FormControlLabel key={k} control={<Switch checked={Boolean(s[k])} onChange={(e) => set(k)(e.target.checked)} />}
-                  label={<Box><Typography sx={{ fontWeight: 600, fontSize: "0.92rem" }}>{label}</Typography><Typography sx={{ color: UI.sub, fontSize: "0.78rem" }}>{hint}</Typography></Box>}
+                  label={<Box><Typography sx={{ fontWeight: FW.semi, fontSize: FS.md }}>{label}</Typography><Typography sx={{ color: UI.sub, fontSize: FS.sm }}>{hint}</Typography></Box>}
                   sx={{ alignItems: "flex-start", "& .MuiSwitch-root": { mt: -0.5 } }} />
               ))}
             </Stack>
@@ -161,9 +162,9 @@ export default function WebsiteSettings() {
           </Box>
 
           <Box sx={cardSx} id="ws-stats">
-            <Typography sx={{ fontWeight: 800, mb: 0.5 }}>3. ตัวเลขของบริษัท</Typography>
+            <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>3. ตัวเลขของบริษัท</Typography>
             <WhereShown items={[{ label: "หน้าแรก · แถบใต้ส่วนหัว", path: "/" }]} />
-            <Typography sx={{ color: UI.sub, fontSize: "0.82rem", mb: 1.5 }}>
+            <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
               ตัวเลข + ตัวต่อท้าย (เช่น “+” หรือ “/7”) + ป้ายตัวหนา + คำอธิบายเล็กใต้ป้าย · ได้สูงสุด 6 ช่อง (แนะนำ 4) ·
               ⚠️ ใส่เฉพาะตัวเลขที่ยืนยันได้จริง — ลูกค้าองค์กรมักขอหลักฐาน ลบแถวที่ยังไม่มีข้อมูลยืนยันออกดีกว่าใส่เลขประมาณ
             </Typography>
@@ -180,18 +181,18 @@ export default function WebsiteSettings() {
               ))}
               {s.stats.length < 6 && (
                 <Box><Button size="small" startIcon={<Add />} onClick={() => set("stats")([...s.stats, { value: 0, suffix: "+", label: "", note: "" }])}
-                  sx={{ textTransform: "none", fontWeight: 700, color: UI.accent }}>เพิ่มตัวเลข</Button></Box>
+                  sx={{ textTransform: "none", fontWeight: FW.semi, color: UI.accent }}>เพิ่มตัวเลข</Button></Box>
               )}
             </Stack>
             <StatsPreview stats={s.stats} show={s.showStats} />
           </Box>
 
           <Box sx={cardSx} id="ws-hours">
-            <Typography sx={{ fontWeight: 800, mb: 0.5 }}>4. เวลาทำการ งานฉุกเฉิน และประกาศ</Typography>
+            <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>4. เวลาทำการ งานฉุกเฉิน และประกาศ</Typography>
             <WhereShown items={[
               { label: "หน้าติดต่อเรา", path: "/contact" }, { label: "ท้ายเว็บทุกหน้า", path: "" }, { label: "ประกาศ: แถบบนสุดทุกหน้า", path: "" },
             ]} />
-            <Typography sx={{ color: UI.sub, fontSize: "0.82rem", mb: 1.5 }}>
+            <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
               เวลาทำการ 3 บรรทัดแสดงในหน้าติดต่อเรา (ท้ายเว็บแสดงวันธรรมดาและวันหยุด) · ข้อความงานฉุกเฉินเป็นกล่องสีแดงอ่อนในหน้าติดต่อเรา ·
               ประกาศใช้แจ้งเรื่องชั่วคราว เช่น วันหยุดยาว — ลบข้อความออก แถบจะหายไปหลังบันทึก
             </Typography>
@@ -207,9 +208,9 @@ export default function WebsiteSettings() {
           </Box>
 
           <Box sx={cardSx} id="ws-areas">
-            <Typography sx={{ fontWeight: 800, mb: 0.5 }}>5. พื้นที่ให้บริการ</Typography>
+            <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>5. พื้นที่ให้บริการ</Typography>
             <WhereShown items={[{ label: "หน้าเกี่ยวกับเรา", path: "/about" }, { label: "ข้อมูลสำหรับ Google (ค้นหาแบบใกล้ฉัน)" }]} />
-            <Typography sx={{ color: UI.sub, fontSize: "0.82rem", mb: 1.5 }}>
+            <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
               รายชื่อจังหวัด/เขตที่รับงาน แสดงเป็นกล่องในหน้าเกี่ยวกับเรา และส่งให้ Google รู้ว่าบริษัทให้บริการพื้นที่ใด (ช่วยผลค้นหาแบบท้องถิ่น) · เรียงลำดับได้ด้วยลูกศร
             </Typography>
             <StringListEditor value={s.serviceAreas} onChange={set("serviceAreas")} placeholder="เช่น นนทบุรี" addText="เพิ่มพื้นที่" max={30} maxLength={60} itemLabel="พื้นที่ให้บริการ" />
@@ -217,11 +218,11 @@ export default function WebsiteSettings() {
           </Box>
 
           <Box sx={cardSx} id="ws-service-images">
-            <Typography sx={{ fontWeight: 800, mb: 0.5 }}>6. รูปของแต่ละบริการ</Typography>
+            <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>6. รูปของแต่ละบริการ</Typography>
             <WhereShown items={[
               { label: "หน้าแรก · การ์ดบริการ", path: "/" }, { label: "หน้ารวมบริการ", path: "/services" }, { label: "หน้าบริการแต่ละระบบ (ส่วนหัว)", path: "/services/fire-alarm" },
             ]} />
-            <Typography sx={{ color: UI.sub, fontSize: "0.82rem", mb: 1.5 }}>
+            <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
               ยังไม่อัป = เว็บใช้ภาพประกอบที่ติดมากับเว็บ · แนะนำภาพถ่ายงานจริงแนวนอน (สัดส่วนประมาณ 16:10) กว้าง 1200px ขึ้นไป ·
               เอารูปออกด้วยปุ่มถังขยะ แล้วเว็บจะกลับไปใช้ภาพประกอบ · กด “บันทึก” ด้านล่างหลังอัป
             </Typography>
@@ -252,9 +253,9 @@ export default function WebsiteSettings() {
       {s && (
         <Box sx={{ position: "sticky", bottom: 0, zIndex: 5, mt: 2, mx: { xs: -1.5, sm: -2, md: -3 }, bgcolor: "rgba(255,255,255,0.97)", borderTop: `1px solid ${UI.border}`, py: 1.25, px: { xs: 1.5, sm: 2, md: 3 }, pb: "calc(10px + env(safe-area-inset-bottom, 0px))" }}>
           <Stack direction="row" spacing={1.5} alignItems="center" justifyContent="flex-end">
-            {dirty && <Typography sx={{ color: "#b45309", fontSize: "0.85rem", fontWeight: 600 }}>มีการแก้ไขที่ยังไม่บันทึก</Typography>}
+            {dirty && <Typography sx={{ color: C.amberDark, fontSize: FS.base, fontWeight: FW.semi }}>มีการแก้ไขที่ยังไม่บันทึก</Typography>}
             <Button variant="contained" startIcon={saving ? <CircularProgress size={14} color="inherit" /> : <Save />} disabled={!dirty || saving || contactInvalid} onClick={save}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: "#b91c1c" } }}>
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: C.redDark } }}>
               บันทึกการแสดงผล
             </Button>
           </Stack>
@@ -343,9 +344,9 @@ function BrandManager({ onOk, onFail }) {
 
   return (
     <Box sx={cardSx}>
-      <Typography sx={{ fontWeight: 800, mb: 0.5 }}>7. ยี่ห้อที่แสดงบนเว็บ</Typography>
+      <Typography sx={{ fontWeight: FW.bold, mb: 0.5 }}>7. ยี่ห้อที่แสดงบนเว็บ</Typography>
       <WhereShown items={[{ label: "หน้าแรก · ส่วนแบรนด์", path: "/" }, { label: "หน้าบริการ · ตัวอย่างแบรนด์ที่เลือกใช้", path: "/services/fire-alarm" }, { label: "ตัวเลือกยี่ห้อในหน้าสินค้า (หลังบ้าน)" }]} />
-      <Typography sx={{ color: UI.sub, fontSize: "0.82rem", mb: 1.5 }}>
+      <Typography sx={{ color: UI.sub, fontSize: FS.base, mb: 1.5 }}>
         ⭐ = แบรนด์หลัก (แสดงใหญ่ ขึ้นก่อน) · กดกรอบรูปเพื่ออัปโลโก้ — ใช้ไฟล์ PNG พื้นโปร่งใสจริง ระบบตัดขอบว่างให้อัตโนมัติ · ยี่ห้อที่ไม่ได้อัป เว็บใช้โลโก้ที่ติดมากับเว็บหรือแสดงเป็นชื่อ · บันทึกทันทีที่กด
       </Typography>
       {!brands ? <Skeleton variant="rounded" height={160} /> : (
@@ -358,21 +359,21 @@ function BrandManager({ onOk, onFail }) {
               <Stack direction="row" alignItems="center" spacing={1} sx={{ flex: "1 1 240px", minWidth: 0 }}>
                 <Tooltip title={b.featured ? "เลิกเป็นแบรนด์หลัก" : "ตั้งเป็นแบรนด์หลัก"}>
                   <IconButton size="small" disabled={busy} onClick={() => patch(b, { featured: !b.featured })} aria-label={`สลับแบรนด์หลัก ${b.name}`}>
-                    {b.featured ? <Star sx={{ fontSize: 20, color: "#f59e0b" }} /> : <StarBorder sx={{ fontSize: 20 }} />}
+                    {b.featured ? <Star sx={{ fontSize: 20, color: C.amber }} /> : <StarBorder sx={{ fontSize: 20 }} />}
                   </IconButton>
                 </Tooltip>
                 <Tooltip title={b.logo?.url ? "เปลี่ยนโลโก้" : "อัปโลโก้"}>
                   <Box component="button" type="button" disabled={busy} aria-label={`${b.logo?.url ? "เปลี่ยน" : "อัป"}โลโก้ ${b.name}`}
                     onClick={() => { setLogoFor(b); fileRef.current?.click(); }}
-                    sx={{ width: 84, height: 40, flexShrink: 0, display: "grid", placeItems: "center", p: 0.5, cursor: "pointer", bgcolor: "#fff", border: `1px ${b.logo?.url ? "solid" : "dashed"} ${UI.border}`, borderRadius: 1.5, color: UI.sub, "&:hover": { borderColor: UI.accent } }}>
+                    sx={{ width: 84, height: 40, flexShrink: 0, display: "grid", placeItems: "center", p: 0.5, cursor: "pointer", bgcolor: C.white, border: `1px ${b.logo?.url ? "solid" : "dashed"} ${UI.border}`, borderRadius: 1.5, color: UI.sub, "&:hover": { borderColor: UI.accent } }}>
                     {b.logo?.url
                       ? <Box component="img" src={b.logo.url} alt="" sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
                       : <AddPhotoAlternate sx={{ fontSize: 20 }} />}
                   </Box>
                 </Tooltip>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 700, lineHeight: 1.3 }} noWrap>{b.name}</Typography>
-                  <Typography sx={{ color: UI.sub, fontSize: "0.78rem" }} noWrap>{b.category}{b.status !== "published" && " · ซ่อนอยู่"}</Typography>
+                  <Typography sx={{ fontWeight: FW.semi, lineHeight: 1.3 }} noWrap>{b.name}</Typography>
+                  <Typography sx={{ color: UI.sub, fontSize: FS.sm }} noWrap>{b.category}{b.status !== "published" && " · ซ่อนอยู่"}</Typography>
                 </Box>
               </Stack>
               <Stack direction="row" alignItems="center" sx={{ ml: "auto" }}>
@@ -397,7 +398,7 @@ function BrandManager({ onOk, onFail }) {
             <TextField select size="small" label="หมวด" value={category} onChange={(e) => setCategory(e.target.value)} sx={{ minWidth: 160 }}>
               {["Fire Alarm", "Fire Protection", "Fire Pump", "CCTV", "Access Control", "อื่น ๆ"].map((c) => <MenuItem key={c} value={c}>{c}</MenuItem>)}
             </TextField>
-            <Button variant="outlined" startIcon={<Add />} disabled={busy || !name.trim()} onClick={add} sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2 }}>เพิ่มยี่ห้อ</Button>
+            <Button variant="outlined" startIcon={<Add />} disabled={busy || !name.trim()} onClick={add} sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2 }}>เพิ่มยี่ห้อ</Button>
           </Stack>
         </Stack>
       )}

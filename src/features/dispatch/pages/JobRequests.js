@@ -14,6 +14,7 @@
  * ชัดเจนหมดแล้ว — เปลี่ยนเป็น hero ไล่สีม่วงแบบเดียวกับ SalesDashboard.js เป๊ะ (วงกลมจางตกแต่ง/
  * ปุ่มขาวลอยบนพื้นม่วง) ให้เข้าชุดกันทั้งฝ่าย ไม่ใช่หน้านี้หน้าเดียวที่หลุดโทน
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useState } from "react";
 import { Navigate } from "react-router-dom";
 import { Box, Stack, Typography, Button } from "@mui/material";
@@ -27,7 +28,7 @@ import DispatchRequestDialog from "../components/DispatchRequestDialog";
 import { SALES_ACCENT, TEXT_SUB } from "../dispatchMeta";
 import { PAGE_SX } from "@/shared/ui/PageKit";
 
-const ACCENT_DEEP = "#5b21b6"; // ✅ เทียบสีเดียวกับ SalesDashboard.js — ไล่ระดับม่วงเข้มขึ้นจากขอบขวาล่าง
+const ACCENT_DEEP = C.purpleDark; // ✅ เทียบสีเดียวกับ SalesDashboard.js — ไล่ระดับม่วงเข้มขึ้นจากขอบขวาล่าง
 
 export default function JobRequests() {
   const { can } = usePermissions();
@@ -65,7 +66,7 @@ export default function JobRequests() {
             <Engineering sx={{ fontSize: 21 }} />
           </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.15rem", sm: "1.3rem" }, lineHeight: 1.25, color: "#0f172a" }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, lineHeight: 1.25, color: C.ink }}>
               แจ้งงานให้ช่าง
             </Typography>
             <Typography variant="caption" sx={{ color: TEXT_SUB }}>
@@ -77,8 +78,8 @@ export default function JobRequests() {
           variant="contained" startIcon={<Add sx={{ fontSize: 18 }} />}
           onClick={() => setFormOpen(true)}
           sx={{
-            textTransform: "none", fontWeight: 700, borderRadius: 2, px: 2.5, py: 1, flexShrink: 0,
-            bgcolor: SALES_ACCENT, boxShadow: "none",
+            textTransform: "none", fontWeight: FW.semi, borderRadius: 2, px: 2.5, py: 1, flexShrink: 0,
+            bgcolor: C.blue, boxShadow: "none",
             "&:hover": { bgcolor: ACCENT_DEEP, boxShadow: "none" },
           }}
         >

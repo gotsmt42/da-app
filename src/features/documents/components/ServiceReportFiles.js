@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import FileGalleryDialog from "@/shared/ui/FileGalleryDialog";
 import FileKindThumb from "@/shared/ui/FileKindThumb";
 import React, { useState, useEffect, useMemo } from "react";
@@ -32,10 +33,10 @@ const IS_MOBILE = isMobileDevice();
 
 // ─── Doc-type color scheme (ตรงกับ FileUploadSection ในหน้า Operation) ─────
 const DOC_TYPE_COLOR = {
-  report: "#2563eb",
-  quotation: "#d97706",
-  invoice: "#0891b2",
-  completion: "#059669",
+  report: C.blue,
+  quotation: C.amber,
+  invoice: C.cyan,
+  completion: C.green,
 };
 
 const DOC_TYPES = [
@@ -180,7 +181,7 @@ const ServiceReportFiles = () => {
   // ✅ ผู้ใช้สั่ง (3 ต.ค. 2569): "หน้าเอกสารยังไม่เข้าธีม ดูข้อมูลยาก" — แถวไฟล์แบบกระชับ (ไอคอน · ชื่อไฟล์ ·
   //    โครงการ/งาน 1 บรรทัด · ชนิด/สถานะ/วันที่ 1 บรรทัด · ปุ่ม) แทนการ์ดสูงที่มีรายการ "ไอคอน ป้าย : ค่า" 5 บรรทัด
   const renderFileRow = (f, i) => {
-    const color = DOC_TYPE_COLOR[f.docType] || "#6b7280";
+    const color = DOC_TYPE_COLOR[f.docType] || C.muted;
     const place = [f.site || f.company, f.system, f.time ? `ครั้งที่ ${formatRoundLabel(f.time, f.visitCount, f)}` : ""].filter(Boolean).join(" · ") || "ไม่ระบุโครงการ";
     const open = () => { setPreviewUrl(f.fileUrl); setPreviewFileName(f.fileName); setPreviewIndex(filtered.indexOf(f)); };
     return (
@@ -189,10 +190,10 @@ const ServiceReportFiles = () => {
         {/* 🔁 (10 พ.ย. 2569) ภาพย่อ/ป้ายชนิดไฟล์ชุดกลางของแอป — ชนิดเอกสาร (Service Report/ใบเสนอราคา…) บอกด้วยสีในบรรทัดล่าง */}
         <FileKindThumb name={f.fileName} url={f.fileUrl} size={40} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap title={f.fileName} sx={{ fontWeight: 700, fontSize: "0.88rem", color: INK }}>{f.fileName}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.78rem", color: INK_2 }}>{place}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED }}>
-            <Box component="span" sx={{ color, fontWeight: 700 }}>{f.docTypeLabel}</Box>
+          <Typography noWrap title={f.fileName} sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK }}>{f.fileName}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: INK_2 }}>{place}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>
+            <Box component="span" sx={{ color, fontWeight: FW.semi }}>{f.docTypeLabel}</Box>
             {f.status ? ` · ${f.status}` : ""} · {formatThai(moment(f.uploadedAt).locale("th"), "D MMM YY HH:mm")}
           </Typography>
         </Box>
@@ -251,9 +252,9 @@ const ServiceReportFiles = () => {
             <Panel key={grp.teamName}>
               {/* หัวกลุ่ม: ช่าง/ทีม + จำนวนไฟล์ */}
               <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>
-                <Avatar sx={{ width: 28, height: 28, fontSize: "0.8rem", fontWeight: 800, bgcolor: personColor(grp.teamName) }}>{personInitial(grp.teamName)}</Avatar>
-                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: "0.88rem", color: INK }}>{grp.teamName}</Typography>
-                <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: MUTED }}>{grp.files.length} ไฟล์</Typography>
+                <Avatar sx={{ width: 28, height: 28, fontSize: FS.sm, fontWeight: FW.bold, bgcolor: personColor(grp.teamName) }}>{personInitial(grp.teamName)}</Avatar>
+                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.md, color: INK }}>{grp.teamName}</Typography>
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: MUTED }}>{grp.files.length} ไฟล์</Typography>
               </Stack>
               {grp.files.map((f, i) => renderFileRow(f, i))}
             </Panel>

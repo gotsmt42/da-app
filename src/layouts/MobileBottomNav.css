@@ -18,9 +18,9 @@
     bottom: 0;
     z-index: 1040;
     /* พื้นทึบ ไม่ใช้ backdrop-filter — เบลอใต้แถบที่ fixed ต้องคำนวณใหม่ทุกเฟรมที่เลื่อน ทำให้มือถือกระตุก (25 ต.ค. 2569) */
-    background: #fff;
+    background: var(--c-white);
     /* 🎨 (1 พ.ย. 2569 ผู้ใช้: "สะอาดตาแบบ Agoda · แถบต่างๆ ให้เข้าธีม") เส้นบางอย่างเดียว ไม่มีเงา */
-    border-top: 1px solid #e6e9ef;
+    border-top: 1px solid var(--c-line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     transition: transform 0.2s ease;
   }
@@ -50,27 +50,27 @@
   justify-content: center;
   gap: 3px;
   padding: 0 2px;
-  color: #6b7280;
+  color: var(--c-muted);
   text-decoration: none;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   transition: color 0.15s ease;
 }
 .mbn-item:hover {
-  color: #334155;
+  color: var(--c-text);
 }
 .mbn-item:active .mbn-icon {
   transform: scale(0.9);
 }
 .mbn-item:focus-visible {
-  outline: 2px solid #dc2626;
+  outline: 2px solid var(--c-red);
   outline-offset: -4px;
   border-radius: 10px;
 }
 
 /* ✅ ช่องที่อยู่ตอนนี้ — แดงแบรนด์ทั้งไอคอนและชื่อ ไม่มีขีด ไม่มีพื้น */
 .mbn-item.is-active {
-  color: #dc2626;
+  color: var(--c-red);
 }
 
 .mbn-icon {
@@ -78,13 +78,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 23px;
+  font-size: var(--fs-display);
   line-height: 1;
   transition: transform 0.12s ease;
 }
 .mbn-label {
   max-width: 100%;
-  font-size: 11px;
+  font-size: var(--fs-micro);
   font-weight: 500;
   line-height: 1.15;
   white-space: nowrap;
@@ -92,7 +92,7 @@
   text-overflow: ellipsis;
 }
 .mbn-item.is-active .mbn-label {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .mbn-badge {
@@ -104,10 +104,10 @@
   padding: 0 4px;
   border-radius: 9px;
   background: var(--badge-act);
-  color: #ffffff;
+  color: var(--c-white);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 17px;
   text-align: center;
-  box-shadow: 0 0 0 2px #ffffff;
+  box-shadow: 0 0 0 2px var(--c-white);
 }

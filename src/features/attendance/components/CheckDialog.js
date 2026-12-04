@@ -9,6 +9,7 @@
  * 📷 รูปอัปโหลดเข้า "ไฟล์แนบ" ของงานทันทีที่เลือก (ชุดเดียวกับที่แอดมินเห็น) — กดยกเลิก = ลบรูปที่เพิ่งอัปทิ้ง
  * 📍 ไม่อนุญาตตำแหน่ง/หาไม่เจอ ยังเช็คอินได้ — บันทึกว่า "ไม่มีพิกัด" ให้แอดมินเห็น
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useLinger } from "@/shared/ui/MobileSheet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -26,9 +27,9 @@ import {
   NOTE_PRESETS, ON_SITE_M, distanceM, fmtDistance, fmtTime, watchBestPosition, GPS_GOOD_M, GPS_OK_M, GPS_MIN_WAIT_MS,
 } from "../attendanceMeta";
 
-const GREEN = "#16a34a";
-const AMBER = "#d97706";
-const RED_TONE = "#dc2626";
+const GREEN = C.green;
+const AMBER = C.amber;
+const RED_TONE = C.red;
 
 /**
  * หัวข้อย่อยในหน้าต่าง — ✅ (10 ต.ค. 2569 ผู้ใช้: "ยังไม่สวย ดูยาก ปุ่มล้าสมัย การจัดวางให้ดูง่ายกว่านี้")
@@ -37,26 +38,26 @@ const RED_TONE = "#dc2626";
 /* 🔁 (4 พ.ย. 2569 ผู้ใช้: "หน้าบันทึกเข้างานทำให้ชัดเจน สวยงาม ดูง่ายกว่านี้ · ux ui เข้าธีม")
    ขั้นเป็นเลข 1-2-3 · ทำเสร็จแล้วเลขเปลี่ยนเป็น ✓ สีเขียว — รู้ทันทีว่าเหลืออะไรก่อนกดยืนยัน */
 const Section = ({ n, title, hint, required, done, children }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${done ? alpha(GREEN, 0.35) : LINE}`, borderRadius: "16px", p: 2, mb: 1.5, transition: "border-color .2s" }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${done ? alpha(GREEN, 0.35) : LINE}`, borderRadius: "16px", p: 2, mb: 1.5, transition: "border-color .2s" }}>
     <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: 1.25 }}>
       {n !== undefined && (
-        <Box sx={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: "0.82rem", fontWeight: 900,
-          bgcolor: done ? GREEN : ACCENT_SOFT, color: done ? "#fff" : ACCENT }}>
+        <Box sx={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: FS.base, fontWeight: FW.bold,
+          bgcolor: done ? GREEN : ACCENT_SOFT, color: done ? C.white : ACCENT }}>
           {done ? <CheckRounded sx={{ fontSize: 17 }} /> : n}
         </Box>
       )}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "1rem", fontWeight: 800, color: INK, lineHeight: 1.3 }}>
-          {title}{required && <Box component="span" sx={{ color: "#dc2626" }}> *</Box>}
+        <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK, lineHeight: 1.3 }}>
+          {title}{required && <Box component="span" sx={{ color: C.red }}> *</Box>}
         </Typography>
-        {hint && <Typography sx={{ fontSize: "0.78rem", color: done ? "#15803d" : MUTED, lineHeight: 1.4 }}>{hint}</Typography>}
+        {hint && <Typography sx={{ fontSize: FS.sm, color: done ? C.greenDark : MUTED, lineHeight: 1.4 }}>{hint}</Typography>}
       </Box>
     </Stack>
     {children}
   </Box>
 );
 
-const fieldSx = { "& .MuiOutlinedInput-root": { borderRadius: "12px", bgcolor: "#fff" } };
+const fieldSx = { "& .MuiOutlinedInput-root": { borderRadius: "12px", bgcolor: C.white } };
 
 /**
  * ✅ (15 ต.ค. 2569 ผู้ใช้: "ระบบแจ้งเตือนว่าผู้ใช้ต้องเปิด GPS ก่อน ทำให้หน้าตาสวยงามแบบมืออาชีพที่ใช้กันทั่วไป")
@@ -86,32 +87,32 @@ function GpsRequired({ kind, perm, secure, onRetry, onRequest, onSkip, skipped }
         <Stack direction="row" gap={1.25} alignItems="flex-start">
           <LocationOffRounded sx={{ color: AMBER, fontSize: 26, flexShrink: 0 }} />
           <Box>
-            <Typography sx={{ fontSize: "0.95rem", fontWeight: 900, color: INK }}>ลิงก์นี้ใช้ GPS ไม่ได้</Typography>
-            <Typography sx={{ mt: 0.4, fontSize: "0.82rem", color: MUTED, lineHeight: 1.55 }}>
+            <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK }}>ลิงก์นี้ใช้ GPS ไม่ได้</Typography>
+            <Typography sx={{ mt: 0.4, fontSize: FS.base, color: MUTED, lineHeight: 1.55 }}>
               หน้านี้เปิดผ่าน <b>http://</b> (ไม่ปลอดภัย) มือถือจึงไม่อนุญาตให้เว็บใช้ตำแหน่ง — เปิดแอปผ่านลิงก์จริง <b>https://</b> แล้ว GPS จะใช้ได้ตามปกติ
             </Typography>
           </Box>
         </Stack>
         {/* ลิงก์ทดสอบ http เท่านั้น (ระบบจริงเป็น https เสมอ) — server จริงไม่รับบันทึกที่ไม่มีพิกัด */}
         {!skipped ? (
-          <Button fullWidth variant="outlined" onClick={onSkip} sx={{ ...MBTN.outline("#64748b"), mt: 1.75, minHeight: 42 }}>ทดสอบต่อโดยไม่มีพิกัด</Button>
+          <Button fullWidth variant="outlined" onClick={onSkip} sx={{ ...MBTN.outline(C.muted), mt: 1.75, minHeight: 42 }}>ทดสอบต่อโดยไม่มีพิกัด</Button>
         ) : (
-          <Typography sx={{ mt: 1.25, textAlign: "center", fontSize: "0.76rem", color: AMBER, fontWeight: 700 }}>โหมดทดสอบ — บันทึกแบบไม่มีพิกัด</Typography>
+          <Typography sx={{ mt: 1.25, textAlign: "center", fontSize: FS.sm, color: AMBER, fontWeight: FW.semi }}>โหมดทดสอบ — บันทึกแบบไม่มีพิกัด</Typography>
         )}
       </Box>
     );
   }
   return (
     <Box sx={{ ...CARD, mb: 1.5, overflow: "hidden", border: `1px solid ${alpha(AMBER, 0.35)}` }}>
-      <Box sx={{ px: 2, pt: 2.25, pb: 1.75, textAlign: "center", background: `linear-gradient(180deg, ${alpha(AMBER, 0.1)}, #fff)` }}>
-        <Box sx={{ mx: "auto", width: 64, height: 64, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: "#fff", color: AMBER,
+      <Box sx={{ px: 2, pt: 2.25, pb: 1.75, textAlign: "center", background: `linear-gradient(180deg, ${alpha(AMBER, 0.1)}, ${C.white})` }}>
+        <Box sx={{ mx: "auto", width: 64, height: 64, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: C.white, color: AMBER,
           boxShadow: `0 0 0 8px ${alpha(AMBER, 0.12)}, 0 6px 16px -6px ${alpha(AMBER, 0.6)}` }}>
           <LocationOffRounded sx={{ fontSize: 32 }} />
         </Box>
-        <Typography sx={{ mt: 1.75, fontSize: "1.05rem", fontWeight: 900, color: INK }}>
+        <Typography sx={{ mt: 1.75, fontSize: FS.xl, fontWeight: FW.bold, color: INK }}>
           {canPrompt ? "อนุญาตให้ใช้ตำแหน่งที่ตั้ง" : kind === "denied" ? "เปิดสิทธิ์ตำแหน่งที่ตั้งก่อนบันทึกเข้างาน" : "เปิด GPS ก่อนบันทึกเข้างาน"}
         </Typography>
-        <Typography sx={{ mt: 0.5, fontSize: "0.82rem", color: MUTED, lineHeight: 1.55 }}>
+        <Typography sx={{ mt: 0.5, fontSize: FS.base, color: MUTED, lineHeight: 1.55 }}>
           ระบบใช้ตำแหน่งยืนยันว่าเข้างานที่หน้างานจริง{kind === "denied" ? " — ตอนนี้เบราว์เซอร์ยังไม่ได้รับอนุญาต" : " — ตอนนี้หาสัญญาณ GPS ไม่ได้"}
         </Typography>
       </Box>
@@ -121,28 +122,28 @@ function GpsRequired({ kind, perm, secure, onRetry, onRequest, onSkip, skipped }
             <Button fullWidth variant="contained" disableElevation onClick={onRequest} startIcon={<MyLocationRounded />} sx={{ ...MBTN.primary, minHeight: 48 }}>
               อนุญาตให้ใช้ตำแหน่ง
             </Button>
-            <Typography sx={{ mt: 0.9, textAlign: "center", fontSize: "0.76rem", color: MUTED }}>กดแล้วเลือก “อนุญาต” ในหน้าต่างที่เด้งขึ้นมา</Typography>
+            <Typography sx={{ mt: 0.9, textAlign: "center", fontSize: FS.sm, color: MUTED }}>กดแล้วเลือก “อนุญาต” ในหน้าต่างที่เด้งขึ้นมา</Typography>
           </>
         ) : (
         <>
         <Stack spacing={1}>
           {steps.map((t, i) => (
             <Stack key={t} direction="row" gap={1.25} alignItems="flex-start">
-              <Box sx={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: ACCENT_SOFT, color: ACCENT, fontSize: "0.72rem", fontWeight: 900 }}>{i + 1}</Box>
-              <Typography sx={{ fontSize: "0.84rem", color: INK, lineHeight: 1.55, pt: "1px" }}>{t}</Typography>
+              <Box sx={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: ACCENT_SOFT, color: ACCENT, fontSize: FS.xs, fontWeight: FW.bold }}>{i + 1}</Box>
+              <Typography sx={{ fontSize: FS.base, color: INK, lineHeight: 1.55, pt: "1px" }}>{t}</Typography>
             </Stack>
           ))}
         </Stack>
         <Button fullWidth variant="contained" disableElevation onClick={onRetry} startIcon={<MyLocationRounded />} sx={{ ...MBTN.primary, mt: 2, minHeight: 46 }}>
           ลองอีกครั้ง
         </Button>
-        <Typography sx={{ mt: 0.75, textAlign: "center", fontSize: "0.72rem", color: FAINT }}>เปิดสิทธิ์แล้ว ระบบจะหาตำแหน่งให้อัตโนมัติ</Typography>
+        <Typography sx={{ mt: 0.75, textAlign: "center", fontSize: FS.xs, color: FAINT }}>เปิดสิทธิ์แล้ว ระบบจะหาตำแหน่งให้อัตโนมัติ</Typography>
         </>
         )}
         {/* 🔒 (24 ต.ค. 2569 ผู้ใช้: "ไม่อนุญาตถ้าไม่เปิดตำแหน่ง") ไม่มีทางเลือกบันทึกโดยไม่มีพิกัดอีกแล้ว */}
         <Stack direction="row" gap={0.75} alignItems="center" justifyContent="center" sx={{ mt: 1.25 }}>
           <LocationOffRounded sx={{ fontSize: 15, color: AMBER }} />
-          <Typography sx={{ fontSize: "0.76rem", color: AMBER, fontWeight: 700 }}>ต้องเปิดตำแหน่งก่อน จึงจะกดบันทึกเข้างานได้</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: AMBER, fontWeight: FW.semi }}>ต้องเปิดตำแหน่งก่อน จึงจะกดบันทึกเข้างานได้</Typography>
         </Stack>
       </Box>
     </Box>
@@ -159,13 +160,13 @@ function FileGrid({ items, uploading = 0, onRemove, onAdd, addLabel, highlight }
             <Box component="img" src={thumbUrl(p.fileUrl)} decoding="async" alt={p.fileName} sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <Stack alignItems="center" justifyContent="center" spacing={0.5} sx={{ position: "absolute", inset: 0, p: 1 }}>
-              <DescriptionRounded sx={{ fontSize: 26, color: /\.pdf$/i.test(p.fileName || "") ? "#dc2626" : MUTED }} />
-              <Typography sx={{ fontSize: "0.66rem", fontWeight: 700, color: INK, textAlign: "center", wordBreak: "break-all", lineHeight: 1.25,
+              <DescriptionRounded sx={{ fontSize: 26, color: /\.pdf$/i.test(p.fileName || "") ? C.red : MUTED }} />
+              <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: INK, textAlign: "center", wordBreak: "break-all", lineHeight: 1.25,
                 display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{p.fileName}</Typography>
             </Stack>
           )}
           <IconButton size="small" aria-label="ลบไฟล์" onClick={() => onRemove(p)}
-            sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha(INK, 0.55), color: "#fff", "&:hover": { bgcolor: "#dc2626" } }}>
+            sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha(INK, 0.55), color: C.white, "&:hover": { bgcolor: C.red } }}>
             <Close sx={{ fontSize: 15 }} />
           </IconButton>
         </Box>
@@ -181,7 +182,7 @@ function FileGrid({ items, uploading = 0, onRemove, onAdd, addLabel, highlight }
             boxShadow: highlight ? `0 0 0 3px ${alpha(ACCENT, 0.15)}` : "none" }}>
           <Stack alignItems="center" justifyContent="center" spacing={0.25} sx={{ position: "absolute", inset: 0 }}>
             <AddAPhotoRounded />
-            <Typography sx={{ fontSize: "0.72rem", fontWeight: 800 }}>{addLabel}</Typography>
+            <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold }}>{addLabel}</Typography>
           </Stack>
         </ButtonBase>
       )}
@@ -370,35 +371,35 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
   if (!shown) return null;
   return (
     <Dialog open={open} onClose={cancel} fullScreen={fullScreen} fullWidth maxWidth="sm" sx={zIndex ? { zIndex } : undefined}
-      PaperProps={{ sx: { borderRadius: fullScreen ? 0 : 3, bgcolor: "#fff" } }}>
+      PaperProps={{ sx: { borderRadius: fullScreen ? 0 : 3, bgcolor: C.white } }}>
       {/* หัว */}
       <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 2.5, pt: 2, pb: 1.5, borderBottom: `1px solid ${LINE}` }}>
         <Box sx={{ width: 40, height: 40, borderRadius: 2.5, display: "grid", placeItems: "center", bgcolor: ACCENT_SOFT, color: ACCENT, flexShrink: 0 }}>
           <LoginRounded />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1.12rem", color: INK }}>บันทึกเข้างานของฉัน</Typography>
-          <Typography noWrap sx={{ fontSize: "0.78rem", color: MUTED }}>{[jobLabel, event?.jobNo].filter(Boolean).join(" · ")}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: INK }}>บันทึกเข้างานของฉัน</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{[jobLabel, event?.jobNo].filter(Boolean).join(" · ")}</Typography>
         </Box>
         <IconButton onClick={cancel} aria-label="ปิด"><Close /></IconButton>
       </Stack>
 
-      <DialogContent sx={{ px: { xs: 1.5, sm: 2.5 }, pt: "16px !important", pb: 1, bgcolor: "#f8fafc" }}>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 2.5 }, pt: "16px !important", pb: 1, bgcolor: C.surface }}>
         {/* เวลา — ตัวใหญ่กลางการ์ด อ่านได้ในแวบเดียว */}
-        <Box sx={{ mb: 1.5, p: 2, borderRadius: "16px", bgcolor: "#fff", border: `1px solid ${LINE}`, textAlign: "center" }}>
+        <Box sx={{ mb: 1.5, p: 2, borderRadius: "16px", bgcolor: C.white, border: `1px solid ${LINE}`, textAlign: "center" }}>
           <Stack direction="row" alignItems="center" justifyContent="center" gap={0.75}>
             <AccessTimeRounded sx={{ color: ACCENT, fontSize: 20 }} />
-            <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: ACCENT }}>เวลาเข้างาน</Typography>
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: ACCENT }}>เวลาเข้างาน</Typography>
           </Stack>
-          <Typography sx={{ fontSize: "2.6rem", fontWeight: 900, color: INK, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>
-            {fmtTime(serverNow)} <Box component="span" sx={{ fontSize: "1rem", fontWeight: 700, color: MUTED }}>น.</Box>
+          <Typography sx={{ fontSize: "2.6rem", fontWeight: FW.bold, color: INK, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>
+            {fmtTime(serverNow)} <Box component="span" sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: MUTED }}>น.</Box>
           </Typography>
-          <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: "#334155" }}>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.text }}>
             {new Intl.DateTimeFormat("th-TH", { timeZone: "Asia/Bangkok", weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(new Date(serverNow))}
           </Typography>
           <Stack direction="row" alignItems="center" justifyContent="center" gap={0.6} sx={{ mt: 1, pt: 1, borderTop: `1px dashed ${LINE}` }}>
             <LockClockRounded sx={{ fontSize: 15, color: FAINT }} />
-            <Typography sx={{ fontSize: "0.74rem", color: MUTED }}>เวลาจากเซิร์ฟเวอร์ = เวลาที่กดยืนยัน · แก้ได้โดยขอผ่านแอดมิน</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: MUTED }}>เวลาจากเซิร์ฟเวอร์ = เวลาที่กดยืนยัน · แก้ได้โดยขอผ่านแอดมิน</Typography>
           </Stack>
         </Box>
 
@@ -408,15 +409,15 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
         ) : (
         <Section n={1} title="ตำแหน่งของคุณ" done={!gpsSettling && !gpsBlocked}
           hint={gpsSettling ? "กำลังหาตำแหน่ง — ถือเครื่องนิ่งๆ ในที่โล่ง" : "เทียบกับพิกัดหน้างาน"}>
-          {jobLabel && <Typography sx={{ mb: 0.75, fontSize: "0.78rem", color: MUTED }}>หน้างาน: <Box component="span" sx={{ fontWeight: 800, color: INK }}>{event?.site || event?.company || jobLabel}</Box></Typography>}
+          {jobLabel && <Typography sx={{ mb: 0.75, fontSize: FS.sm, color: MUTED }}>หน้างาน: <Box component="span" sx={{ fontWeight: FW.bold, color: INK }}>{event?.site || event?.company || jobLabel}</Box></Typography>}
           <Stack direction="row" alignItems="center" gap={1.25} sx={{ p: 1.5, borderRadius: 2.5, border: `1px solid ${alpha(locationCard.tone, 0.3)}`, bgcolor: alpha(locationCard.tone, 0.05) }}>
             <Box sx={{ color: locationCard.tone, display: "flex", "& svg": { fontSize: 22 } }}>{locationCard.icon}</Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: "0.9rem", fontWeight: 800, color: INK }}>{locationCard.title}</Typography>
-              {locationCard.sub && <Typography sx={{ fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 }}>{locationCard.sub}</Typography>}
+              <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK }}>{locationCard.title}</Typography>
+              {locationCard.sub && <Typography sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.45 }}>{locationCard.sub}</Typography>}
             </Box>
             {pos !== null && (
-              <Button size="small" onClick={locate} startIcon={<RefreshRounded />} sx={{ flexShrink: 0, fontWeight: 800, color: ACCENT }}>หาใหม่</Button>
+              <Button size="small" onClick={locate} startIcon={<RefreshRounded />} sx={{ flexShrink: 0, fontWeight: FW.bold, color: ACCENT }}>หาใหม่</Button>
             )}
           </Stack>
         </Section>
@@ -432,7 +433,7 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
         <Box sx={{ ...CARD, mb: 1.5, overflow: "hidden" }}>
           <ButtonBase onClick={() => setNoteOpen((v) => !v)} aria-expanded={noteOpen}
             sx={{ width: "100%", justifyContent: "space-between", px: 2, py: 1.5, fontFamily: "inherit", textAlign: "left" }}>
-            <Typography sx={{ fontSize: "0.88rem", fontWeight: 700, color: INK }}>เพิ่มหมายเหตุ <Box component="span" sx={{ fontWeight: 400, color: MUTED }}>(ถ้ามี)</Box></Typography>
+            <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK }}>เพิ่มหมายเหตุ <Box component="span" sx={{ fontWeight: FW.regular, color: MUTED }}>(ถ้ามี)</Box></Typography>
             <ExpandMoreRounded sx={{ color: MUTED, transform: noteOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
           </ButtonBase>
           <Collapse in={noteOpen} unmountOnExit>
@@ -446,12 +447,12 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
                 return (
                   <ButtonBase key={text} onClick={() => setNotePreset(on ? "" : text)} role="radio" aria-checked={on}
                     sx={{ justifyContent: "flex-start", gap: 1.5, px: 1.75, minHeight: 52, borderRadius: 2.5, fontFamily: "inherit",
-                      border: `1.5px solid ${on ? ACCENT : LINE}`, bgcolor: on ? ACCENT_SOFT : "#fff", transition: "all .12s" }}>
+                      border: `1.5px solid ${on ? ACCENT : LINE}`, bgcolor: on ? ACCENT_SOFT : C.white, transition: "all .12s" }}>
                     <Icon sx={{ fontSize: 22, color: on ? ACCENT : MUTED }} />
-                    <Typography sx={{ flex: 1, textAlign: "left", fontSize: "0.95rem", fontWeight: on ? 800 : 600, color: on ? ACCENT : INK }}>{text}</Typography>
+                    <Typography sx={{ flex: 1, textAlign: "left", fontSize: FS.lg, fontWeight: on ? FW.bold : FW.semi, color: on ? ACCENT : INK }}>{text}</Typography>
                     <Box sx={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center",
-                      border: `2px solid ${on ? ACCENT : "#cbd5e1"}`, bgcolor: on ? ACCENT : "#fff" }}>
-                      {on && <CheckRounded sx={{ fontSize: 15, color: "#fff" }} />}
+                      border: `2px solid ${on ? ACCENT : C.lineStrong}`, bgcolor: on ? ACCENT : C.white }}>
+                      {on && <CheckRounded sx={{ fontSize: 15, color: C.white }} />}
                     </Box>
                   </ButtonBase>
                 );
@@ -462,22 +463,22 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
             </Box>
           </Collapse>
         </Box>
-        {err && <Typography sx={{ mt: 2, fontSize: "0.82rem", fontWeight: 700, color: "#dc2626" }}>{err}</Typography>}
+        {err && <Typography sx={{ mt: 2, fontSize: FS.base, fontWeight: FW.semi, color: C.red }}>{err}</Typography>}
       </DialogContent>
       {/* ✅ บอกชัดว่าเหลืออะไรก่อนกดยืนยันได้ */}
-      <Stack direction="row" alignItems="center" justifyContent="center" gap={1.5} sx={{ px: 2, py: 0.9, bgcolor: canSubmit ? "#f0fdf4" : "#fffbeb", borderTop: `1px solid ${LINE}` }}>
+      <Stack direction="row" alignItems="center" justifyContent="center" gap={1.5} sx={{ px: 2, py: 0.9, bgcolor: canSubmit ? C.greenSoft : C.amberSoft, borderTop: `1px solid ${LINE}` }}>
         {[["ตำแหน่ง", !gpsSettling && !gpsBlocked], ["รูปหน้างาน", !needPhoto]].map(([label, ok]) => (
           <Stack key={label} direction="row" alignItems="center" gap={0.5}>
             {ok ? <CheckCircleRounded sx={{ fontSize: 17, color: GREEN }} /> : <Box sx={{ width: 15, height: 15, borderRadius: "50%", border: `2px solid ${AMBER}` }} />}
-            <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: ok ? "#15803d" : "#92400e" }}>{label}</Typography>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: ok ? C.greenDark : C.amberDark }}>{label}</Typography>
           </Stack>
         ))}
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: canSubmit ? "#15803d" : "#92400e" }}>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: canSubmit ? C.greenDark : C.amberDark }}>
           {canSubmit ? "· พร้อมบันทึก" : "· ยังไม่ครบ"}
         </Typography>
       </Stack>
 
-      <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${LINE}`, gap: 1, bgcolor: "#fff" }}>
+      <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${LINE}`, gap: 1, bgcolor: C.white }}>
         <Button onClick={cancel} disabled={saving} sx={{ ...MBTN.ghost, px: 2 }}>ยกเลิก</Button>
         <Button variant="contained" disableElevation onClick={submit} disabled={!canSubmit}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <LoginRounded />}

@@ -5,6 +5,7 @@
  * ✅ ตัวกรองสถานะเป็นชิปพร้อมตัวเลข — เห็นทันทีว่าค้างกี่ใบในแต่ละขั้นโดยไม่ต้องกดดูทีละอัน
  * ⚠️ ขอบเขตข้อมูล (ช่างเห็นเฉพาะของตัวเอง) บังคับที่ server — หน้านี้แสดงเท่าที่ได้รับมา
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -78,7 +79,7 @@ const INBOX_GROUPS = [
   // ⚠️ คนละงานกับข้างบน — ใบสำรองจ่ายคือพนักงานควักเงินตัวเองรออยู่ ไม่ใช่การปิดส่วนต่างของเงินที่จ่ายไปแล้ว
   { key: "reimburse", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · คืนค่าสำรองจ่าย", hint: "ขั้นที่ 3 จาก 3 — อนุมัติแล้ว รอโอนคืนให้ผู้เบิก", match: (e) => slipKind(e) === "reimburse" && e.status === "approved" },
   // ✅ เงินออกไปหาคนนอก (ผู้รับเหมา) — แยกกลุ่มให้ผู้อนุมัติเบิกจ่ายเห็นชัดว่าเป็นค่าจ้าง ไม่ใช่เงินพนักงาน
-  { key: "contractor", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · ค่าจ้างผู้รับเหมา", hint: "ขั้นที่ 3 จาก 3 — อนุมัติแล้ว รอโอนยอดสุทธิให้ผู้รับเหมา", match: (e) => slipKind(e) === "contractor" && e.status === "approved" },
+  { key: "contractor", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · ใบเบิกค่าจ้าง", hint: "ขั้นที่ 3 จาก 3 — อนุมัติแล้ว รอโอนยอดสุทธิให้ผู้รับเหมา", match: (e) => slipKind(e) === "contractor" && e.status === "approved" },
   { key: "overdue", cap: "viewAllExpenses", title: "Advance เลยกำหนดเคลียร์", hint: "จ่ายเงินไปแล้วแต่ยังไม่ส่งใบเคลม", match: (e) => isOverdueClear(e) },
 ];
 
@@ -105,7 +106,7 @@ const StatusText = ({ e }) => (
     {isOverdueClear(e) && (
       <Box component="span" sx={{
         display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.8, borderRadius: 1.5,
-        bgcolor: "#dc2626", color: "#fff", fontSize: "0.7rem", fontWeight: 800,
+        bgcolor: C.red, color: C.white, fontSize: FS.micro, fontWeight: FW.bold,
       }}>
         <WarningAmber sx={{ fontSize: 14 }} />เลยกำหนด
       </Box>
@@ -121,13 +122,13 @@ const Requester = ({ e, avatars, size = 34 }) => {
   return (
     <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
       <Avatar src={avatars?.get(String(e.requester?.userId || "")) || undefined}
-        sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: 700, bgcolor: personColor(name), flexShrink: 0 }}>
+        sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: FW.semi, bgcolor: personColor(name), flexShrink: 0 }}>
         {personInitial(name)}
       </Avatar>
       <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.875rem", color: "#1e293b", lineHeight: 1.35 }}>{name}</Typography>
+        <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.35 }}>{name}</Typography>
         {e.requester?.position && (
-          <Typography noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB, lineHeight: 1.3 }}>{e.requester.position}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.3 }}>{e.requester.position}</Typography>
         )}
       </Box>
     </Stack>
@@ -145,8 +146,8 @@ const amountNote = (e) => {
 
 const AmountCell = ({ e }) => (
   <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-    <Typography sx={{ fontWeight: 700, fontSize: "0.92rem", color: "#1e293b", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{baht(e.total)}</Typography>
-    {amountNote(e) && <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 500, whiteSpace: "nowrap" }}>{amountNote(e)}</Typography>}
+    <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{baht(e.total)}</Typography>
+    {amountNote(e) && <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.medium, whiteSpace: "nowrap" }}>{amountNote(e)}</Typography>}
   </Box>
 );
 
@@ -168,31 +169,31 @@ const ContractorCard = ({ e, onOpen }) => {
   ].filter(Boolean).join(" · ");
   return (
     <Box onClick={() => onOpen(e._id)} role="button" sx={{
-      p: 1.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer",
-      boxShadow: "none", "&:active": { bgcolor: "#f8fafc" },
+      p: 1.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer",
+      boxShadow: "none", "&:active": { bgcolor: C.surface },
     }}>
       <Stack direction="row" spacing={1.25} alignItems="center">
-        <Avatar sx={{ width: 38, height: 38, fontSize: "1rem", fontWeight: 700, bgcolor: personColor(name), flexShrink: 0 }}>{personInitial(name)}</Avatar>
+        <Avatar sx={{ width: 38, height: 38, fontSize: FS.lg, fontWeight: FW.semi, bgcolor: personColor(name), flexShrink: 0 }}>{personInitial(name)}</Avatar>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.9rem", color: "#1e293b" }}>{name}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{c.isCompany ? "นิติบุคคล" : "บุคคลธรรมดา"} · {e.docNo}</Typography>
+          <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink }}>{name}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{c.isCompany ? "นิติบุคคล" : "บุคคลธรรมดา"} · {e.docNo}</Typography>
         </Box>
         <StatusText e={e} />
       </Stack>
       {jobsShortText(e) && (
-        <Typography sx={{ mt: 1, fontSize: "0.84rem", fontWeight: 400, color: "#475569", lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+        <Typography sx={{ mt: 1, fontSize: FS.base, fontWeight: FW.regular, color: C.sub, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
           {jobsShortText(e)}
         </Typography>
       )}
       <Stack direction="row" alignItems="flex-end" sx={{ mt: 1, pt: 1, borderTop: `1px solid ${BORDER_MAIN}` }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontSize: "0.76rem", fontWeight: 500, color: "#475569" }}>{meta}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.7rem", color: TEXT_SUB }}>{thaiDate(e.docDate)}{e.requester?.name ? ` · จัดทำโดย ${personFullName(e.requester) || e.requester.name}` : ""}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: C.sub }}>{meta}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.micro, color: TEXT_SUB }}>{thaiDate(e.docDate)}{e.requester?.name ? ` · จัดทำโดย ${personFullName(e.requester) || e.requester.name}` : ""}</Typography>
         </Box>
         <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-          <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB, lineHeight: 1.2 }}>จ่ายสุทธิ</Typography>
-          <Typography sx={{ fontWeight: 700, fontSize: "1rem", color: "#1e293b", lineHeight: 1.25, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{baht(net)}</Typography>
-          {money(e.total) !== net && <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>ค่าจ้าง {baht(e.total)}</Typography>}
+          <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, lineHeight: 1.2 }}>จ่ายสุทธิ</Typography>
+          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: C.ink, lineHeight: 1.25, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{baht(net)}</Typography>
+          {money(e.total) !== net && <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, whiteSpace: "nowrap" }}>ค่าจ้าง {baht(e.total)}</Typography>}
         </Box>
       </Stack>
     </Box>
@@ -201,15 +202,15 @@ const ContractorCard = ({ e, onOpen }) => {
 
 const MobileCard = ({ e, onOpen, avatars }) => (slipKind(e) === "contractor" ? <ContractorCard e={e} onOpen={onOpen} /> : (
   <Box onClick={() => onOpen(e._id)} role="button" sx={{
-    p: 1.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer",
-    boxShadow: "none", "&:active": { bgcolor: "#f8fafc" },
+    p: 1.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer",
+    boxShadow: "none", "&:active": { bgcolor: C.surface },
   }}>
     <Stack direction="row" spacing={1} alignItems="center">
       <Box sx={{ flex: 1, minWidth: 0 }}><Requester e={e} avatars={avatars} size={32} /></Box>
       <AmountCell e={e} />
     </Stack>
     <Typography sx={{
-      mt: 1, fontWeight: 400, fontSize: "0.86rem", color: "#334155", lineHeight: 1.45,
+      mt: 1, fontWeight: FW.regular, fontSize: FS.base, color: C.text, lineHeight: 1.45,
       display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
     }}>
       {e.subject}
@@ -226,8 +227,8 @@ const MobileCard = ({ e, onOpen, avatars }) => (slipKind(e) === "contractor" ? <
 ));
 
 const DesktopTable = ({ rows, onOpen, avatars }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-    <Table size="small" sx={{ minWidth: 820, "& th": { fontWeight: 600, color: TEXT_SUB, fontSize: "0.76rem", bgcolor: "#f8fafc", whiteSpace: "nowrap" } }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Table size="small" sx={{ minWidth: 820, "& th": { fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.sm, bgcolor: C.surface, whiteSpace: "nowrap" } }}>
       <TableHead>
         <TableRow>
           <TableCell>ผู้เบิก</TableCell>
@@ -245,9 +246,9 @@ const DesktopTable = ({ rows, onOpen, avatars }) => (
               {/* ใบค่าจ้างผู้รับเหมา: ผู้รับเงิน = ผู้รับเหมา (เด่น) · ผู้จัดทำเป็นบรรทัดรอง */}
               {slipKind(e) === "contractor" ? (
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-                  <Avatar sx={{ width: 34, height: 34, fontSize: "0.9rem", fontWeight: 700, bgcolor: personColor(e.contractor?.name || "-"), flexShrink: 0 }}>{personInitial(e.contractor?.name || "-")}</Avatar>
+                  <Avatar sx={{ width: 34, height: 34, fontSize: FS.md, fontWeight: FW.semi, bgcolor: personColor(e.contractor?.name || "-"), flexShrink: 0 }}>{personInitial(e.contractor?.name || "-")}</Avatar>
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.86rem", color: "#1e293b" }}>{e.contractor?.name || "-"}</Typography>
+                    <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base, color: C.ink }}>{e.contractor?.name || "-"}</Typography>
                     <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>จัดทำโดย {personFullName(e.requester) || e.requester?.name || "-"}</Typography>
                   </Box>
                 </Stack>
@@ -256,19 +257,19 @@ const DesktopTable = ({ rows, onOpen, avatars }) => (
             <TableCell sx={{ whiteSpace: "nowrap" }}>
               <Stack direction="row" spacing={0.75} alignItems="center">
                 <KindBadge kind={slipKind(e)} variant="soft" />
-                <Typography sx={{ fontWeight: 600, fontSize: "0.85rem", color: "#334155" }}>{e.docNo}</Typography>
+                <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, color: C.text }}>{e.docNo}</Typography>
               </Stack>
               <Typography variant="caption" sx={{ color: TEXT_SUB }}>{thaiDate(e.docDate)}</Typography>
             </TableCell>
             <TableCell sx={{ maxWidth: 380 }}>
-              <Typography sx={{ fontWeight: 400, fontSize: "0.86rem", color: "#334155" }} noWrap>{e.subject}</Typography>
+              <Typography sx={{ fontWeight: FW.regular, fontSize: FS.base, color: C.text }} noWrap>{e.subject}</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }} noWrap>
                 {[refLabel(e), jobsShortText(e), `${e.items?.length || 0} รายการ`].filter(Boolean).join(" · ")}
               </Typography>
             </TableCell>
             <TableCell align="right"><AmountCell e={e} /></TableCell>
             <TableCell><StatusText e={e} /></TableCell>
-            <TableCell><ChevronRight sx={{ color: "#cbd5e1" }} /></TableCell>
+            <TableCell><ChevronRight sx={{ color: C.lineStrong }} /></TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -419,14 +420,14 @@ export default function ExpenseList({
     <Stack
       direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
       sx={isDesktop
-        ? { mb: 1.5, p: 1, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none" }
+        ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none" }
         : { "& > *": { width: "100%" } }}
     >
       <TextField
         size="small" placeholder="ค้นหาเลขที่ / เรื่อง / ผู้เบิก / งาน" value={q} onChange={(ev) => setQ(ev.target.value)}
         sx={{
           flex: 1, minWidth: 0,
-          "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: "#f8fafc", height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: BORDER_MAIN }, "&.Mui-focused": { bgcolor: "#fff" } },
+          "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.surface, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: BORDER_MAIN }, "&.Mui-focused": { bgcolor: C.white } },
         }}
         InputProps={{
           startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: TEXT_SUB }} /></InputAdornment>,
@@ -444,13 +445,13 @@ export default function ExpenseList({
           <ToggleButtonGroup
             size="small" exclusive value={claimType} onChange={(_, v) => v && onClaimTypeChange(v)}
             sx={{
-              flex: { xs: "1 1 100%", md: "0 0 auto" }, minWidth: { xs: 0, md: "auto" }, bgcolor: "#f1f5f9", p: 0.4, gap: 0.4, borderRadius: 2.5, height: 40,
+              flex: { xs: "1 1 100%", md: "0 0 auto" }, minWidth: { xs: 0, md: "auto" }, bgcolor: C.fill, p: 0.4, gap: 0.4, borderRadius: 2.5, height: 40,
               "& .MuiToggleButton-root": {
-                flex: { xs: 1, md: "0 0 auto" }, border: "0 !important", m: "0 !important", borderRadius: "8px !important", textTransform: "none", fontWeight: 700, fontSize: "0.8rem",
+                flex: { xs: 1, md: "0 0 auto" }, border: "0 !important", m: "0 !important", borderRadius: "8px !important", textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm,
                 color: TEXT_SUB, px: { xs: 0.75, md: 1.75 }, whiteSpace: "nowrap", minWidth: { xs: 0, md: "auto" },
                 "&:hover": { bgcolor: "rgba(255,255,255,.6)" },
-                "&.Mui-selected": { bgcolor: "#fff", color: TEXT_MAIN, boxShadow: "0 1px 3px rgba(15,23,42,.12)" },
-                "&.Mui-selected:hover": { bgcolor: "#fff" },
+                "&.Mui-selected": { bgcolor: C.white, color: TEXT_MAIN, boxShadow: "0 1px 3px rgba(15,23,42,.12)" },
+                "&.Mui-selected:hover": { bgcolor: C.white },
               },
             }}
           >
@@ -496,8 +497,8 @@ export default function ExpenseList({
     const keys = ["all", ...(kind === "advance" ? ["overdue"] : []), ...STATUS_FILTERS[kind]]
       .filter((s) => s === "all" || s === status || (counts[s] || 0) > 0);
     const items = keys.map((s) => {
-      if (s === "all") return { value: "all", label: "ทุกสถานะ", count: counts.all || 0, unit: "ใบ", icon: <Apps />, color: "#475569" };
-      if (s === "overdue") return { value: "overdue", label: "เลยกำหนดเคลียร์", shortLabel: "เลยกำหนด", count: counts.overdue || 0, unit: "ใบ", icon: <WarningAmber />, color: "#dc2626", alert: true };
+      if (s === "all") return { value: "all", label: "ทุกสถานะ", count: counts.all || 0, unit: "ใบ", icon: <Apps />, color: C.sub };
+      if (s === "overdue") return { value: "overdue", label: "เลยกำหนดเคลียร์", shortLabel: "เลยกำหนด", count: counts.overdue || 0, unit: "ใบ", icon: <WarningAmber />, color: C.red, alert: true };
       const st = statusMeta(s, kind);
       const Icon = STATUS_ICON[s] || Apps;
       return { value: s, label: st.label, shortLabel: String(st.label).split(" · ")[0], count: counts[s] || 0, unit: "ใบ", icon: <Icon />, color: st.color, alert: s === "rejected" };
@@ -511,9 +512,9 @@ export default function ExpenseList({
     : <Stack spacing={1}>{list.map((e) => <MobileCard key={e._id} e={e} onOpen={onOpen} avatars={avatars} />)}</Stack>);
 
   const empty = (text, action) => (
-    <Stack alignItems="center" spacing={1.25} sx={{ py: 6, px: 2, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5, textAlign: "center" }}>
-      <Inbox sx={{ fontSize: 44, color: "#cbd5e1" }} />
-      <Typography sx={{ fontWeight: 700, color: TEXT_SUB }}>{text}</Typography>
+    <Stack alignItems="center" spacing={1.25} sx={{ py: 6, px: 2, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5, textAlign: "center" }}>
+      <Inbox sx={{ fontSize: 44, color: C.lineStrong }} />
+      <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>{text}</Typography>
       {action}
     </Stack>
   );
@@ -525,12 +526,12 @@ export default function ExpenseList({
           {/* ── มือถือ: ตัวกรองที่เปิดอยู่เป็นชิปกดลบได้ (แผงเต็มอยู่ในแผ่นล่าง เปิดจากปุ่มบนหัวเพจ) ── */}
           {activeFilterCount > 0 && (
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ mb: 1.25, flexWrap: "wrap" }}>
-              {statusLabel && <Chip size="small" label={`สถานะ: ${statusLabel}`} onDelete={() => setStatus("all")} sx={{ fontWeight: 700 }} />}
-              {q.trim() && <Chip size="small" label={`ค้นหา: ${q.trim()}`} onDelete={() => setQ("")} sx={{ fontWeight: 700, maxWidth: "100%" }} />}
-              {person !== "all" && <Chip size="small" label={`ผู้เบิก: ${selectedName === "all" ? "-" : selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: 700 }} />}
-              {period !== "all" && <Chip size="small" label={PERIODS.find((x) => x.value === period)?.label} onDelete={() => setPeriod("all")} sx={{ fontWeight: 700 }} />}
+              {statusLabel && <Chip size="small" label={`สถานะ: ${statusLabel}`} onDelete={() => setStatus("all")} sx={{ fontWeight: FW.semi }} />}
+              {q.trim() && <Chip size="small" label={`ค้นหา: ${q.trim()}`} onDelete={() => setQ("")} sx={{ fontWeight: FW.semi, maxWidth: "100%" }} />}
+              {person !== "all" && <Chip size="small" label={`ผู้เบิก: ${selectedName === "all" ? "-" : selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: FW.semi }} />}
+              {period !== "all" && <Chip size="small" label={PERIODS.find((x) => x.value === period)?.label} onDelete={() => setPeriod("all")} sx={{ fontWeight: FW.semi }} />}
               {kind === "claim" && claimType !== "all" && onClaimTypeChange && (
-                <Chip size="small" label={CLAIM_TYPE_FILTERS.find((x) => x.value === claimType)?.label} onDelete={() => onClaimTypeChange("all")} sx={{ fontWeight: 700 }} />
+                <Chip size="small" label={CLAIM_TYPE_FILTERS.find((x) => x.value === claimType)?.label} onDelete={() => onClaimTypeChange("all")} sx={{ fontWeight: FW.semi }} />
               )}
             </Stack>
           )}
@@ -538,12 +539,11 @@ export default function ExpenseList({
             anchor="bottom" open={mobileFiltersOpen} onClose={() => onMobileFiltersClose?.()}
             PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "85vh" } }}
           >
-            <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: "#cbd5e1", mx: "auto", mb: 1.25 }} />
             <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-              <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN }}>ค้นหาและตัวกรอง</Typography>
+              <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ค้นหาและตัวกรอง</Typography>
               {activeFilterCount > 0 && (
                 <Button size="small" onClick={() => { setQ(""); setPerson("all"); setPeriod("all"); setStatus("all"); if (kind === "claim") onClaimTypeChange?.("all"); }}
-                  sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626" }}>
+                  sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>
                   ล้างทั้งหมด
                 </Button>
               )}
@@ -553,13 +553,13 @@ export default function ExpenseList({
             {/* ✅ สถานะ — อยู่ในแผ่นเดียวกับตัวกรอง (ผู้ใช้ขอ) ไม่กินจอเหนือรายการ */}
             {statusTiles && (
               <Box sx={{ mt: 1.75, "& > div": { mb: 0 } }}>
-                <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: TEXT_SUB, mb: 0.75 }}>สถานะ</Typography>
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: TEXT_SUB, mb: 0.75 }}>สถานะ</Typography>
                 {statusTiles}
               </Box>
             )}
             <Button
               fullWidth variant="contained" onClick={() => onMobileFiltersClose?.()}
-              sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: 800, borderRadius: 2.5, boxShadow: "none", bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}
+              sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
             >
               ดูผลลัพธ์ {visible.length.toLocaleString()} ใบ
             </Button>
@@ -573,13 +573,13 @@ export default function ExpenseList({
         // 🔁 (12 พ.ย. 2569 ผู้ใช้: "ปุ่ม PDF ดูวางเกะกะ ไม่สวย หาจุดวางให้เหมาะสม")
         //    แถวสรุปหัวรายการ: ซ้าย = จำนวนใบ · ยอดรวม · ขวา = ปุ่ม PDF เล็ก (เดิมปุ่มใหญ่ลอยอยู่แถวเดียวโดดๆ)
         <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1, px: 0.25 }}>
-          <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.84rem", color: TEXT_SUB }} noWrap>
-            <Box component="span" sx={{ fontWeight: 800, color: TEXT_MAIN }}>{visible.length.toLocaleString()} ใบ</Box>
+          <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: TEXT_SUB }} noWrap>
+            <Box component="span" sx={{ fontWeight: FW.bold, color: TEXT_MAIN }}>{visible.length.toLocaleString()} ใบ</Box>
             {" · รวม "}{baht(visible.filter((e) => e.status !== "cancelled").reduce((sum, e) => sum + (Number(e.total) || 0), 0))}
-            <Box component="span" sx={{ color: "#94a3b8" }}> (ไม่รวมใบยกเลิก)</Box>
+            <Box component="span" sx={{ color: C.faint }}> (ไม่รวมใบยกเลิก)</Box>
           </Typography>
           <ExportPdfButton onClick={() => setBulkOpen(true)} label="PDF ทั้งหมด" count={visible.filter((e) => e.status !== "cancelled").length} compact={false}
-            sx={{ height: 34, px: 1.25, fontSize: "0.8rem", borderRadius: 99 }} />
+            sx={{ height: 34, px: 1.25, fontSize: FS.sm, borderRadius: 99 }} />
         </Stack>
       )}
       {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
@@ -602,8 +602,8 @@ export default function ExpenseList({
               {groups.map((g) => (
                 <Box key={g.key}>
                   <Stack direction="row" alignItems="baseline" spacing={1} sx={{ mb: 1 }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: "0.98rem" }}>{g.title}</Typography>
-                    <Chip size="small" label={g.rows.length} sx={{ height: 20, fontWeight: 800 }} />
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>{g.title}</Typography>
+                    <Chip size="small" label={g.rows.length} sx={{ height: 20, fontWeight: FW.bold }} />
                     <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "inline" } }}>{g.hint}</Typography>
                   </Stack>
                   {renderRows(g.rows)}
@@ -619,7 +619,7 @@ export default function ExpenseList({
             <Stack alignItems="center" sx={{ mt: 1.5 }}>
               <Pagination count={pageCount} page={curPage} onChange={(_, n) => goPage(n)} shape="rounded" size={isDesktop ? "medium" : "small"}
                 siblingCount={isDesktop ? 1 : 0}
-                sx={{ "& .Mui-selected": { bgcolor: "#eff6ff !important", color: "#1d4ed8", borderColor: "#bfdbfe" } }} />
+                sx={{ "& .Mui-selected": { bgcolor: `${C.blueSoft} !important`, color: C.blueDark, borderColor: C.blueLine } }} />
             </Stack>
           )}
           {/* ยอดรวมย้ายไปแถวสรุปหัวรายการแล้ว — ท้ายรายการบอกแค่ช่วงที่แสดงเมื่อมีหลายหน้า */}
@@ -631,13 +631,13 @@ export default function ExpenseList({
           {kind && (
             <ExpenseBulkPrint open={bulkOpen} onClose={() => setBulkOpen(false)} docs={visible}
               kind={kind === "claim" && claimType === "reimburse" ? "reimburse" : kind}
-              label={kind === "contractor" ? "ใบค่าจ้างผู้รับเหมา" : kind === "claim" ? (claimType === "reimburse" ? "ใบสำรองจ่าย" : "ใบเคลม") : "ใบ Advance"} />
+              label={kind === "contractor" ? "ใบเบิกค่าจ้าง" : kind === "claim" ? (claimType === "reimburse" ? "ใบสำรองจ่าย" : "ใบเคลม") : "ใบ Advance"} />
           )}
         </>
       ) : (
         empty(
           rows.length ? "ไม่พบรายการตามตัวกรอง"
-            : kind === "contractor" ? "ยังไม่มีใบเบิกค่าจ้างผู้รับเหมา"
+            : kind === "contractor" ? "ยังไม่มีใบเบิกค่าจ้าง"
             : kind === "claim" ? (claimType === "reimburse" ? "ยังไม่มีใบสำรองจ่าย" : "ยังไม่มีใบเคลม")
               : "ยังไม่มีใบเบิก Advance",
           !rows.length && onCreate && (can("requestExpense") || viewAll) && (
@@ -646,7 +646,7 @@ export default function ExpenseList({
               const emptyKind = kind === "claim" && claimType === "reimburse" ? "reimburse" : kind;
               return (
                 <Button variant="contained" startIcon={<Add />} onClick={() => onCreate(emptyKind)}
-                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: KIND_META[emptyKind].color, "&:hover": { bgcolor: KIND_META[emptyKind].dark } }}>
+                  sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
                   ออก{KIND_META[emptyKind].label}
                 </Button>
               );

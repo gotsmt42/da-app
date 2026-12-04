@@ -13,9 +13,9 @@ import moment from "moment";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
 import { KINDS, MOVE_TYPES, REQ_VIEW, reqView, available, isLow, isOut, outstanding } from "../stockMeta";
 
-const HEAD_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1E293B" } };
+const HEAD_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FF0F172A" } };
 const ZEBRA = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
-const BORDER = { style: "thin", color: { argb: "FFE2E8F0" } };
+const BORDER = { style: "thin", color: { argb: "FFE6E9EF" } };
 
 /** ชีตตาราง — หัวเข้มตัวขาว · ตรึงหัว · ตัวกรอง · แถวสลับสี · เส้นบาง · กว้างคอลัมน์ตามเนื้อหา */
 const sheet = (wb, name, title, columns, rows) => {

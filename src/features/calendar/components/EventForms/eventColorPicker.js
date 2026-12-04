@@ -1,3 +1,4 @@
+import { FS } from "@/shared/theme";
 import { bindSheetDrag } from "@/shared/utils/sheetPicker";
 /* ═════════════════════════════════════════════════════════════════════════════
    ตัวเลือกสีงานบนปฏิทิน — ใช้ร่วมกันทั้งฟอร์ม "เพิ่มแผนงาน" (AddEvent) และ "แก้ไขงาน" (EditEvent)
@@ -189,18 +190,18 @@ function injectColorPickerStyles() {
     .ecp-trigger-t2 { font-size: 8.5px; font-weight: 600; line-height: 1.3; opacity: .9; }
     .ecp-trigger-body { flex: 1; min-width: 0; }
     .ecp-trigger-hex {
-      display: block; font-size: 11.5px; font-weight: 700; color: #1e293b; text-transform: uppercase;
+      display: block; font-size:${FS.xs}; font-weight: 700; color: #1e293b; text-transform: uppercase;
       font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     }
-    .ecp-trigger-note { display: block; font-size: 10.5px; font-weight: 700; margin-top: 1px; }
+    .ecp-trigger-note { display: block; font-size:${FS.micro}; font-weight: 700; margin-top: 1px; }
     .ecp-trigger-note--ok { color: #15803d; }
     .ecp-trigger-note--warn { color: #b45309; }
     .ecp-trigger-note--bad { color: #b91c1c; }
     .ecp-trigger-go {
       flex: 0 0 auto; border-radius: 999px; padding: 5px 11px;
       background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
-      font-size: 11px; font-weight: 800; white-space: nowrap;
+      font-size:${FS.micro}; font-weight: 800; white-space: nowrap;
     }
     .ecp.is-disabled .ecp-trigger { pointer-events: none; opacity: .6; cursor: not-allowed; }
     .ecp.is-disabled .ecp-trigger-go { display: none; }
@@ -226,7 +227,7 @@ function injectColorPickerStyles() {
       flex: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px;
       padding: 13px 16px; border-bottom: 1.5px solid #e6e9ef;
     }
-    .ecp-sheet-title { font-size: 14px; font-weight: 800; color: #0f172a; }
+    .ecp-sheet-title { font-size:${FS.md}; font-weight: 800; color: #0f172a; }
     .ecp-x {
       border: 0; background: #f1f5f9; color: #475569; cursor: pointer; font-family: inherit;
       width: 32px; height: 32px; border-radius: 50%; font-size: 15px; font-weight: 800; line-height: 1;
@@ -243,7 +244,7 @@ function injectColorPickerStyles() {
     }
     .ecp-btn {
       border-radius: 9px; cursor: pointer; font-family: inherit;
-      font-size: 13px; font-weight: 800; padding: 9px 18px;
+      font-size:${FS.base}; font-weight: 800; padding: 9px 18px;
     }
     .ecp-btn--ghost { border: 1.5px solid #e6e9ef; background: #fff; color: #475569; }
     .ecp-btn--ghost:hover { background: #f1f5f9; }
@@ -269,8 +270,8 @@ function injectColorPickerStyles() {
       display: flex; flex-direction: column; gap: 2px; overflow: hidden;
       box-shadow: 0 1px 3px rgba(15, 23, 42, .18);
     }
-    .ecp-preview-title { font-size: 12px; font-weight: 800; line-height: 1.3; }
-    .ecp-preview-sub { font-size: 10.5px; font-weight: 600; line-height: 1.35; opacity: .9; }
+    .ecp-preview-title { font-size:${FS.xs}; font-weight: 800; line-height: 1.3; }
+    .ecp-preview-sub { font-size:${FS.micro}; font-weight: 600; line-height: 1.35; opacity: .9; }
 
     .ecp-chans { flex: 0 1 250px; min-width: 190px; display: flex; flex-direction: column; gap: 6px; }
     /* ปุ่มช่องสี = ทั้งตัวบอกค่าปัจจุบัน และตัวเลือกว่าส่วน "ปรับเอง" จะทำงานกับช่องไหน */
@@ -288,21 +289,21 @@ function injectColorPickerStyles() {
       box-shadow: inset 0 0 0 1.5px rgba(15, 23, 42, .15);
     }
     .ecp-chan-body { flex: 1; min-width: 0; }
-    .ecp-chan-label { display: block; font-size: 11px; font-weight: 700; color: #475569; line-height: 1.3; }
+    .ecp-chan-label { display: block; font-size:${FS.micro}; font-weight: 700; color: #475569; line-height: 1.3; }
     .ecp-chan-hex {
-      display: block; font-size: 12px; font-weight: 700; color: #1e293b; text-transform: uppercase;
+      display: block; font-size:${FS.xs}; font-weight: 700; color: #1e293b; text-transform: uppercase;
       font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
     .ecp-contrast {
       margin: 0 0 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-      font-size: 11.5px; font-weight: 700; border-radius: 8px; padding: 6px 9px;
+      font-size:${FS.xs}; font-weight: 700; border-radius: 8px; padding: 6px 9px;
     }
     .ecp-contrast--ok { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
     .ecp-contrast--warn { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
     .ecp-contrast--bad { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
     .ecp-fix {
       border: 0; color: #fff; cursor: pointer; font-family: inherit;
-      font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 3px 9px; line-height: 1.4;
+      font-size:${FS.micro}; font-weight: 700; border-radius: 999px; padding: 3px 9px; line-height: 1.4;
     }
     .ecp-contrast--warn .ecp-fix { background: #b45309; }
     .ecp-contrast--bad .ecp-fix { background: #b91c1c; }
@@ -311,7 +312,7 @@ function injectColorPickerStyles() {
        ⚠️ ใช้ grid ไม่ใช่ flex-wrap — flex ทำให้แถวสุดท้ายเหลือเศษไม่เต็มแถว (เช่น 10+2) ดูรุ่งริ่ง
        และสีเฉดเดียวกันของแต่ละกลุ่มจะไม่ตรงคอลัมน์กัน ซึ่งเป็นจุดขายของการเรียงแบบนี้ */
     .ecp-group-label {
-      margin: 0 0 6px; font-size: 11px; font-weight: 700; color: #64748b;
+      margin: 0 0 6px; font-size:${FS.micro}; font-weight: 700; color: #64748b;
       display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
     }
     .ecp-swatch-row {
@@ -321,7 +322,7 @@ function injectColorPickerStyles() {
       position: relative; padding: 0; width: 100%; height: 36px;
       border-radius: 8px; cursor: pointer;
       border: 1.5px solid rgba(15, 23, 42, .12);
-      font-family: inherit; font-size: 12px; font-weight: 800;
+      font-family: inherit; font-size:${FS.xs}; font-weight: 800;
       display: flex; align-items: center; justify-content: center;
       transition: transform .12s, box-shadow .12s;
     }
@@ -339,7 +340,7 @@ function injectColorPickerStyles() {
       display: inline-flex; align-items: center; gap: 6px;
       border: 1.5px solid #e6e9ef; background: #fff; border-radius: 9px;
       padding: 8px 14px; cursor: pointer; font-family: inherit;
-      font-size: 12px; font-weight: 700; color: #334155;
+      font-size:${FS.xs}; font-weight: 700; color: #334155;
     }
     .ecp-more:hover { border-color: #cbd5e1; background: #f8fafc; }
     .ecp-more-caret { transition: transform .18s; }
@@ -349,7 +350,7 @@ function injectColorPickerStyles() {
       margin-top: 10px; padding: 12px; border-radius: 10px;
       background: #f8fafc; border: 1.5px solid #e6e9ef;
     }
-    .ecp-fine-head { margin: 0 0 10px; font-size: 11.5px; font-weight: 700; color: #475569; }
+    .ecp-fine-head { margin: 0 0 10px; font-size:${FS.xs}; font-weight: 700; color: #475569; }
     .ecp-fine-head b { color: #1e293b; }
 
     /* ── สไลเดอร์ ── ลากด้วยนิ้วง่ายกว่าวงล้อสีของระบบมาก จึงเป็นทางหลักของการปรับละเอียด
@@ -357,9 +358,9 @@ function injectColorPickerStyles() {
        หน้าจอ แล้วค่าจะไม่ขยับตามนิ้ว (อาการเดียวกับที่เจอในวงล้อสีเดิมเป๊ะๆ) */
     .ecp-slider { margin-bottom: 9px; }
     .ecp-slider-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 2px; }
-    .ecp-slider-name { font-size: 11px; font-weight: 700; color: #475569; }
+    .ecp-slider-name { font-size:${FS.micro}; font-weight: 700; color: #475569; }
     .ecp-slider-val {
-      font-size: 11px; font-weight: 700; color: #1e293b;
+      font-size:${FS.micro}; font-weight: 700; color: #1e293b;
       font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
     .ecp-range {
@@ -406,18 +407,18 @@ function injectColorPickerStyles() {
       border: 1.5px solid #e6e9ef; border-radius: 8px; background: #fff; padding: 0 9px;
     }
     .ecp-hex-wrap:focus-within { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, .12); }
-    .ecp-hex-hash { font-size: 13px; font-weight: 800; color: #94a3b8; }
+    .ecp-hex-hash { font-size:${FS.base}; font-weight: 800; color: #94a3b8; }
     /* ⚠️ !important — ฟอร์มทั้งสองมีกฎจัดหน้าตา input ของตัวเองอยู่ (.ae-field input / .ee-field input)
        ที่ใส่ขอบและ padding มาให้ ซึ่งจะทำให้ช่องนี้กลายเป็นกล่องซ้อนกล่อง */
     .ecp-hex {
       flex: 1; min-width: 0; outline: none; background: transparent;
       border: 0 !important; box-shadow: none !important; padding: 8px 0 !important;
-      font-size: 13px; font-weight: 700; color: #1e293b; text-transform: uppercase;
+      font-size:${FS.base}; font-weight: 700; color: #1e293b; text-transform: uppercase;
       font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
     }
     .ecp-mini {
       border: 1.5px solid #e6e9ef; background: #fff; border-radius: 8px; cursor: pointer;
-      font-family: inherit; font-size: 11.5px; font-weight: 700; color: #334155;
+      font-family: inherit; font-size:${FS.xs}; font-weight: 700; color: #334155;
       padding: 8px 11px; white-space: nowrap;
     }
     .ecp-mini:hover { border-color: #cbd5e1; background: #f1f5f9; }
@@ -428,7 +429,7 @@ function injectColorPickerStyles() {
     @media (max-width: 640px) {
       .ecp-chans { flex: 1 1 100%; flex-direction: row; min-width: 0; }
       .ecp-chan { flex: 1 1 0; min-width: 0; padding: 7px 8px; gap: 7px; }
-      .ecp-chan-hex { font-size: 11px; }
+      .ecp-chan-hex { font-size:${FS.micro}; }
     }
 
     /* ── จอกว้าง: แผงลอยกลางจอแทนที่จะแปะขอบล่าง และจานสีเรียง 12 ช่องต่อแถว ── */

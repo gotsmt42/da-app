@@ -17,6 +17,7 @@
  * @param {"customer"|"internal"} audience  แม่แบบข้อความตั้งต้น
  * @param {{company?: string, site?: string}} customerMatch  ไม่มี defaultTo = หาอีเมลลูกค้าจากทะเบียนตามนี้
  */
+import { FS, FW, C } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography, TextField, Button, IconButton,
@@ -89,7 +90,7 @@ const buildSubject = ({ docType, docNo, project, org }) =>
 function FieldRow({ label, children, action, isMobile }) {
   return (
     <Stack direction={isMobile ? "column" : "row"} alignItems={isMobile ? "stretch" : "flex-start"} spacing={isMobile ? 0.5 : 1.5}>
-      <Typography sx={{ width: isMobile ? "auto" : 76, flexShrink: 0, pt: isMobile ? 0 : 1.1, fontSize: "0.8rem", fontWeight: 800, color: MUTED }}>
+      <Typography sx={{ width: isMobile ? "auto" : 76, flexShrink: 0, pt: isMobile ? 0 : 1.1, fontSize: FS.sm, fontWeight: FW.bold, color: MUTED }}>
         {label}
       </Typography>
       <Box sx={{ flex: 1, minWidth: 0 }}>{children}</Box>
@@ -98,7 +99,7 @@ function FieldRow({ label, children, action, isMobile }) {
   );
 }
 
-const inputSx = { "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: "#fff", fontSize: "0.9rem" } };
+const inputSx = { "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: C.white, fontSize: FS.md } };
 
 /**
  * ⚠️ ข้อความที่พิมพ์ค้างไว้ (ยังไม่กด Enter) ต้องนับเป็นผู้รับด้วย — คนส่วนใหญ่พิมพ์อีเมลแล้วกด "ส่ง" เลย
@@ -143,8 +144,8 @@ function EmailChipsInput({ value, onChange, options, placeholder, autoFocus, onP
         return (
           <li key={key} {...rest}>
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: "0.86rem", fontWeight: 700, color: INK }} noWrap>{o.label || o.email}</Typography>
-              {o.label && <Typography sx={{ fontSize: "0.76rem", color: MUTED }} noWrap>{o.email}</Typography>}
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK }} noWrap>{o.label || o.email}</Typography>
+              {o.label && <Typography sx={{ fontSize: FS.sm, color: MUTED }} noWrap>{o.email}</Typography>}
             </Box>
           </li>
         );
@@ -156,8 +157,8 @@ function EmailChipsInput({ value, onChange, options, placeholder, autoFocus, onP
           <Chip key={key} {...tagProps} size="small" label={v}
             icon={ok ? undefined : <ErrorOutline sx={{ fontSize: 15 }} />}
             sx={{
-              fontWeight: 700, borderRadius: 1.5, height: 26,
-              bgcolor: ok ? SURFACE : "#fef2f2", border: `1px solid ${ok ? LINE : "#fecaca"}`, color: ok ? INK_2 : DANGER,
+              fontWeight: FW.semi, borderRadius: 1.5, height: 26,
+              bgcolor: ok ? SURFACE : C.redSoft, border: `1px solid ${ok ? LINE : C.redLine}`, color: ok ? INK_2 : DANGER,
               "& .MuiChip-icon": { color: DANGER },
             }} />
         );
@@ -282,8 +283,8 @@ export default function EmailDocumentDialog({
             <MailOutline sx={{ fontSize: 21 }} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: INK, lineHeight: 1.3 }}>ส่งเอกสารทางอีเมล</Typography>
-            <Typography noWrap sx={{ fontSize: "0.78rem", color: MUTED }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, lineHeight: 1.3 }}>ส่งเอกสารทางอีเมล</Typography>
+            <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
               {[docType, docNo && `เลขที่ ${docNo}`, project].filter(Boolean).join(" · ")}
             </Typography>
           </Box>
@@ -294,13 +295,13 @@ export default function EmailDocumentDialog({
       {sent ? (
         <DialogContent sx={{ px: { xs: 2, sm: 3 }, py: 5 }}>
           <Stack alignItems="center" spacing={1.25} sx={{ textAlign: "center", maxWidth: 460, mx: "auto" }}>
-            <CheckCircle sx={{ fontSize: 52, color: "#16a34a" }} />
-            <Typography sx={{ fontWeight: 900, fontSize: "1.15rem", color: INK }}>ส่งอีเมลเรียบร้อย</Typography>
-            <Typography sx={{ fontSize: "0.88rem", color: MUTED }}>
+            <CheckCircle sx={{ fontSize: 52, color: C.green }} />
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: INK }}>ส่งอีเมลเรียบร้อย</Typography>
+            <Typography sx={{ fontSize: FS.md, color: MUTED }}>
               ส่ง{docType}{docNo ? ` ${docNo}` : ""} ถึง <b style={{ color: INK_2 }}>{sent.to.join(", ")}</b>
               {sent.cc.length > 0 && <> · สำเนา {sent.cc.join(", ")}</>}
             </Typography>
-            {copyMe && myEmail && <Typography sx={{ fontSize: "0.8rem", color: FAINT }}>ส่งสำเนาเข้ากล่องอีเมลของคุณ ({myEmail}) แล้ว</Typography>}
+            {copyMe && myEmail && <Typography sx={{ fontSize: FS.sm, color: FAINT }}>ส่งสำเนาเข้ากล่องอีเมลของคุณ ({myEmail}) แล้ว</Typography>}
           </Stack>
         </DialogContent>
       ) : (
@@ -315,17 +316,17 @@ export default function EmailDocumentDialog({
           <Stack spacing={1.75}>
             {status?.from && (
               <FieldRow label="จาก" isMobile={isMobile}>
-                <Typography sx={{ pt: isMobile ? 0 : 1.1, fontSize: "0.88rem", color: INK_2 }}>
+                <Typography sx={{ pt: isMobile ? 0 : 1.1, fontSize: FS.md, color: INK_2 }}>
                   {[userData?.fname, userData?.lname].filter(Boolean).join(" ") || "คุณ"}
                   <Box component="span" sx={{ color: FAINT }}> · ผ่าน {status.from}{myEmail ? ` · ตอบกลับถึง ${myEmail}` : ""}</Box>
                 </Typography>
               </FieldRow>
             )}
             <FieldRow label="ถึง" isMobile={isMobile}
-              action={!showCc && <Button size="small" onClick={() => setShowCc(true)} sx={{ textTransform: "none", fontWeight: 700, color: MUTED, minWidth: 0 }}>สำเนา (CC)</Button>}>
+              action={!showCc && <Button size="small" onClick={() => setShowCc(true)} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED, minWidth: 0 }}>สำเนา (CC)</Button>}>
               <EmailChipsInput value={to} onChange={setTo} onPending={setPendingTo} options={contacts} placeholder="พิมพ์อีเมล หรือเลือกจากรายชื่อลูกค้า/พนักงาน" autoFocus={!to.length && !isMobile} />
               {isMobile && !showCc && (
-                <Button size="small" onClick={() => setShowCc(true)} sx={{ mt: 0.5, textTransform: "none", fontWeight: 700, color: MUTED, px: 0.5 }}>+ สำเนา (CC)</Button>
+                <Button size="small" onClick={() => setShowCc(true)} sx={{ mt: 0.5, textTransform: "none", fontWeight: FW.semi, color: MUTED, px: 0.5 }}>+ สำเนา (CC)</Button>
               )}
             </FieldRow>
             {showCc && (
@@ -334,7 +335,7 @@ export default function EmailDocumentDialog({
               </FieldRow>
             )}
             {(invalidShown.length > 0 || tooMany) && (
-              <Typography sx={{ fontSize: "0.78rem", color: DANGER, pl: isMobile ? 0 : "88px" }}>
+              <Typography sx={{ fontSize: FS.sm, color: DANGER, pl: isMobile ? 0 : "88px" }}>
                 {invalidShown.length > 0 ? `รูปแบบอีเมลไม่ถูกต้อง: ${invalidShown.join(", ")} — คลิกกากบาทที่ป้ายเพื่อลบ` : `ส่งได้ครั้งละไม่เกิน ${maxRecipients} ที่อยู่ (รวมสำเนา)`}
               </Typography>
             )}
@@ -343,12 +344,12 @@ export default function EmailDocumentDialog({
             </FieldRow>
             <FieldRow label="ข้อความ" isMobile={isMobile}>
               <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 1, flexWrap: "wrap", rowGap: 0.75 }}>
-                <Typography sx={{ fontSize: "0.76rem", color: FAINT, mr: 0.25 }}>แม่แบบ</Typography>
+                <Typography sx={{ fontSize: FS.sm, color: FAINT, mr: 0.25 }}>แม่แบบ</Typography>
                 {[["customer", "ถึงลูกค้า"], ["internal", "ภายในบริษัท"]].map(([k, l]) => (
                   <Chip key={k} size="small" label={l} onClick={() => applyTemplate(k)}
                     sx={{
-                      fontWeight: 700, height: 26, borderRadius: 1.5,
-                      bgcolor: template === k ? ACCENT_SOFT : "#fff", color: template === k ? ACCENT_DARK : INK_2,
+                      fontWeight: FW.semi, height: 26, borderRadius: 1.5,
+                      bgcolor: template === k ? ACCENT_SOFT : C.white, color: template === k ? ACCENT_DARK : INK_2,
                       border: `1px solid ${template === k ? ACCENT_LINE : LINE}`, "&:hover": { bgcolor: template === k ? ACCENT_SOFT : SURFACE },
                     }} />
                 ))}
@@ -365,22 +366,22 @@ export default function EmailDocumentDialog({
             </FieldRow>
             <FieldRow label="ไฟล์แนบ" isMobile={isMobile}>
               <Stack direction="row" alignItems="center" spacing={1.25}
-                sx={{ px: 1.5, py: 1.1, border: `1px solid ${tooBig ? "#fecaca" : LINE}`, borderRadius: 2, bgcolor: SURFACE }}>
-                <PictureAsPdf sx={{ color: "#b91c1c", fontSize: 26 }} />
+                sx={{ px: 1.5, py: 1.1, border: `1px solid ${tooBig ? C.redLine : LINE}`, borderRadius: 2, bgcolor: SURFACE }}>
+                <PictureAsPdf sx={{ color: C.redDark, fontSize: 26 }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: INK }}>{attachment?.fileName || "—"}</Typography>
-                  <Typography sx={{ fontSize: "0.74rem", color: tooBig ? DANGER : MUTED }}>
+                  <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{attachment?.fileName || "—"}</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: tooBig ? DANGER : MUTED }}>
                     PDF · {fmtSize(fileSize)}{tooBig ? ` — ใหญ่เกิน ${status?.maxMb || 10} MB` : ""}
                   </Typography>
                 </Box>
                 <Button size="small" onClick={openAttachment} startIcon={<Visibility sx={{ fontSize: 17 }} />}
-                  sx={{ textTransform: "none", fontWeight: 700, color: INK_2 }}>ดูไฟล์</Button>
+                  sx={{ textTransform: "none", fontWeight: FW.semi, color: INK_2 }}>ดูไฟล์</Button>
               </Stack>
             </FieldRow>
             <Box sx={{ pl: isMobile ? 0 : "88px" }}>
               <FormControlLabel
                 control={<Checkbox size="small" checked={copyMe} onChange={(e) => setCopyMe(e.target.checked)} disabled={!myEmail} sx={{ color: FAINT, "&.Mui-checked": { color: ACCENT } }} />}
-                label={<Typography sx={{ fontSize: "0.84rem", color: INK_2 }}>ส่งสำเนาถึงฉัน{myEmail ? ` (${myEmail})` : " — บัญชีนี้ยังไม่มีอีเมล"}</Typography>}
+                label={<Typography sx={{ fontSize: FS.base, color: INK_2 }}>ส่งสำเนาถึงฉัน{myEmail ? ` (${myEmail})` : " — บัญชีนี้ยังไม่มีอีเมล"}</Typography>}
               />
             </Box>
 
@@ -388,19 +389,19 @@ export default function EmailDocumentDialog({
               <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2 }}>
                 <Button fullWidth onClick={() => setShowHistory((v) => !v)} startIcon={<History sx={{ fontSize: 18 }} />}
                   endIcon={<ExpandMore sx={{ transform: showHistory ? "rotate(180deg)" : "none", transition: "transform .2s" }} />}
-                  sx={{ justifyContent: "flex-start", textTransform: "none", fontWeight: 800, color: INK_2, px: 1.5, py: 1, "& .MuiButton-endIcon": { ml: "auto" } }}>
+                  sx={{ justifyContent: "flex-start", textTransform: "none", fontWeight: FW.bold, color: INK_2, px: 1.5, py: 1, "& .MuiButton-endIcon": { ml: "auto" } }}>
                   ประวัติการส่งเอกสารนี้ · ส่งแล้ว {sentCount} ครั้ง
                 </Button>
                 <Collapse in={showHistory}>
                   <Stack divider={<Box sx={{ borderTop: `1px solid ${LINE}` }} />} sx={{ borderTop: `1px solid ${LINE}` }}>
                     {history.map((h) => (
                       <Stack key={h._id} direction="row" spacing={1.25} alignItems="flex-start" sx={{ px: 1.5, py: 1 }}>
-                        <Box sx={{ width: 7, height: 7, mt: 0.9, borderRadius: "50%", flexShrink: 0, bgcolor: h.status === "sent" ? "#16a34a" : DANGER }} />
+                        <Box sx={{ width: 7, height: 7, mt: 0.9, borderRadius: "50%", flexShrink: 0, bgcolor: h.status === "sent" ? C.green : DANGER }} />
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: INK }} noWrap>
+                          <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK }} noWrap>
                             {(h.to || []).join(", ")}{h.cc?.length ? ` · สำเนา ${h.cc.join(", ")}` : ""}
                           </Typography>
-                          <Typography sx={{ fontSize: "0.74rem", color: h.status === "sent" ? MUTED : DANGER }}>
+                          <Typography sx={{ fontSize: FS.xs, color: h.status === "sent" ? MUTED : DANGER }}>
                             {fmtWhen(h.createdAt)} · โดย {h.senderName || "-"}{h.status === "sent" ? "" : ` · ไม่สำเร็จ: ${h.error || "-"}`}
                           </Typography>
                         </Box>
@@ -417,15 +418,15 @@ export default function EmailDocumentDialog({
       <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1 }}>
         {sent ? (
           <>
-            <Button onClick={() => setSent(null)} sx={{ textTransform: "none", fontWeight: 700, color: MUTED, mr: "auto" }}>ส่งอีกครั้ง</Button>
+            <Button onClick={() => setSent(null)} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED, mr: "auto" }}>ส่งอีกครั้ง</Button>
             <Button variant="contained" onClick={onClose} sx={{ ...PRIMARY_BTN_SX, px: 3 }}>เสร็จสิ้น</Button>
           </>
         ) : (
           <>
-            <Typography sx={{ mr: "auto", fontSize: "0.76rem", color: FAINT, display: { xs: "none", sm: "block" } }}>
+            <Typography sx={{ mr: "auto", fontSize: FS.sm, color: FAINT, display: { xs: "none", sm: "block" } }}>
               {allTo.length ? `ผู้รับ ${allTo.length + allCc.length} ที่อยู่` : "ยังไม่ได้ระบุผู้รับ"}
             </Typography>
-            <Button onClick={onClose} disabled={sending} sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>ยกเลิก</Button>
+            <Button onClick={onClose} disabled={sending} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
             <Button variant="contained" onClick={handleSend} disabled={!canSend}
               startIcon={sending ? <CircularProgress size={15} color="inherit" /> : <Send sx={{ fontSize: 17 }} />}
               sx={{ ...PRIMARY_BTN_SX, px: 2.5 }}>

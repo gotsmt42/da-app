@@ -28,7 +28,7 @@ const payToText = (payTo) => (payTo?.accountNo
 
 const MONEY = "#,##0.00";
 const HEAD = { bg: "FF0F766E", text: "FFFFFFFF" };
-const BORDER = { style: "thin", color: { argb: "FFE2E8F0" } };
+const BORDER = { style: "thin", color: { argb: "FFE6E9EF" } };
 
 const styleHeader = (row) => {
   row.eachCell((c) => {
@@ -60,7 +60,7 @@ const addTable = (ws, columns, rows, moneyKeys = [], { countKeys = [], totals = 
       if (moneyKeys.includes(columns[col - 1].key)) cell.numFmt = MONEY;
       if (sub) {
         cell.font = { bold: true, color: { argb: "FF334155" } };
-        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+        cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6E9EF" } };
       } else if (stripe % 2 === 0) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFF8FAFC" } };
     });
   });

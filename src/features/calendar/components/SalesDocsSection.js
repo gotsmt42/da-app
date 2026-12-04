@@ -7,6 +7,7 @@
  *    • แต่ละไฟล์มีชนิด (ใบเสนอราคา · เอกสารอื่น) และรายละเอียด แก้ภายหลังได้
  *    • เก็บแยกจากรูปหน้างาน (salesDocFiles) — ไม่นับเป็นรูปหน้างานตอนกด "เข้าพบแล้ว"/"ปิดงาน"
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useMemo, useRef, useState } from "react";
 import moment from "moment";
 import {
@@ -24,7 +25,7 @@ import { ACCEPT_ALL } from "@/shared/utils/fileUpload";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 
-const RED = "#dc2626";
+const RED = C.red;
 export const SALES_DOC_TYPES = [
   { key: "quotation", label: "ใบเสนอราคา" },
   { key: "other", label: "เอกสารอื่น" },
@@ -36,8 +37,8 @@ const fmtDateTime = (d) => (d ? `${formatThai(moment(d), "D MMM YY HH:mm")} น.
 function DocPill({ type }) {
   const q = type === "quotation";
   return (
-    <Box component="span" sx={{ flexShrink: 0, px: 0.8, py: 0.1, borderRadius: "6px", fontSize: "0.68rem", fontWeight: 800, whiteSpace: "nowrap",
-      color: q ? ACCENT : "#475569", bgcolor: q ? alpha(ACCENT, 0.09) : "#f1f5f9" }}>
+    <Box component="span" sx={{ flexShrink: 0, px: 0.8, py: 0.1, borderRadius: "6px", fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap",
+      color: q ? ACCENT : C.sub, bgcolor: q ? alpha(ACCENT, 0.09) : C.fill }}>
       {DOC_LABEL[type] || DOC_LABEL.other}
     </Box>
   );
@@ -58,8 +59,8 @@ function DocEditor({ state, onClose, onSave, busy }) {
       PaperProps={{ sx: { borderRadius: fullScreen ? 0 : 3 } }}>
       <Stack direction="row" alignItems="center" sx={{ px: 2.25, py: 1.5, borderBottom: `1px solid ${LINE}` }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: "1rem", fontWeight: 900, color: INK }}>{isAdd ? "แนบเอกสาร" : "แก้รายละเอียดเอกสาร"}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>
+          <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK }}>{isAdd ? "แนบเอกสาร" : "แก้รายละเอียดเอกสาร"}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
             {isAdd ? "ใบเสนอราคาหรือเอกสารที่เกี่ยวกับนัดนี้ · แนบได้แม้ปิดงานแล้ว" : state.file?.fileName}
           </Typography>
         </Box>
@@ -68,14 +69,14 @@ function DocEditor({ state, onClose, onSave, busy }) {
 
       <Box sx={{ p: 2.25, display: "flex", flexDirection: "column", gap: 2 }}>
         <Box>
-          <Typography sx={{ mb: 0.75, fontSize: "0.78rem", fontWeight: 800, color: INK }}>ชนิดเอกสาร</Typography>
+          <Typography sx={{ mb: 0.75, fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>ชนิดเอกสาร</Typography>
           <Stack direction="row" gap={0.75}>
             {SALES_DOC_TYPES.map((t) => {
               const on = docType === t.key;
               return (
                 <ButtonBase key={t.key} onClick={() => setDocType(t.key)}
-                  sx={{ px: 1.6, py: 0.7, borderRadius: 99, fontFamily: "inherit", fontSize: "0.82rem", fontWeight: 800,
-                    color: on ? "#fff" : "#475569", bgcolor: on ? ACCENT : "#f1f5f9", transition: "all .15s ease" }}>
+                  sx={{ px: 1.6, py: 0.7, borderRadius: 99, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold,
+                    color: on ? C.white : C.sub, bgcolor: on ? ACCENT : C.fill, transition: "all .15s ease" }}>
                   {t.label}
                 </ButtonBase>
               );
@@ -85,44 +86,44 @@ function DocEditor({ state, onClose, onSave, busy }) {
 
         {isAdd && (
           <Box>
-            <Typography sx={{ mb: 0.75, fontSize: "0.78rem", fontWeight: 800, color: INK }}>ไฟล์</Typography>
+            <Typography sx={{ mb: 0.75, fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>ไฟล์</Typography>
             <input ref={fileRef} type="file" hidden multiple accept={ACCEPT_ALL}
               onChange={(e) => { const fs = [...(e.target.files || [])]; e.target.value = ""; setPicked((cur) => [...cur, ...fs]); }} />
             <Stack spacing={0.75}>
               {picked.map((f, i) => (
                 <Stack key={`${f.name}-${i}`} direction="row" alignItems="center" spacing={1}
-                  sx={{ px: 1, py: 0.75, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff" }}>
+                  sx={{ px: 1, py: 0.75, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white }}>
                   <FileKindThumb name={f.name} size={32} />
-                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.84rem", fontWeight: 700, color: INK_2 }}>{f.name}</Typography>
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>{f.name}</Typography>
                   <IconButton size="small" disabled={busy} onClick={() => setPicked((cur) => cur.filter((_, j) => j !== i))} aria-label="เอาไฟล์ออก">
                     <CloseRounded sx={{ fontSize: 17 }} />
                   </IconButton>
                 </Stack>
               ))}
               <ButtonBase onClick={() => fileRef.current?.click()} disabled={busy}
-                sx={{ py: picked.length ? 1 : 2.25, borderRadius: 2, border: "1.5px dashed #cbd5e1", bgcolor: SURFACE, fontFamily: "inherit",
-                  flexDirection: "column", color: MUTED, "&:hover": { borderColor: ACCENT, bgcolor: "#f8fbff" } }}>
+                sx={{ py: picked.length ? 1 : 2.25, borderRadius: 2, border: `1.5px dashed ${C.lineStrong}`, bgcolor: SURFACE, fontFamily: "inherit",
+                  flexDirection: "column", color: MUTED, "&:hover": { borderColor: ACCENT, bgcolor: C.surface } }}>
                 <UploadFileRounded sx={{ fontSize: picked.length ? 20 : 28, color: FAINT }} />
-                <Typography sx={{ mt: 0.4, fontSize: "0.82rem", fontWeight: 700, color: INK_2 }}>{picked.length ? "เพิ่มไฟล์อีก" : "แตะเพื่อเลือกไฟล์"}</Typography>
-                {!picked.length && <Typography sx={{ fontSize: "0.72rem", color: MUTED }}>PDF · Word · Excel · รูปภาพ · เลือกได้หลายไฟล์</Typography>}
+                <Typography sx={{ mt: 0.4, fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>{picked.length ? "เพิ่มไฟล์อีก" : "แตะเพื่อเลือกไฟล์"}</Typography>
+                {!picked.length && <Typography sx={{ fontSize: FS.xs, color: MUTED }}>PDF · Word · Excel · รูปภาพ · เลือกได้หลายไฟล์</Typography>}
               </ButtonBase>
             </Stack>
           </Box>
         )}
 
         <Box>
-          <Typography sx={{ mb: 0.75, fontSize: "0.78rem", fontWeight: 800, color: INK }}>รายละเอียด</Typography>
+          <Typography sx={{ mb: 0.75, fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>รายละเอียด</Typography>
           <TextField value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={4} maxRows={10} fullWidth
             inputProps={{ maxLength: 1000 }}
             placeholder="เช่น ใบเสนอราคาเลขที่ QT-6911-012 · ส่งลูกค้าทางอีเมล 20/11 · มูลค่า 85,000 บาท · ลูกค้าจะตอบกลับภายในสิ้นเดือน"
-            sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2.5, fontSize: "0.9rem", lineHeight: 1.65, alignItems: "flex-start" } }} />
+            sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2.5, fontSize: FS.md, lineHeight: 1.65, alignItems: "flex-start" } }} />
         </Box>
       </Box>
 
       <Stack direction="row" justifyContent="flex-end" spacing={1} sx={{ px: 2.25, py: 1.5, borderTop: `1px solid ${LINE}` }}>
-        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>ยกเลิก</Button>
+        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
         <Button variant="contained" disabled={!canSave} onClick={() => onSave({ docType, note, files: picked })}
-          startIcon={busy ? <CircularProgress size={16} sx={{ color: "#fff" }} /> : null} sx={{ ...PRIMARY_BTN_SX, px: 2.5 }}>
+          startIcon={busy ? <CircularProgress size={16} sx={{ color: C.white }} /> : null} sx={{ ...PRIMARY_BTN_SX, px: 2.5 }}>
           {busy ? (typeof busy === "string" ? busy : "กำลังบันทึก…") : !isAdd ? "บันทึก" : picked.length ? `แนบ ${picked.length} ไฟล์` : "แนบไฟล์"}
         </Button>
       </Stack>
@@ -196,17 +197,17 @@ export default function SalesDocsSection({ ev, canEdit, closed, Section, onChang
       hint={canEdit && closed ? "ปิดงานแล้วก็ยังแนบและแก้รายละเอียดได้ — เช่น ใบเสนอราคาที่ส่งลูกค้าตามหลัง" : null}
       right={canEdit ? (
         <Button size="small" startIcon={<NoteAddRounded sx={{ fontSize: 17 }} />} onClick={() => setEditor({ mode: "add" })}
-          sx={{ textTransform: "none", fontWeight: 800, color: ACCENT, py: 0.2 }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, color: ACCENT, py: 0.2 }}>
           แนบไฟล์
         </Button>
       ) : null}>
-      <Box sx={{ borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}`, overflow: "hidden" }}>
+      <Box sx={{ borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, overflow: "hidden" }}>
         {!files.length ? (
           <ButtonBase onClick={() => setEditor({ mode: "add" })}
-            sx={{ width: "100%", py: 2.5, px: 2, flexDirection: "column", fontFamily: "inherit", "&:hover": { bgcolor: "#f8fbff" } }}>
+            sx={{ width: "100%", py: 2.5, px: 2, flexDirection: "column", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
             <UploadFileRounded sx={{ fontSize: 28, color: FAINT }} />
-            <Typography sx={{ mt: 0.5, fontSize: "0.86rem", fontWeight: 700, color: INK_2 }}>ยังไม่มีเอกสาร · แตะเพื่อแนบใบเสนอราคาหรือเอกสารอื่น</Typography>
-            <Typography sx={{ fontSize: "0.74rem", color: MUTED }}>ใส่รายละเอียดกำกับแต่ละไฟล์ได้ เช่น เลขที่ใบเสนอราคา วันที่ส่ง</Typography>
+            <Typography sx={{ mt: 0.5, fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>ยังไม่มีเอกสาร · แตะเพื่อแนบใบเสนอราคาหรือเอกสารอื่น</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: MUTED }}>ใส่รายละเอียดกำกับแต่ละไฟล์ได้ เช่น เลขที่ใบเสนอราคา วันที่ส่ง</Typography>
           </ButtonBase>
         ) : files.map((f, i) => (
           <Stack key={f._id} direction="row" spacing={1.25} alignItems="flex-start"
@@ -218,17 +219,17 @@ export default function SalesDocsSection({ ev, canEdit, closed, Section, onChang
               <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
                 <DocPill type={f.docType} />
                 <Typography noWrap onClick={() => openFile(f)}
-                  sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: 800, color: INK, cursor: "pointer", "&:hover": { color: ACCENT } }}>
+                  sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.bold, color: INK, cursor: "pointer", "&:hover": { color: ACCENT } }}>
                   {f.fileName}
                 </Typography>
               </Stack>
               {f.note ? (
-                <Typography sx={{ mt: 0.4, fontSize: "0.84rem", color: INK_2, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{f.note}</Typography>
+                <Typography sx={{ mt: 0.4, fontSize: FS.base, color: INK_2, lineHeight: 1.6, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{f.note}</Typography>
               ) : canEdit ? (
                 <ButtonBase onClick={() => setEditor({ mode: "edit", file: f })}
-                  sx={{ mt: 0.3, fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 700, color: ACCENT }}>+ เพิ่มรายละเอียด</ButtonBase>
+                  sx={{ mt: 0.3, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT }}>+ เพิ่มรายละเอียด</ButtonBase>
               ) : null}
-              <Typography sx={{ mt: 0.4, fontSize: "0.72rem", color: FAINT }}>
+              <Typography sx={{ mt: 0.4, fontSize: FS.xs, color: FAINT }}>
                 {[f.uploadedBy ? `แนบโดย ${f.uploadedBy}` : "", fmtDateTime(f.uploadedAt),
                   f.noteUpdatedAt ? `แก้รายละเอียด ${fmtDateTime(f.noteUpdatedAt)}${f.noteUpdatedBy ? ` โดย ${f.noteUpdatedBy}` : ""}` : ""]
                   .filter(Boolean).join(" · ")}

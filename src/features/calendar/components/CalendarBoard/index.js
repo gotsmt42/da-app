@@ -1,3 +1,4 @@
+import { C, FW } from "@/shared/theme";
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from "react";
 import { Snackbar, Alert, Button as MuiButton } from "@mui/material";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
@@ -150,7 +151,7 @@ const readableOn = (fg, bg) => {
   }
   return `rgb(${cur[0]}, ${cur[1]}, ${cur[2]})`;
 };
-const faIconToSvg = (iconDef, { color = "#000000" } = {}) => {
+const faIconToSvg = (iconDef, { color = C.black } = {}) => {
   if (!iconDef?.icon) return "";
   const [width, height, , , svgPathData] = iconDef.icon;
   const paths = Array.isArray(svgPathData) ? svgPathData : [svgPathData];
@@ -390,13 +391,13 @@ function EventCalendar() {
     return "80vh";
   });
 
-  const [defaultTextColor, setDefaultTextColor] = useState("#FFFFFF"); // สีข้อความเริ่มต้น
+  const [defaultTextColor, setDefaultTextColor] = useState(C.white); // สีข้อความเริ่มต้น
   // ⚠️ เดิมใช้สีแดง #dc2626 (สีแบรนด์หลัก) เป็นค่าเริ่มต้น แต่สีแดงตอนนี้ถูกใช้สื่อความหมายอื่นไปแล้ว
   // ในปฏิทิน (กรอบประ = "ไม่อนุมัติ", วันหยุดราชการ) ทำให้งานใหม่ที่ยังไม่ได้เปลี่ยนสีเองปนกับสอง
   // อย่างนั้นจนแยกไม่ออกว่าคืองานอะไรกันแน่ — เปลี่ยนเป็นสีม่วงคราม #6366f1 แทน (สีเดียวกับไอคอน
   // แจ้งเตือน "งานใหม่" ใน NotificationBell.js) ให้สื่อว่า "งานใหม่" ตรงกันทั้งแอป ไม่ชนความหมายเดิม
   const [defaultBackgroundColor, setDefaultBackgroundColor] =
-    useState("#6366f1"); // สีพื้นหลังเริ่มต้น
+    useState(C.purple); // สีพื้นหลังเริ่มต้น
 
   const [defaultFontSize, setDefaultFontSize] = useState(8); //
 
@@ -926,9 +927,9 @@ function EventCalendar() {
   // ✅ เดิมแดงสด/ฟ้า/เทา ไม่ตรงกับธีมสีแดงจากโลโก้ที่ใช้ทั่วแอป — ปรับให้อยู่ในโทนแดงเดียวกันหมด
   // แต่ยังไล่เฉดอ่อน-เข้มต่างกันพอให้แยกประเภทวันหยุดออกจากกันได้อยู่
   const HOLIDAY_COLORS = {
-    public: "#dc2626", // วันหยุดราชการ — แดงหลักของธีม
-    bank: "#7f1d1d", // วันหยุดธนาคาร — แดงเข้ม (ปลายไล่เฉดเดียวกับปุ่ม/แบรนด์)
-    default: "#f87171", // อื่น ๆ — แดงอ่อน
+    public: C.red, // วันหยุดราชการ — แดงหลักของธีม
+    bank: C.redDark, // วันหยุดธนาคาร — แดงเข้ม (ปลายไล่เฉดเดียวกับปุ่ม/แบรนด์)
+    default: C.redLine, // อื่น ๆ — แดงอ่อน
   };
 
   const mapHolidayType = (type) => {
@@ -1383,7 +1384,7 @@ function EventCalendar() {
         // ✅ เดิมเหลืองอ่อน (#FFFFF4) ไม่ตรงกับธีมสีแดง — เปลี่ยนเป็นแดงอ่อนแบบเดียวกับที่ใช้กับ
         // เซลล์ "วันนี้" (ถ้าตรงกับวันนี้พอดี .fc-day-today จะ !important ทับสีนี้เองอยู่แล้ว)
         // ✅ (8 ต.ค. 2569) สีตามธีมของตาราง — ช่าง = แดงอ่อน · ฝ่ายขาย = น้ำเงินอ่อน (ดู --ec-weekend ใน .ec-sales)
-        cell.style.backgroundColor = isWeekend && isSameMonth ? "var(--ec-weekend, #fef2f2)" : "";
+        cell.style.backgroundColor = isWeekend && isSameMonth ? `var(--ec-weekend, ${C.redSoft})` : "";
       });
     });
   }, []);
@@ -1572,7 +1573,7 @@ function EventCalendar() {
       if (!isSalesEvent(event)) return event;
       const st = toSalesStatus(event.status);
       const { backgroundColor, textColor } = st === "ยกเลิกนัด"
-        ? { backgroundColor: "#94a3b8", textColor: "#ffffff" }
+        ? { backgroundColor: C.faint, textColor: C.white }
         : salesEventColors(event.title);
       return { ...event, backgroundColor, borderColor: backgroundColor, textColor };
     });
@@ -1590,12 +1591,12 @@ function EventCalendar() {
 
   const statusLegend = [
     // { label: "ยกเลิก", color: "#d33", icon: faTimesCircle },
-    { label: "กำลังรอยืนยัน", color: "#888888", icon: faHourglassHalf },
-    { label: "ยืนยันแล้ว", color: "#0c49ac", icon: faCheck },
-    { label: "กำลังดำเนินการ", color: "#a1b50b", icon: faClockRotateLeft },
+    { label: "กำลังรอยืนยัน", color: C.amber, icon: faHourglassHalf },
+    { label: "ยืนยันแล้ว", color: C.blue, icon: faCheck },
+    { label: "กำลังดำเนินการ", color: C.purple, icon: faClockRotateLeft },
     // { label: "เสนอราคาแก้ไขแล้ว", color: "#f39c12", icon: faFileSignature },
     // { label: "วางบิลแล้วรอเก็บเงิน", color: "#9b59b6", icon: faFileInvoiceDollar },
-    { label: "ดำเนินการเสร็จสิ้น", color: "#18b007", icon: faCheckDouble },
+    { label: "ดำเนินการเสร็จสิ้น", color: C.green, icon: faCheckDouble },
   ];
 
   // ✅ เดิมมี 2 dropdown แยกกัน ("ทุกสถานะ" กับ "ทุกสถานะอนุมัติ") ผู้ใช้ต้องเช็ค 2 ที่ถึงจะรู้ว่างานไหน
@@ -2769,7 +2770,7 @@ function EventCalendar() {
         <div className="tb-view">
           {isSalesView
             ? <SalesViewToggle view={salesView} onView={setSalesView} />
-            : <SalesViewToggle view={techView} onView={setTechView} accent="#dc2626" options={[
+            : <SalesViewToggle view={techView} onView={setTechView} accent={C.red} options={[
               // 🔁 (28 พ.ย. 2569 ผู้ใช้: "รายการหัวข้อใช้คำให้มันสื่อความหมายกว่านี้ ให้เข้าใจง่าย") ชื่อบอกว่าดูอะไร + คำอธิบายเมื่อชี้
               { k: "list", label: "รายการงาน", hint: "รายการงานเรียงตามวัน — งานที่จะถึง · ต้องติดตาม · ที่ผ่านมา", icon: <ViewAgendaRounded sx={{ fontSize: 18 }} /> },
               { k: "calendar", label: "ปฏิทินทั้งเดือน", hint: "ปฏิทินทั้งเดือน — เห็นงานทุกวัน กดวันว่างเพื่อลงงาน ลากการ์ดเพื่อย้ายวัน", icon: <CalendarMonthRounded sx={{ fontSize: 18 }} /> },
@@ -3098,14 +3099,14 @@ function EventCalendar() {
               // ⚠️ คำสั้นที่สุดที่ยังสื่อความ — แถวนี้แชร์ที่กับเวลา บนคอลัมน์แคบคำยาวจะถูกตัดเป็น "✓ เข้..."
               // สถานะอยู่บรรทัดของตัวเอง (ผู้ใช้: "เข้าพบแล้วให้ตัดเป็นบรรทัดใหม่เลย") จึงใช้คำเต็มได้
               const SHORT = { "เข้าพบแล้ว": "✓ เข้าพบแล้ว", "ปิดงานแล้ว": "✓ ปิดงานแล้ว", "เลื่อนนัด": "เลื่อนนัด", "ยกเลิกนัด": "ยกเลิกนัด" };
-              const typeColor = st === "ยกเลิกนัด" ? "#64748b" : (SALES_APPOINTMENT_TYPES.find((t) => t.key === title)?.color || "#64748b");
+              const typeColor = st === "ยกเลิกนัด" ? C.muted : (SALES_APPOINTMENT_TYPES.find((t) => t.key === title)?.color || C.muted);
               const timePart = startTime
                 ? `${escapeHtml(startTime)}${endTime ? `<span class="ec-sc-end">–${escapeHtml(endTime)}</span>` : ""}`
                 : "";
               const meta = [
                 timePart ? `<div class="ec-sc-meta">${timePart}</div>` : "",
                 // ✅ (8 ต.ค. 2569 "สถานะควรเด่นจากเนื้องาน") ป้ายทรงแคปซูลสีของสถานะ + ขอบขาว — คนละแบบกับป้ายประเภท (พื้นขาว)
-                SHORT[st] ? `<span class="ec-sc-status" style="background:${(SALES_STATUSES.find((x) => x.key === st) || {}).color || "#475569"}">${SHORT[st]}</span>` : "",
+                SHORT[st] ? `<span class="ec-sc-status" style="background:${(SALES_STATUSES.find((x) => x.key === st) || {}).color || C.sub}">${SHORT[st]}</span>` : "",
               ].join("");
               return {
                 html: `
@@ -3200,7 +3201,7 @@ function EventCalendar() {
             const icon = getStatusIcon(status);
             // ⚠️ ไอคอนสถานะอยู่บน "ป้ายไอคอน" ที่พื้นเป็นสีตัวหนังสือของงาน (ดู badgeChipStyle) ถ้ายังใช้
             // สีตัวหนังสือเหมือนเดิมจะกลายเป็นสีเดียวกับพื้นป้าย = หายไปเลย — ต้องสลับเป็นสีการ์ดแทน
-            const iconColor = textColor || "#ffffff";
+            const iconColor = textColor || C.white;
             const statusTitle = STATUS_DESCRIPTIONS[status] || "สถานะไม่ระบุ";
 
             // 🐛 BUG ที่แก้ (การ์ดดูมั่ว ไอคอนลอยกระจาย): เดิมไอคอนสถานะ/กลุ่มงานเป็น position:absolute
@@ -3214,7 +3215,7 @@ function EventCalendar() {
             // ⚠️ ห้ามใช้สีตายตัว — พื้นหลังการ์ดเป็นสีที่ผู้ใช้เลือกเองได้ทุกสี และ textColor ก็ตั้งเองได้
             // (ขาว/ดำ) สีตายตัวจะกลืนหายไปกับพื้นทันทีที่ใครสักคนเลือกสีใกล้เคียงกัน · การสลับสีจาก
             // คู่สีของงานเองจึงคอนทราสต์สูงเสมอโดยอัตโนมัติ ไม่ว่าจะเลือกสีอะไรมา
-            const chipBg = textColor || "#ffffff";
+            const chipBg = textColor || C.white;
             // ⚠️ สีพื้นหลังงานบางสี (เช่นฟ้าอมเขียวของงานสัญญา) วางบนพื้นขาวแล้วคอนทราสต์ได้แค่ ~3.7:1
             // ซึ่งต่ำกว่าเกณฑ์อ่านออก 4.5:1 — ป้ายจะดูจางจนไม่เด่นสมกับที่ตั้งใจ · ปรับความเข้มให้ผ่าน
             // เกณฑ์เสมอแทนที่จะหวังว่าผู้ใช้จะเลือกสีที่พอดีเอง (เลือกได้อิสระทุกสีอยู่แล้ว)
@@ -3249,7 +3250,7 @@ function EventCalendar() {
             // 🧹 (11 ต.ค. 2569 ผู้ใช้: "⏳ รออนุมัติให้ตัดออก") — ไม่แสดงป้ายรออนุมัติบนการ์ดแล้ว (จัดการที่หน้าคำขอลงงาน)
             //    ยังคงป้าย "❌ ไม่อนุมัติ" ไว้ เพราะเจ้าของงานต้องแก้แล้วส่งใหม่
             const approvalPillHtml = approvalState === "rejected"
-              ? `<div style="display:inline-block; font-size:0.72em; font-weight:700; padding:0 5px; border-radius:4px; margin-bottom:2px; background:${approvalState === "pending" ? "rgba(245,158,11,.9)" : "rgba(239,68,68,.9)"}; color:#fff;">${approvalState === "pending" ? "⏳ รออนุมัติ" : "❌ ไม่อนุมัติ"}</div>`
+              ? `<div style="display:inline-block; font-size:0.72em; font-weight:${FW.semi}; padding:0 5px; border-radius:4px; margin-bottom:2px; background:${approvalState === "pending" ? "rgba(217,119,6,.9)" : "rgba(220,38,38,.9)"}; color:${C.white};">${approvalState === "pending" ? "⏳ รออนุมัติ" : "❌ ไม่อนุมัติ"}</div>`
               : "";
 
             /* ✅ แท่งจับลากขยาย/ย่อวันของเราเอง — ให้ "งานทุกประเภท" ไม่ใช่เฉพาะงานที่ระบุเวลาอีกต่อไป
@@ -3324,7 +3325,7 @@ function EventCalendar() {
             // ถ้าปล่อยให้ข้อความลอยกลางแท่ง (พฤติกรรมเดิม) จะอ่านไล่ลงมาเป็นคอลัมน์ไม่ได้เลย
             return {
               html: `
-                <div class="ec-card${isExpanded ? " is-expanded" : ""}" data-ec-card="${escapeHtml(eventIdStr)}" style="--ec-c:${escapeHtml(backgroundColor || "#3788d8")};--ec-t:${escapeHtml(textColor || "#ffffff")}">
+                <div class="ec-card${isExpanded ? " is-expanded" : ""}" data-ec-card="${escapeHtml(eventIdStr)}" style="--ec-c:${escapeHtml(backgroundColor || "#3788d8")};--ec-t:${escapeHtml(textColor || C.white)}">
                   <div class="ec-card-head">
                     ${/* ⚠️ ลำดับใน DOM นี้ถูกจัดเพื่อ "โหมดลอยขวา (float)" บนมือถือโดยเฉพาะ — ตัวที่ float
                           ก่อนจะไปอยู่ขวาสุด เรียง toggle → สถานะ → กลุ่มงาน จึงได้ภาพ [🔗][✓][▲] ตามที่ต้องการ
@@ -3448,7 +3449,7 @@ function EventCalendar() {
             // ✅ ไฮไลต์วันเสาร์-อาทิตย์ เฉพาะวันที่อยู่ในเดือนปัจจุบัน
             // ✅ เดิมเหลืองอ่อนไม่ตรงธีม เปลี่ยนเป็นแดงอ่อนแบบเดียวกับ handleHighlightWeekends
             if ((isSaturday || isSunday) && isSameMonth) {
-              info.el.style.backgroundColor = "var(--ec-weekend, #fef2f2)"; // ช่าง = แดงอ่อน · ฝ่ายขาย = น้ำเงินอ่อน
+              info.el.style.backgroundColor = `var(--ec-weekend, ${C.redSoft})`; // ช่าง = แดงอ่อน · ฝ่ายขาย = น้ำเงินอ่อน
             }
           }}
 
@@ -3553,7 +3554,7 @@ function EventCalendar() {
 .fc-event-rejected-approval {
       opacity: 0.82;
       filter: grayscale(40%);
-      outline: 2px dashed #ef4444;
+      outline: 2px dashed ${C.red};
       outline-offset: -2px;
     }
 
@@ -3568,11 +3569,11 @@ function EventCalendar() {
 @keyframes ecLinkedPulse {
   0%, 100% {
     outline-color: rgba(220,38,38,1);
-    box-shadow: 0 0 0 2px #fff, 0 0 0 6px rgba(220,38,38,.35), 0 2px 10px rgba(220,38,38,.45);
+    box-shadow: 0 0 0 2px ${C.white}, 0 0 0 6px rgba(220,38,38,.35), 0 2px 10px rgba(220,38,38,.45);
   }
   50% {
     outline-color: rgba(220,38,38,.4);
-    box-shadow: 0 0 0 2px #fff, 0 0 0 10px rgba(220,38,38,0), 0 2px 10px rgba(220,38,38,.15);
+    box-shadow: 0 0 0 2px ${C.white}, 0 0 0 10px rgba(220,38,38,0), 0 2px 10px rgba(220,38,38,.15);
   }
 }
 .fc-event-linked-highlight {
@@ -3696,12 +3697,12 @@ function EventCalendar() {
   transition: width .12s ease, background .12s ease;
 }
 .ec-timed-resize-handle:hover::after {
-  background: #fff;
+  background: ${C.white};
   width: 3px;
 }
 /* ระหว่างลากอยู่ — ยืนยันว่าจับแท่งนี้ติดแล้วจริง (คู่กับไฮไลต์ช่องวันปลายทางด้านล่าง) */
 .ec-timed-resize-handle.is-resizing::after {
-  background: #fff;
+  background: ${C.white};
   width: 3.5px;
   box-shadow: 0 0 0 1.5px rgba(15, 23, 42, .34);
 }
@@ -3721,8 +3722,8 @@ function EventCalendar() {
 }
 /* ✅ ไฮไลต์ช่องวันที่ปลายทางระหว่างลาก — feedback ว่าปล่อยแล้วจะไปจบที่วันไหน */
 .fc-daygrid-day.ec-day-drop-target {
-  background: rgba(139, 92, 246, 0.14) !important;
-  box-shadow: inset 0 0 0 2px #8b5cf6;
+  background: rgba(124,58,237, 0.14) !important;
+  box-shadow: inset 0 0 0 2px ${C.purple};
 }
 
 /* ✅ แผงคำอธิบายสัญลักษณ์ — ออกแบบใหม่ทั้งหมด (เดิมยัดทุกอย่าง 11 รายการ เป็นแถว flex-wrap เดียว
@@ -3732,8 +3733,8 @@ function EventCalendar() {
   display: flex;
   flex-wrap: wrap;
   gap: 18px 0;
-  background: #fff;
-  border: 1px solid #e6e9ef;
+  background: ${C.white};
+  border: 1px solid ${C.line};
   border-radius: 12px;
   padding: 14px 4px;
   box-shadow: 0 1px 3px rgba(0,0,0,.03);
@@ -3747,12 +3748,12 @@ function EventCalendar() {
   padding: 0 18px;
 }
 .ec-legend-group + .ec-legend-group {
-  border-left: 1px solid #f1f5f9;
+  border-left: 1px solid ${C.fill};
 }
 .ec-legend-group-title {
   font-size: 10.5px;
-  font-weight: 700;
-  color: #94a3b8;
+  font-weight:${FW.semi};
+  color: ${C.faint};
   text-transform: uppercase;
   letter-spacing: .4px;
 }
@@ -3761,7 +3762,7 @@ function EventCalendar() {
   align-items: center;
   gap: 8px;
   font-size: 12.5px;
-  color: #334155;
+  color: ${C.text};
   line-height: 1.4;
 }
 .ec-legend-item .ec-legend-icon {
@@ -3780,7 +3781,7 @@ function EventCalendar() {
 @media (max-width: 768px) {
   .ec-legend-panel { flex-direction: column; gap: 14px; padding: 12px 14px; }
   .ec-legend-group { padding: 0 0 12px; border-left: none !important; }
-  .ec-legend-group + .ec-legend-group { border-top: 1px solid #f1f5f9; padding-top: 12px; }
+  .ec-legend-group + .ec-legend-group { border-top: 1px solid ${C.fill}; padding-top: 12px; }
 }
         `}
         </style>
@@ -3820,7 +3821,7 @@ function EventCalendar() {
             <div className="ec-legend-item"><span className="ec-legend-icon">🔄</span><span>ครั้งที่ของงานสัญญา</span></div>
             <div className="ec-legend-item"><span className="ec-legend-icon">👷</span><span>ทีมเข้างาน — ชื่อแรกคือหัวหน้าทีม ตามด้วยลูกทีม</span></div>
             <div className="ec-legend-item"><span className="ec-legend-icon">▲▼</span><span>ติ่งมุมขวาบน = ไอคอนสถานะ · กดเพื่อย่อ/ขยายรายละเอียด</span></div>
-            <div className="ec-legend-item"><span className="ec-legend-icon"><span className="ec-legend-swatch" style={{ width: 14, height: 14, background: "linear-gradient(135deg,#6366f1 50%,#facc15 50%)" }} /></span><span>สีการ์ด = สีพื้น/สีตัวอักษรที่ตั้งไว้ในงาน (หัวข้อ “การแสดงผลบนปฏิทิน”)</span></div>
+            <div className="ec-legend-item"><span className="ec-legend-icon"><span className="ec-legend-swatch" style={{ width: 14, height: 14, background: `linear-gradient(135deg,${C.purple} 50%,${C.amber} 50%)` }} /></span><span>สีการ์ด = สีพื้น/สีตัวอักษรที่ตั้งไว้ในงาน (หัวข้อ “การแสดงผลบนปฏิทิน”)</span></div>
             <div className="ec-legend-item"><span className="ec-legend-icon"><span className="ec-legend-today">26</span></span><span>วงกลมแดง = วันนี้</span></div>
           </div>
 
@@ -3857,7 +3858,7 @@ function EventCalendar() {
             ))}
             <div className="ec-legend-item">
               <span className="ec-legend-icon">
-                <span className="ec-legend-swatch" style={{ width: 4, height: 14, background: "repeating-linear-gradient(180deg,#94a3b8 0 3px,transparent 3px 5px)" }} />
+                <span className="ec-legend-swatch" style={{ width: 4, height: 14, background: `repeating-linear-gradient(180deg,${C.faint} 0 3px,transparent 3px 5px)` }} />
               </span>
               <span>แถบเส้นประ + มุมเหลี่ยม = งานต่อเนื่องจากวัน/สัปดาห์ก่อน (ยังไม่จบ)</span>
             </div>
@@ -3867,7 +3868,7 @@ function EventCalendar() {
             <div className="ec-legend-group-title">อื่นๆ</div>
             <div className="ec-legend-item">
               <span className="ec-legend-icon">
-                <span className="ec-legend-swatch" style={{ width: 14, height: 14, background: "#8A8A8A", opacity: .7 }} />
+                <span className="ec-legend-swatch" style={{ width: 14, height: 14, background: C.faint, opacity: .7 }} />
               </span>
               <span>งานสีจาง = ไม่ใช่งานของคุณ (ดูได้ แต่แก้ไขไม่ได้)</span>
             </div>
@@ -3949,8 +3950,8 @@ function EventCalendar() {
       <Snackbar open={Boolean(otNote)} autoHideDuration={2500} onClose={(_, r) => { if (r !== "clickaway") setOtNote(""); }}
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }} sx={{ "&.MuiSnackbar-root": { bottom: { xs: 80, sm: 24 } } }}>
         <Alert severity="success" variant="filled" onClose={() => setOtNote("")}
-          action={<MuiButton size="small" color="inherit" onClick={() => { setOtNote(""); navigate("/ot"); }} sx={{ fontWeight: 800, textTransform: "none" }}>ดูฉบับร่าง</MuiButton>}
-          sx={{ alignItems: "center", fontWeight: 700, borderRadius: 2.5, boxShadow: "0 8px 24px rgba(15,23,42,.18)", bgcolor: "#0e7490" }}>
+          action={<MuiButton size="small" color="inherit" onClick={() => { setOtNote(""); navigate("/ot"); }} sx={{ fontWeight: FW.bold, textTransform: "none" }}>ดูฉบับร่าง</MuiButton>}
+          sx={{ alignItems: "center", fontWeight: FW.semi, borderRadius: 2.5, boxShadow: "0 8px 24px rgba(15,23,42,.18)", bgcolor: C.cyanDark }}>
           {otNote}
         </Alert>
       </Snackbar>
@@ -3975,7 +3976,7 @@ function EventCalendar() {
                 showCancelButton: Boolean(req?._id),
                 confirmButtonText: req?._id ? "ดูใบ OT" : "ตกลง",
                 cancelButtonText: "ปิด",
-                confirmButtonColor: "#0891b2",
+                confirmButtonColor: C.cyan,
               });
               if (r.isConfirmed && req?._id) navigate(`/ot/${req._id}`);
             }}
@@ -4001,7 +4002,7 @@ function EventCalendar() {
                 showCancelButton: Boolean(expense?._id),
                 confirmButtonText: expense?._id ? "ดูใบเบิก" : "ตกลง",
                 cancelButtonText: "ปิด",
-                confirmButtonColor: "#0d9488",
+                confirmButtonColor: C.teal,
               });
               if (r.isConfirmed && expense?._id) navigate(`/expenses/${expense._id}`);
             }}

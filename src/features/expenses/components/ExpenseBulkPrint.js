@@ -9,6 +9,7 @@
  *      โหลดใบไหนไม่ได้ = ไม่สร้างไฟล์ (บอกเลขที่ใบ) กันพิมพ์ไม่ครบโดยไม่รู้ตัว
  *    • ใบเคลมพิมพ์คู่กับใบ Advance ที่อ้างถึง (หน้า 2) เหมือนพิมพ์ทีละใบ
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Checkbox,
@@ -91,11 +92,11 @@ export default function ExpenseBulkPrint({ open, onClose, docs = [], kind = "adv
         PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, maxHeight: isMobile ? "100%" : "88vh" } }}>
         <DialogTitle sx={{ p: 0 }}>
           <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: 2.5, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}`, borderTop: `5px solid ${meta.color}` }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: 2.5, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: meta.color, color: "#fff", flexShrink: 0 }}>
+            <Box sx={{ width: 38, height: 38, borderRadius: 2.5, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: meta.color, color: C.white, flexShrink: 0 }}>
               <Print sx={{ fontSize: 21 }} />
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", lineHeight: 1.3 }}>พิมพ์หลายใบพร้อมกัน</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3 }}>พิมพ์หลายใบพร้อมกัน</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB }}>เลือกใบที่ต้องการ · รวมเป็นไฟล์เดียว ขึ้นแผ่นใหม่ทุกใบ</Typography>
             </Box>
             <IconButton onClick={onClose} aria-label="ปิด"><Close /></IconButton>
@@ -103,22 +104,22 @@ export default function ExpenseBulkPrint({ open, onClose, docs = [], kind = "adv
         </DialogTitle>
 
         <DialogContent sx={{ p: 0 }}>
-          {note && <Alert severity="info" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{note}</Alert>}
+          {note && <Alert severity="info" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{note}</Alert>}
           {/* ตัวเลือก: ลำดับ · เลือกทั้งหมด · รวมใบที่ยกเลิก */}
-          <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ px: 2, py: 1.25, gap: 1, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: "#f8fafc", position: "sticky", top: 0, zIndex: 1 }}>
+          <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ px: 2, py: 1.25, gap: 1, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: C.surface, position: "sticky", top: 0, zIndex: 1 }}>
             <FormControlLabel
-              sx={{ mr: "auto", "& .MuiFormControlLabel-label": { fontSize: "0.86rem", fontWeight: 700 } }}
+              sx={{ mr: "auto", "& .MuiFormControlLabel-label": { fontSize: FS.base, fontWeight: FW.semi } }}
               control={<Checkbox size="small" checked={allOn} indeterminate={!allOn && picked.size > 0} onChange={(e) => toggle(allIds, e.target.checked)} />}
               label={`เลือกทั้งหมด (${pool.length})`}
             />
             <ToggleButtonGroup size="small" exclusive value={order} onChange={(_, v) => v && setOrder(v)}
-              sx={{ bgcolor: "#eef2f7", p: 0.3, borderRadius: 2, "& .MuiToggleButton-root": { border: 0, borderRadius: "7px !important", textTransform: "none", fontWeight: 700, fontSize: "0.78rem", px: 1.25, py: 0.35, color: TEXT_SUB },
+              sx={{ bgcolor: C.fill, p: 0.3, borderRadius: 2, "& .MuiToggleButton-root": { border: 0, borderRadius: "7px !important", textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, px: 1.25, py: 0.35, color: TEXT_SUB },
                 "& .Mui-selected": { bgcolor: "#fff !important", color: `${TEXT_MAIN} !important`, boxShadow: "0 1px 2px rgba(15,23,42,.12)" } }}>
               <ToggleButton value="person">เรียงตามผู้เบิก</ToggleButton>
               <ToggleButton value="docNo">เรียงตามเลขที่</ToggleButton>
             </ToggleButtonGroup>
             {docs.some((d) => d.status === "cancelled") && (
-              <FormControlLabel sx={{ "& .MuiFormControlLabel-label": { fontSize: "0.8rem", color: TEXT_SUB } }}
+              <FormControlLabel sx={{ "& .MuiFormControlLabel-label": { fontSize: FS.sm, color: TEXT_SUB } }}
                 control={<Checkbox size="small" checked={withCancelled} onChange={(e) => setWithCancelled(e.target.checked)} />} label="แสดงใบที่ยกเลิก" />
             )}
           </Stack>
@@ -131,10 +132,10 @@ export default function ExpenseBulkPrint({ open, onClose, docs = [], kind = "adv
             return (
               <Box key={g.key}>
                 {g.name && (
-                  <Stack direction="row" alignItems="center" sx={{ px: 1.25, py: 0.4, bgcolor: "#fff", borderBottom: `1px solid ${BORDER_MAIN}` }}>
+                  <Stack direction="row" alignItems="center" sx={{ px: 1.25, py: 0.4, bgcolor: C.white, borderBottom: `1px solid ${BORDER_MAIN}` }}>
                     <Checkbox size="small" checked={on === ids.length} indeterminate={on > 0 && on < ids.length} onChange={(e) => toggle(ids, e.target.checked)} />
-                    <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "0.88rem", color: TEXT_MAIN }}>{g.name}</Typography>
-                    <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, pr: 1 }}>เลือก {on}/{ids.length} ใบ</Typography>
+                    <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.md, color: TEXT_MAIN }}>{g.name}</Typography>
+                    <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, pr: 1 }}>เลือก {on}/{ids.length} ใบ</Typography>
                   </Stack>
                 )}
                 {g.rows.map((d) => {
@@ -142,20 +143,20 @@ export default function ExpenseBulkPrint({ open, onClose, docs = [], kind = "adv
                   const sk = slipKind(d);
                   return (
                     <Stack key={id} direction="row" alignItems="center" spacing={0.5} onClick={() => toggle([id], !picked.has(id))}
-                      sx={{ pl: g.name ? 3 : 1.25, pr: 2, py: 0.6, cursor: "pointer", borderBottom: "1px solid #f1f5f9", opacity: d.status === "cancelled" ? 0.6 : 1, "&:hover": { bgcolor: "#f8fafc" } }}>
+                      sx={{ pl: g.name ? 3 : 1.25, pr: 2, py: 0.6, cursor: "pointer", borderBottom: `1px solid ${C.fill}`, opacity: d.status === "cancelled" ? 0.6 : 1, "&:hover": { bgcolor: C.surface } }}>
                       <Checkbox size="small" checked={picked.has(id)} onClick={(e) => e.stopPropagation()} onChange={(e) => toggle([id], e.target.checked)} />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
                         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontWeight: 800, fontSize: "0.84rem", whiteSpace: "nowrap", color: KIND_META[sk]?.dark || TEXT_MAIN }}>{d.docNo || "-"}</Typography>
-                          <Box component="span" sx={{ flexShrink: 0, px: 0.75, py: 0.1, borderRadius: 1, fontSize: "0.66rem", fontWeight: 700, color: KIND_META[sk]?.dark, bgcolor: KIND_META[sk]?.soft }}>
+                          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, whiteSpace: "nowrap", color: KIND_META[sk]?.dark || TEXT_MAIN }}>{d.docNo || "-"}</Typography>
+                          <Box component="span" sx={{ flexShrink: 0, px: 0.75, py: 0.1, borderRadius: 1, fontSize: FS.micro, fontWeight: FW.semi, color: KIND_META[sk]?.dark, bgcolor: KIND_META[sk]?.soft }}>
                             {sk === "claim" ? "ใบเคลม + Advance" : KIND_META[sk]?.short}
                           </Box>
-                          {!g.name && <Typography noWrap sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>{personFullName(d.requester)}</Typography>}
+                          {!g.name && <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{personFullName(d.requester)}</Typography>}
                         </Stack>
-                        <Typography noWrap sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>{d.subject || d.job?.title || "-"}</Typography>
+                        <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{d.subject || d.job?.title || "-"}</Typography>
                       </Box>
                       <Stack alignItems="flex-end" spacing={0.25} sx={{ flexShrink: 0 }}>
-                        <Typography sx={{ fontWeight: 700, fontSize: "0.84rem", fontVariantNumeric: "tabular-nums" }}>{baht(d.total)}</Typography>
+                        <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, fontVariantNumeric: "tabular-nums" }}>{baht(d.total)}</Typography>
                         <StatusBadge status={d.status} kind={sk} />
                       </Stack>
                     </Stack>
@@ -169,12 +170,12 @@ export default function ExpenseBulkPrint({ open, onClose, docs = [], kind = "adv
         <DialogActions sx={{ px: 2, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, flexDirection: "column", alignItems: "stretch", gap: 1 }}>
           {tooMany && <Alert severity="warning" sx={{ py: 0 }}>พิมพ์ได้ครั้งละไม่เกิน {BULK_PRINT_MAX} ใบ — เลือกออกบางส่วน หรือกรองทีละคน/ทีละเดือน</Alert>}
           <Stack direction="row" alignItems="center" spacing={1} sx={{ m: "0 !important" }}>
-            <Typography sx={{ flex: 1, fontSize: "0.8rem", color: TEXT_SUB, lineHeight: 1.4 }}>
+            <Typography sx={{ flex: 1, fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.4 }}>
               เลือก <b style={{ color: TEXT_MAIN }}>{n}</b> ใบ{claims ? ` · ใบเคลม ${claims} ใบพิมพ์คู่ใบ Advance (2 แผ่น)` : ""}
             </Typography>
             <Button onClick={onClose} sx={{ textTransform: "none", color: TEXT_SUB }}>ยกเลิก</Button>
             <Button variant="contained" disableElevation onClick={startPrint} disabled={!n || tooMany} startIcon={<Print />}
-              sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2.25, bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8" } }}>
+              sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.25, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
               พิมพ์ {n} ใบ
             </Button>
           </Stack>

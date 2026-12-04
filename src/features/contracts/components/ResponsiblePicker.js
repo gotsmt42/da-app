@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import { useMemo } from "react";
 import { Autocomplete, Avatar, Box, Stack, TextField, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -18,7 +19,7 @@ import { personColor, personInitial } from "@/shared/utils/personAvatar";
  * @param employees ข้อมูลพนักงาน (ใช้รูปโปรไฟล์/ชื่อเต็ม/ตำแหน่ง)
  */
 // 🔁 (25 พ.ย. 2569) แดง → น้ำเงินระบบ: "ยังไม่ได้มอบหมาย" ไม่ใช่เรื่องผิดพลาด (เว้นว่างได้) — แดงทำให้ดูเหมือนกรอกผิด
-const ACCENT = "#2563eb";
+const ACCENT = C.blue;
 const colorOf = personColor;
 const initialOf = personInitial;
 
@@ -43,7 +44,7 @@ export default function ResponsiblePicker({ value, onChange, options = [], emplo
     }}>
       <Stack direction="row" alignItems="center" gap={1.25} sx={{ minWidth: { sm: 210 } }}>
         {value ? (
-          <Avatar src={avatarOf(value)} sx={{ width: 40, height: 40, bgcolor: colorOf(value), fontWeight: 800, boxShadow: `0 0 0 2px #fff, 0 0 0 3px ${alpha(ACCENT, 0.35)}` }}>
+          <Avatar src={avatarOf(value)} sx={{ width: 40, height: 40, bgcolor: colorOf(value), fontWeight: FW.bold, boxShadow: `0 0 0 2px ${C.white}, 0 0 0 3px ${alpha(ACCENT, 0.35)}` }}>
             {initialOf(value)}
           </Avatar>
         ) : (
@@ -52,8 +53,8 @@ export default function ResponsiblePicker({ value, onChange, options = [], emplo
           </Avatar>
         )}
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.88rem", color: ACCENT, lineHeight: 1.3 }}>ผู้รับผิดชอบงาน</Typography>
-          <Typography noWrap sx={{ fontSize: "0.74rem", color: "#64748b" }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: ACCENT, lineHeight: 1.3 }}>ผู้รับผิดชอบงาน</Typography>
+          <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>
             {value ? (subOf(value) || "ติดตามงานนี้ทั้งหมด") : "ยังไม่ได้มอบหมาย"}
           </Typography>
         </Box>
@@ -68,10 +69,10 @@ export default function ResponsiblePicker({ value, onChange, options = [], emplo
             const { key, ...rest } = props;
             return (
               <Box component="li" key={key} {...rest} sx={{ display: "flex", alignItems: "center", gap: 1.25 }}>
-                <Avatar src={avatarOf(name)} sx={{ width: 28, height: 28, bgcolor: colorOf(name), fontSize: "0.8rem", fontWeight: 700 }}>{initialOf(name)}</Avatar>
+                <Avatar src={avatarOf(name)} sx={{ width: 28, height: 28, bgcolor: colorOf(name), fontSize: FS.sm, fontWeight: FW.semi }}>{initialOf(name)}</Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.86rem", fontWeight: 600 }}>{name}</Typography>
-                  {subOf(name) && <Typography noWrap sx={{ fontSize: "0.7rem", color: "#64748b" }}>{subOf(name)}</Typography>}
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{name}</Typography>
+                  {subOf(name) && <Typography noWrap sx={{ fontSize: FS.micro, color: C.muted }}>{subOf(name)}</Typography>}
                 </Box>
               </Box>
             );
@@ -81,7 +82,7 @@ export default function ResponsiblePicker({ value, onChange, options = [], emplo
               {...params}
               placeholder="เลือกผู้รับผิดชอบ"
               helperText={helperText}
-              sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#fff", borderRadius: 2 } }}
+              sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2 } }}
               InputProps={{
                 ...params.InputProps,
                 startAdornment: !value ? <PersonOutline sx={{ fontSize: 18, color: "text.disabled", ml: 0.5 }} /> : params.InputProps.startAdornment,
@@ -90,7 +91,7 @@ export default function ResponsiblePicker({ value, onChange, options = [], emplo
           )}
         />
         {person === undefined && value && (
-          <Typography sx={{ fontSize: "0.7rem", color: "#b45309", mt: 0.5 }}>ชื่อนี้ไม่อยู่ในรายชื่อพนักงานปัจจุบัน</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: C.amberDark, mt: 0.5 }}>ชื่อนี้ไม่อยู่ในรายชื่อพนักงานปัจจุบัน</Typography>
         )}
       </Box>
     </Box>

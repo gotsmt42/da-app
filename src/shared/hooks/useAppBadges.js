@@ -50,7 +50,7 @@ export const BADGE_LABEL = {
   dispatchMine: "ใบแจ้งงานที่ถูกตีกลับ",
   advance: "ใบ Advance ที่ถูกตีกลับ",
   claim: "ใบ Advance ที่รอเคลียร์",
-  contractorPay: "ใบค่าจ้างผู้รับเหมาที่ถูกตีกลับ",
+  contractorPay: "ใบเบิกค่าจ้างที่ถูกตีกลับ",
   ot: "ใบ OT ที่ต้องดำเนินการ",
   purchase: "ใบขอซื้อที่ต้องดำเนินการ",
   stock: "ใบเบิกรออนุมัติ / ใบคืนรอตรวจรับ",

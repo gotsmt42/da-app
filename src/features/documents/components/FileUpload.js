@@ -1,3 +1,4 @@
+import { C, FS } from "@/shared/theme";
 import React, { useState, useEffect } from "react";
 import { useDropzone } from "react-dropzone";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
@@ -181,8 +182,8 @@ const FileUpload = () => {
           maxWidth: "800px",
           margin: "0 auto",
           borderRadius: "16px",
-          border: isDragActive ? "2px solid #0d6efd" : "2px dashed #cbd5e1",
-          background: isDragActive ? "#eff6ff" : "#f8fafc",
+          border: isDragActive ? `2px solid ${C.blue}` : `2px dashed ${C.lineStrong}`,
+          background: isDragActive ? C.blueSoft : C.surface,
           transition: "all .15s ease",
         }}
       >
@@ -191,7 +192,7 @@ const FileUpload = () => {
           icon={faFileImport}
           size="3x"
           className="mb-3"
-          style={{ color: "#0d6efd" }}
+          style={{ color: C.blue }}
         />
         <p className="fs-5 fw-semibold mb-1">
           {isDragActive
@@ -232,7 +233,7 @@ const FileUpload = () => {
                         style={{
                           color: getFileIconColor(item.name),
                           cursor: "pointer",
-                          fontSize: "1.4rem",
+                          fontSize: FS.display,
                           marginBottom: "6px",
                         }}
                         onClick={() => {
@@ -271,10 +272,10 @@ const FileUpload = () => {
                           control: (base) => ({
                             ...base,
                             maxWidth: "260px",
-                            backgroundColor: "#f0f8ff",
-                            borderColor: "#0d6efd",
-                            color: "#333",
-                            fontSize: "0.85rem",
+                            backgroundColor: C.blueSoft,
+                            borderColor: C.blue,
+                            color: C.text,
+                            fontSize: FS.base,
                           }),
                         }}
                       />

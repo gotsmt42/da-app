@@ -6,6 +6,7 @@
  *   ความเร่งด่วน · ต้องการใช้ภายใน · ส่งของที่ไหน · ใช้กับงานไหน · ร้านที่แนะนำ · แนบใบเสนอราคา/สเปก
  * ✅ พิมพ์ชื่อสินค้าที่เคยขอ → เติมสเปก/หน่วย/ราคาล่าสุดให้ (จากใบเก่า)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
 import {
@@ -33,11 +34,11 @@ const blank = () => ({ key: key(), code: "", description: "", spec: "", qty: 1, 
 const numberField = { inputMode: "decimal", onWheel: (e) => e.currentTarget.blur() };
 
 const Section = ({ title, hint, children, action }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2 }, mb: 1.75 }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2 }, mb: 1.75 }}>
     <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.5 }}>
       <Box sx={{ width: 4, height: 18, borderRadius: 1, bgcolor: PR_ACCENT }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: "0.92rem", color: TEXT_MAIN }}>{title}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: TEXT_MAIN }}>{title}</Typography>
         {hint && <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", lineHeight: 1.3 }}>{hint}</Typography>}
       </Box>
       {action}
@@ -171,18 +172,18 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
       fullWidth maxWidth="md" fullScreen={isMobile} PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3 } }}>
       <DialogTitle sx={{ p: 0 }}>
         <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}` }}>
-          <Box sx={{ width: 38, height: 38, borderRadius: 2.5, bgcolor: PR_ACCENT, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+          <Box sx={{ width: 38, height: 38, borderRadius: 2.5, bgcolor: PR_ACCENT, color: C.white, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
             <ShoppingCart sx={{ fontSize: 21 }} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: TEXT_MAIN }} noWrap>{editing ? `แก้ไข ${request.docNo}` : "ออกใบขอซื้อสินค้า (PR)"}</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }} noWrap>{editing ? `แก้ไข ${request.docNo}` : "ออกใบขอซื้อสินค้า (PR)"}</Typography>
             <Typography variant="caption" sx={{ color: TEXT_SUB }} noWrap component="div">ตรวจสอบ → อนุมัติ → ฝ่ายจัดซื้อสั่งซื้อ → รับของ</Typography>
           </Box>
           <IconButton onClick={onClose} disabled={saving}><Close /></IconButton>
         </Stack>
       </DialogTitle>
 
-      <DialogContent sx={{ bgcolor: "#f8fafc", px: { xs: 1.25, sm: 2.5 }, pt: "16px !important", pb: 1 }}>
+      <DialogContent sx={{ bgcolor: C.surface, px: { xs: 1.25, sm: 2.5 }, pt: "16px !important", pb: 1 }}>
         <DraftBanner draft={draft} />
         {resubmit && request.rejectReason && <Alert severity="warning" sx={{ mb: 1.75, borderRadius: 2 }}><b>ถูกตีกลับ:</b> {request.rejectReason} — แก้แล้วกด “ส่งใหม่”</Alert>}
 
@@ -193,11 +194,11 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
             <ThaiDatePicker label="วันที่ขอ" value={docDate} onChange={(v) => setDocDate(v || moment().format("YYYY-MM-DD"))} />
             <ThaiDatePicker label="ต้องการใช้ภายในวันที่" value={neededBy} onChange={(v) => setNeededBy(v || "")} helperText="ว่าง = ไม่ระบุ" />
             <Box sx={{ gridColumn: { sm: "1 / -1" } }}>
-              <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 700, display: "block", mb: 0.5 }}>ความเร่งด่วน</Typography>
+              <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, display: "block", mb: 0.5 }}>ความเร่งด่วน</Typography>
               <ToggleButtonGroup exclusive size="small" value={priority} onChange={(_, v) => v && setPriority(v)}
-                sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 700, px: 2 } }}>
+                sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.semi, px: 2 } }}>
                 {PRIORITIES.map((p) => (
-                  <ToggleButton key={p.value} value={p.value} sx={{ "&.Mui-selected": { color: `${p.value === "normal" ? "#fff" : p.color} !important`, bgcolor: `${p.value === "normal" ? "#334155" : alpha(p.color, 0.12)} !important` } }}>
+                  <ToggleButton key={p.value} value={p.value} sx={{ "&.Mui-selected": { color: `${p.value === "normal" ? C.white : p.color} !important`, bgcolor: `${p.value === "normal" ? C.text : alpha(p.color, 0.12)} !important` } }}>
                     {p.label}
                   </ToggleButton>
                 ))}
@@ -229,10 +230,10 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
         </Section>
 
         <Section title={`รายการสินค้า (${valid.length})`} hint="ระบุยี่ห้อ/รุ่น/สเปกให้ชัด ฝ่ายจัดซื้อสั่งถูกตัวโดยไม่ต้องถามกลับ"
-          action={<Typography sx={{ fontWeight: 900, whiteSpace: "nowrap" }}>{baht(total)}</Typography>}>
+          action={<Typography sx={{ fontWeight: FW.bold, whiteSpace: "nowrap" }}>{baht(total)}</Typography>}>
           <Stack spacing={1.25}>
             {items.map((row, i) => (
-              <Box key={row.key} sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: "#fff" }}>
+              <Box key={row.key} sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: C.white }}>
                 <Box sx={{ display: "grid", gap: 1, alignItems: "start", gridTemplateColumns: { xs: "1fr 1fr", md: "1fr 80px 100px 130px" } }}>
                   <Autocomplete freeSolo options={suggest.products || []} sx={{ gridColumn: { xs: "1 / -1", md: "auto" } }}
                     value={row.description} inputValue={row.description}
@@ -242,7 +243,7 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
                     renderOption={({ key: k, ...li }, o) => (
                       <li {...li} key={o.description}>
                         <Box sx={{ minWidth: 0 }}>
-                          <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }} noWrap>{o.description}</Typography>
+                          <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{o.description}</Typography>
                           <Typography variant="caption" sx={{ color: TEXT_SUB }} noWrap component="div">{[o.spec, o.unit, o.lastPrice ? `ล่าสุด ${baht(o.lastPrice)}` : ""].filter(Boolean).join(" · ")}</Typography>
                         </Box>
                       </li>
@@ -262,8 +263,8 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
                 </Box>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
                   <TextField size="small" variant="standard" placeholder="หมายเหตุรายการ (ไม่บังคับ)" value={row.note} onChange={(e) => setItem(row.key, { note: e.target.value })}
-                    sx={{ flex: 1, minWidth: 0, "& input": { fontSize: "0.82rem" } }} inputProps={{ maxLength: 300 }} />
-                  <Typography sx={{ fontWeight: 800, minWidth: 90, textAlign: "right" }}>{fmtMoney((Number(row.qty) || 0) * (Number(row.estUnitPrice) || 0))}</Typography>
+                    sx={{ flex: 1, minWidth: 0, "& input": { fontSize: FS.base } }} inputProps={{ maxLength: 300 }} />
+                  <Typography sx={{ fontWeight: FW.bold, minWidth: 90, textAlign: "right" }}>{fmtMoney((Number(row.qty) || 0) * (Number(row.estUnitPrice) || 0))}</Typography>
                   <Tooltip title="ลบรายการ"><span>
                     <IconButton size="small" disabled={items.length === 1} onClick={() => setItems((rows) => rows.filter((r) => r.key !== row.key))}><DeleteOutline fontSize="small" /></IconButton>
                   </span></Tooltip>
@@ -273,7 +274,7 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
           </Stack>
           <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.25, flexWrap: "wrap", rowGap: 1 }}>
             <Button size="small" variant="outlined" startIcon={<Add />} onClick={() => setItems((rows) => [...rows, blank()])} disabled={items.length >= 80}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, color: PR_ACCENT, borderColor: alpha(PR_ACCENT, 0.5) }}>เพิ่มรายการ</Button>
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, color: PR_ACCENT, borderColor: alpha(PR_ACCENT, 0.5) }}>เพิ่มรายการ</Button>
             <Box sx={{ flex: 1 }} />
             <TextField select size="small" label="VAT" value={vatRate} onChange={(e) => setVatRate(Number(e.target.value))} sx={{ width: 150 }}>
               <MenuItem value={0}>ราคายังไม่รวม VAT / ไม่มี</MenuItem>
@@ -281,9 +282,9 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
             </TextField>
           </Stack>
           <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 2, bgcolor: alpha(PR_ACCENT, 0.05), border: `1px dashed ${alpha(PR_ACCENT, 0.35)}` }}>
-            <Stack direction="row" justifyContent="space-between"><Typography variant="body2" sx={{ color: TEXT_SUB }}>รวมก่อน VAT</Typography><Typography variant="body2" sx={{ fontWeight: 700 }}>{fmtMoney(subtotal)}</Typography></Stack>
-            {vatRate > 0 && <Stack direction="row" justifyContent="space-between"><Typography variant="body2" sx={{ color: TEXT_SUB }}>VAT 7%</Typography><Typography variant="body2" sx={{ fontWeight: 700 }}>{fmtMoney(vat)}</Typography></Stack>}
-            <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}><Typography sx={{ fontWeight: 900 }}>ยอดประมาณการรวม</Typography><Typography sx={{ fontWeight: 900, fontSize: "1.15rem" }}>{fmtMoney(total)}</Typography></Stack>
+            <Stack direction="row" justifyContent="space-between"><Typography variant="body2" sx={{ color: TEXT_SUB }}>รวมก่อน VAT</Typography><Typography variant="body2" sx={{ fontWeight: FW.semi }}>{fmtMoney(subtotal)}</Typography></Stack>
+            {vatRate > 0 && <Stack direction="row" justifyContent="space-between"><Typography variant="body2" sx={{ color: TEXT_SUB }}>VAT 7%</Typography><Typography variant="body2" sx={{ fontWeight: FW.semi }}>{fmtMoney(vat)}</Typography></Stack>}
+            <Stack direction="row" justifyContent="space-between" sx={{ mt: 0.5 }}><Typography sx={{ fontWeight: FW.bold }}>ยอดประมาณการรวม</Typography><Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl }}>{fmtMoney(total)}</Typography></Stack>
           </Box>
         </Section>
 
@@ -299,13 +300,13 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
             }} />
             <Box onClick={() => fileRef.current?.click()} sx={{ p: 1.5, border: `1px dashed ${alpha(PR_ACCENT, 0.45)}`, borderRadius: 2, textAlign: "center", cursor: "pointer", "&:hover": { bgcolor: alpha(PR_ACCENT, 0.04) } }}>
               <AttachFile sx={{ color: PR_ACCENT }} />
-              <Typography sx={{ fontSize: "0.85rem", fontWeight: 700, color: PR_ACCENT }}>แนบใบเสนอราคา / สเปก / รูปถ่าย</Typography>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: PR_ACCENT }}>แนบใบเสนอราคา / สเปก / รูปถ่าย</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB }}>JPG PNG HEIC PDF Word Excel · ไฟล์ละไม่เกิน {MAX_UPLOAD_MB} MB</Typography>
             </Box>
             {files.map((f) => (
-              <Stack key={f.key} direction="row" alignItems="center" spacing={1} sx={{ p: 0.75, pl: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: "#fff" }}>
+              <Stack key={f.key} direction="row" alignItems="center" spacing={1} sx={{ p: 0.75, pl: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: C.white }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.82rem", fontWeight: 600 }} noWrap>{f.file.name}</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{f.file.name}</Typography>
                   <Typography variant="caption" sx={{ color: TEXT_SUB }}>{formatBytes(f.file.size)}</Typography>
                 </Box>
                 <TextField select size="small" value={f.kind} onChange={(e) => setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, kind: e.target.value } : x)))} sx={{ width: 160 }}>
@@ -315,10 +316,10 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
               </Stack>
             ))}
             {isMine && mySignature && (
-              <Box sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: "#fff" }}>
+              <Box sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: C.white }}>
                 <FormControlLabel sx={{ mr: 0 }}
                   control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: PR_ACCENT } }} />}
-                  label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในช่อง “ผู้ขอซื้อ”</Typography></Stack>} />
+                  label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในช่อง “ผู้ขอซื้อ”</Typography></Stack>} />
                 <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 32, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
               </Box>
             )}
@@ -328,16 +329,16 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
       </DialogContent>
 
       <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: 1 }}>
-        {error ? <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{error}</Alert> : (
+        {error ? <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{error}</Alert> : (
           <Box sx={{ flex: 1 }}>
             <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>ประมาณการ</Typography>
-            <Typography sx={{ fontWeight: 900, lineHeight: 1.1 }}>{baht(total)} · {valid.length} รายการ</Typography>
+            <Typography sx={{ fontWeight: FW.bold, lineHeight: 1.1 }}>{baht(total)} · {valid.length} รายการ</Typography>
           </Box>
         )}
         <Button onClick={onClose} disabled={saving} sx={{ textTransform: "none", color: TEXT_SUB, display: { xs: error ? "none" : "inline-flex", sm: "inline-flex" } }}>ยกเลิก</Button>
         <Button variant="contained" onClick={submit} disabled={saving}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : editing && !resubmit ? <Save /> : <Send />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: PR_ACCENT, "&:hover": { bgcolor: PR_DARK, boxShadow: "none" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
           {saving ? "กำลังบันทึก..." : resubmit ? "ส่งใหม่" : editing ? "บันทึก" : "ส่งขออนุมัติ"}
         </Button>
       </DialogActions>

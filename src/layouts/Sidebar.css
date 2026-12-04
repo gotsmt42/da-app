@@ -5,15 +5,15 @@
 /* 🎨 (1 พ.ย. 2569 ผู้ใช้: "แบบ Agoda พื้นขาว · รวมถึง header sidebar") เมนูข้างขาวล้วน คู่กับแถบบนขาว
    เมนูที่เลือก = ตัวแดง + พื้นแดงอ่อน · ไอคอนในช่องเทาอ่อน */
 :root {
-  --bg-primary: #ffffff;
-  --bg-secondary: #f2f4f7;
-  --bg-hover: #eceef2;
-  --text-main: #111827;
-  --text-muted: #6b7280;
+  --bg-primary: var(--c-white);
+  --bg-secondary: var(--c-fill);
+  --bg-hover: var(--c-fill);
+  --text-main: var(--c-ink);
+  --text-muted: var(--c-muted);
   /* ✅ อิงสีธีมจากโลโก้บริษัท (เฟือง+ตัวอักษรสีแดง) แทนฟ้าเดิม ให้ทั้งแอปเป็นแบรนด์เดียวกัน */
-  --accent-color: #dc2626;    /* Red 600 (สีแดงจากโลโก้) */
-  --accent-color-dark: #7f1d1d; /* Red 900 สำหรับไล่เฉด */
-  --danger-color: #dc2626;
+  --accent-color: var(--c-red);    /* Red 600 (สีแดงจากโลโก้) */
+  --accent-color-dark: var(--c-red-dark); /* Red 900 สำหรับไล่เฉด */
+  --danger-color: var(--c-red);
   --sidebar-width: 260px;
   --transition-speed: 0.3s;
 }
@@ -70,10 +70,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-color-dark) 100%);
-  color: #fff;
-  font-weight: 700;
-  font-size: 18px;
+  background: var(--accent-color);
+  color: var(--c-white);
+  font-weight: 600;
+  font-size: var(--fs-xl);
 }
 
 .user-name {
@@ -86,9 +86,9 @@
 
 .user-role-badge {
   display: inline-block;
-  font-size: 11px;
+  font-size: var(--fs-micro);
   text-transform: uppercase;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.5px;
   color: var(--accent-color);
   background-color: rgba(220, 38, 38, 0.1);
@@ -119,7 +119,7 @@
   display: flex;
   align-items: center;
   color: var(--text-muted) !important;
-  font-size: 13.5px;
+  font-size: var(--fs-base);
   font-weight: 500;
   padding: 11px 16px !important;
   border-radius: 10px !important;
@@ -143,7 +143,7 @@
    สีแดงจางๆ + แถบสีทึบด้านซ้ายบางๆ (แนวทาง sidebar สมัยใหม่ เช่น Linear/Vercel)
    ให้ดูเบาสะอาดตาแต่ยังเห็นตำแหน่งปัจจุบันชัดเจนไม่แพ้เดิม */
 .sidebar-container .nav-link.active {
-  color: #ffffff !important;
+  color: var(--c-white) !important;
   background: rgba(220, 38, 38, 0.14) !important;
   font-weight: 600;
   box-shadow: none;
@@ -177,7 +177,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 18px;
+  font-size: var(--fs-xl);
   margin-right: 14px;
   flex-shrink: 0;
   transition: transform 0.2s ease;
@@ -194,7 +194,7 @@
 
 /* ลูกศรกาง Sub-menu */
 .arrow-icon {
-  font-size: 12px;
+  font-size: var(--fs-xs);
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .arrow-icon.rotate {
@@ -211,7 +211,7 @@
 }
 
 .submenu-link {
-  font-size: 13px !important;
+  font-size: var(--fs-base) !important;
   padding: 9px 14px !important;
   margin-bottom: 2px !important;
 }
@@ -245,11 +245,11 @@
 }
 
 .admin-divider-label {
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   text-transform: uppercase;
   letter-spacing: 1px;
   color: var(--text-muted);
-  font-weight: 700;
+  font-weight: 600;
   padding: 10px 16px 6px 16px;
   opacity: 0.5;
 }
@@ -257,11 +257,11 @@
 /* LOGOUT Link */
 .logout-link {
   color: var(--danger-color) !important;
-  background-color: rgba(248, 113, 113, 0.03) !important;
+  background-color: rgba(220,38,38, 0.03) !important;
 }
 
 .logout-link:hover {
-  background-color: rgba(248, 113, 113, 0.12) !important;
+  background-color: rgba(220,38,38, 0.12) !important;
   color: var(--danger-color) !important;
 }
 
@@ -317,7 +317,7 @@
 .sidebar-container.collapsed .profile-img-fallback {
   width: 34px !important;
   height: 34px !important;
-  font-size: 13px;
+  font-size: var(--fs-base);
 }
 
 /* หมวดย่อย submenu (เช่น "แผนงาน") — โหมดย่อไม่กาง Collapse ให้เห็นอยู่แล้ว (Sidebar.js สลับ
@@ -337,9 +337,9 @@
   margin-left: 8px;
   border-radius: 999px;
   background: var(--badge-act);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 800;
+  color: var(--c-white);
+  font-size: var(--fs-micro);
+  font-weight: 700;
   line-height: 20px;
   text-align: center;
   box-shadow: 0 1px 3px rgba(220, 38, 38, 0.4);
@@ -399,7 +399,7 @@
 }
 .sidebar-container .nav-link:hover .nav-icon { transform: none; background: rgba(148, 163, 184, 0.16); }
 .sidebar-container .nav-link.active .nav-icon {
-  color: #fff;
+  color: var(--c-white);
   background: var(--accent-color);
   box-shadow: 0 4px 10px -4px rgba(220, 38, 38, 0.7);
 }
@@ -423,7 +423,7 @@
 
 .sidebar-container .admin-divider-label {
   padding: 14px 10px 6px;
-  font-size: 10.5px;
+  font-size: var(--fs-micro);
   letter-spacing: 0.8px;
   opacity: 0.65;
 }
@@ -439,27 +439,27 @@
   .sidebar-content { padding: 6px 12px 16px; }
   .sidebar-container .nav-link.active::before { left: -12px; }
   .sidebar-container .nav-link,
-  .sidebar-container button.menu-dropdown-btn { font-size: 14px; margin-bottom: 2px; }
+  .sidebar-container button.menu-dropdown-btn { font-size: var(--fs-md); margin-bottom: 2px; }
 }
 
 
 /* ── แบบ A: แก้จุดที่เดิมฝังสีสำหรับพื้นเข้ม ── */
-.sidebar-container { border-right: 1px solid #eceef2 !important; }
-.sidebar-container .profilebg { background: #f7f8fa !important; border: 1px solid #f0f1f4 !important; }
+.sidebar-container { border-right: 1px solid var(--c-fill) !important; }
+.sidebar-container .profilebg { background: var(--c-surface) !important; border: 1px solid var(--c-fill) !important; }
 .sidebar-container .nav-link,
-.sidebar-container button.menu-dropdown-btn { color: #374151 !important; }
+.sidebar-container button.menu-dropdown-btn { color: var(--c-text) !important; }
 .sidebar-container .nav-link:hover,
-.sidebar-container button.menu-dropdown-btn:hover { color: #111827 !important; background-color: #f2f4f7 !important; }
+.sidebar-container button.menu-dropdown-btn:hover { color: var(--c-ink) !important; background-color: var(--c-fill) !important; }
 .sidebar-container .nav-link.active {
-  color: #dc2626 !important;
-  background: #fef2f2 !important;
-  font-weight: 700;
+  color: var(--c-red) !important;
+  background: var(--c-red-soft) !important;
+  font-weight: 600;
 }
-.sidebar-container .nav-icon { background: #f2f4f7; color: #4b5563; }
-.sidebar-container .nav-link:hover .nav-icon { background: #e9ecf1; }
-.sidebar-container .submenu-wrapper { border-left-color: #eceef2 !important; }
-.sidebar-container .submenu-link.active { background: #fdecec !important; }
-.sidebar-fixed-bottom { border-top: 1px solid #eceef2 !important; background-color: #fff !important; }
+.sidebar-container .nav-icon { background: var(--c-fill); color: var(--c-sub); }
+.sidebar-container .nav-link:hover .nav-icon { background: var(--c-line); }
+.sidebar-container .submenu-wrapper { border-left-color: var(--c-fill) !important; }
+.sidebar-container .submenu-link.active { background: var(--c-red-soft) !important; }
+.sidebar-fixed-bottom { border-top: 1px solid var(--c-fill) !important; background-color: var(--c-white) !important; }
 
 /* ── โหมดย่อ: ชี้แล้วไม่เป็นกล่องเทาทั้งแถว — ✅ (2 พ.ย. 2569 ผู้ใช้: "ชี้ไปมันเป็นสีเทาซึ่งไม่แมทกับพื้นหลัง")
    พื้นแถวโปร่ง · ไฮไลต์เฉพาะช่องไอคอนเป็นโทนแดงอ่อน (สีหลักของแถบ) · เมนูที่เปิดอยู่ = ช่องไอคอนแดงอย่างเดียว */
@@ -468,27 +468,27 @@
 .sidebar-container.collapsed .nav-link.active,
 .sidebar-container.collapsed button.menu-dropdown-btn:hover { background: transparent !important; }
 .sidebar-container.collapsed .nav-icon { background: transparent; }
-.sidebar-container.collapsed .nav-link:hover .nav-icon { background: #fef2f2; color: #dc2626; }
+.sidebar-container.collapsed .nav-link:hover .nav-icon { background: var(--c-red-soft); color: var(--c-red); }
 .sidebar-container.collapsed .nav-link.active .nav-icon,
-.sidebar-container.collapsed .nav-link.active:hover .nav-icon { background: var(--accent-color, #dc2626); color: #fff; }
+.sidebar-container.collapsed .nav-link.active:hover .nav-icon { background: var(--accent-color, var(--c-red)); color: var(--c-white); }
 
 /* ── กล่องชื่อเมนูตอนย่อแถบ (MUI Tooltip) ── */
 .MuiTooltip-tooltip.sb-tip-pop {
-  background: #fff;
-  color: #111827;
-  border: 1px solid #e6e9ef;
+  background: var(--c-white);
+  color: var(--c-ink);
+  border: 1px solid var(--c-line);
   border-radius: 10px;
   box-shadow: 0 10px 28px -10px rgba(15, 23, 42, 0.28), 0 2px 6px rgba(15, 23, 42, 0.06);
   padding: 9px 12px;
   max-width: 260px;
   font-family: inherit;
 }
-.MuiTooltip-arrow.sb-tip-arrow { color: #fff; }
-.MuiTooltip-arrow.sb-tip-arrow::before { border: 1px solid #e6e9ef; }
-.sb-tip-title { font-size: 13.5px; font-weight: 800; line-height: 1.35; }
-.sb-tip-sub { margin-top: 2px; font-size: 12px; color: #64748b; line-height: 1.4; }
-.sb-tip-badge { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid #f1f5f9; font-size: 12px; font-weight: 700; color: #dc2626; }
-.sb-tip-badge span { width: 6px; height: 6px; border-radius: 50%; background: #dc2626; }
+.MuiTooltip-arrow.sb-tip-arrow { color: var(--c-white); }
+.MuiTooltip-arrow.sb-tip-arrow::before { border: 1px solid var(--c-line); }
+.sb-tip-title { font-size: var(--fs-base); font-weight: 700; line-height: 1.35; }
+.sb-tip-sub { margin-top: 2px; font-size: var(--fs-xs); color: var(--c-muted); line-height: 1.4; }
+.sb-tip-badge { display: flex; align-items: center; gap: 6px; margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--c-fill); font-size: var(--fs-xs); font-weight: 600; color: var(--c-red); }
+.sb-tip-badge span { width: 6px; height: 6px; border-radius: 50%; background: var(--c-red); }
 
 /* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ตัดรูปตรงนี้ออก มันดูซ้ำซ้อนกับจุดอื่น และเลื่อนเมนูขึ้นมา")
    จอใหญ่มีรูปโปรไฟล์ที่มุมขวาบนของแถบหัวอยู่แล้ว (และหน้าแรกมีชื่อ/ตำแหน่งอีก) → ซ่อนการ์ดโปรไฟล์ในเมนูข้าง เมนูเริ่มจากบนสุด

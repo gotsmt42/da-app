@@ -15,6 +15,7 @@
  *    (ใบเบิก/ใบขอซื้อ): มือถือ/Safari วาดหน้าเอกสารเป็นภาพ (Android แสดง PDF ใน iframe ไม่ได้ เห็นแค่ปุ่ม
  *    "เปิด" กับชื่อไฟล์มั่ว) · พิมพ์ได้ในกล่อง · หัวกล่อง/แถบปุ่มหน้าตาเดียวกันทุกเอกสาร
  */
+import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography,
@@ -42,7 +43,7 @@ export const canShareFile = (file) => {
   }
 };
 
-const BTN_SX = { textTransform: "none", fontWeight: 700, color: INK_2, minWidth: 0 };
+const BTN_SX = { textTransform: "none", fontWeight: FW.semi, color: INK_2, minWidth: 0 };
 
 const DocumentPreviewDialog = ({
   open, onClose, title, accent = ACCENT,
@@ -152,15 +153,15 @@ const DocumentPreviewDialog = ({
         <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${LINE}` }}>
           <Box sx={{
             width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-            bgcolor: issued ? "#16a34a" : accent, color: "#fff",
+            bgcolor: issued ? C.green : accent, color: C.white,
           }}>
             {issued ? <TaskAlt sx={{ fontSize: 21 }} /> : <PictureAsPdf sx={{ fontSize: 21 }} />}
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap sx={{ fontWeight: 900, fontSize: "1.02rem", lineHeight: 1.3, color: INK }}>
+            <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: INK }}>
               {headerTitle || (issued ? `${title} · ออกแล้ว` : `ตัวอย่าง${title}`)}
             </Typography>
-            <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>
+            <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
               {headerSub || (issued ? `เลขที่ ${docNumber || "-"} · บันทึกเข้าทะเบียนแล้ว` : `เลขที่ที่จะได้ ${docNumber || "-"} · ยังไม่ใช้จนกว่าจะยืนยัน`)}
             </Typography>
           </Box>
@@ -171,16 +172,16 @@ const DocumentPreviewDialog = ({
       <DialogContent sx={{ p: 0, bgcolor: "#525659", display: "flex", flexDirection: "column" }}>
         {error && <Alert severity="error" sx={{ borderRadius: 0 }}>{error}</Alert>}
         {!issued && (
-          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1, bgcolor: "#fffbeb", borderBottom: "1px solid #fde68a" }}>
-            <InfoRounded sx={{ fontSize: 18, color: "#b45309", flexShrink: 0 }} />
-            <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: "#92400e" }}>
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1, bgcolor: C.amberSoft, borderBottom: `1px solid ${C.amberLine}` }}>
+            <InfoRounded sx={{ fontSize: 18, color: C.amberDark, flexShrink: 0 }} />
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amberDark }}>
               ตรวจให้ครบก่อนยืนยัน — ยืนยันแล้วเลขที่จะถูกใช้ และงานนี้จะออกใบนี้ซ้ำไม่ได้
             </Typography>
           </Stack>
         )}
-        {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{notice}</Alert>}
+        {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{notice}</Alert>}
         {rasterFailed && !notice && (
-          <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>
+          <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>
             แสดงตัวอย่างในเครื่องนี้ไม่ได้ — กด "เปิดแท็บใหม่" เพื่อดูไฟล์
           </Alert>
         )}
@@ -192,16 +193,16 @@ const DocumentPreviewDialog = ({
           ) : !imageMode && preview?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={preview.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !rasterFailed && (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: "#fff" }} spacing={1.5}>
-              <CircularProgress size={28} sx={{ color: "#fff" }} />
+            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: C.white }} spacing={1.5}>
+              <CircularProgress size={28} sx={{ color: C.white }} />
               <Typography variant="caption">{preparing ? "กำลังจัดหน้าเอกสาร..." : "กำลังสร้างตัวอย่างเอกสาร..."}</Typography>
             </Stack>
           )}
           {busy && preview?.url && (
             <Stack alignItems="center" justifyContent="center" spacing={1.5}
-              sx={{ position: "absolute", inset: 0, bgcolor: "rgba(15,23,42,.55)", color: "#fff" }}>
-              <CircularProgress size={30} sx={{ color: "#fff" }} />
-              <Typography variant="caption" sx={{ fontWeight: 700 }}>กำลังออกเลขที่เอกสาร...</Typography>
+              sx={{ position: "absolute", inset: 0, bgcolor: "rgba(15,23,42,.55)", color: C.white }}>
+              <CircularProgress size={30} sx={{ color: C.white }} />
+              <Typography variant="caption" sx={{ fontWeight: FW.semi }}>กำลังออกเลขที่เอกสาร...</Typography>
             </Stack>
           )}
         </Box>

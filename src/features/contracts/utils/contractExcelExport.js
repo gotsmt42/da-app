@@ -26,23 +26,23 @@ const MONEY_FMT = '"฿"#,##0';
 
 // 🎨 โทนสีเดียวกับหน้าจอ (ACCENT #dc2626) — ExcelJS ใช้รหัสสีแบบ ARGB (มี alpha นำหน้า 2 หลัก)
 const C = {
-  headerBg: "FF7F1D1D",     // แดงเข้ม — แถบหัวตาราง
+  headerBg: "FFB91C1C",     // แดงเข้ม — แถบหัวตาราง
   headerText: "FFFFFFFF",
   groupBg: "FFDC2626",      // แดงหลัก — แถวหัวข้อกลุ่มคอลัมน์
-  titleText: "FF7F1D1D",
+  titleText: "FFB91C1C",
   subtitleText: "FF64748B",
   zebra: "FFFDF7F7",        // แถบสลับแถวโทนแดงจางมาก
-  border: "FFE2E8F0",
+  border: "FFE6E9EF",
   // สถานะสัญญา — ตรงกับ contractStatusInfo ในหน้าจอ
   expired: "FFDC2626",
-  nearExpiry: "FFF59E0B",
-  active: "FF10B981",
+  nearExpiry: "FFD97706",
+  active: "FF16A34A",
   muted: "FF94A3B8",
-  visitDone: "FF059669",    // ครั้งที่ลงตารางแล้ว
+  visitDone: "FF16A34A",    // ครั้งที่ลงตารางแล้ว
   visitPending: "FFB45309",  // รอวางแผน
   // ป้ายแผนก — คู่สีเดียวกับบนหน้าจอ (แดง = สายบริการ/ช่าง · ม่วง = สายขาย)
   deptService: "FFDC2626",
-  deptSales: "FF8B5CF6",
+  deptSales: "FF7C3AED",
 };
 
 // ✅ สีตัวหนังสือของคอลัมน์ "แผนก" — งานเก่าที่ยังไม่เคยติดป้ายถือเป็นฝ่ายบริการเหมือนบนหน้าจอ

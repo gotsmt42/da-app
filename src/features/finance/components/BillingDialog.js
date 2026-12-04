@@ -9,6 +9,7 @@
  * ⚠️ ยอด VAT / หัก ณ ที่จ่าย / ยอดสุทธิ คำนวณที่ server เท่านั้น (ดู da-app-server/utils/billing.js)
  * ตัวเลขที่โชว์ในกล่องนี้ก่อนกดบันทึกเป็น "ตัวอย่าง" ล้วนๆ ไม่ได้ถูกส่งขึ้นไปเขียนทับ
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import moment from "moment";
 import {
@@ -49,9 +50,9 @@ const usePdfFirstPage = (url, enabled) => {
   return img;
 };
 
-const ACCENT = "#0891b2";
-const TEXT_SUB = "#64748b";
-const BORDER_MAIN = "#e6e9ef";
+const ACCENT = C.blue;
+const TEXT_SUB = C.muted;
+const BORDER_MAIN = C.line;
 
 /**
  * ✅ การ์ดครอบแต่ละส่วนของกล่อง — กล่องนี้มี "ฟอร์มอิสระ 2 ชุด" อยู่ในหน้าเดียว (ใบวางบิล กับ การรับเงิน)
@@ -74,7 +75,7 @@ const ThaiDateField = ThaiDatePicker;
 const SectionCard = ({ title, caption, right, children, sx, accent }) => (
   <Box
     sx={{
-      border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff",
+      border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white,
       borderRadius: 2.5, overflow: "hidden", ...sx,
     }}
   >
@@ -82,14 +83,14 @@ const SectionCard = ({ title, caption, right, children, sx, accent }) => (
       direction="row" alignItems="center" spacing={1}
       sx={{
         px: 1.75, py: 1.25,
-        bgcolor: "#fff",
+        bgcolor: C.white,
         borderBottom: `1px solid ${BORDER_MAIN}`,
       }}
     >
       {/* แถบสีบางๆ ด้านซ้าย — จุดยึดสายตาว่ากำลังอยู่ส่วนไหน โดยไม่ต้องระบายสีทั้งหัวการ์ดจนแสบตา */}
       {accent && <Box sx={{ width: 3, alignSelf: "stretch", borderRadius: 3, bgcolor: accent, flexShrink: 0 }} />}
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: "1rem", lineHeight: 1.3, color: "#0f172a" }}>{title}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: C.ink }}>{title}</Typography>
         {caption && <Typography variant="caption" sx={{ color: TEXT_SUB }}>{caption}</Typography>}
       </Box>
       {right}
@@ -435,13 +436,13 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack direction="row" alignItems="center" spacing={1}>
-              <Typography noWrap sx={{ fontWeight: 900, fontSize: "1.12rem", color: "#0f172a" }}>
+              <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: C.ink }}>
                 {event.billing?.invoicedAt ? "วางบิล / รับเงิน" : "บันทึกการวางบิล"}
               </Typography>
               <Chip size="small" label={st.label}
-                sx={{ height: 22, fontSize: "0.72rem", fontWeight: 800, bgcolor: alpha(meta.color, 0.12), color: meta.color }} />
+                sx={{ height: 22, fontSize: FS.xs, fontWeight: FW.bold, bgcolor: alpha(meta.color, 0.12), color: meta.color }} />
             </Stack>
-            <Typography noWrap sx={{ fontSize: "0.8rem", color: TEXT_SUB }}>
+            <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB }}>
               {subtitle || [event.site || event.company, event.company && event.site ? event.company : "", [event.title, event.system].filter(Boolean).join(" · "), event.time ? `ครั้งที่ ${event.time}` : ""].filter(Boolean).join(" · ")}
             </Typography>
           </Box>
@@ -492,7 +493,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                   startIcon={<AttachFile sx={{ fontSize: 15 }} />}
                   onClick={() => invoiceInputRef.current?.click()}
                   sx={{
-                    textTransform: "none", fontWeight: 700, fontSize: "0.72rem", borderRadius: 1.5,
+                    textTransform: "none", fontWeight: FW.semi, fontSize: FS.xs, borderRadius: 1.5,
                     py: 0.15, px: 1, minHeight: 0, color: ACCENT, bgcolor: alpha(ACCENT, 0.1),
                     "&:hover": { bgcolor: alpha(ACCENT, 0.2) },
                   }}
@@ -507,20 +508,20 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           {mainFile && (
             <Box sx={{ mb: 1.25 }}>
               <Box onClick={() => { setPreviewCaption("ใบวางบิล"); setPreviewFiles(attachments); setPreviewFile(mainFile); }}
-                sx={{ position: "relative", borderRadius: 2, overflow: "hidden", border: `1px solid ${BORDER_MAIN}`, bgcolor: "#f1f5f9", cursor: "zoom-in",
+                sx={{ position: "relative", borderRadius: 2, overflow: "hidden", border: `1px solid ${BORDER_MAIN}`, bgcolor: C.fill, cursor: "zoom-in",
                   height: { xs: 260, md: 420 }, display: "grid", placeItems: "center" }}>
                 {mainIsImage || pdfPage
                   ? <Box component="img" src={mainIsImage ? mainFile.fileUrl : pdfPage} alt={mainFile.fileName}
-                      sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", bgcolor: "#fff", boxShadow: "0 2px 10px rgba(15,23,42,.12)" }} />
+                      sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain", bgcolor: C.white, boxShadow: "0 2px 10px rgba(15,23,42,.12)" }} />
                   : (
                     <Stack alignItems="center" spacing={1}>
                       <InsertDriveFile sx={{ fontSize: 48, color: TEXT_SUB }} />
-                      <Typography sx={{ fontSize: "0.86rem", fontWeight: 700, color: "#334155", px: 2, textAlign: "center" }}>{mainFile.fileName || "ไฟล์ใบวางบิล"}</Typography>
-                      <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>กำลังเตรียมภาพตัวอย่าง… หรือกดเพื่อเปิดดู</Typography>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.text, px: 2, textAlign: "center" }}>{mainFile.fileName || "ไฟล์ใบวางบิล"}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>กำลังเตรียมภาพตัวอย่าง… หรือกดเพื่อเปิดดู</Typography>
                     </Stack>
                   )}
                 <Stack direction="row" spacing={0.75} sx={{ position: "absolute", left: 8, right: 8, bottom: 8, alignItems: "center" }}>
-                  <Box sx={{ px: 1, py: 0.3, borderRadius: 1.5, bgcolor: alpha("#0f172a", 0.65), color: "#fff", fontSize: "0.72rem", fontWeight: 700, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  <Box sx={{ px: 1, py: 0.3, borderRadius: 1.5, bgcolor: alpha(C.ink, 0.65), color: C.white, fontSize: FS.xs, fontWeight: FW.semi, maxWidth: "70%", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {mainFile.fileName || "ใบวางบิล"} · กดเพื่อดูขนาดเต็ม
                   </Box>
                 </Stack>
@@ -528,36 +529,36 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                   <span style={{ position: "absolute", top: 8, right: 8 }}>
                     <IconButton size="small" disabled={saving}
                       onClick={(e) => { e.stopPropagation(); setConfirmDeleteFileId(mainFile._id); }}
-                      sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, color: TEXT_SUB, "&:hover": { bgcolor: "#fef2f2", color: "#dc2626" } }}>
+                      sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, color: TEXT_SUB, "&:hover": { bgcolor: C.redSoft, color: C.red } }}>
                       <DeleteOutline sx={{ fontSize: 18 }} />
                     </IconButton>
                   </span>
                 </Tooltip>
                 {confirmDeleteFileId === mainFile._id && (
                   <Stack onClick={(e) => e.stopPropagation()} alignItems="center" justifyContent="center" spacing={1}
-                    sx={{ position: "absolute", inset: 0, bgcolor: alpha("#0f172a", 0.7), cursor: "default" }}>
-                    <Typography sx={{ color: "#fff", fontWeight: 800 }}>ลบไฟล์ใบวางบิลนี้?</Typography>
+                    sx={{ position: "absolute", inset: 0, bgcolor: alpha(C.ink, 0.7), cursor: "default" }}>
+                    <Typography sx={{ color: C.white, fontWeight: FW.bold }}>ลบไฟล์ใบวางบิลนี้?</Typography>
                     <Stack direction="row" spacing={1}>
                       <Button size="small" variant="contained" color="error" disableElevation disabled={saving}
-                        onClick={() => removeInvoiceFile(mainFile._id)} sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2 }}>ลบไฟล์</Button>
+                        onClick={() => removeInvoiceFile(mainFile._id)} sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2 }}>ลบไฟล์</Button>
                       <Button size="small" variant="outlined" onClick={() => setConfirmDeleteFileId(null)}
-                        sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, color: "#fff", borderColor: alpha("#fff", 0.6) }}>ยกเลิก</Button>
+                        sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, color: C.white, borderColor: alpha(C.white, 0.6) }}>ยกเลิก</Button>
                     </Stack>
                   </Stack>
                 )}
               </Box>
               {/* ✅ มีรูปบิลหลายใบ = ปุ่มหลักอ่านทุกใบแล้วรวมยอด · ปุ่มรองอ่านเฉพาะใบที่เปิดอยู่ */}
               {scanEnabled && imageFiles.length > 1 && !event.billing?.invoicedAt && (
-                <Button fullWidth variant="contained" disableElevation startIcon={scanning === "all" ? <CircularProgress size={15} sx={{ color: "#fff" }} /> : <AutoAwesome />}
+                <Button fullWidth variant="contained" disableElevation startIcon={scanning === "all" ? <CircularProgress size={15} sx={{ color: C.white }} /> : <AutoAwesome />}
                   disabled={Boolean(scanning) || saving} onClick={() => scanInvoice("all")}
-                  sx={{ mt: 1, textTransform: "none", fontWeight: 800, borderRadius: 2, bgcolor: "#7c3aed", "&:hover": { bgcolor: "#6d28d9" } }}>
+                  sx={{ mt: 1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
                   {scanning === "all" ? `AI กำลังอ่าน ${imageFiles.length} ใบ…` : `ให้ AI อ่านทุกใบ (${imageFiles.length} ใบ) แล้วรวมยอด`}
                 </Button>
               )}
               {scanEnabled && mainIsImage && !event.billing?.invoicedAt && (
                 <Button fullWidth variant="outlined" startIcon={scanning === mainFile._id ? <CircularProgress size={15} /> : <AutoAwesome />}
                   disabled={Boolean(scanning) || saving} onClick={() => scanInvoice(mainFile)}
-                  sx={{ mt: 1, textTransform: "none", fontWeight: 800, borderRadius: 2, color: "#7c3aed", borderColor: alpha("#7c3aed", 0.4), "&:hover": { bgcolor: alpha("#7c3aed", 0.06), borderColor: "#7c3aed" } }}>
+                  sx={{ mt: 1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.purple, borderColor: alpha(C.purple, 0.4), "&:hover": { bgcolor: alpha(C.purple, 0.06), borderColor: C.purple } }}>
                   {scanning === mainFile._id ? "AI กำลังอ่านใบวางบิล…" : imageFiles.length > 1 ? "อ่านเฉพาะใบที่เปิดอยู่" : "ให้ AI อ่านเลขที่และยอดจากใบนี้"}
                 </Button>
               )}
@@ -565,8 +566,8 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           )}
           {attachments.length === 0 ? (
             <Box component="button" type="button" onClick={() => invoiceInputRef.current?.click()} disabled={saving}
-              sx={{ width: "100%", py: 4, borderRadius: 2, border: "1.5px dashed #cbd5e1", bgcolor: "#f8fafc", color: TEXT_SUB, cursor: "pointer",
-                fontFamily: "inherit", fontSize: "0.86rem", fontWeight: 700, display: "flex", flexDirection: "column", alignItems: "center", gap: 0.75,
+              sx={{ width: "100%", py: 4, borderRadius: 2, border: `1.5px dashed ${C.lineStrong}`, bgcolor: C.surface, color: TEXT_SUB, cursor: "pointer",
+                fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi, display: "flex", flexDirection: "column", alignItems: "center", gap: 0.75,
                 "&:hover": { borderColor: ACCENT, color: ACCENT } }}>
               <AttachFile />
               ยังไม่มีไฟล์ — กดเพื่อแนบใบวางบิล / ใบกำกับภาษี / ใบเสร็จ (รูปหรือ PDF)
@@ -581,7 +582,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                     <Box
                       sx={{
                         position: "relative", width: 66, height: 66, borderRadius: 1.5, overflow: "hidden",
-                        border: "1px solid", borderColor: "divider", bgcolor: alpha("#0f172a", 0.03),
+                        border: "1px solid", borderColor: "divider", bgcolor: alpha(C.ink, 0.03),
                         display: "flex", alignItems: "center", justifyContent: "center",
                         // ⚠️ จอสัมผัสไม่มี hover — ปุ่มที่ซ่อนไว้รอ hover จะกดไม่ได้เลยตลอดกาล
                         // จึงโชว์ตลอดบนจอเล็ก แล้วซ่อนรอ hover เฉพาะจอที่มีเมาส์จริงๆ
@@ -604,19 +605,19 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                       {pendingDelete ? (
                         <Stack
                           alignItems="center" justifyContent="center" spacing={0.25}
-                          sx={{ position: "absolute", inset: 0, bgcolor: alpha("#0f172a", 0.72) }}
+                          sx={{ position: "absolute", inset: 0, bgcolor: alpha(C.ink, 0.72) }}
                         >
-                          <Typography sx={{ color: "#fff", fontSize: "0.6rem", fontWeight: 700 }}>ลบไฟล์นี้?</Typography>
+                          <Typography sx={{ color: C.white, fontSize: FS.micro, fontWeight: FW.semi }}>ลบไฟล์นี้?</Typography>
                           <Stack direction="row" spacing={0.25}>
                             <Button
                               size="small" disabled={saving} onClick={() => removeInvoiceFile(f._id)}
-                              sx={{ minWidth: 0, px: 0.6, py: 0, fontSize: "0.6rem", fontWeight: 800, color: "#fca5a5", textTransform: "none" }}
+                              sx={{ minWidth: 0, px: 0.6, py: 0, fontSize: FS.micro, fontWeight: FW.bold, color: C.redLine, textTransform: "none" }}
                             >
                               ลบ
                             </Button>
                             <Button
                               size="small" onClick={() => setConfirmDeleteFileId(null)}
-                              sx={{ minWidth: 0, px: 0.6, py: 0, fontSize: "0.6rem", fontWeight: 700, color: "#e6e9ef", textTransform: "none" }}
+                              sx={{ minWidth: 0, px: 0.6, py: 0, fontSize: FS.micro, fontWeight: FW.semi, color: C.line, textTransform: "none" }}
                             >
                               ยกเลิก
                             </Button>
@@ -630,8 +631,8 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                               onClick={() => setConfirmDeleteFileId(f._id)}
                               sx={{
                                 position: "absolute", top: 1, right: 1, p: 0.2,
-                                bgcolor: alpha("#0f172a", 0.55), color: "#fff",
-                                "&:hover": { bgcolor: "#dc2626" },
+                                bgcolor: alpha(C.ink, 0.55), color: C.white,
+                                "&:hover": { bgcolor: C.red },
                               }}
                             >
                               <Close sx={{ fontSize: 12 }} />
@@ -646,12 +647,12 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                                 onClick={() => scanInvoice(f)}
                                 sx={{
                                   position: "absolute", bottom: 1, right: 1, p: 0.2,
-                                  bgcolor: alpha("#0f172a", 0.55), color: "#e9d5ff",
-                                  "&:hover": { bgcolor: "#8b5cf6", color: "#fff" },
+                                  bgcolor: alpha(C.ink, 0.55), color: C.purpleLine,
+                                  "&:hover": { bgcolor: C.purple, color: C.white },
                                 }}
                               >
                                 {scanning === f._id
-                                  ? <CircularProgress size={11} thickness={6} sx={{ color: "#e9d5ff" }} />
+                                  ? <CircularProgress size={11} thickness={6} sx={{ color: C.purpleLine }} />
                                   : <AutoAwesome sx={{ fontSize: 12 }} />}
                               </IconButton>
                             </Tooltip>
@@ -686,7 +687,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
               <Typography variant="body2">อ่านใบวางบิลจากรูปนี้ไม่ได้ — กรุณากรอกยอดเอง{scanResult.note ? ` (${scanResult.note})` : ""}</Typography>
             ) : (
               <>
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                <Typography variant="body2" sx={{ fontWeight: FW.semi }}>
                   AI เติมยอดให้แล้ว — <u>ต้องตรวจกับรูปก่อนกดบันทึกทุกครั้ง</u>
                 </Typography>
                 <Typography variant="caption" sx={{ display: "block", mt: 0.25 }}>
@@ -695,19 +696,19 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                 </Typography>
                 {/* อ่านหลายใบ: แสดงรายใบ + ยอดรวม ให้ตรวจเทียบกับรูปทีละใบ */}
                 {(scanResult.invoices || []).length > 1 && (
-                  <Box sx={{ mt: 1, borderRadius: 1.5, border: `1px solid ${alpha("#0f172a", 0.12)}`, bgcolor: alpha("#fff", 0.7), overflow: "hidden" }}>
+                  <Box sx={{ mt: 1, borderRadius: 1.5, border: `1px solid ${alpha(C.ink, 0.12)}`, bgcolor: alpha(C.white, 0.7), overflow: "hidden" }}>
                     {scanResult.invoices.map((x, i) => (
-                      <Stack key={i} direction="row" alignItems="center" gap={1} sx={{ px: 1, py: 0.6, borderTop: i ? `1px solid ${alpha("#0f172a", 0.08)}` : 0 }}>
-                        <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.78rem", fontWeight: 700 }} noWrap>
+                      <Stack key={i} direction="row" alignItems="center" gap={1} sx={{ px: 1, py: 0.6, borderTop: i ? `1px solid ${alpha(C.ink, 0.08)}` : 0 }}>
+                        <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi }} noWrap>
                           {x.invoiceNo || "ไม่พบเลขที่"}
-                          <Box component="span" sx={{ fontWeight: 500, color: TEXT_SUB }}>{x.files?.length ? ` · รูปที่ ${x.files.join(", ")}` : ""}</Box>
+                          <Box component="span" sx={{ fontWeight: FW.medium, color: TEXT_SUB }}>{x.files?.length ? ` · รูปที่ ${x.files.join(", ")}` : ""}</Box>
                         </Typography>
-                        <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, whiteSpace: "nowrap" }}>฿{Number(x.amountBeforeVat || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</Typography>
+                        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" }}>฿{Number(x.amountBeforeVat || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</Typography>
                       </Stack>
                     ))}
-                    <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1, py: 0.7, borderTop: `1px solid ${alpha("#0f172a", 0.12)}`, bgcolor: alpha("#7c3aed", 0.06) }}>
-                      <Typography sx={{ flex: 1, fontSize: "0.8rem", fontWeight: 800 }}>รวม {scanResult.invoices.length} ใบ (ก่อน VAT)</Typography>
-                      <Typography sx={{ fontSize: "0.86rem", fontWeight: 900, color: "#6d28d9", whiteSpace: "nowrap" }}>฿{Number(scanResult.amountBeforeVat || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</Typography>
+                    <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1, py: 0.7, borderTop: `1px solid ${alpha(C.ink, 0.12)}`, bgcolor: alpha(C.purple, 0.06) }}>
+                      <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.bold }}>รวม {scanResult.invoices.length} ใบ (ก่อน VAT)</Typography>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.purpleDark, whiteSpace: "nowrap" }}>฿{Number(scanResult.amountBeforeVat || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</Typography>
                     </Stack>
                   </Box>
                 )}
@@ -729,7 +730,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           <TextField size="small" type="number" label="ยอดก่อน VAT" value={form.amountBeforeVat}
             onChange={(e) => setForm((f) => ({ ...f, amountBeforeVat: e.target.value }))}
             helperText={hint}
-            FormHelperTextProps={{ sx: { fontSize: "0.65rem", mx: 0 } }}
+            FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
             InputProps={{ startAdornment: <InputAdornment position="start">฿</InputAdornment> }} />
           <TextField size="small" type="number" label="เครดิตเทอม (วัน)" value={form.creditTermDays}
             onChange={(e) => setForm((f) => ({ ...f, creditTermDays: e.target.value }))} />
@@ -765,8 +766,8 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           </Stack>
           <Divider sx={{ my: 1 }} />
           <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
-            <Typography sx={{ fontWeight: 800, fontSize: "0.85rem" }}>ยอดที่ลูกค้าต้องโอน</Typography>
-            <Typography sx={{ fontWeight: 800, fontSize: "1.35rem", color: ACCENT, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base }}>ยอดที่ลูกค้าต้องโอน</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: ACCENT, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
               {baht(preview.netAmount)}
             </Typography>
           </Stack>
@@ -785,12 +786,12 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
         {/* ปุ่มบันทึกของ "ส่วนใบวางบิล" — อยู่มุมขวาล่างของการ์ดตัวเอง ไม่ปนกับปุ่มของส่วนรับเงิน */}
         <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1.5 }}>
           <Button variant="contained" disableElevation fullWidth onClick={saveInvoice} disabled={saving || !form.amountBeforeVat}
-            sx={{ bgcolor: ACCENT, textTransform: "none", fontWeight: 800, fontSize: "0.95rem", borderRadius: 2, py: 1.1, "&:hover": { bgcolor: "#0e7490" } }}>
+            sx={{ bgcolor: ACCENT, textTransform: "none", fontWeight: FW.bold, fontSize: FS.lg, borderRadius: 2, py: 1.1, "&:hover": { bgcolor: C.blueDark } }}>
             {saving ? "กำลังบันทึก..." : event.billing?.invoicedAt ? "อัปเดตใบวางบิล" : "บันทึกการวางบิล"}
           </Button>
         </Stack>
         {!form.amountBeforeVat && (
-          <Typography sx={{ mt: 0.75, fontSize: "0.76rem", color: TEXT_SUB, textAlign: "center" }}>กรอก "ยอดก่อน VAT" เพื่อบันทึก</Typography>
+          <Typography sx={{ mt: 0.75, fontSize: FS.sm, color: TEXT_SUB, textAlign: "center" }}>กรอก "ยอดก่อน VAT" เพื่อบันทึก</Typography>
         )}
         </SectionCard>
 
@@ -798,7 +799,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             (ฝั่ง server ก็ปฏิเสธด้วย 409 ไม่ได้พึ่งการซ่อนปุ่มอย่างเดียว) */}
         {st.state !== "not_invoiced" && (
           <SectionCard
-            accent="#10b981"
+            accent={C.green}
             title="การรับเงิน"
             caption={`รับแล้ว ${baht(paidTotal(event.billing))} จาก ${baht(st.net)}`}
             right={st.outstanding > 0 ? (
@@ -806,23 +807,23 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
               // เป็นตัวเลขที่ต้องตามเก็บ ควรสะดุดตาต่างจากตัวเลขที่จบไปแล้ว
               <Chip
                 size="small" label={`ค้าง ${baht(st.outstanding)}`}
-                sx={{ height: 22, fontWeight: 800, fontSize: "0.7rem", bgcolor: alpha("#dc2626", 0.1), color: "#dc2626" }}
+                sx={{ height: 22, fontWeight: FW.bold, fontSize: FS.micro, bgcolor: alpha(C.red, 0.1), color: C.red }}
               />
             ) : (
               <Chip
                 size="small" label="รับครบแล้ว"
-                sx={{ height: 22, fontWeight: 800, fontSize: "0.7rem", bgcolor: alpha("#10b981", 0.12), color: "#059669" }}
+                sx={{ height: 22, fontWeight: FW.bold, fontSize: FS.micro, bgcolor: alpha(C.green, 0.12), color: C.green }}
               />
             )}
           >
             <Stack spacing={0.5} sx={{ mb: 1.5 }}>
               {(event.billing?.payments || []).map((p) => (
                 <Stack key={p._id} direction="row" alignItems="center" spacing={1}
-                  sx={{ p: 0.9, borderRadius: 2, bgcolor: alpha("#10b981", 0.06) }}>
-                  <Payments sx={{ fontSize: 15, color: "#10b981" }} />
+                  sx={{ p: 0.9, borderRadius: 2, bgcolor: alpha(C.green, 0.06) }}>
+                  <Payments sx={{ fontSize: 15, color: C.green }} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap">
-                      <Typography sx={{ fontWeight: 700, fontSize: "0.82rem" }}>{baht(p.amount)}</Typography>
+                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }}>{baht(p.amount)}</Typography>
                       {/* เลขที่ใบเสร็จเป็นตัวอ้างอิงตอนกระทบยอดกับบัญชี ควรเห็นคู่กับยอดเสมอ
                           ✅ กดที่ชิปเพื่อแก้ได้ในที่ — ใบเสร็จมักออกหลังเงินเข้า ต้องเติมย้อนหลังได้ */}
                       {editingReceiptId === p._id ? (
@@ -834,10 +835,10 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                               if (e.key === "Enter") saveReceiptNo(p._id);
                               if (e.key === "Escape") setEditingReceiptId(null);
                             }}
-                            sx={{ "& .MuiInputBase-root": { height: 26, fontSize: "0.72rem" }, width: 130 }}
+                            sx={{ "& .MuiInputBase-root": { height: 26, fontSize: FS.xs }, width: 130 }}
                           />
                           <Button size="small" disabled={saving} onClick={() => saveReceiptNo(p._id)}
-                            sx={{ minWidth: 0, px: 0.9, py: 0, fontSize: "0.68rem", fontWeight: 800, textTransform: "none" }}>
+                            sx={{ minWidth: 0, px: 0.9, py: 0, fontSize: FS.micro, fontWeight: FW.bold, textTransform: "none" }}>
                             บันทึก
                           </Button>
                           <IconButton size="small" onClick={() => setEditingReceiptId(null)}>
@@ -852,9 +853,9 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                             label={p.receiptNo || "เพิ่มเลขที่ใบเสร็จ"}
                             onClick={() => { setEditingReceiptId(p._id); setReceiptDraft(p.receiptNo || ""); }}
                             sx={{
-                              height: 19, fontSize: "0.68rem", fontWeight: 700,
-                              bgcolor: p.receiptNo ? alpha("#0ea5e9", 0.12) : "transparent",
-                              color: p.receiptNo ? "#0369a1" : TEXT_SUB,
+                              height: 19, fontSize: FS.micro, fontWeight: FW.semi,
+                              bgcolor: p.receiptNo ? alpha(C.cyan, 0.12) : "transparent",
+                              color: p.receiptNo ? C.cyanDark : TEXT_SUB,
                               border: p.receiptNo ? "none" : "1px dashed",
                               borderColor: "divider",
                               "& .MuiChip-icon": { color: "inherit", ml: 0.5 },
@@ -879,7 +880,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                               setPreviewFile(sf);
                             }}
                             onDelete={saving ? undefined : () => removeSlipFromPayment(p._id, sf.fileUrl)}
-                            sx={{ maxWidth: 190, height: 22, fontSize: "0.7rem", fontWeight: 700, bgcolor: alpha("#0ea5e9", 0.1), color: "#0369a1",
+                            sx={{ maxWidth: 190, height: 22, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(C.cyan, 0.1), color: C.cyanDark,
                               "& .MuiChip-icon": { color: "inherit", ml: 0.5 }, "& .MuiChip-deleteIcon": { fontSize: 14 } }} />
                         ))}
                       </Stack>
@@ -891,7 +892,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                       <IconButton
                         size="small" disabled={saving}
                         onClick={() => { setSlipTargetId(p._id); rowSlipInputRef.current?.click(); }}
-                        sx={{ color: slipFilesOf(p).length ? "#0284c7" : TEXT_SUB }}
+                        sx={{ color: slipFilesOf(p).length ? C.cyan : TEXT_SUB }}
                       >
                         <AttachFile sx={{ fontSize: 15 }} />
                       </IconButton>
@@ -900,7 +901,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                   <Tooltip title="ลบรายการนี้">
                     <span>
                       <IconButton size="small" disabled={saving} onClick={() => removePayment(p._id)}
-                        sx={{ color: TEXT_SUB, "&:hover": { color: "#dc2626" } }}>
+                        sx={{ color: TEXT_SUB, "&:hover": { color: C.red } }}>
                         <DeleteOutline sx={{ fontSize: 16 }} />
                       </IconButton>
                     </span>
@@ -919,8 +920,8 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                 ว่าถ้าจะแนบหลักฐาน/ใส่เลขใบเสร็จ ให้ทำที่รายการด้านบน */}
             {isSettled ? (
               <Stack direction="row" alignItems="center" spacing={1}
-                sx={{ p: 1.25, borderRadius: 2, bgcolor: alpha("#10b981", 0.07), border: "1px dashed", borderColor: alpha("#10b981", 0.35) }}>
-                <Payments sx={{ fontSize: 16, color: "#059669", flexShrink: 0 }} />
+                sx={{ p: 1.25, borderRadius: 2, bgcolor: alpha(C.green, 0.07), border: "1px dashed", borderColor: alpha(C.green, 0.35) }}>
+                <Payments sx={{ fontSize: 16, color: C.green, flexShrink: 0 }} />
                 <Typography variant="caption" sx={{ color: TEXT_SUB }}>
                   รับเงินครบแล้ว ไม่ต้องบันทึกเพิ่ม — ถ้าต้องการใส่เลขที่ใบเสร็จหรือแนบสลิป
                   ให้ทำที่รายการด้านบน (กดที่ป้ายใบเสร็จ หรือปุ่มคลิปหนีบ)
@@ -945,9 +946,9 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                           size="small" onClick={fillOutstanding} disabled={saving}
                           sx={{
                             minWidth: 0, px: 1, py: 0.25, borderRadius: 1.5,
-                            textTransform: "none", fontWeight: 800, fontSize: "0.7rem",
-                            color: "#059669", bgcolor: alpha("#10b981", 0.1),
-                            "&:hover": { bgcolor: alpha("#10b981", 0.2) },
+                            textTransform: "none", fontWeight: FW.bold, fontSize: FS.micro,
+                            color: C.green, bgcolor: alpha(C.green, 0.1),
+                            "&:hover": { bgcolor: alpha(C.green, 0.2) },
                           }}
                         >
                           เต็มจำนวน
@@ -981,9 +982,9 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                 <Stack spacing={0.5} sx={{ mb: 0.75 }}>
                   {payForm.slip.map((f, k) => (
                     <Stack key={`${f.name}-${k}`} direction="row" alignItems="center" spacing={1}
-                      sx={{ p: 0.8, borderRadius: 2, bgcolor: alpha("#0ea5e9", 0.07), border: "1px solid", borderColor: alpha("#0ea5e9", 0.25) }}>
-                      <AttachFile sx={{ fontSize: 16, color: "#0284c7" }} />
-                      <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.8rem", fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                      sx={{ p: 0.8, borderRadius: 2, bgcolor: alpha(C.cyan, 0.07), border: "1px solid", borderColor: alpha(C.cyan, 0.25) }}>
+                      <AttachFile sx={{ fontSize: 16, color: C.cyan }} />
+                      <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                         {f.name}
                       </Typography>
                       <Typography variant="caption" sx={{ color: TEXT_SUB, flexShrink: 0 }}>{(f.size / 1024).toFixed(0)} KB</Typography>
@@ -1002,9 +1003,9 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                   disabled={saving}
                   onClick={() => newSlipInputRef.current?.click()}
                   sx={{
-                    textTransform: "none", fontWeight: 700, borderRadius: 2,
+                    textTransform: "none", fontWeight: FW.semi, borderRadius: 2,
                     color: TEXT_SUB, border: "1px dashed", borderColor: "divider",
-                    px: 1.5, "&:hover": { borderColor: "#10b981", color: "#059669", bgcolor: alpha("#10b981", 0.06) },
+                    px: 1.5, "&:hover": { borderColor: C.green, color: C.green, bgcolor: alpha(C.green, 0.06) },
                   }}
                 >
                   {(payForm.slip || []).length ? "แนบไฟล์เพิ่ม" : "แนบสลิป / ใบเสร็จ (ได้หลายไฟล์)"}
@@ -1017,7 +1018,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             <Stack direction="row" justifyContent="flex-end">
               <Button variant="contained" startIcon={<AddCircleOutline sx={{ fontSize: 17 }} />} onClick={addPayment}
                 disabled={saving || payInvalid}
-                sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, px: 2.5, bgcolor: "#10b981", "&:hover": { bgcolor: "#059669" } }}>
+                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, px: 2.5, bgcolor: C.green, "&:hover": { bgcolor: C.green } }}>
                 บันทึกรับเงิน
               </Button>
             </Stack>
@@ -1059,7 +1060,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
 
       <DialogActions sx={{ px: 2.5, py: 1.5 }}>
         <Button variant="outlined" onClick={() => onClose?.()} disabled={saving}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, px: 3, color: "#334155", borderColor: BORDER_MAIN }}>ปิด</Button>
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, px: 3, color: C.text, borderColor: BORDER_MAIN }}>ปิด</Button>
       </DialogActions>
 
       {/* ✅ ตัวดูไฟล์เป็นของกลาง (features/documents/components/FilePreviewDialog.js) — ตัวเดียวกับที่

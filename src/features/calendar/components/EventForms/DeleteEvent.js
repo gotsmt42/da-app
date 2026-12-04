@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 export const getDeleteEvent = async ({
   setLoading,
   id,
@@ -13,8 +14,8 @@ export const getDeleteEvent = async ({
            text: "เมื่อทำการลบแล้ว คุณจะไม่สามารถกู้คืนแผนงานนี้ได้!",
            icon: "warning",
            showCancelButton: true,
-           confirmButtonColor: "#d33",
-           cancelButtonColor: "#3085d6",
+           confirmButtonColor: C.red,
+           cancelButtonColor: C.blue,
            confirmButtonText: "ใช่, ลบแผนงาน",
            cancelButtonText: "ยกเลิก",
          }).then(async (result) => {

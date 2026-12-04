@@ -1,3 +1,4 @@
+import { FW } from "@/shared/theme";
 import { Box, Button, IconButton, Stack, TextField, Tooltip } from "@mui/material";
 import { AddRounded as Add, ArrowDownwardRounded as ArrowDownward, ArrowUpwardRounded as ArrowUpward, CloseRounded as Close } from "@mui/icons-material";
 
@@ -47,7 +48,7 @@ export function StringListEditor({ value = [], onChange, placeholder = "", addTe
       ))}
       {rows.length < max && (
         <Box>
-          <Button size="small" startIcon={<Add />} onClick={() => onChange([...rows, ""])} sx={{ textTransform: "none", fontWeight: 700, color: UI.accent }}>
+          <Button size="small" startIcon={<Add />} onClick={() => onChange([...rows, ""])} sx={{ textTransform: "none", fontWeight: FW.semi, color: UI.accent }}>
             {addText}
           </Button>
         </Box>
@@ -74,7 +75,7 @@ export function SpecsEditor({ value = [], onChange, max = 30 }) {
       ))}
       {rows.length < max && (
         <Box>
-          <Button size="small" startIcon={<Add />} onClick={() => onChange([...rows, { label: "", value: "" }])} sx={{ textTransform: "none", fontWeight: 700, color: UI.accent }}>
+          <Button size="small" startIcon={<Add />} onClick={() => onChange([...rows, { label: "", value: "" }])} sx={{ textTransform: "none", fontWeight: FW.semi, color: UI.accent }}>
             เพิ่มข้อมูลจำเพาะ
           </Button>
         </Box>

@@ -1,3 +1,4 @@
+import { C, FS, FW } from "@/shared/theme";
 import { Box, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 
@@ -17,30 +18,30 @@ import { alpha } from "@mui/material/styles";
  */
 // 🔁 (25 พ.ย. 2569) สีหลักเปลี่ยนจากแดงเป็นน้ำเงินระบบ — แดงสงวนให้เรื่องผิดปกติ/อันตรายเท่านั้น
 //    done = หมวดนี้กรอกครบแล้ว → วงกลมเขียวพร้อมเครื่องหมายถูก (เห็นความคืบหน้าทั้งฟอร์มแวบเดียว)
-export default function FormSection({ step, icon, title, hint, optional, action, accent = "#2563eb", done = false, id, children, sx }) {
-  const tone = done ? "#16a34a" : accent;
+export default function FormSection({ step, icon, title, hint, optional, action, accent = C.blue, done = false, id, children, sx }) {
+  const tone = done ? C.green : accent;
   return (
-    <Box id={id} sx={{ border: "1px solid #e6e9ef", borderRadius: 3, bgcolor: "background.paper", overflow: "hidden", scrollMarginTop: 12, ...sx }}>
-      <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 2, py: 1.25, bgcolor: "#f8fafc", borderBottom: "1px solid #eef2f7" }}>
+    <Box id={id} sx={{ border: `1px solid ${C.line}`, borderRadius: 3, bgcolor: "background.paper", overflow: "hidden", scrollMarginTop: 12, ...sx }}>
+      <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 2, py: 1.25, bgcolor: C.surface, borderBottom: `1px solid ${C.fill}` }}>
         <Box sx={{
           width: 26, height: 26, borderRadius: "50%", flexShrink: 0,
           display: "flex", alignItems: "center", justifyContent: "center",
-          bgcolor: done ? tone : alpha(tone, 0.1), color: done ? "#fff" : tone, fontSize: "0.8rem", fontWeight: 800,
+          bgcolor: done ? tone : alpha(tone, 0.1), color: done ? C.white : tone, fontSize: FS.sm, fontWeight: FW.bold,
           transition: "background-color .2s, color .2s",
           "& svg": { fontSize: 16 },
         }}>
           {done ? "✓" : (icon || step)}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", lineHeight: 1.3 }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, lineHeight: 1.3 }}>
             {title}
             {optional && (
-              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: "0.66rem", fontWeight: 700, color: "#64748b", bgcolor: "#eef2f7", verticalAlign: "1px" }}>
+              <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 1, fontSize: FS.micro, fontWeight: FW.semi, color: C.muted, bgcolor: C.fill, verticalAlign: "1px" }}>
                 ไม่บังคับ
               </Box>
             )}
           </Typography>
-          {hint && <Typography sx={{ fontSize: "0.74rem", color: "#64748b", lineHeight: 1.4 }}>{hint}</Typography>}
+          {hint && <Typography sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.4 }}>{hint}</Typography>}
         </Box>
         {action}
       </Stack>

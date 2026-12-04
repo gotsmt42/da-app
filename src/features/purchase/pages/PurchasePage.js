@@ -10,6 +10,7 @@
  *      แผง "ตามผู้ขอ" (ResponsibleSummary) → การ์ดสถานะ (ViewTiles) → ตาราง (ผู้ขอมีรูป/อักษรย่อ) / การ์ดมือถือ
  *      มือถือ: ปุ่มตัวกรองมุมขวาบน เปิดแผ่นล่าง (เหมือนใบเบิก)
  */
+import { FW, FS, C } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link as RouterLink, Navigate, useNavigate, useParams } from "react-router-dom";
 import {
@@ -68,7 +69,7 @@ const byDocNoDesc = (a, b) => { const [ya, na] = docKey(a); const [yb, nb] = doc
 const CrossLink = ({ to, label }) => (
   <Chip component={RouterLink} to={to} clickable size="small"
     label={<span>{label} <ChevronRight sx={{ fontSize: 13, verticalAlign: "-2px" }} /></span>}
-    sx={{ height: 26, fontWeight: 700, fontSize: "0.76rem", bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, color: TEXT_SUB, "& .MuiChip-label": { px: 1 } }} />
+    sx={{ height: 26, fontWeight: FW.semi, fontSize: FS.sm, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, color: TEXT_SUB, "& .MuiChip-label": { px: 1 } }} />
 );
 
 /** ผู้ขอ — รูป/อักษรย่อสีประจำคน (ชุดเดียวกับหน้าใบเบิก/ภาพรวมงาน) + ชื่อตัวหนา + ตำแหน่ง */
@@ -77,12 +78,12 @@ const Requester = ({ r, avatars, size = 34 }) => {
   return (
     <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
       <Avatar src={avatars?.get(String(r.requester?.userId || "")) || undefined}
-        sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: 800, bgcolor: personColor(name), flexShrink: 0 }}>
+        sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: FW.bold, bgcolor: personColor(name), flexShrink: 0 }}>
         {personInitial(name)}
       </Avatar>
       <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.88rem", color: TEXT_MAIN, lineHeight: 1.3 }}>{name}</Typography>
-        {r.requester?.position && <Typography noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB, lineHeight: 1.3 }}>{r.requester.position}</Typography>}
+        <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: TEXT_MAIN, lineHeight: 1.3 }}>{name}</Typography>
+        {r.requester?.position && <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.3 }}>{r.requester.position}</Typography>}
       </Box>
     </Stack>
   );
@@ -90,7 +91,7 @@ const Requester = ({ r, avatars, size = 34 }) => {
 
 /** ป้ายชนิดเอกสาร "PR" แบบอ่อน — ตำแหน่งเดียวกับป้าย ADVANCE/CLAIM ในหน้าใบเบิก */
 const PrBadge = () => (
-  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.75, height: 20, borderRadius: 999, bgcolor: alpha(PR_ACCENT, 0.1), color: PR_DARK, fontSize: "0.64rem", fontWeight: 800, letterSpacing: "0.02em", flexShrink: 0 }}>
+  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.75, height: 20, borderRadius: 999, bgcolor: alpha(PR_ACCENT, 0.1), color: PR_DARK, fontSize: FS.micro, fontWeight: FW.bold, letterSpacing: "0.02em", flexShrink: 0 }}>
     <ShoppingCart sx={{ fontSize: 13 }} />PR
   </Box>
 );
@@ -100,27 +101,27 @@ const StatusCell = ({ r }) => {
   return (
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
       <PrStatusBadge status={r.status} short />
-      {r.priority !== "normal" && <Box component="span" sx={{ px: 0.8, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 1.5, bgcolor: p.color, color: "#fff", fontSize: "0.7rem", fontWeight: 800 }}>{p.label}</Box>}
-      {isLate(r) && <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.8, borderRadius: 1.5, bgcolor: "#dc2626", color: "#fff", fontSize: "0.7rem", fontWeight: 800 }}><WarningAmber sx={{ fontSize: 14 }} />เลยวันต้องใช้</Box>}
+      {r.priority !== "normal" && <Box component="span" sx={{ px: 0.8, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 1.5, bgcolor: p.color, color: C.white, fontSize: FS.micro, fontWeight: FW.bold }}>{p.label}</Box>}
+      {isLate(r) && <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.8, borderRadius: 1.5, bgcolor: C.red, color: C.white, fontSize: FS.micro, fontWeight: FW.bold }}><WarningAmber sx={{ fontSize: 14 }} />เลยวันต้องใช้</Box>}
     </Stack>
   );
 };
 
 const AmountCell = ({ r }) => (
   <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-    <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: TEXT_MAIN, whiteSpace: "nowrap" }}>{baht(r.actualTotal || r.estTotal)}</Typography>
-    {r.status === "partial" ? <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600, whiteSpace: "nowrap" }}>รับแล้ว {Math.round(receiveProgress(r) * 100)}%</Typography>
-      : r.actualTotal ? <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600, whiteSpace: "nowrap" }}>ยอดสั่งซื้อจริง</Typography> : null}
+    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, whiteSpace: "nowrap" }}>{baht(r.actualTotal || r.estTotal)}</Typography>
+    {r.status === "partial" ? <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, whiteSpace: "nowrap" }}>รับแล้ว {Math.round(receiveProgress(r) * 100)}%</Typography>
+      : r.actualTotal ? <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, whiteSpace: "nowrap" }}>ยอดสั่งซื้อจริง</Typography> : null}
   </Box>
 );
 
 const MobileCard = ({ r, onOpen, avatars }) => (
-  <Box onClick={() => onOpen(r._id)} role="button" sx={{ p: 1.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer", boxShadow: "none", "&:active": { bgcolor: "#f8fafc" } }}>
+  <Box onClick={() => onOpen(r._id)} role="button" sx={{ p: 1.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer", boxShadow: "none", "&:active": { bgcolor: C.surface } }}>
     <Stack direction="row" spacing={1} alignItems="center">
       <Box sx={{ flex: 1, minWidth: 0 }}><Requester r={r} avatars={avatars} size={32} /></Box>
       <AmountCell r={r} />
     </Stack>
-    <Typography sx={{ mt: 1, fontWeight: 600, fontSize: "0.88rem", color: TEXT_MAIN, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.subject}</Typography>
+    <Typography sx={{ mt: 1, fontWeight: FW.semi, fontSize: FS.md, color: TEXT_MAIN, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{r.subject}</Typography>
     <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 0.25 }} noWrap>
       {[r.docNo, thaiDate(r.docDate), `${r.items?.length || 0} รายการ`, r.neededBy ? `ต้องใช้ ${thaiDate(r.neededBy)}` : ""].filter(Boolean).join(" · ")}
     </Typography>
@@ -133,8 +134,8 @@ const MobileCard = ({ r, onOpen, avatars }) => (
 );
 
 const DesktopTable = ({ rows, onOpen, avatars }) => (
-  <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-    <Table size="small" sx={{ minWidth: 900, "& th": { fontWeight: 800, color: TEXT_SUB, fontSize: "0.76rem", bgcolor: "#f8fafc", whiteSpace: "nowrap" } }}>
+  <Box ref={fitTable} sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Table size="small" sx={{ minWidth: 900, "& th": { fontWeight: FW.bold, color: TEXT_SUB, fontSize: FS.sm, bgcolor: C.surface, whiteSpace: "nowrap" } }}>
       <TableHead>
         <TableRow>
           <TableCell>ผู้ขอซื้อ</TableCell><TableCell>เลขที่ / วันที่</TableCell><TableCell>เรื่อง · งาน</TableCell>
@@ -146,19 +147,19 @@ const DesktopTable = ({ rows, onOpen, avatars }) => (
           <TableRow key={r._id} hover onClick={() => onOpen(r._id)} sx={{ cursor: "pointer", "& td": { py: 1.2, borderColor: BORDER_MAIN }, "&:last-child td": { borderBottom: 0 } }}>
             <TableCell sx={{ maxWidth: 240 }}><Requester r={r} avatars={avatars} /></TableCell>
             <TableCell sx={{ whiteSpace: "nowrap" }}>
-              <Stack direction="row" spacing={0.75} alignItems="center"><PrBadge /><Typography sx={{ fontWeight: 700, fontSize: "0.85rem", color: TEXT_MAIN }}>{r.docNo}</Typography></Stack>
+              <Stack direction="row" spacing={0.75} alignItems="center"><PrBadge /><Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, color: TEXT_MAIN }}>{r.docNo}</Typography></Stack>
               <Typography variant="caption" sx={{ color: TEXT_SUB }}>{thaiDate(r.docDate)}</Typography>
             </TableCell>
             <TableCell sx={{ maxWidth: 380 }}>
-              <Typography sx={{ fontWeight: 600, fontSize: "0.86rem" }} noWrap>{r.subject}</Typography>
+              <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }} noWrap>{r.subject}</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }} noWrap>
                 {[r.eventId ? prJobText(r.job) : "", r.order?.supplier ? `ร้าน ${r.order.supplier}` : "", `${r.items?.length || 0} รายการ`].filter(Boolean).join(" · ")}
               </Typography>
             </TableCell>
-            <TableCell sx={{ whiteSpace: "nowrap", color: isLate(r) ? "#dc2626" : TEXT_MAIN, fontWeight: isLate(r) ? 800 : 400, fontSize: "0.84rem" }}>{r.neededBy ? thaiDate(r.neededBy) : "—"}</TableCell>
+            <TableCell sx={{ whiteSpace: "nowrap", color: isLate(r) ? C.red : TEXT_MAIN, fontWeight: isLate(r) ? FW.bold : FW.regular, fontSize: FS.base }}>{r.neededBy ? thaiDate(r.neededBy) : "—"}</TableCell>
             <TableCell align="right"><AmountCell r={r} /></TableCell>
             <TableCell><StatusCell r={r} /></TableCell>
-            <TableCell><ChevronRight sx={{ color: "#cbd5e1" }} /></TableCell>
+            <TableCell><ChevronRight sx={{ color: C.lineStrong }} /></TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -273,9 +274,9 @@ export default function PurchasePage({ view = "mine" }) {
 
   const filterBar = (
     <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
-      sx={isDesktop ? { mb: 1.5, p: 1, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none" } : { "& > *": { width: "100%" } }}>
+      sx={isDesktop ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none" } : { "& > *": { width: "100%" } }}>
       <TextField size="small" placeholder="ค้นหาเลขที่ / เรื่อง / สินค้า / ร้านค้า / PO" value={q} onChange={(e) => setQ(e.target.value)}
-        sx={{ flex: 1, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: "#f8fafc", height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: BORDER_MAIN }, "&.Mui-focused": { bgcolor: "#fff" } } }}
+        sx={{ flex: 1, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.surface, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: BORDER_MAIN }, "&.Mui-focused": { bgcolor: C.white } } }}
         InputProps={{
           startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: TEXT_SUB }} /></InputAdornment>,
           endAdornment: q ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => setQ("")}><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
@@ -299,8 +300,8 @@ export default function PurchasePage({ view = "mine" }) {
   const statusTiles = view !== "inbox" && (() => {
     const keys = ["all", "late", ...STATUS_ORDER].filter((s) => s === "all" || s === status || (counts[s] || 0) > 0);
     const items = keys.map((s) => {
-      if (s === "all") return { value: "all", label: "ทุกสถานะ", count: counts.all || 0, unit: "ใบ", icon: <Apps />, color: "#475569" };
-      if (s === "late") return { value: "late", label: "เลยวันต้องใช้", shortLabel: "เลยกำหนด", count: counts.late || 0, unit: "ใบ", icon: <WarningAmber />, color: "#dc2626", alert: true };
+      if (s === "all") return { value: "all", label: "ทุกสถานะ", count: counts.all || 0, unit: "ใบ", icon: <Apps />, color: C.sub };
+      if (s === "late") return { value: "late", label: "เลยวันต้องใช้", shortLabel: "เลยกำหนด", count: counts.late || 0, unit: "ใบ", icon: <WarningAmber />, color: C.red, alert: true };
       const st = prStatus(s);
       const Icon = STATUS_ICON[s] || Apps;
       return { value: s, label: st.label, shortLabel: st.short || String(st.label).split(" · ")[0], count: counts[s] || 0, unit: "ใบ", icon: <Icon />, color: st.color, alert: s === "rejected" };
@@ -320,9 +321,9 @@ export default function PurchasePage({ view = "mine" }) {
   const renderRows = (list) => (isDesktop ? <DesktopTable rows={list} onOpen={openDetail} avatars={avatars} />
     : <Stack spacing={1}>{list.map((r) => <MobileCard key={r._id} r={r} onOpen={openDetail} avatars={avatars} />)}</Stack>);
   const empty = (text, action) => (
-    <Stack alignItems="center" spacing={1.25} sx={{ py: 6, px: 2, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5, textAlign: "center" }}>
-      <Inbox sx={{ fontSize: 44, color: "#cbd5e1" }} />
-      <Typography sx={{ fontWeight: 700, color: TEXT_SUB }}>{text}</Typography>
+    <Stack alignItems="center" spacing={1.25} sx={{ py: 6, px: 2, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5, textAlign: "center" }}>
+      <Inbox sx={{ fontSize: 44, color: C.lineStrong }} />
+      <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>{text}</Typography>
       {action}
     </Stack>
   );
@@ -330,18 +331,18 @@ export default function PurchasePage({ view = "mine" }) {
   return (
     <Box sx={PAGE_SX}>
       {/* ── หัวเพจ (โครงเดียวกับหน้าใบเบิก) ── */}
-      <Box sx={{ borderRadius: 3, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff", px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5 }}>
+      <Box sx={{ borderRadius: 3, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5 }}>
         <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={{ xs: 1.25, sm: 2 }}>
           <Stack direction="row" alignItems="center" spacing={{ xs: 1.25, sm: 1.5 }} sx={{ flex: 1, minWidth: 0, position: "relative", pr: { xs: 6, sm: 0 } }}>
             <IconButton aria-label="ค้นหาและตัวกรอง" onClick={() => setFiltersOpen(true)}
-              sx={{ display: { xs: "inline-flex", md: "none" }, position: "absolute", right: 0, top: "50%", transform: "translateY(-50%)", width: 42, height: 42, borderRadius: 2.5, border: `1px solid ${BORDER_MAIN}`, bgcolor: activeFilters ? alpha(PR_ACCENT, 0.08) : "#fff", color: activeFilters ? PR_ACCENT : TEXT_MAIN }}>
-              <Badge badgeContent={activeFilters} color="error" sx={{ "& .MuiBadge-badge": { fontSize: "0.62rem", height: 16, minWidth: 16 } }}><Tune sx={{ fontSize: 21 }} /></Badge>
+              sx={{ display: { xs: "inline-flex", md: "none" }, position: "absolute", right: 0, top: "50%", transform: "translateY(-50%)", width: 42, height: 42, borderRadius: 2.5, border: `1px solid ${BORDER_MAIN}`, bgcolor: activeFilters ? alpha(PR_ACCENT, 0.08) : C.white, color: activeFilters ? PR_ACCENT : TEXT_MAIN }}>
+              <Badge badgeContent={activeFilters} color="error" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}><Tune sx={{ fontSize: 21 }} /></Badge>
             </IconButton>
-            <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, ml: "0 !important", borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(PR_ACCENT, 0.12), color: PR_ACCENT, "& svg": { fontSize: { xs: 20, sm: 22 }, filter: "drop-shadow(0 2px 3px rgba(17,24,39,.15))" } }}>
+            <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, ml: "0 !important", borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.blueSoft, color: PR_ACCENT, "& svg": { fontSize: { xs: 20, sm: 22 } } }}>
               <ShoppingCart />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.12rem", sm: "1.3rem" }, color: TEXT_MAIN, lineHeight: 1.25 }}>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.25 }}>
                 {view === "inbox" ? "ใบขอซื้อ · รอดำเนินการ" : "ใบขอซื้อสินค้า (PR)"}
               </Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "block" }, lineHeight: 1.35 }}>
@@ -359,12 +360,12 @@ export default function PurchasePage({ view = "mine" }) {
               {crossLinks.map((l) => <CrossLink key={l.to} {...l} />)}
             </Stack>
           </Box>
-          <Box sx={{ flexShrink: 0, display: "flex", flexDirection: { xs: "row", sm: "column" }, alignItems: { xs: "center", sm: "flex-end" }, justifyContent: "space-between", gap: 1, px: 1.5, py: { xs: 1, sm: 0 }, borderRadius: { xs: 2, sm: 0 }, bgcolor: { xs: "#f8fafc", sm: "transparent" }, border: { xs: `1px solid ${BORDER_MAIN}`, sm: 0 }, borderLeft: { sm: `1px solid ${BORDER_MAIN}` } }}>
-            <Typography sx={{ fontSize: "0.74rem", fontWeight: 700, color: TEXT_SUB, whiteSpace: "nowrap" }}>ยอดรอสั่งซื้อ/รับของ</Typography>
-            <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.05rem", sm: "1.1rem" }, color: TEXT_MAIN, lineHeight: 1.25, whiteSpace: "nowrap" }}>{baht(waitingAmount)}</Typography>
+          <Box sx={{ flexShrink: 0, display: "flex", flexDirection: { xs: "row", sm: "column" }, alignItems: { xs: "center", sm: "flex-end" }, justifyContent: "space-between", gap: 1, px: 1.5, py: { xs: 1, sm: 0 }, borderRadius: { xs: 2, sm: 0 }, bgcolor: { xs: C.surface, sm: "transparent" }, border: { xs: `1px solid ${BORDER_MAIN}`, sm: 0 }, borderLeft: { sm: `1px solid ${BORDER_MAIN}` } }}>
+            <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB, whiteSpace: "nowrap" }}>ยอดรอสั่งซื้อ/รับของ</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xl }, color: TEXT_MAIN, lineHeight: 1.25, whiteSpace: "nowrap" }}>{baht(waitingAmount)}</Typography>
           </Box>
           <Button variant="contained" startIcon={<Add />} onClick={() => setForm({ open: true, request: null })}
-            sx={{ flexShrink: 0, textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap", bgcolor: PR_ACCENT, "&:hover": { bgcolor: PR_DARK, boxShadow: "none" } }}>
+            sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
             ออกใบขอซื้อ
           </Button>
         </Stack>
@@ -375,29 +376,28 @@ export default function PurchasePage({ view = "mine" }) {
           <>
             {activeFilters > 0 && (
               <Stack direction="row" spacing={0.75} useFlexGap sx={{ mb: 1.25, flexWrap: "wrap" }}>
-                {status !== "all" && view !== "inbox" && <Chip size="small" label={`สถานะ: ${status === "late" ? "เลยวันต้องใช้" : prStatus(status).short || prStatus(status).label}`} onDelete={() => setStatus("all")} sx={{ fontWeight: 700 }} />}
-                {q.trim() && <Chip size="small" label={`ค้นหา: ${q.trim()}`} onDelete={() => setQ("")} sx={{ fontWeight: 700, maxWidth: "100%" }} />}
-                {person !== "all" && <Chip size="small" label={`ผู้ขอ: ${selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: 700 }} />}
-                {period !== "all" && <Chip size="small" label={PERIODS.find((x) => x.value === period)?.label} onDelete={() => setPeriod("all")} sx={{ fontWeight: 700 }} />}
+                {status !== "all" && view !== "inbox" && <Chip size="small" label={`สถานะ: ${status === "late" ? "เลยวันต้องใช้" : prStatus(status).short || prStatus(status).label}`} onDelete={() => setStatus("all")} sx={{ fontWeight: FW.semi }} />}
+                {q.trim() && <Chip size="small" label={`ค้นหา: ${q.trim()}`} onDelete={() => setQ("")} sx={{ fontWeight: FW.semi, maxWidth: "100%" }} />}
+                {person !== "all" && <Chip size="small" label={`ผู้ขอ: ${selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: FW.semi }} />}
+                {period !== "all" && <Chip size="small" label={PERIODS.find((x) => x.value === period)?.label} onDelete={() => setPeriod("all")} sx={{ fontWeight: FW.semi }} />}
               </Stack>
             )}
             <Drawer anchor="bottom" open={filtersOpen} onClose={() => setFiltersOpen(false)}
               PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "85vh" } }}>
-              <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: "#cbd5e1", mx: "auto", mb: 1.25 }} />
               <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-                <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN }}>ค้นหาและตัวกรอง</Typography>
-                {activeFilters > 0 && <Button size="small" onClick={() => { setQ(""); setPerson("all"); setPeriod("all"); setStatus("all"); }} sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626" }}>ล้างทั้งหมด</Button>}
+                <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ค้นหาและตัวกรอง</Typography>
+                {activeFilters > 0 && <Button size="small" onClick={() => { setQ(""); setPerson("all"); setPeriod("all"); setStatus("all"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>ล้างทั้งหมด</Button>}
                 <IconButton size="small" aria-label="ปิด" onClick={() => setFiltersOpen(false)}><Close /></IconButton>
               </Stack>
               {filterBar}
               {statusTiles && (
                 <Box sx={{ mt: 1.75, "& > div": { mb: 0 } }}>
-                  <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: TEXT_SUB, mb: 0.75 }}>สถานะ</Typography>
+                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: TEXT_SUB, mb: 0.75 }}>สถานะ</Typography>
                   {statusTiles}
                 </Box>
               )}
               <Button fullWidth variant="contained" onClick={() => setFiltersOpen(false)}
-                sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: 800, borderRadius: 2.5, boxShadow: "none", bgcolor: DARK, "&:hover": { bgcolor: "#1e293b", boxShadow: "none" } }}>
+                sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
                 ดูผลลัพธ์ {visible.length.toLocaleString()} ใบ
               </Button>
             </Drawer>
@@ -419,8 +419,8 @@ export default function PurchasePage({ view = "mine" }) {
                 {groups.map((g) => (
                   <Box key={g.key}>
                     <Stack direction="row" alignItems="baseline" spacing={1} sx={{ mb: 1 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: "0.98rem" }}>{g.title}</Typography>
-                      <Chip size="small" label={g.rows.length} sx={{ height: 20, fontWeight: 800 }} />
+                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>{g.title}</Typography>
+                      <Chip size="small" label={g.rows.length} sx={{ height: 20, fontWeight: FW.bold }} />
                       <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "inline" } }}>{g.hint}</Typography>
                     </Stack>
                     {renderRows(g.rows)}
@@ -434,7 +434,7 @@ export default function PurchasePage({ view = "mine" }) {
               {pageCount > 1 && (
                 <Stack alignItems="center" sx={{ mt: 1.5 }}>
                   <Pagination count={pageCount} page={cur} onChange={(_, n) => goPage(n)} shape="rounded" size={isDesktop ? "medium" : "small"} siblingCount={isDesktop ? 1 : 0}
-                    sx={{ "& .Mui-selected": { bgcolor: `${DARK} !important`, color: "#fff" } }} />
+                    sx={{ "& .Mui-selected": { bgcolor: `${DARK} !important`, color: C.white } }} />
                 </Stack>
               )}
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 1, textAlign: "right" }}>
@@ -445,10 +445,10 @@ export default function PurchasePage({ view = "mine" }) {
             rows.length ? "ไม่พบรายการตามตัวกรอง" : "ยังไม่มีใบขอซื้อ",
             rows.length ? (
               <Button size="small" variant="outlined" onClick={() => { setStatus("all"); setQ(""); setPerson("all"); setPeriod("all"); }}
-                sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, color: TEXT_MAIN, borderColor: BORDER_MAIN }}>ล้างตัวกรอง · ดูทั้งหมด</Button>
+                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, color: TEXT_MAIN, borderColor: BORDER_MAIN }}>ล้างตัวกรอง · ดูทั้งหมด</Button>
             ) : (
               <Button variant="contained" startIcon={<Add />} onClick={() => setForm({ open: true, request: null })}
-                sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: PR_ACCENT, "&:hover": { bgcolor: PR_DARK } }}>ออกใบขอซื้อ</Button>
+                sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>ออกใบขอซื้อ</Button>
             ),
           )}
       </Box>

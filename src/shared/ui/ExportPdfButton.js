@@ -9,11 +9,12 @@
  * @param count    จำนวนใบ (ต่อท้ายข้อความ เช่น "พิมพ์ PDF ทั้งหมด (4)")
  * @param compact  true = ไอคอนอย่างเดียว · ไม่ส่ง = ไอคอนอย่างเดียวเฉพาะจอ < 600px
  */
+import { C, FW } from "@/shared/theme";
 import { Button, CircularProgress, Tooltip, useMediaQuery } from "@mui/material";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFilePdf } from "@fortawesome/free-solid-svg-icons";
 
-export const PDF_RED = "#dc2626";
+export const PDF_RED = C.red;
 export const PdfIcon = ({ size = 16 }) => <FontAwesomeIcon icon={faFilePdf} style={{ fontSize: size, color: PDF_RED }} />;
 
 export default function ExportPdfButton({ onClick, disabled, loading, compact, label = "พิมพ์ PDF", count, sx }) {
@@ -27,9 +28,9 @@ export default function ExportPdfButton({ onClick, disabled, loading, compact, l
         <Button variant="outlined" onClick={onClick} disabled={disabled || loading} aria-label={text}
           startIcon={iconOnly ? undefined : icon}
           sx={{
-            flexShrink: 0, height: 40, borderRadius: 2, textTransform: "none", fontWeight: 700, whiteSpace: "nowrap",
-            bgcolor: "#fff", color: "#0f172a", borderColor: "#e6e9ef",
-            "&:hover": { borderColor: PDF_RED, bgcolor: "#fef2f2" },
+            flexShrink: 0, height: 40, borderRadius: 2, textTransform: "none", fontWeight: FW.semi, whiteSpace: "nowrap",
+            bgcolor: C.white, color: C.ink, borderColor: C.line,
+            "&:hover": { borderColor: PDF_RED, bgcolor: C.redSoft },
             ...(iconOnly ? { minWidth: 40, width: 40, px: 0 } : { px: 1.75 }),
             ...sx,
           }}>

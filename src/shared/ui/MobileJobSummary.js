@@ -5,9 +5,9 @@
  *    ไม่รก ไม่กินพื้นที่ สวยงาม") ตอนพับเห็นแค่: ไอคอนปฏิทิน · ประเภทงาน/เลขที่งาน · ชื่องาน · โครงการ ·
  *    รูปผู้รับผิดชอบ + สถานะ · ขั้นถัดไปบรรทัดเดียว — กดที่การ์ดเพื่อกางดูรายละเอียดเต็ม
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Avatar, Box, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { ExpandMoreRounded } from "@mui/icons-material";
 import moment from "moment";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
@@ -15,26 +15,23 @@ import { hasValidAvatar } from "@/shared/utils/user";
 import { classifyJob, getJobClassMeta } from "@/shared/utils/jobClassification";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e6e9ef";
-const SURFACE = "#f8fafc";
-const ACCENT = "#2563eb";
+const INK = C.ink;
+const MUTED = C.muted;
+const ACCENT = C.blue;
 
 /** ไอคอนปฏิทินขนาดเท่ากันทุกใบ: แถบบน = เดือน · กลาง = วัน (ตัวใหญ่) · ล่าง = วัน/ระยะ */
-export const DateTile = ({ head, big, foot, color = "#475569", footColor = null, dashed = false, small = false }) => (
-  <Box sx={{ width: 48, flexShrink: 0, borderRadius: 1.75, overflow: "hidden", textAlign: "center", bgcolor: "#fff",
-    border: `1px ${dashed ? "dashed" : "solid"} ${dashed ? "#cbd5e1" : "#d5dce5"}` }}>
-    {/* 🔁 (12 พ.ย. 2569 "ตาลาย") แถบเดือนสีเทาอ่อน (เดิมเทาเข้มทึบทุกการ์ด) */}
-    <Box sx={{ py: 0.1, bgcolor: dashed ? SURFACE : "#f1f5f9", color: dashed ? MUTED : "#475569", fontSize: "0.6rem", fontWeight: 800, lineHeight: 1.5, whiteSpace: "nowrap", borderBottom: "1px solid #e2e8f0" }}>{head}</Box>
-    <Typography sx={{ fontSize: small ? "0.9rem" : "1.1rem", fontWeight: 900, lineHeight: 1.15, pt: small ? 0.35 : 0.15, color: dashed ? color : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{big}</Typography>
-    <Typography sx={{ fontSize: "0.56rem", fontWeight: 700, lineHeight: 1.3, pb: 0.3, color: footColor || (dashed ? color : MUTED), whiteSpace: "nowrap" }}>{foot}</Typography>
+export const DateTile = ({ head, big, foot, color = C.sub, footColor = null, dashed = false, small = false }) => (
+  // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ให้มองดูคลีนแบบแอพมืออาชีพ") แผ่นวันที่พื้นเทาอ่อนมุมมน ไม่มีกรอบ/เส้นคั่น
+  <Box sx={{ width: 54, py: 0.75, flexShrink: 0, borderRadius: "14px", textAlign: "center", bgcolor: dashed ? C.white : C.page, border: dashed ? `1px dashed ${C.lineStrong}` : 0 }}>
+    <Typography sx={{ fontSize: FS.micro, fontWeight: FW.medium, lineHeight: 1.3, color: MUTED, whiteSpace: "nowrap" }}>{head}</Typography>
+    <Typography sx={{ fontSize: small ? FS.lg : FS.xxl, fontWeight: FW.semi, lineHeight: 1.2, color: dashed ? color : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{big}</Typography>
+    <Typography sx={{ fontSize: FS.micro, fontWeight: footColor ? FW.semi : FW.medium, lineHeight: 1.3, color: footColor || (dashed ? color : MUTED), whiteSpace: "nowrap" }}>{foot}</Typography>
   </Box>
 );
 
-/** ไอคอนปฏิทินจากวันเข้างาน (หลายวัน = "20–22" · ล่างบอกจำนวนวัน) — สีเดียวกันทุกใบ วันนี้บอกด้วยคำว่า "วันนี้" */
+/** ไอคอนปฏิทินจากวันเข้างาน (หลายวัน = วันแรก + "ถึง 22") — สีเดียวกันทุกใบ วันนี้บอกด้วยคำว่า "วันนี้" */
 export const EventDateTile = ({ event }) => {
-  if (!event?.start) return <DateTile dashed head="วันเข้างาน" big="—" foot="ยังไม่กำหนด" color="#94a3b8" />;
+  if (!event?.start) return <DateTile dashed head="วันเข้างาน" big="—" foot="ยังไม่กำหนด" color={C.faint} />;
   const s = moment(event.start);
   let e = event.end ? moment(event.end) : s.clone();
   if (event.allDay && event.end && e.isAfter(s)) e = e.subtract(1, "day"); // กติกาเดียวกับทั้งแอป (allDay = end เป็นวันถัดไป)
@@ -49,15 +46,15 @@ export const EventDateTile = ({ event }) => {
 };
 
 /** รูปคน (ไม่มีรูป = ตัวอักษรแรกบนสีประจำตัว) */
-export const PersonPic = ({ name, src, size = 30 }) => (
+export const PersonPic = ({ name, src, size = 30, plain = false }) => (
   <Avatar src={hasValidAvatar(src) ? src : undefined}
-    sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: 800, bgcolor: personColor(name), flexShrink: 0, boxShadow: "0 0 0 2px #fff, 0 0 0 3px #e6e9ef" }}>
+    sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: FW.bold, bgcolor: personColor(name), flexShrink: 0, boxShadow: plain ? "none" : `0 0 0 2px ${C.white}, 0 0 0 3px ${C.line}` }}>
     {personInitial(name)}
   </Avatar>
 );
 
 export const StatusPill = ({ label, color = MUTED }) => (
-  <Box component="span" sx={{ px: 0.9, height: 22, display: "inline-flex", alignItems: "center", flexShrink: 0, borderRadius: 99, fontSize: "0.7rem", fontWeight: 800,
+  <Box component="span" sx={{ px: 0.9, height: 22, display: "inline-flex", alignItems: "center", flexShrink: 0, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold,
     color, bgcolor: alpha(color, 0.1), whiteSpace: "nowrap" }}>{label}</Box>
 );
 
@@ -66,7 +63,7 @@ export const StatusPill = ({ label, color = MUTED }) => (
  * @param statusLabel  ข้อความสถานะ · statusColor สีสถานะ
  * @param next         { title, tone } ขั้นถัดไป (บรรทัดเดียว) — ไม่มีก็ไม่แสดง
  * @param person       ชื่อผู้รับผิดชอบ · personSrc รูป · personSub บรรทัดเล็กใต้ชื่อ
- * @param alert        ข้อความเตือนสั้น (ค้าง/เลยกำหนด) สีแดง
+ * @param alert        { text, color } เตือนสั้น (ค้าง/เลยกำหนด) — อยู่ในการ์ด ไม่มีป้ายแยกเหนือการ์ด
  * @param right        ปุ่มมุมขวาบน (เช่น ⋮) — ต้อง stopPropagation เอง
  * @param onToggle     กดการ์ด = กางรายละเอียด
  */
@@ -85,13 +82,13 @@ export function StepChips({ step }) {
   const doneAll = step >= total;      // jobStepOf: 5 = ขอปิดงานแล้ว (รออนุมัติ) · 6 = ปิดงานแล้ว
   const closed = step > total;
   return (
-    <Stack direction="row" alignItems="center" gap={1.25} sx={{ mt: 1.1 }}>
+    <Stack direction="row" alignItems="center" gap={1.25} sx={{ mt: 0.9 }}>
       <Box sx={{ flex: 1, display: "grid", gridTemplateColumns: `repeat(${total}, minmax(0,1fr))`, gap: "3px" }}>
         {STEP_LABELS.map((l, i) => (
-          <Box key={l} title={l} sx={{ height: 6, borderRadius: 99, bgcolor: doneAll || i < step ? "#16a34a" : i === step ? ACCENT : "#e2e8f0" }} />
+          <Box key={l} title={l} sx={{ height: 4, borderRadius: 99, bgcolor: doneAll || i < step ? C.green : i === step ? ACCENT : C.line }} />
         ))}
       </Box>
-      <Typography noWrap sx={{ flexShrink: 0, fontSize: "0.74rem", fontWeight: 700, color: closed ? "#15803d" : doneAll ? "#b45309" : "#334155" }}>
+      <Typography noWrap sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.medium, color: closed ? C.greenDark : doneAll ? C.amberDark : C.text }}>
         {closed ? "ปิดงานแล้ว" : doneAll ? "รออนุมัติปิดงาน" : `${STEP_LABELS[step] || ""} · ${step + 1}/${total}`}
       </Typography>
     </Stack>
@@ -100,7 +97,7 @@ export function StepChips({ step }) {
 
 export default function MobileJobSummary({ event, statusLabel, statusColor, next, person, personSrc, personSub, alert, right, actions, onToggle, step, inGroup = false }) {
   const kind = classifyJob(event) || "general";
-  const meta = event?.noVisit ? { label: "งานส่งของ", color: "#0891b2" } : (getJobClassMeta(kind) || getJobClassMeta("general"));
+  const meta = event?.noVisit ? { label: "งานส่งของ", color: C.cyan } : (getJobClassMeta(kind) || getJobClassMeta("general"));
   const round = event?.time ? formatRoundLabel(event.time, event.visitCount, event) : "";
   // 🔁 (25 ต.ค. 2569 ผู้ใช้: "การ์ดหน้าแรกเอาชื่อโครงการมาแสดง") ชื่อบริษัทยาวดันชื่อโครงการตกขอบเป็น "…"
   //    → แสดงชื่อโครงการอย่างเดียว (ไม่มีโครงการ = ชื่อบริษัท) · ชื่อบริษัทยังดูได้ในรายละเอียดงาน
@@ -113,71 +110,74 @@ export default function MobileJobSummary({ event, statusLabel, statusColor, next
       <Box onClick={onToggle} role="button" aria-expanded={false} sx={{ cursor: "pointer" }}>
         <Stack direction="row" gap={1.25} alignItems="center">
           <EventDateTile event={event} />
-          {person ? (
-            <Stack direction="row" alignItems="center" gap={0.8} sx={{ flex: 1, minWidth: 0 }}>
-              <PersonPic name={person} src={personSrc} size={28} />
-              <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: "0.8rem", fontWeight: 800, color: INK, lineHeight: 1.25 }}>{person}</Typography>
-                {personSub && <Typography noWrap sx={{ fontSize: "0.68rem", color: MUTED, lineHeight: 1.25 }}>{personSub}</Typography>}
-              </Box>
-            </Stack>
-          ) : <Typography sx={{ flex: 1, fontSize: "0.76rem", fontWeight: 700, color: "#b45309" }}>ยังไม่มอบหมาย</Typography>}
-          {statusLabel && <StatusPill label={statusLabel} color={statusColor} />}
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            {person ? (
+              <Stack direction="row" alignItems="center" gap={0.75}>
+                <PersonPic name={person} src={personSrc} size={20} plain />
+                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: INK }}>{person}{personSub ? <Box component="span" sx={{ color: MUTED }}> · {personSub.replace(/^หัวหน้าทีม /, "ทีม ")}</Box> : null}</Typography>
+              </Stack>
+            ) : <Typography sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.amberDark }}>ยังไม่มอบหมาย</Typography>}
+            {statusLabel && (
+              <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.4 }}>
+                <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: statusColor || MUTED, flexShrink: 0 }} />
+                <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.medium, color: INK }}>{statusLabel}</Typography>
+              </Stack>
+            )}
+          </Box>
           {right}
-          <ExpandMoreRounded sx={{ fontSize: 20, color: "#94a3b8", flexShrink: 0, transform: "rotate(-90deg)", mr: -0.5 }} />
         </Stack>
         <StepChips step={step} />
         {actions && <Box onClick={(e) => e.stopPropagation()} sx={{ mt: 0.9, cursor: "default" }}>{actions}</Box>}
       </Box>
     );
   }
+  // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ให้มองดูคลีนแบบแอพมืออาชีพ") แบบแถวรายการ: ซ้าย = วันที่ · ขวา = ชื่อ → งาน → สถานะ → คน → ขั้นตอน/ปุ่ม
+  //    ทุกบรรทัดชิดแนวเดียวกัน ไม่มีเส้นคั่น/ป้ายพื้นสีในแถว · ตัวหนาเฉพาะชื่อ
   return (
     <Box onClick={onToggle} role="button" aria-expanded={false} sx={{ cursor: "pointer" }}>
       <Stack direction="row" gap={1.5} alignItems="flex-start">
         <EventDateTile event={event} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          {/* 🔁 (12 พ.ย. 2569) ลำดับอ่าน: ชื่อโครงการ (เด่น) → งาน · ระบบ · ครั้งที่ → ประเภทงาน · เลข Job (เล็ก จาง) */}
-          <Typography sx={{ fontWeight: 800, fontSize: "1rem", color: INK, lineHeight: 1.3, overflowWrap: "anywhere" }}>
-            {place || event.title || "งาน"}
-          </Typography>
-          <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: "#475569", lineHeight: 1.35, overflowWrap: "anywhere" }}>
+          <Stack direction="row" alignItems="flex-start" gap={0.5}>
+            <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.semi, fontSize: FS.lg, color: INK, lineHeight: 1.35, overflowWrap: "anywhere" }}>{place || event.title || "งาน"}</Typography>
+            {right}
+          </Stack>
+          <Typography sx={{ fontSize: FS.base, color: C.sub, lineHeight: 1.5, overflowWrap: "anywhere" }}>
             {[place ? event.title : "", event.system, round ? `ครั้งที่ ${round}` : ""].filter(Boolean).join(" · ")}
           </Typography>
-          <Stack direction="row" alignItems="center" sx={{ flexWrap: "wrap", columnGap: 0.6, mt: 0.25 }}>
-            <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: meta.color, flexShrink: 0 }} />
-            <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, color: "#94a3b8", whiteSpace: "nowrap" }}>{meta.label}{event.jobNo ? ` · ${event.jobNo}` : ""}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: C.faint, lineHeight: 1.5 }}>{[meta.label, event.jobNo].filter(Boolean).join(" · ")}</Typography>
+          {(statusLabel || alert) && (
+            <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.5, flexWrap: "wrap" }}>
+              {statusLabel && (
+                <>
+                  <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: statusColor || MUTED, flexShrink: 0 }} />
+                  <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.medium, color: INK }}>{statusLabel}</Typography>
+                </>
+              )}
+              {alert && <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: alert.color || C.red }}>{statusLabel ? "· " : ""}{alert.text}</Typography>}
+            </Stack>
+          )}
+          <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.6, minWidth: 0 }}>
+            {person ? (
+              <>
+                <PersonPic name={person} src={personSrc} size={20} plain />
+                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.sub }}>
+                  {person}{personSub ? ` · ${personSub.replace(/^หัวหน้าทีม /, "ทีม ")}` : ""}
+                </Typography>
+              </>
+            ) : <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.amberDark }}>ยังไม่มอบหมายผู้รับผิดชอบ</Typography>}
           </Stack>
-          {alert && <Typography sx={{ mt: 0.3, fontSize: "0.74rem", fontWeight: 800, color: "#dc2626" }}>{alert}</Typography>}
+          <StepChips step={step} />
+          {actions ? // มีปุ่ม (รับทราบ/ปฏิเสธ) หรือกางบันทึกเข้างาน = ใช้เต็มความกว้างการ์ด (ขยับไปใต้แผ่นวันที่)
+            <Box onClick={(e) => e.stopPropagation()} sx={{ mt: 0.75, cursor: "default", "&:has(.MuiButton-root), &:has(.MuiCollapse-root)": { ml: "-66px", mt: 1.5 } }}>{actions}</Box>
+            : next && (
+              <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.75 }}>
+                <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: next.tone || C.faint, flexShrink: 0 }} />
+                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.text }}>{next.title}</Typography>
+              </Stack>
+            )}
         </Box>
-        {right}
       </Stack>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.1, pt: 1.1, borderTop: `1px solid ${LINE}`, minWidth: 0 }}>
-        {person ? (
-          <Stack direction="row" alignItems="center" gap={0.9} sx={{ flex: 1, minWidth: 0 }}>
-            <PersonPic name={person} src={personSrc} size={30} />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: "0.8rem", fontWeight: 800, color: INK, lineHeight: 1.25 }}>{person}</Typography>
-              {personSub && <Typography noWrap sx={{ fontSize: "0.68rem", color: MUTED, lineHeight: 1.25 }}>{personSub}</Typography>}
-            </Box>
-          </Stack>
-        ) : (
-          <Typography sx={{ flex: 1, fontSize: "0.78rem", fontWeight: 700, color: "#b45309" }}>ยังไม่มอบหมายผู้รับผิดชอบ</Typography>
-        )}
-        {statusLabel && <StatusPill label={statusLabel} color={statusColor} />}
-        {/* 🔁 (20 ต.ค. 2569 ผู้ใช้: "ยังกินพื้นที่ ยาวไป") ตัดแถบ "ดูรายละเอียด" ล่างสุด — ลูกศรท้ายแถวบอกว่ากดการ์ดเปิดรายละเอียดได้ */}
-        <ExpandMoreRounded sx={{ fontSize: 20, color: "#94a3b8", flexShrink: 0, transform: "rotate(-90deg)", mr: -0.5 }} />
-      </Stack>
-      {/* ✅ (20 ต.ค. 2569 ผู้ใช้: "ปุ่มดำเนินการ เช่น รับทราบ บันทึกงาน ต้องอยู่หน้าแรก ให้ดูและใช้ง่าย")
-          actions = ปุ่ม/สถานะขั้นตอนบรรทัดเดียว (รับทราบ · ยืนยันนัด · บันทึกเข้างาน) กดได้เลยโดยไม่ต้องเปิดการ์ด
-          ไม่มี actions = บรรทัดขั้นถัดไป */}
-      <StepChips step={step} />
-      {actions ? <Box onClick={(e) => e.stopPropagation()} sx={{ mt: 0.9, cursor: "default" }}>{actions}</Box>
-        : next && (
-          <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.9, px: 1, py: 0.6, borderRadius: 2, bgcolor: SURFACE }}>
-            <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: next.tone || "#94a3b8", flexShrink: 0 }} />
-            <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.78rem", fontWeight: 700, color: "#334155" }}>{next.title}</Typography>
-          </Stack>
-        )}
     </Box>
   );
 }

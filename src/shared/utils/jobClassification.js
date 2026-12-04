@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * jobClassification.js — แยกประเภทงาน 3 แบบ: งานทั่วไป / งานโปรเจค / งานสัญญา ให้เป็นค่าเดียวมาตรฐาน
  * ("general" | "project" | "contract" | "") ใช้ร่วมกันได้ทุกที่ที่ต้องโชว์สัญลักษณ์บอกประเภทงาน
@@ -20,9 +21,9 @@
 // ⚠️ ยังมีเส้นคั่นขาวบางๆ ประกบแถบสีอีกชั้นในปฏิทิน (ดู .fc-event-type-* ใน EventCalendar/index.js)
 // เผื่อกรณีผู้ใช้เลือกสีพื้นหลังเองจนบังเอิญใกล้เคียงกับสีแถบ — แถบจะยังแยกออกจากพื้นหลังได้เสมอ
 export const JOB_CLASS_META = {
-  contract: { label: "งานสัญญา",  emoji: "🔁", color: "#f97316" },
-  project:  { label: "งานโปรเจค", emoji: "🏗️", color: "#0d9488" },
-  general:  { label: "งานทั่วไป", emoji: "🔧", color: "#475569" },
+  contract: { label: "งานสัญญา",  emoji: "🔁", color: C.orange },
+  project:  { label: "งานโปรเจค", emoji: "🏗️", color: C.teal },
+  general:  { label: "งานทั่วไป", emoji: "🔧", color: C.sub },
 };
 
 // ✅ รับได้ทั้ง FullCalendar extendedProps และ state ดิบ (field top-level ตรงๆ) — สองรูปแบบข้อมูล

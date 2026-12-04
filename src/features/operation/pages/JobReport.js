@@ -10,9 +10,12 @@
  * ⚠️ อ่านจาก /events/event-op (slim) ตัวเดียวกับหน้าการดำเนินงาน — การมองเห็นเท่ากันอัตโนมัติ
  * ⚠️ "ค้างงาน" ต้องคิดจากงานทั้งหมดก่อนกรองช่วงวัน (buildDaysPastDueMap) — งานหลายวันจะไม่ถูกหั่น
  */
+import { DateTile } from "@/shared/ui/MobileJobSummary";
+import { MobileSearch, MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
-import { Box, Button, ButtonBase, CircularProgress, InputAdornment, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, ButtonBase, CircularProgress, InputAdornment, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { AssessmentRounded, SearchRounded } from "@mui/icons-material";
 
@@ -25,7 +28,7 @@ import EventService from "@/shared/services/EventService";
 import AuthService from "@/shared/services/authService";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import { buildDaysPastDueMap } from "@/shared/utils/overdueJobs";
-import { THAI_MONTHS_SHORT } from "@/shared/utils/thaiDate";
+import { formatThai, THAI_MONTHS_SHORT } from "@/shared/utils/thaiDate";
 import { PAGE_SX, PageHeader, INK, MUTED, LINE, ACCENT } from "@/shared/ui/PageKit";
 import PeriodFilter from "../components/PeriodFilter";
 import { ReportSection, Segmented, RankRow, TotalRow, Stat, TotalHero, FilterCard, BarRow, PersonAvatar, R_CARD, baht } from "../components/ReportKit";
@@ -48,47 +51,39 @@ function JobRow({ j, avatarOf, onClick, showValue }) {
   return (
     <ButtonBase onClick={onClick} component="div"
       sx={{ display: "flex", alignItems: "center", gap: { xs: 1.25, sm: 2 }, width: "100%", px: { xs: 1.5, sm: 2 }, py: 1.5, textAlign: "left", fontFamily: "inherit",
-        borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 }, bgcolor: "#fff", "&:hover": { bgcolor: alpha(ACCENT, 0.035) } }}>
-      <Box sx={{ width: 54, flexShrink: 0, textAlign: "center", borderRadius: "12px", border: `1px solid ${LINE}`, overflow: "hidden" }}>
-        <Box sx={{ bgcolor: "#f1f5f9", fontSize: "0.68rem", fontWeight: 800, color: MUTED, py: 0.25 }}>{THAI_MONTHS_SHORT[d.month()]} {String(d.year() + 543).slice(-2)}</Box>
-        <Box sx={{ fontSize: "1.25rem", fontWeight: 900, color: INK, lineHeight: 1.35 }}>{d.date()}</Box>
-        {j.visits > 1 && <Box sx={{ fontSize: "0.64rem", color: MUTED, pb: 0.25 }}>{j.visits} ช่วง</Box>}
-      </Box>
+        borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 }, bgcolor: C.white, "&:hover": { bgcolor: alpha(ACCENT, 0.035) } }}>
+      <DateTile head={`${THAI_MONTHS_SHORT[d.month()]} ${String(d.year() + 543).slice(-2)}`} big={d.date()} foot={j.visits > 1 ? `${j.visits} ช่วง` : formatThai(d, "ddd")} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontSize: "0.98rem", fontWeight: 800, color: INK }}>{j.site || j.company || "-"}</Typography>
-        <Typography noWrap sx={{ fontSize: "0.82rem", color: MUTED }}>{[j.title, j.system, j.time ? `ครั้งที่ ${j.time}` : "", j.jobNo].filter(Boolean).join(" · ")}</Typography>
-        <Stack direction="row" spacing={1.5} alignItems="center" sx={{ mt: 0.6, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontSize: "0.8rem", color: MUTED }}>
-            ผู้รับผิดชอบ <b style={{ color: j.responsible ? INK : "#d97706" }}>{j.responsible || "ยังไม่มอบหมาย"}</b>
-          </Typography>
-          {j.workers.length > 0 && (
-            <Stack direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
-              <Stack direction="row" sx={{ "& > *:not(:first-of-type)": { ml: "-6px" } }}>
-                {j.workers.slice(0, 4).map((n) => <Box key={n} sx={{ border: "2px solid #fff", borderRadius: "50%" }}><PersonAvatar name={n} avatar={avatarOf(n)} size={20} /></Box>)}
-              </Stack>
-              <Typography noWrap sx={{ fontSize: "0.78rem", color: MUTED, display: { xs: "none", sm: "block" } }}>{j.workers.join(", ")}</Typography>
-            </Stack>
-          )}
+        <Typography sx={{ fontSize: { xs: FS.md, sm: FS.lg }, fontWeight: FW.semi, color: INK, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{j.site || j.company || "-"}</Typography>
+        <Typography noWrap sx={{ fontSize: { xs: FS.sm, sm: FS.base }, color: MUTED }}>{[j.title, j.system, j.time ? `ครั้งที่ ${j.time}` : "", j.jobNo].filter(Boolean).join(" · ")}</Typography>
+        {/* 🔁 (4 ธ.ค. 2569) สถานะ = จุดสี + คำ (แบบเดียวกับการ์ดงาน) · มือถือไม่วางรูปซ้อนให้เบียดชื่อ */}
+        <Stack direction="row" gap={0.75} alignItems="center" sx={{ mt: 0.4 }}>
+          <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: g.color, flexShrink: 0 }} />
+          <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: j.overdueDays ? g.color : INK }}>{g.label}{j.overdueDays ? ` ${j.overdueDays} วัน` : ""}</Typography>
+        </Stack>
+        <Stack direction="row" gap={1.25} alignItems="center" sx={{ mt: 0.4, minWidth: 0 }}>
+          <Stack direction="row" gap={0.6} alignItems="center" sx={{ minWidth: 0 }}>
+            {j.responsible && <PersonAvatar name={j.responsible} avatar={avatarOf(j.responsible)} size={20} />}
+            <Typography noWrap sx={{ fontSize: FS.sm, color: j.responsible ? C.sub : C.amberDark }}>{j.responsible || "ยังไม่มอบหมาย"}</Typography>
+          </Stack>
+          {j.workers.length > 0 && <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED, display: { xs: "none", sm: "block" } }}>ทีม {j.workers.join(", ")}</Typography>}
         </Stack>
       </Box>
-      <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-        <Box component="span" sx={{ display: "inline-block", fontSize: "0.76rem", fontWeight: 800, color: g.color, bgcolor: alpha(g.color, 0.1), borderRadius: "6px", px: 1, py: 0.3 }}>
-          {g.label}{j.overdueDays ? ` ${j.overdueDays} วัน` : ""}
-        </Box>
+      <Box sx={{ textAlign: "right", flexShrink: 0, alignSelf: "flex-start" }}>
         {/* 🔁 (17 พ.ย. 2569 ผู้ใช้: "แต่ละงานมีมูลค่าครั้งนี้ 1 ค่า · งานไหนมีมูลค่ารวมก็ให้แสดงเทียบ") */}
         {showValue && (
           <Box sx={{ mt: 0.5 }}>
             {j.valueWhole ? (
-              <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: "#b45309" }} title="มูลค่าครั้งนี้ที่ใส่ไว้เท่ากับมูลค่างานรวมทั้งงาน — ไม่นับเป็นมูลค่าครั้งนี้">
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.amberDark }} title="มูลค่าครั้งนี้ที่ใส่ไว้เท่ากับมูลค่างานรวมทั้งงาน — ไม่นับเป็นมูลค่าครั้งนี้">
                 ใส่เท่ามูลค่างานรวม
               </Typography>
             ) : (
-              <Typography sx={{ fontSize: "0.9rem", fontWeight: 800, color: j.value === null ? "#cbd5e1" : INK, fontVariantNumeric: "tabular-nums" }}>
+              <Typography sx={{ fontSize: j.value === null ? FS.sm : FS.md, fontWeight: j.value === null ? FW.regular : FW.bold, color: j.value === null ? C.faint : INK, fontVariantNumeric: "tabular-nums" }}>
                 {j.value === null ? "ยังไม่ใส่" : baht(j.value)}
               </Typography>
             )}
             {j.jobTotal !== null && (
-              <Typography noWrap sx={{ fontSize: "0.7rem", color: MUTED }}>จากมูลค่างานรวม {baht(j.jobTotal)}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.xs, color: C.faint }}>จาก {baht(j.jobTotal)}</Typography>
             )}
           </Box>
         )}
@@ -98,6 +93,7 @@ function JobRow({ j, avatarOf, onClick, showValue }) {
 }
 
 export default function JobReport() {
+  const isPhone = useMediaQuery("(max-width:600px)");
   const { can } = usePermissions();
   const showValue = can("approveJobs") || can("viewAllJobs");
 
@@ -192,21 +188,29 @@ export default function JobReport() {
   return (
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
       <SectionTabs group="operation" />
+      {/* มือถือ: ชื่อหน้าซ้ำกับแท็บ → ช่องค้นหา + ปุ่ม แถวเดียว */}
+      {isPhone ? (
+        <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ บริษัท เลขที่งาน">{exportBtn}</MobileSearch>
+      ) : (
       <PageHeader icon={<AssessmentRounded />} title="สรุปผลการดำเนินงาน"
         subtitle="จำนวนงาน สถานะ งานค้าง · มูลค่าครั้งนี้ของแต่ละงาน เทียบมูลค่างานรวม — ใช้กติกาเดียวกับหน้าการดำเนินงาน"
         actions={exportBtn} />
+      )}
       {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "2 แท็บนี้ข้อมูลเหมือนกันไหม") หน้านี้นับอะไร + เทียบกับผลงานรายบุคคล */}
       <ReportScopeBar scope="jobs" />
 
       {/* ── ตัวกรอง ── */}
-      <FilterCard footer={`${periodLabel} · ${filterLabel} · นับตามวันเริ่มงาน · งานที่เข้าหลายวันนับเป็น 1 งาน`}>
+      <FilterCard label={periodLabel} count={(system !== "all" ? 1 : 0) + (title !== "all" ? 1 : 0)} onClear={() => { setSystem("all"); setTitle("all"); }}
+        quick={<PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsible} onChange={setResponsible} allLabel="ทุกคน" allCount={inPeriod.length} unit="งาน"
+          options={respOptions.map(([name, n]) => (name === "__none__" ? { id: name, name: "ยังไม่มอบหมาย", count: n, unassigned: true } : { id: name, name, count: n, avatar: avatarOf(name) }))} />}
+        footer={`${periodLabel} · ${filterLabel} · นับตามวันเริ่มงาน · งานที่เข้าหลายวันนับเป็น 1 งาน`}>
         <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} years={years} />
         <PersonSelectField label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsible} onChange={setResponsible}
           allLabel="ทุกคน" allCount={inPeriod.length} unit="งาน"
           options={respOptions.map(([name, n]) => (name === "__none__"
             ? { id: name, name: "ยังไม่มอบหมาย", count: n, unassigned: true }
             : { id: name, name, count: n, avatar: avatarOf(name) }))}
-          sx={{ minWidth: { xs: "100%", md: 220 } }} />
+          sx={{ display: { xs: "none", sm: "inline-flex" }, minWidth: { md: 220 } }} />
         <SelectField label="ระบบงาน" value={system} onChange={(e) => setSystem(e.target.value)} sx={{ minWidth: 150 }}>
           <option value="all">ทุกระบบ</option>
           {systemOptions.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
@@ -217,10 +221,10 @@ export default function JobReport() {
         </SelectField>
         <TextField size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา โครงการ / บริษัท / เลขที่งาน / ชื่อช่าง"
           InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 19, color: MUTED }} /></InputAdornment> }}
-          sx={{ flex: 1, minWidth: { md: 240 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: "#fff" } }} />
+          sx={{ display: { xs: "none", sm: "inline-flex" }, flex: 1, minWidth: { md: 240 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: C.white } }} />
       </FilterCard>
 
-      {error && <Typography sx={{ color: "#dc2626", fontSize: "0.85rem", mb: 1 }}>{error}</Typography>}
+      {error && <Typography sx={{ color: C.red, fontSize: FS.base, mb: 1 }}>{error}</Typography>}
 
       {/* ── ภาพรวม ── */}
       <TotalHero
@@ -231,20 +235,20 @@ export default function JobReport() {
           <Stat key={g.key} label={g.label} value={`${g.count} งาน`} tone={g.count ? g.color : undefined}
             active={listGroup === g.key} onClick={() => setListGroup(listGroup === g.key ? "all" : g.key)} />
         ))}
-        note={<>1 งานอยู่สถานะเดียว ผลรวมทุกสถานะ = {t.total} งาน · ค้างงาน = เลยวันเข้างานเกิน 1 สัปดาห์{t.severe ? <> (เกิน 2 สัปดาห์ <b style={{ color: "#dc2626" }}>{t.severe}</b> งาน)</> : ""} · กดสถานะเพื่อดูรายการ{showValue && t.missing ? ` · ยังไม่ใส่มูลค่าครั้งนี้ ${t.missing} งาน` : ""}</>}
+        note={<>1 งานอยู่สถานะเดียว ผลรวมทุกสถานะ = {t.total} งาน · ค้างงาน = เลยวันเข้างานเกิน 1 สัปดาห์{t.severe ? <> (เกิน 2 สัปดาห์ <b style={{ color: C.red }}>{t.severe}</b> งาน)</> : ""} · กดสถานะเพื่อดูรายการ{showValue && t.missing ? ` · ยังไม่ใส่มูลค่าครั้งนี้ ${t.missing} งาน` : ""}</>}
       />
 
       {jobs.length === 0 ? (
         <Box sx={{ ...R_CARD, textAlign: "center", py: 6 }}>
-          <Typography sx={{ fontWeight: 800, color: INK, fontSize: "1.05rem" }}>ไม่พบงานในช่วงที่เลือก</Typography>
-          <Typography sx={{ fontSize: "0.86rem", color: MUTED }}>ลองเปลี่ยนช่วงเวลา หรือล้างตัวกรอง</Typography>
+          <Typography sx={{ fontWeight: FW.bold, color: INK, fontSize: FS.xl }}>ไม่พบงานในช่วงที่เลือก</Typography>
+          <Typography sx={{ fontSize: FS.base, color: MUTED }}>ลองเปลี่ยนช่วงเวลา หรือล้างตัวกรอง</Typography>
         </Box>
       ) : (
         <>
           {/* ── งานค้างที่ต้องติดตาม ── */}
           {summary.overdueJobs.length > 0 && (
             <ReportSection title="งานค้างที่ต้องติดตาม" hint={`${summary.overdueJobs.length} งาน · เรียงจากค้างนานสุด · กดเพื่อดูรายละเอียด`}>
-              <Box sx={{ ...R_CARD, borderColor: alpha("#dc2626", 0.3) }}>
+              <Box sx={{ ...R_CARD, borderColor: alpha(C.red, 0.3) }}>
                 {overduePg.rows.map((j) => <JobRow key={j.key} j={j} avatarOf={avatarOf} showValue={showValue} onClick={() => setQuickId(j.eventId)} />)}
               </Box>
               <PageBar {...overduePg} unit="งาน" />
@@ -283,21 +287,8 @@ export default function JobReport() {
 
           {/* ── รายการงาน ── */}
           <ReportSection title="รายการงาน" hint={`${listJobs.length} งาน · กดเพื่อดูรายละเอียดงาน`}
-            right={listGroup !== "all" ? <Button size="small" onClick={() => setListGroup("all")} sx={{ textTransform: "none", fontWeight: 800 }}>ดูทุกสถานะ</Button> : null}>
-            <Box sx={{ display: "flex", gap: 0.75, overflowX: "auto", pb: 1, mb: 0.5, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-              {[{ key: "all", label: "ทั้งหมด", count: t.total, color: ACCENT }, ...summary.statusRows].map((g) => {
-                const on = listGroup === g.key;
-                return (
-                  <ButtonBase key={g.key} onClick={() => setListGroup(g.key)}
-                    sx={{ flexShrink: 0, height: 36, px: 1.75, borderRadius: 99, fontFamily: "inherit", fontSize: "0.86rem", fontWeight: on ? 800 : 600,
-                      border: `1.5px solid ${on ? ACCENT : LINE}`, color: on ? ACCENT : INK, bgcolor: on ? alpha(ACCENT, 0.06) : "#fff", gap: 0.75 }}>
-                    {g.key !== "all" && <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: g.color }} />}
-                    {g.label}
-                    <Box component="span" sx={{ fontSize: "0.76rem", fontWeight: 800, color: MUTED }}>{g.count}</Box>
-                  </ButtonBase>
-                );
-              })}
-            </Box>
+            right={listGroup !== "all" ? <Button size="small" onClick={() => setListGroup("all")} sx={{ textTransform: "none", fontWeight: FW.bold }}>ดูทุกสถานะ</Button> : null}>
+            <MobileStatusPills value={listGroup} onChange={setListGroup} items={[{ value: "all", label: "ทั้งหมด", count: t.total }, ...summary.statusRows.map((g) => ({ value: g.key, label: g.label, count: g.count, alert: g.key === "overdue" }))]} />
             <Box sx={R_CARD}>
               {listPg.rows.map((j) => <JobRow key={j.key} j={j} avatarOf={avatarOf} showValue={showValue} onClick={() => setQuickId(j.eventId)} />)}
               {!listJobs.length && <Typography sx={{ p: 3, textAlign: "center", color: MUTED }}>ไม่มีงานในสถานะนี้</Typography>}

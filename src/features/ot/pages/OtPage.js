@@ -16,8 +16,9 @@
  *    • รายงานรายเดือน: แยกคอลัมน์ "รอปิดรอบ / ปิดรอบแล้ว / ยังไม่อนุมัติ" + แถวรวม · ใบในรอบกดเปิดดูได้
  *    • เปิดใบจากแท็บรอดำเนินการ/รายงาน แล้วปิด = กลับแท็บเดิม (เดิมเด้งไปแท็บใบ OT)
  */
+import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { C, FS, FW } from "@/shared/theme";
 import { Children, useCallback, useEffect, useMemo, useState } from "react";
-import { alpha } from "@mui/material/styles";
 import { Link as RouterLink, Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
 import {
   Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, Pagination, IconButton,
@@ -48,7 +49,7 @@ import { PAGE_SX } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import fitTable from "@/shared/utils/fitTable";
 
-const DARK = "#334155";
+const DARK = C.text;
 const PAGE_SIZE = 10;
 
 const peopleCount = (r) => new Set((r.lines || []).map((l) => l.person.userId)).size;
@@ -58,8 +59,8 @@ const byTypeOf = (r) => OT_TYPES.map((t) => ({ t, hours: (r.lines || []).filter(
 const TypeBreakdown = ({ r }) => (
   <Box sx={{ display: "inline-grid", gridTemplateColumns: "auto auto", columnGap: 1, rowGap: 0.2, alignItems: "baseline", textAlign: "left" }}>
     {byTypeOf(r).map(({ t, hours }) => [
-      <Typography key={`${t.value}-l`} noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{t.label}</Typography>,
-      <Typography key={`${t.value}-h`} sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#334155", whiteSpace: "nowrap", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{hoursText(hours)}</Typography>,
+      <Typography key={`${t.value}-l`} noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{t.label}</Typography>,
+      <Typography key={`${t.value}-h`} sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.text, whiteSpace: "nowrap", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{hoursText(hours)}</Typography>,
     ])}
   </Box>
 );
@@ -95,7 +96,7 @@ const DaysCell = ({ r, compact = false, hideCount = false }) => {
   const shown = days.slice(0, compact ? 8 : 12);
   return (
     <Box sx={{ minWidth: 0 }}>
-      <Typography noWrap sx={{ fontSize: compact ? "0.8rem" : "0.84rem", fontWeight: 700, color: TEXT_MAIN, lineHeight: 1.4 }}>{otRangeText(days)}</Typography>
+      <Typography noWrap sx={{ fontSize: compact ? FS.sm : FS.base, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4 }}>{otRangeText(days)}</Typography>
       {days.length > 1 && (
         <Box sx={{ display: "flex", flexWrap: "wrap", gap: "4px", mt: 0.5 }}>
           {shown.map((d) => {
@@ -104,16 +105,16 @@ const DaysCell = ({ r, compact = false, hideCount = false }) => {
             return (
               <Box key={d} component="span" title={`${DOW[dow]}. ${thaiDate(d)}`}
                 sx={{ minWidth: 24, height: 22, px: 0.5, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 1,
-                  fontSize: "0.7rem", fontWeight: 700, fontVariantNumeric: "tabular-nums",
-                  color: off ? "#b91c1c" : "#334155", bgcolor: off ? "#fef2f2" : "#f1f5f9", border: `1px solid ${off ? "#fee2e2" : "#e2e8f0"}` }}>
+                  fontSize: FS.micro, fontWeight: FW.semi, fontVariantNumeric: "tabular-nums",
+                  color: off ? C.redDark : C.text, bgcolor: off ? C.redSoft : C.fill, border: `1px solid ${off ? C.redTint : C.line}` }}>
                 {multiMonth ? `${Number(d.slice(8))}/${Number(d.slice(5, 7))}` : Number(d.slice(8))}
               </Box>
             );
           })}
-          {days.length > shown.length && <Box component="span" sx={{ fontSize: "0.7rem", fontWeight: 700, color: TEXT_SUB, alignSelf: "center" }}>+{days.length - shown.length}</Box>}
+          {days.length > shown.length && <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB, alignSelf: "center" }}>+{days.length - shown.length}</Box>}
         </Box>
       )}
-      {!hideCount && <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB, mt: days.length > 1 ? 0.5 : 0 }}>{(r.lines || []).length} รายการ</Typography>}
+      {!hideCount && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, mt: days.length > 1 ? 0.5 : 0 }}>{(r.lines || []).length} รายการ</Typography>}
     </Box>
   );
 };
@@ -124,17 +125,17 @@ const JobLine = ({ title, wrap = false }) => {
   return (
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
       <JobTypeChip job={{ title: type }} soft />
-      <Typography noWrap={!wrap} sx={{ fontSize: "0.84rem", color: TEXT_MAIN, minWidth: 0, lineHeight: 1.35 }}>{rest.join(" · ") || type}</Typography>
+      <Typography noWrap={!wrap} sx={{ fontSize: FS.base, color: TEXT_MAIN, minWidth: 0, lineHeight: 1.35 }}>{rest.join(" · ") || type}</Typography>
     </Stack>
   );
 };
 const Jobs = ({ r, max = 2, wrap = false }) => {
   const list = jobsList(r);
-  if (!list.length) return <Typography sx={{ fontSize: "0.82rem", color: TEXT_SUB }}>—</Typography>;
+  if (!list.length) return <Typography sx={{ fontSize: FS.base, color: TEXT_SUB }}>—</Typography>;
   return (
     <Stack spacing={0.5} sx={{ minWidth: 0 }}>
       {list.slice(0, max).map((j) => <JobLine key={j} title={j} wrap={wrap} />)}
-      {list.length > max && <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>+ อีก {list.length - max} งาน</Typography>}
+      {list.length > max && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>+ อีก {list.length - max} งาน</Typography>}
     </Stack>
   );
 };
@@ -147,21 +148,21 @@ const Jobs = ({ r, max = 2, wrap = false }) => {
  *    กล่องล่าง: "วันที่ทำ OT" + ชิปวัน · ชั่วโมงตัวใหญ่ขวา (ตัดคำ "ชั่วโมงรวม"/"N รายการ" ที่ซ้ำ) · งานที่อิง
  */
 const RowCard = ({ r, onOpen }) => (
-  <Box role="button" onClick={() => onOpen(r._id)} sx={{ p: 1.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer", "&:active": { bgcolor: "#f8fafc" } }}>
+  <Box role="button" onClick={() => onOpen(r._id)} sx={{ p: 1.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer", "&:active": { bgcolor: C.surface } }}>
     <Stack direction="row" spacing={1.25} alignItems="center">
       <OtPersonAvatar userId={r.requester?.userId} name={r.requester?.name} size={32} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.92rem", color: TEXT_MAIN }}>{r.requester?.name || "-"}</Typography>
-        <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{r.docNo} · ยื่น {thaiDate(r.docDate)}</Typography>
+        <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: TEXT_MAIN }}>{r.requester?.name || "-"}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{r.docNo} · ยื่น {thaiDate(r.docDate)}</Typography>
       </Box>
       <OtStatusBadge status={r.status} short />
     </Stack>
-    <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ mt: 1.25, px: 1.25, py: 1, borderRadius: 2, bgcolor: "#f8fafc" }}>
+    <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ mt: 1.25, px: 1.25, py: 1, borderRadius: 2, bgcolor: C.surface }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB, mb: 0.25 }}>วันที่ทำ OT</Typography>
+        <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, mb: 0.25 }}>วันที่ทำ OT</Typography>
         <DaysCell r={r} compact hideCount />
       </Box>
-      <HoursFigure hours={r.totalHours} size="1.2rem" sx={{ fontWeight: 800, mt: 1.25 }} />
+      <HoursFigure hours={r.totalHours} size="1.2rem" sx={{ fontWeight: FW.bold, mt: 1.25 }} />
     </Stack>
     <Box sx={{ mt: 1.1 }}><Jobs r={r} /></Box>
   </Box>
@@ -172,8 +173,8 @@ const RowCard = ({ r, onOpen }) => (
  *   เลขที่/ยื่นเมื่อ · ผู้ยื่น · งานที่อิง · วันที่ทำ OT · ชั่วโมง · สถานะ — เดือนอยู่บนหัวกลุ่มแล้ว จึงไม่มีคอลัมน์เดือน
  */
 const RowTable = ({ rows, onOpen }) => (
-  <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto" }}>
-    <Table size="small" sx={{ minWidth: 1120, tableLayout: "fixed", "& th": { fontWeight: 800, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1, borderColor: BORDER_MAIN },
+  <Box ref={fitTable} sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto" }}>
+    <Table size="small" sx={{ minWidth: 1120, tableLayout: "fixed", "& th": { fontWeight: FW.bold, color: TEXT_SUB, fontSize: FS.xs, bgcolor: C.surface, whiteSpace: "nowrap", py: 1, borderColor: BORDER_MAIN },
       "& td": { py: 1.25, borderColor: BORDER_MAIN, verticalAlign: "middle" }, "& tbody tr:last-of-type td": { borderBottom: 0 } }}>
       {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "จุดไหนที่ควรเด่นสำหรับเมนูนี้") ชั่วโมงคือสิ่งที่ต้องเห็นก่อน — คอลัมน์ชั่วโมงตัวใหญ่ + แยกประเภทเล็กๆ ใต้ตัวเลข
           (เดิมแยกประเภทเป็นอีกคอลัมน์ ตัดคำ "ทำงานวันห…" และตัวเลขซ้ำ 2 ที่) · สถานะกว้างพอไม่ตัดคำ */}
@@ -190,15 +191,15 @@ const RowTable = ({ rows, onOpen }) => (
         {rows.map((r) => (
           <TableRow key={r._id} hover onClick={() => onOpen(r._id)} sx={{ cursor: "pointer" }}>
             <TableCell>
-              <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.86rem", color: TEXT_MAIN }}>{r.docNo}</Typography>
-              <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{thaiDate(r.docDate)}</Typography>
+              <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.base, color: TEXT_MAIN }}>{r.docNo}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{thaiDate(r.docDate)}</Typography>
             </TableCell>
             <TableCell>
               <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
                 <OtPersonAvatar userId={r.requester?.userId} name={r.requester?.name} size={30} />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.86rem" }}>{r.requester?.name}</Typography>
-                  {peopleCount(r) > 1 && <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{peopleCount(r)} คน</Typography>}
+                  <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base }}>{r.requester?.name}</Typography>
+                  {peopleCount(r) > 1 && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{peopleCount(r)} คน</Typography>}
                 </Box>
               </Stack>
             </TableCell>
@@ -209,7 +210,7 @@ const RowTable = ({ rows, onOpen }) => (
             <TableCell align="right">
               <HoursFigure hours={r.totalHours} size="1.15rem" />
               {byTypeOf(r).length > 1 && <Box sx={{ mt: 0.4 }}><TypeBreakdown r={r} /></Box>}
-              {byTypeOf(r).length === 1 && <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{byTypeOf(r)[0].t.label}</Typography>}
+              {byTypeOf(r).length === 1 && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{byTypeOf(r)[0].t.label}</Typography>}
             </TableCell>
             <TableCell sx={{ pl: "24px !important" }}><OtStatusBadge status={r.status} short /></TableCell>
           </TableRow>
@@ -230,24 +231,24 @@ const Stat = ({ label, value, unit, hours, tone, hint, isDesktopStat = true }) =
   <Box sx={{ minWidth: 0, px: { xs: 1.5, sm: 2 }, py: 1.4 }}>
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
       {tone && <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: tone, flexShrink: 0 }} />}
-      <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, fontWeight: 700 }} noWrap>{label}</Typography>
+      <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi }} noWrap>{label}</Typography>
     </Stack>
     {hours != null ? (
       // ✅ ชั่วโมง = ตัวเลข + หน่วยเล็กทุกส่วน ("54 ชม. 30 น.") — เดิมขึ้น "54 30 น. ชม."
-      <Box sx={{ mt: 0.25 }}><HoursFigure hours={hours} size={isDesktopStat ? "1.45rem" : "1.2rem"} muted={!hours} sx={{ fontWeight: 800 }} /></Box>
+      <Box sx={{ mt: 0.25 }}><HoursFigure hours={hours} size={isDesktopStat ? "1.45rem" : "1.2rem"} muted={!hours} sx={{ fontWeight: FW.bold }} /></Box>
     ) : (
-      <Typography sx={{ fontWeight: 800, fontSize: isDesktopStat ? "1.45rem" : "1.2rem", color: TEXT_MAIN, lineHeight: 1.25, mt: 0.25 }} noWrap>
-        {value}<Box component="span" sx={{ fontSize: "0.8rem", color: TEXT_SUB, fontWeight: 600, ml: 0.5 }}>{unit}</Box>
+      <Typography sx={{ fontWeight: FW.bold, fontSize: isDesktopStat ? FS.display : FS.xxl, color: TEXT_MAIN, lineHeight: 1.25, mt: 0.25 }} noWrap>
+        {value}<Box component="span" sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi, ml: 0.5 }}>{unit}</Box>
       </Typography>
     )}
-    {hint && <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB }} noWrap>{hint}</Typography>}
+    {hint && <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB }} noWrap>{hint}</Typography>}
   </Box>
 );
 const StatRow = ({ children, sx }) => {
   const items = Children.toArray(children).filter(Boolean);
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(2, minmax(0, 1fr))", md: `repeat(${items.length}, minmax(0, 1fr))` },
-      bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflow: "hidden", mb: 1.5, ...sx }}>
+      bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflow: "hidden", mb: 1.5, ...sx }}>
       {items.map((c, i) => (
         <Box key={i} sx={{ minWidth: 0, borderLeft: { xs: i % 2 ? `1px solid ${BORDER_MAIN}` : 0, md: i ? `1px solid ${BORDER_MAIN}` : 0 }, borderTop: { xs: i >= 2 ? `1px solid ${BORDER_MAIN}` : 0, md: 0 } }}>{c}</Box>
       ))}
@@ -257,7 +258,7 @@ const StatRow = ({ children, sx }) => {
 
 /** ปุ่มหลักของเมนู — น้ำเงินระบบ พื้นเรียบ (ธีมมือถือใส่ไล่สีให้ปุ่ม contained — ปิดไว้ให้เหมือนทุกจอ) */
 const PRIMARY_SX = {
-  flexShrink: 0, textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
+  flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
   bgcolor: OT_ACTION, backgroundImage: "none", "&:hover": { bgcolor: OT_ACTION_DARK, backgroundImage: "none", boxShadow: "none" },
 };
 
@@ -384,16 +385,16 @@ export default function OtPage({ view: viewProp = "mine" }) {
   return (
     <Box sx={PAGE_SX}>
       {/* 🎨 (27 ต.ค. 2569 ผู้ใช้: "UX UI ดูยาก ไม่สวย ไม่ทันสมัย สีไม่เหมือน advance") หัวเพจ + แถบเมนูแบบเดียวกับหน้าใบ Advance */}
-      <Box sx={{ borderRadius: 3, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff", px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5 }}>
+      <Box sx={{ borderRadius: 3, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5 }}>
         {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "การจัดวางจุดต่างๆ สีสันที่ใช้ ยังมองยาก…สวยงามมืออาชีพ")
             ชื่อเมนู · Excel อยู่แถวเดียวกัน (มือถือเดิม Excel ลอยอยู่แถวของตัวเอง) · ปุ่มหลัก "ยื่นขอ OT" สีน้ำเงินระบบปุ่มเดียวที่เด่น */}
         <Stack direction="row" alignItems="center" spacing={{ xs: 1, sm: 2 }}>
           <Stack direction="row" alignItems="center" spacing={{ xs: 1.25, sm: 1.5 }} sx={{ flex: 1, minWidth: 0 }}>
-            <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(OT_ACCENT, 0.12), color: OT_ACCENT, "& svg": { fontSize: { xs: 20, sm: 22 }, filter: "drop-shadow(0 2px 3px rgba(17,24,39,.15))" } }}>
+            <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.blueSoft, color: OT_ACCENT, "& svg": { fontSize: { xs: 20, sm: 22 } } }}>
               <AccessTime />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.08rem", sm: "1.2rem" }, color: TEXT_MAIN, lineHeight: 1.3 }}>OT · ทำงานล่วงเวลา</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.3 }}>OT · ทำงานล่วงเวลา</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "block" }, lineHeight: 1.35 }}>
                 พนักงานกรอกชั่วโมง OT ของตัวเอง อิงงาน · แอดมินตรวจสอบ → อนุมัติ
               </Typography>
@@ -418,12 +419,12 @@ export default function OtPage({ view: viewProp = "mine" }) {
             const on = view === t.key;
             return (
               <ButtonBase key={t.key} component={RouterLink} to={t.to} aria-current={on ? "page" : undefined}
-                sx={{ flexShrink: 0, gap: 0.75, px: { xs: 1.25, sm: 1.5 }, py: 1.1, fontFamily: "inherit", whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: on ? 800 : 600,
-                  color: on ? OT_ACTION : TEXT_SUB, borderBottom: `2px solid ${on ? OT_ACTION : "transparent"}`, mb: "-1px", "&:hover": { color: on ? OT_ACTION : TEXT_MAIN } }}>
+                sx={{ flexShrink: 0, gap: 0.75, px: { xs: 1.25, sm: 1.5 }, py: 1.1, fontFamily: "inherit", whiteSpace: "nowrap", fontSize: FS.base, fontWeight: on ? FW.bold : FW.semi,
+                  color: on ? C.red : TEXT_SUB, borderBottom: `3px solid ${on ? C.red : "transparent"}`, mb: "-1px", "&:hover": { color: on ? C.red : TEXT_MAIN } }}>
                 {isDesktop ? t.label : t.short || t.label}
                 {t.count > 0 && (
                   <Box component="span" sx={{ minWidth: 20, height: 20, px: 0.6, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center",
-                    bgcolor: "#fef3c7", color: "#92400e", fontSize: "0.7rem", fontWeight: 800 }}>{t.count}</Box>
+                    bgcolor: C.amberTint, color: C.amberDark, fontSize: FS.micro, fontWeight: FW.bold }}>{t.count}</Box>
                 )}
               </ButtonBase>
             );
@@ -439,36 +440,23 @@ export default function OtPage({ view: viewProp = "mine" }) {
           {view === "mine" && isDesktop && (monthList.length > 0 || closedCount > 0) && (
             <StatRow>
               <Stat label={isDesktop ? `ยื่นแล้ว · ${periodLabel(thisMonth)}` : "ยื่นแล้ว · เดือนนี้"} hours={liveHours(base.filter((r) => monthOf(r) === thisMonth))} tone={OT_ACTION} hint={isDesktop ? "ไม่นับใบที่ยกเลิก/ตีกลับ" : undefined} isDesktopStat={isDesktop} />
-              {isDesktop && <Stat label={`อนุมัติแล้ว · ${periodLabel(thisMonth)}`} hours={liveHours(base.filter((r) => monthOf(r) === thisMonth).filter((r) => ["approved", "paid"].includes(r.status)))} tone="#16a34a" hint="รวมใบที่ปิดรอบแล้ว" />}
-              <Stat label={isDesktop ? "รอตรวจสอบ / อนุมัติ" : "รอตรวจ/อนุมัติ"} hours={liveHours(inMonth.filter((r) => ["pending", "reviewed"].includes(r.status)))} tone="#d97706" hint={`${(counts.pending || 0) + (counts.reviewed || 0)} ใบ`} isDesktopStat={isDesktop} />
+              {isDesktop && <Stat label={`อนุมัติแล้ว · ${periodLabel(thisMonth)}`} hours={liveHours(base.filter((r) => monthOf(r) === thisMonth).filter((r) => ["approved", "paid"].includes(r.status)))} tone={C.green} hint="รวมใบที่ปิดรอบแล้ว" />}
+              <Stat label={isDesktop ? "รอตรวจสอบ / อนุมัติ" : "รอตรวจ/อนุมัติ"} hours={liveHours(inMonth.filter((r) => ["pending", "reviewed"].includes(r.status)))} tone={C.amber} hint={`${(counts.pending || 0) + (counts.reviewed || 0)} ใบ`} isDesktopStat={isDesktop} />
               {(counts.rejected || 0) > 0
-                ? <Stat label="ถูกตีกลับ · ต้องแก้" value={counts.rejected} unit="ใบ" tone="#dc2626" hint="เปิดใบแล้วกดแก้ไข/ส่งใหม่" />
-                : isDesktop && <Stat label="ใบ OT · 2 เดือนล่าสุด" value={inMonth.length} unit="ใบ" tone="#94a3b8" hint={closedCount ? `ย้อนหลัง / ปิดรอบแล้ว ${closedCount} ใบ แยกไว้อีกแท็บ` : "เดือนนี้ + เดือนที่แล้ว"} />}
+                ? <Stat label="ถูกตีกลับ · ต้องแก้" value={counts.rejected} unit="ใบ" tone={C.red} hint="เปิดใบแล้วกดแก้ไข/ส่งใหม่" />
+                : isDesktop && <Stat label="ใบ OT · 2 เดือนล่าสุด" value={inMonth.length} unit="ใบ" tone={C.faint} hint={closedCount ? `ย้อนหลัง / ปิดรอบแล้ว ${closedCount} ใบ แยกไว้อีกแท็บ` : "เดือนนี้ + เดือนที่แล้ว"} />}
             </StatRow>
           )}
           <Stack direction={{ xs: "column", md: "row" }} spacing={1.25} alignItems={{ md: "center" }} sx={{ mb: 1.5 }}>
             {view === "mine" && !isDesktop && (
-              <Stack direction="row" spacing={0.75} sx={{ overflowX: "auto", pb: 0.25, "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}>
-                {[{ value: "all", label: "ทั้งหมด", count: inMonth.length, color: "#475569" },
-                  ...STATUS_ORDER.filter((st) => st === status || (counts[st] || 0) > 0).map((st) => ({ value: st, label: otStatus(st).short || otStatus(st).label, count: counts[st] || 0, color: otStatus(st).color }))]
-                  .map((o) => {
-                    const on = status === o.value;
-                    return (
-                      <ButtonBase key={o.value} onClick={() => setStatus(o.value)} aria-pressed={on}
-                        sx={{ flexShrink: 0, gap: 0.75, height: 34, px: 1.5, borderRadius: 99, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: on ? 800 : 600,
-                          color: on ? OT_ACTION : "#334155", bgcolor: on ? "#eff6ff" : "#fff", border: `1px solid ${on ? "#bfdbfe" : BORDER_MAIN}` }}>
-                        {o.value !== "all" && <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: o.color }} />}
-                        {o.label}
-                        <Box component="span" sx={{ fontWeight: 800, color: on ? OT_ACTION : TEXT_SUB, fontVariantNumeric: "tabular-nums" }}>{o.count}</Box>
-                      </ButtonBase>
-                    );
-                  })}
-              </Stack>
+              <MobileStatusPills value={status} onChange={setStatus} sx={{ mb: 0 }}
+                items={[{ value: "all", label: "ทั้งหมด", count: inMonth.length },
+                  ...STATUS_ORDER.filter((st) => st === status || (counts[st] || 0) > 0).map((st) => ({ value: st, label: otStatus(st).short || otStatus(st).label, count: counts[st] || 0 }))]} />
             )}
             {view === "mine" && isDesktop && (
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <ViewTiles compact value={status} onChange={setStatus} isMobile={!isDesktop} groups={[{ title: "", items: [
-                  { value: "all", label: "ทุกสถานะ", count: inMonth.length, unit: "ใบ", icon: <Apps />, color: "#475569" },
+                  { value: "all", label: "ทุกสถานะ", count: inMonth.length, unit: "ใบ", icon: <Apps />, color: C.sub },
                   ...STATUS_ORDER.filter((st) => st === status || (counts[st] || 0) > 0).map((st) => ({
                     value: st, label: otStatus(st).label, shortLabel: otStatus(st).short || otStatus(st).label, count: counts[st] || 0, unit: "ใบ",
                     icon: <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: otStatus(st).color, display: "inline-block" }} />,
@@ -478,7 +466,7 @@ export default function OtPage({ view: viewProp = "mine" }) {
               </Box>
             )}
             <TextField size="small" placeholder="ค้นหาเลขที่ / เรื่อง / ชื่อพนักงาน" value={q} onChange={(e) => setQ(e.target.value)}
-              sx={{ width: { xs: "100%", md: view === "mine" ? 320 : "100%" }, flexShrink: 0, bgcolor: "#fff", "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
+              sx={{ width: { xs: "100%", md: view === "mine" ? 320 : "100%" }, flexShrink: 0, bgcolor: C.white, "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
               InputProps={{
                 startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: TEXT_SUB }} /></InputAdornment>,
                 endAdornment: q ? <InputAdornment position="end"><IconButton size="small" onClick={() => setQ("")}><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
@@ -495,17 +483,17 @@ export default function OtPage({ view: viewProp = "mine" }) {
                       <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1 }}>
                         <Stack direction="row" spacing={0.9} alignItems="center">
                           <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: otStatus(g.key).color }} />
-                          <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: TEXT_MAIN }}>{g.title}</Typography>
-                          <Box component="span" sx={{ px: 0.8, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 99, bgcolor: "#f1f5f9", color: "#334155", fontSize: "0.72rem", fontWeight: 800 }}>{g.rows.length} ใบ</Box>
+                          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>{g.title}</Typography>
+                          <Box component="span" sx={{ px: 0.8, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 99, bgcolor: C.fill, color: C.text, fontSize: FS.xs, fontWeight: FW.bold }}>{g.rows.length} ใบ</Box>
                         </Stack>
                         <Box sx={{ flex: 1, height: 1, bgcolor: BORDER_MAIN }} />
-                        <Typography sx={{ fontSize: "0.8rem", color: TEXT_SUB, fontWeight: 700, whiteSpace: "nowrap" }}>{hoursText(liveHours(g.rows))}</Typography>
+                        <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi, whiteSpace: "nowrap" }}>{hoursText(liveHours(g.rows))}</Typography>
                       </Stack>
                       {renderRows(g.rows)}
                     </Box>
                   ))}
                 </Stack>
-              ) : <Stack alignItems="center" sx={{ py: 6, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}><Typography sx={{ color: TEXT_SUB, fontWeight: 700 }}>ไม่มีใบ OT ที่รอดำเนินการ 🎉</Typography></Stack>
+              ) : <Stack alignItems="center" sx={{ py: 6, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}><Typography sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>ไม่มีใบ OT ที่รอดำเนินการ 🎉</Typography></Stack>
             ) : visible.length ? (
               <>
                 {/* ✅ หัวเดือนเสมอ (เดือนเดียวก็มี) — เดือนเดียว = แบ่งหน้าละ 10 ใบ · หลายเดือน = แสดงครบทุกเดือน */}
@@ -517,10 +505,10 @@ export default function OtPage({ view: viewProp = "mine" }) {
                       return (
                         <Box key={k}>
                           <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1 }}>
-                            <Stack direction="row" spacing={0.75} alignItems="center"><CalendarMonth sx={{ fontSize: 19, color: "#94a3b8" }} />
-                              <Typography sx={{ fontWeight: 700, fontSize: "0.98rem", color: TEXT_MAIN }}>{periodLabel(k)}{k === thisMonth ? " (เดือนนี้)" : ""}</Typography></Stack>
+                            <Stack direction="row" spacing={0.75} alignItems="center"><CalendarMonth sx={{ fontSize: 19, color: C.faint }} />
+                              <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: TEXT_MAIN }}>{periodLabel(k)}{k === thisMonth ? " (เดือนนี้)" : ""}</Typography></Stack>
                             <Box sx={{ flex: 1, height: 1, bgcolor: BORDER_MAIN }} />
-                            <Typography sx={{ fontSize: "0.8rem", color: TEXT_SUB, fontWeight: 700 }}>{all.length} ใบ · {hoursText(liveHours(all))}</Typography>
+                            <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi }}>{all.length} ใบ · {hoursText(liveHours(all))}</Typography>
                           </Stack>
                           {renderRows(list)}
                         </Box>
@@ -531,27 +519,27 @@ export default function OtPage({ view: viewProp = "mine" }) {
                   <Stack alignItems="center" sx={{ mt: 1.5 }}>
                     <Pagination count={pageCount} page={cur} onChange={(_, n) => { setPage(n); window.scrollTo({ top: 0, behavior: "smooth" }); }}
                       shape="rounded" size={isDesktop ? "medium" : "small"} siblingCount={isDesktop ? 1 : 0}
-                      sx={{ "& .Mui-selected": { bgcolor: `${DARK} !important`, color: "#fff" } }} />
+                      sx={{ "& .Mui-selected": { bgcolor: `${DARK} !important`, color: C.white } }} />
                   </Stack>
                 )}
                 <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 1, textAlign: "right" }}>
                   {/* มือถือ + เดือนเดียว = ยอดซ้ำกับหัวเดือนด้านบน → เหลือแค่ลิงก์ย้อนหลัง */}
                   {(isDesktop || monthList.length > 1) && <>{visible.length} ใบ · รวม {hoursText(liveHours(visible))} (ไม่นับใบที่ยกเลิก/ตีกลับ)</>}
                   {view === "mine" && closedCount > 0 && (
-                    <>{(isDesktop || monthList.length > 1) ? " · " : ""}<Box component={RouterLink} to="/ot/closed" sx={{ color: OT_ACTION, fontWeight: 700, textDecoration: "none" }}>ย้อนหลัง / ปิดรอบแล้ว {closedCount} ใบ ›</Box></>
+                    <>{(isDesktop || monthList.length > 1) ? " · " : ""}<Box component={RouterLink} to="/ot/closed" sx={{ color: OT_ACTION, fontWeight: FW.semi, textDecoration: "none" }}>ย้อนหลัง / ปิดรอบแล้ว {closedCount} ใบ ›</Box></>
                   )}
                 </Typography>
               </>
             ) : (
-              <Stack alignItems="center" spacing={1.25} sx={{ py: 6, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
-                <AccessTime sx={{ fontSize: 40, color: "#cbd5e1" }} />
-                <Typography sx={{ color: TEXT_SUB, fontWeight: 700 }}>
+              <Stack alignItems="center" spacing={1.25} sx={{ py: 6, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
+                <AccessTime sx={{ fontSize: 40, color: C.lineStrong }} />
+                <Typography sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>
                   {view === "closed" ? (q.trim() ? "ไม่พบรายการตามที่ค้นหา" : "ยังไม่มีใบที่ปิดรอบ")
                     : rows.length ? (inMonth.length || q.trim() ? "ไม่พบรายการตามตัวกรอง" : "ไม่มีใบ OT เดือนนี้และเดือนที่แล้วที่ยังไม่ปิดรอบ") : "ยังไม่มีใบ OT"}
                 </Typography>
                 {/* ค้นหาแล้วไม่เจอในแท็บนี้ แต่มีในย้อนหลัง → บอกให้รู้ (ไม่ใช่ว่าไม่มีใบนั้น) */}
                 {view === "mine" && (historyMatches > 0 || (!q.trim() && closedCount > 0 && !inMonth.length)) && (
-                  <Button component={RouterLink} to="/ot/closed" size="small" sx={{ textTransform: "none", fontWeight: 800, color: OT_ACTION }}>
+                  <Button component={RouterLink} to="/ot/closed" size="small" sx={{ textTransform: "none", fontWeight: FW.bold, color: OT_ACTION }}>
                     {historyMatches > 0 ? `พบในย้อนหลัง / ปิดรอบแล้ว ${historyMatches} ใบ ›` : `ดูย้อนหลัง / ปิดรอบแล้ว ${closedCount} ใบ ›`}
                   </Button>
                 )}

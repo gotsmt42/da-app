@@ -10,28 +10,29 @@
  *     3) สถานะย่อย : หน้าแรก = ทั้งหมด / เลยกำหนด · หน้าปิดแล้ว = หมดอายุ·รอต่อสัญญา / เข้างานครบแล้ว
  *   ตัวเลขบนแถบหมวด นับตามหน้า+สถานะที่เลือก · ตัวเลขบนสถานะ นับตามหมวดที่เลือก — อ่านตรงกันเสมอ
  */
+import { pillSx, pillCountSx, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER } from "@/shared/ui/MobileListKit";
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Box, Stack, Typography, ButtonBase, Menu, MenuItem } from "@mui/material";
-import { alpha } from "@mui/material/styles";
-import { ExpandMoreRounded as ExpandMore, CheckRounded as Check, DescriptionRounded as Description, BuildRounded as Build, EngineeringRounded as Engineering, HourglassEmptyRounded as HourglassEmpty, AppsRounded as Apps, PlayCircleOutlineRounded as PlayCircleOutline, Inventory2Rounded as Inventory2, EventBusyRounded as EventBusy } from "@mui/icons-material";
+import { CheckRounded as Check, DescriptionRounded as Description, BuildRounded as Build, EngineeringRounded as Engineering, HourglassEmptyRounded as HourglassEmpty, AppsRounded as Apps, PlayCircleOutlineRounded as PlayCircleOutline, Inventory2Rounded as Inventory2, EventBusyRounded as EventBusy } from "@mui/icons-material";
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e6e9ef";
-const BLUE = "#2563eb";
+const INK = C.ink;
+const MUTED = C.muted;
+const LINE = C.line;
+const BLUE = C.blue;
 
 export const CATEGORY_META = {
-  contracts: { label: "งานสัญญา", unit: "สัญญา", icon: <Description />, color: "#4f46e5" },
-  general: { label: "งานทั่วไป", unit: "งาน", icon: <Build />, color: "#059669" },
-  project: { label: "งานโปรเจค", unit: "งาน", icon: <Engineering />, color: "#2563eb" },
-  ungrouped: { label: "ยังไม่จัดหมวด", unit: "งาน", icon: <HourglassEmpty />, color: "#d97706" },
-  all: { label: "ทั้งหมด", unit: "งาน", icon: <Apps />, color: "#475569" },
+  contracts: { label: "งานสัญญา", unit: "สัญญา", icon: <Description />, color: C.purple },
+  general: { label: "งานทั่วไป", unit: "งาน", icon: <Build />, color: C.green },
+  project: { label: "งานโปรเจค", unit: "งาน", icon: <Engineering />, color: C.blue },
+  ungrouped: { label: "ยังไม่จัดหมวด", unit: "งาน", icon: <HourglassEmpty />, color: C.amber },
+  all: { label: "ทั้งหมด", unit: "งาน", icon: <Apps />, color: C.sub },
 };
 export const STAGE_META = {
   open: { label: "ทั้งหมด", color: BLUE },
-  overdue: { label: "เลยกำหนดเข้ารอบ", short: "เลยกำหนด", color: "#dc2626" },
-  expired: { label: "หมดอายุ · รอต่อสัญญา", short: "หมดอายุ", color: "#ea580c" },
-  completed: { label: "เข้าครบ · ประวัติ", short: "เข้าครบ", color: "#16a34a" },
+  overdue: { label: "เลยกำหนดเข้ารอบ", short: "เลยกำหนด", color: C.red },
+  expired: { label: "หมดอายุ · รอต่อสัญญา", short: "หมดอายุ", color: C.orange },
+  completed: { label: "เข้าครบ · ประวัติ", short: "เข้าครบ", color: C.green },
 };
 export const isContractish = (category) => category === "contracts" || category === "all";
 
@@ -40,7 +41,7 @@ export const stagesFor = (scope, category) => (scope === "closed"
   ? [...(isContractish(category) ? ["expired"] : []), "completed"]
   : ["open", ...(isContractish(category) ? ["overdue"] : [])]);
 
-export default function ContractNav({ scope, category, stage, onScope, onCategory, onStage, counts, showUngrouped = true, isMobile = false, yearText = "" }) {
+export default function ContractNav({ scope, category, stage, onScope, onCategory, onStage, counts, showUngrouped = true, isMobile = false, yearText = "", searchBox = null, mobileFilters = null, filterCount = 0, onOpenFilter }) {
   const cats = ["contracts", "general", "project", ...(showUngrouped ? ["ungrouped"] : []), "all"];
   const stages = stagesFor(scope, category);
   const closed = scope === "closed";
@@ -53,12 +54,12 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
   const scopes = [
     { k: "active", label: "กำลังดำเนินการ", short: "กำลังทำ", icon: <PlayCircleOutline />, n: counts.scope.active, on: !closed, color: BLUE, go: () => onScope("active") },
     ...(isContractish(category) || (counts.scope.expired ?? 0) > 0 ? [{
-      k: "expired", label: "หมดอายุ · รอต่อสัญญา", short: "รอต่อสัญญา", icon: <EventBusy />, n: counts.scope.expired ?? 0, on: closed && stage === "expired", color: "#ea580c",
+      k: "expired", label: "หมดอายุ · รอต่อสัญญา", short: "รอต่อสัญญา", icon: <EventBusy />, n: counts.scope.expired ?? 0, on: closed && stage === "expired", color: C.orange,
       go: () => { onScope("closed"); onStage("expired"); },
     }] : []),
     // 🔁 (26 ต.ค. 2569 ผู้ใช้: "แถบจบแล้ว อธิบายให้ชัดเจน และทำให้ไม่สับสน มันคืองานปีไหน และอะไรจบ")
     //    "จบแล้ว · ประวัติ" → "เข้าครบ · ประวัติ" (ผู้ใช้เลือกชื่อ) + แถบล่างบอกปีที่แสดง และแยกจำนวนตามเหตุที่เสร็จ (ทุกจอ รวมมือถือ)
-    { k: "done", label: "เข้าครบ · ประวัติ", short: "เข้าครบ", icon: <Inventory2 />, n: counts.scope.completed ?? counts.scope.closed, on: closed && stage !== "expired", color: "#16a34a",
+    { k: "done", label: "เข้าครบ · ประวัติ", short: "เข้าครบ", icon: <Inventory2 />, n: counts.scope.completed ?? counts.scope.closed, on: closed && stage !== "expired", color: C.green,
       go: () => { onScope("closed"); onStage("completed"); } },
   ];
 
@@ -71,20 +72,20 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
      (ไอคอน + "กำลังดำเนินการ 41" ไม่ยอมหด) รวมแล้วกว้างกว่าจอ ปุ่ม "เข้าครบ" ทะลุขอบการ์ด
      → มือถือ: 3 ปุ่มกว้างเท่ากันพอดีจอเสมอ (หดได้) · ชื่อสั้น (กำลังทำ / รอต่อสัญญา / เข้าครบ) · ไม่มีไอคอน · ยาวเกินตัดด้วย … */
   const scopeSwitch = (
-    <Stack direction="row" sx={{ p: "3px", borderRadius: "10px", bgcolor: "#f1f5f9", flexShrink: 0, width: { xs: "100%", md: "auto" }, minWidth: 0 }}>
+    <Stack direction="row" sx={{ p: "3px", borderRadius: "10px", bgcolor: C.fill, flexShrink: 0, width: { xs: "100%", md: "auto" }, minWidth: 0 }}>
       {scopes.map((o) => {
         const on = o.on;
         return (
           <ButtonBase key={o.k} onClick={() => !on && o.go()} aria-pressed={on} title={o.label}
             sx={{
               flex: isMobile ? "1 1 0" : { xs: 1, md: "initial" }, minWidth: 0, gap: isMobile ? 0.5 : 0.6, px: isMobile ? 0.75 : 1.25, height: isMobile ? 34 : 32, borderRadius: "8px", whiteSpace: "nowrap",
-              fontSize: "0.8rem", fontWeight: 800,
-              color: on ? INK : MUTED, bgcolor: on ? "#fff" : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.14)" : "none",
-              "& svg": { fontSize: 16, color: on ? o.color : "#94a3b8" },
+              fontSize: FS.sm, fontWeight: FW.bold,
+              color: on ? INK : MUTED, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.14)" : "none",
+              "& svg": { fontSize: 16, color: on ? o.color : C.faint },
             }}>
             {!isMobile && o.icon}
             <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{isMobile && o.short ? o.short : o.label}</Box>
-            <Box component="span" sx={{ flexShrink: 0, fontSize: "0.72rem", fontWeight: 800, color: on ? o.color : "#94a3b8", fontVariantNumeric: "tabular-nums" }}>
+            <Box component="span" sx={{ flexShrink: 0, fontSize: FS.xs, fontWeight: FW.bold, color: on ? o.color : C.faint, fontVariantNumeric: "tabular-nums" }}>
               {o.n.toLocaleString()}
             </Box>
           </ButtonBase>
@@ -115,7 +116,7 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
     }
   }, [category]);
   const fadeMask = fade.l || fade.r
-    ? `linear-gradient(to right, ${fade.l ? "transparent 0, #000 28px" : "#000 0"}, ${fade.r ? "#000 calc(100% - 28px), transparent 100%" : "#000 100%"})`
+    ? `linear-gradient(to right, ${fade.l ? `transparent 0, ${C.black} 28px` : "#000 0"}, ${fade.r ? "#000 calc(100% - 28px), transparent 100%" : "#000 100%"})`
     : "none";
 
   const [catMenu, setCatMenu] = useState(null);
@@ -123,15 +124,9 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
     const m = STAGE_META[k];
     const on = stage === k;
     return (
-      <ButtonBase key={k} onClick={() => onStage(k)} aria-pressed={on}
-        sx={{
-          gap: 0.6, height: 28, px: 1.1, borderRadius: 99, fontSize: "0.78rem", fontWeight: 700, whiteSpace: "nowrap", flexShrink: 0,
-          border: `1px solid ${on ? alpha(m.color, 0.5) : LINE}`, bgcolor: on ? alpha(m.color, 0.08) : "#fff", color: on ? m.color : "#475569",
-          "&:hover": { borderColor: m.color },
-        }}>
-        {k !== "open" && <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: m.color }} />}
+      <ButtonBase key={k} onClick={() => onStage(k)} aria-pressed={on} sx={{ ...pillSx(on), height: 34, px: 1.5 }}>
         {isMobile && m.short ? m.short : m.label}
-        <Box component="span" sx={{ fontVariantNumeric: "tabular-nums", color: on ? m.color : MUTED }}>{(counts.byStage[k] ?? 0).toLocaleString()}</Box>
+        <Box component="span" sx={pillCountSx(on, k === "overdue" && counts.byStage[k] > 0)}>{(counts.byStage[k] ?? 0).toLocaleString()}</Box>
       </ButtonBase>
     );
   };
@@ -142,39 +137,45 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
   return (
     /* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ส่วนหัวเยอะมากกว่าจะเลื่อนลงดู" → "ยังดูไม่ลงตัว และรกๆ อยู่")
        มือถือ: ไม่มีกรอบการ์ดซ้อน — สวิตช์ 3 ปุ่ม · แท็บหมวด (เส้นใต้) · ชิปสถานะย่อยแถวเลื่อนได้ ไม่มีแถบพื้นเทา = เตี้ยลงและโล่งขึ้น */
-    <Box sx={isMobile ? { mb: 1 } : { mb: { xs: 1.5, sm: 2 }, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
-      {isMobile && <Box sx={{ mb: 0.25 }}>{scopeSwitch}</Box>}
-      {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "แถบนี้ตัดให้เป็น select เลือกแทน ให้สวยงามไม่รก ไม่กินพื้นที่") มือถือ: หมวดงาน = ปุ่มเลือก (เมนู) อยู่แถวเดียวกับชิปสถานะย่อย */}
+    <Box sx={isMobile ? { mb: 1 } : { mb: { xs: 1.5, sm: 2 }, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
+      {/* 🔁 (4 ธ.ค. 2569) มือถือแบบเดียวกับหน้าการดำเนินงาน: ค้นหา → เม็ดสถานะ → เม็ดตัวกรองแถวเดียว */}
       {isMobile && (
-        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.75, minWidth: 0 }}>
-          <ButtonBase onClick={(e) => setCatMenu(e.currentTarget)} aria-haspopup="menu" aria-label="เลือกหมวดงาน"
-            sx={{ flexShrink: 0, gap: 0.5, height: 32, pl: 1.1, pr: 0.6, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff", fontFamily: "inherit",
-              fontSize: "0.82rem", fontWeight: 700, color: INK }}>
-            <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: CATEGORY_META[category]?.color || MUTED }} />
-            {CATEGORY_META[category]?.label}
-            <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: MUTED }}>{(counts.byCat[category] ?? 0).toLocaleString()}</Box>
-            <ExpandMore sx={{ fontSize: 18, color: MUTED }} />
-          </ButtonBase>
+        <Box sx={MOBILE_GUTTER}>
+          {searchBox}
+          <MobileStatusPills value={closed ? (stage === "expired" ? "expired" : "done") : stage === "overdue" ? "overdue" : "active"}
+            onChange={(v) => {
+              if (v === "overdue") { if (closed) onScope("active"); onStage("overdue"); return; }
+              if (v === "active") { if (closed) onScope("active"); onStage("open"); return; }
+              scopes.find((o) => o.k === v)?.go();
+            }}
+            items={[
+              ...scopes.slice(0, 1).map((o) => ({ value: o.k, label: o.short, count: o.n })),
+              ...(stages.includes("overdue") || (!closed && isContractish(category)) ? [{ value: "overdue", label: "เลยกำหนด", count: counts.byStage.overdue ?? 0, alert: true }] : []),
+              ...scopes.slice(1).map((o) => ({ value: o.k, label: o.short, count: o.n })),
+            ]} />
+        </Box>
+      )}
+      {isMobile && (
+        <Box sx={MOBILE_GUTTER}>
+          <MobileFilterRow count={filterCount} onOpen={onOpenFilter}>
+            <MobileFilterPill label={`${CATEGORY_META[category]?.label} ${(counts.byCat[category] ?? 0).toLocaleString()}`} onClick={(e) => setCatMenu(e.currentTarget)} />
+            {mobileFilters}
+          </MobileFilterRow>
           <Menu anchorEl={catMenu} open={Boolean(catMenu)} onClose={() => setCatMenu(null)} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 220 } }}>
             {cats.map((k) => {
               const m = CATEGORY_META[k];
               const on = category === k;
               return (
-                <MenuItem key={k} selected={on} onClick={() => { setCatMenu(null); if (!on) onCategory(k); }} sx={{ gap: 1, fontSize: "0.88rem", fontWeight: on ? 700 : 500 }}>
+                <MenuItem key={k} selected={on} onClick={() => { setCatMenu(null); if (!on) onCategory(k); }} sx={{ gap: 1, fontSize: FS.md, fontWeight: on ? FW.semi : FW.medium }}>
                   <Box component="span" sx={{ display: "inline-flex", "& svg": { fontSize: 18, color: m.color } }}>{m.icon}</Box>
                   <Box component="span" sx={{ flex: 1 }}>{m.label}</Box>
-                  <Box component="span" sx={{ fontSize: "0.76rem", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{(counts.byCat[k] ?? 0).toLocaleString()}</Box>
+                  <Box component="span" sx={{ fontSize: FS.sm, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{(counts.byCat[k] ?? 0).toLocaleString()}</Box>
                   {on && <Check sx={{ fontSize: 16, color: m.color }} />}
                 </MenuItem>
               );
             })}
           </Menu>
-          {!closed && stages.length > 1 && (
-            <Stack direction="row" spacing={0.75} sx={{ flex: 1, minWidth: 0, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-              {stages.map((k) => stageChip(k))}
-            </Stack>
-          )}
-        </Stack>
+        </Box>
       )}
       {!isMobile && (
       <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 0, md: 1.25 }, borderBottom: showStageRow ? `1px solid ${LINE}` : 0 }}>
@@ -187,14 +188,14 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
               <ButtonBase key={k} onClick={() => onCategory(k)} aria-pressed={on}
                 sx={{
                   flexShrink: 0, gap: 0.6, px: { xs: 1, sm: 1.25 }, py: isMobile ? 1.1 : 1.4, position: "relative",
-                  fontSize: { xs: "0.82rem", sm: "0.86rem" }, fontWeight: on ? 800 : 700, color: on ? INK : MUTED,
-                  "& svg": { fontSize: 17, color: on ? m.color : "#94a3b8" },
-                  "&::after": { content: '""', position: "absolute", left: 8, right: 8, bottom: 0, height: 3, borderRadius: "3px 3px 0 0", bgcolor: on ? m.color : "transparent" },
+                  fontSize: { xs: FS.base, sm: FS.base }, fontWeight: on ? FW.bold : FW.semi, color: on ? C.red : MUTED,
+                  "& svg": { fontSize: 17, color: on ? C.red : C.faint },
+                  "&::after": { content: '""', position: "absolute", left: 8, right: 8, bottom: 0, height: 3, borderRadius: "3px 3px 0 0", bgcolor: on ? C.red : "transparent" },
                   "&:hover": { color: INK },
                 }}>
                 {!isMobile && m.icon}
                 {m.label}
-                <Box component="span" sx={{ minWidth: 20, height: 18, px: 0.6, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", fontWeight: 800, bgcolor: on ? alpha(m.color, 0.1) : "#f1f5f9", color: on ? m.color : "#94a3b8" }}>
+                <Box component="span" sx={{ minWidth: 20, height: 18, px: 0.6, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: FS.micro, fontWeight: FW.bold, bgcolor: on ? C.redSoft : C.fill, color: on ? C.red : C.faint }}>
                   {(counts.byCat[k] ?? 0).toLocaleString()}
                 </Box>
               </ButtonBase>
@@ -210,10 +211,10 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
         <Stack direction="row" alignItems="center" spacing={0.75} useFlexGap
           sx={isMobile
             ? { pt: 0.9, flexWrap: closed ? "wrap" : "nowrap", overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }
-            : { px: { xs: 1, md: 1.5 }, py: 0.9, bgcolor: "#f8fafc", flexWrap: "wrap", rowGap: 0.75 }}>
+            : { px: { xs: 1, md: 1.5 }, py: 0.9, bgcolor: C.surface, flexWrap: "wrap", rowGap: 0.75 }}>
           {!closed && stages.length > 1 && stages.map((k) => stageChip(k))}
           {closed && stage === "expired" && !isMobile && (
-            <Typography sx={{ fontSize: "0.76rem", color: MUTED }}>
+            <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
               สัญญาที่เลยวันสิ้นสุดแล้วแต่ยังไม่ได้ต่อ — ต้องติดตามลูกค้า · กด “ต่อสัญญาปีถัดไป” เพื่อสร้างสัญญาใหม่จากข้อมูลเดิม
             </Typography>
           )}
@@ -226,15 +227,15 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
             ].filter(Boolean);
             return (
               <Box sx={{ width: "100%" }}>
-                <Typography sx={{ fontSize: "0.78rem", color: INK, fontWeight: 800 }}>
+                <Typography sx={{ fontSize: FS.sm, color: INK, fontWeight: FW.bold }}>
                   งานที่ไม่ต้องทำอะไรต่อแล้ว · แสดง{yearText ? ` ${yearText}` : "ทุกปี"}
-                  <Box component="span" sx={{ fontWeight: 600, color: MUTED }}> (เปลี่ยนปีได้ที่ตัวกรอง)</Box>
+                  <Box component="span" sx={{ fontWeight: FW.semi, color: MUTED }}> (เปลี่ยนปีได้ที่ตัวกรอง)</Box>
                 </Typography>
                 {parts.length > 0 && (
                   <Stack direction="row" useFlexGap flexWrap="wrap" columnGap={1.5} rowGap={0.25} sx={{ mt: 0.25 }}>
                     {parts.map((x) => (
-                      <Typography key={x.t} sx={{ fontSize: "0.76rem", color: MUTED }}>
-                        <Box component="span" sx={{ color: "#16a34a", fontWeight: 800 }}>✓ {x.n.toLocaleString()}</Box> {x.t}
+                      <Typography key={x.t} sx={{ fontSize: FS.sm, color: MUTED }}>
+                        <Box component="span" sx={{ color: C.green, fontWeight: FW.bold }}>✓ {x.n.toLocaleString()}</Box> {x.t}
                       </Typography>
                     ))}
                   </Stack>

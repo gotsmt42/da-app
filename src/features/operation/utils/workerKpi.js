@@ -14,6 +14,7 @@
  *
  * ป้อนด้วยแถว "คน × งาน" จาก buildWorkerEntries → filterEntries (utils/workerLog.js)
  */
+import { C } from "@/shared/theme";
 import moment from "moment";
 import { DONE_STATUS } from "./workerLog";
 
@@ -67,8 +68,8 @@ export function gradeOf(key, value) {
   const pct = value * 100;
   return pct >= d.good ? "good" : pct >= d.warn ? "warn" : "bad";
 }
-export const GRADE_COLOR = { good: "#15803d", warn: "#b45309", bad: "#dc2626", na: "#94a3b8" };
-export const GRADE_BG = { good: "#f0fdf4", warn: "#fffbeb", bad: "#fef2f2", na: "#f8fafc" };
+export const GRADE_COLOR = { good: C.greenDark, warn: C.amberDark, bad: C.red, na: C.faint };
+export const GRADE_BG = { good: C.greenSoft, warn: C.amberSoft, bad: C.redSoft, na: C.surface };
 
 const ratio = (n, d) => (d > 0 ? n / d : null);
 

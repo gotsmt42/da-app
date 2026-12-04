@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import ThaiDatePicker from "./ThaiDatePicker";
@@ -51,8 +52,8 @@ const fieldSx = (skin) => ({
     color: skin.color,
     paddingRight: "8px",
     "& fieldset": { borderColor: skin.borderColor, borderWidth: skin.borderWidth },
-    "&:hover fieldset": { borderColor: "#cbd5e1" },
-    "&.Mui-focused fieldset": { borderColor: "#2563eb", borderWidth: skin.borderWidth },
+    "&:hover fieldset": { borderColor: C.lineStrong },
+    "&.Mui-focused fieldset": { borderColor: C.blue, borderWidth: skin.borderWidth },
   },
   // ↓ ล้าง "ทุกคุณสมบัติ" ที่กฎ .ae-field input / .ee-field input ของฟอร์ม swal ยัดใส่ input ตัวใน
   "& .MuiOutlinedInput-input": {

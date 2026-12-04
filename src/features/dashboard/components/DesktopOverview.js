@@ -12,6 +12,7 @@
  * ทุกตัวเลขมาจาก utils/overviewData.js → โมดูลเดียวกับหน้าสรุปผลการดำเนินงาน/ผลงานรายบุคคล (กดแล้วไปหน้านั้นเห็นเลขเดียวกัน)
  * สี: ตัวเลขสีเข้ม · สีสถานะใช้เฉพาะจุด/แถบเล็ก (ชุดเดียวกับหน้าการดำเนินงาน) · ปุ่ม/ลิงก์สีน้ำเงินระบบ
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import moment from "moment";
@@ -26,12 +27,12 @@ import { monthLabel } from "@/features/operation/utils/reportPeriod";
 import { buildOverview, overviewRange, OVERVIEW_PERIODS } from "../utils/overviewData";
 import { RATE_KPIS } from "@/features/operation/utils/workerKpi";
 
-const FAINT = "#94a3b8";
-const OK = "#15803d";
-const WARN = "#b45309";
-const DANGER = "#dc2626";
+const FAINT = C.faint;
+const OK = C.greenDark;
+const WARN = C.amberDark;
+const DANGER = C.red;
 const NUM = { fontVariantNumeric: "tabular-nums" };
-const CARD = { bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW, overflow: "hidden" };
+const CARD = { bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW, overflow: "hidden" };
 const pct = (n, d) => (d ? Math.round((n / d) * 100) : 0);
 
 /** ตัวเลขหลัก 1 ช่อง — กดไปหน้าที่มาของตัวเลข */
@@ -41,13 +42,13 @@ function KpiTile({ label, value, sub, subColor, to, loading }) {
       sx={{ ...CARD, display: "block", textAlign: "left", p: 2, fontFamily: "inherit", textDecoration: "none", color: "inherit",
         transition: "border-color .15s ease, box-shadow .15s ease", "&:hover": { borderColor: alpha(ACCENT, 0.45), boxShadow: `0 8px 20px -14px ${alpha(ACCENT, 0.6)}` } }}>
       <Stack direction="row" alignItems="center">
-        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.8rem", fontWeight: 700, color: MUTED }}>{label}</Typography>
-        <ChevronRightRounded sx={{ fontSize: 18, color: "#cbd5e1" }} />
+        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi, color: MUTED }}>{label}</Typography>
+        <ChevronRightRounded sx={{ fontSize: 18, color: C.lineStrong }} />
       </Stack>
       {loading ? <Skeleton width="60%" height={40} /> : (
-        <Typography noWrap sx={{ fontSize: "1.75rem", fontWeight: 900, color: INK, lineHeight: 1.25, ...NUM }}>{value}</Typography>
+        <Typography noWrap sx={{ fontSize: "1.75rem", fontWeight: FW.bold, color: INK, lineHeight: 1.25, ...NUM }}>{value}</Typography>
       )}
-      <Typography sx={{ fontSize: "0.76rem", fontWeight: 600, color: subColor || MUTED, minHeight: 18, lineHeight: 1.45 }}>{loading ? "" : sub}</Typography>
+      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: subColor || MUTED, minHeight: 18, lineHeight: 1.45 }}>{loading ? "" : sub}</Typography>
     </ButtonBase>
   );
 }
@@ -60,11 +61,11 @@ function CardHead({ icon: Icon, title, hint, to, toLabel }) {
         <Icon sx={{ fontSize: 18 }} />
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontSize: "0.95rem", fontWeight: 800, color: INK }}>{title}</Typography>
-        {hint && <Typography noWrap sx={{ fontSize: "0.74rem", color: MUTED }}>{hint}</Typography>}
+        <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK }}>{title}</Typography>
+        {hint && <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{hint}</Typography>}
       </Box>
       {to && (
-        <ButtonBase component={Link} to={to} sx={{ gap: 0.25, px: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 800, color: ACCENT,
+        <ButtonBase component={Link} to={to} sx={{ gap: 0.25, px: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold, color: ACCENT,
           textDecoration: "none", "&:hover": { bgcolor: alpha(ACCENT, 0.06) } }}>
           {toLabel}<ChevronRightRounded sx={{ fontSize: 17 }} />
         </ButtonBase>
@@ -79,7 +80,7 @@ function StatusCard({ rows, total, loading }) {
     <Box sx={CARD}>
       <CardHead icon={AssessmentRounded} title="สถานะงาน" hint="1 งานอยู่สถานะเดียว · รวมทุกสถานะ = จำนวนงาน" to="/jobs/report" toLabel="สรุปผลการดำเนินงาน" />
       <Box sx={{ px: 2, pt: 1.75, pb: 1 }}>
-        <Box sx={{ display: "flex", height: 10, borderRadius: 5, overflow: "hidden", bgcolor: "#eef2f7" }}>
+        <Box sx={{ display: "flex", height: 10, borderRadius: 5, overflow: "hidden", bgcolor: C.fill }}>
           {!loading && total > 0 && rows.filter((r) => r.count).map((r) => (
             <Box key={r.key} title={`${r.label} ${r.count}`} sx={{ width: `${(r.count / total) * 100}%`, bgcolor: r.color, transition: "width .4s ease" }} />
           ))}
@@ -90,13 +91,13 @@ function StatusCard({ rows, total, loading }) {
           <Stack key={r.key} direction="row" alignItems="center" gap={1} sx={{ py: 0.9, borderBottom: `1px solid ${LINE}` }}>
             <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: r.color, flexShrink: 0 }} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 700, color: "#334155" }}>{r.label}</Typography>
-              <Typography noWrap sx={{ fontSize: "0.7rem", color: FAINT }}>{r.hint}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.text }}>{r.label}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.micro, color: FAINT }}>{r.hint}</Typography>
             </Box>
             {loading ? <Skeleton width={36} /> : (
               <Box sx={{ textAlign: "right" }}>
-                <Typography sx={{ fontSize: "0.95rem", fontWeight: 900, color: r.count ? INK : FAINT, ...NUM }}>{r.count}</Typography>
-                <Typography sx={{ fontSize: "0.68rem", color: MUTED, ...NUM }}>{pct(r.count, total)}%</Typography>
+                <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: r.count ? INK : FAINT, ...NUM }}>{r.count}</Typography>
+                <Typography sx={{ fontSize: FS.micro, color: MUTED, ...NUM }}>{pct(r.count, total)}%</Typography>
               </Box>
             )}
           </Stack>
@@ -118,12 +119,12 @@ function PeopleCard({ people, team, avatarOf, personal, loading, period }) {
       {loading ? (
         <Stack spacing={1} sx={{ p: 2 }}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={40} />)}</Stack>
       ) : !people.length ? (
-        <Typography sx={{ p: 3, textAlign: "center", fontSize: "0.86rem", color: FAINT }}>ยังไม่มีการเข้างานในช่วงนี้</Typography>
+        <Typography sx={{ p: 3, textAlign: "center", fontSize: FS.base, color: FAINT }}>ยังไม่มีการเข้างานในช่วงนี้</Typography>
       ) : personal && me ? (
         <Box sx={{ p: 2 }}>
-          <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: MUTED }}>มูลค่างานที่ฉันทำ</Typography>
-          <Typography sx={{ fontSize: "1.7rem", fontWeight: 900, color: INK, ...NUM }}>{baht(me.total)}</Typography>
-          <Typography sx={{ fontSize: "0.78rem", color: MUTED }}>{me.visits} ครั้ง · {me.days} วัน · บันทึกมูลค่าแล้ว {me.valued}/{me.visits} ครั้ง</Typography>
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: MUTED }}>มูลค่างานที่ฉันทำ</Typography>
+          <Typography sx={{ fontSize: "1.7rem", fontWeight: FW.bold, color: INK, ...NUM }}>{baht(me.total)}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{me.visits} ครั้ง · {me.days} วัน · บันทึกมูลค่าแล้ว {me.valued}/{me.visits} ครั้ง</Typography>
           <Box sx={{ mt: 1.5, borderRadius: 2, border: `1px solid ${LINE}` }}>
             {/* ความครบของข้อมูล — ชุดเดียวกับหน้าผลงานรายบุคคล (RATE_KPIS) */}
             {RATE_KPIS.map((d, i) => {
@@ -132,9 +133,9 @@ function PeopleCard({ people, team, avatarOf, personal, loading, period }) {
               const ok = base > 0 && n === base;
               return (
                 <Stack key={d.key} direction="row" alignItems="center" gap={1} title={d.desc} sx={{ px: 1.25, py: 0.8, borderTop: i ? `1px solid ${LINE}` : 0 }}>
-                  {ok ? <CheckCircleRounded sx={{ fontSize: 17, color: OK }} /> : <ErrorRounded sx={{ fontSize: 17, color: base ? WARN : "#e2e8f0" }} />}
-                  <Typography sx={{ flex: 1, fontSize: "0.82rem", fontWeight: 700, color: "#334155" }}>{d.label}</Typography>
-                  <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: base ? INK : FAINT, ...NUM }}>{base ? `${n} / ${base}` : "–"}</Typography>
+                  {ok ? <CheckCircleRounded sx={{ fontSize: 17, color: OK }} /> : <ErrorRounded sx={{ fontSize: 17, color: base ? WARN : C.line }} />}
+                  <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.semi, color: C.text }}>{d.label}</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: base ? INK : FAINT, ...NUM }}>{base ? `${n} / ${base}` : "–"}</Typography>
                 </Stack>
               );
             })}
@@ -147,33 +148,33 @@ function PeopleCard({ people, team, avatarOf, personal, loading, period }) {
             {top.map((p, i) => (
               <ButtonBase key={p.name} component={Link} to={linkOf(p.name)} title={`ดูผลงานของ ${p.name}`}
                 sx={{ display: "flex", alignItems: "center", gap: 1.25, width: "100%", px: 2, py: 1.1, textAlign: "left", fontFamily: "inherit", textDecoration: "none", color: "inherit",
-                  borderTop: i ? `1px solid ${LINE}` : 0, transition: "background-color .15s ease", "&:hover": { bgcolor: "#f8fafc" } }}>
-                <Typography sx={{ width: 16, fontSize: "0.8rem", fontWeight: 700, color: FAINT, textAlign: "center" }}>{i + 1}</Typography>
+                  borderTop: i ? `1px solid ${LINE}` : 0, transition: "background-color .15s ease", "&:hover": { bgcolor: C.surface } }}>
+                <Typography sx={{ width: 16, fontSize: FS.sm, fontWeight: FW.semi, color: FAINT, textAlign: "center" }}>{i + 1}</Typography>
                 <PersonAvatar name={p.name} avatar={avatarOf(p.name)} size={30} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Stack direction="row" alignItems="baseline" gap={1}>
-                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: 800, color: INK }}>{p.name}</Typography>
+                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{p.name}</Typography>
                     {p.valued
-                      ? <Typography sx={{ fontSize: "0.9rem", fontWeight: 900, color: INK, ...NUM }}>{baht(p.total)}</Typography>
-                      : <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: FAINT }}>ยังไม่ลง</Typography>}
+                      ? <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, ...NUM }}>{baht(p.total)}</Typography>
+                      : <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: FAINT }}>ยังไม่ลง</Typography>}
                   </Stack>
                   {/* 🔁 (17 พ.ย. 2569) ไม่มีแถบสัดส่วนของทีม — ยอดของแต่ละคนเป็นผลงานของคนนั้น ไม่นำมารวมกัน */}
                   <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.3 }}>
-                    <Typography sx={{ flex: 1, fontSize: "0.7rem", color: MUTED }}>{p.visits} ครั้ง · {p.days} วัน · ลงแล้ว {p.valued}/{p.visits}</Typography>
+                    <Typography sx={{ flex: 1, fontSize: FS.micro, color: MUTED }}>{p.visits} ครั้ง · {p.days} วัน · ลงแล้ว {p.valued}/{p.visits}</Typography>
                     {p.past > 0 && (p.issueCount
-                      ? <Typography component="span" sx={{ fontSize: "0.7rem", fontWeight: 800, color: WARN, whiteSpace: "nowrap" }}>ต้องแก้ {p.issueCount}</Typography>
-                      : <Typography component="span" sx={{ fontSize: "0.7rem", fontWeight: 800, color: OK, whiteSpace: "nowrap" }}>✓ ครบ</Typography>)}
+                      ? <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: WARN, whiteSpace: "nowrap" }}>ต้องแก้ {p.issueCount}</Typography>
+                      : <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: OK, whiteSpace: "nowrap" }}>✓ ครบ</Typography>)}
                   </Stack>
                 </Box>
-                <ChevronRightRounded sx={{ fontSize: 18, color: "#cbd5e1" }} />
+                <ChevronRightRounded sx={{ fontSize: 18, color: C.lineStrong }} />
               </ButtonBase>
             ))}
           </Box>
-          <Typography sx={{ px: 2, py: 1, fontSize: "0.74rem", color: MUTED, bgcolor: "#f8fafc", borderTop: `1px solid ${LINE}` }}>
+          <Typography sx={{ px: 2, py: 1, fontSize: FS.xs, color: MUTED, bgcolor: C.surface, borderTop: `1px solid ${LINE}` }}>
             {people.length} คน{people.length > top.length ? ` (แสดง ${top.length} อันดับแรก)` : ""} · ยอดของแต่ละคน = มูลค่าครั้งนี้ที่คนนั้นลงเอง ไม่รวมกัน
           </Typography>
           {team.issueCount > 0 && (
-            <Typography sx={{ px: 2, py: 0.75, fontSize: "0.72rem", color: WARN, borderTop: `1px solid ${LINE}` }}>
+            <Typography sx={{ px: 2, py: 0.75, fontSize: FS.xs, color: WARN, borderTop: `1px solid ${LINE}` }}>
               ข้อมูลยังไม่ครบ {team.issueCount} รายการ — ยอดบางคนอาจต่ำกว่าจริง
             </Typography>
           )}
@@ -193,24 +194,24 @@ function TrendCard({ trend, showValue, loading }) {
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr))", gap: 1.5, px: 2, pt: 2, pb: 1.5 }}>
         {trend.map((t) => (
           <Box key={t.key} sx={{ textAlign: "center", minWidth: 0 }}>
-            <Typography sx={{ fontSize: "0.84rem", fontWeight: 900, color: t.total ? INK : FAINT, ...NUM }}>{loading ? "" : t.total}</Typography>
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: t.total ? INK : FAINT, ...NUM }}>{loading ? "" : t.total}</Typography>
             <Box sx={{ height: 120, display: "flex", alignItems: "flex-end", justifyContent: "center", mt: 0.5 }}>
               <Box sx={{ width: "56%", maxWidth: 48, height: `${loading ? 0 : Math.max(t.total ? 6 : 0, (t.total / max) * 100)}%`, borderRadius: "8px 8px 3px 3px",
                 bgcolor: alpha(ACCENT, 0.16), position: "relative", overflow: "hidden", transition: "height .45s ease" }}>
                 <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, height: `${t.total ? (t.closed / t.total) * 100 : 0}%`, bgcolor: alpha(ACCENT, 0.75), transition: "height .45s ease" }} />
               </Box>
             </Box>
-            <Typography noWrap sx={{ mt: 0.75, fontSize: "0.76rem", fontWeight: t.key === thisMonth ? 900 : 700, color: t.key === thisMonth ? ACCENT : "#334155" }}>{monthLabel(t.key)}</Typography>
-            <Typography noWrap sx={{ fontSize: "0.68rem", color: MUTED, ...NUM }}>
+            <Typography noWrap sx={{ mt: 0.75, fontSize: FS.sm, fontWeight: t.key === thisMonth ? FW.bold : FW.semi, color: t.key === thisMonth ? ACCENT : C.text }}>{monthLabel(t.key)}</Typography>
+            <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED, ...NUM }}>
               {loading ? "" : showValue ? (t.value ? baht(t.value) : "–") : `เสร็จ ${t.closed}`}
             </Typography>
           </Box>
         ))}
       </Box>
       <Stack direction="row" gap={2} sx={{ px: 2, pb: 1.5 }}>
-        <Stack direction="row" alignItems="center" gap={0.75}><Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: alpha(ACCENT, 0.16) }} /><Typography sx={{ fontSize: "0.72rem", color: MUTED }}>งานทั้งหมด</Typography></Stack>
-        <Stack direction="row" alignItems="center" gap={0.75}><Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: alpha(ACCENT, 0.75) }} /><Typography sx={{ fontSize: "0.72rem", color: MUTED }}>เสร็จสิ้นแล้ว</Typography></Stack>
-        {showValue && <Typography sx={{ fontSize: "0.72rem", color: MUTED }}>ตัวเลขใต้เดือน = มูลค่าครั้งนี้ของงาน (ก่อน VAT)</Typography>}
+        <Stack direction="row" alignItems="center" gap={0.75}><Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: alpha(ACCENT, 0.16) }} /><Typography sx={{ fontSize: FS.xs, color: MUTED }}>งานทั้งหมด</Typography></Stack>
+        <Stack direction="row" alignItems="center" gap={0.75}><Box sx={{ width: 10, height: 10, borderRadius: 0.5, bgcolor: alpha(ACCENT, 0.75) }} /><Typography sx={{ fontSize: FS.xs, color: MUTED }}>เสร็จสิ้นแล้ว</Typography></Stack>
+        {showValue && <Typography sx={{ fontSize: FS.xs, color: MUTED }}>ตัวเลขใต้เดือน = มูลค่าครั้งนี้ของงาน (ก่อน VAT)</Typography>}
       </Stack>
     </Box>
   );
@@ -255,8 +256,8 @@ export default function DesktopOverview({ events, users = [], loading, teamView,
       {/* หัวส่วน */}
       <Stack direction="row" alignItems="flex-end" gap={2} sx={{ mb: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: "1.3rem", fontWeight: 900, color: INK }}>{teamView ? "ภาพรวมผลงาน" : "ผลงานของฉัน"}</Typography>
-          <Typography sx={{ fontSize: "0.8rem", color: MUTED }}>
+          <Typography sx={{ fontSize: FS.xxl, fontWeight: FW.bold, color: INK }}>{teamView ? "ภาพรวมผลงาน" : "ผลงานของฉัน"}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
             {periodText} · {moment(from).add(543, "year").format("D/M/YY")} – {moment(to).add(543, "year").format("D/M/YY")} · ตัวเลขเดียวกับหน้ารายงาน
           </Typography>
         </Box>

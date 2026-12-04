@@ -20,25 +20,25 @@ const srUnreadable = (sr) => (sr?.data?.fileChecks || []).some((x) => x.status =
 
 const C = {
   // 🔁 (24 ต.ค. 2569 ผู้ใช้: "export excel ให้ข้อมูลสอดคล้องกับที่แก้มา ดูง่าย ครบถ้วน") หัวตารางโทนเทาเข้ม อ่านง่าย พิมพ์ชัด
-  headerBg: "FF1E293B",
+  headerBg: "FF0F172A",
   headerText: "FFFFFFFF",
   groupBg: "FF475569",
   titleText: "FF0F172A",
   subtitleText: "FF64748B",
   zebra: "FFF8F7FF",
-  border: "FFE2E8F0",
+  border: "FFE6E9EF",
   danger: "FFDC2626",
   warn: "FFB45309",
-  ok: "FF059669",
+  ok: "FF16A34A",
   muted: "FF94A3B8",
 };
 
 // 🎨 ตรงกับ OP_COLOR ในหน้าจอ
 const STATUS_COLOR = {
-  "กำลังรอยืนยัน": "FFF59E0B",
-  "ยืนยันแล้ว": "FF3B82F6",
-  "กำลังดำเนินการ": "FF8B5CF6",
-  "ดำเนินการเสร็จสิ้น": "FF10B981",
+  "กำลังรอยืนยัน": "FFD97706",
+  "ยืนยันแล้ว": "FF2563EB",
+  "กำลังดำเนินการ": "FF7C3AED",
+  "ดำเนินการเสร็จสิ้น": "FF16A34A",
 };
 
 const thinBorder = {

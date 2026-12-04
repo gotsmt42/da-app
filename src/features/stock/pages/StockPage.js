@@ -8,8 +8,9 @@
  *   ยืมอยู่  — ทรัพย์สินที่ยังไม่คืน
  *   ประวัติ  — ทุกการเปลี่ยนยอด (รับเข้า · เบิกจ่าย · ยืม · คืน · ตรวจนับ)
  */
+import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { alpha } from "@mui/material/styles";
 import { Navigate, useSearchParams } from "react-router-dom";
 import {
   Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, IconButton, ButtonBase, Avatar, Menu, MenuItem, ListItemIcon,
@@ -42,12 +43,12 @@ import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import fitTable from "@/shared/utils/fitTable";
 
 const TABS = ["items", "requests", "loans", "returns", "moves"];
-const CARD = { bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 };
+const CARD = { bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 };
 
 const Empty = ({ icon, text }) => (
-  <Stack alignItems="center" spacing={1} sx={{ py: 6, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
-    <Box sx={{ color: "#cbd5e1", "& svg": { fontSize: 42 } }}>{icon}</Box>
-    <Typography sx={{ color: TEXT_SUB, fontWeight: 700, textAlign: "center", px: 2 }}>{text}</Typography>
+  <Stack alignItems="center" spacing={1} sx={{ py: 6, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
+    <Box sx={{ color: C.lineStrong, "& svg": { fontSize: 42 } }}>{icon}</Box>
+    <Typography sx={{ color: TEXT_SUB, fontWeight: FW.semi, textAlign: "center", px: 2 }}>{text}</Typography>
   </Stack>
 );
 
@@ -56,8 +57,8 @@ const Empty = ({ icon, text }) => (
  * ปุ่มจัดการมีชื่อกำกับทุกปุ่ม (เดิมเป็นไอคอนสีล้วน เดาไม่ออกว่าปุ่มไหนทำอะไร) · พื้นสีอ่อนตามความหมาย
  */
 /** ปุ่มรองในแถว — โทนเทาเรียบเหมือนกันหมด (ผู้ใช้: "สีสันปุ่มดูเยอะ และรกเกินไป ไม่มืออาชีพ") */
-const QUIET = { textTransform: "none", fontWeight: 700, borderRadius: 2, whiteSpace: "nowrap", color: "#334155", borderColor: "#e6e9ef", bgcolor: "#fff",
-  "&:hover": { borderColor: "#cbd5e1", bgcolor: "#f8fafc" } };
+const QUIET = { textTransform: "none", fontWeight: FW.semi, borderRadius: 2, whiteSpace: "nowrap", color: C.text, borderColor: C.line, bgcolor: C.white,
+  "&:hover": { borderColor: C.lineStrong, bgcolor: C.surface } };
 
 /**
  * 🎨 (27 ต.ค. 2569 ผู้ใช้: "หน้าคอมทำแยกปุ่มแบบเดิม แยกสีปุ่มด้วย" · "แบบเมนูจืดชืดไป")
@@ -73,22 +74,20 @@ const ToneBtn = ({ icon, label, tone, onClick }) => (
 );
 const ManageBtns = ({ it, onAdjust, onEdit, onDamaged }) => (
   <>
-    {it.damaged > 0 && <ToneBtn icon={<Build />} label={`รอซ่อม ${fmt(it.damaged)}`} tone="#b45309" onClick={() => onDamaged(it)} />}
-    <ToneBtn icon={<AddBox />} label="รับเข้า" tone="#16a34a" onClick={() => onAdjust(it, "in")} />
-    <ToneBtn icon={<FactCheck />} label="ตรวจนับ" tone="#d97706" onClick={() => onAdjust(it, "count")} />
-    <ToneBtn icon={<Edit />} label="แก้ไข" tone="#2563eb" onClick={() => onEdit(it)} />
+    {it.damaged > 0 && <ToneBtn icon={<Build />} label={`รอซ่อม ${fmt(it.damaged)}`} tone={C.amberDark} onClick={() => onDamaged(it)} />}
+    <ToneBtn icon={<AddBox />} label="รับเข้า" tone={C.green} onClick={() => onAdjust(it, "in")} />
+    <ToneBtn icon={<FactCheck />} label="ตรวจนับ" tone={C.amber} onClick={() => onAdjust(it, "count")} />
+    <ToneBtn icon={<Edit />} label="แก้ไข" tone={C.blue} onClick={() => onEdit(it)} />
   </>
 );
 /** ✅ (27 ต.ค. 2569 ผู้ใช้: "แยกสีของยืม และเบิกให้ชัดเจน") — เบิก (วัสดุ) = อำพันประจำระบบ · ยืม (ทรัพย์สิน) = ม่วงประจำชนิดทรัพย์สิน */
-const REQ_TONE = { consumable: [STOCK_ACCENT, STOCK_DARK], asset: ["#7c3aed", "#6d28d9"] };
 const RequestBtn = ({ it, onRequest }) => {
   const ok = available(it) > 0 && it.active !== false;
-  const [tone, dark] = REQ_TONE[it.kind] || REQ_TONE.consumable;
   return (
     <Button size="small" variant="contained" disabled={!ok} onClick={() => onRequest(it)}
       startIcon={it.kind === "asset" ? <Handyman /> : <Outbox />}
-      sx={{ minWidth: 84, textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
-        bgcolor: tone, "&:hover": { bgcolor: dark, boxShadow: "none" }, "&.Mui-disabled": { bgcolor: "#f1f5f9", color: "#94a3b8" } }}>
+      sx={{ minWidth: 84, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
+        bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" }, "&.Mui-disabled": { bgcolor: C.fill, color: C.faint } }}>
       {!ok ? (it.active === false ? "ปิดใช้งาน" : "หมด") : it.kind === "asset" ? "ยืม" : "เบิก"}
     </Button>
   );
@@ -104,10 +103,10 @@ const ManageMenu = ({ it, onAdjust, onEdit, onDamaged }) => {
         จัดการ
       </Button>
       <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 190 } }}>
-        <MenuItem onClick={() => pick(() => onAdjust(it, "in"))}><ListItemIcon sx={{ color: "#16a34a" }}><AddBox fontSize="small" /></ListItemIcon>รับเข้าคลัง</MenuItem>
-        <MenuItem onClick={() => pick(() => onAdjust(it, "count"))}><ListItemIcon sx={{ color: "#d97706" }}><FactCheck fontSize="small" /></ListItemIcon>ตรวจนับ / ปรับยอด</MenuItem>
-        <MenuItem onClick={() => pick(() => onEdit(it))}><ListItemIcon sx={{ color: "#2563eb" }}><Edit fontSize="small" /></ListItemIcon>แก้ไขรายละเอียด</MenuItem>
-        {it.damaged > 0 && <MenuItem onClick={() => pick(() => onDamaged(it))}><ListItemIcon sx={{ color: "#b45309" }}><Build fontSize="small" /></ListItemIcon>ของชำรุด · รอซ่อม {fmt(it.damaged)}</MenuItem>}
+        <MenuItem onClick={() => pick(() => onAdjust(it, "in"))}><ListItemIcon sx={{ color: C.green }}><AddBox fontSize="small" /></ListItemIcon>รับเข้าคลัง</MenuItem>
+        <MenuItem onClick={() => pick(() => onAdjust(it, "count"))}><ListItemIcon sx={{ color: C.amber }}><FactCheck fontSize="small" /></ListItemIcon>ตรวจนับ / ปรับยอด</MenuItem>
+        <MenuItem onClick={() => pick(() => onEdit(it))}><ListItemIcon sx={{ color: C.blue }}><Edit fontSize="small" /></ListItemIcon>แก้ไขรายละเอียด</MenuItem>
+        {it.damaged > 0 && <MenuItem onClick={() => pick(() => onDamaged(it))}><ListItemIcon sx={{ color: C.amberDark }}><Build fontSize="small" /></ListItemIcon>ของชำรุด · รอซ่อม {fmt(it.damaged)}</MenuItem>}
       </Menu>
     </>
   );
@@ -117,11 +116,11 @@ const ManageMenu = ({ it, onAdjust, onEdit, onDamaged }) => {
 const StockState = ({ it }) => {
   const out = isOut(it);
   const low = isLow(it);
-  if (it.active === false) return <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 800 }}>ปิดใช้งาน</Typography>;
-  const tone = out ? "#dc2626" : low ? "#d97706" : "#16a34a";
+  if (it.active === false) return <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.bold }}>ปิดใช้งาน</Typography>;
+  const tone = out ? C.red : low ? C.amber : C.green;
   return (
-    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 1, height: 24, borderRadius: 99, fontSize: "0.72rem", fontWeight: 800, whiteSpace: "nowrap",
-      bgcolor: out ? "#fee2e2" : low ? "#fef3c7" : "#dcfce7", color: tone }}>
+    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 1, height: 24, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap",
+      bgcolor: out ? C.redTint : low ? C.amberTint : C.greenTint, color: tone }}>
       <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: tone }} />
       {out ? "หมด" : low ? `ใกล้หมด (ต่ำกว่า ${fmt(it.minQty)})` : "พร้อมเบิก"}
     </Box>
@@ -132,32 +131,32 @@ const StockState = ({ it }) => {
 /** การ์ดสินค้า (มือถือ/แท็บเล็ต) — 3 ชั้นชัดๆ: ชื่อ + ยอดเบิกได้ · สถานะ · ปุ่ม */
 const ItemCard = ({ it, canManage, onRequest, onAdjust, onEdit, onView, onDamaged }) => {
   const av = available(it);
-  const tone = isOut(it) ? "#dc2626" : isLow(it) ? "#d97706" : "#16a34a";
+  const tone = isOut(it) ? C.red : isLow(it) ? C.amber : C.green;
   const meta = [it.code, it.category, it.location].filter(Boolean).join(" · ");
   return (
     <Box sx={{ ...CARD, p: 1.5, display: "flex", flexDirection: "column", gap: 1.25, opacity: it.active === false ? 0.55 : 1 }}>
       <Stack direction="row" spacing={1.25} alignItems="center" role="button" onClick={() => onView(it)} sx={{ cursor: "pointer" }}>
         <Thumb item={it} size={52} radius={2.5} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: TEXT_MAIN, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.35, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
             {it.name}
           </Typography>
           <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }} noWrap>{meta}</Typography>
         </Box>
         <Box sx={{ textAlign: "right", flexShrink: 0, pl: 0.5 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1.5rem", lineHeight: 1, color: tone }}>{fmt(av)}</Typography>
-          <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB, fontWeight: 700, mt: 0.25 }}>{it.unit}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, lineHeight: 1, color: tone }}>{fmt(av)}</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, fontWeight: FW.semi, mt: 0.25 }}>{it.unit}</Typography>
         </Box>
       </Stack>
       <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
         <StockState it={it} />
         <Typography variant="caption" sx={{ color: TEXT_SUB }}>ในคลัง {fmt(it.qty)}</Typography>
         {(it.reserved > 0 || (it.kind === "asset" && it.onLoan > 0)) && (
-          <ButtonBase onClick={() => onView(it)} sx={{ fontFamily: "inherit", fontSize: "0.75rem", fontWeight: 800, color: it.onLoan > 0 ? KINDS.asset.color : "#d97706", textDecoration: "underline dotted", textUnderlineOffset: 3 }}>
+          <ButtonBase onClick={() => onView(it)} sx={{ fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.bold, color: it.onLoan > 0 ? KINDS.asset.color : C.amber, textDecoration: "underline dotted", textUnderlineOffset: 3 }}>
             {[it.reserved > 0 ? `จอง ${fmt(it.reserved)}` : "", it.kind === "asset" && it.onLoan > 0 ? `ยืมออก ${fmt(it.onLoan)}` : ""].filter(Boolean).join(" · ")} · ดูว่าใคร ›
           </ButtonBase>
         )}
-        {it.damaged > 0 && <Typography variant="caption" sx={{ color: "#b45309", fontWeight: 700 }}>รอซ่อม {fmt(it.damaged)}</Typography>}
+        {it.damaged > 0 && <Typography variant="caption" sx={{ color: C.amberDark, fontWeight: FW.semi }}>รอซ่อม {fmt(it.damaged)}</Typography>}
       </Stack>
       <Stack direction="row" spacing={1} alignItems="center">
         {canManage && <ManageMenu it={it} onAdjust={onAdjust} onEdit={onEdit} onDamaged={onDamaged} />}
@@ -169,39 +168,24 @@ const ItemCard = ({ it, canManage, onRequest, onAdjust, onEdit, onView, onDamage
 };
 
 /** ตัวกรองแบบแถบเลื่อนแถวเดียว (มือถือ) — แทนกล่อง 2×2 ที่กินที่ */
-const FilterPills = ({ value, onChange, items }) => (
-  <Stack direction="row" spacing={0.75} sx={{ mb: 1.25, overflowX: "auto", pb: 0.25, mx: -0.25, px: 0.25, "&::-webkit-scrollbar": { display: "none" }, scrollbarWidth: "none" }}>
-    {items.map((o) => {
-      const on = value === o.value;
-      return (
-        <ButtonBase key={o.value} onClick={() => onChange(o.value)}
-          sx={{ flexShrink: 0, gap: 0.6, px: 1.25, height: 34, borderRadius: 99, fontFamily: "inherit", fontSize: "0.82rem", fontWeight: on ? 800 : 600,
-            border: `1px solid ${on ? TEXT_MAIN : BORDER_MAIN}`, bgcolor: on ? TEXT_MAIN : "#fff", color: on ? "#fff" : TEXT_MAIN }}>
-          {o.label}
-          <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, fontSize: "0.7rem", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center",
-            bgcolor: o.alert && o.count ? "#dc2626" : on ? "rgba(255,255,255,.2)" : "#f1f5f9", color: o.alert && o.count ? "#fff" : on ? "#fff" : TEXT_SUB }}>{o.count}</Box>
-        </ButtonBase>
-      );
-    })}
-  </Stack>
-);
+const FilterPills = MobileStatusPills;
 
 /** 🎨 (27 ต.ค. 2569 ผู้ใช้: "ทำให้เป็นรูปแบบตาราง ให้สวยงามในคอม ดูง่าย") — จอกว้างใช้ตาราง · มือถือยังเป็นการ์ด */
 const TABLE_SX = {
-  "& th": { fontWeight: 800, color: TEXT_SUB, fontSize: "0.76rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1.1, borderColor: BORDER_MAIN },
-  "& td": { borderColor: BORDER_MAIN, py: 1.25, fontSize: "0.86rem" },
-  "& tbody tr:hover td": { bgcolor: "#fafaf9" },
+  "& th": { fontWeight: FW.bold, color: TEXT_SUB, fontSize: FS.sm, bgcolor: C.surface, whiteSpace: "nowrap", py: 1.1, borderColor: BORDER_MAIN },
+  "& td": { borderColor: BORDER_MAIN, py: 1.25, fontSize: FS.base },
+  "& tbody tr:hover td": { bgcolor: C.surface },
   "& tbody tr:last-of-type td": { borderBottom: 0 },
 };
 /** ตัวเลขในตาราง — ✅ (ผู้ใช้: "กดลิงก์ดูได้เลยใครเบิก ยืมไป") จองไว้/ยืมออก มีค่า = กดเปิดดูว่าใครถืออยู่ */
 const Num = ({ v, color, onClick }) => (v && onClick ? (
   <ButtonBase onClick={onClick} title="ดูว่าใคร"
-    sx={{ fontFamily: "inherit", fontWeight: 800, fontSize: "0.86rem", color: color || TEXT_MAIN, px: 0.75, py: 0.25, borderRadius: 1.5,
-      textDecoration: "underline dotted", textUnderlineOffset: 3, "&:hover": { bgcolor: `${color || "#0f172a"}14` } }}>
+    sx={{ fontFamily: "inherit", fontWeight: FW.bold, fontSize: FS.base, color: color || TEXT_MAIN, px: 0.75, py: 0.25, borderRadius: 1.5,
+      textDecoration: "underline dotted", textUnderlineOffset: 3, "&:hover": { bgcolor: `${color || C.ink}14` } }}>
     {fmt(v)}
   </ButtonBase>
 ) : (
-  <Typography component="span" sx={{ fontWeight: 600, fontSize: "0.86rem", color: v ? (color || TEXT_MAIN) : "#cbd5e1" }}>{v ? fmt(v) : "—"}</Typography>
+  <Typography component="span" sx={{ fontWeight: FW.semi, fontSize: FS.base, color: v ? (color || TEXT_MAIN) : C.lineStrong }}>{v ? fmt(v) : "—"}</Typography>
 ));
 
 const ItemTable = ({ rows, canManage, onRequest, onAdjust, onEdit, onView, onDamaged }) => (
@@ -219,27 +203,27 @@ const ItemTable = ({ rows, canManage, onRequest, onAdjust, onEdit, onView, onDam
           const av = available(it);
           const out = isOut(it);
           const low = isLow(it);
-          const tone = out ? "#dc2626" : low ? "#d97706" : "#16a34a";
+          const tone = out ? C.red : low ? C.amber : C.green;
           return (
             <TableRow key={it._id} hover sx={{ opacity: it.active === false ? 0.55 : 1 }}>
               <TableCell sx={{ minWidth: 240 }}>
                 <ButtonBase onClick={() => onView(it)} title="ดูว่าใครเบิก/ยืม · ประวัติ"
-                  sx={{ display: "flex", justifyContent: "flex-start", gap: 1.25, textAlign: "left", fontFamily: "inherit", borderRadius: 2, pr: 1, "&:hover .nm": { color: "#2563eb", textDecoration: "underline" } }}>
+                  sx={{ display: "flex", justifyContent: "flex-start", gap: 1.25, textAlign: "left", fontFamily: "inherit", borderRadius: 2, pr: 1, "&:hover .nm": { color: C.blue, textDecoration: "underline" } }}>
                   <Thumb item={it} size={40} />
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography className="nm" sx={{ fontWeight: 700, fontSize: "0.9rem", color: TEXT_MAIN, lineHeight: 1.35 }}>{it.name}</Typography>
+                    <Typography className="nm" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: TEXT_MAIN, lineHeight: 1.35 }}>{it.name}</Typography>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>{it.code} · {KINDS[it.kind]?.label}{it.damaged > 0 ? ` · รอซ่อม ${fmt(it.damaged)}` : ""}</Typography>
                   </Box>
                 </ButtonBase>
               </TableCell>
-              <TableCell sx={{ color: it.category ? TEXT_MAIN : "#cbd5e1", whiteSpace: "nowrap" }}>{it.category || "—"}</TableCell>
-              <TableCell sx={{ color: it.location ? TEXT_MAIN : "#cbd5e1", whiteSpace: "nowrap" }}>{it.location || "—"}</TableCell>
+              <TableCell sx={{ color: it.category ? TEXT_MAIN : C.lineStrong, whiteSpace: "nowrap" }}>{it.category || "—"}</TableCell>
+              <TableCell sx={{ color: it.location ? TEXT_MAIN : C.lineStrong, whiteSpace: "nowrap" }}>{it.location || "—"}</TableCell>
               <TableCell align="right"><Num v={it.qty} /></TableCell>
-              <TableCell align="right"><Num v={it.reserved} color="#d97706" onClick={() => onView(it)} /></TableCell>
+              <TableCell align="right"><Num v={it.reserved} color={C.amber} onClick={() => onView(it)} /></TableCell>
               <TableCell align="right"><Num v={it.kind === "asset" ? it.onLoan : 0} color={KINDS.asset.color} onClick={() => onView(it)} /></TableCell>
               <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                <Typography component="span" sx={{ fontWeight: 900, fontSize: "1.02rem", color: tone }}>{fmt(av)}</Typography>
-                <Typography component="span" sx={{ ml: 0.5, fontSize: "0.76rem", color: TEXT_SUB }}>{it.unit}</Typography>
+                <Typography component="span" sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: tone }}>{fmt(av)}</Typography>
+                <Typography component="span" sx={{ ml: 0.5, fontSize: FS.sm, color: TEXT_SUB }}>{it.unit}</Typography>
               </TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
                 <StockState it={it} />
@@ -274,23 +258,23 @@ const RequestTable = ({ rows, onOpen, itemById }) => (
           return (
             <TableRow key={r._id} hover onClick={() => onOpen(r._id)} sx={{ cursor: "pointer" }}>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
-                <Typography sx={{ fontWeight: 700, fontSize: "0.86rem" }}>{r.docNo}</Typography>
+                <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }}>{r.docNo}</Typography>
                 <Typography variant="caption" sx={{ color: TEXT_SUB }}>{thaiDate(r.createdAt)}</Typography>
               </TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <Avatar sx={{ width: 26, height: 26, fontSize: "0.75rem", fontWeight: 800, bgcolor: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
+                  <Avatar sx={{ width: 26, height: 26, fontSize: FS.xs, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
                   <span>{r.requester?.name}</span>
                 </Stack>
               </TableCell>
               <TableCell sx={{ maxWidth: 320 }}>
                 <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
                   <JobTypeChip job={jobOf(r)} />
-                  <Typography noWrap sx={{ fontSize: "0.84rem", minWidth: 0 }}>{r.jobTitle}</Typography>
+                  <Typography noWrap sx={{ fontSize: FS.base, minWidth: 0 }}>{r.jobTitle}</Typography>
                 </Stack>
               </TableCell>
               <TableCell sx={{ maxWidth: 300 }}><LineThumbs lines={r.lines} itemById={itemById} /></TableCell>
-              <TableCell sx={{ whiteSpace: "nowrap", color: overdue ? "#dc2626" : TEXT_SUB, fontWeight: overdue ? 800 : 400 }}>
+              <TableCell sx={{ whiteSpace: "nowrap", color: overdue ? C.red : TEXT_SUB, fontWeight: overdue ? FW.bold : FW.regular }}>
                 {r.dueReturnAt && left > 0 ? `${thaiDate(r.dueReturnAt)}${overdue ? " · เลยกำหนด" : ""}` : "—"}
               </TableCell>
               <TableCell><ReqBadge r={r} /></TableCell>
@@ -307,22 +291,22 @@ const RequestRow = ({ r, onOpen, itemById }) => {
   const left = outstanding(r);
   const overdue = r.status === "issued" && left > 0 && r.dueReturnAt && new Date(r.dueReturnAt) < new Date(new Date().toDateString());
   return (
-    <Box role="button" onClick={() => onOpen(r._id)} sx={{ ...CARD, p: 1.5, cursor: "pointer", "&:hover": { borderColor: "#cbd5e1" }, "&:active": { bgcolor: "#f8fafc" } }}>
+    <Box role="button" onClick={() => onOpen(r._id)} sx={{ ...CARD, p: 1.5, cursor: "pointer", "&:hover": { borderColor: C.lineStrong }, "&:active": { bgcolor: C.surface } }}>
       <Stack direction="row" spacing={1.25} alignItems="center">
-        <Avatar sx={{ width: 34, height: 34, fontSize: "0.9rem", fontWeight: 800, bgcolor: personColor(r.requester?.name), flexShrink: 0 }}>{personInitial(r.requester?.name)}</Avatar>
+        <Avatar sx={{ width: 34, height: 34, fontSize: FS.md, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name), flexShrink: 0 }}>{personInitial(r.requester?.name)}</Avatar>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.93rem" }}>{r.requester?.name}</Typography>
+          <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{r.requester?.name}</Typography>
           <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{r.docNo} · {thaiDate(r.createdAt)}</Typography>
         </Box>
         <ReqBadge r={r} />
       </Stack>
       <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 1, minWidth: 0 }}>
         <JobTypeChip job={jobOf(r)} />
-        <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 600, color: TEXT_MAIN, minWidth: 0 }}>{r.jobTitle}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, minWidth: 0 }}>{r.jobTitle}</Typography>
       </Stack>
       <Box sx={{ mt: 1, pt: 1, borderTop: `1px solid ${BORDER_MAIN}` }}><LineThumbs lines={r.lines} itemById={itemById} size={38} /></Box>
       {r.dueReturnAt && left > 0 && (
-        <Typography variant="caption" sx={{ fontWeight: 700, color: overdue ? "#dc2626" : KINDS.asset.color, display: "block", mt: 0.25 }}>
+        <Typography variant="caption" sx={{ fontWeight: FW.semi, color: overdue ? C.red : KINDS.asset.color, display: "block", mt: 0.25 }}>
           คืนภายใน {thaiDate(r.dueReturnAt)}{overdue ? " · เลยกำหนด" : ""}
         </Typography>
       )}
@@ -338,22 +322,22 @@ const RequestRow = ({ r, onOpen, itemById }) => {
 const MoveRow = ({ m, item }) => {
   const t = MOVE_TYPES[m.type] || MOVE_TYPES.adjust;
   const ref = [m.docNo, m.jobTitle || m.note].filter(Boolean).join(" · ");
-  const qtyColor = t.neutral ? t.color : m.qty > 0 ? "#16a34a" : "#dc2626";
+  const qtyColor = t.neutral ? t.color : m.qty > 0 ? C.green : C.red;
   return (
-    <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, "&:first-of-type": { borderTop: 0 }, "&:hover": { bgcolor: "#fafafa" } }}>
+    <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, "&:first-of-type": { borderTop: 0 }, "&:hover": { bgcolor: C.surface } }}>
       <Thumb item={item || { kind: "consumable" }} size={48} radius={2.5} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.9rem", minWidth: 0 }}>{m.itemName}</Typography>
-          <Box component="span" sx={{ flexShrink: 0, px: 0.9, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: "0.72rem", fontWeight: 800,
+          <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, minWidth: 0 }}>{m.itemName}</Typography>
+          <Box component="span" sx={{ flexShrink: 0, px: 0.9, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold,
             color: t.color, bgcolor: `${t.color}14` }}>{t.label}</Box>
         </Stack>
-        {ref && <Typography noWrap sx={{ fontSize: "0.78rem", color: TEXT_MAIN, mt: 0.25 }}>{ref}</Typography>}
-        <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{m.by?.name} · {moment(m.at).format("HH:mm")} น.</Typography>
+        {ref && <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_MAIN, mt: 0.25 }}>{ref}</Typography>}
+        <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{m.by?.name} · {moment(m.at).format("HH:mm")} น.</Typography>
       </Box>
       <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-        <Typography sx={{ fontWeight: 900, fontSize: "1.15rem", lineHeight: 1.1, color: qtyColor }}>{t.neutral ? "" : m.qty > 0 ? "+" : ""}{fmt(m.qty)}</Typography>
-        <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>คงเหลือ {fmt(m.balance)} {m.unit}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, lineHeight: 1.1, color: qtyColor }}>{t.neutral ? "" : m.qty > 0 ? "+" : ""}{fmt(m.qty)}</Typography>
+        <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>คงเหลือ {fmt(m.balance)} {m.unit}</Typography>
       </Box>
     </Stack>
   );
@@ -378,20 +362,20 @@ const ReturnTable = ({ rows, onOpen, itemById }) => (
         {rows.map((r) => (
           <TableRow key={r._id} hover onClick={() => onOpen(r._id)} sx={{ cursor: "pointer" }}>
             <TableCell sx={{ whiteSpace: "nowrap" }}>
-              <Typography sx={{ fontWeight: 700, fontSize: "0.86rem" }}>{r.docNo}</Typography>
+              <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }}>{r.docNo}</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB }}>{thaiDate(r.createdAt)}</Typography>
             </TableCell>
             <TableCell sx={{ whiteSpace: "nowrap" }}>
               <Stack direction="row" spacing={1} alignItems="center">
-                <Avatar sx={{ width: 26, height: 26, fontSize: "0.75rem", fontWeight: 800, bgcolor: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
+                <Avatar sx={{ width: 26, height: 26, fontSize: FS.xs, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
                 <span>{r.requester?.name}</span>
               </Stack>
             </TableCell>
             <TableCell sx={{ maxWidth: 300 }}>
-              <Typography sx={{ fontSize: "0.82rem", fontWeight: 700 }}>{r.requestDocNo}</Typography>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{r.requestDocNo}</Typography>
               <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
                 <JobTypeChip job={jobOf(r)} />
-                <Typography noWrap sx={{ fontSize: "0.78rem", color: TEXT_SUB, minWidth: 0 }}>{r.jobTitle}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, minWidth: 0 }}>{r.jobTitle}</Typography>
               </Stack>
             </TableCell>
             <TableCell sx={{ maxWidth: 280 }}><LineThumbs lines={r.lines} itemById={itemById} /></TableCell>
@@ -405,18 +389,18 @@ const ReturnTable = ({ rows, onOpen, itemById }) => (
 );
 
 const ReturnCard = ({ r, onOpen, itemById }) => (
-  <Box role="button" onClick={() => onOpen(r._id)} sx={{ ...CARD, p: 1.5, minWidth: 0, overflow: "hidden", cursor: "pointer", "&:hover": { borderColor: "#cbd5e1" }, "&:active": { bgcolor: "#f8fafc" } }}>
+  <Box role="button" onClick={() => onOpen(r._id)} sx={{ ...CARD, p: 1.5, minWidth: 0, overflow: "hidden", cursor: "pointer", "&:hover": { borderColor: C.lineStrong }, "&:active": { bgcolor: C.surface } }}>
     <Stack direction="row" spacing={1.25} alignItems="center">
-      <Avatar sx={{ width: 34, height: 34, fontSize: "0.9rem", fontWeight: 800, bgcolor: personColor(r.requester?.name), flexShrink: 0 }}>{personInitial(r.requester?.name)}</Avatar>
+      <Avatar sx={{ width: 34, height: 34, fontSize: FS.md, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name), flexShrink: 0 }}>{personInitial(r.requester?.name)}</Avatar>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.93rem" }}>{r.requester?.name}</Typography>
+        <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{r.requester?.name}</Typography>
         <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{r.docNo} · {thaiDate(r.createdAt)}</Typography>
       </Box>
       <Box sx={{ flexShrink: 0 }}><RtBadge status={r.status} /></Box>
     </Stack>
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 1, minWidth: 0 }}>
       <JobTypeChip job={jobOf(r)} />
-      <Typography noWrap sx={{ fontSize: "0.82rem", color: TEXT_MAIN, minWidth: 0 }}>อ้าง {r.requestDocNo} · {r.jobTitle}</Typography>
+      <Typography noWrap sx={{ fontSize: FS.base, color: TEXT_MAIN, minWidth: 0 }}>อ้าง {r.requestDocNo} · {r.jobTitle}</Typography>
     </Stack>
     <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1, pt: 1, borderTop: `1px solid ${BORDER_MAIN}` }}>
       <Box sx={{ flex: 1, minWidth: 0 }}><LineThumbs lines={r.lines} itemById={itemById} size={38} /></Box>
@@ -438,22 +422,21 @@ const DamagedDialog = ({ item, onClose, onSaved }) => {
     setBusy(true); setErr("");
     try { onSaved(await StockService.damaged(item._id, action, qty, note), action); } catch (e) { setErr(errorText(e)); } finally { setBusy(false); }
   };
-  const tone = action === "repair" ? "#0f766e" : "#64748b";
   return (
     <Dialog open onClose={() => !busy && onClose()} fullWidth maxWidth="xs">
-      <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>ของชำรุด · รอซ่อม</DialogTitle>
+      <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>ของชำรุด · รอซ่อม</DialogTitle>
       <DialogContent>
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 2 }}>
           <Thumb item={item} size={44} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography noWrap sx={{ fontWeight: 800 }}>{item.name}</Typography>
-            <Typography sx={{ fontSize: "0.78rem", color: "#b45309", fontWeight: 700 }}>รอซ่อม {fmt(item.damaged)} {item.unit}</Typography>
+            <Typography noWrap sx={{ fontWeight: FW.bold }}>{item.name}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: C.amberDark, fontWeight: FW.semi }}>รอซ่อม {fmt(item.damaged)} {item.unit}</Typography>
           </Box>
         </Stack>
-        <Stack direction="row" sx={{ p: 0.4, borderRadius: 2, bgcolor: "#f1f5f9", mb: 1.5 }}>
+        <Stack direction="row" sx={{ p: 0.4, borderRadius: 2, bgcolor: C.fill, mb: 1.5 }}>
           {[["repair", "ซ่อมเสร็จ · กลับเข้าคลัง"], ["writeoff", "ตัดจำหน่าย"]].map(([k, label]) => (
-            <ButtonBase key={k} onClick={() => setAction(k)} sx={{ flex: 1, height: 34, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.82rem", fontWeight: action === k ? 800 : 600,
-              color: action === k ? (k === "repair" ? "#0f766e" : "#334155") : TEXT_SUB, bgcolor: action === k ? "#fff" : "transparent", boxShadow: action === k ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>{label}</ButtonBase>
+            <ButtonBase key={k} onClick={() => setAction(k)} sx={{ flex: 1, height: 34, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.base, fontWeight: action === k ? FW.bold : FW.semi,
+              color: action === k ? (k === "repair" ? C.tealDark : C.text) : TEXT_SUB, bgcolor: action === k ? C.white : "transparent", boxShadow: action === k ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>{label}</ButtonBase>
           ))}
         </Stack>
         <TextField fullWidth size="small" type="number" label="จำนวน" value={qty} onChange={(e) => setQty(Math.min(item.damaged, Math.max(1, Math.floor(Number(e.target.value) || 1))))}
@@ -463,9 +446,9 @@ const DamagedDialog = ({ item, onClose, onSaved }) => {
         {err && <Alert severity="error" sx={{ mt: 1.5 }}>{err}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: 700 }}>ยกเลิก</Button>
+        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ยกเลิก</Button>
         <Button variant="contained" onClick={save} disabled={busy || (action === "writeoff" && !note.trim())}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: tone, "&:hover": { bgcolor: tone, filter: "brightness(0.92)", boxShadow: "none" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, filter: "brightness(0.92)", boxShadow: "none" } }}>
           {action === "repair" ? "ยืนยันซ่อมเสร็จ" : "ยืนยันตัดจำหน่าย"}
         </Button>
       </DialogActions>
@@ -595,11 +578,11 @@ export default function StockPage() {
       <Box sx={{ ...CARD, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5 }}>
         <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={{ xs: 1.25, sm: 2 }}>
           <Stack direction="row" alignItems="center" spacing={{ xs: 1.25, sm: 1.5 }} sx={{ flex: 1, minWidth: 0 }}>
-            <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(STOCK_ACCENT, 0.12), color: STOCK_ACCENT, "& svg": { fontSize: { xs: 20, sm: 22 }, filter: "drop-shadow(0 2px 3px rgba(17,24,39,.15))" } }}>
+            <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.blueSoft, color: STOCK_ACCENT, "& svg": { fontSize: { xs: 20, sm: 22 } } }}>
               <Inventory2 />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.08rem", sm: "1.2rem" }, color: TEXT_MAIN, lineHeight: 1.3 }}>สต๊อกของ · ทรัพย์สินแผนก</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.3 }}>สต๊อกของ · ทรัพย์สินแผนก</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "block" }, lineHeight: 1.35 }}>
                 ยื่นใบเบิกอิงงาน → ผู้ดูแลคลังอนุมัติ = ตัดยอด · ทรัพย์สินยืมแล้วต้องคืน
               </Typography>
@@ -612,12 +595,12 @@ export default function StockPage() {
             )}
           </Stack>
           {cfg?.depts?.length > 1 && (
-            <Stack direction="row" sx={{ p: 0.4, borderRadius: 2.5, bgcolor: "#f1f5f9", flexShrink: 0 }}>
+            <Stack direction="row" sx={{ p: 0.4, borderRadius: 2.5, bgcolor: C.fill, flexShrink: 0 }}>
               {cfg.depts.map((d) => (
                 <ButtonBase key={d.value} onClick={() => { setDept(d.value); setCat(""); setItems(null); setRequests(null); setMoves(null); }}
-                  sx={{ flex: 1, px: 1.5, py: 0.6, borderRadius: 2, fontFamily: "inherit", fontSize: "0.82rem", whiteSpace: "nowrap",
-                    fontWeight: dept === d.value ? 800 : 600, color: dept === d.value ? STOCK_DARK : TEXT_SUB,
-                    bgcolor: dept === d.value ? "#fff" : "transparent", boxShadow: dept === d.value ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>
+                  sx={{ flex: 1, px: 1.5, py: 0.6, borderRadius: 2, fontFamily: "inherit", fontSize: FS.base, whiteSpace: "nowrap",
+                    fontWeight: dept === d.value ? FW.bold : FW.semi, color: dept === d.value ? STOCK_DARK : TEXT_SUB,
+                    bgcolor: dept === d.value ? C.white : "transparent", boxShadow: dept === d.value ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>
                   คลัง{d.label}
                 </ButtonBase>
               ))}
@@ -632,7 +615,7 @@ export default function StockPage() {
               </Button>
             )}
             <Button variant="contained" startIcon={<Outbox />} onClick={() => setForm({ open: true, preset: null })} disabled={!items?.length}
-              sx={{ flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: STOCK_ACCENT, whiteSpace: "nowrap", "&:hover": { bgcolor: STOCK_DARK, boxShadow: "none" } }}>
+              sx={{ flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, whiteSpace: "nowrap", "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
               ยื่นใบเบิก
             </Button>
           </Stack>
@@ -644,12 +627,12 @@ export default function StockPage() {
             const on = tab === t.key;
             return (
               <ButtonBase key={t.key} onClick={() => setTab(t.key)} aria-current={on ? "page" : undefined}
-                sx={{ flexShrink: 0, gap: 0.6, px: { xs: 1.25, sm: 1.5 }, py: 1.1, fontFamily: "inherit", whiteSpace: "nowrap", fontSize: "0.84rem", fontWeight: on ? 800 : 600,
-                  color: on ? STOCK_ACCENT : TEXT_SUB, borderBottom: `2px solid ${on ? STOCK_ACCENT : "transparent"}`, mb: "-1px", "&:hover": { color: on ? STOCK_ACCENT : TEXT_MAIN } }}>
+                sx={{ flexShrink: 0, gap: 0.6, px: { xs: 1.25, sm: 1.5 }, py: 1.1, fontFamily: "inherit", whiteSpace: "nowrap", fontSize: FS.base, fontWeight: on ? FW.bold : FW.semi,
+                  color: on ? C.red : TEXT_SUB, borderBottom: `3px solid ${on ? C.red : "transparent"}`, mb: "-1px", "&:hover": { color: on ? C.red : TEXT_MAIN } }}>
                 {t.label}
                 {t.count > 0 && (
-                  <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, fontSize: "0.68rem", fontWeight: 800, display: "inline-flex", alignItems: "center", justifyContent: "center",
-                    bgcolor: t.alert ? "#dc2626" : "#f1f5f9", color: t.alert ? "#fff" : TEXT_SUB }}>{t.count}</Box>
+                  <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, display: "inline-flex", alignItems: "center", justifyContent: "center",
+                    bgcolor: t.alert ? C.red : C.fill, color: t.alert ? C.white : TEXT_SUB }}>{t.count}</Box>
                 )}
               </ButtonBase>
             );
@@ -658,7 +641,7 @@ export default function StockPage() {
       </Box>
 
       <Stack direction="row" spacing={1} sx={{ mb: 1.25 }}>
-        <TextField size="small" fullWidth value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: 1, minWidth: 0, bgcolor: "#fff", "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
+        <TextField size="small" fullWidth value={q} onChange={(e) => setQ(e.target.value)} sx={{ flex: 1, minWidth: 0, bgcolor: C.white, "& .MuiOutlinedInput-root": { borderRadius: 2 } }}
           placeholder={tab === "items" ? (isDesktop ? "ค้นหาชื่อ / รหัส / ที่เก็บ" : "ค้นหาสินค้า") : (isDesktop ? "ค้นหาเลขที่ / ชื่อ / งาน / รายการ" : "ค้นหาใบเบิก")}
           InputProps={{
             startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: TEXT_SUB }} /></InputAdornment>,
@@ -667,8 +650,8 @@ export default function StockPage() {
         {tab === "items" && categories.length > 0 && (
           <TextField select size="small" value={cat} onChange={(e) => setCat(e.target.value)}
             SelectProps={{ displayEmpty: true, MenuProps: { PaperProps: { sx: { maxHeight: 360, borderRadius: 2 } } } }}
-            sx={{ width: { xs: 132, sm: 220 }, flexShrink: 0, bgcolor: "#fff", "& .MuiOutlinedInput-root": { borderRadius: 2 },
-              "& .MuiSelect-select": { fontWeight: cat ? 700 : 500, color: cat ? TEXT_MAIN : TEXT_SUB } }}>
+            sx={{ width: { xs: 132, sm: 220 }, flexShrink: 0, bgcolor: C.white, "& .MuiOutlinedInput-root": { borderRadius: 2 },
+              "& .MuiSelect-select": { fontWeight: cat ? FW.semi : FW.medium, color: cat ? TEXT_MAIN : TEXT_SUB } }}>
             <MenuItem value="">ทุกหมวดหมู่ ({fmt((items || []).length)})</MenuItem>
             {categories.map((c) => <MenuItem key={c} value={c}>{c} ({fmt(catCount[c] || 0)})</MenuItem>)}
             {catCount["-"] > 0 && <MenuItem value="-" sx={{ color: TEXT_SUB }}>ไม่ระบุหมวด ({fmt(catCount["-"])})</MenuItem>}
@@ -688,10 +671,10 @@ export default function StockPage() {
             ]} />
           ) : <Box sx={{ mb: 1.5 }}>
             <ViewTiles compact value={kind} onChange={setKind} isMobile={!isDesktop} groups={[{ title: "", items: [
-              { value: "all", label: "ทั้งหมด", count: itemsBase.length, unit: "รายการ", icon: <Apps />, color: "#475569" },
+              { value: "all", label: "ทั้งหมด", count: itemsBase.length, unit: "รายการ", icon: <Apps />, color: C.sub },
               { value: "consumable", label: KINDS.consumable.full, shortLabel: KINDS.consumable.label, count: itemsBase.filter((i) => i.kind === "consumable").length, unit: "รายการ", icon: <Category />, color: KINDS.consumable.color },
               { value: "asset", label: KINDS.asset.full, shortLabel: KINDS.asset.label, count: itemsBase.filter((i) => i.kind === "asset").length, unit: "รายการ", icon: <Handyman />, color: KINDS.asset.color },
-              { value: "low", label: "ใกล้หมด / หมด", shortLabel: "ใกล้หมด", count: lowCount, unit: "รายการ", icon: <WarningAmber />, color: "#d97706", alert: lowCount > 0 },
+              { value: "low", label: "ใกล้หมด / หมด", shortLabel: "ใกล้หมด", count: lowCount, unit: "รายการ", icon: <WarningAmber />, color: C.amber, alert: lowCount > 0 },
             ] }]} />
           </Box>}
           {loading(items) ? <Box sx={gridSx}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={150} />)}</Box>
@@ -725,7 +708,7 @@ export default function StockPage() {
             ]} />
           ) : <Box sx={{ mb: 1.5 }}>
             <ViewTiles compact value={curStatus} onChange={setStatus} isMobile={!isDesktop} groups={[{ title: "", items: [
-              { value: "all", label: "ทุกสถานะ", count: reqBase.length, unit: "ใบ", icon: <Apps />, color: "#475569" },
+              { value: "all", label: "ทุกสถานะ", count: reqBase.length, unit: "ใบ", icon: <Apps />, color: C.sub },
               ...REQ_VIEW_ORDER.filter((st) => st === curStatus || (reqCounts[st] || 0) > 0).map((st) => ({
                 value: st, label: REQ_VIEW[st].label, count: reqCounts[st] || 0, unit: "ใบ", color: REQ_VIEW[st].color, alert: st === "pending" && canManage,
                 icon: <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: REQ_VIEW[st].color, display: "inline-block" }} />,
@@ -762,9 +745,9 @@ export default function StockPage() {
                 return (
                   <Box key={day}>
                     <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 0.75, px: 0.5 }}>
-                      <Typography sx={{ fontWeight: 800, fontSize: "0.86rem", color: TEXT_MAIN }}>{isToday ? "วันนี้" : thaiDate(day)}</Typography>
+                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: TEXT_MAIN }}>{isToday ? "วันนี้" : thaiDate(day)}</Typography>
                       <Box sx={{ flex: 1, height: 1, bgcolor: BORDER_MAIN }} />
-                      <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, fontWeight: 700 }}>{list.length} รายการ</Typography>
+                      <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi }}>{list.length} รายการ</Typography>
                     </Stack>
                     <Box sx={{ ...CARD, overflow: "hidden" }}>
                       {list.map((m) => <MoveRow key={m._id} m={m} item={itemById.get(String(m.item))} />)}
@@ -796,7 +779,7 @@ export default function StockPage() {
       <ItemInsight item={insight ? itemById.get(String(insight._id)) || insight : null} dept={dept} requests={requests || []}
         onClose={() => setInsight(null)} onOpenRequest={(id) => { setInsight(null); openReq(id); }} />
       <Snackbar open={Boolean(toast)} autoHideDuration={3500} onClose={() => setToast("")} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
-        <Alert severity="success" variant="filled" onClose={() => setToast("")} sx={{ fontWeight: 700 }}>{toast}</Alert>
+        <Alert severity="success" variant="filled" onClose={() => setToast("")} sx={{ fontWeight: FW.semi }}>{toast}</Alert>
       </Snackbar>
     </Box>
   );

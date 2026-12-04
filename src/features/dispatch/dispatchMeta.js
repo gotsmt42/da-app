@@ -8,24 +8,25 @@
  * ออกไปแล้วตามที่ผู้ใช้สั่ง — ย้ายมาอยู่กับ feature ที่ใช้จริง หมวด dispatch จึงไม่ต้องพึ่ง
  * features/sales อีกต่อไป
  */
+import { C } from "@/shared/theme";
 import { ROLE_COLOR, ROLES } from "@/shared/utils/roles";
 
 /** ส้ม = ใบแจ้งงาน · ม่วง = ฝ่ายขาย (คนส่งคำขอ) — แยกสีให้รู้ว่ากำลังดูอะไรอยู่ */
-export const DISPATCH_ACCENT = "#f59e0b";
+export const DISPATCH_ACCENT = C.blue;
 export const SALES_ACCENT = ROLE_COLOR[ROLES.SALE];
 
-export const TEXT_SUB = "#64748b";
-export const BORDER_MAIN = "#e6e9ef";
-export const SURFACE_SUBTLE = "#f8fafc";
+export const TEXT_SUB = C.muted;
+export const BORDER_MAIN = C.line;
+export const SURFACE_SUBTLE = C.surface;
 
 /** สถานะของ "ทั้งใบ" */
 export const DISPATCH_STATUS_META = {
   // ⚠️ "รอลงแผนงาน" ไม่ใช่ "รอมอบหมาย" — ใบจะพ้นสถานะนี้ก็ต่อเมื่อมีวันเข้างานจริงแล้วเท่านั้น
   // (recomputeStatus ฝั่ง server บังคับไว้) เลือกช่างไว้ก่อนไม่ทำให้ใบขยับสถานะ
-  requested:   { label: "รอลงแผนงาน",    color: "#f59e0b" },
-  rejected:    { label: "ตีกลับให้แก้",  color: "#ef4444" },
-  assigned:    { label: "ลงแผนงานแล้ว",  color: "#3b82f6" },
-  cancelled:   { label: "ยกเลิก",        color: "#94a3b8" },
+  requested:   { label: "รอลงแผนงาน",    color: C.amber },
+  rejected:    { label: "ตีกลับให้แก้",  color: C.red },
+  assigned:    { label: "ลงแผนงานแล้ว",  color: C.blue },
+  cancelled:   { label: "ยกเลิก",        color: C.faint },
 };
 
 /**
@@ -34,10 +35,10 @@ export const DISPATCH_STATUS_META = {
  * ถ้าใช้ชุดเดียวกันจะตอบไม่ได้ว่า "ใครยังไม่ขยับ"
  */
 export const ASSIGNEE_STATUS_META = {
-  assigned:     { label: "รอรับทราบ",   color: "#94a3b8" },
-  acknowledged: { label: "รับทราบแล้ว", color: "#3b82f6" },
-  done:         { label: "เสร็จแล้ว",   color: "#10b981" },
-  declined:     { label: "รับงานไม่ได้", color: "#ef4444" },
+  assigned:     { label: "รอรับทราบ",   color: C.faint },
+  acknowledged: { label: "รับทราบแล้ว", color: C.blue },
+  done:         { label: "เสร็จแล้ว",   color: C.green },
+  declined:     { label: "รับงานไม่ได้", color: C.red },
 };
 
 /** ย่อจำนวนเงินให้อ่านง่ายบนการ์ดแคบๆ — ฿1,250,000 → ฿1.25 ล้าน */
@@ -59,11 +60,11 @@ export const fullBaht = (n) =>
  * ไฟล์ทีละใบเพื่อหาว่ามี PO ไหม
  */
 export const DOC_TYPE_META = {
-  quotation:  { label: "ใบเสนอราคา", short: "QT", color: "#0891b2", commercial: true },
-  po:         { label: "ใบสั่งซื้อ (PO)", short: "PO", color: "#059669", commercial: true },
-  site_photo: { label: "รูปหน้างาน", short: "รูป", color: "#8b5cf6" },
-  drawing:    { label: "แบบแปลน", short: "แบบ", color: "#6366f1" },
-  other:      { label: "อื่นๆ", short: "อื่น", color: "#64748b" },
+  quotation:  { label: "ใบเสนอราคา", short: "QT", color: C.cyan, commercial: true },
+  po:         { label: "ใบสั่งซื้อ (PO)", short: "PO", color: C.green, commercial: true },
+  site_photo: { label: "รูปหน้างาน", short: "รูป", color: C.purple },
+  drawing:    { label: "แบบแปลน", short: "แบบ", color: C.blue },
+  other:      { label: "อื่นๆ", short: "อื่น", color: C.muted },
 };
 
 export const DOC_TYPE_ORDER = ["quotation", "po", "drawing", "site_photo", "other"];
@@ -76,10 +77,10 @@ export const DOC_TYPE_ORDER = ["quotation", "po", "drawing", "site_photo", "othe
  * ระบบสถานะซ้อนกัน 2 ชุดทำให้ใบขึ้นว่า "รอรับทราบ" ค้างตลอด ทั้งที่ช่างทำงานเสร็จไปแล้ว
  */
 export const JOB_STATUS_META = {
-  "กำลังรอยืนยัน":      { color: "#f97316" },
-  "ยืนยันแล้ว":         { color: "#3b82f6" },
-  "กำลังดำเนินการ":     { color: "#8b5cf6" },
-  "ดำเนินการเสร็จสิ้น": { color: "#10b981" },
+  "กำลังรอยืนยัน":      { color: C.orange },
+  "ยืนยันแล้ว":         { color: C.blue },
+  "กำลังดำเนินการ":     { color: C.purple },
+  "ดำเนินการเสร็จสิ้น": { color: C.green },
 };
 
-export const jobStatusColor = (status) => JOB_STATUS_META[status]?.color || "#64748b";
+export const jobStatusColor = (status) => JOB_STATUS_META[status]?.color || C.muted;

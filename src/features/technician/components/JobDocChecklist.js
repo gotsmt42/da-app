@@ -8,6 +8,7 @@
  *      • เอกสารประจำงานในหน้า Event (ฝั่งช่าง) — EditEventDocs
  *    ชนิดเอกสาร/สี/ไอคอน/บังคับ = shared/utils/jobDocTypes.js (ชุดเดียวกับฝั่งแอดมิน) · แถวไฟล์ = AttachmentList
  */
+import { C, FS, FW } from "@/shared/theme";
 import React, { useState, useRef, useMemo, useCallback } from "react";
 import {
   Box, Typography, Stack, Button, Divider, Menu, MenuItem, ListItemIcon, ListItemText,
@@ -35,13 +36,13 @@ const capitalize = (str = "") => str.charAt(0).toUpperCase() + str.slice(1);
 // โดยไม่ต้องเดาหรือไปถามแอดมิน
 export const DOCUMENT_TYPES = [
   {
-    type: "report", label: "Service Report", color: "#2563eb", alwaysRequired: true,
+    type: "report", label: "Service Report", color: C.blue, alwaysRequired: true,
     icon: <Description sx={{ fontSize: 20 }} />,
     desc: "ใบรายงานผลการเข้าปฏิบัติงานครั้งนี้ — ทุกงานต้องแนบก่อนขอปิดงาน",
   },
   {
     // 🔁 (26 ต.ค. 2569 ผู้ใช้) "ใบเสนอราคาเพิ่มเติม" — ไม่ใช่ใบเสนอราคาของงานนี้เอง กันสับสน
-    type: "quotation", label: "ใบเสนอราคาเพิ่มเติม", color: "#d97706", alwaysRequired: false,
+    type: "quotation", label: "ใบเสนอราคาเพิ่มเติม", color: C.amber, alwaysRequired: false,
     icon: <RequestQuote sx={{ fontSize: 20 }} />,
     desc: "ใบเสนอราคาที่ต้องเสนอลูกค้าเพิ่มจากงานนี้ เช่น อะไหล่ที่ต้องเปลี่ยน หรืองานซ่อมเพิ่มเติมที่พบหน้างาน",
     question: "งานนี้ต้องเสนอราคางานเพิ่มเติมให้ลูกค้าไหม?",
@@ -51,7 +52,7 @@ export const DOCUMENT_TYPES = [
     uploadHint: "แนบไฟล์ใบเสนอราคาที่ทำให้ลูกค้า — แอดมินจะนำไปติดตามผลกับลูกค้าต่อในหน้า “ติดตามใบเสนอราคา”",
   },
   {
-    type: "invoice", label: "เอกสารการเงิน", color: "#0891b2", alwaysRequired: false,
+    type: "invoice", label: "เอกสารการเงิน", color: C.cyan, alwaysRequired: false,
     icon: <ReceiptLong sx={{ fontSize: 20 }} />,
     desc: "ใบวางบิล / ใบกำกับภาษี / ใบเสร็จ — แนบแล้วบันทึกการวางบิลและการรับเงินได้ในช่องนี้",
     question: "งานนี้ต้องวางบิลลูกค้าไหม?",
@@ -61,7 +62,7 @@ export const DOCUMENT_TYPES = [
     uploadHint: "แนบใบวางบิล / ใบกำกับภาษี / ใบเสร็จ — แล้วกดบันทึกการวางบิลเพื่อติดตามรับเงิน",
   },
   {
-    type: "completion", label: "ใบส่งมอบงาน", color: "#059669", alwaysRequired: false,
+    type: "completion", label: "ใบส่งมอบงาน", color: C.green, alwaysRequired: false,
     icon: <AssignmentTurnedIn sx={{ fontSize: 20 }} />,
     desc: "ใบส่งมอบงานที่ลูกค้าเซ็นรับงานเรียบร้อยแล้ว",
     question: "งานนี้มีใบส่งมอบงานที่ลูกค้าเซ็นรับไหม?",
@@ -180,15 +181,15 @@ const DocumentFileList = ({ type, files, isUploading, uploadProgress, onFileUplo
             sx={{
               width: "100%", display: "flex", alignItems: "center", gap: 1, minHeight: 40,
               px: 1.5, borderRadius: 2, cursor: "pointer", font: "inherit", textAlign: "left",
-              border: `1px dashed ${ACCENT_LINE}`, bgcolor: "#fff", color: ACCENT,
+              border: `1px dashed ${ACCENT_LINE}`, bgcolor: C.white, color: ACCENT,
               transition: "background-color .15s, border-color .15s, color .15s",
               "&:hover": { bgcolor: ACCENT_SOFT, borderColor: ACCENT },
             }}>
             <CloudUpload sx={{ fontSize: 19, color: "inherit" }} />
-            <Typography component="span" sx={{ fontSize: "0.84rem", fontWeight: 700, color: "inherit" }}>
+            <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: "inherit" }}>
               {fileList.length > 0 ? "เพิ่มไฟล์" : "แนบไฟล์"}
             </Typography>
-            <Typography component="span" noWrap sx={{ fontSize: "0.7rem", color: FAINT, ml: "auto", minWidth: 0 }}>
+            <Typography component="span" noWrap sx={{ fontSize: FS.micro, color: FAINT, ml: "auto", minWidth: 0 }}>
               PDF · รูป · Word · Excel
             </Typography>
           </Box>
@@ -227,14 +228,14 @@ const DocumentChecklistItem = ({
   const notApplicable = complete && applicable === false && !alwaysRequired && !requiredByJobType;
   const required = alwaysRequired || requiredByJobType;
   const state = notApplicable ? { text: "ไม่มี", fg: MUTED }
-    : complete ? { text: `แนบแล้ว ${files.length} ไฟล์`, fg: "#15803d" }
-    : alwaysRequired && hasFiles ? { text: "รอยืนยัน", fg: "#b45309" }
-    : required || applicable === true ? { text: "ต้องแนบไฟล์", fg: "#b45309" }
+    : complete ? { text: `แนบแล้ว ${files.length} ไฟล์`, fg: C.greenDark }
+    : alwaysRequired && hasFiles ? { text: "รอยืนยัน", fg: C.amberDark }
+    : required || applicable === true ? { text: "ต้องแนบไฟล์", fg: C.amberDark }
     : { text: "รอตอบ", fg: MUTED };
   const sub = requiredByJobType && !complete ? "งาน PM ต้องแนบทุกครั้ง" : !complete ? desc : "";
   const linkBtn = (text, onClick) => (
     <Button size="small" onClick={onClick}
-      sx={{ textTransform: "none", fontSize: "0.76rem", fontWeight: 700, minWidth: "auto", px: 0.75, py: 0.25, color: ACCENT, flexShrink: 0 }}>
+      sx={{ textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, minWidth: "auto", px: 0.75, py: 0.25, color: ACCENT, flexShrink: 0 }}>
       {text}
     </Button>
   );
@@ -244,31 +245,31 @@ const DocumentChecklistItem = ({
   //    · ปุ่ม "+ แนบ / + เพิ่ม" มุมขวา · แถวไฟล์ภาพย่อด้านล่าง · ครบแล้วกรอบเขียวอ่อน
   const canAttach = !isLocked && !isUploading && (alwaysRequired || requiredByJobType || applicable === true);
   const pickRef = useRef(null);
-  const tone = notApplicable ? MUTED : complete ? "#16a34a" : state.fg === "#b45309" ? "#d97706" : "#94a3b8";
+  const tone = notApplicable ? MUTED : complete ? C.green : state.fg === C.amberDark ? C.amber : C.faint;
   const reqText = alwaysRequired ? "บังคับ" : requiredByJobType ? "บังคับงาน PM" : "ถ้ามี";
   return (
-    <Box sx={{ borderRadius: "14px", bgcolor: "#fff", border: "1px solid", borderColor: LINE, px: 1.5, py: 1.25,
+    <Box sx={{ borderRadius: "14px", bgcolor: C.white, border: "1px solid", borderColor: LINE, px: 1.5, py: 1.25,
       transition: "border-color .15s", ...(complete && !notApplicable ? { boxShadow: "0 1px 2px rgba(22,163,74,.06)" } : {}) }}>
       {/* ── หัว: กรอบไอคอน · ชื่อ + สถานะ · ปุ่มแนบ ── */}
       <Stack direction="row" alignItems="center" gap={1.25}>
         <Box sx={{ width: 38, height: 38, borderRadius: "11px", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-          bgcolor: notApplicable ? "#f1f5f9" : `${color}14`, color: notApplicable ? FAINT : color }}>
-          {complete && !notApplicable ? <CheckCircle sx={{ fontSize: 20, color: "#16a34a" }} /> : icon}
+          bgcolor: notApplicable ? C.fill : `${color}14`, color: notApplicable ? FAINT : color }}>
+          {complete && !notApplicable ? <CheckCircle sx={{ fontSize: 20, color: C.green }} /> : icon}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: notApplicable ? MUTED : INK, lineHeight: 1.3 }}>
-            {label}{required && <Box component="span" sx={{ color: "#dc2626", ml: 0.25 }}>*</Box>}
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: notApplicable ? MUTED : INK, lineHeight: 1.3 }}>
+            {label}{required && <Box component="span" sx={{ color: C.red, ml: 0.25 }}>*</Box>}
           </Typography>
           <Stack direction="row" alignItems="center" gap={0.5} sx={{ mt: 0.2, minWidth: 0 }}>
             <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: tone, flexShrink: 0 }} />
-            <Typography noWrap sx={{ fontSize: "0.76rem", fontWeight: 700, color: state.fg }}>{state.text}</Typography>
-            <Typography noWrap sx={{ fontSize: "0.74rem", color: FAINT }}>· {reqText}</Typography>
+            <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: state.fg }}>{state.text}</Typography>
+            <Typography noWrap sx={{ fontSize: FS.xs, color: FAINT }}>· {reqText}</Typography>
           </Stack>
         </Box>
         {canAttach && (
           <Button size="small" onClick={() => pickRef.current?.click()} startIcon={<CloudUpload sx={{ fontSize: "17px !important" }} />}
-            sx={{ flexShrink: 0, textTransform: "none", fontWeight: 800, fontSize: "0.8rem", borderRadius: "10px", px: 1.5, minHeight: 34,
-              bgcolor: ACCENT_SOFT, color: ACCENT, "&:hover": { bgcolor: "#dbeafe" } }}>
+            sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, fontSize: FS.sm, borderRadius: "10px", px: 1.5, minHeight: 34,
+              bgcolor: ACCENT_SOFT, color: ACCENT, "&:hover": { bgcolor: C.blueTint } }}>
             {hasFiles ? "เพิ่ม" : "แนบ"}
           </Button>
         )}
@@ -276,7 +277,7 @@ const DocumentChecklistItem = ({
 
       {/* คำอธิบายสั้น — เฉพาะช่องที่ยังไม่เสร็จ */}
       {sub && (
-        <Typography sx={{ fontSize: "0.76rem", color: MUTED, lineHeight: 1.5, mt: 0.75,
+        <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5, mt: 0.75,
           display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{sub}</Typography>
       )}
 
@@ -289,12 +290,12 @@ const DocumentChecklistItem = ({
           <Stack direction="row" alignItems="center" gap={0.75} role="checkbox" aria-checked={checked}
             onClick={!isLocked ? () => onToggleCheck(type, !checked) : undefined}
             sx={{ mt: 0.75, px: 1, py: 0.6, borderRadius: "10px", cursor: isLocked ? "default" : "pointer", opacity: isLocked ? 0.7 : 1,
-              bgcolor: checked ? ACCENT_SOFT : "#f8fafc", border: "1px solid", borderColor: checked ? ACCENT_LINE : LINE }}>
+              bgcolor: checked ? ACCENT_SOFT : C.surface, border: "1px solid", borderColor: checked ? ACCENT_LINE : LINE }}>
             {checked ? <CheckBox sx={{ fontSize: 21, color: ACCENT }} /> : <CheckBoxOutlineBlank sx={{ fontSize: 21, color: FAINT }} />}
-            <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: checked ? ACCENT : INK_2 }}>ยืนยันว่า Service Report ครบถ้วนแล้ว</Typography>
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: checked ? ACCENT : INK_2 }}>ยืนยันว่า Service Report ครบถ้วนแล้ว</Typography>
           </Stack>
           {checked && !hasFiles && (
-            <Typography sx={{ mt: 0.5, fontSize: "0.74rem", color: "#b45309", fontWeight: 600 }}>ยังไม่มีไฟล์ — แนบไฟล์ก่อนจึงจะนับว่าครบ</Typography>
+            <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: C.amberDark, fontWeight: FW.semi }}>ยังไม่มีไฟล์ — แนบไฟล์ก่อนจึงจะนับว่าครบ</Typography>
           )}
         </Box>
       ) : requiredByJobType || applicable === true ? (
@@ -307,16 +308,16 @@ const DocumentChecklistItem = ({
           )}
         </Box>
       ) : applicable === null || applicable === undefined ? (
-        <Box sx={{ mt: 1, p: 1, borderRadius: "10px", bgcolor: "#f8fafc", border: `1px solid ${LINE}` }}>
-          <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: INK_2, mb: 0.75 }}>
+        <Box sx={{ mt: 1, p: 1, borderRadius: "10px", bgcolor: C.surface, border: `1px solid ${LINE}` }}>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2, mb: 0.75 }}>
             {question || "งานนี้มีเอกสารนี้หรือไม่?"}
           </Typography>
           <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75 }}>
             {[["yes", yesLabel || "มี"], ["no", noLabel || "ไม่มี"]].map(([v, text]) => (
               <Button key={v} variant={v === "yes" ? "contained" : "outlined"} disableElevation disabled={isLocked} onClick={() => onSetApplicable(type, v === "yes")}
                 sx={v === "yes"
-                  ? { minHeight: 36, borderRadius: "10px", textTransform: "none", fontWeight: 800, fontSize: "0.8rem", bgcolor: ACCENT, "&:hover": { bgcolor: "#1d4ed8" } }
-                  : { minHeight: 36, borderRadius: "10px", textTransform: "none", fontWeight: 700, fontSize: "0.8rem", color: INK_2, borderColor: LINE, bgcolor: "#fff" }}>
+                  ? { minHeight: 36, borderRadius: "10px", textTransform: "none", fontWeight: FW.bold, fontSize: FS.sm, bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark } }
+                  : { minHeight: 36, borderRadius: "10px", textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, color: INK_2, borderColor: LINE, bgcolor: C.white }}>
                 {text}
               </Button>
             ))}
@@ -324,7 +325,7 @@ const DocumentChecklistItem = ({
         </Box>
       ) : (
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mt: 0.75 }}>
-          <Typography sx={{ fontSize: "0.78rem", color: MUTED }}>{noneText || "ไม่มีเอกสารนี้สำหรับงานนี้"}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{noneText || "ไม่มีเอกสารนี้สำหรับงานนี้"}</Typography>
           {!isLocked && linkBtn("เปลี่ยน", () => onSetApplicable(type, true))}
         </Stack>
       )}

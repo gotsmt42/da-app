@@ -10,6 +10,7 @@
  *    ⚠️ URL เดิมทุกอันยังใช้ได้ (ลิงก์แจ้งเตือน/บุ๊กมาร์ก) — แค่ไม่มีเมนูแยกแล้ว เข้าผ่านแท็บนี้
  *    ⚠️ แต่ละแท็บโชว์ตามสิทธิ์เดียวกับเมนูเดิม · เหลือแท็บเดียว = ไม่แสดงแถบ
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Link, useLocation } from "react-router-dom";
 import { Box, Stack } from "@mui/material";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -50,7 +51,7 @@ const GROUPS = {
  */
 export function TabStrip({ items }) {
   return (
-    <Stack direction="row" role="tablist" sx={{ mb: { xs: 1.25, sm: 1.5 }, gap: { xs: 0, sm: 0.5 }, bgcolor: "#fff", borderBottom: "1px solid #e6e9ef",
+    <Stack direction="row" role="tablist" sx={{ mb: { xs: 1.25, sm: 1.5 }, gap: { xs: 0, sm: 0.5 }, bgcolor: { xs: "transparent", sm: C.white }, borderBottom: `1px solid ${C.line}`,
       overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
       {items.map((t) => {
         const on = t.on;
@@ -61,17 +62,17 @@ export function TabStrip({ items }) {
             sx={{
               flex: { xs: "1 0 auto", sm: "0 0 auto" }, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 0.75,
               height: { xs: 42, sm: 44 }, px: { xs: 1.25, sm: 1.75 }, border: 0, borderRadius: 0, cursor: "pointer", font: "inherit", textDecoration: "none", whiteSpace: "nowrap",
-              fontSize: { xs: "0.84rem", sm: "0.88rem" }, fontWeight: on ? 700 : 500, bgcolor: "transparent",
-              color: on ? "#dc2626" : "#4b5563",
-              boxShadow: on ? "inset 0 -3px 0 #dc2626" : "none",
+              fontSize: { xs: FS.base, sm: FS.md }, fontWeight: on ? FW.semi : FW.medium, bgcolor: "transparent",
+              color: on ? C.red : C.sub,
+              boxShadow: on ? `inset 0 -3px 0 ${C.red}` : "none",
               "& svg": { fontSize: 18, display: { xs: "none", sm: "inline-block" } },
-              "&:hover": { color: on ? "#dc2626" : "#111827" },
+              "&:hover": { color: on ? C.red : C.ink },
             }}>
             {t.icon}
             {t.label}
             {n > 0 && (
               <Box component="span" sx={{ minWidth: 20, height: 20, px: 0.6, borderRadius: 99, display: "inline-grid", placeItems: "center",
-                fontSize: "0.72rem", fontWeight: 700, bgcolor: "#dc2626", color: "#fff" }}>{n > 99 ? "99+" : n}</Box>
+                fontSize: FS.xs, fontWeight: FW.semi, bgcolor: C.red, color: C.white }}>{n > 99 ? "99+" : n}</Box>
             )}
           </Box>
         );

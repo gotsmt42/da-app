@@ -1,3 +1,4 @@
+import { FW, FS, C } from "@/shared/theme";
 import { useRef, useState } from "react";
 import { Box, Button, IconButton, LinearProgress, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import { AddPhotoAlternateRounded as AddPhotoAlternate, ArrowBackRounded as ArrowBack, ArrowForwardRounded as ArrowForward, DeleteOutlineRounded as DeleteOutline, StarRounded as Star } from "@mui/icons-material";
@@ -66,20 +67,20 @@ export default function ImageManager({ value = [], onChange, max = 12, single = 
   return (
     <Box>
       <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mb: 1 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: "0.88rem" }}>{label}</Typography>
-        {!single && <Typography sx={{ color: UI.sub, fontSize: "0.78rem" }}>{images.length}/{max} รูป · รูปแรกคือรูปปก</Typography>}
+        <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md }}>{label}</Typography>
+        {!single && <Typography sx={{ color: UI.sub, fontSize: FS.sm }}>{images.length}/{max} รูป · รูปแรกคือรูปปก</Typography>}
       </Stack>
 
       {/* 🐛 โหมดรูปเดียว (รูปของบริการ) เดิมใช้ตาราง 2–4 คอลัมน์ รูปเลยเล็กจิ๋วบนมือถือ — ตอนนี้เต็มความกว้าง
           สัดส่วน 16:10 และครอปแบบเดียวกับการ์ดบนเว็บ ผู้ใช้เห็นตรงกับที่จะขึ้นเว็บจริง */}
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: single ? "minmax(0,1fr)" : { xs: "repeat(2, minmax(0,1fr))", sm: "repeat(3, minmax(0,1fr))", md: "repeat(4, minmax(0,1fr))" } }}>
         {images.map((img, i) => (
-          <Box key={img.publicId || img.url} sx={{ border: `1px solid ${i === 0 ? UI.accent : UI.border}`, borderRadius: 2, overflow: "hidden", bgcolor: "#fff" }}>
+          <Box key={img.publicId || img.url} sx={{ border: `1px solid ${i === 0 ? UI.accent : UI.border}`, borderRadius: 2, overflow: "hidden", bgcolor: C.white }}>
             <Box sx={{ position: "relative", aspectRatio: single ? "16 / 10" : "4 / 3", bgcolor: UI.soft }}>
               <Box component="img" src={img.url} alt={img.alt || ""} loading="lazy"
                 sx={{ width: "100%", height: "100%", objectFit: single ? "cover" : "contain", display: "block" }} />
               {i === 0 && !single && (
-                <Box sx={{ position: "absolute", top: 6, left: 6, bgcolor: UI.accent, color: "#fff", fontSize: "0.68rem", fontWeight: 800, px: 0.75, py: 0.2, borderRadius: 1 }}>
+                <Box sx={{ position: "absolute", top: 6, left: 6, bgcolor: UI.accent, color: C.white, fontSize: FS.micro, fontWeight: FW.bold, px: 0.75, py: 0.2, borderRadius: 1 }}>
                   รูปปก
                 </Box>
               )}
@@ -98,7 +99,7 @@ export default function ImageManager({ value = [], onChange, max = 12, single = 
             <TextField
               value={img.alt || ""} onChange={(e) => setAlt(i, e.target.value.slice(0, 200))}
               placeholder="คำอธิบายรูป (ช่วย SEO)" size="small" fullWidth variant="standard"
-              InputProps={{ disableUnderline: true, sx: { fontSize: "0.78rem", px: 1, py: 0.5 } }}
+              InputProps={{ disableUnderline: true, sx: { fontSize: FS.sm, px: 1, py: 0.5 } }}
               sx={{ borderTop: `1px solid ${UI.border}` }}
             />
           </Box>
@@ -110,8 +111,8 @@ export default function ImageManager({ value = [], onChange, max = 12, single = 
             sx={{ aspectRatio: single ? "auto" : "4 / 3", minHeight: single ? 120 : 110, borderStyle: "dashed", borderColor: UI.border, borderRadius: 2, flexDirection: "column", gap: 0.75, textTransform: "none", color: UI.sub }}
           >
             <AddPhotoAlternate />
-            <Typography sx={{ fontSize: "0.8rem", fontWeight: 700 }}>{uploading ? `กำลังอัป… เหลือ ${uploading}` : single ? "เลือกรูป" : "เพิ่มรูป"}</Typography>
-            <Typography sx={{ fontSize: "0.7rem" }}>JPG · PNG · WebP ≤ 10 MB</Typography>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{uploading ? `กำลังอัป… เหลือ ${uploading}` : single ? "เลือกรูป" : "เพิ่มรูป"}</Typography>
+            <Typography sx={{ fontSize: FS.micro }}>JPG · PNG · WebP ≤ 10 MB</Typography>
           </Button>
         )}
       </Box>
@@ -119,7 +120,7 @@ export default function ImageManager({ value = [], onChange, max = 12, single = 
       {uploading > 0 && <LinearProgress variant="determinate" value={progress} sx={{ mt: 1.5, borderRadius: 1 }} />}
       <input ref={inputRef} type="file" hidden multiple={!single} accept={ACCEPT}
         onChange={(e) => { pick(e.target.files); e.target.value = ""; }} />
-      <Typography sx={{ color: UI.sub, fontSize: "0.75rem", mt: 1 }}>
+      <Typography sx={{ color: UI.sub, fontSize: FS.xs, mt: 1 }}>
         {hint || 'รูปจะขึ้นเว็บหลังกด "บันทึก" รายการนี้ · รูปพื้นขาวหรือพื้นโปร่งใสดูดีที่สุดบนการ์ดสินค้า'}
       </Typography>
     </Box>

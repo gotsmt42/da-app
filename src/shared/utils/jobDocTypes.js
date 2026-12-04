@@ -8,20 +8,21 @@
  * ⚠️ ลำดับในอาร์เรย์นี้คือลำดับที่แสดงผลทุกที่ในระบบ — เรียงตามลำดับที่เกิดขึ้นจริงในสายงาน
  * (รายงานผลงาน → เสนอราคา → วางบิล → ส่งมอบ) ไม่ใช่เรียงตามตัวอักษร
  */
+import { C } from "@/shared/theme";
 import { DescriptionRounded as Description, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn } from "@mui/icons-material";
 
 // ✅ (3 ต.ค. 2569) สีชุดเดียวกับหน้าแนบเอกสารของช่าง — ไม่ใช้แดง/ม่วง (ผู้ใช้: "สีแดงๆ ดูรก", "ไม่เอาสีม่วง")
 //    desc = คำอธิบายสั้นว่าเอกสารนี้คืออะไร ใช้ทำอะไรต่อ (แสดงในหน้าแอดมิน)
 export const JOB_DOC_TYPES = [
-  { key: "report", field: "reportFiles", label: "Service Report", color: "#2563eb", Icon: Description,
+  { key: "report", field: "reportFiles", label: "Service Report", color: C.blue, Icon: Description,
     desc: "ใบรายงานผลการเข้าปฏิบัติงานครั้งนี้ — ทุกงานต้องมีก่อนปิดงาน" },
   // 🔁 (26 ต.ค. 2569 ผู้ใช้: "อยากให้ระบุชัดเจนว่าคือใบเสนอราคาเพิ่มเติม แบบนี้อาจจะสับสน")
-  { key: "quotation", field: "quotationFiles", label: "ใบเสนอราคาเพิ่มเติม", color: "#d97706", Icon: RequestQuote,
+  { key: "quotation", field: "quotationFiles", label: "ใบเสนอราคาเพิ่มเติม", color: C.amber, Icon: RequestQuote,
     desc: "เสนอราคางานเพิ่มเติม/อะไหล่ที่พบหน้างาน — ไฟล์ที่แนบจะไปอยู่ในหน้า “ติดตามใบเสนอราคา”" },
   // 🔁 (4 พ.ย. 2569 ผู้ใช้: "ควรใช้ชื่อชนิดเอกสารรวมไหม ใบวางบิล / ใบกำกับภาษี / ใบเสร็จ" → ผู้ใช้สรุป: "เอกสารการเงิน" + คำอธิบาย ใบวางบิล / ใบกำกับภาษี / ใบเสร็จ)
-  { key: "invoice", field: "invoiceFiles", label: "เอกสารการเงิน", color: "#0891b2", Icon: ReceiptLong,
+  { key: "invoice", field: "invoiceFiles", label: "เอกสารการเงิน", color: C.cyan, Icon: ReceiptLong,
     desc: "ใบวางบิล / ใบกำกับภาษี / ใบเสร็จ — แนบแล้วบันทึกการวางบิลและการรับเงินได้ในช่องนี้" },
-  { key: "completion", field: "completionFiles", label: "ใบส่งมอบงาน", color: "#059669", Icon: AssignmentTurnedIn,
+  { key: "completion", field: "completionFiles", label: "ใบส่งมอบงาน", color: C.green, Icon: AssignmentTurnedIn,
     desc: "ใบส่งมอบงานที่ลูกค้าเซ็นรับงานเรียบร้อยแล้ว" },
 ];
 

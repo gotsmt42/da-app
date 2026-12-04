@@ -10,6 +10,7 @@
  * @param compact  true = ไอคอนอย่างเดียว · ไม่ส่ง = ไอคอนอย่างเดียวเฉพาะจอ < 600px
  * @param count    จำนวนรายการ (ใส่ใน tooltip เช่น "ส่งออก Excel (35 รายการ)")
  */
+import { FW, C } from "@/shared/theme";
 import { Button, CircularProgress, Tooltip, useMediaQuery } from "@mui/material";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faFileExcel } from "@fortawesome/free-solid-svg-icons";
@@ -29,9 +30,9 @@ export default function ExportExcelButton({ onClick, disabled, loading, compact,
         <Button variant="outlined" onClick={onClick} disabled={disabled || loading} aria-label={EXPORT_EXCEL_LABEL}
           startIcon={iconOnly ? undefined : icon}
           sx={{
-            flexShrink: 0, height: 40, borderRadius: 2, textTransform: "none", fontWeight: 700, whiteSpace: "nowrap",
-            bgcolor: "#fff", color: "#0f172a", borderColor: "#e6e9ef",
-            "&:hover": { borderColor: EXCEL_GREEN, bgcolor: "#f0fdf4" },
+            flexShrink: 0, height: 40, borderRadius: 2, textTransform: "none", fontWeight: FW.semi, whiteSpace: "nowrap",
+            bgcolor: C.white, color: C.ink, borderColor: C.line,
+            "&:hover": { borderColor: EXCEL_GREEN, bgcolor: C.greenSoft },
             ...(iconOnly ? { minWidth: 40, width: 40, px: 0 } : { px: 1.75 }),
             ...sx,
           }}>

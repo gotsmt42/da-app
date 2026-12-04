@@ -1,3 +1,4 @@
+import { C, FS, FW } from "@/shared/theme";
 import { Children, Fragment, isValidElement, useRef, useState } from "react";
 import { ListSubheader, MenuItem, TextField } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -17,7 +18,7 @@ import { alpha } from "@mui/material/styles";
  *    ⚠️ ห้ามใช้ onBlur บันทึกในโหมดนี้ — เปิดเมนูแล้วช่องเสียโฟกัสทันที จะบันทึกค่าเดิมทิ้งก่อนได้เลือก
  */
 // ✅ น้ำเงินหลักของแอป (ผู้ใช้ไม่เอาสีเข้ม/แดงทั้งหน้า — ดู ACCENT ใน PageKit)
-const ACCENT = "#2563eb";
+const ACCENT = C.blue;
 
 const toItems = (children) => {
   const out = [];
@@ -26,7 +27,7 @@ const toItems = (children) => {
       if (!isValidElement(node)) return;
       if (node.type === Fragment) { walk(node.props.children); return; }
       if (node.type === "optgroup") {
-        out.push(<ListSubheader key={`g-${node.props.label}`} sx={{ lineHeight: "30px", fontSize: "0.72rem", fontWeight: 800, color: "#64748b" }}>{node.props.label}</ListSubheader>);
+        out.push(<ListSubheader key={`g-${node.props.label}`} sx={{ lineHeight: "30px", fontSize: FS.xs, fontWeight: FW.bold, color: C.muted }}>{node.props.label}</ListSubheader>);
         walk(node.props.children);
         return;
       }
@@ -70,7 +71,7 @@ export default function SelectField({ children, SelectProps = {}, InputLabelProp
         "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: `0 0 0 3px ${alpha(ACCENT, 0.12)}` },
         "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: ACCENT, borderWidth: 1.5 },
         "& .MuiInputLabel-root.Mui-focused": { color: ACCENT },
-        "& .MuiSelect-icon": { color: "#94a3b8" },
+        "& .MuiSelect-icon": { color: C.faint },
         ...sx,
       }}
       SelectProps={{
@@ -93,15 +94,15 @@ export default function SelectField({ children, SelectProps = {}, InputLabelProp
             ...(MenuProps?.PaperProps || {}),
             sx: {
               mt: 0.5, borderRadius: 2.5, maxHeight: 360, minWidth: Math.max(180, menuW),
-              border: "1px solid #e6e9ef", boxShadow: "0 12px 32px rgba(15,23,42,.14)",
+              border: `1px solid ${C.line}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)",
               "& .MuiMenu-list": { py: 0.5 },
               "& .MuiMenuItem-root": {
-                fontSize: "0.86rem", mx: 0.5, my: 0.15, borderRadius: 1.5, minHeight: 34, pr: 4, position: "relative",
-                "&:hover, &.Mui-focusVisible": { bgcolor: "#f1f5f9" },
+                fontSize: FS.base, mx: 0.5, my: 0.15, borderRadius: 1.5, minHeight: 34, pr: 4, position: "relative",
+                "&:hover, &.Mui-focusVisible": { bgcolor: C.fill },
                 "&.Mui-selected.Mui-focusVisible": { bgcolor: alpha(ACCENT, 0.11) },
-                "&.Mui-selected": { bgcolor: alpha(ACCENT, 0.07), color: ACCENT, fontWeight: 700 },
+                "&.Mui-selected": { bgcolor: alpha(ACCENT, 0.07), color: ACCENT, fontWeight: FW.semi },
                 "&.Mui-selected:hover": { bgcolor: alpha(ACCENT, 0.11) },
-                "&.Mui-selected::after": { content: '"✓"', position: "absolute", right: 12, fontWeight: 800 },
+                "&.Mui-selected::after": { content: '"✓"', position: "absolute", right: 12, fontWeight: FW.bold },
               },
               ...(MenuProps?.PaperProps?.sx || {}),
             },
@@ -122,27 +123,27 @@ export default function SelectField({ children, SelectProps = {}, InputLabelProp
  * — ใส่ sx={SELECT_FIELD_SX} และ SelectProps={{ MenuProps: SELECT_MENU_PROPS }} ก็ได้หน้าตาเดียวกันทั้งแอป
  */
 export const SELECT_FIELD_SX = {
-  "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: "background.paper", fontSize: "0.86rem", fontWeight: 600, transition: "box-shadow .15s" },
-  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#cbd5e1" },
+  "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: "background.paper", fontSize: FS.base, fontWeight: FW.semi, transition: "box-shadow .15s" },
+  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: C.lineStrong },
   "& .MuiOutlinedInput-root.Mui-focused": { boxShadow: `0 0 0 3px ${alpha(ACCENT, 0.12)}` },
   "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: ACCENT, borderWidth: 1.5 },
-  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e6e9ef" },
-  "& .MuiInputLabel-root": { fontSize: "0.86rem", color: "#64748b" },
+  "& .MuiOutlinedInput-notchedOutline": { borderColor: C.line },
+  "& .MuiInputLabel-root": { fontSize: FS.base, color: C.muted },
   "& .MuiInputLabel-root.Mui-focused": { color: ACCENT },
-  "& .MuiSelect-icon": { color: "#94a3b8" },
+  "& .MuiSelect-icon": { color: C.faint },
 };
 export const SELECT_MENU_PROPS = {
   PaperProps: {
     sx: {
       mt: 0.5, borderRadius: 2.5, maxHeight: 360, minWidth: 180,
-      border: "1px solid #e6e9ef", boxShadow: "0 12px 32px rgba(15,23,42,.14)",
+      border: `1px solid ${C.line}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)",
       "& .MuiMenu-list": { py: 0.5 },
       "& .MuiMenuItem-root": {
-        fontSize: "0.86rem", mx: 0.5, my: 0.15, borderRadius: 1.5, minHeight: 34, pr: 4, position: "relative",
-        "&:hover, &.Mui-focusVisible": { bgcolor: "#f1f5f9" },
-        "&.Mui-selected": { bgcolor: alpha(ACCENT, 0.07), color: ACCENT, fontWeight: 700 },
+        fontSize: FS.base, mx: 0.5, my: 0.15, borderRadius: 1.5, minHeight: 34, pr: 4, position: "relative",
+        "&:hover, &.Mui-focusVisible": { bgcolor: C.fill },
+        "&.Mui-selected": { bgcolor: alpha(ACCENT, 0.07), color: ACCENT, fontWeight: FW.semi },
         "&.Mui-selected:hover, &.Mui-selected.Mui-focusVisible": { bgcolor: alpha(ACCENT, 0.11) },
-        "&.Mui-selected::after": { content: '"✓"', position: "absolute", right: 12, fontWeight: 800 },
+        "&.Mui-selected::after": { content: '"✓"', position: "absolute", right: 12, fontWeight: FW.bold },
       },
     },
   },

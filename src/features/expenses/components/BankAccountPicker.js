@@ -10,6 +10,7 @@
  *    หน้านี้จึงต้องไม่พยายามโหลดบัญชีของคนอื่นเมื่อผู้ใช้ไม่มีสิทธิ์ (ดู canManage)
  * ⚠️ ใบที่บันทึกแล้วเก็บ "สำเนา" ของบัญชี (Expense.payTo) — ลบบัญชีในทะเบียนแล้วใบเก่ายังแสดงเลขเดิม
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box, Stack, Typography, TextField, Button, IconButton, Radio, Chip, Alert,
@@ -37,7 +38,7 @@ const blankForm = (accountName = "") => ({ bankCode: "", accountNo: "", accountN
  * @param {object} [snapshot]   payTo ที่บันทึกไว้ในใบ (ตอนแก้ไขใบเดิม) — ใช้บอกเมื่อบัญชีนั้นถูกลบไปแล้ว
  */
 export default function BankAccountPicker({
-  userId, ownerName = "", value, onChange, accent = "#0284c7", canManage = true, disabled = false,
+  userId, ownerName = "", value, onChange, accent = C.cyan, canManage = true, disabled = false,
   autoSelectDefault = false, snapshot = null,
 }) {
   const [accounts, setAccounts] = useState([]);
@@ -148,7 +149,7 @@ export default function BankAccountPicker({
     return snapshot?.accountNo ? (
       <Stack direction="row" spacing={1} alignItems="center" sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: SURFACE_SUBTLE }}>
         <AccountBalance sx={{ fontSize: 18, color: TEXT_SUB }} />
-        <Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>
           {snapshot.bankName} {formatAccountNo(snapshot.accountNo)} · {snapshot.accountName}
         </Typography>
       </Stack>
@@ -162,16 +163,16 @@ export default function BankAccountPicker({
   const rowSx = (active) => ({
     display: "flex", alignItems: "center", gap: 1, p: 1, pl: 0.5,
     border: `1px solid ${active ? accent : BORDER_MAIN}`, borderRadius: 2,
-    bgcolor: active ? alpha(accent, 0.06) : "#fff",
+    bgcolor: active ? alpha(accent, 0.06) : C.white,
     cursor: disabled ? "default" : "pointer",
     transition: "border-color .15s, background-color .15s",
   });
 
   return (
     <Box>
-      {error && <Alert severity="error" sx={{ mb: 1, borderRadius: 2, fontSize: "0.82rem" }} onClose={() => setError("")}>{error}</Alert>}
+      {error && <Alert severity="error" sx={{ mb: 1, borderRadius: 2, fontSize: FS.base }} onClose={() => setError("")}>{error}</Alert>}
       {snapshotMissing && (
-        <Alert severity="warning" sx={{ mb: 1, borderRadius: 2, fontSize: "0.82rem" }}>
+        <Alert severity="warning" sx={{ mb: 1, borderRadius: 2, fontSize: FS.base }}>
           บัญชีที่เคยเลือกไว้ในใบนี้ ({snapshot.bankName} {formatAccountNo(snapshot.accountNo)}) ถูกลบออกจากทะเบียนแล้ว — กรุณาเลือกบัญชีใหม่
         </Alert>
       )}
@@ -193,12 +194,12 @@ export default function BankAccountPicker({
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   {/* เลขบัญชีเป็นตัวเด่นที่สุดในแถว — เป็นตัวที่คนอ่านซ้ำตอนโอนเงิน ส่วนชื่อธนาคารดูจากสีป้ายก็รู้แล้ว */}
                   <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                    <Typography sx={{ fontSize: "0.95rem", fontWeight: 800, letterSpacing: 0.3, color: TEXT_MAIN }}>
+                    <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, letterSpacing: 0.3, color: TEXT_MAIN }}>
                       {formatAccountNo(a.accountNo)}
                     </Typography>
-                    {a.isDefault && <Chip size="small" label="บัญชีหลัก" sx={{ height: 18, fontSize: "0.66rem", fontWeight: 700, bgcolor: alpha(accent, 0.12), color: accent }} />}
+                    {a.isDefault && <Chip size="small" label="บัญชีหลัก" sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(accent, 0.12), color: accent }} />}
                   </Stack>
-                  <Typography variant="caption" sx={{ color: bank.color, fontWeight: 800, display: "block", lineHeight: 1.35 }} noWrap>
+                  <Typography variant="caption" sx={{ color: bank.color, fontWeight: FW.bold, display: "block", lineHeight: 1.35 }} noWrap>
                     {bank.name}
                   </Typography>
                   <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", lineHeight: 1.35 }} noWrap>ชื่อบัญชี {a.accountName}</Typography>
@@ -229,7 +230,7 @@ export default function BankAccountPicker({
           <Box sx={rowSx(!selectedId)} onClick={() => pick(NONE)}>
             <Radio size="small" checked={!selectedId} disabled={disabled} sx={{ color: TEXT_SUB, "&.Mui-checked": { color: accent } }} />
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: "0.86rem", fontWeight: 700, color: TEXT_MAIN }}>ไม่ระบุบัญชี (รับเป็นเงินสด)</Typography>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>ไม่ระบุบัญชี (รับเป็นเงินสด)</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB }}>ฝ่ายบัญชีจะติดต่อผู้เบิกเอง</Typography>
             </Box>
           </Box>
@@ -238,7 +239,7 @@ export default function BankAccountPicker({
 
       {!adding && !disabled && (
         <Button size="small" startIcon={<Add />} onClick={openAdd}
-          sx={{ mt: 1, textTransform: "none", fontWeight: 700, color: accent }}>
+          sx={{ mt: 1, textTransform: "none", fontWeight: FW.semi, color: accent }}>
           เพิ่มบัญชีธนาคาร
         </Button>
       )}
@@ -246,17 +247,17 @@ export default function BankAccountPicker({
       <Collapse in={adding} unmountOnExit>
         <Box sx={{ mt: 1, p: 1.5, border: `1px dashed ${alpha(accent, 0.5)}`, borderRadius: 2, bgcolor: SURFACE_SUBTLE }}>
           <Stack direction="row" alignItems="center" sx={{ mb: 1 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: "0.86rem", color: TEXT_MAIN, flex: 1 }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: TEXT_MAIN, flex: 1 }}>
               เพิ่มบัญชีของ {ownerName || "ผู้เบิก"}
             </Typography>
             <IconButton size="small" onClick={() => setAdding(false)}><Close fontSize="small" /></IconButton>
           </Stack>
-          {formError && <Alert severity="error" sx={{ mb: 1, borderRadius: 2, fontSize: "0.8rem" }}>{formError}</Alert>}
+          {formError && <Alert severity="error" sx={{ mb: 1, borderRadius: 2, fontSize: FS.sm }}>{formError}</Alert>}
           <Box sx={{ display: "grid", gap: 1.25, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
             {/* ✅ สัญลักษณ์ธนาคารทั้งในรายการที่เลือกได้และในช่องที่เลือกแล้ว — เห็นสีก็รู้ทันทีว่าเลือกถูกธนาคารไหม */}
             {/* 🔁 (13 พ.ย. 2569 ผู้ใช้: "ตรวจสอบรูปแบบหน้าต่างให้เหมือนกันให้ครบ") เลือกธนาคารจากแผ่นรายการแบบหน้าลงงาน */}
             <SheetSelectField label="ธนาคาร" required value={form.bankCode} title="เลือกธนาคาร" sort={false}
-              options={BANKS.map((b) => ({ value: b.code, label: b.short, sub: b.name, icon: bankLogoUrl(b.code) ? `<img src="${bankLogoUrl(b.code)}" alt="" style="width:32px;height:32px;border-radius:50%;flex-shrink:0;object-fit:contain;background:#fff">` : "" }))}
+              options={BANKS.map((b) => ({ value: b.code, label: b.short, sub: b.name, icon: bankLogoUrl(b.code) ? `<img src="${bankLogoUrl(b.code)}" alt="" style="width:32px;height:32px;border-radius:50%;flex-shrink:0;object-fit:contain;background:${C.white}">` : "" }))}
               renderValue={(o, code) => (
                 <Stack direction="row" spacing={1} alignItems="center">
                   <BankLogo code={code} size={22} />
@@ -277,13 +278,13 @@ export default function BankAccountPicker({
           <Stack direction="row" alignItems="center" flexWrap="wrap" sx={{ mt: 0.5 }}>
             <FormControlLabel
               control={<Checkbox size="small" checked={form.isDefault} onChange={(e) => setForm((f) => ({ ...f, isDefault: e.target.checked }))} sx={{ "&.Mui-checked": { color: accent } }} />}
-              label={<Typography sx={{ fontSize: "0.82rem" }}>ตั้งเป็นบัญชีหลัก (เลือกให้อัตโนมัติในใบถัดไป)</Typography>}
+              label={<Typography sx={{ fontSize: FS.base }}>ตั้งเป็นบัญชีหลัก (เลือกให้อัตโนมัติในใบถัดไป)</Typography>}
             />
             <Box sx={{ flex: 1 }} />
             <Button size="small" onClick={() => setAdding(false)} sx={{ textTransform: "none", color: TEXT_SUB }}>ยกเลิก</Button>
             <Button size="small" variant="contained" disabled={saving} onClick={submitAdd}
               startIcon={saving ? <CircularProgress size={14} color="inherit" /> : <Add />}
-              sx={{ textTransform: "none", fontWeight: 800, bgcolor: accent, "&:hover": { bgcolor: accent } }}>
+              sx={{ textTransform: "none", fontWeight: FW.bold, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
               บันทึกบัญชี
             </Button>
           </Stack>

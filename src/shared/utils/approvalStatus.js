@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import { getOverdueGroupKey } from "./overdueJobs";
 
 /**
@@ -21,7 +22,7 @@ export const isApproved = (ev) => getApprovalState(ev) === "approved";
 // ✅ สีเดียวกับที่ใช้ทั่วแอปสำหรับสถานะ "รอ" (amber) และ "ปัญหา/ปฏิเสธ" (red) — เทียบ pattern เดียวกับ
 // กล่องคำขอปิดงานในหน้า Operation/index.js ให้ธีมสีตรงกันทั้งแอป
 export const APPROVAL_LABEL = { pending: "⏳ รออนุมัติ", rejected: "❌ ไม่อนุมัติ", approved: "" };
-export const APPROVAL_COLORS = { pending: "#f59e0b", rejected: "#ef4444", approved: "#10b981" };
+export const APPROVAL_COLORS = { pending: C.amber, rejected: C.red, approved: C.green };
 
 // ✅ นับ "จำนวนงาน" (ไม่ใช่จำนวน document ดิบ) ที่ยังรออนุมัติ — จัดกลุ่มงานที่เข้าหลายวันไม่ติดกัน
 // (jobGroupId เดียวกัน) ให้นับเป็น 1 งานเดียว เทียบ pattern เดียวกับ countDistinctJobs ใน overdueJobs.js

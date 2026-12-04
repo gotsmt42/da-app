@@ -1,3 +1,4 @@
+import { C, FS, FW } from "@/shared/theme";
 import { Box, Stack, Typography } from "@mui/material";
 import { PaymentsRounded as Payments, ApartmentRounded as Apartment, AssignmentIndRounded as AssignmentInd, GroupsRounded as Groups, CategoryRounded as Category, DescriptionRounded as Description, CalendarMonthRounded as CalendarMonth, SendRounded as Send, NumbersRounded as Numbers, AccessTimeRounded as AccessTime, PersonRounded as Person } from "@mui/icons-material";
 
@@ -52,16 +53,16 @@ const InfoLine = ({ label, children, center = false }) => {
     <Stack direction="row" spacing={1} className="tt-info-line" sx={{ alignItems: center ? "center" : "flex-start", minHeight: 34, py: 0.4 }}>
       <Stack
         direction="row" alignItems="center" spacing={0.6}
-        sx={{ flexShrink: 0, whiteSpace: "nowrap", color: "#64748b", width: 100, minHeight: 26 }}
+        sx={{ flexShrink: 0, whiteSpace: "nowrap", color: C.muted, width: 100, minHeight: 26 }}
       >
         <Box component="span" sx={{ width: 18, display: "inline-flex", justifyContent: "center", flexShrink: 0 }}>
-          {Icon && <Icon sx={{ fontSize: 16, color: "#94a3b8" }} />}
+          {Icon && <Icon sx={{ fontSize: 16, color: C.faint }} />}
         </Box>
-        <Typography component="span" sx={{ fontSize: "0.8rem", fontWeight: 600, color: "#64748b" }}>{label}</Typography>
+        <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.muted }}>{label}</Typography>
       </Stack>
       <Typography
         component="div"
-        sx={{ flex: 1, minWidth: 0, color: "#0f172a", fontSize: "0.86rem", fontWeight: 600, lineHeight: 1.5, alignSelf: center ? "center" : "flex-start", pt: center ? 0 : "3px" }}
+        sx={{ flex: 1, minWidth: 0, color: C.ink, fontSize: FS.base, fontWeight: FW.semi, lineHeight: 1.5, alignSelf: center ? "center" : "flex-start", pt: center ? 0 : "3px" }}
       >
         {children}
       </Typography>

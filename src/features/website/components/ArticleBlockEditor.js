@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import { Box, Button, IconButton, MenuItem, Stack, TextField, Tooltip, Typography } from "@mui/material";
 import { AddRounded as Add, ArrowDownwardRounded as ArrowDownward, ArrowUpwardRounded as ArrowUpward, DeleteOutlineRounded as DeleteOutline } from "@mui/icons-material";
 
@@ -32,7 +33,7 @@ export default function ArticleBlockEditor({ value = [], onChange, onError }) {
   return (
     <Stack spacing={1.5}>
       {value.map((b, i) => (
-        <Box key={i} sx={{ border: `1px solid ${UI.border}`, borderRadius: 2, bgcolor: "#fff" }}>
+        <Box key={i} sx={{ border: `1px solid ${UI.border}`, borderRadius: 2, bgcolor: C.white }}>
           <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.25, py: 0.5, bgcolor: UI.soft, borderBottom: `1px solid ${UI.border}`, borderRadius: "8px 8px 0 0" }}>
             <TextField
               select size="small" value={b.type} variant="standard"
@@ -41,7 +42,7 @@ export default function ArticleBlockEditor({ value = [], onChange, onError }) {
                 // ⚠️ ย้ายข้อความเดิมตามไปเฉพาะชนิดที่มีช่องข้อความ — บล็อกรูปไม่มี text
                 set(i, "text" in next ? { ...next, text: b.text ?? "" } : next);
               }}
-              InputProps={{ disableUnderline: true, sx: { fontWeight: 700, fontSize: "0.82rem" } }}
+              InputProps={{ disableUnderline: true, sx: { fontWeight: FW.semi, fontSize: FS.base } }}
             >
               {BLOCK_TYPES.map((t) => <MenuItem key={t.value} value={t.value}>{t.label}</MenuItem>)}
             </TextField>
@@ -59,7 +60,7 @@ export default function ArticleBlockEditor({ value = [], onChange, onError }) {
             )}
             {b.type === "h2" && (
               <TextField value={b.text || ""} onChange={(e) => set(i, { ...b, text: e.target.value })}
-                fullWidth size="small" inputProps={{ maxLength: 200, style: { fontWeight: 800, fontSize: "1.05rem" } }} placeholder="หัวข้อย่อย" />
+                fullWidth size="small" inputProps={{ maxLength: 200, style: { fontWeight: FW.bold, fontSize: FS.xl } }} placeholder="หัวข้อย่อย" />
             )}
             {b.type === "list" && (
               <StringListEditor value={b.items || []} onChange={(items) => set(i, { ...b, items })} placeholder="ข้อความหนึ่งข้อ" addText="เพิ่มข้อ" maxLength={1000} itemLabel="รายการในบทความ" />
@@ -84,10 +85,10 @@ export default function ArticleBlockEditor({ value = [], onChange, onError }) {
       ))}
 
       <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap alignItems="center">
-        <Typography sx={{ color: UI.sub, fontSize: "0.82rem", mr: 0.5 }}>เพิ่ม:</Typography>
+        <Typography sx={{ color: UI.sub, fontSize: FS.base, mr: 0.5 }}>เพิ่ม:</Typography>
         {BLOCK_TYPES.map((t) => (
           <Button key={t.value} size="small" variant="outlined" color="inherit" startIcon={<Add sx={{ fontSize: 16 }} />}
-            onClick={() => add(t.value)} sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, borderColor: UI.border }}>
+            onClick={() => add(t.value)} sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: UI.border }}>
             {t.label}
           </Button>
         ))}
@@ -115,7 +116,7 @@ function TableBlock({ block, onChange }) {
               <td key={c}>
                 <Stack direction="row" alignItems="center">
                   <TextField value={h} onChange={(e) => setHead(c, e.target.value)} size="small" placeholder={`หัวคอลัมน์ ${c + 1}`}
-                    inputProps={{ maxLength: 200, style: { fontWeight: 700 } }} sx={{ minWidth: 140 }} />
+                    inputProps={{ maxLength: 200, style: { fontWeight: FW.semi } }} sx={{ minWidth: 140 }} />
                   {head.length > 1 && <IconButton size="small" onClick={() => delCol(c)} aria-label="ลบคอลัมน์"><DeleteOutline sx={{ fontSize: 15 }} /></IconButton>}
                 </Stack>
               </td>
@@ -134,7 +135,7 @@ function TableBlock({ block, onChange }) {
           ))}
         </tbody>
       </Box>
-      <Button size="small" startIcon={<Add />} onClick={addRow} sx={{ mt: 0.5, textTransform: "none", fontWeight: 700, color: UI.accent }}>เพิ่มแถว</Button>
+      <Button size="small" startIcon={<Add />} onClick={addRow} sx={{ mt: 0.5, textTransform: "none", fontWeight: FW.semi, color: UI.accent }}>เพิ่มแถว</Button>
     </Box>
   );
 }

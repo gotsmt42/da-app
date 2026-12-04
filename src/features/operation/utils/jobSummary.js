@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import { jobWorkValueNet, jobTotalNet, jobTotalKey, visitValueKey, jobWorkValueHit, isWholeJobValue } from "@/shared/utils/workValue";
 import { jobDayStart as dayStart, jobDayEnd as dayEnd } from "@/shared/utils/jobDays";
 import { getOverdueGroupKey, isFlaggedDays, isSevereDays } from "@/shared/utils/overdueJobs";
@@ -22,12 +23,12 @@ export const DONE = "ดำเนินการเสร็จสิ้น";
 
 /** กลุ่มสถานะ — ชื่อ/สี/ลำดับเดียวกับแถบสถานะหน้าการดำเนินงาน */
 export const STATUS_GROUPS = [
-  { key: "waiting", label: "รอยืนยัน", color: "#d97706", hint: "ยังไม่มีใครยืนยันนัด" },
-  { key: "confirmed", label: "ยืนยันแล้ว", color: "#2563eb", hint: "ยืนยันนัดแล้ว รอถึงวันเข้างาน" },
-  { key: "working", label: "กำลังดำเนินการ", color: "#7c3aed", hint: "อยู่ระหว่างทำงาน" },
-  { key: "pending", label: "รอตรวจปิดงาน", color: "#0891b2", hint: "ช่างขอปิดงานแล้ว รอแอดมินตรวจ" },
-  { key: "overdue", label: "ค้างงาน", color: "#dc2626", hint: "เลยวันเข้างานเกิน 1 สัปดาห์ ยังไม่ขอปิด" },
-  { key: "closed", label: "เสร็จสิ้น", color: "#059669", hint: "ปิดงานเรียบร้อย" },
+  { key: "waiting", label: "รอยืนยัน", color: C.amber, hint: "ยังไม่มีใครยืนยันนัด" },
+  { key: "confirmed", label: "ยืนยันแล้ว", color: C.blue, hint: "ยืนยันนัดแล้ว รอถึงวันเข้างาน" },
+  { key: "working", label: "กำลังดำเนินการ", color: C.purple, hint: "อยู่ระหว่างทำงาน" },
+  { key: "pending", label: "รอตรวจปิดงาน", color: C.orange, hint: "ช่างขอปิดงานแล้ว รอแอดมินตรวจ" },
+  { key: "overdue", label: "ค้างงาน", color: C.red, hint: "เลยวันเข้างานเกิน 1 สัปดาห์ ยังไม่ขอปิด" },
+  { key: "closed", label: "เสร็จสิ้น", color: C.green, hint: "ปิดงานเรียบร้อย" },
 ];
 export const GROUP_BY_KEY = Object.fromEntries(STATUS_GROUPS.map((g) => [g.key, g]));
 

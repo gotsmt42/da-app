@@ -8,7 +8,7 @@
      ⚠️ ค่าจริงอยู่ที่ --app-header-h ใน FullLayout.css — แถบเมนูข้างบนจอคอมคิดความสูงตัวเอง
      จากค่านี้ (100vh ลบแถบบน) ถ้าแก้ตรงนี้เป็นตัวเลขตายตัว แถบข้างจะสูงไม่พอดีจอทันที */
   height: var(--app-header-h, 70px);
-  background: linear-gradient(180deg, #182031 0%, #141b29 100%) !important;
+  background: linear-gradient(180deg, var(--c-ink) 0%, var(--c-ink) 100%) !important;
   padding: 0 24px !important;
   display: flex;
   align-items: center;
@@ -47,8 +47,8 @@
 
 /* ลิงก์เมนูหลักตรงกลางบนหน้าจอขนาดใหญ่ */
 .nav-link {
-  color: #94a3b8 !important; /* ปรับเป็นสีเทาอ่อนก่อน Hover เพื่อความมินิมอล */
-  font-size: 13.5px;
+  color: var(--c-faint) !important; /* ปรับเป็นสีเทาอ่อนก่อน Hover เพื่อความมินิมอล */
+  font-size: var(--fs-base);
   font-weight: 500;
   padding: 8px 16px !important;
   border-radius: 10px;
@@ -56,7 +56,7 @@
 }
 
 .nav-link:hover {
-  color: #ffffff !important;
+  color: var(--c-white) !important;
   background-color: rgba(255, 255, 255, 0.06);
 }
 
@@ -64,10 +64,10 @@
    (ต่างจาก Sidebar ที่มี active state อยู่แล้ว) — ใช้ pill โทนแดงจางแทนบล็อกไล่เฉดหนักๆ
    ให้ดูสะอาดตา ทันสมัยขึ้น แทนที่จะดูเป็นปุ่มหนาทึบ */
 .nav-link.active {
-  color: #ffffff !important;
+  color: var(--c-white) !important;
   background: rgba(220, 38, 38, 0.16);
   box-shadow: inset 0 0 0 1px rgba(220, 38, 38, 0.35);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* คอนเทนเนอร์เมนูตรงกลาง */
@@ -107,7 +107,7 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.06);
-  color: #e6e9ef;
+  color: var(--c-line);
   cursor: pointer;
   text-decoration: none;
   transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
@@ -117,23 +117,23 @@
 .header-icon-btn:focus {
   background: rgba(255, 255, 255, 0.14);
   border-color: rgba(255, 255, 255, 0.24);
-  color: #ffffff;
+  color: var(--c-white);
   outline: none;
 }
 
 /* หัวข้อกลุ่มในดรอปดาวน์ — บอกว่ารายการข้างล่างคืออะไร ไม่ใช่ตัวเลือกที่กดได้ */
 .dropdown-section-label {
   padding: 6px 10px 4px 10px;
-  font-size: 10.5px;
-  font-weight: 800;
+  font-size: var(--fs-micro);
+  font-weight: 700;
   letter-spacing: 0.4px;
   text-transform: uppercase;
-  color: #94a3b8;
+  color: var(--c-faint);
 }
 
 /* ตกแต่งกล่อง Dropdown ข้อมูลผู้ใช้เพิ่มเติมให้ดูทันสมัย */
 .modern-dropdown-menu {
-  border: 1px solid #eef1f5 !important;
+  border: 1px solid var(--c-fill) !important;
   box-shadow: 0 16px 32px -8px rgba(15, 23, 42, 0.18) !important;
   border-radius: 14px !important;
   padding: 8px !important;
@@ -165,18 +165,18 @@
 }
 
 .user-display-name {
-  font-weight: 700 !important;
-  color: #0f172a !important;
-  font-size: 13.5px;
+  font-weight: 600 !important;
+  color: var(--c-ink) !important;
+  font-size: var(--fs-base);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .dropdown-user-role {
-  font-size: 10.5px;
-  font-weight: 700;
-  color: #dc2626;
+  font-size: var(--fs-micro);
+  font-weight: 600;
+  color: var(--c-red);
   text-transform: uppercase;
   letter-spacing: 0.4px;
 }
@@ -186,7 +186,7 @@
   align-items: center;
   gap: 10px;
   border-radius: 8px !important;
-  font-size: 13.5px !important;
+  font-size: var(--fs-base) !important;
   padding: 9px 10px !important;
 }
 
@@ -198,11 +198,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #ef4444 0%, #7f1d1d 100%);
-  color: #fff;
-  font-weight: 700;
-  font-size: 14px;
-  border: 2px solid #dc2626; /* ✅ (4 พ.ย. 2569) วงแดงเหมือนรูปในเมนูข้าง */
+  background: var(--c-red);
+  color: var(--c-white);
+  font-weight: 600;
+  font-size: var(--fs-md);
+  border: 2px solid var(--c-red); /* ✅ (4 พ.ย. 2569) วงแดงเหมือนรูปในเมนูข้าง */
   transition: box-shadow 0.18s ease;
 }
 
@@ -278,8 +278,8 @@
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 999px;
   padding: 4px 10px;
-  color: #e6e9ef !important;
-  font-size: 10.5px;
+  color: var(--c-line) !important;
+  font-size: var(--fs-micro);
   font-weight: 600;
   text-decoration: none !important;
   transition: background-color 0.15s ease, border-color 0.15s ease;
@@ -289,7 +289,7 @@
 .header-shortcut-pill:hover {
   background: rgba(255, 255, 255, 0.15);
   border-color: rgba(255, 255, 255, 0.22);
-  color: #ffffff !important;
+  color: var(--c-white) !important;
 }
 
 /* ⚠️ จอมือถือแนวตั้ง (<=576px) ตัดข้อความของทางลัดเหลือแค่ไอคอน+ป้ายจำนวน
@@ -327,9 +327,9 @@
   margin-left: 2px;
   border-radius: 999px;
   background: var(--badge-act);
-  color: #fff;
+  color: var(--c-white);
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 17px;
   text-align: center;
   vertical-align: middle;
@@ -343,19 +343,19 @@
    ========================================================================== */
 .fix-header {
   /* 🔁 (1 พ.ย. 2569 ผู้ใช้: "แบบ Agoda พื้นขาว") ขาวล้วน เส้นล่างบาง (เลิกไล่ชมพู) */
-  background: #ffffff !important;
+  background: var(--c-white) !important;
   box-shadow: none !important;
-  border-bottom: 1px solid #eceef2 !important;
+  border-bottom: 1px solid var(--c-fill) !important;
 }
 .logo { filter: none !important; }
-.fix-header .nav-link { color: #4b5563 !important; }
-.fix-header .nav-link:hover { color: #111827 !important; background-color: rgba(220, 38, 38, 0.06) !important; }
-.fix-header .nav-link.active { color: #dc2626 !important; background: #fdecec !important; box-shadow: none !important; }
-.header-icon-btn { width: 34px; height: 34px; background: #f5f6f8; border: 1px solid #f5f6f8; color: #374151; }
-.header-icon-btn:hover, .header-icon-btn:focus { background: #eceef2; border-color: #eceef2; color: #111827; }
-.header-avatar-fallback { border-color: #fff; box-shadow: 0 0 0 1px #f1d9d9; }
-.header-shortcut-pill { background: #fff; border: 1px solid #f1d9d9; color: #374151 !important; }
-.header-shortcut-pill:hover { background: #fff5f5; color: #111827 !important; }
+.fix-header .nav-link { color: var(--c-sub) !important; }
+.fix-header .nav-link:hover { color: var(--c-ink) !important; background-color: rgba(220, 38, 38, 0.06) !important; }
+.fix-header .nav-link.active { color: var(--c-red) !important; background: var(--c-red-soft) !important; box-shadow: none !important; }
+.header-icon-btn { width: 34px; height: 34px; background: var(--c-page); border: 1px solid var(--c-page); color: var(--c-text); }
+.header-icon-btn:hover, .header-icon-btn:focus { background: var(--c-fill); border-color: var(--c-fill); color: var(--c-ink); }
+.header-avatar-fallback { border-color: var(--c-white); box-shadow: 0 0 0 1px var(--c-red-line); }
+.header-shortcut-pill { background: var(--c-white); border: 1px solid var(--c-red-line); color: var(--c-text) !important; }
+.header-shortcut-pill:hover { background: var(--c-red-soft); color: var(--c-ink) !important; }
 
 /* 🔁 (1 พ.ย. 2569 ผู้ใช้: "ระยะห่างขอบโลโก้ให้เท่ากันกับเมนูอื่นๆ") มือถือ: ขอบซ้ายขวา 12px เท่าเนื้อหาหน้า
    เดิม padding แถบ 10px + container-fluid ของ bootstrap อีก 12px → โลโก้ห่างขอบ 22px ไม่ตรงแนวเนื้อหา (12px) */
@@ -372,12 +372,17 @@
 .navbar-nav .nav-link { white-space: nowrap; }
 @media (min-width: 993px) and (max-width: 1439.98px) {
   .fix-header .navbar-nav { gap: 0; }
-  .fix-header .navbar-nav .nav-link { padding: 8px 9px !important; font-size: 13px; gap: 6px !important; }
+  .fix-header .navbar-nav .nav-link { padding: 8px 9px !important; font-size: var(--fs-base); gap: 6px !important; }
 }
 @media (min-width: 993px) and (max-width: 1299.98px) {
-  .fix-header .navbar-nav .nav-link { padding: 8px 7px !important; font-size: 12.5px; gap: 4px !important; }
+  .fix-header .navbar-nav .nav-link { padding: 8px 7px !important; font-size: var(--fs-sm); gap: 4px !important; }
   .fix-header .navbar-nav .nav-link > svg:first-child { display: none; }
 }
 @media (min-width: 992px) and (max-width: 1159.98px) {
   .fix-header .navbar-nav > .nav-item:nth-child(n + 5) { display: none; }
+}
+
+/* 4 ธ.ค. 2569 "ให้มองดูคลีนแบบแอพมืออาชีพ" — มือถือ: ปุ่มไอคอนบนหัวเป็นไอคอนเปล่า ไม่มีกล่องเทา */
+@media (max-width: 575.98px) {
+  .header-icon-btn { background: transparent; border-color: transparent; }
 }

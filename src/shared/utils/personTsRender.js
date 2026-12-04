@@ -4,6 +4,7 @@
  *    ใช้กับฟอร์มเพิ่มงาน (AddEvent) · ฟอร์มแก้ไขงานมีตัวของตัวเอง (personAvatarHtml ใน EditEvent)
  *    ⚠️ ต้องใส่ PERSON_TS_CSS ในหน้าด้วย (dropdown ไปแปะที่ <body> — ใช้คลาสส่วนกลาง ไม่ผูกกับ modal)
  */
+import { FW, C } from "@/shared/theme";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 
@@ -27,12 +28,12 @@ export const personTsRender = (imgByName) => ({
 });
 
 export const PERSON_TS_CSS = `
-  .pts-av { flex-shrink: 0; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; line-height: 1; box-sizing: border-box; }
+  .pts-av { flex-shrink: 0; border-radius: 50%; object-fit: cover; display: inline-flex; align-items: center; justify-content: center; color: ${C.white}; font-weight:${FW.bold}; line-height: 1; box-sizing: border-box; }
   .pts-av-wrap { position: relative; flex-shrink: 0; display: inline-flex; }
-  .pts-av-wrap .pts-av--img { position: absolute; inset: 0; background: #fff; }
+  .pts-av-wrap .pts-av--img { position: absolute; inset: 0; background: ${C.white}; }
   .pts-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .pts-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; color: #0f172a; }
-  .pts-person--muted { color: #94a3b8; }
+  .pts-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight:${FW.semi}; color: ${C.ink}; }
+  .pts-person--muted { color: ${C.faint}; }
   .ts-dropdown .pts-person { padding: 2px 0; }
-  .ts-dropdown .active .pts-person > span:last-child { color: #1d4ed8; }
+  .ts-dropdown .active .pts-person > span:last-child { color: ${C.blueDark}; }
 `;

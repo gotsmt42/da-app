@@ -12,34 +12,35 @@
  * วางคู่กันแล้วแยกด้วยตาไม่ออก — ม่วงอยู่คนละฝั่งของวงล้อสีกับเขียวอมฟ้า เห็นปราดเดียวก็รู้ว่าเป็นใบไหน
  * ⚠️ สีสถานะ (STATUS_BASE) ถูกเลือกให้ไม่ชนกับสองสีนี้ — ห้ามใช้เขียวอมฟ้า/ม่วงเป็นสีสถานะ
  */
+import { C } from "@/shared/theme";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
 import { thaiDate } from "@/shared/utils/thaiDate";
 
-export const EXPENSE_ACCENT = "#0d9488";
-export const EXPENSE_ACCENT_DARK = "#0f766e";
+export const EXPENSE_ACCENT = C.teal;
+export const EXPENSE_ACCENT_DARK = C.tealDark;
 // 🔁 (1 พ.ย. 2569 ผู้ใช้: "หน้าใบเคลมสีม่วงดูไม่ค่อยเข้า และเข้มเกินไป") ม่วงเข้ม #7c3aed → ฟ้าน้ำทะเล
 //    สว่างกว่า เข้าชุดสีหน้าแรก (แดง · กรมท่า · เขียวอมฟ้า · ส้ม) และยังแยกจาก Advance (เขียวอมฟ้า) / ผู้รับเหมา (กรมท่า) ชัด
-export const CLAIM_ACCENT = "#0284c7";
-export const CLAIM_ACCENT_DARK = "#0369a1";
+export const CLAIM_ACCENT = C.cyan;
+export const CLAIM_ACCENT_DARK = C.cyanDark;
 /**
  * ใบสำรองจ่าย (พนักงานออกเงินเองไปก่อน ไม่มี Advance) — ส้ม
  * ✅ ต้องแยกจากใบเคลมปกติให้เห็นตั้งแต่มองรายการ เพราะ "เงินยังไม่ออกจากบริษัท" กับ "เงินออกไปแล้ว
  * รอเคลียร์" คนละเรื่องกันโดยสิ้นเชิงสำหรับคนอนุมัติและฝ่ายบัญชี
  * ⚠️ ส้มอยู่คนละฝั่งวงล้อสีกับทั้งเขียวอมฟ้าและม่วง — สามใบวางเรียงกันแล้วยังแยกออกทุกใบ
  */
-export const REIMBURSE_ACCENT = "#ea580c";
-export const REIMBURSE_ACCENT_DARK = "#c2410c";
+export const REIMBURSE_ACCENT = C.orange;
+export const REIMBURSE_ACCENT_DARK = C.orangeDark;
 /**
  * ใบเบิกค่าจ้างผู้รับเหมา — น้ำเงินเข้ม (ผู้ใช้สั่ง 28 ก.ย. 2569 "เพิ่มระบบเบิกเงินผู้รับเหมา")
  * ⚠️ เงินออกไปหา "คนนอก" ไม่ใช่พนักงาน — ต้องแยกจากสามใบของพนักงานได้ตั้งแต่มองรายการ
  */
-export const CONTRACTOR_ACCENT = "#1e40af";
-export const CONTRACTOR_ACCENT_DARK = "#1e3a8a";
+export const CONTRACTOR_ACCENT = C.blueDark;
+export const CONTRACTOR_ACCENT_DARK = C.blueDark;
 
-export const TEXT_MAIN = "#0f172a";
-export const TEXT_SUB = "#64748b";
-export const BORDER_MAIN = "#e6e9ef";
-export const SURFACE_SUBTLE = "#f8fafc";
+export const TEXT_MAIN = C.ink;
+export const TEXT_SUB = C.muted;
+export const BORDER_MAIN = C.line;
+export const SURFACE_SUBTLE = C.surface;
 
 export const KIND_META = {
   advance: {
@@ -48,7 +49,7 @@ export const KIND_META = {
     docTitle: "ใบเบิกเงินล่วงหน้า (Advance)",
     color: EXPENSE_ACCENT,
     dark: EXPENSE_ACCENT_DARK,
-    soft: "#f0fdfa",
+    soft: C.tealSoft,
     badge: "ADVANCE",
     /** RGB สำหรับ PDF: สีหลัก / พื้นหัวตาราง / พื้นแถวสรุป */
     pdf: { main: [15, 118, 110], head: [204, 251, 241], fill: [240, 253, 250] },
@@ -59,7 +60,7 @@ export const KIND_META = {
     docTitle: "ใบเคลียร์ค่าใช้จ่าย (Claim)",
     color: CLAIM_ACCENT,
     dark: CLAIM_ACCENT_DARK,
-    soft: "#f0f9ff",
+    soft: C.blueSoft,
     badge: "CLAIM",
     pdf: { main: [109, 40, 217], head: [237, 233, 254], fill: [245, 243, 255] },
   },
@@ -73,19 +74,19 @@ export const KIND_META = {
     docTitle: "ใบเบิกค่าใช้จ่าย (สำรองจ่ายเอง)",
     color: REIMBURSE_ACCENT,
     dark: REIMBURSE_ACCENT_DARK,
-    soft: "#fff7ed",
+    soft: C.orangeSoft,
     badge: "สำรองจ่าย",
     pdf: { main: [194, 65, 12], head: [255, 237, 213], fill: [255, 247, 237] },
   },
   /** ⚠️ ไม่ใช่ kind ในฐานข้อมูล — ชนิดย่อยของ claim (claimType = "contractor") อ่านผ่าน slipKind() เสมอ */
   contractor: {
-    label: "ใบเบิกค่าจ้างผู้รับเหมา",
-    short: "ผู้รับเหมา",
-    docTitle: "ใบเบิกค่าจ้างผู้รับเหมา",
+    label: "ใบเบิกค่าจ้าง",
+    short: "ค่าจ้าง",
+    docTitle: "ใบเบิกค่าจ้าง",
     color: CONTRACTOR_ACCENT,
     dark: CONTRACTOR_ACCENT_DARK,
-    soft: "#eef2ff",
-    badge: "ผู้รับเหมา",
+    soft: C.blueSoft,
+    badge: "ค่าจ้าง",
     pdf: { main: [30, 58, 138], head: [219, 234, 254], fill: [239, 246, 255] },
   },
 };
@@ -144,15 +145,15 @@ export const installmentText = (inst) =>
  * ⚠️ ป้ายต้องบอก "ขั้นต่อไปคืออะไร" ไม่ใช่แค่ "ตอนนี้เป็นอะไร" — คนเปิดดูต้องรู้ทันทีว่าใครต้องทำอะไรต่อ
  */
 const STATUS_BASE = {
-  pending: { label: "รอตรวจสอบ", color: "#b45309", bg: "#fffbeb", border: "#fcd34d" },
-  reviewed: { label: "รออนุมัติ", color: "#6d28d9", bg: "#f5f3ff", border: "#c4b5fd" },
-  approved: { label: "รออนุมัติเบิกจ่าย", color: "#1d4ed8", bg: "#eff6ff", border: "#93c5fd" },
-  paid: { label: "รับเงินแล้ว · รอเคลียร์", color: "#0e7490", bg: "#ecfeff", border: "#67e8f9" },
-  clearing: { label: "ส่งเคลมแล้ว · รอปิด", color: "#be185d", bg: "#fdf2f8", border: "#f9a8d4" },
-  cleared: { label: "เคลียร์แล้ว", color: "#15803d", bg: "#f0fdf4", border: "#86efac" },
-  settled: { label: "เสร็จสิ้น", color: "#15803d", bg: "#f0fdf4", border: "#86efac" },
-  rejected: { label: "ตีกลับให้แก้", color: "#b91c1c", bg: "#fef2f2", border: "#fca5a5" },
-  cancelled: { label: "ยกเลิก", color: "#64748b", bg: "#f8fafc", border: "#cbd5e1" },
+  pending: { label: "รอตรวจสอบ", color: C.amberDark, bg: C.amberSoft, border: C.amberLine },
+  reviewed: { label: "รออนุมัติ", color: C.purpleDark, bg: C.purpleSoft, border: C.purpleLine },
+  approved: { label: "รออนุมัติเบิกจ่าย", color: C.blueDark, bg: C.blueSoft, border: C.blueMid },
+  paid: { label: "รับเงินแล้ว · รอเคลียร์", color: C.cyanDark, bg: C.cyanSoft, border: C.cyanLine },
+  clearing: { label: "ส่งเคลมแล้ว · รอปิด", color: C.pinkDark, bg: C.pinkSoft, border: C.pinkLine },
+  cleared: { label: "เคลียร์แล้ว", color: C.greenDark, bg: C.greenSoft, border: C.greenLine },
+  settled: { label: "เสร็จสิ้น", color: C.greenDark, bg: C.greenSoft, border: C.greenLine },
+  rejected: { label: "ตีกลับให้แก้", color: C.redDark, bg: C.redSoft, border: C.redLine },
+  cancelled: { label: "ยกเลิก", color: C.muted, bg: C.surface, border: C.lineStrong },
 };
 
 /** ใบที่จบแล้วบอกให้ชัดว่าเงินไปทางไหน — "เสร็จสิ้น" เฉยๆ ของใบสำรองจ่าย/ผู้รับเหมา ไม่บอกว่าจ่ายแล้ว */
@@ -160,7 +161,7 @@ const SETTLED_LABEL = { reimburse: "จ่ายคืนแล้ว", contract
 
 /** @param {"advance"|"claim"|"reimburse"|"contractor"} kind — ใช้ slipKind(e) เสมอ ไม่ใช่ e.kind ดิบ */
 export const statusMeta = (status, kind) => {
-  const base = STATUS_BASE[status] || { label: status || "-", color: "#64748b", bg: "#f8fafc", border: "#cbd5e1" };
+  const base = STATUS_BASE[status] || { label: status || "-", color: C.muted, bg: C.surface, border: C.lineStrong };
   if (status === "settled" && SETTLED_LABEL[kind]) return { ...base, label: SETTLED_LABEL[kind] };
   return base;
 };
@@ -184,16 +185,16 @@ export const CLAIM_TYPE_FILTERS = [
 
 /** ⚠️ ต้องตรงกับ CATEGORIES ใน models/Expense.js */
 export const EXPENSE_CATEGORIES = [
-  { value: "allowance", label: "เบี้ยเลี้ยง", unit: "วัน", color: "#0e7490" },
-  { value: "travel", label: "ค่าเดินทาง", unit: "เที่ยว", color: "#2563eb" },
-  { value: "fuel", label: "ค่าน้ำมัน", unit: "ครั้ง", color: "#ea580c" },
-  { value: "toll", label: "ทางด่วน / ที่จอดรถ", unit: "ครั้ง", color: "#a16207" },
-  { value: "lodging", label: "ที่พัก", unit: "คืน", color: "#db2777" },
-  { value: "material", label: "วัสดุ / อุปกรณ์", unit: "ชิ้น", color: "#16a34a" },
-  { value: "tool", label: "เครื่องมือ", unit: "ชิ้น", color: "#475569" },
-  { value: "shipping", label: "ค่าขนส่ง", unit: "ครั้ง", color: "#0891b2" },
-  { value: "labor", label: "ค่าแรง / ค่าจ้างเหมา", unit: "งาน", color: "#1e40af" },
-  { value: "other", label: "อื่นๆ", unit: "รายการ", color: "#64748b" },
+  { value: "allowance", label: "เบี้ยเลี้ยง", unit: "วัน", color: C.cyanDark },
+  { value: "travel", label: "ค่าเดินทาง", unit: "เที่ยว", color: C.blue },
+  { value: "fuel", label: "ค่าน้ำมัน", unit: "ครั้ง", color: C.orange },
+  { value: "toll", label: "ทางด่วน / ที่จอดรถ", unit: "ครั้ง", color: C.amberDark },
+  { value: "lodging", label: "ที่พัก", unit: "คืน", color: C.pink },
+  { value: "material", label: "วัสดุ / อุปกรณ์", unit: "ชิ้น", color: C.green },
+  { value: "tool", label: "เครื่องมือ", unit: "ชิ้น", color: C.sub },
+  { value: "shipping", label: "ค่าขนส่ง", unit: "ครั้ง", color: C.cyan },
+  { value: "labor", label: "ค่าแรง / ค่าจ้างเหมา", unit: "งาน", color: C.blueDark },
+  { value: "other", label: "อื่นๆ", unit: "รายการ", color: C.muted },
 ];
 
 export const categoryMeta = (value) =>
@@ -215,14 +216,14 @@ export const fileKindLabel = (v) => FILE_KINDS.find((k) => k.value === v)?.label
  * ⚠️ ไฟล์เก่าที่แนบก่อนมีฟิลด์นี้ stage = "" → ตกลงกลุ่ม "ไฟล์แนบอื่นๆ"
  */
 export const FILE_STAGES = [
-  { value: "created", label: "แนบตอนออกใบ", color: "#0f766e" },
-  { value: "resubmitted", label: "แนบตอนแก้ไขและส่งใหม่", color: "#b45309" },
-  { value: "review", label: "แนบตอนตรวจสอบ", color: "#b45309" },
-  { value: "approve", label: "แนบตอนอนุมัติ", color: "#059669" },
-  { value: "pay", label: "แนบตอนจ่ายเงินให้พนักงาน", color: "#1d4ed8" },
+  { value: "created", label: "แนบตอนออกใบ", color: C.tealDark },
+  { value: "resubmitted", label: "แนบตอนแก้ไขและส่งใหม่", color: C.amberDark },
+  { value: "review", label: "แนบตอนตรวจสอบ", color: C.amberDark },
+  { value: "approve", label: "แนบตอนอนุมัติ", color: C.green },
+  { value: "pay", label: "แนบตอนจ่ายเงินให้พนักงาน", color: C.blueDark },
   { value: "settle", label: "แนบตอนเคลียร์ส่วนต่าง", color: CLAIM_ACCENT },
-  { value: "added", label: "แนบเพิ่มภายหลัง", color: "#64748b" },
-  { value: "", label: "ไฟล์แนบอื่นๆ", color: "#94a3b8" },
+  { value: "added", label: "แนบเพิ่มภายหลัง", color: C.muted },
+  { value: "", label: "ไฟล์แนบอื่นๆ", color: C.faint },
 ];
 
 /**
@@ -230,12 +231,12 @@ export const FILE_STAGES = [
  * ⚠️ ต้องส่ง slipKind(e) มาเสมอ ไม่ใช่ e.kind ดิบ (ใบสำรองจ่ายมี kind = "claim")
  */
 const STAGE_LABEL_BY_KIND = {
-  created: { advance: "แนบตอนออกใบ Advance", claim: "แนบตอนออกใบเคลม", reimburse: "แนบตอนออกใบสำรองจ่าย", contractor: "แนบตอนออกใบค่าจ้าง (ใบแจ้งหนี้ / รูปผลงาน)" },
+  created: { advance: "แนบตอนออกใบ Advance", claim: "แนบตอนออกใบเคลม", reimburse: "แนบตอนออกใบสำรองจ่าย", contractor: "แนบตอนออกใบเบิกค่าจ้าง (ใบแจ้งหนี้ / รูปผลงาน)" },
   resubmitted: {
     advance: "แนบตอนแก้ไขใบ Advance และส่งใหม่",
     claim: "แนบตอนแก้ไขใบเคลมและส่งใหม่",
     reimburse: "แนบตอนแก้ไขใบสำรองจ่ายและส่งใหม่",
-    contractor: "แนบตอนแก้ไขใบค่าจ้างและส่งใหม่",
+    contractor: "แนบตอนแก้ไขใบเบิกค่าจ้างและส่งใหม่",
   },
   pay: { advance: "แนบตอนจ่ายเงิน Advance ให้พนักงาน" },
   settle: { claim: "แนบตอนเคลียร์ส่วนต่างกับพนักงาน", reimburse: "แนบตอนจ่ายคืนพนักงาน", contractor: "แนบตอนจ่ายเงินผู้รับเหมา" },
@@ -374,9 +375,9 @@ export const differenceMeta = (diff, kind) => {
   if (kind === "contractor") {
     return { label: "จ่ายสุทธิให้ผู้รับเหมา", short: "จ่ายสุทธิ", color: CONTRACTOR_ACCENT_DARK, amount: d };
   }
-  if (d > 0) return { label: "บริษัทจ่ายเพิ่มให้พนักงาน", short: "จ่ายเพิ่มให้พนักงาน", color: "#1d4ed8", amount: d };
-  if (d < 0) return { label: "พนักงานคืนเงินให้บริษัท", short: "คืนเงินบริษัท", color: "#d97706", amount: -d };
-  return { label: "ใช้จริงพอดีกับยอด Advance", short: "พอดี", color: "#059669", amount: 0 };
+  if (d > 0) return { label: "บริษัทจ่ายเพิ่มให้พนักงาน", short: "จ่ายเพิ่มให้พนักงาน", color: C.blueDark, amount: d };
+  if (d < 0) return { label: "พนักงานคืนเงินให้บริษัท", short: "คืนเงินบริษัท", color: C.amber, amount: -d };
+  return { label: "ใช้จริงพอดีกับยอด Advance", short: "พอดี", color: C.green, amount: 0 };
 };
 
 /** จำนวน/หน่วย แบบแบบฟอร์มกระดาษ — "250 × 4 วัน" */

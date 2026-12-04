@@ -1,3 +1,4 @@
+import { FS, FW, C } from "@/shared/theme";
 import { countUsedRounds, formatRoundLabel, totalRoundsOf } from "@/shared/utils/contractRounds";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
@@ -49,7 +50,7 @@ function injectAddStyles() {
       display: flex !important;
       flex-direction: column !important;
       font-family: var(--app-font) !important; /* ฟอนต์หลักของแอป (IBM Plex Sans Thai) — เดิม 'Inter' ที่ไม่ได้โหลด */
-      box-shadow: 0 25px 60px rgba(10,22,40,.35) !important;
+      box-shadow: 0 25px 60px rgba(15,23,42,.35) !important;
     }
     .swal-add-event .swal2-html-container {
       margin: 0 !important;
@@ -72,8 +73,8 @@ function injectAddStyles() {
     .swal-add-event .swal2-close {
       position: absolute; top: 14px; right: 16px; z-index: 99;
       width: 32px; height: 32px; border-radius: 50%;
-      background: rgba(255,255,255,.15) !important; color: #fff !important;
-      font-size: 18px; display: flex; align-items: center; justify-content: center;
+      background: rgba(255,255,255,.15) !important; color: ${C.white} !important;
+      font-size:${FS.xl}; display: flex; align-items: center; justify-content: center;
       transition: background .2s;
     }
     .swal-add-event .swal2-close:hover { background: rgba(255,255,255,.30) !important; }
@@ -82,18 +83,18 @@ function injectAddStyles() {
     #ae-header {
       padding: 20px 24px 18px;
       display: flex; align-items: center; gap: 14px;
-      background: linear-gradient(135deg, #0f172a, #1e3a5f);
+      background: ${C.blue};
       flex-shrink: 0;
     }
     #ae-header-icon { font-size: 28px; line-height: 1; }
     #ae-header-info { flex: 1; }
-    #ae-header-info h3 { margin:0; font-size:18px; font-weight:700; color:#fff; }
-    #ae-header-info small { font-size:12px; color:rgba(255,255,255,.65); }
+    #ae-header-info h3 { margin:0; font-size:${FS.xl}; font-weight:${FW.semi}; color:${C.white}; }
+    #ae-header-info small { font-size:${FS.xs}; color:rgba(255,255,255,.65); }
 
     /* ── Body ── */
     #ae-body {
       padding: 22px 26px;
-      background: #f8fafc;
+      background: ${C.surface};
       overflow-y: auto;
       flex: 1;
       min-height: 0;
@@ -102,27 +103,27 @@ function injectAddStyles() {
     /* ── Section label ── */
     /* ── การ์ดหมวดของฟอร์ม — หน้าตาเดียวกับฟอร์มแก้ไขงาน (EditEvent.js .ee-card) ── */
     .ae-card {
-      background: #fff; border: 1px solid #e6e9ef; border-radius: 14px;
+      background: ${C.white}; border: 1px solid ${C.line}; border-radius: 14px;
       margin: 0 0 12px; overflow: hidden; text-align: left;
       box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
     }
     /* 🔁 (2 พ.ย. 2569 ผู้ใช้: "แก้ไขรูปแบบหน้าเพิ่มงานใหม่ให้เหมือนกันด้วย") หัวข้อขาว ใหญ่ ชัด เหมือนฟอร์มแก้ไขงาน */
-    .ae-card-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px; background: #fff; border-bottom: 0; }
+    .ae-card-head { display: flex; align-items: center; gap: 12px; padding: 14px 16px 6px; background: ${C.white}; border-bottom: 0; }
     .ae-card-ico {
       width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
       display: inline-flex; align-items: center; justify-content: center;
-      background: #eff6ff; border: 0; font-size: 19px; line-height: 1;
+      background: ${C.blueSoft}; border: 0; font-size:${FS.xxl}; line-height: 1;
     }
     .ae-card-titles { flex: 1; min-width: 0; }
-    .ae-card-titles h4 { margin: 0; font-size: 16.5px; font-weight: 800; color: #0f172a; line-height: 1.3; }
-    .ae-card-titles p { margin: 2px 0 0; font-size: 12.5px; color: #64748b; line-height: 1.4; }
-    .ae-card-badge { flex-shrink: 0; font-size: 11px; font-weight: 700; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
-    .ae-card-badge--muted { color: #64748b; background: #f1f5f9; border: 1px solid #e6e9ef; }
+    .ae-card-titles h4 { margin: 0; font-size: 16.5px; font-weight:${FW.bold}; color: ${C.ink}; line-height: 1.3; }
+    .ae-card-titles p { margin: 2px 0 0; font-size:${FS.sm}; color: ${C.muted}; line-height: 1.4; }
+    .ae-card-badge { flex-shrink: 0; font-size:${FS.micro}; font-weight:${FW.semi}; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+    .ae-card-badge--muted { color: ${C.muted}; background: ${C.fill}; border: 1px solid ${C.line}; }
     .ae-card-body { padding: 8px 16px 8px; }
     .ae-card-body > .ae-field { margin-bottom: 10px; }
     .ae-card .ae-grid { gap: 10px 12px; margin-bottom: 10px; }
     .ae-grid-2 { grid-template-columns: 1fr 1fr; }
-    .ae-field label .ae-opt { font-weight: 500; color: #94a3b8; }
+    .ae-field label .ae-opt { font-weight:${FW.medium}; color: ${C.faint}; }
     @media (max-width: 600px) {
       .ae-card { border-radius: 12px; }
       .ae-card-head { padding: 9px 12px; }
@@ -132,8 +133,8 @@ function injectAddStyles() {
     }
 
     .ae-section-label {
-      font-size: 11px; font-weight: 700; letter-spacing: .08em;
-      text-transform: uppercase; color: #64748b; margin: 0 0 10px;
+      font-size:${FS.micro}; font-weight:${FW.semi}; letter-spacing: .08em;
+      text-transform: uppercase; color: ${C.muted}; margin: 0 0 10px;
     }
 
     /* ── Grid ── */
@@ -168,31 +169,31 @@ function injectAddStyles() {
     /* ── Field ── */
     .ae-field { display: flex; flex-direction: column; gap: 5px; }
     .ae-field label {
-      font-size: 12px; font-weight: 600; color: #374151;
+      font-size:${FS.xs}; font-weight:${FW.semi}; color: ${C.text};
       display: flex; align-items: center; gap: 4px;
     }
-    .ae-field label .req, .ae-card-titles .req { color: #ef4444; font-size: 13px; }
+    .ae-field label .req, .ae-card-titles .req { color: ${C.red}; font-size:${FS.base}; }
     .ae-field select, .ae-field input, .ae-field textarea {
       width: 100%; box-sizing: border-box;
-      border: 1.5px solid #e6e9ef; border-radius: 8px;
-      padding: 9px 12px; font-size: 14px; color: #1e293b;
-      background: #fff; transition: border-color .2s, box-shadow .2s;
+      border: 1.5px solid ${C.line}; border-radius: 8px;
+      padding: 9px 12px; font-size:${FS.md}; color: ${C.ink};
+      background: ${C.white}; transition: border-color .2s, box-shadow .2s;
       font-family: inherit;
     }
     .ae-field select:focus, .ae-field input:focus, .ae-field textarea:focus {
-      outline: none; border-color: #2563eb;
+      outline: none; border-color: ${C.blue};
       box-shadow: 0 0 0 3px rgba(37,99,235,.12);
     }
     /* ยืดได้เฉพาะแนวตั้ง — ลากขยายแนวนอนได้เมื่อไหร่ ช่องจะล้นออกนอกกล่องบนมือถือทันที */
     .ae-field textarea { resize: vertical; line-height: 1.5; }
-    .ae-char-count { font-size: 10px; color: #94a3b8; text-align: right; margin-top: 2px; }
+    .ae-char-count { font-size: 10px; color: ${C.faint}; text-align: right; margin-top: 2px; }
 
     /* ── Divider ── */
-    .ae-divider { border: none; border-top: 1px solid #e6e9ef; margin: 16px 0; }
+    .ae-divider { border: none; border-top: 1px solid ${C.line}; margin: 16px 0; }
 
     /* ── สัญญาแบบหลายครั้ง ── */
     .ae-contract-box {
-      background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px;
+      background: ${C.redSoft}; border: 1.5px solid ${C.redLine}; border-radius: 10px;
       padding: 14px 16px 4px; margin-bottom: 16px;
     }
 
@@ -205,30 +206,30 @@ function injectAddStyles() {
     .ae-jobtype-option input { position: absolute; opacity: 0; width: 0; height: 0; }
     .ae-jobtype-card {
       display: flex; align-items: center; gap: 10px;
-      border: 1.5px solid #e6e9ef; border-radius: 10px; padding: 12px 14px;
-      background: #fff; transition: border-color .15s, background .15s;
+      border: 1.5px solid ${C.line}; border-radius: 10px; padding: 12px 14px;
+      background: ${C.white}; transition: border-color .15s, background .15s;
     }
-    .ae-jobtype-icon { font-size: 22px; line-height: 1; }
-    .ae-jobtype-title { font-size: 13px; font-weight: 700; color: #1e293b; }
-    .ae-jobtype-desc { font-size: 11px; color: #64748b; }
+    .ae-jobtype-icon { font-size:${FS.display}; line-height: 1; }
+    .ae-jobtype-title { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.ink}; }
+    .ae-jobtype-desc { font-size:${FS.micro}; color: ${C.muted}; }
     .ae-jobtype-option input:checked + .ae-jobtype-card {
-      border-color: #dc2626; background: #fef2f2;
+      border-color: ${C.red}; background: ${C.redSoft};
     }
-    .ae-jobtype-option input:checked + .ae-jobtype-card .ae-jobtype-title { color: #b91c1c; }
+    .ae-jobtype-option input:checked + .ae-jobtype-card .ae-jobtype-title { color: ${C.redDark}; }
     .ae-jobtype-option input:disabled + .ae-jobtype-card {
       opacity: .5; cursor: not-allowed;
     }
     .ae-jobtype-note {
-      font-size: 11px; color: #b91c1c; margin: -12px 0 16px; display: none;
+      font-size:${FS.micro}; color: ${C.redDark}; margin: -12px 0 16px; display: none;
     }
 
     /* ── เลือกสัญญาที่มีอยู่แล้ว (โหมด "งานตามสัญญา") ── */
     .ae-contract-pick-info {
-      background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px;
-      padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #374151; display: none;
+      background: ${C.redSoft}; border: 1.5px solid ${C.redLine}; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 16px; font-size:${FS.base}; color: ${C.text}; display: none;
     }
-    .ae-contract-pick-info b { color: #b91c1c; }
-    .ae-contract-pick-info .ae-cpi-sub { font-size: 12px; color: #64748b; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ae-contract-pick-info b { color: ${C.redDark}; }
+    .ae-contract-pick-info .ae-cpi-sub { font-size:${FS.xs}; color: ${C.muted}; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     /* ✅ ตัวเลือกสัญญาใน dropdown (TomSelect render.option/item) — เดิมโชว์เป็นข้อความบรรทัดเดียวยาวๆ
        "บริษัท · โครงการ · ประเภทงาน (เลขที่)" อ่านยาก ไล่สายตาหาไม่ออกว่าอันไหนคืออันไหน — แยกเป็น 2
@@ -236,20 +237,20 @@ function injectAddStyles() {
        ครั้ง" แยกออกมาให้เห็นชัด เทียบ pattern เดียวกับตัวเลือกสัญญาในหน้า "ภาพรวมงาน" และฟอร์ม
        AddDraftEvent.js ให้ตรงกันทั้งแอป */
     .ae-contract-option { padding: 1px 0; }
-    .ae-contract-option-main { font-size: 13px; font-weight: 700; color: #1e293b; }
-    .ae-contract-option-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ae-contract-option-main { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.ink}; }
+    .ae-contract-option-sub { font-size:${FS.xs}; color: ${C.muted}; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .ae-contract-option-badge,
     .ae-cpi-badge {
       display: inline-flex; align-items: center; flex-shrink: 0;
-      background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca;
-      border-radius: 20px; padding: 1px 9px; font-size: 10.5px; font-weight: 700; white-space: nowrap;
+      background: ${C.redSoft}; color: ${C.redDark}; border: 1px solid ${C.redLine};
+      border-radius: 20px; padding: 1px 9px; font-size:${FS.micro}; font-weight:${FW.semi}; white-space: nowrap;
     }
     /* ⚠️ ไม่ใส่ .swal-add-event นำหน้า — ตอนนี้ dropdown ถูกย้ายไปแปะที่ <body> ตรงๆ ผ่าน
        dropdownParent:"body" (กัน #ae-body ตัดขอบ ดูคอมเมนต์ที่ mkTs) จึงไม่ได้เป็นลูกของ
        .swal-add-event อีกต่อไป — ชื่อคลาส ae-contract-option-badge/ae-cpi-badge เจาะจงพอแล้วไม่ชนกับที่อื่น */
     .ts-dropdown .option.active .ae-contract-option-badge,
     .ts-dropdown .option.active .ae-cpi-badge {
-      background: #fff; border-color: #fff;
+      background: ${C.white}; border-color: ${C.white};
     }
     /* ⚠️ TomSelect ตั้ง z-index: 10 มาเป็นค่าเริ่มต้น (ดู tom-select.css) ซึ่งต่ำกว่า z-index ของ
        SweetAlert2 container (1060) มาก — พอ dropdown ถูกย้ายไปแปะที่ <body> (dropdownParent:"body")
@@ -263,98 +264,98 @@ function injectAddStyles() {
       position: relative;
       display: inline-flex; align-items: center; justify-content: center;
       min-width: 42px; height: 32px; padding: 0 10px; border-radius: 8px;
-      font-size: 12px; font-weight: 700; border: 1.5px solid #e6e9ef;
-      background: #fff; color: #64748b; font-family: inherit;
+      font-size:${FS.xs}; font-weight:${FW.semi}; border: 1.5px solid ${C.line};
+      background: ${C.white}; color: ${C.muted}; font-family: inherit;
     }
     button.ae-round-chip--open {
-      cursor: pointer; color: #1e293b; transition: border-color .15s, background .15s, box-shadow .15s, transform .15s;
+      cursor: pointer; color: ${C.ink}; transition: border-color .15s, background .15s, box-shadow .15s, transform .15s;
     }
-    button.ae-round-chip--open:hover { border-color: #dc2626; }
+    button.ae-round-chip--open:hover { border-color: ${C.red}; }
     /* ✅ เดิมแค่เปลี่ยนสีขอบ/พื้นหลังบางๆ มองไม่ออกชัดว่าอันไหนถูกเลือกอยู่ (โดยเฉพาะครั้งที่ลงตาราง
        แล้วซึ่งเป็นสีเขียวอยู่แล้วเหมือนกันทุกอัน) — เพิ่มขอบหนา 2px + วงแหวนเรืองแสงรอบตัว (box-shadow)
        + ขยายขนาดเล็กน้อย (scale) + เครื่องหมาย ✓ มุมขวาบน ให้เห็นชัดเจนไม่ต้องเพ่ง */
     .ae-round-chip--selected {
-      border: 2px solid #dc2626 !important; background: #fef2f2 !important; color: #b91c1c !important;
+      border: 2px solid ${C.red} !important; background: ${C.redSoft} !important; color: ${C.redDark} !important;
       box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.18); transform: scale(1.08);
     }
     /* ✅ ครั้งที่ลงตารางแล้วยังกดได้ — ใช้ตอนงานเข้าไม่ต่อเนื่อง (เว้นช่วงแล้วกลับมาเข้าครั้งเดิมอีก)
        เดิมเป็น <span> กดไม่ได้เลย บังคับให้ต้องข้ามไปครั้งถัดไปเสมอทั้งที่ตั้งใจจะต่อวันที่ให้ครั้งเดิม */
-    .ae-round-chip--scheduled { border-color: #bbf7d0; background: #f0fdf4; color: #15803d; }
+    .ae-round-chip--scheduled { border-color: ${C.greenLine}; background: ${C.greenSoft}; color: ${C.greenDark}; }
     button.ae-round-chip--scheduled {
       cursor: pointer; transition: border-color .15s, background .15s, box-shadow .15s, transform .15s;
     }
-    button.ae-round-chip--scheduled:hover { border-color: #15803d; background: #dcfce7; }
+    button.ae-round-chip--scheduled:hover { border-color: ${C.greenDark}; background: ${C.greenTint}; }
     .ae-round-chip--selected-extend {
-      border: 2px solid #15803d !important; background: #bbf7d0 !important; color: #14532d !important;
+      border: 2px solid ${C.greenDark} !important; background: ${C.greenLine} !important; color: ${C.greenDark} !important;
       box-shadow: 0 0 0 4px rgba(21, 128, 61, 0.2); transform: scale(1.08);
     }
     .ae-round-chip--selected::after,
     .ae-round-chip--selected-extend::after {
       content: "✓"; position: absolute; top: -7px; right: -7px;
-      width: 16px; height: 16px; border-radius: 50%; color: #fff;
-      font-size: 10px; font-weight: 900; line-height: 16px; text-align: center;
+      width: 16px; height: 16px; border-radius: 50%; color: ${C.white};
+      font-size: 10px; font-weight:${FW.bold}; line-height: 16px; text-align: center;
       box-shadow: 0 1px 3px rgba(0,0,0,.3);
     }
-    .ae-round-chip--selected::after { background: #dc2626; }
-    .ae-round-chip--selected-extend::after { background: #15803d; }
+    .ae-round-chip--selected::after { background: ${C.red}; }
+    .ae-round-chip--selected-extend::after { background: ${C.greenDark}; }
     /* ✅ สรุปเป็นข้อความชัดๆ อีกชั้นใต้ตาราง กันพลาดกรณีสีเดียวกันหลายอันดูแยกยาก */
     .ae-round-picked-hint {
-      font-size: 12.5px; font-weight: 600; margin: 0 0 16px; min-height: 18px;
+      font-size:${FS.sm}; font-weight:${FW.semi}; margin: 0 0 16px; min-height: 18px;
     }
     .ae-round-chip--selected-extend {
-      border-color: #15803d !important; background: #dcfce7 !important; color: #14532d !important;
+      border-color: ${C.greenDark} !important; background: ${C.greenTint} !important; color: ${C.greenDark} !important;
     }
-    .ae-round-chip--pending { border-color: #fde68a; background: #fffbeb; color: #b45309; cursor: not-allowed; }
+    .ae-round-chip--pending { border-color: ${C.amberLine}; background: ${C.amberSoft}; color: ${C.amberDark}; cursor: not-allowed; }
 
     /* ── Date badge (แสดงวันที่คลิก) ── */
     .ae-date-badge {
       display: inline-flex; align-items: center; gap: 6px;
-      background: #f0fdf4; border: 1px solid #bbf7d0;
-      color: #166534; border-radius: 20px; padding: 4px 14px;
-      font-size: 12px; font-weight: 600; margin-bottom: 16px;
+      background: ${C.greenSoft}; border: 1px solid ${C.greenLine};
+      color: ${C.greenDark}; border-radius: 20px; padding: 4px 14px;
+      font-size:${FS.xs}; font-weight:${FW.semi}; margin-bottom: 16px;
     }
     /* ✅ แจ้งเตือนล่วงหน้าให้ช่าง/เซล (ไม่ใช่ admin/manager) รู้ว่างานที่กำลังจะสร้างต้องรออนุมัติก่อน
        ไม่ได้บล็อกอะไร แค่ตั้งความคาดหวังไว้ก่อนกดบันทึก */
     .ae-approval-note {
-      display: block; background: #fffbeb; border: 1.5px solid #fde68a;
-      color: #92400e; border-radius: 10px; padding: 8px 14px;
-      font-size: 12px; font-weight: 600; margin-bottom: 16px;
+      display: block; background: ${C.amberSoft}; border: 1.5px solid ${C.amberLine};
+      color: ${C.amberDark}; border-radius: 10px; padding: 8px 14px;
+      font-size:${FS.xs}; font-weight:${FW.semi}; margin-bottom: 16px;
     }
     /* ✅ แจ้งว่าฟอร์มนี้ prefill มาจากงานที่คัดลอกไว้ — โทนฟ้าแยกจากอำพันด้านบน (ไม่ใช่คำเตือน
        แค่บอกที่มาของข้อมูล) เทียบสีเดียวกับ .ec-clipboard-banner ใน index.css */
     .ae-copy-note {
-      display: block; background: #eff6ff; border: 1.5px solid #bfdbfe;
-      color: #1e3a8a; border-radius: 10px; padding: 8px 14px;
-      font-size: 12px; font-weight: 600; margin-bottom: 16px;
+      display: block; background: ${C.blueSoft}; border: 1.5px solid ${C.blueLine};
+      color: ${C.blueDark}; border-radius: 10px; padding: 8px 14px;
+      font-size:${FS.xs}; font-weight:${FW.semi}; margin-bottom: 16px;
     }
 
     /* ── Multi-date (งานเข้าหลายวันไม่ติดกัน) ── */
     .ae-checkbox-row {
       display: flex; align-items: center; gap: 8px;
-      font-size: 13px; font-weight: 600; color: #374151;
+      font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.text};
       margin-bottom: 14px; cursor: pointer;
     }
     .ae-checkbox-row input { width: auto !important; cursor: pointer; }
     /* การ์ดช่วงวันที่ — ชุดเดียวกับหน้าแก้ไขงาน (.ee-multi-date-row) */
-    .ae-multi-date-row { border: 1px solid #e6e9f2; border-radius: 10px; background: #fbfcff; padding: 8px 10px 10px; margin-bottom: 10px; }
+    .ae-multi-date-row { border: 1px solid ${C.line}; border-radius: 10px; background: ${C.white}; padding: 8px 10px 10px; margin-bottom: 10px; }
     .ae-range-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-    .ae-range-no { flex-shrink: 0; font-size: 11px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #dbeafe; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
-    .ae-range-preview { flex: 1; min-width: 0; font-size: 11.5px; font-weight: 600; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
-    .ae-range-preview--empty { color: #b6c0cf; font-weight: 500; }
+    .ae-range-no { flex-shrink: 0; font-size:${FS.micro}; font-weight:${FW.semi}; color: ${C.blueDark}; background: ${C.blueSoft}; border: 1px solid ${C.blueTint}; border-radius: 999px; padding: 2px 9px; white-space: nowrap; }
+    .ae-range-preview { flex: 1; min-width: 0; font-size:${FS.xs}; font-weight:${FW.semi}; color: ${C.muted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+    .ae-range-preview--empty { color: ${C.lineStrong}; font-weight:${FW.medium}; }
     .ae-range-body { display: flex; align-items: center; gap: 8px; }
     .ae-range-field { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; }
-    .ae-range-cap { flex-shrink: 0; width: 26px; font-size: 11px; font-weight: 700; color: #94a3b8; }
-    .ae-multi-date-row input[type=date] { flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 1px solid #e6e9ef; border-radius: 7px; padding: 7px 10px; font-size: 13px; color: #1e293b; background: #fff; font-family: inherit; }
-    .ae-multi-date-row input[type=date]:focus { outline: none; border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37,99,235,.10); }
-    .ae-range-sep { flex-shrink: 0; color: #cbd5e1; font-weight: 700; font-size: 13px; }
-    .ae-multi-date-remove { flex: 0 0 28px !important; width: 28px; height: 28px; padding: 0 !important; font-size: 12px; line-height: 1; display: flex; align-items: center; justify-content: center; margin-left: auto; }
+    .ae-range-cap { flex-shrink: 0; width: 26px; font-size:${FS.micro}; font-weight:${FW.semi}; color: ${C.faint}; }
+    .ae-multi-date-row input[type=date] { flex: 1 1 auto; min-width: 0; box-sizing: border-box; border: 1px solid ${C.line}; border-radius: 7px; padding: 7px 10px; font-size:${FS.base}; color: ${C.ink}; background: ${C.white}; font-family: inherit; }
+    .ae-multi-date-row input[type=date]:focus { outline: none; border-color: ${C.blue}; box-shadow: 0 0 0 3px rgba(37,99,235,.10); }
+    .ae-range-sep { flex-shrink: 0; color: ${C.lineStrong}; font-weight:${FW.semi}; font-size:${FS.base}; }
+    .ae-multi-date-remove { flex: 0 0 28px !important; width: 28px; height: 28px; padding: 0 !important; font-size:${FS.xs}; line-height: 1; display: flex; align-items: center; justify-content: center; margin-left: auto; }
     @media (max-width: 640px) { .ae-range-body { flex-direction: column; align-items: stretch; gap: 6px; } .ae-range-sep { display: none; } }
     /* ✅ ทีมของแต่ละช่วง (ผู้ใช้สั่ง: บางช่วงคนเข้าไม่ตรงกัน) — ซ่อนไว้จนกว่าจะเอาออกจากงานหลัก */
-    .ae-range-team { margin-top: 8px; border-top: 1px dashed #e6e9ef; padding-top: 8px; }
-    .ae-range-same { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: #475569; font-weight: 600; cursor: pointer; }
-    .ae-range-same input { flex: 0 0 auto; width: 15px; height: 15px; margin: 0; padding: 0; border: 0; accent-color: #2563eb; cursor: pointer; }
+    .ae-range-team { margin-top: 8px; border-top: 1px dashed ${C.line}; padding-top: 8px; }
+    .ae-range-same { display: flex; align-items: center; gap: 7px; font-size:${FS.sm}; color: ${C.sub}; font-weight:${FW.semi}; cursor: pointer; }
+    .ae-range-same input { flex: 0 0 auto; width: 15px; height: 15px; margin: 0; padding: 0; border: 0; accent-color: ${C.blue}; cursor: pointer; }
     .ae-range-team-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .ae-range-team-fields > div > span { display: block; width: 100%; min-width: 0; white-space: nowrap; font-size: 12px; color: #64748b; font-weight: 700; margin-bottom: 5px; }
+    .ae-range-team-fields > div > span { display: block; width: 100%; min-width: 0; white-space: nowrap; font-size:${FS.xs}; color: ${C.muted}; font-weight:${FW.semi}; margin-bottom: 5px; }
     @media (max-width: 640px) { .ae-range-team-fields { grid-template-columns: 1fr; } }
     .ae-multi-date-remove {
       flex-shrink: 0; width: 34px; height: 34px; padding: 0 !important;
@@ -366,10 +367,10 @@ function injectAddStyles() {
     .ae-worker-row .ae-worker-field { flex: 1 1 auto; min-width: 0; margin: 0; }
     .ae-worker-no {
       flex-shrink: 0; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-      background: #eef2ff; color: #3730a3; font-size: 12.5px; font-weight: 800;
+      background: ${C.blueSoft}; color: ${C.purpleDark}; font-size:${FS.sm}; font-weight:${FW.bold};
     }
-    .ae-worker-row--lead .ae-worker-no { background: #2563eb; color: #fff; }
-    .ae-worker-tag { flex-shrink: 0; font-size: 11px; font-weight: 800; color: #1d4ed8; background: #dbeafe; border-radius: 99px; padding: 3px 9px; }
+    .ae-worker-row--lead .ae-worker-no { background: ${C.blue}; color: ${C.white}; }
+    .ae-worker-tag { flex-shrink: 0; font-size:${FS.micro}; font-weight:${FW.bold}; color: ${C.blueDark}; background: ${C.blueTint}; border-radius: 99px; padding: 3px 9px; }
     #ae-teamMembersList { counter-reset: aeWorker 1; }
     #ae-teamMembersList .ae-worker-row { counter-increment: aeWorker; }
     #ae-teamMembersList .ae-worker-no::before { content: counter(aeWorker); }
@@ -380,12 +381,12 @@ function injectAddStyles() {
     .ae-team-member-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
     .ae-team-member-row select {
       flex: 1; box-sizing: border-box;
-      border: 1.5px solid #e6e9ef; border-radius: 8px;
-      padding: 9px 12px; font-size: 14px; color: #1e293b;
-      background: #fff; font-family: inherit;
+      border: 1.5px solid ${C.line}; border-radius: 8px;
+      padding: 9px 12px; font-size:${FS.md}; color: ${C.ink};
+      background: ${C.white}; font-family: inherit;
     }
     .ae-team-member-row select:focus {
-      outline: none; border-color: #2563eb;
+      outline: none; border-color: ${C.blue};
       box-shadow: 0 0 0 3px rgba(37,99,235,.12);
     }
     /* ✅ TomSelect ซ่อน &lt;select&gt; ตัวจริง (.ts-hidden-accessible) แล้วแทรก .ts-wrapper เป็น
@@ -407,7 +408,7 @@ function injectAddStyles() {
     #ae-action-bar {
       display: flex; gap: 10px; flex-wrap: wrap;
       padding: 16px 24px 20px;
-      background: #f1f5f9; border-top: 1px solid #e6e9ef;
+      background: ${C.fill}; border-top: 1px solid ${C.line};
       justify-content: flex-end;
       flex-shrink: 0;
       position: sticky; bottom: 0; z-index: 10;
@@ -415,74 +416,74 @@ function injectAddStyles() {
     .ae-btn {
       display: inline-flex; align-items: center; gap: 7px;
       border: none; border-radius: 9px; padding: 10px 20px;
-      font-size: 13px; font-weight: 700; cursor: pointer;
+      font-size:${FS.base}; font-weight:${FW.semi}; cursor: pointer;
       transition: opacity .15s, transform .1s; white-space: nowrap;
       font-family: inherit;
     }
     .ae-btn:hover  { opacity: .88; transform: translateY(-1px); }
     .ae-btn:active { transform: translateY(0); }
-    .ae-btn-success { background: #10b981; color: #fff; }
-    .ae-btn-ghost   { background: #e6e9ef; color: #475569; }
+    .ae-btn-success { background: ${C.green}; color: ${C.white}; }
+    .ae-btn-ghost   { background: ${C.line}; color: ${C.sub}; }
     .ae-btn-spacer  { flex: 1; }
     @media(max-width:520px) { .ae-btn-spacer { display:none; } #ae-action-bar { justify-content:center; } }
 
     /* ── TomSelect override ── */
     .swal-add-event .ts-wrapper { width: 100%; }
     .swal-add-event .ts-wrapper .ts-control {
-      border: 1.5px solid #e6e9ef !important; border-radius: 8px !important;
-      padding: 8px 12px !important; font-size: 14px !important; min-height: 40px;
+      border: 1.5px solid ${C.line} !important; border-radius: 8px !important;
+      padding: 8px 12px !important; font-size:${FS.md} !important; min-height: 40px;
     }
-    .swal-add-event .ts-wrapper.focus .ts-control { border-color: #2563eb !important; }
+    .swal-add-event .ts-wrapper.focus .ts-control { border-color: ${C.blue} !important; }
 
     /* ══ ปรับหน้าตาใหม่ (ผู้ใช้สั่ง 3 ต.ค. 2569: "จัดวางให้ดูดีมืออาชีพ มองง่าย ไม่รก · มือถือขยายเต็มจอ")
        ✅ กฎออกแบบ: สีน้อย (น้ำเงิน = เลือก/ปุ่มหลัก) · หัวกล่องขาว · ระยะ/แนวเท่ากันทุกการ์ด
        ⚠️ วางท้ายสุดของสไตล์ชีตโดยตั้งใจ — ชนะกฎเดิมด้านบนด้วยลำดับ ไม่ต้องไล่แก้ทีละจุด ══ */
     .swal-add-event #ae-header {
-      background: #fff; border-bottom: 1px solid #e6e9ef; padding: 14px 64px 14px 20px; text-align: left;
+      background: ${C.white}; border-bottom: 1px solid ${C.line}; padding: 14px 64px 14px 20px; text-align: left;
     }
     .swal-add-event #ae-header-icon {
       width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0; font-size: 0;
-      background: #eff6ff; display: flex; align-items: center; justify-content: center;
+      background: ${C.blueSoft}; display: flex; align-items: center; justify-content: center;
     }
     .swal-add-event #ae-header-icon::before {
       content: ""; width: 18px; height: 18px;
       background:
-        linear-gradient(#2563eb, #2563eb) center / 18px 2.6px no-repeat,
-        linear-gradient(#2563eb, #2563eb) center / 2.6px 18px no-repeat;
+        linear-gradient(${C.blue}, ${C.blue}) center / 18px 2.6px no-repeat,
+        linear-gradient(${C.blue}, ${C.blue}) center / 2.6px 18px no-repeat;
     }
-    .swal-add-event #ae-header-info h3 { color: #0f172a; font-size: 17px; font-weight: 800; }
-    .swal-add-event #ae-header-info small { color: #64748b; font-size: 12.5px; }
+    .swal-add-event #ae-header-info h3 { color: ${C.ink}; font-size:${FS.xl}; font-weight:${FW.bold}; }
+    .swal-add-event #ae-header-info small { color: ${C.muted}; font-size:${FS.sm}; }
     .swal-add-event .swal2-close {
       top: 18px !important; right: 16px !important;
-      background: #f1f5f9 !important; color: #475569 !important; border-radius: 10px !important;
-      width: 34px !important; height: 34px !important; font-size: 22px !important;
+      background: ${C.fill} !important; color: ${C.sub} !important; border-radius: 10px !important;
+      width: 34px !important; height: 34px !important; font-size:${FS.display} !important;
     }
-    .swal-add-event .swal2-close:hover { background: #e6e9ef !important; }
+    .swal-add-event .swal2-close:hover { background: ${C.line} !important; }
     .swal-add-event #ae-body { text-align: left; padding: 18px 22px; }
-    .swal-add-event .ae-date-badge { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+    .swal-add-event .ae-date-badge { background: ${C.blueSoft}; border-color: ${C.blueLine}; color: ${C.blueDark}; }
 
     /* ประเภทงาน — เลือกแล้วเป็นฟ้าอ่อนขอบน้ำเงิน (เดิมแดงทั้งการ์ด) */
     .ae-jobtype-card { min-height: 58px; }
     .ae-jobtype-option input:checked + .ae-jobtype-card {
-      border-color: #2563eb; background: #eff6ff; box-shadow: 0 0 0 3px rgba(37,99,235,.10);
+      border-color: ${C.blue}; background: ${C.blueSoft}; box-shadow: 0 0 0 3px rgba(37,99,235,.10);
     }
-    .ae-jobtype-option input:checked + .ae-jobtype-card .ae-jobtype-title { color: #1d4ed8; }
-    .ae-contract-box, .ae-contract-pick-info { background: #f8fafc; border-color: #e6e9ef; }
-    .ae-contract-pick-info b { color: #1d4ed8; }
-    .ae-contract-option-badge, .ae-cpi-badge { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; }
-    button.ae-round-chip--open:hover { border-color: #2563eb; }
-    .ae-round-chip--selected { border-color: #2563eb !important; background: #eff6ff !important; color: #1d4ed8 !important; box-shadow: 0 0 0 4px rgba(37,99,235,.15); }
-    .ae-round-chip--selected::after { background: #2563eb; }
-    .ae-field select:focus, .ae-field input:focus, .ae-field textarea:focus { border-color: #2563eb; }
+    .ae-jobtype-option input:checked + .ae-jobtype-card .ae-jobtype-title { color: ${C.blueDark}; }
+    .ae-contract-box, .ae-contract-pick-info { background: ${C.surface}; border-color: ${C.line}; }
+    .ae-contract-pick-info b { color: ${C.blueDark}; }
+    .ae-contract-option-badge, .ae-cpi-badge { background: ${C.blueSoft}; color: ${C.blueDark}; border-color: ${C.blueLine}; }
+    button.ae-round-chip--open:hover { border-color: ${C.blue}; }
+    .ae-round-chip--selected { border-color: ${C.blue} !important; background: ${C.blueSoft} !important; color: ${C.blueDark} !important; box-shadow: 0 0 0 4px rgba(37,99,235,.15); }
+    .ae-round-chip--selected::after { background: ${C.blue}; }
+    .ae-field select:focus, .ae-field input:focus, .ae-field textarea:focus { border-color: ${C.blue}; }
 
     /* แถบปุ่ม — ขาว · ปุ่มหลักน้ำเงิน */
-    #ae-action-bar { background: #fff; padding: 12px 20px; gap: 8px; }
-    .ae-btn { border-radius: 10px; padding: 11px 20px; font-size: 14px; }
+    #ae-action-bar { background: ${C.white}; padding: 12px 20px; gap: 8px; }
+    .ae-btn { border-radius: 10px; padding: 11px 20px; font-size:${FS.md}; }
     .ae-btn:hover { opacity: 1; transform: none; }
-    .ae-btn-success { background: #2563eb; color: #fff; }
-    .ae-btn-success:hover { background: #1d4ed8; }
-    .ae-btn-ghost { background: #fff; color: #475569; border: 1px solid #e6e9ef; }
-    .ae-btn-ghost:hover { background: #f8fafc; }
+    .ae-btn-success { background: ${C.blue}; color: ${C.white}; }
+    .ae-btn-success:hover { background: ${C.blueDark}; }
+    .ae-btn-ghost { background: ${C.white}; color: ${C.sub}; border: 1px solid ${C.line}; }
+    .ae-btn-ghost:hover { background: ${C.surface}; }
 
     /* ── มือถือ: เต็มจอ ไม่มีขอบเว้น ── */
     @media (max-width: 600px) {
@@ -506,44 +507,44 @@ function injectAddStyles() {
     .swal-add-event .ae-card .ae-grid { gap: 16px 18px; margin-bottom: 16px; }
     .swal-add-event .ae-card-body > .ae-field { margin-bottom: 16px !important; }
     .swal-add-event .ae-card .ae-field { gap: 6px; min-width: 0; }
-    .swal-add-event .ae-card .ae-field > label { font-size: 13.5px; font-weight: 700; color: #334155; line-height: 1.3; }
-    .swal-add-event .ae-card .ae-field > label .req { color: #dc2626; }
-    .swal-add-event .ae-card .ae-field label .ae-opt { font-size: 12px; font-weight: 500; color: #94a3b8; }
+    .swal-add-event .ae-card .ae-field > label { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.text}; line-height: 1.3; }
+    .swal-add-event .ae-card .ae-field > label .req { color: ${C.red}; }
+    .swal-add-event .ae-card .ae-field label .ae-opt { font-size:${FS.xs}; font-weight:${FW.medium}; color: ${C.faint}; }
     .swal-add-event .ae-card .ts-wrapper .ts-control,
     .swal-add-event .ae-card .ae-field > select,
     .swal-add-event .ae-card .ae-field > input:not([type=checkbox]):not([type=radio]),
     .swal-add-event .ae-card .ae-field > textarea {
       min-height: 46px; padding: 11px 14px !important; font-size: 15px !important; line-height: 1.45;
-      border: 1.5px solid #e2e8f0 !important; border-radius: 10px !important; color: #0f172a; background: #fff;
+      border: 1.5px solid ${C.line} !important; border-radius: 10px !important; color: ${C.ink}; background: ${C.white};
     }
     .swal-add-event .ae-card .ts-wrapper.focus .ts-control,
     .swal-add-event .ae-card .ae-field > input:focus,
     .swal-add-event .ae-card .ae-field > textarea:focus {
-      border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important;
+      border-color: ${C.blue} !important; box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important;
     }
-    .swal-add-event .ae-card .ts-wrapper .ts-control > .item { font-size: 15px; font-weight: 600; color: #0f172a; }
-    .swal-add-event .ae-card .ae-checkbox-row { font-size: 14px; font-weight: 600; color: #334155; margin: 0 0 16px; gap: 10px; }
-    .swal-add-event .ae-card .ae-checkbox-row input { width: 18px !important; height: 18px; accent-color: #2563eb; flex-shrink: 0; }
-    .swal-add-event .ae-card .ae-char-count { font-size: 12px; color: #64748b; }
+    .swal-add-event .ae-card .ts-wrapper .ts-control > .item { font-size: 15px; font-weight:${FW.semi}; color: ${C.ink}; }
+    .swal-add-event .ae-card .ae-checkbox-row { font-size:${FS.md}; font-weight:${FW.semi}; color: ${C.text}; margin: 0 0 16px; gap: 10px; }
+    .swal-add-event .ae-card .ae-checkbox-row input { width: 18px !important; height: 18px; accent-color: ${C.blue}; flex-shrink: 0; }
+    .swal-add-event .ae-card .ae-char-count { font-size:${FS.xs}; color: ${C.muted}; }
     /* รายละเอียดงานที่ทำ — สูงเริ่มต้นเท่าฟอร์มแก้ไขงาน (150px · มือถือ 170px) แล้วยืดตามข้อความแบบนุ่ม (autoGrow.js) */
     .swal-add-event .ae-card .ae-field > textarea#description {
       min-height: 150px; line-height: 1.65; resize: none; overflow: hidden;
       transition: height .18s ease-out, border-color .15s ease, box-shadow .15s ease;
     }
     @media (max-width: 600px) { .swal-add-event .ae-card .ae-field > textarea#description { min-height: 170px; } }
-    .swal-add-event .ae-card .ae-field > label.ae-desc-hint { font-size: 12.5px; font-weight: 500; color: #64748b; }
+    .swal-add-event .ae-card .ae-field > label.ae-desc-hint { font-size:${FS.sm}; font-weight:${FW.medium}; color: ${C.muted}; }
     @media (max-width: 600px) {
       .swal-add-event .ae-card .ae-card-body { padding: 8px 12px 0; }
       .swal-add-event .ae-card .ae-grid { gap: 14px 10px; margin-bottom: 14px; }
     }
     /* ช่องที่ยังกรอกไม่ครบ — กรอบแดงชั่วครู่ ให้เห็นทันทีว่าต้องแก้ช่องไหน */
     .swal-add-event .ae-card .ae-field > .ae-invalid, .swal-add-event .ae-card .ae-field > .ae-invalid:focus,
-    .swal-add-event .ae-card .ae-invalid .ts-control, .swal-add-event .ae-invalid { border-color: #dc2626 !important; box-shadow: 0 0 0 3px rgba(220,38,38,.15) !important; border-radius: 10px; }
+    .swal-add-event .ae-card .ae-invalid .ts-control, .swal-add-event .ae-invalid { border-color: ${C.red} !important; box-shadow: 0 0 0 3px rgba(220,38,38,.15) !important; border-radius: 10px; }
     /* แถบแจ้งข้อผิดพลาด — อยู่ในแถบปุ่มด้านล่าง ข้างปุ่ม "ลงงาน" (เดิมไปโผล่ใต้แถบปุ่ม มองไม่เห็น เหมือนกดแล้วไม่เกิดอะไร) */
     #ae-error {
       display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; margin-right: auto;
-      padding: 9px 12px; border-radius: 10px; background: #fef2f2; border: 1px solid #fecaca;
-      color: #b91c1c; font-size: 13.5px; font-weight: 700; line-height: 1.45;
+      padding: 9px 12px; border-radius: 10px; background: ${C.redSoft}; border: 1px solid ${C.redLine};
+      color: ${C.redDark}; font-size:${FS.base}; font-weight:${FW.semi}; line-height: 1.45;
       animation: ae-shake .32s ease;
     }
     #ae-error[hidden] { display: none; }
@@ -556,17 +557,17 @@ function injectAddStyles() {
     .swal-add-event #ae-body > *, .swal-add-event #ae-body section { flex-shrink: 0; }
     .swal-add-event #ae-generalSection, .swal-add-event #ae-contractPickSection { display: contents; }
     /* 🔁 (28 พ.ย. 2569) หัวข้อหมวด — ชุดเดียวกับหน้าแก้ไขงาน (ข้อมูลงาน · หน้างาน · ทีมและวันเวลา · งานที่ทำ · อื่นๆ) */
-    .swal-add-event .ae-zone-title { display: flex; align-items: baseline; gap: 8px; margin: 8px 2px 10px; font-size: 13.5px; font-weight: 800; color: #334155; }
-    .swal-add-event .ae-zone-title small { font-size: 12px; font-weight: 500; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .swal-add-event .ae-zone-title::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: #e6e9ef; align-self: center; }
-    .swal-add-event .ae-equip { margin-top: 2px; padding-top: 12px; border-top: 1px dashed #e2e8f0; }
-    .swal-add-event .ae-equip .ae-opt { font-size: 11.5px; font-weight: 500; color: #94a3b8; margin-left: 4px; }
+    .swal-add-event .ae-zone-title { display: flex; align-items: baseline; gap: 8px; margin: 8px 2px 10px; font-size:${FS.base}; font-weight:${FW.bold}; color: ${C.text}; }
+    .swal-add-event .ae-zone-title small { font-size:${FS.xs}; font-weight:${FW.medium}; color: ${C.faint}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .swal-add-event .ae-zone-title::after { content: ""; flex: 1; min-width: 24px; height: 1px; background: ${C.line}; align-self: center; }
+    .swal-add-event .ae-equip { margin-top: 2px; padding-top: 12px; border-top: 1px dashed ${C.line}; }
+    .swal-add-event .ae-equip .ae-opt { font-size:${FS.xs}; font-weight:${FW.medium}; color: ${C.faint}; margin-left: 4px; }
     @media (max-width: 600px) { .swal-add-event .ae-zone-title small { display: none; } }
     /* 🔁 (28 พ.ย. 2569 ผู้ใช้: "ดูเลื่อนแปลกๆ ไม่ลงตัว…สีสันดูรก ไม่สบายตา") ชุดเดียวกับหน้าแก้ไขงาน:
        เลื่อนทางเดียว · จับคู่การ์ดเป็นแถวเฉพาะคู่ที่สูงใกล้กัน (ผู้ปฏิบัติงาน | วันที่และเวลา · ผู้ติดต่อ | สีบนปฏิทิน) · ที่เหลือเต็มแถว
        โทน: ไม่มีไอคอนอีโมจิหัวการ์ด · หัวข้อหนา 700 · ป้ายช่อง 600 · เส้นขอบ 1px */
-    .swal-add-event .ae-zone-title { font-size: 14px; font-weight: 700; color: #334155; margin-top: 12px; }
-    .swal-add-event .ae-zone-title small { font-weight: 400; }
+    .swal-add-event .ae-zone-title { font-size:${FS.md}; font-weight:${FW.semi}; color: ${C.text}; margin-top: 12px; }
+    .swal-add-event .ae-zone-title small { font-weight:${FW.regular}; }
     .swal-add-event .ae-col { display: contents; }
     .swal-add-event .ae-mode-general, .swal-add-event .ae-mode-contract { display: contents; }
     .swal-add-event .ae-cols { container-type: inline-size; container-name: aecols; }
@@ -586,119 +587,119 @@ function injectAddStyles() {
     /* 🔁 (28 พ.ย. 2569 ผู้ใช้: "ติ๊กช่องลงเลือกหลายช่วงแล้วช่องมันดูเล็กๆ ดูยาก ไม่สวย" · "สีสัน และการแสดงผล ให้สมบูรณ์")
          การ์ดช่วงวันที่ = ขนาดเดียวกับช่องอื่นของฟอร์ม: ป้าย "วันที่เริ่ม/วันที่สิ้นสุด" เหนือช่อง · ช่องสูง 44px ตัว 15px · การ์ดพื้นขาว
          (ปฏิทิน พ.ศ. อ่านขนาด/ขอบจากช่องเดิมตอนสร้าง — จึงตั้งที่ input[type=date] ของแถว) */
-      .swal-add-event .ae-multi-date-row { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:12px 16px 14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,.03); }
+      .swal-add-event .ae-multi-date-row { background:${C.white}; border:1px solid ${C.line}; border-radius:12px; padding:12px 16px 14px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,.03); }
       .swal-add-event .ae-range-head { gap:10px; margin-bottom:10px; min-height:30px; }
-      .swal-add-event .ae-range-no { font-size:12.5px; font-weight:700; color:#1d4ed8; background:#eff6ff; border:1px solid #dbeafe; padding:3px 12px; }
-      .swal-add-event .ae-range-preview { font-size:14px; font-weight:600; color:#334155; }
-      .swal-add-event .ae-range-preview--empty { color:#94a3b8; font-weight:500; }
+      .swal-add-event .ae-range-no { font-size:${FS.sm}; font-weight:${FW.semi}; color:${C.blueDark}; background:${C.blueSoft}; border:1px solid ${C.blueTint}; padding:3px 12px; }
+      .swal-add-event .ae-range-preview { font-size:${FS.md}; font-weight:${FW.semi}; color:${C.text}; }
+      .swal-add-event .ae-range-preview--empty { color:${C.faint}; font-weight:${FW.medium}; }
       .swal-add-event .ae-range-body { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); gap:14px; align-items:end; }
       .swal-add-event .ae-range-field { flex-direction:column; align-items:stretch; gap:6px; }
-      .swal-add-event .ae-range-cap { width:auto; font-size:13.5px; font-weight:600; color:#475569; }
+      .swal-add-event .ae-range-cap { width:auto; font-size:${FS.base}; font-weight:${FW.semi}; color:${C.sub}; }
       .swal-add-event .ae-range-sep { display:none; }
-      .swal-add-event .ae-multi-date-row input[type=date] { min-height:44px; padding:10px 12px; font-size:15px; border:1px solid #e2e8f0; border-radius:10px; color:#0f172a; }
-      .swal-add-event .ae-range-team { margin-top:12px; padding-top:12px; border-top:1px solid #f1f5f9; }
-      .swal-add-event .ae-range-same { font-size:13.5px; color:#334155; gap:8px; }
+      .swal-add-event .ae-multi-date-row input[type=date] { min-height:44px; padding:10px 12px; font-size:15px; border:1px solid ${C.line}; border-radius:10px; color:${C.ink}; }
+      .swal-add-event .ae-range-team { margin-top:12px; padding-top:12px; border-top:1px solid ${C.fill}; }
+      .swal-add-event .ae-range-same { font-size:${FS.base}; color:${C.text}; gap:8px; }
       .swal-add-event .ae-range-same input { width:17px; height:17px; }
       .swal-add-event .ae-multi-date-remove { flex:0 0 32px !important; width:32px; height:32px; border-radius:8px; }
       @media (max-width: 640px) { .swal-add-event .ae-range-body { grid-template-columns:1fr; gap:10px; } }
     .swal-add-event #ae-body .ae-card-head > .ae-card-ico { display: none; }
     .swal-add-event #ae-body .ae-card-head { padding: 14px 18px 4px; }
-    .swal-add-event #ae-body .ae-card-titles h4 { font-size: 15.5px; font-weight: 700; }
+    .swal-add-event #ae-body .ae-card-titles h4 { font-size: 15.5px; font-weight:${FW.semi}; }
     .swal-add-event #ae-body .ae-card-body { padding-left: 18px; padding-right: 18px; }
-    .swal-add-event #ae-body .ae-field > label { font-weight: 600; color: #475569; }
+    .swal-add-event #ae-body .ae-field > label { font-weight:${FW.semi}; color: ${C.sub}; }
     .swal-add-event #ae-body .ae-field input, .swal-add-event #ae-body .ae-field textarea, .swal-add-event #ae-body .ts-wrapper .ts-control { border-width: 1px !important; }
 
     /* ── มูลค่างานรวม (ชุดเดียวกับหน้าแก้ไขงาน) ── */
     .swal-add-event .ae-money-input { position: relative; }
-    .swal-add-event .ae-money-symbol { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size: 18px; font-weight: 700; color: #2563eb; pointer-events: none; }
-    .swal-add-event .ae-card .ae-field--money .ae-money-input > input { width: 100%; box-sizing: border-box; min-height: 52px; padding: 11px 14px 11px 34px !important; font-size: 19px !important; font-weight: 800; font-variant-numeric: tabular-nums; color: #0f172a; background: #f8fbff; border: 1.5px solid #bfdbfe !important; border-radius: 10px; font-family: inherit; }
-    .swal-add-event .ae-card .ae-field--money .ae-money-input > input:focus { outline: none; border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    .swal-add-event .ae-money-symbol { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); font-size:${FS.xl}; font-weight:${FW.semi}; color: ${C.blue}; pointer-events: none; }
+    .swal-add-event .ae-card .ae-field--money .ae-money-input > input { width: 100%; box-sizing: border-box; min-height: 52px; padding: 11px 14px 11px 34px !important; font-size:${FS.xxl} !important; font-weight:${FW.bold}; font-variant-numeric: tabular-nums; color: ${C.ink}; background: ${C.surface}; border: 1.5px solid ${C.blueLine} !important; border-radius: 10px; font-family: inherit; }
+    .swal-add-event .ae-card .ae-field--money .ae-money-input > input:focus { outline: none; border-color: ${C.blue} !important; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
     /* (12 พ.ย. 2569 ผู้ใช้: "ไม่ต้องมีคำว่าเช่น — ดูสับสนว่ามีมูลค่าแล้ว") ข้อความในช่องว่าง = ตัวบาง สีจาง */
-    .swal-add-event .ae-field--money .ae-money-input > input::placeholder { font-size: 15px; font-weight: 500; color: #94a3b8; }
-    .swal-add-event .ae-money-hint { font-size: 12px; color: #64748b; }
+    .swal-add-event .ae-field--money .ae-money-input > input::placeholder { font-size: 15px; font-weight:${FW.medium}; color: ${C.faint}; }
+    .swal-add-event .ae-money-hint { font-size:${FS.xs}; color: ${C.muted}; }
     @media (max-width: 600px) { .swal-add-event .ae-card .ae-grid.ae-grid-pair { grid-template-columns: 1fr 1fr; } }
 
     /* ── ไฟล์แนบหน้างาน (เลือกไว้ก่อนลงงาน) ── */
     .ae-files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; margin-bottom: 12px; }
     .ae-files-grid:empty { display: none; }
-    .ae-file { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid #e6e9ef; background: #f8fafc; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; text-align: center; }
+    .ae-file { position: relative; aspect-ratio: 1; border-radius: 12px; overflow: hidden; border: 1px solid ${C.line}; background: ${C.surface}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 6px; text-align: center; }
     .ae-file img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-    .ae-file-ext { font-size: 13px; font-weight: 800; color: #2563eb; background: #eff6ff; border-radius: 6px; padding: 2px 8px; }
-    .ae-file-name { font-size: 11px; color: #475569; line-height: 1.3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ae-file-del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(15,23,42,.72); color: #fff; font-size: 14px; line-height: 28px; cursor: pointer; z-index: 1; }
-    .ae-files-add { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1.5px dashed #93c5fd; background: #eff6ff; color: #1d4ed8; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; }
+    .ae-file-ext { font-size:${FS.base}; font-weight:${FW.bold}; color: ${C.blue}; background: ${C.blueSoft}; border-radius: 6px; padding: 2px 8px; }
+    .ae-file-name { font-size:${FS.micro}; color: ${C.sub}; line-height: 1.3; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ae-file-del { position: absolute; top: 4px; right: 4px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(15,23,42,.72); color: ${C.white}; font-size:${FS.md}; line-height: 28px; cursor: pointer; z-index: 1; }
+    .ae-files-add { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 12px; border: 1.5px dashed ${C.blueMid}; background: ${C.blueSoft}; color: ${C.blueDark}; font: inherit; font-size:${FS.md}; font-weight:${FW.semi}; cursor: pointer; }
     .ae-files-add:hover { border-style: solid; }
-    .ae-files-hint { margin: 8px 0 16px; font-size: 12.5px; color: #64748b; }
+    .ae-files-hint { margin: 8px 0 16px; font-size:${FS.sm}; color: ${C.muted}; }
 
     /* ── ปุ่มเลือกสัญญา (แทน dropdown) ── */
     .ae-cpick-btn {
       display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 10px 14px;
-      border: 1.5px dashed #93c5fd; border-radius: 12px; background: #eff6ff; color: #1d4ed8;
-      font: inherit; font-size: 15px; font-weight: 700; text-align: left; cursor: pointer;
+      border: 1.5px dashed ${C.blueMid}; border-radius: 12px; background: ${C.blueSoft}; color: ${C.blueDark};
+      font: inherit; font-size: 15px; font-weight:${FW.semi}; text-align: left; cursor: pointer;
     }
-    .ae-cpick-btn.is-set { border-style: solid; border-color: #e2e8f0; background: #fff; color: #0f172a; }
+    .ae-cpick-btn.is-set { border-style: solid; border-color: ${C.line}; background: ${C.white}; color: ${C.ink}; }
     .ae-cpick-btn:disabled { cursor: not-allowed; opacity: .6; }
     .ae-cpick-btn-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-    .ae-cpick-btn-txt b { font-size: 15px; font-weight: 700; line-height: 1.35; }
-    .ae-cpick-btn-txt small { font-size: 12.5px; font-weight: 500; color: #64748b; line-height: 1.35; }
-    .ae-cpick-btn-ico { flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: #2563eb; color: #fff; }
-    .ae-cpick-btn.is-set .ae-cpick-btn-ico { background: #eff6ff; color: #2563eb; }
+    .ae-cpick-btn-txt b { font-size: 15px; font-weight:${FW.semi}; line-height: 1.35; }
+    .ae-cpick-btn-txt small { font-size:${FS.sm}; font-weight:${FW.medium}; color: ${C.muted}; line-height: 1.35; }
+    .ae-cpick-btn-ico { flex-shrink: 0; width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: ${C.blue}; color: ${C.white}; }
+    .ae-cpick-btn.is-set .ae-cpick-btn-ico { background: ${C.blueSoft}; color: ${C.blue}; }
 
     /* 🔁 (12 พ.ย. 2569 ผู้ใช้: "หน้าเลือกงานสัญญาจัดรูปแบบให้เหมือนตรงอื่นด้วย") ปุ่มเลือกสัญญา = หน้าตาเดียวกับช่องเลือกอื่น
        (พื้นขาว ขอบเทา 1.5px มุม 10px) · ยังไม่เลือก = ข้อความเทาแบบ placeholder */
-    .swal-add-event .ae-cpick-btn { min-height: 46px; padding: 9px 10px 9px 14px; border: 1.5px solid #e2e8f0; border-radius: 10px; background: #fff; color: #94a3b8; font-size: 15px; font-weight: 600; }
-    .swal-add-event .ae-cpick-btn:hover:not(:disabled) { border-color: #2563eb; }
-    .swal-add-event .ae-cpick-btn.is-set { color: #0f172a; }
-    .swal-add-event .ae-cpick-btn-ico { width: 32px; height: 32px; border-radius: 8px; background: #f1f5f9; color: #475569; }
-    .swal-add-event .ae-cpick-btn.is-set .ae-cpick-btn-ico { background: #f1f5f9; color: #475569; }
+    .swal-add-event .ae-cpick-btn { min-height: 46px; padding: 9px 10px 9px 14px; border: 1.5px solid ${C.line}; border-radius: 10px; background: ${C.white}; color: ${C.faint}; font-size: 15px; font-weight:${FW.semi}; }
+    .swal-add-event .ae-cpick-btn:hover:not(:disabled) { border-color: ${C.blue}; }
+    .swal-add-event .ae-cpick-btn.is-set { color: ${C.ink}; }
+    .swal-add-event .ae-cpick-btn-ico { width: 32px; height: 32px; border-radius: 8px; background: ${C.fill}; color: ${C.sub}; }
+    .swal-add-event .ae-cpick-btn.is-set .ae-cpick-btn-ico { background: ${C.fill}; color: ${C.sub}; }
 
     /* ── หน้าต่างเลือกสัญญา ── */
     .ae-sheet { position: absolute; inset: 0; z-index: 80; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15,23,42,.45); animation: ae-fade .15s ease; }
     @keyframes ae-fade { from { opacity: 0; } to { opacity: 1; } }
-    .ae-sheet-panel { width: 100%; max-width: 620px; max-height: 100%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px -12px rgba(15,23,42,.45); }
+    .ae-sheet-panel { width: 100%; max-width: 620px; max-height: 100%; display: flex; flex-direction: column; background: ${C.white}; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px -12px rgba(15,23,42,.45); }
     .ae-sheet-head { display: flex; align-items: center; gap: 12px; padding: 14px 14px 8px; }
     .ae-sheet-head > div { flex: 1; min-width: 0; text-align: left; }
-    .ae-sheet-title { font-size: 18px; font-weight: 800; color: #0f172a; }
-    .ae-sheet-sub { font-size: 13px; color: #64748b; margin-top: 2px; }
-    .ae-sheet-close { width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 12px; background: #f1f5f9; color: #334155; font-size: 18px; cursor: pointer; }
+    .ae-sheet-title { font-size:${FS.xl}; font-weight:${FW.bold}; color: ${C.ink}; }
+    .ae-sheet-sub { font-size:${FS.base}; color: ${C.muted}; margin-top: 2px; }
+    .ae-sheet-close { width: 40px; height: 40px; flex-shrink: 0; border: 0; border-radius: 12px; background: ${C.fill}; color: ${C.text}; font-size:${FS.xl}; cursor: pointer; }
     .ae-sheet-search { position: relative; margin: 0 14px 10px; }
-    .ae-sheet-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
-    .ae-sheet-search input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px 0 42px; border: 1.5px solid #e2e8f0; border-radius: 12px; font: inherit; font-size: 15px; color: #0f172a; background: #f8fafc; }
-    .ae-sheet-search input:focus { outline: none; border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+    .ae-sheet-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: ${C.faint}; }
+    .ae-sheet-search input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px 0 42px; border: 1.5px solid ${C.line}; border-radius: 12px; font: inherit; font-size: 15px; color: ${C.ink}; background: ${C.surface}; }
+    .ae-sheet-search input:focus { outline: none; border-color: ${C.blue}; background: ${C.white}; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
     /* ⚠️ grid ต้องกำหนดคอลัมน์ minmax(0,1fr) — ไม่งั้นข้อความยาว (nowrap) ดันการ์ดกว้างเกินจอ ต้องเลื่อนซ้ายขวา */
     .ae-sheet-list { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 0 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
     .ae-sheet-item { min-width: 0; max-width: 100%; box-sizing: border-box; }
     .ae-sheet-item-main { overflow-wrap: anywhere; }
-    .ae-sheet-item { display: flex; flex-direction: row; align-items: stretch; gap: 10px; width: 100%; padding: 10px 12px; border: 1.5px solid #e6e9ef; border-radius: 14px; background: #fff; font: inherit; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
-    .ae-sheet-item:hover { border-color: #93c5fd; background: #f8fbff; }
-    .ae-sheet-item.is-cur { border-color: #2563eb; background: #eff6ff; }
-    .ae-sheet-item-main { font-size: 15.5px; font-weight: 700; color: #0f172a; line-height: 1.4; }
-    .ae-sheet-item-sub { font-size: 13px; color: #64748b; line-height: 1.4; }
+    .ae-sheet-item { display: flex; flex-direction: row; align-items: stretch; gap: 10px; width: 100%; padding: 10px 12px; border: 1.5px solid ${C.line}; border-radius: 14px; background: ${C.white}; font: inherit; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
+    .ae-sheet-item:hover { border-color: ${C.blueMid}; background: ${C.surface}; }
+    .ae-sheet-item.is-cur { border-color: ${C.blue}; background: ${C.blueSoft}; }
+    .ae-sheet-item-main { font-size: 15.5px; font-weight:${FW.semi}; color: ${C.ink}; line-height: 1.4; }
+    .ae-sheet-item-sub { font-size:${FS.base}; color: ${C.muted}; line-height: 1.4; }
     .ae-sheet-item-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 4px; }
-    .ae-sheet-badge { font-size: 12.5px; font-weight: 700; color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 999px; padding: 2px 10px; }
-    .ae-sheet-next, .ae-sheet-resp { font-size: 12.5px; color: #475569; }
-    .ae-sheet-empty { padding: 30px 10px; text-align: center; color: #64748b; font-size: 14px; }
+    .ae-sheet-badge { font-size:${FS.sm}; font-weight:${FW.semi}; color: ${C.blueDark}; background: ${C.blueSoft}; border: 1px solid ${C.blueLine}; border-radius: 999px; padding: 2px 10px; }
+    .ae-sheet-next, .ae-sheet-resp { font-size:${FS.sm}; color: ${C.sub}; }
+    .ae-sheet-empty { padding: 30px 10px; text-align: center; color: ${C.muted}; font-size:${FS.md}; }
     .ae-si-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; justify-content: center; }
     .ae-si-body .ae-sheet-item-main { font-size: 15px; line-height: 1.3; }
     .ae-si-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-    .ae-si-tag { font-size: 12px; font-weight: 700; color: #334155; background: #f1f5f9; border-radius: 6px; padding: 1px 7px; }
-    .ae-si-line { font-size: 12.5px; color: #64748b; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .ae-si-line b { color: #334155; font-weight: 600; }
+    .ae-si-tag { font-size:${FS.xs}; font-weight:${FW.semi}; color: ${C.text}; background: ${C.fill}; border-radius: 6px; padding: 1px 7px; }
+    .ae-si-line { font-size:${FS.sm}; color: ${C.muted}; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ae-si-line b { color: ${C.text}; font-weight:${FW.semi}; }
     .ae-sheet-list { display: block !important; overscroll-behavior: contain; }
-    .tt-sheet-group .ae-sheet-item { border: 0 !important; border-radius: 0 !important; align-items: center !important; padding: 12px 14px !important; background: #fff; }
-    .tt-sheet-group .ae-sheet-item + .ae-sheet-item { border-top: 1px solid #eef2f7 !important; }
-    .tt-sheet-group .ae-sheet-item:hover { background: #f8fafc; }
-    .tt-sheet-group .ae-sheet-item.is-cur { background: #eff6ff; }
-    .tt-sheet-group .ae-si-left { width: auto !important; flex-direction: row !important; padding: 3px 10px !important; border-radius: 999px !important; background: #f1f5f9 !important; color: #334155 !important; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
-    .tt-sheet-group .ae-sheet-item.is-cur .ae-si-left { background: #dbeafe !important; color: #1d4ed8 !important; }
-    .ae-sheet-item.is-cur .tt-si-radio { border: 0; background: #2563eb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
-    .ae-sheet-item .tt-si-radio { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid #cbd5e1; box-sizing: border-box; }
-    .ae-si-left { flex-shrink: 0; width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; background: #eff6ff; color: #1d4ed8; padding: 6px 4px; }
-    .ae-si-left b { font-size: 22px; font-weight: 800; line-height: 1.1; }
-    .ae-si-left small { font-size: 10.5px; font-weight: 700; line-height: 1.2; white-space: nowrap; }
-    .ae-si-left em { font-style: normal; font-size: 10.5px; color: #475569; margin-top: 2px; text-align: center; }
-    .ae-sheet-item.is-cur .ae-si-left { background: #2563eb; color: #fff; }
-    .ae-sheet-item.is-cur .ae-si-left em { color: #dbeafe; }
+    .tt-sheet-group .ae-sheet-item { border: 0 !important; border-radius: 0 !important; align-items: center !important; padding: 12px 14px !important; background: ${C.white}; }
+    .tt-sheet-group .ae-sheet-item + .ae-sheet-item { border-top: 1px solid ${C.fill} !important; }
+    .tt-sheet-group .ae-sheet-item:hover { background: ${C.surface}; }
+    .tt-sheet-group .ae-sheet-item.is-cur { background: ${C.blueSoft}; }
+    .tt-sheet-group .ae-si-left { width: auto !important; flex-direction: row !important; padding: 3px 10px !important; border-radius: 999px !important; background: ${C.fill} !important; color: ${C.text} !important; font-size:${FS.sm}; font-weight:${FW.semi}; white-space: nowrap; }
+    .tt-sheet-group .ae-sheet-item.is-cur .ae-si-left { background: ${C.blueTint} !important; color: ${C.blueDark} !important; }
+    .ae-sheet-item.is-cur .tt-si-radio { border: 0; background: ${C.blue} url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+    .ae-sheet-item .tt-si-radio { width: 22px; height: 22px; flex-shrink: 0; border-radius: 50%; border: 2px solid ${C.lineStrong}; box-sizing: border-box; }
+    .ae-si-left { flex-shrink: 0; width: 66px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 12px; background: ${C.blueSoft}; color: ${C.blueDark}; padding: 6px 4px; }
+    .ae-si-left b { font-size:${FS.display}; font-weight:${FW.bold}; line-height: 1.1; }
+    .ae-si-left small { font-size:${FS.micro}; font-weight:${FW.semi}; line-height: 1.2; white-space: nowrap; }
+    .ae-si-left em { font-style: normal; font-size:${FS.micro}; color: ${C.sub}; margin-top: 2px; text-align: center; }
+    .ae-sheet-item.is-cur .ae-si-left { background: ${C.blue}; color: ${C.white}; }
+    .ae-sheet-item.is-cur .ae-si-left em { color: ${C.blueTint}; }
     @media (max-width: 600px) {
       .ae-sheet { align-items: flex-end; padding: 0; }
       .ae-sheet-panel { max-width: none; height: 88%; border-radius: 18px 18px 0 0; }
@@ -710,32 +711,32 @@ function injectAddStyles() {
       flex-direction: column; align-items: flex-start; justify-content: center; gap: 2px;
       min-width: 0; height: auto; min-height: 58px; padding: 9px 12px; border-radius: 12px; border-width: 1.5px; text-align: left;
     }
-    .swal-add-event .ae-round-chip b { font-size: 15px; font-weight: 800; line-height: 1.25; }
-    .swal-add-event .ae-round-chip small { font-size: 12px; font-weight: 600; opacity: .85; line-height: 1.3; }
-    .swal-add-event button.ae-round-chip--open { border-color: #e2e8f0; color: #0f172a; background: #fff; }
-    .swal-add-event button.ae-round-chip--open small { color: #64748b; }
-    .swal-add-event button.ae-round-chip--open:hover { border-color: #2563eb; background: #f8fbff; }
-    .swal-add-event .ae-round-chip--selected { border: 2px solid #2563eb !important; background: #eff6ff !important; color: #1d4ed8 !important; box-shadow: 0 0 0 3px rgba(37,99,235,.15); transform: none; }
-    .swal-add-event .ae-round-chip--selected::after { background: #2563eb; }
+    .swal-add-event .ae-round-chip b { font-size: 15px; font-weight:${FW.bold}; line-height: 1.25; }
+    .swal-add-event .ae-round-chip small { font-size:${FS.xs}; font-weight:${FW.semi}; opacity: .85; line-height: 1.3; }
+    .swal-add-event button.ae-round-chip--open { border-color: ${C.line}; color: ${C.ink}; background: ${C.white}; }
+    .swal-add-event button.ae-round-chip--open small { color: ${C.muted}; }
+    .swal-add-event button.ae-round-chip--open:hover { border-color: ${C.blue}; background: ${C.surface}; }
+    .swal-add-event .ae-round-chip--selected { border: 2px solid ${C.blue} !important; background: ${C.blueSoft} !important; color: ${C.blueDark} !important; box-shadow: 0 0 0 3px rgba(37,99,235,.15); transform: none; }
+    .swal-add-event .ae-round-chip--selected::after { background: ${C.blue}; }
     .swal-add-event .ae-round-chip--selected-extend { transform: none; }
-    .swal-add-event .ae-round-picked-hint { font-size: 13.5px; font-weight: 700; margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; }
+    .swal-add-event .ae-round-picked-hint { font-size:${FS.base}; font-weight:${FW.semi}; margin: 0 0 16px; padding: 10px 12px; border-radius: 10px; }
     .swal-add-event .ae-round-picked-hint:empty { display: none; }
-    .swal-add-event .ae-round-picked-hint.is-new { color: #1d4ed8; background: #eff6ff; border: 1px solid #bfdbfe; }
-    .swal-add-event .ae-round-picked-hint.is-extend { color: #15803d; background: #f0fdf4; border: 1px solid #bbf7d0; }
+    .swal-add-event .ae-round-picked-hint.is-new { color: ${C.blueDark}; background: ${C.blueSoft}; border: 1px solid ${C.blueLine}; }
+    .swal-add-event .ae-round-picked-hint.is-extend { color: ${C.greenDark}; background: ${C.greenSoft}; border: 1px solid ${C.greenLine}; }
     /* กล่องสรุปสัญญาที่เลือก — โทนน้ำเงินเดียวกับการเลือก */
     /* 🔁 (12 พ.ย. 2569 ผู้ใช้: "เกะกะ รกเกินไป") ปุ่มเลือกสัญญาแสดงสรุปครบแล้ว — ไม่ต้องมีกล่องสรุปซ้ำด้านล่าง */
     .swal-add-event .ae-contract-pick-info { display: none !important; }
-    .ae-cpick-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size: 12.5px; font-weight: 500; color: #475569; }
+    .ae-cpick-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-top: 4px; font-size:${FS.sm}; font-weight:${FW.medium}; color: ${C.sub}; }
     .swal-add-event .ae-round-grid { grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)) !important; gap: 8px !important; margin-bottom: 8px !important; }
     .swal-add-event .ae-round-chip { min-height: 50px !important; padding: 7px 10px !important; }
-    .swal-add-event .ae-round-chip b { font-size: 14px !important; }
+    .swal-add-event .ae-round-chip b { font-size:${FS.md} !important; }
     /* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ในกรอบไม่อยากให้เกิน 2 แถว") ชื่อครั้ง 1 บรรทัด + สถานะ 1 บรรทัด (ยาวเกิน = ตัด …) */
-    .swal-add-event .ae-round-chip small, .swal-add-event .ae-round-chip b { font-size: 11.5px !important; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .swal-add-event .ae-round-chip b { font-size: 14px !important; }
-    .swal-add-event .ae-round-picked-hint { padding: 0 !important; background: none !important; border: 0 !important; font-size: 13px !important; font-weight: 600 !important; margin: 0 0 14px !important; }
-    .swal-add-event .ae-contract-pick-info b { color: #0f172a; font-size: 15px; }
-    .swal-add-event .ae-contract-pick-info .ae-cpi-sub { font-size: 13px; }
-    .swal-add-event .ae-cpi-badge { background: #eff6ff; color: #1d4ed8; border-color: #bfdbfe; font-size: 12px; }
+    .swal-add-event .ae-round-chip small, .swal-add-event .ae-round-chip b { font-size:${FS.xs} !important; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .swal-add-event .ae-round-chip b { font-size:${FS.md} !important; }
+    .swal-add-event .ae-round-picked-hint { padding: 0 !important; background: none !important; border: 0 !important; font-size:${FS.base} !important; font-weight:${FW.semi} !important; margin: 0 0 14px !important; }
+    .swal-add-event .ae-contract-pick-info b { color: ${C.ink}; font-size: 15px; }
+    .swal-add-event .ae-contract-pick-info .ae-cpi-sub { font-size:${FS.base}; }
+    .swal-add-event .ae-cpi-badge { background: ${C.blueSoft}; color: ${C.blueDark}; border-color: ${C.blueLine}; font-size:${FS.xs}; }
   `;
   document.head.appendChild(style);
 }
@@ -1141,7 +1142,7 @@ export const getAddEvent = async ({
       <div class="ae-field" style="margin-bottom:16px;">
         <label>ผู้ปฏิบัติงาน 1 · หัวหน้าทีม</label>
         <select id="ae-cpTeam"><option value="">— เลือกหรือพิมพ์ —</option>${teamOpts}</select>
-        <p style="font-size:11px;color:#94a3b8;margin:4px 0 0;">ถ้าไม่เลือก ระบบจะลงผู้รับผิดชอบของสัญญานี้เป็นหัวหน้าทีมเข้างานให้อัตโนมัติ</p>
+        <p style="font-size:${FS.micro};color:${C.faint};margin:4px 0 0;">ถ้าไม่เลือก ระบบจะลงผู้รับผิดชอบของสัญญานี้เป็นหัวหน้าทีมเข้างานให้อัตโนมัติ</p>
       </div>
       </div>
     </section>

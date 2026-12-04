@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -11,15 +12,15 @@ import { alpha } from "@mui/material/styles";
 import { NotificationsRounded as Notifications, NotificationsActiveRounded as NotificationsActive, HourglassTopRounded as HourglassTop, CheckCircleRounded as CheckCircle, CancelRounded as Cancel, ChatRounded as Chat, AssignmentRounded as Assignment } from "@mui/icons-material";
 
 const NOTI_META = {
-  new_job: { icon: <Assignment sx={{ fontSize: 16 }} />, color: "#6366f1" },
-  close_requested: { icon: <HourglassTop sx={{ fontSize: 16 }} />, color: "#f59e0b" },
-  close_approved: { icon: <CheckCircle sx={{ fontSize: 16 }} />, color: "#10b981" },
-  close_rejected: { icon: <Cancel sx={{ fontSize: 16 }} />, color: "#ef4444" },
+  new_job: { icon: <Assignment sx={{ fontSize: 16 }} />, color: C.purple },
+  close_requested: { icon: <HourglassTop sx={{ fontSize: 16 }} />, color: C.amber },
+  close_approved: { icon: <CheckCircle sx={{ fontSize: 16 }} />, color: C.green },
+  close_rejected: { icon: <Cancel sx={{ fontSize: 16 }} />, color: C.red },
   // ✅ อนุมัติ/ไม่อนุมัติ "งาน" เอง (ตอนสร้าง/แก้ไข) — คนละเรื่องกับ close_* ด้านบนซึ่งเป็นการขอปิดงาน
-  approval_requested: { icon: <HourglassTop sx={{ fontSize: 16 }} />, color: "#eab308" },
-  approval_approved: { icon: <CheckCircle sx={{ fontSize: 16 }} />, color: "#10b981" },
-  approval_rejected: { icon: <Cancel sx={{ fontSize: 16 }} />, color: "#ef4444" },
-  comment: { icon: <Chat sx={{ fontSize: 16 }} />, color: "#3b82f6" },
+  approval_requested: { icon: <HourglassTop sx={{ fontSize: 16 }} />, color: C.amber },
+  approval_approved: { icon: <CheckCircle sx={{ fontSize: 16 }} />, color: C.green },
+  approval_rejected: { icon: <Cancel sx={{ fontSize: 16 }} />, color: C.red },
+  comment: { icon: <Chat sx={{ fontSize: 16 }} />, color: C.blue },
 };
 
 // ✅ แจ้งเตือนไม่มี job object เต็มๆ ติดมาด้วย (มีแค่ eventId) แต่ประเภทแจ้งเตือนบอกกลุ่มสถานะ
@@ -78,7 +79,7 @@ const NotificationBell = ({ notifications, unread, onItemClick, onMarkAllRead, d
             border: "1px solid",
             borderColor: dark ? "rgba(255,255,255,0.18)" : "divider",
             borderRadius: 2,
-            color: dark ? "#fff" : "inherit",
+            color: dark ? C.white : "inherit",
           }}
         >
           <Badge badgeContent={unread} color="error" max={9}>
@@ -98,7 +99,7 @@ const NotificationBell = ({ notifications, unread, onItemClick, onMarkAllRead, d
         <Box sx={{ p: 2, borderBottom: "1px solid", borderColor: "divider" }}>
           <Stack direction="row" alignItems="center" gap={1}>
             <NotificationsActive sx={{ fontSize: 18, color: "primary.main" }} />
-            <Typography fontWeight={700} fontSize="0.9rem">การแจ้งเตือน</Typography>
+            <Typography fontWeight={FW.semi} fontSize={FS.md}>การแจ้งเตือน</Typography>
           </Stack>
         </Box>
         {notifications.length === 0 ? (
@@ -132,15 +133,15 @@ const NotificationBell = ({ notifications, unread, onItemClick, onMarkAllRead, d
                   <ListItemAvatar sx={{ minWidth: 36 }}>
                     <Avatar sx={{
                       width: 30, height: 30,
-                      bgcolor: isNew ? alpha(meta.color, 0.12) : alpha("#6b7280", 0.12),
-                      color: isNew ? meta.color : "#6b7280",
+                      bgcolor: isNew ? alpha(meta.color, 0.12) : alpha(C.muted, 0.12),
+                      color: isNew ? meta.color : C.muted,
                     }}>
                       {meta.icon}
                     </Avatar>
                   </ListItemAvatar>
                   <ListItemText
                     primary={
-                      <Typography variant="caption" fontWeight={isNew ? 700 : 500}>{n.message}</Typography>
+                      <Typography variant="caption" fontWeight={isNew ? FW.semi : FW.medium}>{n.message}</Typography>
                     }
                     secondary={
                       <Stack>

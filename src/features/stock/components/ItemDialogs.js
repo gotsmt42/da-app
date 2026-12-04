@@ -4,6 +4,7 @@
  * 🎨 (27 ต.ค. 2569 ผู้ใช้: "ไม่สวย ดูยาก" · "ให้ใส่รูปสินค้าได้ด้วย และแสดงให้สวยงาม ไม่รก")
  *    จอกว้าง 2 คอลัมน์: ซ้าย = รูป + ชนิด · ขวา = ข้อมูล (ป้ายเหนือช่อง) · มือถือเรียงลงมาคอลัมน์เดียว
  */
+import { FW, FS, C } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, TextField, Alert,
@@ -16,7 +17,7 @@ import StockService, { errorText } from "../services/StockService";
 import { STOCK_ACCENT, STOCK_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, KINDS, available, fmt } from "../stockMeta";
 import { FIELD_SX, Label, Thumb } from "./StockBits";
 
-const BTN = { textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", px: 2.5, bgcolor: STOCK_ACCENT, "&:hover": { bgcolor: STOCK_DARK, boxShadow: "none" } };
+const BTN = { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", px: 2.5, bgcolor: STOCK_ACCENT, "&:hover": { bgcolor: STOCK_DARK, boxShadow: "none" } };
 const UNITS = ["ชิ้น", "อัน", "ตัว", "ม้วน", "เมตร", "กล่อง", "แพ็ค", "ชุด", "ลิตร", "เครื่อง"];
 const KIND_ICON = { consumable: <Category />, asset: <Handyman /> };
 
@@ -25,8 +26,8 @@ const blank = { name: "", kind: "consumable", category: "", unit: "ชิ้น"
 const DialogHead = ({ title, sub, onClose, busy }) => (
   <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}` }}>
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography sx={{ fontWeight: 800, fontSize: "1.08rem", color: TEXT_MAIN }}>{title}</Typography>
-      {sub && <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>{sub}</Typography>}
+      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: TEXT_MAIN }}>{title}</Typography>
+      {sub && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{sub}</Typography>}
     </Box>
     <IconButton onClick={onClose} disabled={busy}><Close /></IconButton>
   </DialogTitle>
@@ -39,27 +40,27 @@ const PhotoPicker = ({ item, preview, onPick, onRemove, error }) => {
   return (
     <Box>
       <ButtonBase onClick={() => ref.current?.click()} sx={{ width: "100%", aspectRatio: "1 / 1", maxHeight: { xs: 220, sm: "none" }, borderRadius: 3, overflow: "hidden", position: "relative",
-        border: url ? `1px solid ${BORDER_MAIN}` : "2px dashed #d7dde5", bgcolor: url ? "#f8fafc" : "#fafafa", "&:hover .ov": { opacity: 1 } }}>
+        border: url ? `1px solid ${BORDER_MAIN}` : `2px dashed ${C.line}`, bgcolor: url ? C.surface : C.surface, "&:hover .ov": { opacity: 1 } }}>
         {url ? (
           <>
             <Box component="img" src={url} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
-            <Box className="ov" sx={{ position: "absolute", inset: 0, bgcolor: "rgba(15,23,42,.45)", color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", gap: 0.75, opacity: 0, transition: "opacity .15s", fontWeight: 700, fontSize: "0.85rem" }}>
+            <Box className="ov" sx={{ position: "absolute", inset: 0, bgcolor: "rgba(15,23,42,.45)", color: C.white, display: "flex", alignItems: "center", justifyContent: "center", gap: 0.75, opacity: 0, transition: "opacity .15s", fontWeight: FW.semi, fontSize: FS.base }}>
               <AddPhotoAlternate sx={{ fontSize: 20 }} />เปลี่ยนรูป
             </Box>
           </>
         ) : (
           <Stack alignItems="center" spacing={0.5} sx={{ color: TEXT_SUB }}>
-            <AddPhotoAlternate sx={{ fontSize: 38, color: "#94a3b8" }} />
-            <Typography sx={{ fontWeight: 700, fontSize: "0.86rem", color: TEXT_MAIN }}>เพิ่มรูปสินค้า</Typography>
-            <Typography sx={{ fontSize: "0.74rem" }}>ถ่ายรูป หรือเลือกจากเครื่อง</Typography>
+            <AddPhotoAlternate sx={{ fontSize: 38, color: C.faint }} />
+            <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, color: TEXT_MAIN }}>เพิ่มรูปสินค้า</Typography>
+            <Typography sx={{ fontSize: FS.xs }}>ถ่ายรูป หรือเลือกจากเครื่อง</Typography>
           </Stack>
         )}
       </ButtonBase>
       <input ref={ref} type="file" accept={ACCEPT_IMAGE} hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPick(f); }} />
       {url && (
-        <Button size="small" startIcon={<DeleteOutline />} onClick={onRemove} sx={{ mt: 0.75, textTransform: "none", color: TEXT_SUB, fontWeight: 600 }}>ลบรูป</Button>
+        <Button size="small" startIcon={<DeleteOutline />} onClick={onRemove} sx={{ mt: 0.75, textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ลบรูป</Button>
       )}
-      {error && <Typography sx={{ color: "#dc2626", fontSize: "0.76rem", mt: 0.5 }}>{error}</Typography>}
+      {error && <Typography sx={{ color: C.red, fontSize: FS.sm, mt: 0.5 }}>{error}</Typography>}
     </Box>
   );
 };
@@ -122,7 +123,7 @@ export function ItemFormDialog({ open, item, dept, categories = [], onClose, onS
   return (
     <Dialog open={open} onClose={() => !busy && onClose()} fullWidth maxWidth="md" fullScreen={isMobile}>
       <DialogHead title={editing ? "แก้ไขสินค้า / ทรัพย์สิน" : "เพิ่มสินค้า / ทรัพย์สิน"} sub={editing ? `${item.code} · ${item.name}` : "เพิ่มเข้าคลังของแผนก"} onClose={onClose} busy={busy} />
-      <DialogContent sx={{ bgcolor: "#f8fafc", pt: "20px !important" }}>
+      <DialogContent sx={{ bgcolor: C.surface, pt: "20px !important" }}>
         <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "220px minmax(0,1fr)" }, alignItems: "start" }}>
           {/* ซ้าย: รูป + ชนิด */}
           <Stack spacing={2}>
@@ -136,13 +137,13 @@ export function ItemFormDialog({ open, item, dept, categories = [], onClose, onS
                   return (
                     <ButtonBase key={k} onClick={() => set({ kind: k })}
                       sx={{ justifyContent: "flex-start", gap: 1.25, p: 1.25, borderRadius: 2.5, textAlign: "left", fontFamily: "inherit",
-                        border: `1.5px solid ${on ? m.color : BORDER_MAIN}`, bgcolor: on ? m.bg : "#fff" }}>
-                      <Box sx={{ width: 34, height: 34, borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: on ? m.color : "#f1f5f9", color: on ? "#fff" : TEXT_SUB, "& svg": { fontSize: 19 } }}>
+                        border: `1.5px solid ${on ? m.color : BORDER_MAIN}`, bgcolor: on ? m.bg : C.white }}>
+                      <Box sx={{ width: 34, height: 34, borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: on ? m.color : C.fill, color: on ? C.white : TEXT_SUB, "& svg": { fontSize: 19 } }}>
                         {KIND_ICON[k]}
                       </Box>
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontWeight: 800, fontSize: "0.86rem", color: on ? m.color : TEXT_MAIN }}>{m.full}</Typography>
-                        <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{m.hint}</Typography>
+                        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: on ? m.color : TEXT_MAIN }}>{m.full}</Typography>
+                        <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{m.hint}</Typography>
                       </Box>
                       {on && <CheckCircle sx={{ fontSize: 19, color: m.color }} />}
                     </ButtonBase>
@@ -153,7 +154,7 @@ export function ItemFormDialog({ open, item, dept, categories = [], onClose, onS
           </Stack>
 
           {/* ขวา: ข้อมูล */}
-          <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, p: { xs: 1.5, sm: 2 }, display: "grid", gap: 1.75, gridTemplateColumns: "repeat(2, minmax(0,1fr))" }}>
+          <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, p: { xs: 1.5, sm: 2 }, display: "grid", gap: 1.75, gridTemplateColumns: "repeat(2, minmax(0,1fr))" }}>
             <Box sx={{ gridColumn: "1 / -1" }}>
               <Label required>ชื่อ</Label>
               <TextField fullWidth size="small" sx={FIELD_SX} value={f.name} onChange={(e) => set({ name: e.target.value })} autoFocus={!editing && !isMobile}
@@ -196,10 +197,10 @@ export function ItemFormDialog({ open, item, dept, categories = [], onClose, onS
               <TextField fullWidth size="small" sx={FIELD_SX} value={f.note} onChange={(e) => set({ note: e.target.value })} multiline minRows={2} placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)" />
             </Box>
             {editing && (
-              <Stack direction="row" alignItems="center" spacing={1} sx={{ gridColumn: "1 / -1", p: 1.25, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
+              <Stack direction="row" alignItems="center" spacing={1} sx={{ gridColumn: "1 / -1", p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER_MAIN}` }}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 700, fontSize: "0.86rem" }}>{f.active ? "เปิดใช้งาน — เบิกได้" : "ปิดใช้งาน — ซ่อนจากรายการเบิก"}</Typography>
-                  <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>เปลี่ยนยอดใช้ปุ่ม “รับเข้า” หรือ “ตรวจนับ” — ทุกครั้งบันทึกในประวัติ</Typography>
+                  <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }}>{f.active ? "เปิดใช้งาน — เบิกได้" : "ปิดใช้งาน — ซ่อนจากรายการเบิก"}</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>เปลี่ยนยอดใช้ปุ่ม “รับเข้า” หรือ “ตรวจนับ” — ทุกครั้งบันทึกในประวัติ</Typography>
                 </Box>
                 <Switch checked={f.active} onChange={(e) => set({ active: e.target.checked })} />
               </Stack>
@@ -211,8 +212,8 @@ export function ItemFormDialog({ open, item, dept, categories = [], onClose, onS
           <Alert severity="error" icon={<DeleteOutline />} sx={{ mt: 2, alignItems: "center" }}
             action={(
               <Stack direction="row" spacing={1}>
-                <Button size="small" onClick={() => setAskDelete(false)} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: 700 }}>ไม่ลบ</Button>
-                <Button size="small" variant="contained" color="error" onClick={remove} disabled={busy} sx={{ textTransform: "none", fontWeight: 800, boxShadow: "none" }}>
+                <Button size="small" onClick={() => setAskDelete(false)} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ไม่ลบ</Button>
+                <Button size="small" variant="contained" color="error" onClick={remove} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.bold, boxShadow: "none" }}>
                   {busy ? <CircularProgress size={14} color="inherit" /> : "ยืนยันลบ"}
                 </Button>
               </Stack>
@@ -224,9 +225,9 @@ export function ItemFormDialog({ open, item, dept, categories = [], onClose, onS
       <DialogActions sx={{ px: 2.5, py: 1.5, borderTop: `1px solid ${BORDER_MAIN}` }}>
         {editing && (
           <Button onClick={() => setAskDelete(true)} disabled={busy || askDelete} startIcon={<DeleteOutline />}
-            sx={{ mr: "auto", textTransform: "none", fontWeight: 700, color: "#dc2626" }}>ลบสินค้า</Button>
+            sx={{ mr: "auto", textTransform: "none", fontWeight: FW.semi, color: C.red }}>ลบสินค้า</Button>
         )}
-        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: 700 }}>ยกเลิก</Button>
+        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ยกเลิก</Button>
         <Button variant="contained" onClick={save} disabled={busy} startIcon={busy ? <CircularProgress size={15} color="inherit" /> : null} sx={BTN}>
           {editing ? "บันทึก" : "เพิ่มเข้าคลัง"}
         </Button>
@@ -236,9 +237,9 @@ export function ItemFormDialog({ open, item, dept, categories = [], onClose, onS
 }
 
 const Box3 = ({ label, value, color }) => (
-  <Box sx={{ flex: 1, textAlign: "center", py: 1.1, borderRadius: 2.5, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
-    <Typography sx={{ color: TEXT_SUB, fontWeight: 700, fontSize: "0.74rem" }}>{label}</Typography>
-    <Typography sx={{ fontWeight: 900, fontSize: "1.2rem", color: color || TEXT_MAIN }}>{value}</Typography>
+  <Box sx={{ flex: 1, textAlign: "center", py: 1.1, borderRadius: 2.5, bgcolor: C.surface, border: `1px solid ${BORDER_MAIN}` }}>
+    <Typography sx={{ color: TEXT_SUB, fontWeight: FW.semi, fontSize: FS.xs }}>{label}</Typography>
+    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: color || TEXT_MAIN }}>{value}</Typography>
   </Box>
 );
 
@@ -273,17 +274,17 @@ export function AdjustDialog({ open, item, mode, onClose, onSaved }) {
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 2 }}>
           <Thumb item={item} size={48} />
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, color: TEXT_MAIN }} noWrap>{item.name}</Typography>
-            <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>{item.code} · เบิกได้ {fmt(available(item))} {item.unit}{item.reserved ? ` · จองไว้ ${fmt(item.reserved)}` : ""}</Typography>
+            <Typography sx={{ fontWeight: FW.bold, color: TEXT_MAIN }} noWrap>{item.name}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{item.code} · เบิกได้ {fmt(available(item))} {item.unit}{item.reserved ? ` · จองไว้ ${fmt(item.reserved)}` : ""}</Typography>
           </Box>
         </Stack>
         <Label required hint={mode === "count" ? "นับเฉพาะของที่อยู่ในคลัง ไม่รวมที่ยืมออก" : ""}>{mode === "in" ? "จำนวนที่รับเข้า" : "ยอดที่นับได้จริง"}</Label>
         <TextField autoFocus fullWidth type="number" sx={FIELD_SX} value={qty} onChange={(e) => setQty(e.target.value)}
-          inputProps={{ min: 0, inputMode: "numeric", style: { fontSize: "1.2rem", fontWeight: 800 } }}
+          inputProps={{ min: 0, inputMode: "numeric", style: { fontSize: FS.xxl, fontWeight: FW.bold } }}
           InputProps={{ endAdornment: <InputAdornment position="end">{item.unit}</InputAdornment> }} />
         <Stack direction="row" spacing={1} sx={{ mt: 1.5 }}>
           <Box3 label="ก่อน" value={fmt(item.qty)} />
-          <Box3 label={mode === "in" ? "เพิ่ม" : "ผลต่าง"} value={`${diff > 0 ? "+" : ""}${fmt(diff)}`} color={diff > 0 ? "#16a34a" : diff < 0 ? "#dc2626" : TEXT_SUB} />
+          <Box3 label={mode === "in" ? "เพิ่ม" : "ผลต่าง"} value={`${diff > 0 ? "+" : ""}${fmt(diff)}`} color={diff > 0 ? C.green : diff < 0 ? C.red : TEXT_SUB} />
           <Box3 label="หลัง" value={fmt(after)} />
         </Stack>
         <Box sx={{ mt: 2 }}>
@@ -294,7 +295,7 @@ export function AdjustDialog({ open, item, mode, onClose, onSaved }) {
         {error && <Alert severity="error" sx={{ mt: 1.5 }}>{error}</Alert>}
       </DialogContent>
       <DialogActions sx={{ px: 2.5, py: 1.5, borderTop: `1px solid ${BORDER_MAIN}` }}>
-        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: 700 }}>ยกเลิก</Button>
+        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ยกเลิก</Button>
         <Button variant="contained" onClick={save} disabled={busy || !valid || (mode === "count" && diff === 0)} sx={BTN}
           startIcon={busy ? <CircularProgress size={15} color="inherit" /> : null}>บันทึก</Button>
       </DialogActions>

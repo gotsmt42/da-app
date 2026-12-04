@@ -12,6 +12,7 @@
  * ⚠️ ทำงานเฉพาะในแอป (Capacitor.isNativePlatform) — เว็บปกติไม่มีอะไรเปลี่ยนแม้แต่บรรทัดเดียว
  * ⚠️ tel: / mailto: / line: ไม่ดัก — Capacitor เปิดแอปโทรศัพท์/อีเมลของเครื่องให้เองอยู่แล้ว
  */
+import { C } from "@/shared/theme";
 import { Capacitor } from "@capacitor/core";
 
 const isNative = () => Capacitor.isNativePlatform();
@@ -68,7 +69,7 @@ const isExternalHttp = (url) => {
 /** เปิดเว็บภายนอกในเบราว์เซอร์ของแอป (ปิดแล้วกลับมาหน้าเดิม) */
 export async function openExternal(url) {
   const { Browser } = await import("@capacitor/browser");
-  await Browser.open({ url: new URL(url, window.location.href).href, presentationStyle: "popover", toolbarColor: "#182031" });
+  await Browser.open({ url: new URL(url, window.location.href).href, presentationStyle: "popover", toolbarColor: C.ink });
 }
 
 const warn = (err) => {
@@ -122,7 +123,7 @@ async function setupChrome() {
     const { StatusBar, Style } = await import("@capacitor/status-bar");
     // แถบบนแบบ A (ขาว → ชมพูอ่อน) → แถบสถานะขาว ไอคอนเข้ม (Style.Light = ตัวอักษรเข้ม)
     await StatusBar.setStyle({ style: Style.Light });
-    if (Capacitor.getPlatform() === "android") await StatusBar.setBackgroundColor({ color: "#ffffff" });
+    if (Capacitor.getPlatform() === "android") await StatusBar.setBackgroundColor({ color: C.white });
   } catch { /* เครื่องบางรุ่นไม่รองรับ */ }
 }
 

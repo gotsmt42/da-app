@@ -24,6 +24,7 @@
  *   • ต้องเหลือ Super Admin อย่างน้อย 1 คน · เปลี่ยน Role ของตัวเองไม่ได้
  *   • เปลี่ยน Role ต้องยืนยันด้วยรหัสผ่านของคนที่กด
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import {
@@ -50,17 +51,17 @@ import { systemRoleOf, SYSTEM_ROLE_LABEL, rankLabel, titleOf, normalizeRole } fr
 import { PERMISSION_GROUPS, CAP_TITLE, CAP_NEEDS, capNotApplicable } from "@/shared/utils/permissionCatalog";
 import { PAGE_SX } from "@/shared/ui/PageKit";
 
-const BLUE = "#2563eb"; // ✅ น้ำเงินตามธีมแอป (ปุ่ม/การเลือกใช้น้ำเงินทั้งแอป)
-const BLUE_DARK = "#1d4ed8";
-const AMBER = "#b45309"; // ⚠️ สีส้ม = "ต้องดู" (ยังไม่บันทึก) ตามกติกาสีของแอป
-const AMBER_BG = "#fffbeb";
-const AMBER_LINE = "#fcd34d";
-const INK = "#0f172a";
-const INK_2 = "#334155";
-const SUB = "#64748b";
-const FAINT = "#94a3b8";
-const BORDER = "#e6e9ef";
-const SOFT = "#f8fafc";
+const BLUE = C.blue; // ✅ น้ำเงินตามธีมแอป (ปุ่ม/การเลือกใช้น้ำเงินทั้งแอป)
+const BLUE_DARK = C.blueDark;
+const AMBER = C.amberDark; // ⚠️ สีส้ม = "ต้องดู" (ยังไม่บันทึก) ตามกติกาสีของแอป
+const AMBER_BG = C.amberSoft;
+const AMBER_LINE = C.amberLine;
+const INK = C.ink;
+const INK_2 = C.text;
+const SUB = C.muted;
+const FAINT = C.faint;
+const BORDER = C.line;
+const SOFT = C.surface;
 const ROLE_ORDER = ["superadmin", "admin", "member"];
 const VIEW_KEY = "perm.orgView";
 const OPEN_KEY = "perm.openGroups";
@@ -83,7 +84,7 @@ const ROLE_DETAIL = {
     cannot: ["ได้สิทธิ์ทำงานเพิ่มเอง — งานใช้ได้ตามที่ติ๊กให้ตำแหน่ง (Rank) ของตัวเอง", "เปลี่ยน Role ของตัวเอง (กันล็อกตัวเองออก)"],
   },
   admin: {
-    tone: "#60a5fa", th: "ผู้ดูแลบัญชีผู้ใช้",
+    tone: C.blue, th: "ผู้ดูแลบัญชีผู้ใช้",
     can: ["เพิ่ม/แก้ไขบัญชีผู้ใช้ที่ตำแหน่งระดับเดียวกันหรือต่ำกว่าตัวเอง"],
     cannot: ["ตั้งค่าองค์กร · ตั้งค่าสิทธิ์ · ตั้ง Role", "ได้สิทธิ์ทำงานเพิ่มเอง — งานใช้ได้ตามตำแหน่ง (Rank)"],
   },
@@ -105,7 +106,7 @@ const avatarSrc = (u) => (u?.imageUrl?.startsWith("http") ? u.imageUrl : undefin
 const Segmented = ({ value, onChange, options, size = "md", fullWidth = false, disabled = false, ariaLabel }) => (
   <Box role="radiogroup" aria-label={ariaLabel} sx={{
     display: fullWidth ? "grid" : "inline-grid", gridAutoFlow: "column", gridAutoColumns: fullWidth ? "minmax(max-content, 1fr)" : "auto",
-    gap: 0.25, p: 0.4, borderRadius: 2.5, bgcolor: "#f1f5f9", border: `1px solid ${BORDER}`,
+    gap: 0.25, p: 0.4, borderRadius: 2.5, bgcolor: C.fill, border: `1px solid ${BORDER}`,
     width: fullWidth ? "100%" : "auto", maxWidth: "100%", opacity: disabled ? 0.55 : 1,
   }}>
     {options.map((o) => {
@@ -115,17 +116,17 @@ const Segmented = ({ value, onChange, options, size = "md", fullWidth = false, d
           onClick={() => { if (!on) onChange(o.value); }}
           sx={{
             gap: 0.6, minWidth: 0, px: size === "sm" ? 1.1 : 1.6, py: size === "sm" ? 0.55 : 0.85, borderRadius: 2, fontFamily: "inherit",
-            bgcolor: on ? "#fff" : "transparent", color: on ? BLUE : SUB, boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none",
+            bgcolor: on ? C.white : "transparent", color: on ? BLUE : SUB, boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none",
             transition: "background-color .15s, color .15s", "&:hover": { color: on ? BLUE : INK_2 },
           }}>
           {o.dot && <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: o.dot, flexShrink: 0 }} />}
           {o.icon}
-          <Typography noWrap component="span" sx={{ fontSize: size === "sm" ? "0.78rem" : "0.85rem", fontWeight: on ? 800 : 700, color: "inherit" }}>{o.label}</Typography>
+          <Typography noWrap component="span" sx={{ fontSize: size === "sm" ? FS.sm : FS.base, fontWeight: on ? FW.bold : FW.semi, color: "inherit" }}>{o.label}</Typography>
           {o.count != null && (
-            <Box component="span" sx={{ px: 0.7, borderRadius: 99, fontSize: "0.68rem", fontWeight: 800, lineHeight: "18px", bgcolor: on ? alpha(BLUE, 0.1) : "#e2e8f0", color: on ? BLUE : SUB }}>{o.count}</Box>
+            <Box component="span" sx={{ px: 0.7, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: "18px", bgcolor: on ? alpha(BLUE, 0.1) : C.line, color: on ? BLUE : SUB }}>{o.count}</Box>
           )}
           {o.alert > 0 && (
-            <Box component="span" title="ยังไม่บันทึก" sx={{ px: 0.7, borderRadius: 99, fontSize: "0.68rem", fontWeight: 800, lineHeight: "18px", bgcolor: AMBER_BG, color: AMBER, border: `1px solid ${AMBER_LINE}` }}>{o.alert}</Box>
+            <Box component="span" title="ยังไม่บันทึก" sx={{ px: 0.7, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: "18px", bgcolor: AMBER_BG, color: AMBER, border: `1px solid ${AMBER_LINE}` }}>{o.alert}</Box>
           )}
         </ButtonBase>
       );
@@ -134,22 +135,22 @@ const Segmented = ({ value, onChange, options, size = "md", fullWidth = false, d
 );
 
 const TAG_TONE = {
-  blue: { bg: "#eff6ff", fg: BLUE, line: "transparent" },
-  muted: { bg: "#f1f5f9", fg: SUB, line: "transparent" },
+  blue: { bg: C.blueSoft, fg: BLUE, line: "transparent" },
+  muted: { bg: C.fill, fg: SUB, line: "transparent" },
   amber: { bg: AMBER_BG, fg: AMBER, line: AMBER_LINE },
 };
 const Tag = ({ children, tone = "blue", icon }) => {
   const t = TAG_TONE[tone] || TAG_TONE.blue;
   return (
     <Box component="span" sx={{
-      display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.8, py: 0.1, borderRadius: 99, fontSize: "0.66rem", fontWeight: 800, whiteSpace: "nowrap", lineHeight: 1.5,
+      display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.8, py: 0.1, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap", lineHeight: 1.5,
       bgcolor: t.bg, color: t.fg, border: `1px solid ${t.line}`,
     }}>{icon}{children}</Box>
   );
 };
 
 const Bar = ({ value, total }) => (
-  <Box sx={{ height: 4, borderRadius: 99, bgcolor: "#e2e8f0", overflow: "hidden" }}>
+  <Box sx={{ height: 4, borderRadius: 99, bgcolor: C.line, overflow: "hidden" }}>
     <Box sx={{ width: `${total ? Math.round((value / total) * 100) : 0}%`, height: "100%", bgcolor: BLUE, borderRadius: 99, transition: "width .25s" }} />
   </Box>
 );
@@ -158,22 +159,22 @@ const Bar = ({ value, total }) => (
 const EffectLine = ({ kind, active, children }) => (
   <Stack direction="row" spacing={0.75} alignItems="flex-start" sx={{ mt: 0.4 }}>
     <Box component="span" sx={{
-      flexShrink: 0, mt: "1px", px: 0.6, minWidth: 30, textAlign: "center", borderRadius: 1, fontSize: "0.64rem", fontWeight: 800, lineHeight: "17px",
+      flexShrink: 0, mt: "1px", px: 0.6, minWidth: 30, textAlign: "center", borderRadius: 1, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: "17px",
       ...(active
-        ? { bgcolor: kind === "on" ? BLUE : "#64748b", color: "#fff" }
-        : { color: FAINT, boxShadow: `inset 0 0 0 1px ${"#e2e8f0"}` }),
+        ? { bgcolor: kind === "on" ? BLUE : C.muted, color: C.white }
+        : { color: FAINT, boxShadow: `inset 0 0 0 1px ${C.line}` }),
     }}>{kind === "on" ? "เปิด" : "ปิด"}</Box>
-    <Typography component="span" sx={{ fontSize: "0.76rem", lineHeight: 1.5, color: active ? INK_2 : FAINT, fontWeight: active ? 600 : 400 }}>{children}</Typography>
+    <Typography component="span" sx={{ fontSize: FS.sm, lineHeight: 1.5, color: active ? INK_2 : FAINT, fontWeight: active ? FW.semi : FW.regular }}>{children}</Typography>
   </Stack>
 );
 
 /** คำอธิบายเต็มของสิทธิ์ (ไอคอน i ของตารางเทียบ) */
 const CapTip = ({ it }) => (
   <Box sx={{ p: 0.25, maxWidth: 320 }}>
-    <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, mb: 0.5 }}>{it.title}</Typography>
-    <Typography sx={{ fontSize: "0.74rem", lineHeight: 1.5 }}><b>เปิด:</b> {it.on}</Typography>
-    <Typography sx={{ fontSize: "0.74rem", lineHeight: 1.5, mt: 0.25 }}><b>ปิด:</b> {it.off}</Typography>
-    {it.needs && <Typography sx={{ fontSize: "0.7rem", lineHeight: 1.5, mt: 0.5, opacity: 0.85 }}>ต้องมีสิทธิ์ “{CAP_TITLE[it.needs]}” ด้วย — เปิดข้อนี้แล้วระบบเปิดให้เอง</Typography>}
+    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, mb: 0.5 }}>{it.title}</Typography>
+    <Typography sx={{ fontSize: FS.xs, lineHeight: 1.5 }}><b>เปิด:</b> {it.on}</Typography>
+    <Typography sx={{ fontSize: FS.xs, lineHeight: 1.5, mt: 0.25 }}><b>ปิด:</b> {it.off}</Typography>
+    {it.needs && <Typography sx={{ fontSize: FS.micro, lineHeight: 1.5, mt: 0.5, opacity: 0.85 }}>ต้องมีสิทธิ์ “{CAP_TITLE[it.needs]}” ด้วย — เปิดข้อนี้แล้วระบบเปิดให้เอง</Typography>}
   </Box>
 );
 
@@ -187,24 +188,24 @@ const CapRow = ({ it, checked, locked, busy, na, pending, wasOn, offDefault, onT
       borderTop: first ? 0 : `1px solid ${BORDER}`, cursor: interactive ? "pointer" : "default",
       bgcolor: pending ? AMBER_BG : "transparent", transition: "background-color .12s",
       ...(interactive && !pending && { "&:hover": { bgcolor: SOFT } }),
-      "&::before": pending ? { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 3, bgcolor: "#f59e0b" } : undefined,
+      "&::before": pending ? { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 3, bgcolor: C.amber } : undefined,
     }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" alignItems="center" spacing={0.75} useFlexGap sx={{ flexWrap: "wrap", rowGap: 0.25 }}>
-          <Typography component="span" sx={{ fontSize: "0.9rem", fontWeight: 800, lineHeight: 1.4, color: na ? FAINT : INK }}>
+          <Typography component="span" sx={{ fontSize: FS.md, fontWeight: FW.bold, lineHeight: 1.4, color: na ? FAINT : INK }}>
             {it.needs && <Box component="span" sx={{ color: FAINT, mr: 0.5 }}>↳</Box>}{it.title}
           </Typography>
           {pending && <Tag tone="amber">ยังไม่บันทึก · เดิม{wasOn ? "เปิด" : "ปิด"}</Tag>}
           {!pending && offDefault && <Tag tone="muted">ต่างจากค่าเริ่มต้น</Tag>}
         </Stack>
         {na ? (
-          <Typography component="span" sx={{ display: "block", fontSize: "0.74rem", color: SUB, mt: 0.4, lineHeight: 1.5 }}>{na}</Typography>
+          <Typography component="span" sx={{ display: "block", fontSize: FS.xs, color: SUB, mt: 0.4, lineHeight: 1.5 }}>{na}</Typography>
         ) : (
           <>
             <EffectLine kind="on" active={checked}>{it.on}</EffectLine>
             <EffectLine kind="off" active={!checked}>{it.off}</EffectLine>
             {it.needs && (
-              <Typography component="span" sx={{ display: "block", fontSize: "0.7rem", color: FAINT, mt: 0.5, lineHeight: 1.5 }}>
+              <Typography component="span" sx={{ display: "block", fontSize: FS.micro, color: FAINT, mt: 0.5, lineHeight: 1.5 }}>
                 ต้องมีสิทธิ์ “{CAP_TITLE[it.needs]}” ด้วย — เปิดข้อนี้แล้วระบบเปิดให้เอง
               </Typography>
             )}
@@ -216,7 +217,7 @@ const CapRow = ({ it, checked, locked, busy, na, pending, wasOn, offDefault, onT
           <>
             <Switch checked={checked} disabled={locked || busy} onChange={(e) => onToggle(e.target.checked)}
               inputProps={{ "aria-label": it.title }} sx={SWITCH_SX} />
-            <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 800, mt: -0.5, color: checked ? BLUE : FAINT }}>{checked ? "เปิด" : "ปิด"}</Typography>
+            <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, mt: -0.5, color: checked ? BLUE : FAINT }}>{checked ? "เปิด" : "ปิด"}</Typography>
           </>
         )}
       </Stack>
@@ -230,12 +231,12 @@ const GroupHeader = ({ group, open, onToggle, right, dense = false }) => (
     width: "100%", justifyContent: "flex-start", textAlign: "left", fontFamily: "inherit", gap: 1,
     px: { xs: 1.5, sm: 2 }, py: dense ? 0.8 : 1.1, bgcolor: dense ? "transparent" : SOFT,
     borderBottom: dense || !open ? "1px solid transparent" : `1px solid ${BORDER}`,
-    "&:hover": { bgcolor: dense ? "transparent" : "#f1f5f9", "& .gh-title": { color: BLUE } },
+    "&:hover": { bgcolor: dense ? "transparent" : C.fill, "& .gh-title": { color: BLUE } },
   }}>
     <ExpandMoreRounded sx={{ fontSize: 20, color: SUB, flexShrink: 0, transition: "transform .2s", transform: open ? "rotate(0deg)" : "rotate(-90deg)" }} />
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography className="gh-title" sx={{ fontWeight: 900, fontSize: "0.86rem", color: INK }}>{group.title}</Typography>
-      {group.note && <Typography sx={{ fontSize: "0.72rem", color: SUB }}>{group.note}</Typography>}
+      <Typography className="gh-title" sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK }}>{group.title}</Typography>
+      {group.note && <Typography sx={{ fontSize: FS.xs, color: SUB }}>{group.note}</Typography>}
     </Box>
     {right}
   </ButtonBase>
@@ -250,7 +251,7 @@ const ConfirmRoleDialog = ({ change, busy, error, onCancel, onConfirm }) => {
   const d = ROLE_DETAIL[to] || ROLE_DETAIL.member;
   return (
     <Dialog open fullWidth maxWidth="xs" onClose={() => !busy && onCancel()} PaperProps={{ sx: { borderRadius: 3 } }}>
-      <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>เปลี่ยน Role ของ {fullName(user)}</DialogTitle>
+      <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>เปลี่ยน Role ของ {fullName(user)}</DialogTitle>
       <DialogContent>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ my: 1 }}>
           <Tag tone="muted">{SYSTEM_ROLE_LABEL[from]}</Tag>
@@ -258,14 +259,14 @@ const ConfirmRoleDialog = ({ change, busy, error, onCancel, onConfirm }) => {
           <Tag>{SYSTEM_ROLE_LABEL[to]} · {d.th}</Tag>
         </Stack>
         <Box sx={{ mb: 2, p: 1.25, borderRadius: 2, bgcolor: SOFT, border: `1px solid ${BORDER}` }}>
-          <Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: SUB, mb: 0.5 }}>{SYSTEM_ROLE_LABEL[to]} ทำได้</Typography>
+          <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: SUB, mb: 0.5 }}>{SYSTEM_ROLE_LABEL[to]} ทำได้</Typography>
           {d.can.map((x) => (
             <Stack key={x} direction="row" spacing={0.75} alignItems="flex-start">
-              <CheckCircle sx={{ fontSize: 14, color: "#16a34a", mt: 0.25 }} />
-              <Typography sx={{ fontSize: "0.78rem", color: INK_2, lineHeight: 1.5 }}>{x}</Typography>
+              <CheckCircle sx={{ fontSize: 14, color: C.green, mt: 0.25 }} />
+              <Typography sx={{ fontSize: FS.sm, color: INK_2, lineHeight: 1.5 }}>{x}</Typography>
             </Stack>
           ))}
-          <Typography sx={{ fontSize: "0.72rem", color: SUB, mt: 0.5 }}>ตำแหน่งในองค์กร (Rank) และสิทธิ์ทำงานไม่เปลี่ยน</Typography>
+          <Typography sx={{ fontSize: FS.xs, color: SUB, mt: 0.5 }}>ตำแหน่งในองค์กร (Rank) และสิทธิ์ทำงานไม่เปลี่ยน</Typography>
         </Box>
         {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
         <TextField
@@ -280,7 +281,7 @@ const ConfirmRoleDialog = ({ change, busy, error, onCancel, onConfirm }) => {
         <Button
           variant="contained" disableElevation disabled={busy || !password} onClick={() => onConfirm(password)}
           startIcon={busy ? <CircularProgress size={15} color="inherit" /> : <Save sx={{ fontSize: 17 }} />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}
         >
           ยืนยันเปลี่ยน Role
         </Button>
@@ -510,15 +511,15 @@ export default function RolePermissions() {
       <ButtonBase key={r.rank} onClick={() => setSelRank(r.rank)} aria-pressed={on} sx={{
         display: "flex", flexDirection: "column", alignItems: "stretch", textAlign: "left", fontFamily: "inherit",
         flexShrink: 0, width: compact ? "auto" : "100%", minWidth: compact ? 150 : 0, px: 1.4, py: compact ? 0.8 : 1.1, borderRadius: 2.5,
-        border: "1px solid", borderColor: on ? BLUE : compact ? BORDER : "transparent", bgcolor: on ? alpha(BLUE, 0.06) : compact ? "#fff" : "transparent",
+        border: "1px solid", borderColor: on ? BLUE : compact ? BORDER : "transparent", bgcolor: on ? alpha(BLUE, 0.06) : compact ? C.white : "transparent",
         transition: "background-color .12s", "&:hover": { bgcolor: on ? alpha(BLUE, 0.08) : SOFT },
       }}>
         <Stack direction="row" alignItems="center" spacing={0.5}>
-          <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: 800, color: on ? BLUE : INK }}>{r.label}</Typography>
+          <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.bold, color: on ? BLUE : INK }}>{r.label}</Typography>
           {r.locked && <Lock sx={{ fontSize: 13, color: FAINT }} />}
           {pend > 0 && <Tag tone="amber">{pend}</Tag>}
         </Stack>
-        <Typography sx={{ fontSize: "0.7rem", color: SUB, mt: 0.15, mb: compact ? 0 : 0.6 }}>{peopleOf(r.rank).length} คน · เปิด {n}/{applicable(r.rank).length}</Typography>
+        <Typography sx={{ fontSize: FS.micro, color: SUB, mt: 0.15, mb: compact ? 0 : 0.6 }}>{peopleOf(r.rank).length} คน · เปิด {n}/{applicable(r.rank).length}</Typography>
         {!compact && <Bar value={n} total={applicable(r.rank).length} />}
       </ButtonBase>
     );
@@ -535,12 +536,12 @@ export default function RolePermissions() {
     return (
       <Box sx={{ minWidth: 0 }}>
         {/* หัวตำแหน่งที่กำลังตั้ง */}
-        <Box sx={{ mb: 1.5, p: { xs: 1.5, sm: 2 }, bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 3 }}>
+        <Box sx={{ mb: 1.5, p: { xs: 1.5, sm: 2 }, bgcolor: C.white, border: `1px solid ${BORDER}`, borderRadius: 3 }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: SUB }}>กำลังตั้งสิทธิ์ของตำแหน่ง</Typography>
+              <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: SUB }}>กำลังตั้งสิทธิ์ของตำแหน่ง</Typography>
               <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
-                <Typography noWrap sx={{ fontWeight: 900, fontSize: "1.15rem", color: INK, minWidth: 0 }}>{cur.label}</Typography>
+                <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: INK, minWidth: 0 }}>{cur.label}</Typography>
                 {cur.locked && <Tag tone="muted" icon={<Lock sx={{ fontSize: 12 }} />}>ล็อกไว้</Tag>}
                 <Tooltip title="เปลี่ยนชื่อตำแหน่ง">
                   <IconButton size="small" onClick={() => setRename({ rank: cur.rank, label: cur.label })} aria-label="เปลี่ยนชื่อตำแหน่ง">
@@ -548,7 +549,7 @@ export default function RolePermissions() {
                   </IconButton>
                 </Tooltip>
               </Stack>
-              <Typography sx={{ fontSize: "0.78rem", color: SUB }}>
+              <Typography sx={{ fontSize: FS.sm, color: SUB }}>
                 {people.length} คนในตำแหน่งนี้ · เปิดอยู่ {n} จาก {total} สิทธิ์
                 {offDefault.length > 0 && ` · ต่างจากค่าเริ่มต้น ${offDefault.length} ข้อ`}
               </Typography>
@@ -556,20 +557,20 @@ export default function RolePermissions() {
             </Box>
             <Stack direction="row" spacing={1.25} alignItems="center" justifyContent={{ xs: "space-between", sm: "flex-end" }}>
               {people.length ? (
-                <AvatarGroup max={5} sx={{ "& .MuiAvatar-root": { width: 30, height: 30, fontSize: 13, fontWeight: 800, borderColor: "#fff" } }}>
+                <AvatarGroup max={5} sx={{ "& .MuiAvatar-root": { width: 30, height: 30, fontSize: 13, fontWeight: FW.bold, borderColor: C.white } }}>
                   {people.map((u) => (
                     <Tooltip key={u._id} title={fullName(u)}><Avatar src={avatarSrc(u)}>{(u.fname || u.username || "?").charAt(0)}</Avatar></Tooltip>
                   ))}
                 </AvatarGroup>
               ) : (
-                <Typography sx={{ fontSize: "0.74rem", color: FAINT }}>ยังไม่มีใครในตำแหน่งนี้</Typography>
+                <Typography sx={{ fontSize: FS.xs, color: FAINT }}>ยังไม่มีใครในตำแหน่งนี้</Typography>
               )}
               {!cur.locked && (
                 <Tooltip title="ตั้งทุกข้อของตำแหน่งนี้กลับเป็นค่าตั้งต้นของระบบ (ลงในร่าง ยังต้องกดบันทึก)">
                   <span>
                     <Button size="small" variant="outlined" disabled={!offDefault.length || busyAll} onClick={() => resetRankDraft(cur.rank)}
                       startIcon={<RestartAltRounded sx={{ fontSize: 17 }} />}
-                      sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, flexShrink: 0, color: BLUE, borderColor: alpha(BLUE, 0.4) }}>
+                      sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, flexShrink: 0, color: BLUE, borderColor: alpha(BLUE, 0.4) }}>
                       คืนค่าเริ่มต้น
                     </Button>
                   </span>
@@ -580,7 +581,7 @@ export default function RolePermissions() {
           {cur.locked && (
             <Stack direction="row" spacing={0.75} alignItems="flex-start" sx={{ mt: 1.25, p: 1.1, borderRadius: 2, bgcolor: SOFT, border: `1px solid ${BORDER}` }}>
               <Lock sx={{ fontSize: 15, color: SUB, mt: 0.2 }} />
-              <Typography sx={{ fontSize: "0.76rem", color: INK_2, lineHeight: 1.55 }}>
+              <Typography sx={{ fontSize: FS.sm, color: INK_2, lineHeight: 1.55 }}>
                 ตำแหน่งนี้ล็อกไว้ที่เซิร์ฟเวอร์ แก้สิทธิ์ไม่ได้ — ค่าที่เห็นคือที่ใช้งานจริง
                 {lockedOff.length > 0 && <> · ไม่มี: {lockedOff.map((it) => `“${it.title}”`).join(" · ")}</>}
               </Typography>
@@ -589,12 +590,12 @@ export default function RolePermissions() {
         </Box>
 
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 0.75, px: 0.25 }}>
-          <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, color: SUB }}>
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: SUB }}>
             สิทธิ์ทั้งหมด {groups.length} หัวข้อ{pend > 0 && <Box component="span" sx={{ color: AMBER }}> · แก้ไขแล้ว {pend} ข้อ (ยังไม่บันทึก)</Box>}
           </Typography>
           <Button size="small" onClick={() => setOpen(allOpen ? [] : groups.map((g) => g.key))}
             startIcon={allOpen ? <UnfoldLessRounded sx={{ fontSize: 17 }} /> : <UnfoldMoreRounded sx={{ fontSize: 17 }} />}
-            sx={{ textTransform: "none", fontWeight: 700, color: BLUE }}>
+            sx={{ textTransform: "none", fontWeight: FW.semi, color: BLUE }}>
             {allOpen ? "ย่อทุกหัวข้อ" : "ขยายทุกหัวข้อ"}
           </Button>
         </Stack>
@@ -606,11 +607,11 @@ export default function RolePermissions() {
           const gPend = items.filter((it) => isPending(cur.rank, it.cap)).length;
           const open = isOpen(group.key);
           return (
-            <Box key={group.key} sx={{ mb: 1.25, bgcolor: "#fff", border: `1px solid ${gPend ? AMBER_LINE : BORDER}`, borderRadius: 3, overflow: "hidden" }}>
+            <Box key={group.key} sx={{ mb: 1.25, bgcolor: C.white, border: `1px solid ${gPend ? AMBER_LINE : BORDER}`, borderRadius: 3, overflow: "hidden" }}>
               <GroupHeader group={group} open={open} onToggle={() => toggleGroup(group.key)} right={(
                 <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
                   {gPend > 0 && <Tag tone="amber">ยังไม่บันทึก {gPend}</Tag>}
-                  <Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: gOn ? BLUE : FAINT }}>เปิด {gOn}/{usable.length}</Typography>
+                  <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: gOn ? BLUE : FAINT }}>เปิด {gOn}/{usable.length}</Typography>
                 </Stack>
               )} />
               <Collapse in={open} timeout={180} unmountOnExit>
@@ -631,7 +632,7 @@ export default function RolePermissions() {
 
   /* ───────────── แท็บ Rank: ตารางเทียบทุกตำแหน่ง ───────────── */
   const renderMatrix = () => (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 3, overflow: "hidden" }}>
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER}`, borderRadius: 3, overflow: "hidden" }}>
       {/* ✅ กล่องเลื่อนของตัวเอง = หัวตาราง (ชื่อตำแหน่ง) ค้างอยู่ด้านบนตอนเลื่อนลง · คอลัมน์ชื่อสิทธิ์ค้างด้านซ้าย */}
       <Box sx={{ overflow: "auto", maxHeight: "calc(100vh - 300px)", minHeight: 320 }}>
         <Box component="table" sx={{ borderCollapse: "separate", borderSpacing: 0, width: "100%", minWidth: 820 }}>
@@ -640,8 +641,8 @@ export default function RolePermissions() {
               <Box component="th" sx={{ position: "sticky", top: 0, left: 0, zIndex: 4, bgcolor: SOFT, textAlign: "left", px: 2, py: 1.25, borderBottom: `1px solid ${BORDER}`, boxShadow: `inset -1px 0 0 ${BORDER}`, minWidth: 300, width: 340 }}>
                 <Stack direction="row" alignItems="center" spacing={1}>
                   <Box sx={{ flex: 1 }}>
-                    <Typography sx={{ fontSize: "0.84rem", fontWeight: 900, color: INK }}>สิ่งที่ตำแหน่งนั้นทำได้</Typography>
-                    <Typography sx={{ fontSize: "0.7rem", color: SUB, fontWeight: 500 }}>ติ๊ก = ทำได้ · กดชื่อตำแหน่งเพื่อดูคำอธิบายเต็ม</Typography>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>สิ่งที่ตำแหน่งนั้นทำได้</Typography>
+                    <Typography sx={{ fontSize: FS.micro, color: SUB, fontWeight: FW.medium }}>ติ๊ก = ทำได้ · กดชื่อตำแหน่งเพื่อดูคำอธิบายเต็ม</Typography>
                   </Box>
                   <Tooltip title={allOpen ? "ย่อทุกหัวข้อ" : "ขยายทุกหัวข้อ"}>
                     <IconButton size="small" onClick={() => setOpen(allOpen ? [] : groups.map((g) => g.key))}>
@@ -657,10 +658,10 @@ export default function RolePermissions() {
                   <Box component="th" key={r.rank} sx={{ position: "sticky", top: 0, zIndex: 3, bgcolor: SOFT, p: 0.5, borderBottom: `1px solid ${BORDER}`, minWidth: 108, verticalAlign: "top" }}>
                     <ButtonBase onClick={() => openRank(r.rank)} sx={{ width: "100%", flexDirection: "column", px: 0.75, py: 0.75, borderRadius: 2, fontFamily: "inherit", "&:hover": { bgcolor: alpha(BLUE, 0.06) } }}>
                       <Stack direction="row" alignItems="center" spacing={0.4}>
-                        <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, lineHeight: 1.25, color: INK }}>{r.label}</Typography>
+                        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, lineHeight: 1.25, color: INK }}>{r.label}</Typography>
                         {r.locked && <Lock sx={{ fontSize: 12, color: FAINT }} />}
                       </Stack>
-                      <Typography sx={{ fontSize: "0.66rem", fontWeight: 700, color: pend ? AMBER : SUB, mt: 0.25 }}>
+                      <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: pend ? AMBER : SUB, mt: 0.25 }}>
                         {pend ? `แก้ ${pend} ข้อ · ยังไม่บันทึก` : `${peopleOf(r.rank).length} คน · ${n}/${applicable(r.rank).length}`}
                       </Typography>
                       <Box sx={{ width: "70%", mt: 0.5 }}><Bar value={n} total={applicable(r.rank).length} /></Box>
@@ -683,9 +684,9 @@ export default function RolePermissions() {
                 </Box>,
                 ...(open ? group.items.map((it) => (
                   <Box component="tr" key={it.cap} sx={{ "&:hover > td": { bgcolor: SOFT } }}>
-                    <Box component="td" sx={{ position: "sticky", left: 0, zIndex: 1, bgcolor: "#fff", py: 0.9, pr: 1, pl: it.needs ? 4 : 2.5, borderBottom: `1px solid ${BORDER}`, boxShadow: `inset -1px 0 0 ${BORDER}` }}>
+                    <Box component="td" sx={{ position: "sticky", left: 0, zIndex: 1, bgcolor: C.white, py: 0.9, pr: 1, pl: it.needs ? 4 : 2.5, borderBottom: `1px solid ${BORDER}`, boxShadow: `inset -1px 0 0 ${BORDER}` }}>
                       <Stack direction="row" alignItems="center" spacing={0.5}>
-                        <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.82rem", fontWeight: 700, color: INK, lineHeight: 1.4 }}>
+                        <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.4 }}>
                           {it.needs && <Box component="span" sx={{ color: FAINT, mr: 0.5 }}>↳</Box>}{it.title}
                         </Typography>
                         <Tooltip title={<CapTip it={it} />} placement="right" arrow>
@@ -703,11 +704,11 @@ export default function RolePermissions() {
                           <Tooltip title={tip} describeChild>
                             <span>
                               {na ? (
-                                <Typography component="span" sx={{ display: "inline-block", width: 38, color: "#cbd5e1", fontWeight: 800 }}>—</Typography>
+                                <Typography component="span" sx={{ display: "inline-block", width: 38, color: C.lineStrong, fontWeight: FW.bold }}>—</Typography>
                               ) : (
                                 <Checkbox checked={on} disabled={r.locked || busyAll} onChange={(e) => setCap(r.rank, it.cap, e.target.checked)}
                                   inputProps={{ "aria-label": `${it.title} · ${r.label}` }}
-                                  sx={{ p: 1, "&.Mui-checked": { color: pending ? "#d97706" : BLUE }, "&.Mui-disabled.Mui-checked": { color: alpha(BLUE, 0.35) } }} />
+                                  sx={{ p: 1, "&.Mui-checked": { color: pending ? C.amber : BLUE }, "&.Mui-disabled.Mui-checked": { color: alpha(BLUE, 0.35) } }} />
                               )}
                             </span>
                           </Tooltip>
@@ -730,27 +731,27 @@ export default function RolePermissions() {
   const renderSaveBar = () => (!dirty && isMobile ? null : (
     <Box sx={{ position: "sticky", bottom: "calc(var(--app-bottom-nav-h, 0px) + 12px)", zIndex: 6, mt: 2 }}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 1, sm: 1.5 }} alignItems={{ sm: "center" }} sx={{
-        p: 1.25, pl: 2, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${dirty ? AMBER_LINE : BORDER}`,
+        p: 1.25, pl: 2, borderRadius: 3, bgcolor: C.white, border: `1px solid ${dirty ? AMBER_LINE : BORDER}`,
         boxShadow: dirty ? "0 10px 30px rgba(15,23,42,.14)" : "0 2px 8px rgba(15,23,42,.06)",
       }}>
         <Stack direction="row" spacing={1.25} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
           {dirty
-            ? <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: "#f59e0b", flexShrink: 0, boxShadow: `0 0 0 4px ${AMBER_BG}` }} />
-            : <CheckCircle sx={{ fontSize: 20, color: "#16a34a" }} />}
+            ? <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: C.amber, flexShrink: 0, boxShadow: `0 0 0 4px ${AMBER_BG}` }} />
+            : <CheckCircle sx={{ fontSize: 20, color: C.green }} />}
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", color: dirty ? AMBER : INK }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: dirty ? AMBER : INK }}>
               {dirty ? `แก้ไขแล้ว ${pendingList.length} ข้อ ใน ${pendingRanks.length} ตำแหน่ง — ยังไม่บันทึก` : "บันทึกครบแล้ว"}
             </Typography>
-            <Typography sx={{ fontSize: "0.74rem", color: SUB }}>
+            <Typography sx={{ fontSize: FS.xs, color: SUB }}>
               {dirty ? "ยังไม่มีผลกับผู้ใช้ จนกว่าจะกด “ตรวจสอบและบันทึก”" : "ติ๊ก/เลื่อนสวิตช์เพื่อแก้ — ทุกการแก้ไขต้องกดบันทึกก่อนจึงมีผล"}
             </Typography>
           </Box>
         </Stack>
         <Stack direction="row" spacing={1} justifyContent="flex-end">
-          <Button onClick={() => setDraft({})} disabled={!dirty || busyAll} sx={{ textTransform: "none", fontWeight: 700, color: SUB }}>ยกเลิกการแก้ไข</Button>
+          <Button onClick={() => setDraft({})} disabled={!dirty || busyAll} sx={{ textTransform: "none", fontWeight: FW.semi, color: SUB }}>ยกเลิกการแก้ไข</Button>
           <Button variant="contained" disableElevation disabled={!dirty || busyAll} onClick={() => setReviewOpen(true)}
             startIcon={busyAll ? <CircularProgress size={15} color="inherit" /> : <Save sx={{ fontSize: 18 }} />}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2.25, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.25, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}>
             ตรวจสอบและบันทึก
           </Button>
         </Stack>
@@ -770,9 +771,9 @@ export default function RolePermissions() {
 
   const renderRoleTab = () => (
     <>
-      <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 1.5, px: 1.75, py: 1.1, borderRadius: 3, bgcolor: "#eff6ff", border: `1px solid ${alpha(BLUE, 0.15)}` }}>
+      <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 1.5, px: 1.75, py: 1.1, borderRadius: 3, bgcolor: C.blueSoft, border: `1px solid ${alpha(BLUE, 0.15)}` }}>
         <InfoOutlined sx={{ fontSize: 18, color: BLUE, mt: 0.1 }} />
-        <Typography sx={{ fontSize: "0.8rem", color: INK_2, lineHeight: 1.55 }}>
+        <Typography sx={{ fontSize: FS.sm, color: INK_2, lineHeight: 1.55 }}>
           Role คือสิทธิ์ <b>ดูแลระบบ</b> (จัดการผู้ใช้ · ตั้งค่า) เท่านั้น — <b>ไม่เพิ่มสิทธิ์ทำงาน</b> · งานที่ทำได้มาจากตำแหน่ง (Rank) ในแท็บ “สิทธิ์ตามตำแหน่ง”
         </Typography>
       </Stack>
@@ -782,26 +783,26 @@ export default function RolePermissions() {
         {(data?.roles || []).map((t) => {
           const d = ROLE_DETAIL[t.systemRole] || ROLE_DETAIL.member;
           return (
-            <Box key={t.systemRole} sx={{ p: 1.75, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${BORDER}` }}>
+            <Box key={t.systemRole} sx={{ p: 1.75, borderRadius: 3, bgcolor: C.white, border: `1px solid ${BORDER}` }}>
               <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
                 <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: d.tone, flexShrink: 0 }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontWeight: 900, fontSize: "1rem", color: INK, lineHeight: 1.25 }}>{t.label}</Typography>
-                  <Typography sx={{ fontSize: "0.72rem", color: SUB }}>{d.th}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, lineHeight: 1.25 }}>{t.label}</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: SUB }}>{d.th}</Typography>
                 </Box>
-                <Typography sx={{ fontWeight: 900, fontSize: "1.05rem", color: INK }}>{roleCount(t.systemRole)}<Box component="span" sx={{ fontSize: "0.72rem", color: SUB, fontWeight: 700, ml: 0.4 }}>คน</Box></Typography>
+                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: INK }}>{roleCount(t.systemRole)}<Box component="span" sx={{ fontSize: FS.xs, color: SUB, fontWeight: FW.semi, ml: 0.4 }}>คน</Box></Typography>
               </Stack>
               <Stack spacing={0.4}>
                 {d.can.map((x) => (
                   <Stack key={x} direction="row" spacing={0.75} alignItems="flex-start">
-                    <CheckCircle sx={{ fontSize: 15, color: "#16a34a", mt: 0.2 }} />
-                    <Typography sx={{ fontSize: "0.78rem", color: INK_2, lineHeight: 1.45 }}>{x}</Typography>
+                    <CheckCircle sx={{ fontSize: 15, color: C.green, mt: 0.2 }} />
+                    <Typography sx={{ fontSize: FS.sm, color: INK_2, lineHeight: 1.45 }}>{x}</Typography>
                   </Stack>
                 ))}
                 {d.cannot.map((x) => (
                   <Stack key={x} direction="row" spacing={0.75} alignItems="flex-start">
                     <RemoveCircleOutline sx={{ fontSize: 15, color: FAINT, mt: 0.2 }} />
-                    <Typography sx={{ fontSize: "0.78rem", color: SUB, lineHeight: 1.45 }}>ไม่ได้: {x}</Typography>
+                    <Typography sx={{ fontSize: FS.sm, color: SUB, lineHeight: 1.45 }}>ไม่ได้: {x}</Typography>
                   </Stack>
                 ))}
               </Stack>
@@ -811,16 +812,16 @@ export default function RolePermissions() {
       </Box>
 
       {/* ── ผู้ใช้แต่ละคน ── */}
-      <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 3, overflow: "hidden" }}>
+      <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER}`, borderRadius: 3, overflow: "hidden" }}>
         <Box sx={{ px: 2, py: 1.25, bgcolor: SOFT, borderBottom: `1px solid ${BORDER}` }}>
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 900, fontSize: "0.95rem", color: INK }}>ตั้ง Role ให้ผู้ใช้แต่ละคน ({users.length} คน)</Typography>
-              <Typography sx={{ fontSize: "0.74rem", color: SUB }}>กดเลือก Role ในแถวของคนนั้น → ยืนยันด้วยรหัสผ่านของคุณ จึงมีผล · ต้องเหลือ Super Admin อย่างน้อย 1 คน</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>ตั้ง Role ให้ผู้ใช้แต่ละคน ({users.length} คน)</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: SUB }}>กดเลือก Role ในแถวของคนนั้น → ยืนยันด้วยรหัสผ่านของคุณ จึงมีผล · ต้องเหลือ Super Admin อย่างน้อย 1 คน</Typography>
             </Box>
             <TextField size="small" placeholder="ค้นหาชื่อ / ชื่อผู้ใช้ / ตำแหน่ง" value={userQuery} onChange={(e) => setUserQuery(e.target.value)}
               InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 18, color: FAINT }} /></InputAdornment> }}
-              sx={{ width: { xs: "100%", sm: 270 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: "#fff" } }} />
+              sx={{ width: { xs: "100%", sm: 270 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: C.white } }} />
           </Stack>
           <Box sx={{ mt: 1.25, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
             <Segmented size="sm" ariaLabel="กรองตาม Role" value={roleFilter} onChange={setRoleFilter}
@@ -830,10 +831,10 @@ export default function RolePermissions() {
         {/* หัวคอลัมน์ (จอใหญ่) */}
         <Box sx={{ display: { xs: "none", md: "grid" }, gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1fr) 360px", gap: 2, px: 2, py: 0.9, borderBottom: `1px solid ${BORDER}` }}>
           {["ผู้ใช้", "ตำแหน่งในองค์กร (Rank) — กดเพื่อดูสิทธิ์", "Role (สิทธิ์ดูแลระบบ)"].map((h) => (
-            <Typography key={h} sx={{ fontSize: "0.72rem", fontWeight: 800, color: SUB }}>{h}</Typography>
+            <Typography key={h} sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: SUB }}>{h}</Typography>
           ))}
         </Box>
-        {shownUsers.length === 0 && <Typography sx={{ p: 2, fontSize: "0.86rem", color: SUB }}>ไม่พบผู้ใช้</Typography>}
+        {shownUsers.length === 0 && <Typography sx={{ p: 2, fontSize: FS.base, color: SUB }}>ไม่พบผู้ใช้</Typography>}
         {shownUsers.map((u) => {
           const tier = systemRoleOf(u);
           const isSelf = String(u._id) === String(userData?.userId || "");
@@ -846,12 +847,12 @@ export default function RolePermissions() {
               px: 2, py: 1.2, borderTop: `1px solid ${BORDER}`, "&:first-of-type": { borderTop: 0 }, "&:hover": { bgcolor: SOFT },
             }}>
               <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0 }}>
-                <Avatar src={avatarSrc(u)} sx={{ width: 36, height: 36, fontSize: 15, fontWeight: 800 }}>{(u.fname || u.username || "?").charAt(0)}</Avatar>
+                <Avatar src={avatarSrc(u)} sx={{ width: 36, height: 36, fontSize: 15, fontWeight: FW.bold }}>{(u.fname || u.username || "?").charAt(0)}</Avatar>
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography noWrap component="div" sx={{ fontWeight: 800, fontSize: "0.9rem", color: INK }}>
-                    {fullName(u)}{isSelf && <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 99, fontSize: "0.64rem", fontWeight: 800, bgcolor: "#eff6ff", color: BLUE }}>คุณ</Box>}
+                  <Typography noWrap component="div" sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK }}>
+                    {fullName(u)}{isSelf && <Box component="span" sx={{ ml: 0.75, px: 0.75, py: 0.1, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: C.blueSoft, color: BLUE }}>คุณ</Box>}
                   </Typography>
-                  <Typography noWrap sx={{ fontSize: "0.74rem", color: SUB }}>
+                  <Typography noWrap sx={{ fontSize: FS.xs, color: SUB }}>
                     @{u.username}<Box component="span" sx={{ display: { md: "none" } }}> · {rName}</Box>
                   </Typography>
                 </Box>
@@ -860,12 +861,12 @@ export default function RolePermissions() {
                 {rank ? (
                   <Tooltip title="ดูสิทธิ์ของตำแหน่งนี้">
                     <ButtonBase onClick={() => openRank(rank)} sx={{ maxWidth: "100%", gap: 0.25, px: 0.75, py: 0.25, ml: -0.75, borderRadius: 1.5, fontFamily: "inherit", "&:hover": { bgcolor: alpha(BLUE, 0.06), "& .rk": { color: BLUE } } }}>
-                      <Typography noWrap className="rk" sx={{ fontSize: "0.86rem", fontWeight: 700, color: INK_2 }}>{rName}</Typography>
+                      <Typography noWrap className="rk" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>{rName}</Typography>
                       <ChevronRightRounded sx={{ fontSize: 16, color: FAINT }} />
                     </ButtonBase>
                   </Tooltip>
-                ) : <Typography sx={{ fontSize: "0.86rem", color: FAINT }}>ยังไม่ได้ตั้งตำแหน่ง</Typography>}
-                {titleOf(u) && titleOf(u) !== rName && <Typography noWrap sx={{ fontSize: "0.72rem", color: SUB }}>ในเอกสาร: {titleOf(u)}</Typography>}
+                ) : <Typography sx={{ fontSize: FS.base, color: FAINT }}>ยังไม่ได้ตั้งตำแหน่ง</Typography>}
+                {titleOf(u) && titleOf(u) !== rName && <Typography noWrap sx={{ fontSize: FS.xs, color: SUB }}>ในเอกสาร: {titleOf(u)}</Typography>}
               </Box>
               <Tooltip title={isSelf ? "เปลี่ยน Role ของตัวเองไม่ได้ (กันล็อกตัวเองออกจากระบบ)" : ""} describeChild>
                 <Box sx={{ minWidth: 0 }}>
@@ -884,12 +885,12 @@ export default function RolePermissions() {
   return (
     <Box sx={PAGE_SX}>
       <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
-        <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: "#eff6ff", color: BLUE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+        <Box sx={{ width: 44, height: 44, borderRadius: 2.5, bgcolor: C.blueSoft, color: BLUE, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
           <AdminPanelSettings />
         </Box>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1.35rem", color: INK, lineHeight: 1.25 }}>ตั้งค่าสิทธิ์</Typography>
-          <Typography sx={{ fontSize: "0.82rem", color: SUB }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: INK, lineHeight: 1.25 }}>ตั้งค่าสิทธิ์</Typography>
+          <Typography sx={{ fontSize: FS.base, color: SUB }}>
             กำหนดว่าแต่ละ <b>ตำแหน่ง</b> เห็นเมนูอะไร ทำงานอะไรได้ · และใครเป็น <b>ผู้ดูแลระบบ</b> (จัดการผู้ใช้ · ตั้งค่า)
           </Typography>
         </Box>
@@ -915,9 +916,9 @@ export default function RolePermissions() {
 
       {tab === "system" ? renderRoleTab() : (
         <>
-          <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 1.5, px: 1.75, py: 1.1, borderRadius: 3, bgcolor: "#eff6ff", border: `1px solid ${alpha(BLUE, 0.15)}` }}>
+          <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mb: 1.5, px: 1.75, py: 1.1, borderRadius: 3, bgcolor: C.blueSoft, border: `1px solid ${alpha(BLUE, 0.15)}` }}>
             <InfoOutlined sx={{ fontSize: 18, color: BLUE, mt: 0.1 }} />
-            <Typography sx={{ fontSize: "0.8rem", color: INK_2, lineHeight: 1.55 }}>
+            <Typography sx={{ fontSize: FS.sm, color: INK_2, lineHeight: 1.55 }}>
               เลือกตำแหน่ง → เปิด/ปิดสิทธิ์ที่ต้องการ → กด <b>“ตรวจสอบและบันทึก”</b> ด้านล่าง จึงมีผลกับ <b>ทุกคนในตำแหน่งนั้น</b> (เมนูเปลี่ยนเอง ไม่ต้องออกจากระบบ) ·
               สิทธิ์ “แก้ไข” เปิดสิทธิ์ “ดู” ที่ต้องใช้คู่กันให้อัตโนมัติ
             </Typography>
@@ -925,7 +926,7 @@ export default function RolePermissions() {
 
           {view === "matrix" ? renderMatrix() : isMobile ? (
             <>
-              <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: SUB, mb: 0.75, px: 0.25 }}>เลือกตำแหน่ง</Typography>
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: SUB, mb: 0.75, px: 0.25 }}>เลือกตำแหน่ง</Typography>
               <Stack direction="row" spacing={0.75} sx={{ mb: 1.5, overflowX: "auto", pb: 0.5, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
                 {ranks.map((r) => renderRankItem(r, true))}
               </Stack>
@@ -933,8 +934,8 @@ export default function RolePermissions() {
             </>
           ) : (
             <Box sx={{ display: "grid", gridTemplateColumns: "250px minmax(0, 1fr)", gap: 2, alignItems: "start" }}>
-              <Box sx={{ position: "sticky", top: 84, p: 0.75, bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 3 }}>
-                <Typography sx={{ px: 1, pt: 0.5, pb: 0.75, fontSize: "0.72rem", fontWeight: 800, color: SUB }}>เลือกตำแหน่ง ({ranks.length})</Typography>
+              <Box sx={{ position: "sticky", top: 84, p: 0.75, bgcolor: C.white, border: `1px solid ${BORDER}`, borderRadius: 3 }}>
+                <Typography sx={{ px: 1, pt: 0.5, pb: 0.75, fontSize: FS.xs, fontWeight: FW.bold, color: SUB }}>เลือกตำแหน่ง ({ranks.length})</Typography>
                 <Stack spacing={0.25}>{ranks.map((r) => renderRankItem(r, false))}</Stack>
               </Box>
               {renderRankPanel()}
@@ -951,7 +952,7 @@ export default function RolePermissions() {
 
       {/* ตรวจสอบก่อนบันทึก — สรุปทุกข้อที่จะเปลี่ยน แยกตามตำแหน่ง */}
       <Dialog open={reviewOpen} fullWidth maxWidth="sm" onClose={() => !busyAll && setReviewOpen(false)} PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>ตรวจสอบก่อนบันทึก</DialogTitle>
+        <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>ตรวจสอบก่อนบันทึก</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: SUB, mb: 1.5 }}>
             จะเปลี่ยนสิทธิ์ {pendingList.length} ข้อ ใน {pendingRanks.length} ตำแหน่ง — มีผลกับผู้ใช้ {pendingRanks.reduce((s, r) => s + peopleOf(r).length, 0)} คนทันทีที่บันทึก
@@ -960,12 +961,12 @@ export default function RolePermissions() {
             {pendingRanks.map((rank) => (
               <Box key={rank} sx={{ border: `1px solid ${BORDER}`, borderRadius: 2.5, overflow: "hidden" }}>
                 <Stack direction="row" alignItems="center" sx={{ px: 1.5, py: 0.9, bgcolor: SOFT, borderBottom: `1px solid ${BORDER}` }}>
-                  <Typography sx={{ flex: 1, fontWeight: 900, fontSize: "0.86rem", color: INK }}>{rankName(rank)}</Typography>
-                  <Typography sx={{ fontSize: "0.72rem", color: SUB, fontWeight: 700 }}>{peopleOf(rank).length} คน</Typography>
+                  <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.base, color: INK }}>{rankName(rank)}</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: SUB, fontWeight: FW.semi }}>{peopleOf(rank).length} คน</Typography>
                 </Stack>
                 {pendingOf(rank).map(({ cap, next }) => (
                   <Stack key={cap} direction="row" spacing={1} alignItems="center" sx={{ px: 1.5, py: 0.8, borderTop: `1px solid ${BORDER}`, "&:first-of-type": { borderTop: 0 } }}>
-                    <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.8rem", fontWeight: 700, color: INK_2 }}>{CAP_TITLE[cap] || cap}</Typography>
+                    <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>{CAP_TITLE[cap] || cap}</Typography>
                     <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexShrink: 0 }}>
                       <Tag tone="muted">{next ? "ปิด" : "เปิด"}</Tag>
                       <ArrowForwardRounded sx={{ fontSize: 14, color: FAINT }} />
@@ -982,7 +983,7 @@ export default function RolePermissions() {
           <Button
             variant="contained" disableElevation disabled={busyAll || !dirty} onClick={saveAll}
             startIcon={busyAll ? <CircularProgress size={15} color="inherit" /> : <Save sx={{ fontSize: 17 }} />}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}
           >
             บันทึก {pendingList.length} ข้อ
           </Button>
@@ -991,16 +992,16 @@ export default function RolePermissions() {
 
       {/* ออกจากหน้าทั้งที่ยังไม่บันทึก */}
       <Dialog open={Boolean(leaveTo)} fullWidth maxWidth="xs" onClose={() => setLeaveTo(null)} PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>ยังไม่ได้บันทึกสิทธิ์</DialogTitle>
+        <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>ยังไม่ได้บันทึกสิทธิ์</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: SUB }}>
             แก้ไขไว้ {pendingList.length} ข้อ ยังไม่บันทึก — ถ้าออกจากหน้านี้ การแก้ไขจะหายและไม่มีผลกับใคร
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2 }}>
-          <Button onClick={() => { const to = leaveTo; setLeaveTo(null); setDraft({}); navigate(to); }} sx={{ textTransform: "none", color: "#b91c1c", fontWeight: 700 }}>ออกโดยไม่บันทึก</Button>
+          <Button onClick={() => { const to = leaveTo; setLeaveTo(null); setDraft({}); navigate(to); }} sx={{ textTransform: "none", color: C.redDark, fontWeight: FW.semi }}>ออกโดยไม่บันทึก</Button>
           <Button variant="contained" disableElevation onClick={() => { setLeaveTo(null); setTab("org"); setReviewOpen(true); }}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}>
             อยู่ต่อและบันทึก
           </Button>
         </DialogActions>
@@ -1008,7 +1009,7 @@ export default function RolePermissions() {
 
       {/* เปลี่ยนชื่อตำแหน่ง */}
       <Dialog open={Boolean(rename)} fullWidth maxWidth="xs" onClose={() => setRename(null)} PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>เปลี่ยนชื่อตำแหน่ง</DialogTitle>
+        <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>เปลี่ยนชื่อตำแหน่ง</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: SUB, mb: 2 }}>
             เปลี่ยนเฉพาะชื่อที่แสดงทุกที่ในระบบ (เมนู · ป้ายตำแหน่ง · ข้อความแจ้งเตือน · เอกสาร) —
@@ -1026,7 +1027,7 @@ export default function RolePermissions() {
           <Button onClick={() => setRename(null)} sx={{ textTransform: "none", color: SUB }}>ยกเลิก</Button>
           <Button
             variant="contained" disableElevation onClick={saveRename} disabled={saving.startsWith("name:")}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: BLUE, "&:hover": { bgcolor: BLUE_DARK } }}
           >
             บันทึกชื่อ
           </Button>

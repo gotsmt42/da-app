@@ -9,6 +9,7 @@
  *
  * กฎ UI: น้ำเงิน = ปุ่มหลัก · แดง = ด่วน/เลยกำหนด · อำพัน = รอ/ค้าง · เขียว = เรียบร้อย
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useState } from "react";
 import moment from "moment";
 import Swal from "@/shared/ui/swal";
@@ -22,13 +23,13 @@ import {
   isClosedJob, isUrgent, openFollowUp, attendanceTracked, acksOf, isAckedBy, isParticipant, dueInfo, ackTracked,
 } from "@/shared/utils/jobFlow";
 
-const BLUE = "#2563eb";
-const RED = "#dc2626";
-const AMBER = "#d97706";
-const GREEN = "#16a34a";
-const ACCENT_TONE = "#2563eb";
-const INK = "#0f172a";
-const MUTED = "#64748b";
+const BLUE = C.blue;
+const RED = C.red;
+const AMBER = C.amber;
+const GREEN = C.green;
+const ACCENT_TONE = C.blue;
+const INK = C.ink;
+const MUTED = C.muted;
 
 const me = () => {
   try {
@@ -44,9 +45,9 @@ const Chip = ({ color, solid, icon, children, title }) => {
   return (
     <Box component="span" title={title} sx={{
       display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.9, borderRadius: 99,
-      fontSize: "0.7rem", fontWeight: 800, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums",
-      color: solid ? "#fff" : loud ? color : "#334155", bgcolor: solid ? color : loud ? alpha(color, 0.1) : "#f1f5f9",
-      "& svg": { fontSize: 14, color: solid ? "#fff" : color },
+      fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums",
+      color: solid ? C.white : loud ? color : C.text, bgcolor: solid ? color : loud ? alpha(color, 0.1) : C.fill,
+      "& svg": { fontSize: 14, color: solid ? C.white : color },
     }}>
       {icon}{children}
     </Box>
@@ -106,19 +107,19 @@ export function JobFlowFlags({ event }) {
     items.push({ k: "a", color: MUTED, icon: <ThumbUpAltRounded />, text: "ผู้รับผิดชอบยังไม่รับทราบงาน", fix: "ผู้รับผิดชอบกด “รับทราบงาน” ในหน้างานของฉัน" });
   if (!items.length) return null;
   return (
-    <Box sx={{ mt: 0.75, pt: 0.6, borderTop: "1px dashed #e6e9ef", maxWidth: 220 }}>
-      <Typography sx={{ fontSize: "0.62rem", fontWeight: 800, color: "#94a3b8", letterSpacing: 0.3, mb: 0.2 }}>ต้องระวัง</Typography>
+    <Box sx={{ mt: 0.75, pt: 0.6, borderTop: `1px dashed ${C.line}`, maxWidth: 220 }}>
+      <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: C.faint, letterSpacing: 0.3, mb: 0.2 }}>ต้องระวัง</Typography>
       {items.map((x) => (
         <Stack key={x.k} direction="row" spacing={0.5} alignItems="flex-start" title={`${x.text}
 วิธีแก้: ${x.fix}`}>
           <Box sx={{ color: x.color, display: "flex", mt: "2px", "& svg": { fontSize: 13 } }}>{x.icon}</Box>
-          <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: x.color, lineHeight: 1.4, overflowWrap: "anywhere",
+          <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: x.color, lineHeight: 1.4, overflowWrap: "anywhere",
             display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{x.text}</Typography>
         </Stack>
       ))}
       {items.some((x) => ["u", "d", "i"].includes(x.k)) && (
         <Box component={Link} to={calendarLinkOf(event)} onClick={(e) => e.stopPropagation()}
-          sx={{ display: "inline-block", mt: 0.4, fontSize: "0.7rem", fontWeight: 800, color: "#2563eb", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}>
+          sx={{ display: "inline-block", mt: 0.4, fontSize: FS.micro, fontWeight: FW.bold, color: C.blue, textDecoration: "none", "&:hover": { textDecoration: "underline" } }}>
           แก้ไขข้อมูลงาน ›
         </Box>
       )}
@@ -202,22 +203,22 @@ function NextStepBox({ step, onConfirm, busy }) {
   return (
     // ✅ (10 ต.ค. 2569 ผู้ใช้: "สีสันยังดูรกๆ ตัดกัน มองยาก แก้ไขให้มืออาชีพ") — พื้นเทาอ่อนกล่องเดียว ไม่มีพื้น/ขอบสีตามสถานะ
     //    สีของสถานะเหลือแค่จุดเล็กหน้าชื่อขั้นตอน · ปุ่มยังเป็นน้ำเงินสีเดียวทั้งแอป
-    <Box sx={{ p: 1.25, pl: 1.5, borderRadius: 2, bgcolor: "#f8fafc", border: "1px solid #e6e9ef" }}>
+    <Box sx={{ p: 1.25, pl: 1.5, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "คำว่าต่อไปให้ใช้คำใหม่ ดูแล้วงง" → เลือก "ไม่ต้องมีคำนำหน้า") — ตัดหัว "ขั้นตอนถัดไป" ออก เหลือจุดสี + ข้อความ */}
-          <Typography sx={{ fontSize: "0.92rem", fontWeight: 800, color: INK, lineHeight: 1.3, display: "flex", alignItems: "center", gap: 0.75 }}>
+          <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.3, display: "flex", alignItems: "center", gap: 0.75 }}>
             <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: step.tone, flexShrink: 0 }} />
             {step.title}
           </Typography>
-          <Typography sx={{ fontSize: "0.78rem", color: "#334155", mt: 0.2 }}>{step.desc}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: C.text, mt: 0.2 }}>{step.desc}</Typography>
         </Box>
         {a && (a.to ? (
           <Button component={Link} to={a.to} variant="contained" disableElevation endIcon={<ArrowForwardRounded />}
-            sx={{ flexShrink: 0, bgcolor: BLUE, "&:hover": { bgcolor: "#1d4ed8" }, textTransform: "none", fontWeight: 800, borderRadius: 2, whiteSpace: "nowrap" }}>{a.label}</Button>
+            sx={{ flexShrink: 0, bgcolor: BLUE, "&:hover": { bgcolor: C.blueDark }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, whiteSpace: "nowrap" }}>{a.label}</Button>
         ) : a.confirm && onConfirm ? (
           <Button variant="contained" disableElevation disabled={busy} onClick={onConfirm} startIcon={<CheckCircleRounded />}
-            sx={{ flexShrink: 0, bgcolor: BLUE, "&:hover": { bgcolor: "#1d4ed8" }, textTransform: "none", fontWeight: 800, borderRadius: 2, whiteSpace: "nowrap" }}>{a.label}</Button>
+            sx={{ flexShrink: 0, bgcolor: BLUE, "&:hover": { bgcolor: C.blueDark }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, whiteSpace: "nowrap" }}>{a.label}</Button>
         ) : null)}
       </Stack>
     </Box>
@@ -230,11 +231,11 @@ function NextStepBox({ step, onConfirm, busy }) {
  *    สีเหลือแค่ไอคอนเล็กหน้าหัวข้อ (เดิมพื้นส้ม/ฟ้า/ส้มเรียงกัน ตัดกันจนอ่านยาก)
  */
 const Block = ({ color, icon, title, children, action }) => (
-  <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: "#f8fafc", border: "1px solid #e6e9ef" }}>
+  <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
     <Stack direction="row" alignItems="flex-start" gap={1}>
       <Box sx={{ color, display: "flex", mt: 0.1, "& svg": { fontSize: 18 } }}>{icon}</Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: INK }}>{title}</Typography>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>{title}</Typography>
         {children}
       </Box>
       {action}
@@ -278,7 +279,7 @@ export function JobFlowPanel({ event, mode = "tech", onPatched, onStatusUpdate, 
   if (event.infoPending && !closed) {
     blocks.push(
       <Block key="info" color={AMBER} icon={<HourglassTopRounded />} title="รอข้อมูลเพิ่มเติม">
-        <Typography sx={{ fontSize: "0.78rem", color: "#475569", mt: 0.25 }}>{event.infoPendingNote || "ข้อมูลงานยังไม่ครบ — ตรวจสอบกับผู้แจ้งก่อนเข้างาน"}</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: C.sub, mt: 0.25 }}>{event.infoPendingNote || "ข้อมูลงานยังไม่ครบ — ตรวจสอบกับผู้แจ้งก่อนเข้างาน"}</Typography>
       </Block>,
     );
   }
@@ -287,7 +288,7 @@ export function JobFlowPanel({ event, mode = "tech", onPatched, onStatusUpdate, 
   if (equipment.length) {
     blocks.push(
       <Block key="eq" color={BLUE} icon={<HandymanRounded />} title={`อุปกรณ์ที่ต้องเตรียม (${equipment.length})`}>
-        <Box component="ul" sx={{ m: 0, mt: 0.4, pl: 2.25, "& li": { fontSize: "0.8rem", color: "#334155", lineHeight: 1.55 } }}>
+        <Box component="ul" sx={{ m: 0, mt: 0.4, pl: 2.25, "& li": { fontSize: FS.sm, color: C.text, lineHeight: 1.55 } }}>
           {equipment.map((x, i) => <li key={i}>{x}</li>)}
         </Box>
       </Block>,
@@ -302,7 +303,7 @@ export function JobFlowPanel({ event, mode = "tech", onPatched, onStatusUpdate, 
       ackArea = (
         <Button fullWidth variant="contained" disableElevation disabled={busy} startIcon={<ThumbUpAltRounded />}
           onClick={() => run(() => EventService.AckJob(event._id), "รับทราบงานแล้ว")}
-          sx={{ bgcolor: BLUE, "&:hover": { bgcolor: "#1d4ed8" }, textTransform: "none", fontWeight: 800, borderRadius: 2, py: 1, fontSize: "0.9rem" }}>
+          sx={{ bgcolor: BLUE, "&:hover": { bgcolor: C.blueDark }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, py: 1, fontSize: FS.md }}>
           รับทราบงาน
         </Button>
       );
@@ -310,10 +311,10 @@ export function JobFlowPanel({ event, mode = "tech", onPatched, onStatusUpdate, 
       ackArea = (
         <Stack direction="row" alignItems="center" gap={0.6} sx={{ px: 0.5 }}>
           <CheckCircleRounded sx={{ fontSize: 16, color: GREEN }} />
-          <Typography sx={{ fontSize: "0.76rem", fontWeight: 600, color: "#334155" }}>
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text }}>
             รับทราบแล้ว: {acks.map((a) => a.name).join(", ")}
           </Typography>
-          <Typography sx={{ fontSize: "0.7rem", color: "#94a3b8" }}>· {formatThai(moment(acks[acks.length - 1].at), "D MMM HH:mm")}</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: C.faint }}>· {formatThai(moment(acks[acks.length - 1].at), "D MMM HH:mm")}</Typography>
         </Stack>
       );
     }

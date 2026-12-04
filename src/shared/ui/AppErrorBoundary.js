@@ -13,20 +13,21 @@
  *    ตอนนี้บอกตามสาเหตุจริง: ไม่มีเน็ต (ต่อแล้วโหลดให้เอง) · เน็ตช้า · แคชค้าง (ปุ่ม "ล้างแคชแล้วเปิดใหม่" ไม่ต้องล็อกอินใหม่)
  *    + รายละเอียดข้อผิดพลาด/เวอร์ชันตัวเล็กด้านล่าง ให้แคปส่งผู้ดูแลได้
  */
+import { C, FW } from "@/shared/theme";
 import { Component } from "react";
 import { isChunkLoadError, reloadForFreshBuild, hardReload, deepCleanReload, chunkFailCount } from "@/shared/utils/lazyWithRetry";
 import { APP_VERSION_LABEL } from "@/shared/appInfo";
 
 const box = {
   maxWidth: 420, margin: "12vh auto 0", padding: "28px 22px 20px", textAlign: "center",
-  background: "#fff", border: "1px solid #e6e9ef", borderRadius: 16, boxShadow: "0 1px 2px rgba(15,23,42,.05)",
-  fontFamily: "inherit", color: "#0f172a",
+  background: C.white, border: `1px solid ${C.line}`, borderRadius: 16, boxShadow: "0 1px 2px rgba(15,23,42,.05)",
+  fontFamily: "inherit", color: C.ink,
 };
 const btn = {
-  width: "100%", height: 46, border: 0, borderRadius: 12, background: "#2563eb", color: "#fff",
-  fontWeight: 800, fontSize: 15, cursor: "pointer", fontFamily: "inherit",
+  width: "100%", height: 46, border: 0, borderRadius: 12, background: C.blue, color: C.white,
+  fontWeight: FW.bold, fontSize: 15, cursor: "pointer", fontFamily: "inherit",
 };
-const ghost = { ...btn, background: "#fff", color: "#334155", border: "1px solid #e2e8f0", fontWeight: 700 };
+const ghost = { ...btn, background: C.white, color: C.text, border: `1px solid ${C.line}`, fontWeight: FW.semi };
 
 export default class AppErrorBoundary extends Component {
   constructor(props) {
@@ -107,9 +108,9 @@ export default class AppErrorBoundary extends Component {
       <div style={{ padding: "0 16px" }}>
         <div style={box} role="alert">
           <img src="/app-wordmark-dark.png" alt="TidTam" style={{ height: 30, marginBottom: 14 }} />
-          <div style={{ fontWeight: 800, fontSize: 17 }}>{title}</div>
-          <div style={{ marginTop: 6, fontSize: 13.5, color: "#64748b", lineHeight: 1.6 }}>{desc}</div>
-          {busy && <div style={{ margin: "16px auto 0", width: 26, height: 26, border: "3px solid #dbeafe", borderTopColor: "#2563eb", borderRadius: "50%", animation: "tt-eb-spin .8s linear infinite" }} />}
+          <div style={{ fontWeight: FW.bold, fontSize: 17 }}>{title}</div>
+          <div style={{ marginTop: 6, fontSize: 13.5, color: C.muted, lineHeight: 1.6 }}>{desc}</div>
+          {busy && <div style={{ margin: "16px auto 0", width: 26, height: 26, border: `3px solid ${C.blueTint}`, borderTopColor: C.blue, borderRadius: "50%", animation: "tt-eb-spin .8s linear infinite" }} />}
           <style>{"@keyframes tt-eb-spin{to{transform:rotate(360deg)}}"}</style>
           {!busy && (
             <div style={{ display: "grid", gap: 8, marginTop: 18 }}>
@@ -117,14 +118,14 @@ export default class AppErrorBoundary extends Component {
               {secondary && <button type="button" style={ghost} onClick={secondary[1]}>{secondary[0]}</button>}
               {showHome && (
                 <button type="button" onClick={() => { window.location.href = "/dashboard"; }}
-                  style={{ ...ghost, border: 0, height: 38, color: "#64748b" }}>
+                  style={{ ...ghost, border: 0, height: 38, color: C.muted }}>
                   กลับหน้าหลัก
                 </button>
               )}
             </div>
           )}
           {!busy && (
-            <div style={{ marginTop: 12, paddingTop: 10, borderTop: "1px solid #f1f5f9", fontSize: 11, color: "#94a3b8", lineHeight: 1.5, wordBreak: "break-word" }}>
+            <div style={{ marginTop: 12, paddingTop: 10, borderTop: `1px solid ${C.fill}`, fontSize: 11, color: C.faint, lineHeight: 1.5, wordBreak: "break-word" }}>
               v{APP_VERSION_LABEL || "-"}{msg ? ` · ${msg}` : ""}
             </div>
           )}

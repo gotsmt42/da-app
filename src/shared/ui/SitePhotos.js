@@ -7,6 +7,7 @@
  * ✅ รูปแสดงเป็นตารางภาพย่อ · ไฟล์อื่น (PDF/Word/Excel) เป็นแถบชื่อไฟล์ · กดเพื่อเปิดดู
  * ✅ มือถือ: ปุ่มเพิ่มเปิดกล้อง/คลังภาพได้ · เลือกหลายไฟล์พร้อมกันได้ (ย่อรูปก่อนส่งที่ EventService.Upload)
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import moment from "moment";
 import Swal from "@/shared/ui/swal";
@@ -17,10 +18,10 @@ import EventService from "@/shared/services/EventService";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 
-const BLUE = "#2563eb";
-const LINE = "#e6e9ef";
-const MUTED = "#64748b";
-const INK = "#0f172a";
+const BLUE = C.blue;
+const LINE = C.line;
+const MUTED = C.muted;
+const INK = C.ink;
 
 const isImage = (f) => /^image\//.test(f?.fileType || "") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f?.fileName || "");
 
@@ -99,7 +100,7 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
       ? await confirmFn(question)
       : (await Swal.fire({
         icon: "warning", title: isImage(f) ? "ลบรูปนี้?" : "ลบไฟล์นี้?", text: f.fileName,
-        showCancelButton: true, confirmButtonText: "ลบ", cancelButtonText: "ยกเลิก", confirmButtonColor: "#dc2626", reverseButtons: true,
+        showCancelButton: true, confirmButtonText: "ลบ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.red, reverseButtons: true,
       })).isConfirmed;
     if (!ok) return;
     try {
@@ -115,40 +116,40 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
   const isImg = (f) => (f._file ? /^image\//.test(f.fileType || "") && !/hei[cf]/i.test(f.fileType || "") : isImage(f));
   const images = files.filter(isImg);
   // 🔁 (21 ต.ค. 2569 ผู้ใช้: "บอกด้วยว่าไฟล์แนบ แนบจากตอนไหน ให้ไม่งง") ที่มาของไฟล์ + วันเวลา ใต้ไฟล์ทุกไฟล์
-  const originOf = (f) => (f._file ? { t: "รออัปโหลดตอนลงงาน", c: "#2563eb" } : f.source === "intake" ? { t: "ตอนรับงาน", c: "#0891b2" }
-    : f.source === "dispatch" ? { t: "จากใบแจ้งงาน", c: "#7c3aed" }
-      : f.stage === "before" ? { t: "ตอนเข้างาน", c: "#16a34a" }
-        : f.stage === "after" ? { t: "ตอนจบงาน", c: "#16a34a" }
+  const originOf = (f) => (f._file ? { t: "รออัปโหลดตอนลงงาน", c: C.blue } : f.source === "intake" ? { t: "ตอนรับงาน", c: C.cyan }
+    : f.source === "dispatch" ? { t: "จากใบแจ้งงาน", c: C.purple }
+      : f.stage === "before" ? { t: "ตอนเข้างาน", c: C.green }
+        : f.stage === "after" ? { t: "ตอนจบงาน", c: C.green }
           : { t: "แนบเพิ่ม", c: MUTED });
   const whenOf = (f) => (f.uploadedAt ? formatThai(moment(f.uploadedAt), "D MMM HH:mm") : "");
   const others = files.filter((f) => !isImg(f));
 
   return (
-    <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff", ...sx }} onClick={(e) => e.stopPropagation()}>
+    <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, ...sx }} onClick={(e) => e.stopPropagation()}>
       {bare && <input ref={inputRef} type="file" hidden multiple accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx" onChange={onPick} />}
       {!bare && <Stack direction="row" alignItems="flex-start" spacing={1.25}>
-        <Box sx={{ width: 36, height: 36, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: "#eff6ff", color: BLUE }}>
+        <Box sx={{ width: 36, height: 36, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: BLUE }}>
           <PhotoLibraryRounded sx={{ fontSize: 20 }} />
         </Box>
         {/* 🔁 (4 พ.ย. 2569 ผู้ใช้: "แก้เป็นหลักฐานไฟล์แนบ หรือให้เข้าใจว่างานนี้มีเอกสารอ้างอิงจริง ให้สมบูรณ์")
             ชื่อ "หลักฐาน / ไฟล์แนบ" + บอกว่าแนบอะไรได้ + ป้ายสถานะ มี/ยังไม่มีหลักฐาน */}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Stack direction="row" alignItems="center" spacing={0.75} useFlexGap flexWrap="wrap">
-            <Typography sx={{ fontSize: "1rem", fontWeight: 800, color: INK, lineHeight: 1.3 }}>ไฟล์แนบ / หลักฐาน</Typography>
-            <Box component="span" sx={{ fontSize: "0.7rem", fontWeight: 800, borderRadius: "6px", px: 0.75, py: 0.15,
-              color: files.length ? "#047857" : "#b45309", bgcolor: files.length ? "#ecfdf5" : "#fffbeb" }}>
+            <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK, lineHeight: 1.3 }}>ไฟล์แนบ / หลักฐาน</Typography>
+            <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, borderRadius: "6px", px: 0.75, py: 0.15,
+              color: files.length ? C.greenDark : C.amberDark, bgcolor: files.length ? C.greenSoft : C.amberSoft }}>
               {files.length ? `มีหลักฐาน ${files.length} ไฟล์` : "ยังไม่มีหลักฐาน"}
             </Box>
           </Stack>
           {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "เอกสารงาน จะทำให้สับสนกับไฟล์แนบได้ — ลดการผิดพลาด") บอกชัดว่าไม่ใช่เอกสารประจำงาน */}
-          <Typography sx={{ fontSize: "0.78rem", color: MUTED, lineHeight: 1.4, mt: 0.25 }}>
-            รูปหน้างาน · ใบสั่งงาน/PO · เอกสารอ้างอิง — <b style={{ color: "#475569" }}>ไม่ใช่เอกสารประจำงาน</b> (ไม่นับตอนขอปิดงาน)
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.4, mt: 0.25 }}>
+            รูปหน้างาน · ใบสั่งงาน/PO · เอกสารอ้างอิง — <b style={{ color: C.sub }}>ไม่ใช่เอกสารประจำงาน</b> (ไม่นับตอนขอปิดงาน)
           </Typography>
         </Box>
         {canEdit && (
           <Button size="small" disabled={Boolean(uploading)} onClick={() => inputRef.current?.click()}
             startIcon={uploading ? <CircularProgress size={14} /> : <AddAPhotoRounded sx={{ fontSize: 17 }} />}
-            sx={{ flexShrink: 0, textTransform: "none", fontWeight: 800, color: BLUE, bgcolor: "#eff6ff", "&:hover": { bgcolor: "#dbeafe" }, px: 1.25, minHeight: 36, borderRadius: "10px", whiteSpace: "nowrap" }}>
+            sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, color: BLUE, bgcolor: C.blueSoft, "&:hover": { bgcolor: C.blueTint }, px: 1.25, minHeight: 36, borderRadius: "10px", whiteSpace: "nowrap" }}>
             {uploading ? `อัปโหลด ${uploading}` : "แนบ"}
           </Button>
         )}
@@ -158,8 +159,8 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
       {!files.length ? (
         <Box component="button" type="button" onClick={() => inputRef.current?.click()} sx={{
           // ✅ (10 ต.ค. 2569 ผู้ใช้: "สีสันยังดูรกๆ ตัดกัน") ช่องว่างเป็นโทนเทา · ข้อความสั้นบรรทัดเดียว
-          mt: bare ? 0 : 1, width: "100%", py: 1.75, px: 1.5, borderRadius: 2, border: "1.5px dashed #cbd5e1", bgcolor: "#f8fafc",
-          color: MUTED, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 600, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 0.75,
+          mt: bare ? 0 : 1, width: "100%", py: 1.75, px: 1.5, borderRadius: 2, border: `1.5px dashed ${C.lineStrong}`, bgcolor: C.surface,
+          color: MUTED, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 0.75,
           "&:hover": { borderColor: alpha(BLUE, 0.5), color: BLUE },
         }}>
           <AddAPhotoRounded sx={{ fontSize: 19 }} /> แตะเพื่อถ่ายรูป หรือแนบไฟล์
@@ -170,18 +171,18 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
             <Box sx={{ mt: 1, display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(84px, 92px))" }}>
               {images.map((f) => (
                 <Box key={f._id} sx={{ minWidth: 0 }}>
-                <Box sx={{ position: "relative", pt: "100%", borderRadius: 1.5, overflow: "hidden", border: `1px solid ${LINE}`, bgcolor: "#f8fafc" }}>
+                <Box sx={{ position: "relative", pt: "100%", borderRadius: 1.5, overflow: "hidden", border: `1px solid ${LINE}`, bgcolor: C.surface }}>
                   <Box component="img" src={thumbUrl(f.fileUrl)} decoding="async" alt={f.fileName} loading="lazy" onClick={() => open(f)} title={`${f.fileName}${f.uploadedBy ? ` · ${f.uploadedBy}` : ""}${f.uploadedAt ? ` · ${formatThai(moment(f.uploadedAt), "D MMM HH:mm")}` : ""}`}
                     sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
                   {canEdit && f.source !== "dispatch" && (
                     <IconButton size="small" aria-label="ลบรูป" onClick={() => remove(f)}
-                      sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha("#0f172a", 0.55), color: "#fff", "&:hover": { bgcolor: "#dc2626" } }}>
+                      sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha(C.ink, 0.55), color: C.white, "&:hover": { bgcolor: C.red } }}>
                       <Close sx={{ fontSize: 15 }} />
                     </IconButton>
                   )}
                 </Box>
-                <Typography noWrap title={f.sourceLabel || originOf(f).t} sx={{ mt: 0.4, fontSize: "0.68rem", fontWeight: 800, color: originOf(f).c, lineHeight: 1.3 }}>{originOf(f).t}</Typography>
-                {whenOf(f) && <Typography noWrap sx={{ fontSize: "0.64rem", color: MUTED, lineHeight: 1.3 }}>{whenOf(f)}</Typography>}
+                <Typography noWrap title={f.sourceLabel || originOf(f).t} sx={{ mt: 0.4, fontSize: FS.micro, fontWeight: FW.bold, color: originOf(f).c, lineHeight: 1.3 }}>{originOf(f).t}</Typography>
+                {whenOf(f) && <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED, lineHeight: 1.3 }}>{whenOf(f)}</Typography>}
                 </Box>
               ))}
             </Box>
@@ -190,11 +191,11 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
             <Stack spacing={0.5} sx={{ mt: 1 }}>
               {others.map((f) => (
                 <Stack key={f._id} direction="row" alignItems="center" spacing={1} sx={{ px: 1, py: 0.6, borderRadius: 1.5, border: `1px solid ${LINE}` }}>
-                  {/\.pdf$/i.test(f.fileName || "") ? <PictureAsPdfRounded sx={{ fontSize: 18, color: "#dc2626" }} /> : <InsertDriveFileRounded sx={{ fontSize: 18, color: MUTED }} />}
+                  {/\.pdf$/i.test(f.fileName || "") ? <PictureAsPdfRounded sx={{ fontSize: 18, color: C.red }} /> : <InsertDriveFileRounded sx={{ fontSize: 18, color: MUTED }} />}
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography noWrap onClick={() => open(f)} sx={{ fontSize: "0.8rem", fontWeight: 600, color: BLUE, cursor: "pointer" }}>{f.fileName}</Typography>
-                    <Typography noWrap sx={{ fontSize: "0.7rem", color: MUTED }}>
-                      <Box component="span" sx={{ fontWeight: 800, color: originOf(f).c }}>{originOf(f).t}</Box>
+                    <Typography noWrap onClick={() => open(f)} sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: BLUE, cursor: "pointer" }}>{f.fileName}</Typography>
+                    <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>
+                      <Box component="span" sx={{ fontWeight: FW.bold, color: originOf(f).c }}>{originOf(f).t}</Box>
                       {[whenOf(f), f.uploadedBy].filter(Boolean).map((x) => ` · ${x}`).join("")}
                     </Typography>
                   </Box>
@@ -206,13 +207,13 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
           {/* ไม่มีหัวกล่อง (ไม่มีปุ่ม "แนบ") → ปุ่มแนบเพิ่มใต้รายการ */}
           {bare && canEdit && (
             <Button size="small" fullWidth disabled={Boolean(uploading)} onClick={() => inputRef.current?.click()} startIcon={<AddAPhotoRounded sx={{ fontSize: 17 }} />}
-              sx={{ mt: 1, textTransform: "none", fontWeight: 800, color: BLUE, border: `1px dashed ${alpha(BLUE, 0.4)}`, borderRadius: 2, minHeight: 38, "&:hover": { bgcolor: "#eff6ff" } }}>
+              sx={{ mt: 1, textTransform: "none", fontWeight: FW.bold, color: BLUE, border: `1px dashed ${alpha(BLUE, 0.4)}`, borderRadius: 2, minHeight: 38, "&:hover": { bgcolor: C.blueSoft } }}>
               แนบเพิ่ม
             </Button>
           )}
         </>
       )}
-      {err && <Typography sx={{ mt: 0.75, fontSize: "0.74rem", color: /ไม่สำเร็จ/.test(err) ? "#dc2626" : "#b45309", fontWeight: 700 }}>{err}</Typography>}
+      {err && <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: /ไม่สำเร็จ/.test(err) ? C.red : C.amberDark, fontWeight: FW.semi }}>{err}</Typography>}
     </Box>
   );
 }

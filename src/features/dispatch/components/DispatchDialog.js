@@ -10,6 +10,7 @@
  * ⚠️ ความคืบหน้าแสดง "แถวละคน" ไม่ยุบรวมเป็นสถานะเดียว — ถ้ายุบก็เท่ากับทิ้งข้อกำหนด
  * "แจ้งงานแยกเป็นแต่ละคน" ไปทั้งหมด
  */
+import { FS, FW, C } from "@/shared/theme";
 import { useNavigate } from "react-router-dom";
 import { useCallback, useEffect, useRef, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
@@ -142,16 +143,16 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
             <Box sx={{ position: "relative", p: 2.25, pr: 6.5, borderBottom: "1px solid", borderColor: BORDER_MAIN }}>
               <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mb: 0.4 }}>
                 <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: meta.color, flexShrink: 0 }} />
-                <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: meta.color }}>{meta.label}</Typography>
+                <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: meta.color }}>{meta.label}</Typography>
                 {d.priority === "urgent" && (
                   <>
                     <Box sx={{ width: 3, height: 3, borderRadius: "50%", bgcolor: TEXT_SUB }} />
-                    <Bolt sx={{ fontSize: 14, color: "#dc2626" }} />
-                    <Typography sx={{ fontSize: "0.72rem", fontWeight: 800, color: "#dc2626" }}>ด่วน</Typography>
+                    <Bolt sx={{ fontSize: 14, color: C.red }} />
+                    <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: C.red }}>ด่วน</Typography>
                   </>
                 )}
               </Stack>
-              <Typography sx={{ fontWeight: 800, fontSize: "1.05rem", color: "#0f172a", lineHeight: 1.35 }}>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: C.ink, lineHeight: 1.35 }}>
                 {companySite(d.customer?.company, d.customer?.site)}
               </Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 0.15 }}>
@@ -186,13 +187,13 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                   <Button
                     size="small" variant="contained" color="error" disabled={busy}
                     onClick={async () => { await run(() => DispatchService.resubmit(d._id)); }}
-                    sx={{ textTransform: "none", fontWeight: 700, whiteSpace: "nowrap" }}
+                    sx={{ textTransform: "none", fontWeight: FW.semi, whiteSpace: "nowrap" }}
                   >
                     แก้ไขแล้ว ส่งตรวจใหม่
                   </Button>
                 )}
               >
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>ไม่อนุมัติ — ต้องแก้ไขก่อน</Typography>
+                <Typography variant="body2" sx={{ fontWeight: FW.semi }}>ไม่อนุมัติ — ต้องแก้ไขก่อน</Typography>
                 <Typography variant="body2">{d.rejectedReason}</Typography>
                 {d.reviewedBy?.name && (
                   <Typography variant="caption" sx={{ display: "block", mt: 0.25 }}>
@@ -215,22 +216,22 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
               <Box
                 sx={{
                   mb: 2, p: 1.75, borderRadius: 3,
-                  bgcolor: "#fff",
-                  border: "1px solid", borderColor: BORDER_MAIN, borderLeft: "4px solid #d97706",
+                  bgcolor: C.white,
+                  border: "1px solid", borderColor: BORDER_MAIN, borderLeft: `4px solid ${C.amber}`,
                 }}
               >
                 <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.25 }}>
                   <Box
                     sx={{
                       width: 34, height: 34, borderRadius: 2, flexShrink: 0,
-                      bgcolor: alpha(DISPATCH_ACCENT, 0.15), color: "#b45309",
+                      bgcolor: alpha(DISPATCH_ACCENT, 0.15), color: C.amberDark,
                       display: "flex", alignItems: "center", justifyContent: "center",
                     }}
                   >
                     <FactCheck sx={{ fontSize: 19 }} />
                   </Box>
                   <Box sx={{ minWidth: 0, flex: 1 }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: "0.9rem" }}>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md }}>
                       รอคุณตัดสินใจ
                       {d.resubmitCount > 0 ? ` · ผู้แจ้งแก้ไขมาแล้ว ${d.resubmitCount} รอบ` : ""}
                     </Typography>
@@ -245,8 +246,8 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                     startIcon={<EventAvailable sx={{ fontSize: 18 }} />}
                     onClick={() => setReviewMode("approve")}
                     sx={{
-                      textTransform: "none", fontWeight: 800, borderRadius: 2.5, py: 1,
-                      boxShadow: "none", bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" },
+                      textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, py: 1,
+                      boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" },
                     }}
                   >
                     อนุมัติ + ลงตารางงาน
@@ -256,9 +257,9 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                     startIcon={<Undo sx={{ fontSize: 17 }} />}
                     onClick={() => setReviewMode("reject")}
                     sx={{
-                      textTransform: "none", fontWeight: 800, borderRadius: 2.5, py: 1,
-                      color: "#dc2626", borderColor: alpha("#ef4444", 0.5),
-                      "&:hover": { borderColor: "#dc2626", bgcolor: alpha("#ef4444", 0.06) },
+                      textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, py: 1,
+                      color: C.red, borderColor: alpha(C.red, 0.5),
+                      "&:hover": { borderColor: C.red, bgcolor: alpha(C.red, 0.06) },
                     }}
                   >
                     ตีกลับให้แก้ไข
@@ -277,14 +278,14 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
               const jobColor = d.job?.status ? jobStatusColor(d.job.status) : meta.color;
               const Fact = ({ label, children }) => (
                 <Box sx={{ minWidth: 0, px: { xs: 1.5, sm: 2 }, py: 1.25, borderLeft: { sm: "1px solid" }, borderTop: { xs: "1px solid", sm: 0 }, borderColor: `${BORDER_MAIN} !important`, "&:first-of-type": { borderLeft: 0, borderTop: 0 } }}>
-                  <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: TEXT_SUB, mb: 0.4 }}>{label}</Typography>
+                  <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB, mb: 0.4 }}>{label}</Typography>
                   {children}
                 </Box>
               );
               return (
-                <Box sx={{ mb: 2, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(4, minmax(0, 1fr))" }, bgcolor: "#fff", border: "1px solid", borderColor: BORDER_MAIN, borderRadius: 3 }}>
+                <Box sx={{ mb: 2, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(4, minmax(0, 1fr))" }, bgcolor: C.white, border: "1px solid", borderColor: BORDER_MAIN, borderRadius: 3 }}>
                   <Fact label="วันเข้างาน">
-                    <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: d.job?.start ? "#0f172a" : "#b45309" }}>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: d.job?.start ? C.ink : C.amberDark }}>
                       {d.job?.start ? formatThai(moment(d.job.start), "ddd D MMM YY") : "ยังไม่ลงวัน"}
                     </Typography>
                   </Fact>
@@ -293,12 +294,12 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                       {responsible ? <PersonChip name={responsible} strong size={20} /> : <UnassignedChip />}
                       {team.length > 0 && (
                         <Tooltip title={team.join(", ")}>
-                          <Typography component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: TEXT_SUB }}>+{team.length} ทีม</Typography>
+                          <Typography component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB }}>+{team.length} ทีม</Typography>
                         </Tooltip>
                       )}
                       {canAssign && !isClosed && d.eventId && (
                         <Tooltip title={d.assignees?.length ? "แก้ผู้รับงาน" : "มอบหมายช่าง"}>
-                          <IconButton size="small" onClick={() => setAssignOpen(true)} disabled={busy} sx={{ color: "#2563eb" }}>
+                          <IconButton size="small" onClick={() => setAssignOpen(true)} disabled={busy} sx={{ color: C.blue }}>
                             <GroupAdd sx={{ fontSize: 17 }} />
                           </IconButton>
                         </Tooltip>
@@ -308,7 +309,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                   <Fact label="สถานะงาน">
                     <Stack direction="row" spacing={0.6} alignItems="center">
                       <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: jobColor }} />
-                      <Typography sx={{ fontWeight: 800, fontSize: "0.88rem", color: "#0f172a" }}>{d.job?.status || meta.label}</Typography>
+                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.ink }}>{d.job?.status || meta.label}</Typography>
                     </Stack>
                   </Fact>
                   <Fact label="ผู้แจ้ง">
@@ -319,14 +320,14 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
             })()}
 
             {d.eventId && (
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ mb: 2, px: 1.75, py: 1.1, borderRadius: 2.5, bgcolor: alpha("#16a34a", 0.06), border: "1px solid", borderColor: alpha("#16a34a", 0.2) }}>
-                <EventAvailable sx={{ color: "#16a34a", fontSize: 20 }} />
-                <Typography sx={{ flex: 1, fontSize: "0.84rem", color: "#166534", fontWeight: 600 }}>
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ mb: 2, px: 1.75, py: 1.1, borderRadius: 2.5, bgcolor: alpha(C.green, 0.06), border: "1px solid", borderColor: alpha(C.green, 0.2) }}>
+                <EventAvailable sx={{ color: C.green, fontSize: 20 }} />
+                <Typography sx={{ flex: 1, fontSize: FS.base, color: C.greenDark, fontWeight: FW.semi }}>
                   ลงตารางงานแล้ว{d.reviewedBy?.name ? ` · อนุมัติโดย ${d.reviewedBy.name}` : ""}
                 </Typography>
                 {canOpenOperation && (
                   <Button size="small" onClick={() => navigate(`/operation/${d.eventId}`)} endIcon={<OpenInNew sx={{ fontSize: 15 }} />}
-                    sx={{ textTransform: "none", fontWeight: 700, color: "#166534", flexShrink: 0 }}>
+                    sx={{ textTransform: "none", fontWeight: FW.semi, color: C.greenDark, flexShrink: 0 }}>
                     เปิดในหน้าการดำเนินงาน
                   </Button>
                 )}
@@ -339,7 +340,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "170px minmax(0, 1fr)" }, gap: { xs: 0.5, sm: 2 }, px: { xs: 1.5, sm: 2 }, py: 1.5, borderTop: "1px solid", borderColor: BORDER_MAIN, "&:first-of-type": { borderTop: 0 } }}>
                   <Stack direction="row" spacing={0.75} alignItems="center" sx={{ alignSelf: "start", pt: { sm: 0.15 } }}>
                     <Box sx={{ color: TEXT_SUB, display: "flex", "& svg": { fontSize: 17 } }}>{icon}</Box>
-                    <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: "#334155" }}>{label}</Typography>
+                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.text }}>{label}</Typography>
                     <Box sx={{ flex: 1 }} />
                     <Box sx={{ display: { sm: "none" } }}>{right}</Box>
                   </Stack>
@@ -349,12 +350,12 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                   </Box>
                 </Box>
               ) : null;
-              const body = { fontSize: "0.88rem", color: "#0f172a", whiteSpace: "pre-wrap", lineHeight: 1.6 };
+              const body = { fontSize: FS.md, color: C.ink, whiteSpace: "pre-wrap", lineHeight: 1.6 };
               return (
-                <Box sx={{ bgcolor: "#fff", border: "1px solid", borderColor: BORDER_MAIN, borderRadius: 3, overflow: "hidden" }}>
+                <Box sx={{ bgcolor: C.white, border: "1px solid", borderColor: BORDER_MAIN, borderRadius: 3, overflow: "hidden" }}>
                   <Line icon={<Assignment />} label="รายละเอียดงาน" show={Boolean(d.detail || d.contract?.groupId)}>
                     {d.contract?.groupId && (
-                      <Typography sx={{ fontSize: "0.78rem", color: "#0e7490", fontWeight: 700, mb: 0.5 }}>
+                      <Typography sx={{ fontSize: FS.sm, color: C.cyanDark, fontWeight: FW.semi, mb: 0.5 }}>
                         งานตามสัญญา · เลขที่ {d.contract.no || "—"}{d.contract.visitCount ? ` · ทั้งหมด ${d.contract.visitCount} ครั้ง` : ""}
                       </Typography>
                     )}
@@ -366,13 +367,13 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                   </Line>
 
                   <Line icon={<FactCheck />} label="สิ่งที่ต้องทำ" show={d.checklist?.length > 0}
-                    right={<Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: doneCount === d.checklist?.length ? "#059669" : TEXT_SUB }}>{doneCount}/{d.checklist?.length}</Typography>}>
+                    right={<Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: doneCount === d.checklist?.length ? C.green : TEXT_SUB }}>{doneCount}/{d.checklist?.length}</Typography>}>
                     <Stack spacing={0.25}>
                       {(d.checklist || []).map((c) => (
                         <Stack key={c._id} direction="row" alignItems="center" spacing={0.5}>
                           <Checkbox size="small" checked={c.done} disabled={busy || isClosed || (!me && !canAssign)}
                             onChange={(e) => run(() => DispatchService.toggleChecklist(d._id, c._id, e.target.checked))} sx={{ p: 0.4 }} />
-                          <Typography sx={{ ...body, flex: 1, minWidth: 0, textDecoration: c.done ? "line-through" : "none", color: c.done ? TEXT_SUB : "#0f172a" }}>{c.item}</Typography>
+                          <Typography sx={{ ...body, flex: 1, minWidth: 0, textDecoration: c.done ? "line-through" : "none", color: c.done ? TEXT_SUB : C.ink }}>{c.item}</Typography>
                           {c.done && c.doneByName && <Typography variant="caption" sx={{ color: TEXT_SUB, flexShrink: 0 }}>{c.doneByName}</Typography>}
                         </Stack>
                       ))}
@@ -406,13 +407,13 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                           size="small" component="a" target="_blank" rel="noopener noreferrer"
                           href={d.customer?.mapUrl || mapSearchUrl(d.customer?.site, d.customer?.company)}
                           startIcon={<GoogleMapsPin size={16} />} endIcon={<OpenInNew sx={{ fontSize: 14 }} />}
-                          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, px: 1.5, color: "#2563eb", border: "1px solid", borderColor: alpha("#2563eb", 0.3), "&:hover": { bgcolor: alpha("#2563eb", 0.06) } }}
+                          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, px: 1.5, color: C.blue, border: "1px solid", borderColor: alpha(C.blue, 0.3), "&:hover": { bgcolor: alpha(C.blue, 0.06) } }}
                         >
                           {d.customer?.mapUrl ? "เปิดแผนที่นำทาง" : "ค้นหาใน Google Maps"}
                         </Button>
                         {canEditMap && !isClosed && (
                           <Button size="small" onClick={() => setMapDraft(d.customer?.mapUrl || "")}
-                            sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB }}>
+                            sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB }}>
                             {d.customer?.mapUrl ? "แก้ลิงก์" : "เพิ่มลิงก์แผนที่"}
                           </Button>
                         )}
@@ -422,12 +423,12 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                         <TextField size="small" fullWidth autoFocus value={mapDraft} onChange={(e) => setMapDraft(e.target.value)}
                           placeholder="วางลิงก์ที่แชร์จาก Google Maps"
                           helperText="กดค้นหา → เจอตำแหน่งแล้วกด แชร์ → คัดลอกลิงก์ → วางที่นี่ · เว้นว่างเพื่อลบลิงก์"
-                          FormHelperTextProps={{ sx: { fontSize: "0.68rem", mx: 0 } }} />
+                          FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }} />
                         <Stack direction="row" spacing={0.75} justifyContent="flex-end" sx={{ mt: 1 }}>
                           <Button size="small" onClick={() => setMapDraft(null)} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB }}>ยกเลิก</Button>
                           <Button size="small" variant="contained" disabled={busy}
                             onClick={async () => { if (await run(() => DispatchService.setMapUrl(d._id, mapDraft.trim()))) setMapDraft(null); }}
-                            sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, boxShadow: "none" }}>
+                            sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, boxShadow: "none" }}>
                             บันทึกตำแหน่ง
                           </Button>
                         </Stack>
@@ -438,7 +439,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                   <Line icon={<AttachFile />} label={`เอกสารประกอบ${d.attachments?.length ? ` (${d.attachments.length})` : ""}`}
                     right={(isRequester || canAssign) && !isClosed && (
                       <Button size="small" startIcon={<AttachFile sx={{ fontSize: 15 }} />} disabled={busy} onClick={() => fileRef.current?.click()}
-                        sx={{ textTransform: "none", fontWeight: 700, fontSize: "0.76rem", py: 0.1, color: "#2563eb" }}>
+                        sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, py: 0.1, color: C.blue }}>
                         แนบไฟล์
                       </Button>
                     )}>
@@ -449,7 +450,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                             <Box onClick={() => setPreview(f)} sx={{
                               width: 72, height: 72, borderRadius: 2, overflow: "hidden", cursor: "pointer",
                               border: "1px solid", borderColor: BORDER_MAIN, display: "flex", alignItems: "center", justifyContent: "center",
-                              bgcolor: SURFACE_SUBTLE, "&:hover": { borderColor: "#2563eb" },
+                              bgcolor: SURFACE_SUBTLE, "&:hover": { borderColor: C.blue },
                             }}>
                               {isImageFile(f)
                                 ? <Box component="img" src={thumbUrl(f.fileUrl)} decoding="async" alt={f.fileName} loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -459,7 +460,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                         ))}
                       </Stack>
                     ) : (
-                      <Typography sx={{ fontSize: "0.84rem", color: TEXT_SUB }}>ไม่มีไฟล์แนบ</Typography>
+                      <Typography sx={{ fontSize: FS.base, color: TEXT_SUB }}>ไม่มีไฟล์แนบ</Typography>
                     )}
                   </Line>
                 </Box>
@@ -483,7 +484,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
                   <TextField
                     size="small" fullWidth autoFocus placeholder="เหตุผลที่ยกเลิก"
                     value={cancelReason} onChange={(e) => setCancelReason(e.target.value)}
-                    sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#fff" } }}
+                    sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white } }}
                   />
                   <Button
                     size="small" variant="contained" color="error" disabled={busy || !cancelReason.trim()}
@@ -497,7 +498,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
               ) : (
                 <Button
                   size="small" onClick={() => setAskCancel(true)} disabled={busy}
-                  sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626", "&:hover": { bgcolor: alpha("#ef4444", 0.08) } }}
+                  sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red, "&:hover": { bgcolor: alpha(C.red, 0.08) } }}
                 >
                   ยกเลิกใบนี้
                 </Button>
@@ -506,7 +507,7 @@ export default function DispatchDialog({ dispatchId, onClose, onSaved }) {
             <Box sx={{ flex: 1 }} />
             <Button
               variant="outlined" onClick={() => onClose?.()} disabled={busy}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, borderColor: BORDER_MAIN, color: "#334155" }}
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: BORDER_MAIN, color: C.text }}
             >
               ปิด
             </Button>

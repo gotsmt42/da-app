@@ -7,23 +7,24 @@
  * ⚠️ TomSelect ยังเป็นตัวเก็บค่าเหมือนเดิม (ค่า/การบันทึก/event "change" ไม่เปลี่ยน) — แค่เปลี่ยนวิธีเปิดเลือก
  * ⚠️ ใช้กับช่องเลือกค่าเดียวเท่านั้น (ช่องเลือกหลายค่ายังเป็น dropdown เดิม)
  */
+import { FS, FW, C } from "@/shared/theme";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 
 const CSS = `
 .tt-sheet { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15,23,42,.45); animation: tt-sheet-fade .15s ease; }
 @keyframes tt-sheet-fade { from { opacity: 0; } to { opacity: 1; } }
-.tt-sheet-panel { width: 100%; max-width: 560px; max-height: 100%; display: flex; flex-direction: column; background: #fff; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px -12px rgba(15,23,42,.45); text-align: left; }
+.tt-sheet-panel { width: 100%; max-width: 560px; max-height: 100%; display: flex; flex-direction: column; background: ${C.white}; border-radius: 16px; overflow: hidden; box-shadow: 0 20px 50px -12px rgba(15,23,42,.45); text-align: left; }
 .tt-sheet-head { display: flex; align-items: center; gap: 10px; padding: 14px 14px 8px; }
 .tt-sheet-head > div { flex: 1; min-width: 0; }
-.tt-sheet-title { font-size: 18px; font-weight: 800; color: #0f172a; }
-.tt-sheet-sub { font-size: 13px; color: #64748b; margin-top: 2px; }
-.tt-sheet-x, .tt-sheet-clear { height: 40px; flex-shrink: 0; border: 0; border-radius: 12px; background: #f1f5f9; color: #334155; font: inherit; cursor: pointer; }
-.tt-sheet-x { width: 40px; font-size: 18px; }
-.tt-sheet-clear { padding: 0 14px; font-size: 13.5px; font-weight: 700; }
+.tt-sheet-title { font-size:${FS.xl}; font-weight:${FW.bold}; color: ${C.ink}; }
+.tt-sheet-sub { font-size:${FS.base}; color: ${C.muted}; margin-top: 2px; }
+.tt-sheet-x, .tt-sheet-clear { height: 40px; flex-shrink: 0; border: 0; border-radius: 12px; background: ${C.fill}; color: ${C.text}; font: inherit; cursor: pointer; }
+.tt-sheet-x { width: 40px; font-size:${FS.xl}; }
+.tt-sheet-clear { padding: 0 14px; font-size:${FS.base}; font-weight:${FW.semi}; }
 .tt-sheet-search { position: relative; margin: 0 14px 10px; }
-.tt-sheet-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: #94a3b8; }
-.tt-sheet-search input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px 0 42px; border: 1.5px solid #e2e8f0; border-radius: 12px; font: inherit; font-size: 15px; color: #0f172a; background: #f8fafc; }
-.tt-sheet-search input:focus { outline: none; border-color: #2563eb; background: #fff; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
+.tt-sheet-search svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: ${C.faint}; }
+.tt-sheet-search input { width: 100%; box-sizing: border-box; height: 48px; padding: 0 14px 0 42px; border: 1.5px solid ${C.line}; border-radius: 12px; font: inherit; font-size: 15px; color: ${C.ink}; background: ${C.surface}; }
+.tt-sheet-search input:focus { outline: none; border-color: ${C.blue}; background: ${C.white}; box-shadow: 0 0 0 3px rgba(37,99,235,.12); }
 .tt-sheet-list { flex: 1; min-height: 0; overflow-y: auto; padding: 0 14px 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; overflow-x: hidden; }
 .tt-sheet-item { box-sizing: border-box; max-width: 100%; overflow-wrap: anywhere; }
 /* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ดูโล้นๆ ใส่อะไรให้ดูมืออาชีพ สวยงาม") แถวในกลุ่มเดียวมีเส้นคั่น · ไอคอนอักษรนำ · วงเลือกท้ายแถว */
@@ -31,28 +32,28 @@ const CSS = `
    → รายการเป็นบล็อกธรรมดา กลุ่มสูงตามเนื้อหา กล่องรายการเลื่อนได้จริง */
 .tt-sheet-list { display: block !important; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .tt-sheet-group { flex-shrink: 0; }
-.tt-sheet-group { border: 1px solid #e6e9ef; border-radius: 14px; overflow: hidden; background: #fff; }
+.tt-sheet-group { border: 1px solid ${C.line}; border-radius: 14px; overflow: hidden; background: ${C.white}; }
 .tt-sheet-group .tt-sheet-item { border: 0 !important; border-radius: 0 !important; min-height: 56px !important; padding: 8px 14px !important; }
-.tt-sheet-group .tt-sheet-item + .tt-sheet-item { border-top: 1px solid #eef2f7 !important; }
-.tt-sheet-group .tt-sheet-item:hover { background: #f8fafc !important; }
-.tt-sheet-group .tt-sheet-item.is-cur { background: #eff6ff !important; }
+.tt-sheet-group .tt-sheet-item + .tt-sheet-item { border-top: 1px solid ${C.fill} !important; }
+.tt-sheet-group .tt-sheet-item:hover { background: ${C.surface} !important; }
+.tt-sheet-group .tt-sheet-item.is-cur { background: ${C.blueSoft} !important; }
 .tt-sheet-item.is-cur::after { content: none !important; }
-.tt-si-av { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-size: 15px; font-weight: 800; color: #1d4ed8; background: #eff6ff; }
+.tt-si-av { width: 36px; height: 36px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-size: 15px; font-weight:${FW.bold}; color: ${C.blueDark}; background: ${C.blueSoft}; }
 .tt-si-txt { flex: 1; min-width: 0; }
-.tt-si-radio { width: 22px; height: 22px; flex-shrink: 0; margin-left: auto; border-radius: 50%; border: 2px solid #cbd5e1; box-sizing: border-box; }
-.tt-sheet-item.is-cur .tt-si-radio { border: 0; background: #2563eb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.tt-si-radio { width: 22px; height: 22px; flex-shrink: 0; margin-left: auto; border-radius: 50%; border: 2px solid ${C.lineStrong}; box-sizing: border-box; }
+.tt-sheet-item.is-cur .tt-si-radio { border: 0; background: ${C.blue} url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 12.5l4 4 8-9' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .tt-sheet-item.is-new { margin-bottom: 10px; border-radius: 14px !important; }
-.tt-sheet-item.is-new .tt-si-av { background: #2563eb; color: #fff; }
-.tt-sheet-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 9px 14px; border: 1.5px solid #e6e9ef; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; font-weight: 600; color: #0f172a; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
-.tt-sheet-item:hover { border-color: #93c5fd; background: #f8fbff; }
-.tt-sheet-item.is-cur { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
-.tt-sheet-item.is-cur::after { content: "✓"; margin-left: auto; font-weight: 900; color: #2563eb; }
+.tt-sheet-item.is-new .tt-si-av { background: ${C.blue}; color: ${C.white}; }
+.tt-sheet-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 9px 14px; border: 1.5px solid ${C.line}; border-radius: 12px; background: ${C.white}; font: inherit; font-size: 15px; font-weight:${FW.semi}; color: ${C.ink}; text-align: left; cursor: pointer; transition: border-color .12s, background .12s; }
+.tt-sheet-item:hover { border-color: ${C.blueMid}; background: ${C.surface}; }
+.tt-sheet-item.is-cur { border-color: ${C.blue}; background: ${C.blueSoft}; color: ${C.blueDark}; }
+.tt-sheet-item.is-cur::after { content: "✓"; margin-left: auto; font-weight:${FW.bold}; color: ${C.blue}; }
 .tt-sheet-item > * { min-width: 0; }
-.tt-sheet-item.is-new { border-style: dashed; border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
-.tt-sheet-empty { padding: 26px 10px; text-align: center; color: #64748b; font-size: 14px; }
+.tt-sheet-item.is-new { border-style: dashed; border-color: ${C.blueMid}; background: ${C.blueSoft}; color: ${C.blueDark}; }
+.tt-sheet-empty { padding: 26px 10px; text-align: center; color: ${C.muted}; font-size:${FS.md}; }
 .tt-sheet-grip { display: none; }
 @media (max-width: 600px) {
-  .tt-sheet-grip { display: block; width: 44px; height: 5px; border-radius: 99px; background: #cbd5e1; margin: 8px auto 0; flex-shrink: 0; }
+  .tt-sheet-grip { display: block; width: 44px; height: 5px; border-radius: 99px; background: ${C.lineStrong}; margin: 8px auto 0; flex-shrink: 0; }
   .tt-sheet { align-items: flex-end; padding: 0; }
   .tt-sheet-panel { max-width: none; height: 82%; border-radius: 18px 18px 0 0; }
 }`;

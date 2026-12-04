@@ -3,6 +3,7 @@
  * ✅ (29 พ.ย. 2569 ผู้ใช้: "หน้า OT ให้ใช้รูป user จริงด้วย")
  *    ดึงรายชื่อ + รูปครั้งเดียวต่อการเปิดแอป (GET /ot/people · แชร์กันทุกจุด) · ไม่มีรูป/รูปเสีย = อักษรย่อพื้นอ่อนสีประจำคน
  */
+import { FW, C } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { Avatar } from "@mui/material";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
@@ -46,8 +47,8 @@ export default function OtPersonAvatar({ userId, name, size = 32, sx }) {
   const color = personColor(name);
   return (
     <Avatar src={hasValidAvatar(src) ? src : undefined} alt={name || ""}
-      sx={{ width: size, height: size, fontSize: `${(size * 0.026).toFixed(2)}rem`, fontWeight: 700, flexShrink: 0,
-        bgcolor: `color-mix(in srgb, ${color} 14%, #fff)`, color, ...sx }}>
+      sx={{ width: size, height: size, fontSize: `${(size * 0.026).toFixed(2)}rem`, fontWeight: FW.semi, flexShrink: 0,
+        bgcolor: `color-mix(in srgb, ${color} 14%, ${C.white})`, color, ...sx }}>
       {personInitial(name)}
     </Avatar>
   );

@@ -1,3 +1,4 @@
+import { C, FS, FW } from "@/shared/theme";
 import { Container } from "reactstrap";
 import {
   FaChevronRight,
@@ -56,15 +57,15 @@ import { alpha } from "@mui/material/styles";
 // (เดิม FaClock/FaCheckCircle ถูกใช้ซ้ำข้ามความหมาย ทำให้แยกสถานะจากไอคอนอย่างเดียวไม่ออก
 // เปลี่ยนให้แต่ละสถานะมีไอคอนเฉพาะตัวจริงๆ: เตือน → ติ๊กเดียว → เฟืองหมุน → ติ๊กคู่)
 const STATUS_META = {
-  กำลังรอยืนยัน: { color: "#d97706", bg: "#fef3c7", Icon: FaExclamationCircle },
-  ยืนยันแล้ว: { color: "#3b82f6", bg: "#dbeafe", Icon: FaCheckCircle },
-  กำลังดำเนินการ: { color: "#0891b2", bg: "#cffafe", Icon: FaCogs },
-  ดำเนินการเสร็จสิ้น: { color: "#16a34a", bg: "#dcfce7", Icon: FaCheckDouble },
+  กำลังรอยืนยัน: { color: C.amber, bg: C.amberTint, Icon: FaExclamationCircle },
+  ยืนยันแล้ว: { color: C.blue, bg: C.blueTint, Icon: FaCheckCircle },
+  กำลังดำเนินการ: { color: C.purple, bg: C.purpleTint, Icon: FaCogs },
+  ดำเนินการเสร็จสิ้น: { color: C.green, bg: C.greenTint, Icon: FaCheckDouble },
 };
 const STATUS_SHORT = { กำลังรอยืนยัน: "รอยืนยัน", ยืนยันแล้ว: "ยืนยันแล้ว", กำลังดำเนินการ: "กำลังทำ", ดำเนินการเสร็จสิ้น: "เสร็จแล้ว" };
 const ROUND_ICON = { due_soon: ScheduleRounded, due_now: NotificationsActiveRounded, overdue: ErrorOutline };
 const getStatusMeta = (status) =>
-  STATUS_META[status] || { color: "#64748b", bg: "#f1f5f9", Icon: FaClock };
+  STATUS_META[status] || { color: C.muted, bg: C.fill, Icon: FaClock };
 
 const getGreeting = () => {
   const h = new Date().getHours();
@@ -287,7 +288,7 @@ const Dashboard = () => {
   const phoneSummary = loading ? [{ text: "กำลังโหลด..." }] : [
     ...(showMyJobsHero ? [] : [{ text: `วันนี้ ${todayJobs.length} งาน` }]),
     ...(showMyJobsHero ? [{ text: myActiveJobsCount > 0 ? `ต้องทำ ${myActiveJobsCount}` : "ไม่มีงานค้าง" }] : []),
-    ...(myOverdueCount > 0 ? [{ text: `ค้าง ${myOverdueCount}`, tone: "#dc2626" }] : []),
+    ...(myOverdueCount > 0 ? [{ text: `ค้าง ${myOverdueCount}`, tone: C.red }] : []),
     ...(myPendingApprovalCount > 0 ? [{ text: `รอตรวจ ${myPendingApprovalCount}` }] : []),
   ];
   const myJobsSummary = (() => {
@@ -456,13 +457,13 @@ const Dashboard = () => {
     canViewContracts && overdueContracts.length > 0 && !contractSummary ? (
       <Widget
         title="รอบเข้างานที่ต้องนัด" count={overdueContracts.length} icon={EventRepeatRounded}
-        tone={roundCounts.overdue || roundCounts.due_now ? DANGER : "#d97706"}
+        tone={roundCounts.overdue || roundCounts.due_now ? DANGER : C.amber}
         hint="สัญญาที่ยังไม่ได้ลงแผนรอบถัดไป"
         // ✅ (8 ต.ค. 2569) 3 ระดับเดียวกับหน้าภาพรวมงาน — แยกจำนวนให้เห็นก่อนว่าเร่งแค่ไหน
         summary={[
-          roundCounts.overdue && <Pill key="o" color="#991b1b" icon={<ErrorOutline sx={{ fontSize: 14 }} />}>เลยกำหนด {roundCounts.overdue}</Pill>,
-          roundCounts.due_now && <Pill key="n" color="#dc2626" icon={<NotificationsActiveRounded sx={{ fontSize: 14 }} />}>เดือนนี้ {roundCounts.due_now}</Pill>,
-          roundCounts.due_soon && <Pill key="s" color="#d97706" icon={<ScheduleRounded sx={{ fontSize: 14 }} />}>เดือนหน้า {roundCounts.due_soon}</Pill>,
+          roundCounts.overdue && <Pill key="o" color={C.redDark} icon={<ErrorOutline sx={{ fontSize: 14 }} />}>เลยกำหนด {roundCounts.overdue}</Pill>,
+          roundCounts.due_now && <Pill key="n" color={C.red} icon={<NotificationsActiveRounded sx={{ fontSize: 14 }} />}>เดือนนี้ {roundCounts.due_now}</Pill>,
+          roundCounts.due_soon && <Pill key="s" color={C.amber} icon={<ScheduleRounded sx={{ fontSize: 14 }} />}>เดือนหน้า {roundCounts.due_soon}</Pill>,
         ].filter(Boolean)}
         to={overdueContracts.length > 5 ? "/contracts?view=overdue" : undefined}>
         {overdueContracts.slice(0, 5).map((c) => {
@@ -524,7 +525,7 @@ const Dashboard = () => {
         (แทนการ์ด "สรุปสถานะงาน" 4 ใบเดิมที่ผู้ใช้สั่งตัดออก 9 ต.ค. 2569)
         แอดมิน/หัวหน้า: อยู่บนสุดของแถบข้าง เหนือ "งานที่กำลังจะถึง" (ผู้ใช้ขอ 9 ต.ค. 2569) */}
     <Widget title={`${isSale ? "นัดหมายวันนี้" : "งานวันนี้"} · ${formatThai(moment(), "D MMM")}`} count={todayJobs.length || undefined}
-      icon={Today} sx={{ borderColor: alpha(ACCENT, 0.35), boxShadow: `0 4px 14px -8px ${alpha(ACCENT, 0.35)}` }}
+      icon={Today}
       summary={todayJobs.length > 1 ? Object.keys(STATUS_META).map((st) => {
         const n = todayJobs.filter((j) => j.status === st).length;
         return n ? <Pill key={st} color={STATUS_META[st].color}>{STATUS_SHORT[st]} {n}</Pill> : null;
@@ -556,13 +557,13 @@ const Dashboard = () => {
 
       {/* ✅ (9 ต.ค. 2569) ขั้นตอนทำงาน ขั้น 5 — ช่างแจ้ง "งานไม่เสร็จ" รอแอดมินลงนัดใหม่ (โชว์เฉพาะตอนมีจริง) */}
       {followUpJobs.length > 0 && (
-        <Widget title="งานไม่เสร็จ · รอนัดใหม่" icon={EventRepeatRounded} tone="#d97706" count={followUpJobs.length}
+        <Widget title="งานไม่เสร็จ · รอนัดใหม่" icon={EventRepeatRounded} tone={C.amber} count={followUpJobs.length}
           hint="ช่างแจ้งสาเหตุแล้ว — ลงวันนัดใหม่ แล้วกด “จัดการแล้ว”">
           {followUpJobs.slice(0, 5).map(({ job, fu }) => (
             <Row key={job._id} to={jobLink(job._id, resolveOperationGroup(job))}
               title={[job.title || "งาน", job.site || job.company].filter(Boolean).join(" · ")}
               sub={[fu.reason, `ผู้รับผิดชอบต่อ: ${fu.nextOwner}`, fu.proposedDate ? `เสนอ ${formatThai(moment(fu.proposedDate), "D MMM")}` : ""].filter(Boolean).join(" · ")}
-              trailing={<Pill color="#d97706">{fu.reason}</Pill>} />
+              trailing={<Pill color={C.amber}>{fu.reason}</Pill>} />
           ))}
         </Widget>
       )}
@@ -578,7 +579,7 @@ const Dashboard = () => {
                 chevron={false}
                 leading={<UserAvatar name={name} src={tech.imageUrl} size={30} />}
                 title={name} sub={`${count} งานค้าง${severeCount > 0 ? ` · ${severeCount} เกิน 2 สัปดาห์` : ""}`}
-                trailing={<Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}><Pill color={severeCount > 0 ? DANGER : "#d97706"}>{count} งาน</Pill><ExpandMore sx={{ fontSize: 18, color: FAINT, transition: "transform .15s", transform: isExpanded ? "rotate(180deg)" : "none" }} /></Box>}
+                trailing={<Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }}><Pill color={severeCount > 0 ? DANGER : C.amber}>{count} งาน</Pill><ExpandMore sx={{ fontSize: 18, color: FAINT, transition: "transform .15s", transform: isExpanded ? "rotate(180deg)" : "none" }} /></Box>}
                 danger={severeCount > 0} />
               {isExpanded && (
                 <Box sx={{ bgcolor: SURFACE, borderTop: `1px solid ${LINE}`, pl: 4.5 }}>
@@ -596,12 +597,12 @@ const Dashboard = () => {
 
       {/* ใบเสนอราคาที่ต้องติดตาม — โชว์เฉพาะตอนมีจริง · กดแล้วเปิดใบนั้นในหน้าติดตามใบเสนอราคา */}
       {staleQuotations.length > 0 && (
-        <Widget title="ใบเสนอราคาที่ต้องติดตาม" icon={RequestQuoteRounded} tone="#d97706" count={staleQuotations.length} hint="ลูกค้าเงียบเกินกำหนดติดตาม" to="/finance?tab=quotations">
+        <Widget title="ใบเสนอราคาที่ต้องติดตาม" icon={RequestQuoteRounded} tone={C.amber} count={staleQuotations.length} hint="ลูกค้าเงียบเกินกำหนดติดตาม" to="/finance?tab=quotations">
           {staleQuotations.slice(0, 5).map((q) => (
             <Row key={q.id} to={`/finance?tab=quotations&jobId=${q.id}`}
               title={q.title || "งาน"}
               sub={[[q.company, q.site].filter(Boolean).join(" · "), q.followUpCount ? `ตามแล้ว ${q.followUpCount} ครั้ง` : "ยังไม่เคยตาม"].filter(Boolean).join(" · ")}
-              trailing={<Pill color={q.days >= 60 ? DANGER : "#d97706"}>เงียบ {q.days} วัน</Pill>} />
+              trailing={<Pill color={q.days >= 60 ? DANGER : C.amber}>เงียบ {q.days} วัน</Pill>} />
           ))}
         </Widget>
       )}
@@ -611,12 +612,12 @@ const Dashboard = () => {
 
       {/* งานใหม่ที่ยังไม่ลงตาราง (ไม่รวมฉบับร่างของสัญญา)
           🔁 (17 ต.ค. 2569) เปลี่ยนชื่อจาก "งานวางแผนล่วงหน้า" ให้ตรงกับเมนู/หน้า "งานใหม่" (เดิมเรียกของชุดเดียวกันคนละชื่อ) */}
-      <Widget title="งานเข้า · รอส่งลงตาราง" icon={EditCalendarRounded} tone="#475569" count={generalDrafts.length || undefined} hint="รับงานแล้ว ยังไม่ลงวันเข้างาน" to={generalDrafts.length ? "/jobs/intake" : undefined} toLabel="ไปหน้างานเข้า"
+      <Widget title="งานเข้า · รอส่งลงตาราง" icon={EditCalendarRounded} tone={C.sub} count={generalDrafts.length || undefined} hint="รับงานแล้ว ยังไม่ลงวันเข้างาน" to={generalDrafts.length ? "/jobs/intake" : undefined} toLabel="ไปหน้างานเข้า"
         footer={<Pager page={draftsSafePage} pages={draftsTotalPages} onChange={setDraftsPage} />}>
         {loading ? <Loading rows={2} /> : draftsPreview.length === 0 ? <Empty text="ไม่มีงานใหม่ค้างส่งลงตาราง" /> : draftsPreview.map((d) => (
           <Row key={d._id} to="/jobs/intake" title={d.title || "งาน"}
             sub={[d.system, d.site].filter(Boolean).join(" · ") || "ไม่ระบุโครงการ"}
-            trailing={<Pill color="#475569">{d.plannedMonth ? formatThai(moment(d.plannedMonth, "YYYY-MM"), "MMM YYYY") : "ไม่ระบุเดือน"}</Pill>} />
+            trailing={<Pill color={C.sub}>{d.plannedMonth ? formatThai(moment(d.plannedMonth, "YYYY-MM"), "MMM YYYY") : "ไม่ระบุเดือน"}</Pill>} />
         ))}
       </Widget>
 
@@ -648,7 +649,7 @@ const Dashboard = () => {
   if (isSale) return <SalesDashboard />;
 
   return (
-    <Container fluid style={isPhone ? { ...styles.container, backgroundColor: "#fff" } : styles.container} className={isPhone ? "dash-phone" : undefined}>
+    <Container fluid style={isPhone ? { ...styles.container, backgroundColor: C.white } : styles.container} className={isPhone ? "dash-phone" : undefined}>
       {/* ─── LAYOUT: จอกว้างพอ (≥960px) แบ่ง 2 คอลัมน์ เนื้อหาหลัก + แถบข้าง "งานค้างของช่าง"
         (เดิมจำกัด maxWidth ของ container ไว้แล้วเหลือพื้นที่ว่างข้างขวาเยอะบนจอกว้าง เอามาใช้ตรงนี้
         แทนที่จะปล่อยว่าง) — DOM แบ่งเนื้อหาหลักเป็น 2 ท่อน (บน/ล่าง) คั่นด้วยแถบข้างตรงกลาง เพื่อให้
@@ -681,41 +682,41 @@ const Dashboard = () => {
               />
             ) : (
             <>
-            <Box sx={{ display: "flex", alignItems: "center", flexWrap: { xs: "wrap", sm: "nowrap" }, gap: 1.5, mb: 2, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.5 }, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
+            <Box sx={{ display: "flex", alignItems: "center", flexWrap: { xs: "wrap", sm: "nowrap" }, gap: 1.5, mb: 2, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.5 }, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
               <UserAvatar name={userData?.fname || "ผู้ใช้"} src={userData?.imageUrl} size={42} />
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>{getGreeting()} · {formatThai(moment().locale("th"), "D MMMM YYYY")}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{getGreeting()} · {formatThai(moment().locale("th"), "D MMMM YYYY")}</Typography>
                 <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 900, fontSize: { xs: "1.1rem", sm: "1.25rem" }, color: INK, lineHeight: 1.3, minWidth: 0 }}>{userData?.fname || "ผู้ใช้งาน"}</Typography>
-                  <Typography noWrap sx={{ fontSize: "0.7rem", fontWeight: 700, color: INK_2, px: 1, py: 0.25, borderRadius: 999, bgcolor: SURFACE, border: `1px solid ${LINE}`, flexShrink: 1, minWidth: 0 }}>{rankLabel(role)}</Typography>
+                  <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: INK, lineHeight: 1.3, minWidth: 0 }}>{userData?.fname || "ผู้ใช้งาน"}</Typography>
+                  <Typography noWrap sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: INK_2, px: 1, py: 0.25, borderRadius: 999, bgcolor: SURFACE, border: `1px solid ${LINE}`, flexShrink: 1, minWidth: 0 }}>{rankLabel(role)}</Typography>
                 </Stack>
               </Box>
               {showMyJobsHero && (
                 <ButtonBase component={Link} to="/technician/jobs" title={loading ? "" : myJobsSummary}
                   sx={{
                     // 🔁 (4 พ.ย. 2569 ผู้ใช้: "ตรวจสอบสีและธีมหน้าจอคอมให้เหมือนกับมือถือ") ชุดเดียวกับหน้าแรกมือถือ
-                    // 🔁 (18 พ.ย. 2569 ผู้ใช้ เลือก "โทนแดงแบรนด์ แบบใหม่") พื้นขาวอมแดงจาง · ไอคอนแดงบนพื้นแดงอ่อน · ปุ่มเปิดแดงทึบ
-                    width: { xs: "100%", sm: "auto" }, minWidth: { sm: 300 }, gap: 1.25, px: 1.5, py: 1.1, borderRadius: "16px", justifyContent: "flex-start",
-                    background: "linear-gradient(135deg, #fff5f5 0%, #ffffff 78%)", border: "1px solid #fecaca", textDecoration: "none", fontFamily: "inherit", boxShadow: "0 6px 16px -12px rgba(220,38,38,.4)",
-                    transition: "border-color .15s, box-shadow .15s", "&:hover": { borderColor: "#f87171", boxShadow: "0 8px 20px -12px rgba(220,38,38,.55)" },
+                    // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ดูไม่คลีน" → "แบบนี้ก็สังเกตยาก") พื้นฟ้าอ่อนขอบฟ้า ไอคอนน้ำเงินทึบ · แดงเฉพาะคำว่า "ค้าง"
+                    width: { xs: "100%", sm: "auto" }, minWidth: { sm: 340 }, gap: 1.25, px: 1.5, py: 1.1, borderRadius: "16px", justifyContent: "flex-start",
+                    bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, textDecoration: "none", fontFamily: "inherit",
+                    transition: "background-color .15s", "&:hover": { bgcolor: C.blueTint },
                   }}>
-                  <Box sx={{ width: 42, height: 42, borderRadius: "13px", bgcolor: "#fee2e2", color: "#dc2626", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                  <Box sx={{ width: 42, height: 42, borderRadius: "12px", bgcolor: C.blue, color: C.white, display: "grid", placeItems: "center", flexShrink: 0 }}>
                     <FaUserCheck size={17} />
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-                    <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: INK, lineHeight: 1.25 }}>งานของฉัน</Typography>
-                    <Typography noWrap sx={{ fontSize: "0.74rem", color: INK_2, lineHeight: 1.4 }}>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, lineHeight: 1.25 }}>งานของฉัน</Typography>
+                    <Typography noWrap sx={{ fontSize: FS.xs, color: INK_2, lineHeight: 1.4 }}>
                       {loading ? "กำลังโหลด..." : (
                         <>
                           {myActiveJobsCount > 0 ? `ต้องทำ ${myActiveJobsCount}` : "ไม่มีงานค้าง"}
-                          {myOverdueCount > 0 && <Box component="span" sx={{ color: "#dc2626", fontWeight: 800 }}> · ค้าง {myOverdueCount}</Box>}
+                          {myOverdueCount > 0 && <Box component="span" sx={{ color: C.red, fontWeight: FW.bold }}> · ค้าง {myOverdueCount}</Box>}
                           {myPendingApprovalCount > 0 && ` · รอตรวจ ${myPendingApprovalCount}`}
                         </>
                       )}
                     </Typography>
                   </Box>
                   <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, flexShrink: 0, pl: 1.5, pr: 1, py: 0.6, borderRadius: 99,
-                    bgcolor: "#dc2626", color: "#fff", fontWeight: 800, fontSize: "0.84rem", boxShadow: "0 4px 10px -6px rgba(220,38,38,.7)" }}>
+                    bgcolor: C.blue, color: C.white, fontWeight: FW.semi, fontSize: FS.base }}>
                     เปิด<FaChevronRight size={11} />
                   </Box>
                 </ButtonBase>
@@ -729,10 +730,10 @@ const Dashboard = () => {
             {isSale && (
               <Link
                 to="/sales"
-                style={{ ...styles.myJobsBanner, borderLeftColor: "#7c3aed" }}
+                style={{ ...styles.myJobsBanner, borderLeftColor: C.purple }}
                 className="action-hero-btn focus-card"
               >
-                <div style={{ ...styles.myJobsIconCircle, color: "#7c3aed", backgroundColor: "rgba(124,58,237,0.1)" }}>
+                <div style={{ ...styles.myJobsIconCircle, color: C.purple, backgroundColor: "rgba(124,58,237,0.1)" }}>
                   <FaClipboardList size={18} />
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -811,7 +812,7 @@ const Dashboard = () => {
                   return (
                     <Row key={`${p.company}|${p.site}`}
                       to={`/customers?tab=registry&company=${encodeURIComponent(p.company)}&site=${encodeURIComponent(p.site)}`}
-                      leading={<Box sx={{ width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", fontWeight: 800, fontSize: "0.76rem", fontVariantNumeric: "tabular-nums", color: rank <= 3 ? ACCENT : MUTED, bgcolor: rank <= 3 ? alpha(ACCENT, 0.1) : SURFACE }}>{rank}</Box>}
+                      leading={<Box sx={{ width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", fontWeight: FW.bold, fontSize: FS.sm, fontVariantNumeric: "tabular-nums", color: rank <= 3 ? ACCENT : MUTED, bgcolor: rank <= 3 ? alpha(ACCENT, 0.1) : SURFACE }}>{rank}</Box>}
                       title={p.name}
                       sub={<Box component="span" sx={{ display: "block", height: 4, mt: 0.75, borderRadius: 2, bgcolor: SURFACE, overflow: "hidden" }}>
                         <Box component="span" sx={{ display: "block", height: "100%", width: `${Math.max((p.count / maxProjectCount) * 100, 4)}%`, bgcolor: alpha(ACCENT, rank <= 3 ? 0.75 : 0.35), borderRadius: 2 }} />
@@ -826,13 +827,13 @@ const Dashboard = () => {
             {/* ✅ ภาพรวมทีมงาน — 🐛 เดิมนับจาก role (ซึ่งตอนนี้คือ "ตำแหน่งในระบบ") จึงขึ้น "ผู้ดูแลระบบ 0" ผิดความจริง
                 ตอนนี้นับตาม Rank (ตำแหน่งในองค์กร) ด้วย isRole ตัวเดียวกับทั้งแอป และแสดงครบทุก Rank ที่มีคน */}
             {isAdmin && (
-              <Widget title="ภาพรวมทีมงาน" icon={GroupsRounded} tone="#0f766e" count={loading ? undefined : `${users.length} คน`} to="/staff?tab=registry" toLabel="ทะเบียนพนักงาน">
+              <Widget title="ภาพรวมทีมงาน" icon={GroupsRounded} tone={C.tealDark} count={loading ? undefined : `${users.length} คน`} to="/staff?tab=registry" toLabel="ทะเบียนพนักงาน">
                 {loading ? <Loading rows={1} /> : (
                   <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, 1fr)", sm: `repeat(${Math.max(teamItems.length, 1)}, 1fr)` }, py: 1 }}>
                     {teamItems.map((t, i) => (
                       <Box key={t.key} sx={{ textAlign: "center", py: 1, borderLeft: { sm: i ? `1px solid ${LINE}` : 0 } }}>
-                        <Typography sx={{ fontWeight: 900, fontSize: "1.2rem", color: INK, fontVariantNumeric: "tabular-nums" }}>{t.count}</Typography>
-                        <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED, px: 0.5 }}>{t.label}</Typography>
+                        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: INK, fontVariantNumeric: "tabular-nums" }}>{t.count}</Typography>
+                        <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, px: 0.5 }}>{t.label}</Typography>
                       </Box>
                     ))}
                   </Box>
@@ -911,6 +912,7 @@ const Dashboard = () => {
             top: 16px;
             max-height: calc(100vh - 32px);
             overflow-y: auto;
+            scrollbar-width: none; /* เลื่อนได้ตามปกติ ไม่แสดงแถบเลื่อนซ้อนกลางหน้า */
             /* ✅ ยังกันไว้เผื่อ browser scroll-anchoring พยายามชดเชยตอนแถบนี้เปลี่ยนความสูง —
                แม้ตอนนี้จะไม่กระทบเนื้อหาหลักแล้วก็ตาม (คนละ flex item กันแล้ว) แต่ยังกันตัวเอง
                กระโดดเองเวลาขยาย/หุบ dropdown ภายในตัวมันเองไว้ด้วย */
@@ -930,7 +932,7 @@ const Dashboard = () => {
           transform: translateY(-1px);
         }
         .focus-card:focus-visible {
-          outline: 2px solid #0891b2;
+          outline: 2px solid ${C.cyan};
           outline-offset: 2px;
         }
         .metric-card-hover {
@@ -950,10 +952,10 @@ const Dashboard = () => {
           animation: bounceRight 1s infinite;
         }
         .noti-row-hover:hover {
-          background-color: #f8fafc;
+          background-color: ${C.surface};
         }
         .noti-row-hover:active {
-          background-color: #f1f5f9;
+          background-color: ${C.fill};
         }
         @keyframes skeletonPulse {
           0%, 100% { opacity: 0.35; }
@@ -984,7 +986,7 @@ const baseStyles = {
   // เนื้อหาหลัก (720px) บนจอกว้าง — ดูสัดส่วน .dashboard-layout ในบล็อก <style> ด้านล่าง
   container: {
     padding: "12px 14px 30px 14px",
-    backgroundColor: "#f8fafc",
+    backgroundColor: C.surface,
     width: "100%",
     maxWidth: "none", // 🔁 (26 ต.ค. 2569) เต็มความกว้างเท่าทุกหน้า
     margin: "0 auto",
@@ -999,25 +1001,25 @@ const baseStyles = {
   },
   welcomeTitle: {
     fontSize: "18px",
-    fontWeight: "700",
-    color: "#0f172a",
+    fontWeight: FW.semi,
+    color: C.ink,
     margin: 0,
     lineHeight: 1.2,
   },
   welcomeSub: {
     fontSize: "11px",
-    color: "#94a3b8",
+    color: C.faint,
     display: "block",
     marginBottom: "1px",
   },
   roleBadge: {
     padding: "4px 10px",
-    backgroundColor: "#ffffff",
-    color: "#475569",
+    backgroundColor: C.white,
+    color: C.sub,
     borderRadius: "12px",
     fontSize: "11px",
-    fontWeight: "600",
-    border: "1px solid #e6e9ef",
+    fontWeight: FW.semi,
+    border: `1px solid ${C.line}`,
     textTransform: "uppercase",
     boxShadow: "0 1px 2px rgba(0,0,0,0.03)",
   },
@@ -1031,8 +1033,8 @@ const baseStyles = {
     marginBottom: "16px",
   },
   heroPairCard: {
-    background: "linear-gradient(135deg, #ef4444 0%, #7f1d1d 100%)",
-    color: "#ffffff",
+    background: `${C.red}`,
+    color: C.white,
     border: "none",
     borderRadius: "16px",
     padding: "14px 12px",
@@ -1048,9 +1050,9 @@ const baseStyles = {
   // แทน (ไม่ ellipsis อีกต่อไป) ให้เห็นข้อความเต็มเสมอทุกขนาดจอ
   heroPairTitle: {
     fontSize: "12px",
-    fontWeight: "800",
+    fontWeight: FW.bold,
     margin: 0,
-    color: "#ffffff",
+    color: C.white,
     letterSpacing: "-0.2px",
     lineHeight: 1.2,
   },
@@ -1072,19 +1074,19 @@ const baseStyles = {
   },
   heroBtnTitle: {
     fontSize: "14px",
-    fontWeight: "800",
+    fontWeight: FW.bold,
     margin: 0,
-    color: "#0f172a",
+    color: C.ink,
     letterSpacing: "-0.2px",
   },
   heroBtnSub: {
     fontSize: "10.5px",
-    color: "#64748b",
+    color: C.muted,
     margin: "2px 0 0 0",
     lineHeight: "1.3",
   },
   focusCardChevron: {
-    color: "#94a3b8",
+    color: C.faint,
     flexShrink: 0,
   },
 
@@ -1094,10 +1096,10 @@ const baseStyles = {
      ยังเด่นกว่าช่องเมนูด้วยแถบสีและตัวเลขงาน แต่ไม่แย่งสายตาจนข้อมูลส่วนอื่นดูจม */
   myJobsBanner: {
     width: "100%",
-    background: "#ffffff",
-    color: "#0f172a",
-    border: "1px solid #e6e9ef",
-    borderLeft: "4px solid #0891b2",
+    background: C.white,
+    color: C.ink,
+    border: `1px solid ${C.line}`,
+    borderLeft: `4px solid ${C.cyan}`,
     borderRadius: "14px",
     padding: "12px 14px",
     cursor: "pointer",
@@ -1123,13 +1125,13 @@ const baseStyles = {
     height: "26px",
     padding: "0 8px",
     borderRadius: "13px",
-    backgroundColor: "#0891b2",
-    color: "#ffffff",
+    backgroundColor: C.cyan,
+    color: C.white,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     fontSize: "13px",
-    fontWeight: "800",
+    fontWeight: FW.bold,
     flexShrink: 0,
   },
 
@@ -1137,13 +1139,13 @@ const baseStyles = {
      แค่เปลี่ยนเป็นโทนส้มให้แยกจากกลุ่มสีอื่น (แดง=แผนงาน, น้ำเงิน=การดำเนินงาน, ฟ้า=งานของฉัน) */
   quotationBanner: {
     width: "100%",
-    background: "linear-gradient(135deg, #f97316 0%, #9a3412 100%)",
-    color: "#ffffff",
+    background: `${C.orange}`,
+    color: C.white,
     border: "none",
     borderRadius: "16px",
     padding: "14px",
     cursor: "pointer",
-    boxShadow: "0 8px 18px -8px rgba(249, 115, 22, 0.35)",
+    boxShadow: "0 8px 18px -8px rgba(234,88,12, 0.35)",
     marginBottom: "16px",
     display: "flex",
     alignItems: "center",
@@ -1165,9 +1167,9 @@ const baseStyles = {
     alignItems: "center",
     textAlign: "center",
     gap: "3px",
-    backgroundColor: "#ffffff",
+    backgroundColor: C.white,
     borderRadius: "10px",
-    border: "1px solid #e6e9ef",
+    border: `1px solid ${C.line}`,
     padding: "7px 3px",
     textDecoration: "none",
     boxShadow: "0 2px 4px rgba(0,0,0,0.015)",
@@ -1183,14 +1185,14 @@ const baseStyles = {
   },
   statTileNumber: {
     fontSize: "13px",
-    fontWeight: "800",
-    color: "#0f172a",
+    fontWeight: FW.bold,
+    color: C.ink,
     lineHeight: 1,
   },
   statTileLabel: {
     fontSize: "8.5px",
-    fontWeight: "600",
-    color: "#94a3b8",
+    fontWeight: FW.semi,
+    color: C.faint,
     marginTop: "1px",
     lineHeight: 1.15,
     whiteSpace: "nowrap",
@@ -1203,10 +1205,10 @@ const baseStyles = {
     width: "18px",
     height: "13px",
     borderRadius: "3px",
-    backgroundColor: "#e6e9ef",
+    backgroundColor: C.line,
   },
   skeletonPulseBg: {
-    backgroundColor: "#e6e9ef",
+    backgroundColor: C.line,
     border: "none",
   },
 
@@ -1222,9 +1224,9 @@ const baseStyles = {
   todayJobCard: {
     minWidth: "240px",
     maxWidth: "240px",
-    backgroundColor: "#ffffff",
+    backgroundColor: C.white,
     borderRadius: "14px",
-    border: "1px solid #e6e9ef",
+    border: `1px solid ${C.line}`,
     padding: "12px 14px",
     boxShadow: "0 2px 4px rgba(0,0,0,0.015)",
     flexShrink: 0,
@@ -1234,28 +1236,28 @@ const baseStyles = {
   todayJobDocNo: {
     display: "inline-block",
     fontSize: "9px",
-    fontWeight: "700",
-    color: "#dc2626",
+    fontWeight: FW.semi,
+    color: C.red,
     marginTop: "6px",
   },
   todayJobTime: {
     fontSize: "10.5px",
-    fontWeight: "700",
-    color: "#475569",
+    fontWeight: FW.semi,
+    color: C.sub,
     display: "flex",
     alignItems: "center",
   },
   todayJobStatusChip: {
     fontSize: "9px",
-    fontWeight: "700",
+    fontWeight: FW.semi,
     padding: "2px 7px",
     borderRadius: "8px",
     whiteSpace: "nowrap",
   },
   todayJobTitle: {
     fontSize: "13px",
-    fontWeight: "700",
-    color: "#0f172a",
+    fontWeight: FW.semi,
+    color: C.ink,
     margin: "8px 0 2px 0",
     whiteSpace: "nowrap",
     overflow: "hidden",
@@ -1263,7 +1265,7 @@ const baseStyles = {
   },
   todayJobSite: {
     fontSize: "10.5px",
-    color: "#94a3b8",
+    color: C.faint,
     margin: 0,
     display: "flex",
     alignItems: "center",
@@ -1273,7 +1275,7 @@ const baseStyles = {
   },
   todayJobDetail: {
     fontSize: "10.5px",
-    color: "#94a3b8",
+    color: C.faint,
     margin: "3px 0 0 0",
     display: "flex",
     alignItems: "center",
@@ -1285,15 +1287,15 @@ const baseStyles = {
      (งานเลยกำหนด/ป้ายแจ้งเตือน) ปุ่มนำทางธรรมดาที่เป็นสีแดงทำให้ตาแยกไม่ออกว่าอะไรด่วนจริง */
   viewAllBtn: {
     fontSize: "11.5px",
-    fontWeight: "600",
-    color: "#334155",
+    fontWeight: FW.semi,
+    color: C.text,
     textDecoration: "none",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     gap: "6px",
-    backgroundColor: "#ffffff",
-    border: "1px solid #e6e9ef",
+    backgroundColor: C.white,
+    border: `1px solid ${C.line}`,
     borderRadius: "10px",
     padding: "8px 12px",
     flexShrink: 0,
@@ -1315,9 +1317,9 @@ const baseStyles = {
     alignItems: "center",
     justifyContent: "center",
     borderRadius: "8px",
-    border: "1px solid #e6e9ef",
-    backgroundColor: "#ffffff",
-    color: "#475569",
+    border: `1px solid ${C.line}`,
+    backgroundColor: C.white,
+    color: C.sub,
     cursor: "pointer",
   },
   draftsPageNavDisabled: {
@@ -1326,8 +1328,8 @@ const baseStyles = {
   },
   draftsPageLabel: {
     fontSize: "11.5px",
-    fontWeight: "600",
-    color: "#475569",
+    fontWeight: FW.semi,
+    color: C.sub,
   },
 
   /* 🔔 Notifications Widget */
@@ -1341,16 +1343,16 @@ const baseStyles = {
   },
   notiUnreadBadge: {
     fontSize: "10px",
-    fontWeight: "700",
-    color: "#ef4444",
-    backgroundColor: "rgba(239, 68, 68, 0.1)",
+    fontWeight: FW.semi,
+    color: C.red,
+    backgroundColor: "rgba(220,38,38, 0.1)",
     padding: "2px 8px",
     borderRadius: "10px",
   },
   notiCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: C.white,
     borderRadius: "14px",
-    border: "1px solid #e6e9ef",
+    border: `1px solid ${C.line}`,
     boxShadow: "0 2px 4px rgba(0,0,0,0.015)",
     marginBottom: "18px",
     overflow: "hidden",
@@ -1379,8 +1381,8 @@ const baseStyles = {
   notiMessage: {
     margin: 0,
     fontSize: "12.5px",
-    fontWeight: "700",
-    color: "#0f172a",
+    fontWeight: FW.semi,
+    color: C.ink,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -1388,14 +1390,14 @@ const baseStyles = {
   notiDetail: {
     margin: "1px 0 0 0",
     fontSize: "11px",
-    color: "#64748b",
+    color: C.muted,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
   notiTime: {
     fontSize: "10px",
-    color: "#94a3b8",
+    color: C.faint,
     flexShrink: 0,
     whiteSpace: "nowrap",
   },
@@ -1403,8 +1405,8 @@ const baseStyles = {
   /* 🧾 Section Titles */
   sectionTitle: {
     fontSize: "11px",
-    fontWeight: "700",
-    color: "#64748b",
+    fontWeight: FW.semi,
+    color: C.muted,
     textTransform: "uppercase",
     letterSpacing: "0.5px",
     marginBottom: "8px",
@@ -1423,7 +1425,7 @@ const baseStyles = {
     alignItems: "center",
     gap: "10px",
     padding: "12px 14px",
-    borderBottom: "1px solid #f1f5f9",
+    borderBottom: `1px solid ${C.fill}`,
   },
   topProjectRank: {
     width: "22px",
@@ -1434,14 +1436,14 @@ const baseStyles = {
     alignItems: "center",
     justifyContent: "center",
     fontSize: "11px",
-    fontWeight: "800",
-    backgroundColor: "#f1f5f9",
-    color: "#64748b",
+    fontWeight: FW.bold,
+    backgroundColor: C.fill,
+    color: C.muted,
   },
   topProjectName: {
     fontSize: "12.5px",
-    fontWeight: "700",
-    color: "#0f172a",
+    fontWeight: FW.semi,
+    color: C.ink,
     margin: "0 0 5px 0",
     whiteSpace: "nowrap",
     overflow: "hidden",
@@ -1450,19 +1452,19 @@ const baseStyles = {
   topProjectTrack: {
     height: "8px",
     borderRadius: "4px",
-    backgroundColor: "#f1f5f9",
+    backgroundColor: C.fill,
     overflow: "hidden",
   },
   topProjectBar: {
     height: "100%",
     borderRadius: "0 4px 4px 0",
-    background: "linear-gradient(90deg, #ef4444 0%, #dc2626 100%)",
+    background: `${C.red}`,
     transition: "width 0.4s ease",
   },
   topProjectCount: {
     fontSize: "14px",
-    fontWeight: "800",
-    color: "#334155",
+    fontWeight: FW.bold,
+    color: C.text,
     flexShrink: 0,
     minWidth: "20px",
     textAlign: "right",
@@ -1470,7 +1472,7 @@ const baseStyles = {
   topProjectSkeletonRow: {
     height: "36px",
     borderRadius: "8px",
-    backgroundColor: "#f1f5f9",
+    backgroundColor: C.fill,
     marginBottom: "8px",
   },
   projectPagination: {
@@ -1479,15 +1481,15 @@ const baseStyles = {
     justifyContent: "center",
     gap: "14px",
     padding: "10px 14px",
-    borderTop: "1px solid #f1f5f9",
+    borderTop: `1px solid ${C.fill}`,
   },
   projectPageBtn: {
     width: "28px",
     height: "28px",
     borderRadius: "50%",
-    border: "1px solid #e6e9ef",
-    backgroundColor: "#ffffff",
-    color: "#475569",
+    border: `1px solid ${C.line}`,
+    backgroundColor: C.white,
+    color: C.sub,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -1495,8 +1497,8 @@ const baseStyles = {
   },
   projectPageLabel: {
     fontSize: "11.5px",
-    fontWeight: "600",
-    color: "#64748b",
+    fontWeight: FW.semi,
+    color: C.muted,
   },
 
   /* 👷 แถบข้าง "งานค้างของช่าง" — เฉพาะแอดมิน/manager, จอกว้างเท่านั้น (ดู .dashboard-side) */
@@ -1511,9 +1513,9 @@ const baseStyles = {
     width: "30px",
     height: "30px",
     borderRadius: "50%",
-    backgroundColor: "#fee2e2",
-    color: "#dc2626",
-    fontWeight: "700",
+    backgroundColor: C.redTint,
+    color: C.red,
+    fontWeight: FW.semi,
     fontSize: "12px",
     display: "flex",
     alignItems: "center",
@@ -1523,8 +1525,8 @@ const baseStyles = {
   sideJobName: {
     display: "block",
     fontSize: "12.5px",
-    fontWeight: "700",
-    color: "#0f172a",
+    fontWeight: FW.semi,
+    color: C.ink,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -1532,7 +1534,7 @@ const baseStyles = {
   sideJobDetail: {
     display: "block",
     fontSize: "10.5px",
-    color: "#94a3b8",
+    color: C.faint,
     marginTop: "1px",
     whiteSpace: "nowrap",
     overflow: "hidden",
@@ -1543,10 +1545,10 @@ const baseStyles = {
     height: "22px",
     padding: "0 6px",
     borderRadius: "11px",
-    backgroundColor: "#f1f5f9",
-    color: "#64748b",
+    backgroundColor: C.fill,
+    color: C.muted,
     fontSize: "11px",
-    fontWeight: "800",
+    fontWeight: FW.bold,
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
@@ -1556,17 +1558,17 @@ const baseStyles = {
   /* ⚠️ กล่องแจ้งเตือนใบเสนอราคาที่ต้องติดตาม (Dashboard sidebar) — โทนส้ม แยกจาก
      notiCard ปกติ (ขาว/เทา) ให้เด่นชัดว่าเป็นเรื่องด่วนที่ต้องรีบดู */
   quotationAlertCard: {
-    backgroundColor: "#fff7ed",
+    backgroundColor: C.orangeSoft,
     borderRadius: "14px",
-    border: "1px solid rgba(249, 115, 22, 0.3)",
+    border: "1px solid rgba(234,88,12, 0.3)",
     marginBottom: "10px",
     overflow: "hidden",
   },
   quotationAlertBadge: {
     fontSize: "10.5px",
-    fontWeight: "800",
-    color: "#c2410c",
-    backgroundColor: "rgba(249, 115, 22, 0.15)",
+    fontWeight: FW.bold,
+    color: C.orangeDark,
+    backgroundColor: "rgba(234,88,12, 0.15)",
     padding: "3px 9px",
     borderRadius: "11px",
     flexShrink: 0,
@@ -1577,7 +1579,7 @@ const baseStyles = {
      quotationAlertCard (ส้ม) เทียบสีเดียวกับป้ายเตือน "เลยกำหนด" ในหน้า ContractOverview.js เอง
      (#dc2626) ให้เห็นชัดว่าเป็นคนละเรื่องกัน (ใบเสนอราคา vs รอบเข้างานสัญญา) */
   contractOverdueCard: {
-    backgroundColor: "#fef2f2",
+    backgroundColor: C.redSoft,
     borderRadius: "14px",
     border: "1px solid rgba(220, 38, 38, 0.3)",
     marginBottom: "10px",
@@ -1585,13 +1587,13 @@ const baseStyles = {
   },
   // ป้ายสีส้มสำหรับรอบที่ "จะถึงในอีก 1 เดือน" — ทับเฉพาะสีบน contractOverdueBadge ที่เหลือใช้ร่วมกัน
   contractDueSoonBadge: {
-    color: "#b45309",
-    backgroundColor: "rgba(245, 158, 11, 0.14)",
+    color: C.amberDark,
+    backgroundColor: "rgba(217,119,6, 0.14)",
   },
   contractOverdueBadge: {
     fontSize: "10.5px",
-    fontWeight: "800",
-    color: "#b91c1c",
+    fontWeight: FW.bold,
+    color: C.redDark,
     backgroundColor: "rgba(220, 38, 38, 0.12)",
     padding: "3px 9px",
     borderRadius: "11px",
@@ -1602,7 +1604,7 @@ const baseStyles = {
   // ✅ กางออกมาแสดงรายชื่องานค้างจริงของช่างคนนั้น เมื่อกดที่แถวชื่อ — พื้นหลังจางกว่าแถวหลัก
   // ให้เห็นว่าเป็นรายการย่อยที่ซ้อนอยู่ข้างใน ไม่ใช่แถวระดับเดียวกัน
   sideJobDropdown: {
-    backgroundColor: "#f8fafc",
+    backgroundColor: C.surface,
     padding: "2px 10px 6px 46px",
   },
   sideJobItem: {
@@ -1611,13 +1613,13 @@ const baseStyles = {
     gap: "8px",
     padding: "7px 4px",
     textDecoration: "none",
-    borderTop: "1px solid #eef1f5",
+    borderTop: `1px solid ${C.fill}`,
   },
   sideJobItemTitle: {
     display: "block",
     fontSize: "11.5px",
-    fontWeight: "700",
-    color: "#334155",
+    fontWeight: FW.semi,
+    color: C.text,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
@@ -1625,15 +1627,15 @@ const baseStyles = {
   sideJobItemSub: {
     display: "block",
     fontSize: "10px",
-    color: "#94a3b8",
+    color: C.faint,
     whiteSpace: "nowrap",
     overflow: "hidden",
     textOverflow: "ellipsis",
   },
   sideJobItemDays: {
     fontSize: "10.5px",
-    fontWeight: "700",
-    color: "#f59e0b",
+    fontWeight: FW.semi,
+    color: C.amber,
     flexShrink: 0,
     whiteSpace: "nowrap",
   },
@@ -1652,13 +1654,13 @@ const baseStyles = {
   },
   teamChipCount: {
     fontSize: "20px",
-    fontWeight: "800",
+    fontWeight: FW.bold,
     lineHeight: 1,
   },
   teamChipLabel: {
     fontSize: "10.5px",
-    fontWeight: "600",
-    color: "#64748b",
+    fontWeight: FW.semi,
+    color: C.muted,
   },
 };
 

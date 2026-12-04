@@ -1,8 +1,8 @@
+import { C, FW, FS } from "@/shared/theme";
 import { useMemo, useState } from "react";
 import { Avatar, Box, ButtonBase, Drawer, IconButton, InputAdornment, Menu, MenuItem, Stack, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import { CloseRounded, SearchRounded } from "@mui/icons-material";
 import { SORTER } from "@/shared/utils/sheetPicker";
-import { alpha } from "@mui/material/styles";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
 
@@ -22,18 +22,16 @@ export function PersonChip({ name, avatar, badge, strong = false, size = 22, tit
     <Tooltip title={title || name} disableInteractive>
       <Box component="span" sx={{
         display: "inline-flex", alignItems: "center", gap: 0.6, maxWidth: "100%",
-        pl: 0.25, pr: 1, py: 0.25, borderRadius: 99,
-        bgcolor: strong ? alpha(color, 0.1) : "#f1f5f9",
-        border: "1px solid", borderColor: strong ? alpha(color, 0.3) : "transparent",
+        py: 0.25, // 🔁 (4 ธ.ค. 2569) รูป + ชื่อ ไม่มีแคปซูลครอบ (เดิมพื้น/ขอบคนละสีทุกคน ดูรก)
       }}>
-        <Avatar src={avatar} sx={{ width: size, height: size, fontSize: size * 0.48, fontWeight: 800, bgcolor: color }}>
+        <Avatar src={avatar} sx={{ width: size, height: size, fontSize: size * 0.48, fontWeight: FW.bold, bgcolor: color }}>
           {personInitial(name)}
         </Avatar>
-        <Typography component="span" noWrap sx={{ fontSize: "0.78rem", fontWeight: strong ? 800 : 600, color: "#0f172a", minWidth: 0 }}>
+        <Typography component="span" noWrap sx={{ fontSize: FS.sm, fontWeight: strong ? FW.medium : FW.regular, color: C.ink, minWidth: 0 }}>
           {name}
         </Typography>
         {badge && (
-          <Typography component="span" sx={{ fontSize: "0.62rem", fontWeight: 700, color, bgcolor: "#fff", px: 0.5, borderRadius: 1, lineHeight: 1.5, flexShrink: 0 }}>
+          <Typography component="span" sx={{ fontSize: FS.xs, color: C.faint, flexShrink: 0 }}>
             {badge}
           </Typography>
         )}
@@ -50,9 +48,8 @@ export function PersonChip({ name, avatar, badge, strong = false, size = 22, tit
 export function UnassignedChip({ label = "ยังไม่มอบหมาย", action = false }) {
   return (
     <Box component="span" sx={{
-      display: "inline-flex", alignItems: "center", px: 1, py: 0.3, borderRadius: 99, whiteSpace: "nowrap",
-      fontSize: "0.72rem", fontWeight: 700, color: action ? "#2563eb" : "#64748b",
-      border: "1px dashed", borderColor: action ? "#bfdbfe" : "#cbd5e1", bgcolor: "#fff",
+      display: "inline-flex", alignItems: "center", py: 0.3, whiteSpace: "nowrap",
+      fontSize: FS.sm, fontWeight: FW.medium, color: action ? C.blue : C.muted,
     }}>
       {label}
     </Box>
@@ -72,10 +69,10 @@ export function AssignableResponsible({ responsible, avatars, onAssign, size }) 
     <ButtonBase
       onClick={(e) => { e.stopPropagation(); onAssign(e.currentTarget); }}
       aria-label={responsible ? `ผู้รับผิดชอบ ${responsible} — กดเพื่อเปลี่ยน` : "มอบหมายผู้รับผิดชอบ"}
-      sx={{ borderRadius: 99, display: "inline-flex", alignItems: "center", gap: 0.4, "&:hover .co-assign-edit": { opacity: 1 }, "&:focus-visible": { outline: "2px solid #dc2626", outlineOffset: 2 } }}
+      sx={{ borderRadius: 99, display: "inline-flex", alignItems: "center", gap: 0.4, "&:hover .co-assign-edit": { opacity: 1 }, "&:focus-visible": { outline: `2px solid ${C.red}`, outlineOffset: 2 } }}
     >
       {chip}
-      {responsible && <Box component="span" className="co-assign-edit" sx={{ fontSize: "0.7rem", color: "#94a3b8", opacity: 0.6, transition: "opacity .15s" }}>✎</Box>}
+      {responsible && <Box component="span" className="co-assign-edit" sx={{ fontSize: FS.micro, color: C.faint, opacity: 0.6, transition: "opacity .15s" }}>✎</Box>}
     </ButtonBase>
   );
 }
@@ -100,13 +97,13 @@ export const teamNamesOf = (job) =>
  */
 export function PeopleRow({ responsible, team = [], avatars, onAssign }) {
   const label = (text) => (
-    <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 800, color: "#64748b", letterSpacing: ".02em", mr: 0.25, whiteSpace: "nowrap" }}>
+    <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: C.muted, letterSpacing: ".02em", mr: 0.25, whiteSpace: "nowrap" }}>
       {text}
     </Typography>
   );
   return (
     <Stack direction={{ xs: "column", sm: "row" }} gap={{ xs: 0.75, sm: 2 }} alignItems={{ sm: "center" }} flexWrap="wrap"
-      sx={{ mt: 1, mb: 0.5, p: 1, borderRadius: 2, bgcolor: "#f8fafc", border: "1px solid #eef2f7" }}>
+      sx={{ mt: 1, mb: 0.5, p: 1, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${C.fill}` }}>
       <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap" sx={{ minWidth: 0 }}>
         {label("ผู้รับผิดชอบ")}
         <AssignableResponsible responsible={responsible} avatars={avatars} onAssign={onAssign} />
@@ -118,7 +115,7 @@ export function PeopleRow({ responsible, team = [], avatars, onAssign }) {
             <PersonChip key={n} name={n} avatar={avatars?.get(n)} badge={i === 0 && team.length > 1 ? "หัวหน้า" : undefined}
               title={i === 0 ? `หัวหน้าทีมเข้างาน: ${n}` : `ลูกทีม: ${n}`} />
           ))
-          : <Typography component="span" sx={{ fontSize: "0.75rem", color: "#94a3b8" }}>ยังไม่ระบุ</Typography>}
+          : <Typography component="span" sx={{ fontSize: FS.xs, color: C.faint }}>ยังไม่ระบุ</Typography>}
       </Stack>
     </Stack>
   );
@@ -145,10 +142,10 @@ export function AssignResponsibleMenu({ anchorEl, onClose, employees = [], value
   const mobile = useMediaQuery("(max-width:600px)");
   // ✅ (12 พ.ย. 2569 ผู้ใช้: "ยกเลิกมอบหมายก็ให้มีคอนเฟิร์มให้กดก่อนด้วย") ถามยืนยันในหน้าต่างเดียวกันก่อนล้างค่า
   const confirmBar = askClear && (
-    <Stack direction="row" alignItems="center" spacing={1} sx={{ mx: mobile ? 1.75 : 1, mb: 1, px: 1.25, py: 1, borderRadius: "12px", bgcolor: "#fff7ed", border: "1px solid #fed7aa" }}>
-      <Typography sx={{ flex: 1, fontSize: "0.84rem", fontWeight: 700, color: "#9a3412" }}>ยกเลิกการมอบหมาย “{value}” ?</Typography>
-      <ButtonBase onClick={() => pick("")} sx={{ height: 34, px: 1.5, borderRadius: "10px", bgcolor: "#dc2626", color: "#fff", fontFamily: "inherit", fontSize: "0.82rem", fontWeight: 800 }}>ยืนยัน</ButtonBase>
-      <ButtonBase onClick={() => setAskClear(false)} sx={{ height: 34, px: 1.25, borderRadius: "10px", color: "#475569", fontFamily: "inherit", fontSize: "0.82rem", fontWeight: 700 }}>ไม่</ButtonBase>
+    <Stack direction="row" alignItems="center" spacing={1} sx={{ mx: mobile ? 1.75 : 1, mb: 1, px: 1.25, py: 1, borderRadius: "12px", bgcolor: C.orangeSoft, border: `1px solid ${C.orangeLine}` }}>
+      <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.semi, color: C.orangeDark }}>ยกเลิกการมอบหมาย “{value}” ?</Typography>
+      <ButtonBase onClick={() => pick("")} sx={{ height: 34, px: 1.5, borderRadius: "10px", bgcolor: C.red, color: C.white, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.bold }}>ยืนยัน</ButtonBase>
+      <ButtonBase onClick={() => setAskClear(false)} sx={{ height: 34, px: 1.25, borderRadius: "10px", color: C.sub, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi }}>ไม่</ButtonBase>
     </Stack>
   );
   /**
@@ -164,37 +161,37 @@ export function AssignResponsibleMenu({ anchorEl, onClose, employees = [], value
         PaperProps={{ sx: { height: "82%", borderRadius: "18px 18px 0 0", display: "flex", flexDirection: "column", overflow: "hidden" } }}>
         <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.75, pt: 1.5, pb: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: "1.1rem", fontWeight: 800, color: "#0f172a" }}>{title}</Typography>
-            <Typography sx={{ fontSize: "0.8rem", color: "#64748b" }}>{names.length} คน</Typography>
+            <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: C.ink }}>{title}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: C.muted }}>{names.length} คน</Typography>
           </Box>
           {value && (
-            <ButtonBase onClick={() => setAskClear(true)} sx={{ height: 40, px: 1.5, borderRadius: "12px", bgcolor: "#fff7ed", color: "#b45309", fontFamily: "inherit", fontSize: "0.84rem", fontWeight: 700 }}>ยกเลิกมอบหมาย</ButtonBase>
+            <ButtonBase onClick={() => setAskClear(true)} sx={{ height: 40, px: 1.5, borderRadius: "12px", bgcolor: C.orangeSoft, color: C.amberDark, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi }}>ยกเลิกมอบหมาย</ButtonBase>
           )}
-          <IconButton onClick={close} aria-label="ปิด" sx={{ width: 40, height: 40, borderRadius: "12px", bgcolor: "#f1f5f9" }}><CloseRounded /></IconButton>
+          <IconButton onClick={close} aria-label="ปิด" sx={{ width: 40, height: 40, borderRadius: "12px", bgcolor: C.fill }}><CloseRounded /></IconButton>
         </Stack>
         {confirmBar}
         <Box sx={{ px: 1.75, pb: 1.25 }} onKeyDown={(e) => e.stopPropagation()}>
           <TextField fullWidth placeholder="ค้นหาชื่อ" value={q} onChange={(e) => setQ(e.target.value)}
-            InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ color: "#94a3b8" }} /></InputAdornment> }}
-            sx={{ "& .MuiOutlinedInput-root": { height: 48, borderRadius: "12px", bgcolor: "#f8fafc", fontSize: "0.95rem" } }} />
+            InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ color: C.faint }} /></InputAdornment> }}
+            sx={{ "& .MuiOutlinedInput-root": { height: 48, borderRadius: "12px", bgcolor: C.surface, fontSize: FS.lg } }} />
         </Box>
         <Box sx={{ flex: 1, minHeight: 0, overflowY: "auto", overscrollBehavior: "contain", px: 1.75, pb: 2 }}>
           {shown.length > 0 ? (
-            <Box sx={{ border: "1px solid #e6e9ef", borderRadius: "14px", overflow: "hidden" }}>
+            <Box sx={{ border: `1px solid ${C.line}`, borderRadius: "14px", overflow: "hidden" }}>
               {shown.map((n, i) => {
                 const cur = n === value;
                 return (
                   <ButtonBase key={n} onClick={() => pick(n)}
-                    sx={{ width: "100%", justifyContent: "flex-start", gap: 1.25, minHeight: 56, px: 1.5, fontFamily: "inherit", bgcolor: cur ? "#eff6ff" : "#fff", borderTop: i ? "1px solid #eef2f7" : 0 }}>
-                    <Avatar src={avatars.get(n)} sx={{ width: 36, height: 36, fontSize: "0.85rem", fontWeight: 800, bgcolor: personColor(n) }}>{personInitial(n)}</Avatar>
-                    <Typography sx={{ flex: 1, textAlign: "left", fontSize: "0.95rem", fontWeight: cur ? 800 : 600, color: cur ? "#1d4ed8" : "#0f172a" }}>{n}</Typography>
+                    sx={{ width: "100%", justifyContent: "flex-start", gap: 1.25, minHeight: 56, px: 1.5, fontFamily: "inherit", bgcolor: cur ? C.blueSoft : C.white, borderTop: i ? `1px solid ${C.fill}` : 0 }}>
+                    <Avatar src={avatars.get(n)} sx={{ width: 36, height: 36, fontSize: FS.base, fontWeight: FW.bold, bgcolor: personColor(n) }}>{personInitial(n)}</Avatar>
+                    <Typography sx={{ flex: 1, textAlign: "left", fontSize: FS.lg, fontWeight: cur ? FW.bold : FW.semi, color: cur ? C.blueDark : C.ink }}>{n}</Typography>
                     <Box sx={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, boxSizing: "border-box",
-                      ...(cur ? { bgcolor: "#2563eb", color: "#fff", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 900 } : { border: "2px solid #cbd5e1" }) }}>{cur ? "✓" : ""}</Box>
+                      ...(cur ? { bgcolor: C.blue, color: C.white, display: "grid", placeItems: "center", fontSize: 13, fontWeight: FW.bold } : { border: `2px solid ${C.lineStrong}` }) }}>{cur ? "✓" : ""}</Box>
                   </ButtonBase>
                 );
               })}
             </Box>
-          ) : <Typography sx={{ py: 4, textAlign: "center", fontSize: "0.9rem", color: "#64748b" }}>ไม่พบชื่อ</Typography>}
+          ) : <Typography sx={{ py: 4, textAlign: "center", fontSize: FS.md, color: C.muted }}>ไม่พบชื่อ</Typography>}
         </Box>
       </Drawer>
     );
@@ -204,30 +201,30 @@ export function AssignResponsibleMenu({ anchorEl, onClose, employees = [], value
       open={Boolean(anchorEl)} anchorEl={anchorEl} onClose={() => { setQ(""); setAskClear(false); onClose(); }}
       onClick={(e) => e.stopPropagation()}
       anchorOrigin={{ vertical: "bottom", horizontal: "left" }} transformOrigin={{ vertical: "top", horizontal: "left" }}
-      slotProps={{ paper: { sx: { borderRadius: 2.5, width: 260, mt: 0.5, border: "1px solid #e6e9ef", boxShadow: "0 12px 32px rgba(15,23,42,.14)" } } }}
+      slotProps={{ paper: { sx: { borderRadius: 2.5, width: 260, mt: 0.5, border: `1px solid ${C.line}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" } } }}
       MenuListProps={{ dense: true, sx: { py: 0.5 } }}
     >
       <Box sx={{ px: 1.5, pt: 0.75, pb: 0.5 }} onKeyDown={(e) => e.stopPropagation()}>
-        <Typography sx={{ fontSize: "0.72rem", fontWeight: 800, color: "#64748b", mb: 0.75 }}>{title}</Typography>
+        <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: C.muted, mb: 0.75 }}>{title}</Typography>
         <TextField
           size="small" fullWidth autoFocus placeholder="ค้นหาชื่อ" value={q} onChange={(e) => setQ(e.target.value)}
-          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: "0.82rem" } }}
+          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: FS.base } }}
         />
       </Box>
       <Box sx={{ maxHeight: 280, overflowY: "auto" }}>
         {shown.map((n) => (
           <MenuItem key={n} selected={n === value} onClick={() => pick(n)} sx={{ mx: 0.5, borderRadius: 1.5, gap: 1 }}>
-            <Avatar src={avatars.get(n)} sx={{ width: 24, height: 24, fontSize: "0.72rem", fontWeight: 800, bgcolor: personColor(n) }}>{personInitial(n)}</Avatar>
-            <Typography sx={{ flex: 1, fontSize: "0.84rem", fontWeight: n === value ? 800 : 500 }}>{n}</Typography>
-            {n === value && <Typography sx={{ fontSize: "0.8rem", color: "#2563eb", fontWeight: 800 }}>✓</Typography>}
+            <Avatar src={avatars.get(n)} sx={{ width: 24, height: 24, fontSize: FS.xs, fontWeight: FW.bold, bgcolor: personColor(n) }}>{personInitial(n)}</Avatar>
+            <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: n === value ? FW.bold : FW.medium }}>{n}</Typography>
+            {n === value && <Typography sx={{ fontSize: FS.sm, color: C.blue, fontWeight: FW.bold }}>✓</Typography>}
           </MenuItem>
         ))}
-        {shown.length === 0 && <Typography sx={{ px: 2, py: 1, fontSize: "0.8rem", color: "#94a3b8" }}>ไม่พบชื่อ</Typography>}
+        {shown.length === 0 && <Typography sx={{ px: 2, py: 1, fontSize: FS.sm, color: C.faint }}>ไม่พบชื่อ</Typography>}
       </Box>
       {value && (
-        <Box sx={{ borderTop: "1px solid #eef2f7", mt: 0.5, pt: 0.5 }}>
+        <Box sx={{ borderTop: `1px solid ${C.fill}`, mt: 0.5, pt: 0.5 }}>
           {askClear ? confirmBar : (
-            <MenuItem onClick={() => setAskClear(true)} sx={{ mx: 0.5, borderRadius: 1.5, color: "#b45309", fontSize: "0.8rem" }}>
+            <MenuItem onClick={() => setAskClear(true)} sx={{ mx: 0.5, borderRadius: 1.5, color: C.amberDark, fontSize: FS.sm }}>
               ยกเลิกการมอบหมาย
             </MenuItem>
           )}

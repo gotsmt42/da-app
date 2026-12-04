@@ -12,6 +12,7 @@
  * @param edit     ใบเสนอราคาแยกที่จะแก้ (ไม่ส่ง = เพิ่มใหม่)
  * @param onSaved  (eventId) => void
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
 import {
@@ -22,10 +23,10 @@ import EventService from "@/shared/services/EventService";
 import FileKindThumb from "@/shared/ui/FileKindThumb";
 import { formatThai } from "@/shared/utils/thaiDate";
 
-const TEXT_MAIN = "#0f172a";
-const TEXT_SUB = "#64748b";
-const BORDER = "#e6e9ef";
-const ACCENT = "#2563eb";
+const TEXT_MAIN = C.ink;
+const TEXT_SUB = C.muted;
+const BORDER = C.line;
+const ACCENT = C.blue;
 
 /** สัญญาจากงานที่โหลดไว้ — 1 ตัวเลือกต่อสัญญา · หมดอายุ/ใกล้หมด (60 วัน) ขึ้นก่อน */
 export const contractOptionsOf = (events) => {
@@ -60,8 +61,8 @@ const stateChip = (c) => {
   if (!c.state || c.state === "active") return null;
   const exp = c.state === "expired";
   return (
-    <Box component="span" sx={{ ml: 0.75, px: 0.75, height: 18, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: "0.64rem", fontWeight: 800,
-      bgcolor: exp ? "#fef2f2" : "#fffbeb", color: exp ? "#b91c1c" : "#b45309" }}>
+    <Box component="span" sx={{ ml: 0.75, px: 0.75, height: 18, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold,
+      bgcolor: exp ? C.redSoft : C.amberSoft, color: exp ? C.redDark : C.amberDark }}>
       {exp ? `หมดอายุ ${-c.days} วัน` : `อีก ${c.days} วันหมดอายุ`}
     </Box>
   );
@@ -130,7 +131,7 @@ export default function QuoteOnlyDialog({ open, events, initial = null, edit = n
     return (
       <Box key={v} component="button" type="button" onClick={() => setKind(v)} aria-pressed={on}
         sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 0.6, height: 42, px: 1, border: 0, borderRadius: 2, cursor: "pointer", font: "inherit",
-          fontSize: "0.84rem", fontWeight: on ? 800 : 600, bgcolor: on ? "#fff" : "transparent", color: on ? ACCENT : "#475569", boxShadow: on ? "0 1px 3px rgba(15,23,42,.14)" : "none" }}>
+          fontSize: FS.base, fontWeight: on ? FW.bold : FW.semi, bgcolor: on ? C.white : "transparent", color: on ? ACCENT : C.sub, boxShadow: on ? "0 1px 3px rgba(15,23,42,.14)" : "none" }}>
         <Icon sx={{ fontSize: 18 }} /><Box component="span" sx={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{label}</Box>
       </Box>
     );
@@ -140,10 +141,10 @@ export default function QuoteOnlyDialog({ open, events, initial = null, edit = n
     <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="md" fullScreen={phone}
       PaperProps={{ sx: { borderRadius: phone ? 0 : 3, maxWidth: phone ? "100%" : 720 } }}>
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1.25, pb: 1.25, borderBottom: `1px solid ${BORDER}` }}>
-        <Box sx={{ width: 36, height: 36, borderRadius: 2, display: "grid", placeItems: "center", bgcolor: "#eff6ff", color: ACCENT, flexShrink: 0 }}><RequestQuote sx={{ fontSize: 20 }} /></Box>
+        <Box sx={{ width: 36, height: 36, borderRadius: 2, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: ACCENT, flexShrink: 0 }}><RequestQuote sx={{ fontSize: 20 }} /></Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: TEXT_MAIN }}>{edit ? "แก้ไขใบเสนอราคาแยก" : "เพิ่มใบเสนอราคา"}</Typography>
-          <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>แนบไฟล์แล้วระบบเริ่มนับติดตามให้อัตโนมัติ</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>{edit ? "แก้ไขใบเสนอราคาแยก" : "เพิ่มใบเสนอราคา"}</Typography>
+          <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>แนบไฟล์แล้วระบบเริ่มนับติดตามให้อัตโนมัติ</Typography>
         </Box>
         <IconButton size="small" aria-label="ปิด" onClick={onClose} disabled={busy}><Close fontSize="small" /></IconButton>
       </DialogTitle>
@@ -152,10 +153,10 @@ export default function QuoteOnlyDialog({ open, events, initial = null, edit = n
           {err && <Alert severity="error" sx={{ borderRadius: 2 }}>{err}</Alert>}
           {/* อ้างอิง */}
           <Box>
-            <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6, fontSize: "0.84rem", fontWeight: 800, color: TEXT_MAIN, mb: 0.75 }}>
+            <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6, fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN, mb: 0.75 }}>
               <LinkIcon sx={{ fontSize: 18, color: ACCENT }} />ใบเสนอราคานี้อ้างอิงกับ
             </Typography>
-            <Stack direction="row" sx={{ gap: 0.5, p: 0.5, borderRadius: 2.5, bgcolor: "#f1f5f9" }}>
+            <Stack direction="row" sx={{ gap: 0.5, p: 0.5, borderRadius: 2.5, bgcolor: C.fill }}>
               {seg("none", "ไม่อิง", LinkOff)}
               {seg("event", "งานในตาราง", Assignment)}
               {seg("contract", "สัญญา", Handshake)}
@@ -167,8 +168,8 @@ export default function QuoteOnlyDialog({ open, events, initial = null, edit = n
                 renderOption={(props, c) => (
                   <li {...props} key={c.contractGroupId}>
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: TEXT_MAIN }}>{c.contractNo || "ไม่มีเลขที่สัญญา"}{stateChip(c)}</Typography>
-                      <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{[c.site || c.company, c.system, c.contractEnd ? `สิ้นสุด ${formatThai(c.contractEnd, "D MMM YYYY")}` : ""].filter(Boolean).join(" · ")}</Typography>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN }}>{c.contractNo || "ไม่มีเลขที่สัญญา"}{stateChip(c)}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{[c.site || c.company, c.system, c.contractEnd ? `สิ้นสุด ${formatThai(c.contractEnd, "D MMM YYYY")}` : ""].filter(Boolean).join(" · ")}</Typography>
                     </Box>
                   </li>
                 )}
@@ -182,8 +183,8 @@ export default function QuoteOnlyDialog({ open, events, initial = null, edit = n
                 renderOption={(props, j) => (
                   <li {...props} key={j._id}>
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: TEXT_MAIN }}>{[j.title, j.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
-                      <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{[j.site || j.company, j.jobNo, j.start ? formatThai(j.start, "D MMM YY") : ""].filter(Boolean).join(" · ")}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN }}>{[j.title, j.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{[j.site || j.company, j.jobNo, j.start ? formatThai(j.start, "D MMM YY") : ""].filter(Boolean).join(" · ")}</Typography>
                     </Box>
                   </li>
                 )}
@@ -206,23 +207,23 @@ export default function QuoteOnlyDialog({ open, events, initial = null, edit = n
             <Box sx={{ p: 1.25, borderRadius: 2, border: `1px solid ${BORDER}` }}>
               <input ref={fileRef} type="file" hidden multiple accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx"
                 onChange={(e) => { const fl = Array.from(e.target.files || []); e.target.value = ""; if (fl.length) setFiles((x) => [...x, ...fl].slice(0, 10)); }} />
-              <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6, fontSize: "0.84rem", fontWeight: 800, color: TEXT_MAIN }}>
-                <AttachFile sx={{ fontSize: 18, color: ACCENT }} />ไฟล์ใบเสนอราคา <Box component="span" sx={{ fontWeight: 600, color: TEXT_SUB }}>· แนบทีหลังได้</Box>
+              <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6, fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN }}>
+                <AttachFile sx={{ fontSize: 18, color: ACCENT }} />ไฟล์ใบเสนอราคา <Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>· แนบทีหลังได้</Box>
               </Typography>
-              <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB, mb: 1 }}>แนบแล้ว AI อ่านเลขที่ / มูลค่าให้ และเริ่มนับวันติดตามทันที</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, mb: 1 }}>แนบแล้ว AI อ่านเลขที่ / มูลค่าให้ และเริ่มนับวันติดตามทันที</Typography>
               {files.length > 0 && (
                 <Box sx={{ mb: 0.75, px: 1.25, border: `1px solid ${BORDER}`, borderRadius: 2 }}>
                   {files.map((fl, i) => (
-                    <Stack key={`${fl.name}-${i}`} direction="row" alignItems="center" gap={1.25} sx={{ py: 0.75, borderTop: i ? "1px solid #f1f5f9" : 0, minWidth: 0 }}>
+                    <Stack key={`${fl.name}-${i}`} direction="row" alignItems="center" gap={1.25} sx={{ py: 0.75, borderTop: i ? `1px solid ${C.fill}` : 0, minWidth: 0 }}>
                       <FileKindThumb name={fl.name} size={34} />
-                      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.82rem", fontWeight: 700, color: TEXT_MAIN }}>{fl.name}</Typography>
-                      <IconButton size="small" aria-label="เอาไฟล์ออก" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} sx={{ color: "#94a3b8" }}><Close sx={{ fontSize: 17 }} /></IconButton>
+                      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{fl.name}</Typography>
+                      <IconButton size="small" aria-label="เอาไฟล์ออก" onClick={() => setFiles((x) => x.filter((_, j) => j !== i))} sx={{ color: C.faint }}><Close sx={{ fontSize: 17 }} /></IconButton>
                     </Stack>
                   ))}
                 </Box>
               )}
               <Button size="small" fullWidth startIcon={<AttachFile sx={{ fontSize: 16 }} />} onClick={() => fileRef.current?.click()} disabled={busy}
-                sx={{ height: 40, textTransform: "none", fontWeight: 800, borderRadius: 2, border: "1px dashed #93c5fd", color: ACCENT, bgcolor: "#f8fbff", "&:hover": { bgcolor: "#eff6ff" } }}>
+                sx={{ height: 40, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, border: `1px dashed ${C.blueMid}`, color: ACCENT, bgcolor: C.surface, "&:hover": { bgcolor: C.blueSoft } }}>
                 {files.length ? "แนบไฟล์เพิ่ม" : "แนบไฟล์ใบเสนอราคา"}
               </Button>
             </Box>
@@ -233,7 +234,7 @@ export default function QuoteOnlyDialog({ open, events, initial = null, edit = n
         <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB }}>ยกเลิก</Button>
         <Button variant="contained" disabled={busy || invalid} onClick={save}
           startIcon={busy ? <CircularProgress size={16} color="inherit" /> : <Save />}
-          sx={{ textTransform: "none", fontWeight: 800, boxShadow: "none", borderRadius: 2, px: 2.5, bgcolor: ACCENT, "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, boxShadow: "none", borderRadius: 2, px: 2.5, bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
           {busy ? "กำลังบันทึก..." : edit ? "บันทึกการแก้ไข" : files.length ? "บันทึก · เริ่มติดตาม" : "บันทึกใบเสนอราคา"}
         </Button>
       </DialogActions>

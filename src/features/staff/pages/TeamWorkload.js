@@ -7,6 +7,7 @@
  * แยกเป็นการ์ดต่อคนชัดเจน + สรุปภาพรวมทีมทั้งหมดไว้ด้านบน
  */
 
+import { FW, FS, C } from "@/shared/theme";
 import { FilterArea } from "@/shared/ui/MobileFilterSheet";
 import { useEffect, useMemo, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
@@ -268,7 +269,7 @@ export default function TeamWorkload() {
   const openTech = (tech) => navigate(`/operation?team=${encodeURIComponent(tech.fname || "")}`);
   const nameOf = (tech) => (tech.fname ? `${tech.fname} ${tech.lname || ""}`.trim() : tech.username);
   const Num = ({ v, alert }) => (
-    <Typography component="span" sx={{ fontWeight: v ? 800 : 500, fontSize: "0.9rem", color: !v ? FAINT : alert ? DANGER : INK, fontVariantNumeric: "tabular-nums" }}>
+    <Typography component="span" sx={{ fontWeight: v ? FW.bold : FW.medium, fontSize: FS.md, color: !v ? FAINT : alert ? DANGER : INK, fontVariantNumeric: "tabular-nums" }}>
       {v || "—"}
     </Typography>
   );
@@ -341,32 +342,32 @@ export default function TeamWorkload() {
                   <TableCell sx={{ maxWidth: 240 }}>
                     <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
                       <UserAvatar name={nameOf(s.tech)} src={s.tech.imageUrl} size={32} />
-                      <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.88rem", color: INK }}>{nameOf(s.tech)}</Typography>
+                      <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK }}>{nameOf(s.tech)}</Typography>
                     </Stack>
                   </TableCell>
                   <TableCell align="right"><Num v={s.active} /></TableCell>
                   <TableCell align="right"><Num v={s.pending} /></TableCell>
                   <TableCell align="right">
                     <Num v={s.overdue} alert />
-                    {s.overdue > 0 && <Typography sx={{ fontSize: "0.7rem", color: MUTED }}>นานสุด {s.maxOverdueDays} วัน</Typography>}
+                    {s.overdue > 0 && <Typography sx={{ fontSize: FS.micro, color: MUTED }}>นานสุด {s.maxOverdueDays} วัน</Typography>}
                   </TableCell>
                   <TableCell align="right"><Num v={s.quotationPending} /></TableCell>
                   <TableCell align="right"><Num v={s.completedThisMonth} /></TableCell>
                   <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
-                    <Typography sx={{ fontSize: "0.84rem", color: s.durationCount >= 3 ? INK : FAINT }}>{s.durationCount >= 3 ? avgText(s.durationMs, s.durationCount) : "—"}</Typography>
+                    <Typography sx={{ fontSize: FS.base, color: s.durationCount >= 3 ? INK : FAINT }}>{s.durationCount >= 3 ? avgText(s.durationMs, s.durationCount) : "—"}</Typography>
                   </TableCell>
                   <TableCell align="right">
-                    <Typography sx={{ fontSize: "0.84rem", color: s.checkedInCount >= 3 ? INK : FAINT, fontVariantNumeric: "tabular-nums" }}>{s.checkedInCount >= 3 ? pctText(s.onTimeCount, s.checkedInCount) : "—"}</Typography>
+                    <Typography sx={{ fontSize: FS.base, color: s.checkedInCount >= 3 ? INK : FAINT, fontVariantNumeric: "tabular-nums" }}>{s.checkedInCount >= 3 ? pctText(s.onTimeCount, s.checkedInCount) : "—"}</Typography>
                   </TableCell>
                   <TableCell sx={{ maxWidth: 240 }}>
                     {s.nextJob ? (
                       <>
-                        <Typography noWrap sx={{ fontSize: "0.82rem", fontWeight: 700, color: INK }}>{moment(s.nextJob.start).locale("th").format("D MMM")} · {s.nextJob.title || "งาน"}</Typography>
-                        <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED }}>{[s.nextJob.company, s.nextJob.site].filter(Boolean).join(" · ")}</Typography>
+                        <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{moment(s.nextJob.start).locale("th").format("D MMM")} · {s.nextJob.title || "งาน"}</Typography>
+                        <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{[s.nextJob.company, s.nextJob.site].filter(Boolean).join(" · ")}</Typography>
                       </>
-                    ) : <Typography sx={{ fontSize: "0.8rem", color: FAINT }}>—</Typography>}
+                    ) : <Typography sx={{ fontSize: FS.sm, color: FAINT }}>—</Typography>}
                   </TableCell>
-                  <TableCell><ChevronRight sx={{ color: "#cbd5e1" }} /></TableCell>
+                  <TableCell><ChevronRight sx={{ color: C.lineStrong }} /></TableCell>
                 </TableRow>
               ))}
             </TableBody>
@@ -376,27 +377,27 @@ export default function TeamWorkload() {
         <Stack spacing={1}>
           {filtered.map((s) => (
             <Box key={s.tech._id} role="button" onClick={() => openTech(s.tech)}
-              sx={{ p: 1.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, cursor: "pointer", boxShadow: CARD_SHADOW, "&:active": { bgcolor: SURFACE } }}>
+              sx={{ p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, cursor: "pointer", boxShadow: CARD_SHADOW, "&:active": { bgcolor: SURFACE } }}>
               <Stack direction="row" spacing={1.1} alignItems="center">
                 <UserAvatar name={nameOf(s.tech)} src={s.tech.imageUrl} size={34} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.92rem", color: INK }}>{nameOf(s.tech)}</Typography>
+                  <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK }}>{nameOf(s.tech)}</Typography>
                   {s.overdue > 0
-                    ? <Typography noWrap sx={{ fontSize: "0.74rem", fontWeight: 700, color: DANGER }}>ค้าง {s.overdue} งาน · นานสุด {s.maxOverdueDays} วัน</Typography>
-                    : <Typography noWrap sx={{ fontSize: "0.74rem", color: MUTED }}>ไม่มีงานค้าง</Typography>}
+                    ? <Typography noWrap sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: DANGER }}>ค้าง {s.overdue} งาน · นานสุด {s.maxOverdueDays} วัน</Typography>
+                    : <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>ไม่มีงานค้าง</Typography>}
                 </Box>
-                <ChevronRight sx={{ color: "#cbd5e1" }} />
+                <ChevronRight sx={{ color: C.lineStrong }} />
               </Stack>
               <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", mt: 1.25, pt: 1.25, borderTop: `1px solid ${LINE}` }}>
                 {[["กำลังทำ", s.active], ["ค้างงาน", s.overdue, true], ["รออนุมัติปิด", s.pending], ["เสร็จเดือนนี้", s.completedThisMonth]].map(([l, v, alert], i) => (
                   <Box key={l} sx={{ textAlign: "center", borderLeft: i ? `1px solid ${LINE}` : 0 }}>
                     <Num v={v} alert={alert} />
-                    <Typography noWrap sx={{ fontSize: "0.66rem", color: MUTED }}>{l}</Typography>
+                    <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>{l}</Typography>
                   </Box>
                 ))}
               </Box>
               {s.nextJob && (
-                <Typography noWrap sx={{ mt: 1, fontSize: "0.74rem", color: MUTED }}>
+                <Typography noWrap sx={{ mt: 1, fontSize: FS.xs, color: MUTED }}>
                   งานถัดไป {moment(s.nextJob.start).locale("th").format("D MMM")} · {s.nextJob.title || "งาน"}{s.nextJob.site ? ` · ${s.nextJob.site}` : ""}
                 </Typography>
               )}

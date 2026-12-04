@@ -7,6 +7,7 @@
  * ⚠️ อนุมัติปิดงานไม่ทำจากเมนูตรงๆ — พาไปกล่องคำขอ (ต้องเห็นผลตรวจเอกสาร/เหตุผลของช่างก่อนตัดสินใจ)
  * ⚠️ เก็บสถานะเปิด/ปิดไว้ในตัวเอง (สั่งผ่าน ref) — กดเมนูแล้วตารางไม่ต้องวาดใหม่
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Suspense, forwardRef, useImperativeHandle, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -91,21 +92,21 @@ const JobRowActions = forwardRef(function JobRowActions({ currentUser, onOpenJob
   };
 
   const DEF = {
-    open: { icon: <VisibilityRounded sx={{ ...ICON, color: "#475569" }} />, label: "เปิดรายละเอียดงาน", run: () => onOpenJob({ sessions }) },
-    approve: { icon: <AssignmentTurnedInRounded sx={{ ...ICON, color: "#ea580c" }} />, label: "ตรวจและอนุมัติปิดงาน", sub: `${head.closeRequestedBy || "ช่าง"} ขอปิดงานไว้`, run: openRequest },
-    viewRequest: { icon: <AssignmentTurnedInRounded sx={{ ...ICON, color: "#ea580c" }} />, label: "ดูคำขอปิดงาน", sub: "รอผู้ดูแลอนุมัติ", run: openRequest },
-    summary: { icon: <AutoAwesomeRounded sx={{ ...ICON, color: "#2563eb" }} />, label: "สรุป Service Report", sub: srStatus || "ให้ AI อ่านแล้วออก PDF / Excel", run: () => open("summary") },
-    viewReport: { icon: <DescriptionRounded sx={{ ...ICON, color: "#2563eb" }} />, label: `เปิดไฟล์ Service Report (${reports.length})`, run: () => onPreview(reports[0].fileUrl, reports[0].fileName, reports, 0) },
-    uploadReport: { icon: <UploadFileRounded sx={{ ...ICON, color: "#2563eb" }} />, label: "แนบ Service Report", run: () => { uploadTo.current = head._id; fileRef.current?.click(); } },
-    workNotice: { icon: <EventAvailableRounded sx={{ ...ICON, color: "#0284c7" }} />, label: "ออกใบแจ้งเข้างาน", sub: closed ? "งานนี้ปิดแล้ว — ปกติออกก่อนเข้างาน" : "", run: () => open("workNotice") },
-    deliveryNote: { icon: <LocalShippingRounded sx={{ ...ICON, color: "#0284c7" }} />, label: "ออกใบส่งมอบงาน", sub: closed ? "" : "งานยังไม่ปิด — ตรวจวันที่ก่อนออก", run: () => open("deliveryNote") },
-    quotation: { icon: <RequestQuoteRounded sx={{ ...ICON, color: "#b45309" }} />, label: "ติดตามใบเสนอราคา", run: () => navigate(`/finance?jobId=${head._id}`) },
-    advance: { icon: <PaymentsRounded sx={{ ...ICON, color: "#0d9488" }} />, label: "เบิก Advance งานนี้", run: () => open("advance") },
-    ot: { icon: <MoreTimeRounded sx={{ ...ICON, color: "#0d9488" }} />, label: "ขอ OT งานนี้", run: () => open("ot") },
-    calendar: { icon: <CalendarMonthRounded sx={{ ...ICON, color: "#475569" }} />, label: "ดูในตารางงาน", run: () => navigate(`/event?event=${head._id}&date=${moment(head.start).format("YYYY-MM-DD")}&t=${Date.now()}`) },
+    open: { icon: <VisibilityRounded sx={{ ...ICON, color: C.sub }} />, label: "เปิดรายละเอียดงาน", run: () => onOpenJob({ sessions }) },
+    approve: { icon: <AssignmentTurnedInRounded sx={{ ...ICON, color: C.orange }} />, label: "ตรวจและอนุมัติปิดงาน", sub: `${head.closeRequestedBy || "ช่าง"} ขอปิดงานไว้`, run: openRequest },
+    viewRequest: { icon: <AssignmentTurnedInRounded sx={{ ...ICON, color: C.orange }} />, label: "ดูคำขอปิดงาน", sub: "รอผู้ดูแลอนุมัติ", run: openRequest },
+    summary: { icon: <AutoAwesomeRounded sx={{ ...ICON, color: C.blue }} />, label: "สรุป Service Report", sub: srStatus || "ให้ AI อ่านแล้วออก PDF / Excel", run: () => open("summary") },
+    viewReport: { icon: <DescriptionRounded sx={{ ...ICON, color: C.blue }} />, label: `เปิดไฟล์ Service Report (${reports.length})`, run: () => onPreview(reports[0].fileUrl, reports[0].fileName, reports, 0) },
+    uploadReport: { icon: <UploadFileRounded sx={{ ...ICON, color: C.blue }} />, label: "แนบ Service Report", run: () => { uploadTo.current = head._id; fileRef.current?.click(); } },
+    workNotice: { icon: <EventAvailableRounded sx={{ ...ICON, color: C.cyan }} />, label: "ออกใบแจ้งเข้างาน", sub: closed ? "งานนี้ปิดแล้ว — ปกติออกก่อนเข้างาน" : "", run: () => open("workNotice") },
+    deliveryNote: { icon: <LocalShippingRounded sx={{ ...ICON, color: C.cyan }} />, label: "ออกใบส่งมอบงาน", sub: closed ? "" : "งานยังไม่ปิด — ตรวจวันที่ก่อนออก", run: () => open("deliveryNote") },
+    quotation: { icon: <RequestQuoteRounded sx={{ ...ICON, color: C.amberDark }} />, label: "ติดตามใบเสนอราคา", run: () => navigate(`/finance?jobId=${head._id}`) },
+    advance: { icon: <PaymentsRounded sx={{ ...ICON, color: C.teal }} />, label: "เบิก Advance งานนี้", run: () => open("advance") },
+    ot: { icon: <MoreTimeRounded sx={{ ...ICON, color: C.teal }} />, label: "ขอ OT งานนี้", run: () => open("ot") },
+    calendar: { icon: <CalendarMonthRounded sx={{ ...ICON, color: C.sub }} />, label: "ดูในตารางงาน", run: () => navigate(`/event?event=${head._id}&date=${moment(head.start).format("YYYY-MM-DD")}&t=${Date.now()}`) },
     map: { icon: <GoogleMapsPin size={18} />, label: "เปิดแผนที่", run: () => window.open(mapSearchUrl(head.site, head.company), "_blank", "noopener") },
-    delete: { icon: <DeleteOutlineRounded sx={{ ...ICON, color: "#dc2626" }} />, label: "ลบงานนี้", color: "#dc2626", run: () => onDelete?.(head._id) },
-    call: { icon: <PhoneRounded sx={{ ...ICON, color: "#475569" }} />, label: `โทรหา ${head.contactName || "ผู้ติดต่อ"}`, sub: head.contactTel, run: () => { window.location.href = `tel:${head.contactTel}`; } },
+    delete: { icon: <DeleteOutlineRounded sx={{ ...ICON, color: C.red }} />, label: "ลบงานนี้", color: C.red, run: () => onDelete?.(head._id) },
+    call: { icon: <PhoneRounded sx={{ ...ICON, color: C.sub }} />, label: `โทรหา ${head.contactName || "ผู้ติดต่อ"}`, sub: head.contactTel, run: () => { window.location.href = `tel:${head.contactTel}`; } },
   };
   const keys = (sessions.length ? rowActionsOf(sessions, currentUser) : []).filter((k) => !(inDetail && k === "open"));
   const groups = GROUPS.map((g) => g.filter((k) => keys.includes(k))).filter((g) => g.length);
@@ -132,17 +133,17 @@ const JobRowActions = forwardRef(function JobRowActions({ currentUser, onOpenJob
           <Box sx={{ p: 1.5, display: "grid", gap: 1.25 }}>
             {groups.map((g) => (
               <Box key={g[0]}>
-                <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: "#64748b", px: 0.5, mb: 0.5 }}>{GROUP_LABEL[GROUPS.findIndex((x) => x.includes(g[0]))]}</Typography>
-                <Box sx={{ bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3, overflow: "hidden" }}>
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.muted, px: 0.5, mb: 0.5 }}>{GROUP_LABEL[GROUPS.findIndex((x) => x.includes(g[0]))]}</Typography>
+                <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden" }}>
                   {g.map((k, i) => {
                     const d = DEF[k];
                     return (
                       <ButtonBase key={k} onClick={() => { setMenu(null); d.run(); }}
-                        sx={{ width: "100%", minHeight: 52, px: 1.5, py: 0.75, gap: 1.5, justifyContent: "flex-start", textAlign: "left", fontFamily: "inherit", borderTop: i ? "1px solid #eef1f5" : 0 }}>
+                        sx={{ width: "100%", minHeight: 52, px: 1.5, py: 0.75, gap: 1.5, justifyContent: "flex-start", textAlign: "left", fontFamily: "inherit", borderTop: i ? `1px solid ${C.fill}` : 0 }}>
                         {d.icon}
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography sx={{ fontSize: "0.94rem", fontWeight: 600, color: d.color || "#0f172a", lineHeight: 1.35 }}>{d.label}</Typography>
-                          {d.sub && <Typography noWrap sx={{ fontSize: "0.76rem", color: "#64748b" }}>{d.sub}</Typography>}
+                          <Typography sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: d.color || C.ink, lineHeight: 1.35 }}>{d.label}</Typography>
+                          {d.sub && <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{d.sub}</Typography>}
                         </Box>
                       </ButtonBase>
                     );
@@ -155,8 +156,8 @@ const JobRowActions = forwardRef(function JobRowActions({ currentUser, onOpenJob
       ) : (
       <Menu anchorEl={menu?.anchor || null} open={Boolean(menu)} onClose={() => setMenu(null)}
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-        PaperProps={{ sx: { borderRadius: 3, minWidth: 260, maxWidth: 320, border: "1px solid #e6e9ef", boxShadow: "0 12px 32px rgba(15,23,42,.14)" } }}>
-        <Typography noWrap sx={{ px: 2, pt: 0.5, pb: 0.75, fontSize: "0.76rem", fontWeight: 700, color: "#64748b" }}>
+        PaperProps={{ sx: { borderRadius: 3, minWidth: 260, maxWidth: 320, border: `1px solid ${C.line}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" } }}>
+        <Typography noWrap sx={{ px: 2, pt: 0.5, pb: 0.75, fontSize: FS.sm, fontWeight: FW.semi, color: C.muted }}>
           {[head.jobNo, head.site || head.company].filter(Boolean).join(" · ") || "งาน"}
         </Typography>
         {groups.flatMap((g, gi) => [
@@ -167,7 +168,7 @@ const JobRowActions = forwardRef(function JobRowActions({ currentUser, onOpenJob
               <MenuItem key={k} onClick={() => { setMenu(null); d.run(); }} sx={{ minHeight: 40, mx: 0.75, px: 1.25, borderRadius: 2 }}>
                 <ListItemIcon sx={{ minWidth: "32px !important" }}>{d.icon}</ListItemIcon>
                 <ListItemText primary={d.label} secondary={d.sub || undefined}
-                  primaryTypographyProps={{ fontSize: "0.88rem", fontWeight: 600, color: d.color }} secondaryTypographyProps={{ fontSize: "0.72rem", color: "#64748b", noWrap: true }} />
+                  primaryTypographyProps={{ fontSize: FS.md, fontWeight: FW.semi, color: d.color }} secondaryTypographyProps={{ fontSize: FS.xs, color: C.muted, noWrap: true }} />
               </MenuItem>
             );
           }),

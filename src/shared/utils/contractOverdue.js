@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import moment from "moment";
 import { countUsedRounds, DEFAULT_INTERVAL_MONTHS, totalRoundsOf, formatRoundLabel } from "./contractRounds";
 
@@ -229,9 +230,9 @@ export const nextVisitOverdueInfo = (c) => {
   const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
   const dueMonthLabel = `${TH_MONTHS[dueDate.month()]} ${String(dueDate.year() + 543).slice(-2)}`;
   const META = {
-    due_soon: { color: "#d97706", label: `ใกล้ถึงรอบ · ${roundLabel} · ต้องเข้า ${dueMonthLabel}`, shortLabel: "ใกล้ถึงรอบ" },
-    due_now: { color: "#dc2626", label: `ถึงรอบเดือนนี้ · ${roundLabel} · ยังไม่ได้ลงแผนงาน`, shortLabel: "ถึงรอบเดือนนี้" },
-    overdue: { color: "#991b1b", label: `เลยกำหนด ${monthsOverdue} เดือน · ${roundLabel} (ต้องเข้า ${dueMonthLabel})`, shortLabel: `เลยกำหนด ${monthsOverdue} ด.` },
+    due_soon: { color: C.amber, label: `ใกล้ถึงรอบ · ${roundLabel} · ต้องเข้า ${dueMonthLabel}`, shortLabel: "ใกล้ถึงรอบ" },
+    due_now: { color: C.red, label: `ถึงรอบเดือนนี้ · ${roundLabel} · ยังไม่ได้ลงแผนงาน`, shortLabel: "ถึงรอบเดือนนี้" },
+    overdue: { color: C.redDark, label: `เลยกำหนด ${monthsOverdue} เดือน · ${roundLabel} (ต้องเข้า ${dueMonthLabel})`, shortLabel: `เลยกำหนด ${monthsOverdue} ด.` },
   };
   return {
     // คีย์คงที่สำหรับเทียบในโค้ด — ห้ามเทียบจากข้อความ label ที่แก้ถ้อยคำได้ตลอด
@@ -279,9 +280,9 @@ export const CONTRACT_EXPIRY_WARN_DAYS = 90;
 export const contractStatusInfo = (c) => {
   if (!c.isRealContract || !c.contractEnd) return null;
   const daysLeft = moment(c.contractEnd).startOf("day").diff(moment().startOf("day"), "days");
-  if (daysLeft < 0) return { state: "expired", label: "หมดอายุแล้ว", color: "#dc2626", daysLeft };
-  if (daysLeft <= CONTRACT_EXPIRY_WARN_DAYS) return { state: "expiring", label: `ใกล้หมดอายุ · ${daysLeft} วัน`, color: "#f59e0b", daysLeft };
-  return { state: "active", label: "มีผลบังคับใช้", color: "#10b981", daysLeft };
+  if (daysLeft < 0) return { state: "expired", label: "หมดอายุแล้ว", color: C.red, daysLeft };
+  if (daysLeft <= CONTRACT_EXPIRY_WARN_DAYS) return { state: "expiring", label: `ใกล้หมดอายุ · ${daysLeft} วัน`, color: C.amber, daysLeft };
+  return { state: "active", label: "มีผลบังคับใช้", color: C.green, daysLeft };
 };
 
 // ✅ "สัญญาหมดอายุ" = เลยวันสิ้นสุดสัญญามาแล้ว (คนละเรื่องกับ nextVisitOverdueInfo ที่ดูรอบเข้างานถัดไป)

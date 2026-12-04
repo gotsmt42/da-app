@@ -15,6 +15,7 @@
  * ⚠️ ตัวเลขค้างมาจาก useAppBadges (store เดียวกับแถบล่าง/เมนูข้าง) — ห้ามคำนวณเองที่นี่
  * ⚠️ จอคอม/แท็บเล็ตยังใช้ HomeMenu เดิม (Dashboard.js เลือกตามความกว้างจอ)
  */
+import { C } from "@/shared/theme";
 import { Link } from "react-router-dom";
 // ไอคอนเมนูมาจากทะเบียนกลาง (navConfig → shared/ui/appIcons.js) — ชุดเดียวกับเมนูข้าง/แถบล่างทั้งแอป
 import WbSunnyRounded from "@mui/icons-material/WbSunnyRounded";
@@ -35,7 +36,7 @@ const LABEL = {
   // ⚠️ เมนูหน้าการเงินชื่อ "ติดตามเสนอราคา · วางบิล" (29 พ.ย. 2569) — ห้ามย่อเหลือ "ใบเสนอราคา" (เป็นหน้าติดตามผล + วางบิล ไม่ใช่ตัวเอกสาร)
   // 🔁 (28 พ.ย. 2569 ผู้ใช้: "ชื่อหัวข้อให้มันดูสอดคล้อง เข้าใจง่าย") ชื่อปุ่มบอกว่ากดแล้วเจออะไร รูปแบบเดียวกันทั้งหน้า:
   //    เอกสารที่ยื่น = "ใบ…" (ใบ Advance · ใบเคลม · ใบ OT · ใบขอซื้อ) · คิว/รายงาน/ประวัติ บอกว่าของอะไร
-  contractorPay: "ค่าผู้รับเหมา",
+  contractorPay: "ใบเบิกค่าจ้าง",
   expenseInbox: "รออนุมัติเบิก",
   ot: "ใบ OT",
   purchase: "ใบขอซื้อ",
@@ -62,9 +63,9 @@ const byPriority = (a, b) => rankOf(a) - rankOf(b);
 /** คำอธิบายบนการ์ด "ต้องดำเนินการ" — ป้ายกลางขึ้นต้นด้วยชื่อเมนูซ้ำ ("การดำเนินงาน: คำขอปิดงาน…") ตัดออก */
 const todoSub = (it) => String(BADGE_LABEL[it.badgeKey] || it.sub || "").replace(/^[^:]{1,30}:\s*/, "");
 const greetingOf = (h) => (h < 12
-  ? { text: "สวัสดีตอนเช้า", Icon: WbSunnyRounded, tone: "#f59e0b" }
-  : h < 17 ? { text: "สวัสดีตอนบ่าย", Icon: WbTwilightRounded, tone: "#f59e0b" }
-    : { text: "สวัสดีตอนเย็น", Icon: NightsStayRounded, tone: "#6366f1" });
+  ? { text: "สวัสดีตอนเช้า", Icon: WbSunnyRounded, tone: C.amber }
+  : h < 17 ? { text: "สวัสดีตอนบ่าย", Icon: WbTwilightRounded, tone: C.amber }
+    : { text: "สวัสดีตอนเย็น", Icon: NightsStayRounded, tone: C.purple });
 
 const countText = (n) => (n > 99 ? "99+" : String(n));
 
@@ -72,7 +73,7 @@ const countText = (n) => (n > 99 ? "99+" : String(n));
 export const HOME_HIDDEN_CATS = ["website"];
 
 /** สีไอคอนของปุ่มหลัก 4 ช่อง — พื้นช่องเป็นขาว สีอยู่ที่ไอคอนอย่างเดียว (3 ธ.ค. 2569 "ให้ดูคลีน") */
-const HUB_TONES = [{ ink: "#e11d48" }, { ink: "#7c3aed" }, { ink: "#2563eb" }, { ink: "#d97706" }];
+const HUB_TONES = [{ ink: C.red }, { ink: C.purple }, { ink: C.blue }, { ink: C.amber }];
 
 /**
  * @param {object} props
@@ -157,7 +158,7 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
         // ✅ (1 พ.ย. 2569 ผู้ใช้: "งานของฉันหายไปไหน") — ทุกคนยกเว้นเซลมี "งานของฉัน" (แอดมิน/ผู้จัดการก็รับผิดชอบงานได้)
         // 🔁 (1 พ.ย. 2569 ผู้ใช้: "ปุ่มดูไม่เข้าธีม") หน้าตาเดียวกับปุ่ม 4 ช่อง — ไอคอนในวงกลมสีอ่อน · ชื่อตัวหนา · สรุปใต้ชื่อ
         <Link to="/technician/jobs" className="mh-myjobs">
-          <span className="mh-myjobs-art" aria-hidden="true"><AppIcon.MyJobs className="mh-myjobs-icon" style={{ color: "#dc2626", fill: "#dc2626" }} /></span>
+          <span className="mh-myjobs-art" aria-hidden="true"><AppIcon.MyJobs className="mh-myjobs-icon" style={{ color: C.white, fill: C.white }} /></span>
           <span className="mh-myjobs-text">
             <span className="mh-myjobs-title">งานของฉัน</span>
             <span className="mh-myjobs-sum">

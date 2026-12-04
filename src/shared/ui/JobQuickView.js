@@ -11,6 +11,7 @@
  * @param employees [{ fname, imageUrl }] — รูปผู้ปฏิบัติงาน
  * @param showValue แสดงมูลค่างาน
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Avatar, Box, Button, Stack, Typography } from "@mui/material";
@@ -29,7 +30,7 @@ import moment from "moment";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
 
-const STATUS_COLOR = { "กำลังรอยืนยัน": "#d97706", ยืนยันแล้ว: "#2563eb", กำลังดำเนินการ: "#7c3aed", ดำเนินการเสร็จสิ้น: "#059669" };
+const STATUS_COLOR = { "กำลังรอยืนยัน": C.amber, ยืนยันแล้ว: C.blue, กำลังดำเนินการ: C.purple, ดำเนินการเสร็จสิ้น: C.green };
 const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`;
 
 /**
@@ -39,18 +40,18 @@ const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFracti
  *      ช่องที่ไม่มีข้อมูลซ่อน · การ์ดที่ยังว่างย่อเหลือบรรทัดเดียว (หัวข้อซ้าย · "ยังไม่มี" ขวา) ไม่กินพื้นที่
  */
 // 🎨 (29 พ.ย. 2569 ผู้ใช้: "ทำให้มีสีสันนิดหน่อย พอแยกออกว่าข้อมูลอะไร ดูผ่านๆ") — แต่ละกลุ่มมีสีประจำ (ไอคอน/หัวข้อ) โทนอ่อน ไม่ระบายทั้งกล่อง
-const TONES = { time: "#2563eb", place: "#0d9488", people: "#7c3aed", team: "#4f46e5", value: "#059669", note: "#d97706" };
-const soft = (c, pct = 10) => `color-mix(in srgb, ${c} ${pct}%, #fff)`;
-const Head = ({ icon, title, right, tone = "#475569" }) => (
+const TONES = { time: C.blue, place: C.teal, people: C.purple, team: C.cyan, value: C.green, note: C.amber };
+const soft = (c, pct = 10) => `color-mix(in srgb, ${c} ${pct}%, ${C.white})`;
+const Head = ({ icon, title, right, tone = C.sub }) => (
   <Stack direction="row" alignItems="center" spacing={0.9} sx={{ minWidth: 0 }}>
     <Box sx={{ width: 28, height: 28, borderRadius: 2, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: soft(tone, 11), color: tone, "& svg": { fontSize: 17 } }}>{icon}</Box>
-    <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 800, fontSize: "0.92rem", color: INK }} noWrap>{title}</Typography>
+    <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.md, color: INK }} noWrap>{title}</Typography>
     {right}
   </Stack>
 );
 const Section = ({ icon, title, empty, children, sx, tone }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, px: { xs: 1.5, sm: 1.75 }, py: empty ? 1.1 : { xs: 1.25, sm: 1.5 }, ...sx }}>
-    <Head icon={icon} title={title} tone={tone} right={empty ? <Typography sx={{ fontSize: "0.8rem", color: "#94a3b8", fontWeight: 600, flexShrink: 0 }}>{empty}</Typography> : null} />
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, px: { xs: 1.5, sm: 1.75 }, py: empty ? 1.1 : { xs: 1.25, sm: 1.5 }, ...sx }}>
+    <Head icon={icon} title={title} tone={tone} right={empty ? <Typography sx={{ fontSize: FS.sm, color: C.faint, fontWeight: FW.semi, flexShrink: 0 }}>{empty}</Typography> : null} />
     {!empty && <Box sx={{ mt: 1.1 }}>{children}</Box>}
   </Box>
 );
@@ -62,12 +63,12 @@ const Group = ({ icon, title, rows, first, tone = MUTED }) => {
     <Box sx={{ pt: first ? 0 : 1.25, mt: first ? 0 : 1.25, borderTop: first ? 0 : `1px solid ${LINE}` }}>
       <Stack direction="row" alignItems="center" spacing={0.6} sx={{ mb: 0.6 }}>
         <Box sx={{ width: 22, height: 22, borderRadius: 1.5, display: "grid", placeItems: "center", bgcolor: soft(tone, 11), color: tone, "& svg": { fontSize: 14 } }}>{icon}</Box>
-        <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, color: tone, letterSpacing: 0.2 }}>{title}</Typography>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: tone, letterSpacing: 0.2 }}>{title}</Typography>
       </Stack>
       {shown.map((r) => (
         <Box key={r.label} sx={{ display: "grid", gridTemplateColumns: { xs: "96px minmax(0,1fr)", sm: "112px minmax(0,1fr)" }, columnGap: 1.25, py: 0.45, alignItems: "baseline" }}>
-          <Typography sx={{ fontSize: "0.8rem", color: MUTED, fontWeight: 500 }}>{r.label}</Typography>
-          <Box sx={{ fontSize: "0.88rem", fontWeight: 700, color: INK, wordBreak: "break-word", lineHeight: 1.45 }}>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, fontWeight: FW.medium }}>{r.label}</Typography>
+          <Box sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK, wordBreak: "break-word", lineHeight: 1.45 }}>
             {r.value !== "" && r.value != null ? r.value : <Empty>{r.emptyText || "—"}</Empty>}
           </Box>
         </Box>
@@ -75,7 +76,7 @@ const Group = ({ icon, title, rows, first, tone = MUTED }) => {
     </Box>
   );
 };
-const Empty = ({ children = "—" }) => <Typography component="span" sx={{ fontSize: "0.84rem", color: "#94a3b8", fontWeight: 600 }}>{children}</Typography>;
+const Empty = ({ children = "—" }) => <Typography component="span" sx={{ fontSize: FS.base, color: C.faint, fontWeight: FW.semi }}>{children}</Typography>;
 
 /** วันที่เข้างาน (ไม่รวมเวลา) + จำนวนวัน */
 const dateText = (e) => {
@@ -105,7 +106,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
 
   const avatarOf = (n) => employees.find((e) => e.fname === n)?.imageUrl;
   const workers = ev ? [...new Set([ev.team, ...((ev.teamMembers || []).map((m) => m?.name))].filter(Boolean))] : [];
-  const tone = STATUS_COLOR[ev?.status] || "#64748b";
+  const tone = STATUS_COLOR[ev?.status] || C.muted;
   const hasValue = ev && ev.workValue !== null && ev.workValue !== undefined && ev.workValue !== "";
 
   return (
@@ -115,7 +116,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
       actions={ev ? (
         <Button size="small" variant="outlined" startIcon={<OpenInNewRounded sx={{ fontSize: 16 }} />}
           onClick={() => { onClose(); navigate(`/operation/${ev._id}`); }}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, whiteSpace: "nowrap", display: { xs: "none", sm: "inline-flex" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, whiteSpace: "nowrap", display: { xs: "none", sm: "inline-flex" } }}>
           เปิดหน้าการดำเนินงาน
         </Button>
       ) : null}>
@@ -123,18 +124,18 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           เดิมวงหมุนเล็กกลางกล่อง แล้วกล่องขยายพรวดเมื่อข้อมูลมา → โครงจางๆ ขนาด/ตำแหน่งเดียวกับเนื้อหาจริง แล้วเนื้อหาจางเข้าแทนที่ (กล่องไม่เปลี่ยนขนาด) */}
       {!ev ? (
         err ? (
-          <Stack alignItems="center" sx={{ py: 6 }}><Typography sx={{ color: "#dc2626", fontSize: "0.88rem" }}>{err}</Typography></Stack>
+          <Stack alignItems="center" sx={{ py: 6 }}><Typography sx={{ color: C.red, fontSize: FS.md }}>{err}</Typography></Stack>
         ) : (
           <Box aria-busy="true" sx={{ p: { xs: 1.25, sm: 2.5 }, display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(0,1fr)" },
             "@keyframes ttSkel": { "0%,100%": { opacity: 0.55 }, "50%": { opacity: 1 } }, "& .sk": { animation: "ttSkel 1.2s ease-in-out infinite" } }}>
             <Stack spacing={1.5}>
-              <Box className="sk" sx={{ height: 268, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
-              <Box className="sk" sx={{ height: 96, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 268, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 96, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }} />
             </Stack>
             <Stack spacing={1.5}>
-              <Box className="sk" sx={{ height: 90, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
-              <Box className="sk" sx={{ height: 150, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
-              <Box className="sk" sx={{ height: 120, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 90, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 150, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }} />
+              <Box className="sk" sx={{ height: 120, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }} />
             </Stack>
           </Box>
         )
@@ -146,16 +147,16 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           {/* สถานะ + ข้อมูลงาน
               🔁 (29 พ.ย. 2569 ผู้ใช้: "อยากให้แสดงรายละเอียด และจัดวางการแสดงข้อมูลให้ครบ ดูง่าย และสมบูรณ์กว่านี้")
               แถวป้าย: สถานะ · ประเภทงาน/ระบบ · ด่วน · งานสัญญา — ช่องข้อมูลแบ่งกลุ่ม: เวลา (วันที่/เวลา/ครั้งที่) · สถานที่ · ผู้เกี่ยวข้อง */}
-          <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, px: { xs: 1.5, sm: 1.75 }, py: { xs: 1.25, sm: 1.5 } }}>
+          <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, px: { xs: 1.5, sm: 1.75 }, py: { xs: 1.25, sm: 1.5 } }}>
             <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.75, mb: 1.25, pb: 1.25, borderBottom: `1px solid ${LINE}` }}>
               <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 26, px: 1.1, borderRadius: 99,
-                bgcolor: alpha(tone, 0.1), color: tone, fontSize: "0.8rem", fontWeight: 700 }}>
+                bgcolor: alpha(tone, 0.1), color: tone, fontSize: FS.sm, fontWeight: FW.semi }}>
                 <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: tone }} />{ev.status || "—"}
                 {ev.closeRequested && ev.status !== "ดำเนินการเสร็จสิ้น" ? " · ขอปิดงานแล้ว" : ""}
               </Box>
               {ev.title && <JobTypeChip job={ev} soft size="medium" />}
-              {ev.system && <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: INK }}>{ev.system}</Typography>}
-              {ev.priority === "urgent" && <Box component="span" sx={{ px: 0.9, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: "0.72rem", fontWeight: 700, color: "#b91c1c", bgcolor: "#fef2f2" }}>ด่วน</Box>}
+              {ev.system && <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{ev.system}</Typography>}
+              {ev.priority === "urgent" && <Box component="span" sx={{ px: 0.9, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 99, fontSize: FS.xs, fontWeight: FW.semi, color: C.redDark, bgcolor: C.redSoft }}>ด่วน</Box>}
             </Stack>
             <Group first tone={TONES.time} icon={<CalendarMonthRounded />} title="กำหนดการ" rows={[
               { label: "วันที่เข้างาน", value: dateText(ev), always: true },
@@ -174,7 +175,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
               { label: "ผู้ติดต่อหน้างาน", value: ev.contactName || ev.contactTel ? (
                 <>
                   {ev.contactName || ""}
-                  {ev.contactTel && <Box component="a" href={`tel:${ev.contactTel}`} sx={{ display: ev.contactName ? "block" : "inline", fontSize: "0.84rem", fontWeight: 600, color: "#2563eb", textDecoration: "none" }}>{ev.contactTel}</Box>}
+                  {ev.contactTel && <Box component="a" href={`tel:${ev.contactTel}`} sx={{ display: ev.contactName ? "block" : "inline", fontSize: FS.base, fontWeight: FW.semi, color: C.blue, textDecoration: "none" }}>{ev.contactTel}</Box>}
                 </>
               ) : "" },
             ]} />
@@ -188,12 +189,12 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
               <Stack spacing={0.75}>
                 {workers.map((n, i) => (
                   <Stack key={n} direction="row" alignItems="center" spacing={1}>
-                    <Box sx={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: "0.74rem", fontWeight: 800,
-                      bgcolor: i === 0 ? "#eff6ff" : "#f1f5f9", color: i === 0 ? "#2563eb" : "#475569" }}>{i + 1}</Box>
+                    <Box sx={{ width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: FS.xs, fontWeight: FW.bold,
+                      bgcolor: i === 0 ? C.blueSoft : C.fill, color: i === 0 ? C.blue : C.sub }}>{i + 1}</Box>
                     <Avatar src={hasValidAvatar(avatarOf(n)) ? avatarOf(n) : undefined}
-                      sx={{ width: 30, height: 30, fontSize: 13, fontWeight: 700, bgcolor: `color-mix(in srgb, ${personColor(n)} 14%, #fff)`, color: personColor(n) }}>{personInitial(n)}</Avatar>
-                    <Typography sx={{ fontWeight: 700, fontSize: "0.9rem", color: INK, flex: 1, minWidth: 0 }} noWrap>{n}</Typography>
-                    {i === 0 && <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 800, color: "#1d4ed8", bgcolor: "#dbeafe", borderRadius: 99, px: 1, py: 0.25 }}>หัวหน้าทีม</Box>}
+                      sx={{ width: 30, height: 30, fontSize: 13, fontWeight: FW.semi, bgcolor: `color-mix(in srgb, ${personColor(n)} 14%, ${C.white})`, color: personColor(n) }}>{personInitial(n)}</Avatar>
+                    <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK, flex: 1, minWidth: 0 }} noWrap>{n}</Typography>
+                    {i === 0 && <Box component="span" sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: C.blueDark, bgcolor: C.blueTint, borderRadius: 99, px: 1, py: 0.25 }}>หัวหน้าทีม</Box>}
                   </Stack>
                 ))}
               </Stack>
@@ -212,19 +213,19 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
                   <Box>
                     {/* มูลค่าครั้งนี้ของงาน (1 ค่า) + มูลค่างานรวมเทียบ */}
                     {hasValue
-                      ? <Typography sx={{ fontSize: "1.4rem", fontWeight: 900, color: INK, fontVariantNumeric: "tabular-nums" }}>{baht(ev.workValue)}</Typography>
-                      : <Typography sx={{ fontSize: "0.86rem", fontWeight: 600, color: "#94a3b8" }}>ยังไม่ใส่มูลค่าครั้งนี้</Typography>}
+                      ? <Typography sx={{ fontSize: FS.display, fontWeight: FW.bold, color: INK, fontVariantNumeric: "tabular-nums" }}>{baht(ev.workValue)}</Typography>
+                      : <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.faint }}>ยังไม่ใส่มูลค่าครั้งนี้</Typography>}
                     {total !== null && (
-                      <Typography sx={{ fontSize: "0.78rem", color: MUTED }}>มูลค่างานรวม{ev.contractGroupId ? " (ทั้งสัญญา)" : ""} {baht(total)}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: MUTED }}>มูลค่างานรวม{ev.contractGroupId ? " (ทั้งสัญญา)" : ""} {baht(total)}</Typography>
                     )}
                     {/* ผลงานรายคน — ช่างลงเอง ไม่รวมกัน */}
                     {workers.length > 0 && (
                       <Box sx={{ mt: 1.25, pt: 1, borderTop: `1px dashed ${LINE}` }}>
-                        <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, color: MUTED, mb: 0.25 }}>ผลงานรายคน (ช่างลงเอง · ไม่รวมกัน)</Typography>
+                        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: MUTED, mb: 0.25 }}>ผลงานรายคน (ช่างลงเอง · ไม่รวมกัน)</Typography>
                         {rows.map(({ n, v }) => (
                           <Stack key={n} direction="row" alignItems="center" sx={{ py: 0.4 }}>
-                            <Typography sx={{ flex: 1, fontSize: "0.84rem", fontWeight: 700, color: INK }}>{n}</Typography>
-                            <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: v ? INK : "#94a3b8", fontVariantNumeric: "tabular-nums" }}>{v ? baht(v.net) : "ยังไม่ลง"}</Typography>
+                            <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{n}</Typography>
+                            <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: v ? INK : C.faint, fontVariantNumeric: "tabular-nums" }}>{v ? baht(v.net) : "ยังไม่ลง"}</Typography>
                           </Stack>
                         ))}
                       </Box>
@@ -238,18 +239,18 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           {/* 🔁 (4 พ.ย. 2569 ผู้ใช้: "ให้เหลือรายละเอียดงานที่ทำช่องเดียว และดูง่าย") — ช่องเดียว (description) · บันทึกเดิมของช่าง (workNote) ต่อท้าย */}
           <Section tone={TONES.note} icon={<NotesRounded />} title="รายละเอียดงานที่ทำ" empty={!ev.description && !ev.workNote && !ev.equipment && !ev.remark && !ev.statusNote ? "ยังไม่ได้ระบุ" : ""}>
             {ev.description
-              ? <Typography sx={{ fontSize: "0.88rem", color: INK, whiteSpace: "pre-line", lineHeight: 1.7 }}>{ev.description}</Typography>
+              ? <Typography sx={{ fontSize: FS.md, color: INK, whiteSpace: "pre-line", lineHeight: 1.7 }}>{ev.description}</Typography>
               : !ev.workNote && <Empty>ยังไม่ได้ระบุ</Empty>}
             {ev.workNote && (
-              <Typography sx={{ fontSize: "0.84rem", color: MUTED, whiteSpace: "pre-line", lineHeight: 1.6, mt: ev.description ? 1 : 0 }}>
+              <Typography sx={{ fontSize: FS.base, color: MUTED, whiteSpace: "pre-line", lineHeight: 1.6, mt: ev.description ? 1 : 0 }}>
                 <b>บันทึกเดิมจากช่าง:</b> {ev.workNote}
               </Typography>
             )}
             {(ev.equipment || ev.remark || ev.statusNote) && (
               <Stack spacing={0.75} sx={{ mt: 1.25, pt: 1.25, borderTop: `1px dashed ${LINE}` }}>
-                {ev.equipment && <Typography sx={{ fontSize: "0.84rem", color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: 700 }}>อุปกรณ์ที่ใช้: </Box>{ev.equipment}</Typography>}
-                {ev.remark && <Typography sx={{ fontSize: "0.84rem", color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: 700 }}>หมายเหตุ: </Box>{ev.remark}</Typography>}
-                {ev.statusNote && <Typography sx={{ fontSize: "0.84rem", color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: 700 }}>หมายเหตุสถานะ: </Box>{ev.statusNote}</Typography>}
+                {ev.equipment && <Typography sx={{ fontSize: FS.base, color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: FW.semi }}>อุปกรณ์ที่ใช้: </Box>{ev.equipment}</Typography>}
+                {ev.remark && <Typography sx={{ fontSize: FS.base, color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: FW.semi }}>หมายเหตุ: </Box>{ev.remark}</Typography>}
+                {ev.statusNote && <Typography sx={{ fontSize: FS.base, color: INK, whiteSpace: "pre-line" }}><Box component="span" sx={{ color: MUTED, fontWeight: FW.semi }}>หมายเหตุสถานะ: </Box>{ev.statusNote}</Typography>}
               </Stack>
             )}
           </Section>
@@ -261,7 +262,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
           <JobDocsSummaryCard event={ev} sx={{ mt: 0 }} />
 
           <Button fullWidth variant="outlined" startIcon={<OpenInNewRounded />} onClick={() => { onClose(); navigate(`/operation/${ev._id}`); }}
-            sx={{ display: { xs: "flex", sm: "none" }, textTransform: "none", fontWeight: 800, borderRadius: 2.5, py: 1.1, bgcolor: "#fff" }}>
+            sx={{ display: { xs: "flex", sm: "none" }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, py: 1.1, bgcolor: C.white }}>
             เปิดหน้าการดำเนินงาน
           </Button>
         </Stack>

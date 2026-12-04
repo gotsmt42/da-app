@@ -5,6 +5,7 @@
  *   แถบใต้วันที่ของแต่ละรายการ: วันหยุดนักขัตฤกษ์ (ชื่อ + ราชการ/ธนาคาร) · วันหยุดประจำสัปดาห์ · วันทำงานปกติ
  * ⚠️ ดึงครั้งเดียวต่อการเปิดแอป (เก็บไว้ในตัวแปรระดับโมดูล) — ข้อมูลไม่กี่สิบรายการ ไม่เปลี่ยนระหว่างวัน
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import moment from "moment";
 import { Box, Stack, Typography } from "@mui/material";
@@ -55,9 +56,9 @@ export const dayKind = (date, holidays, cfg) => {
  *   เลิกแถบ "วันหยุดเดือนนี้" (ปุ่มเยอะ ทำให้สับสน — เลือกวันจากช่องวันที่แทน)
  */
 const TONE = {
-  public: { icon: <Celebration />, color: "#b91c1c", bg: "#fef2f2", border: "#fecaca", tag: "วันหยุดนักขัตฤกษ์" },
-  rest: { icon: <Weekend />, color: "#b45309", bg: "#fffbeb", border: "#fde68a", tag: "วันหยุดประจำสัปดาห์" },
-  work: { icon: <WorkOutline />, color: "#475569", bg: "#f8fafc", border: "#e6e9ef", tag: "วันทำงาน" },
+  public: { icon: <Celebration />, color: C.redDark, bg: C.redSoft, border: C.redLine, tag: "วันหยุดนักขัตฤกษ์" },
+  rest: { icon: <Weekend />, color: C.amberDark, bg: C.amberSoft, border: C.amberLine, tag: "วันหยุดประจำสัปดาห์" },
+  work: { icon: <WorkOutline />, color: C.sub, bg: C.surface, border: C.line, tag: "วันทำงาน" },
 };
 const RULE = {
   work: "OT วันทำงาน เริ่มหลังเลิกงาน 17:30",
@@ -82,8 +83,8 @@ export default function OtDayInfo({ date, cfg, holidays, compact = false, note =
     return (
       <Stack direction="row" spacing={0.75} alignItems="center" title={RULE[d.kind]} sx={{ px: 0.25, minWidth: 0 }}>
         <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: t.color, flexShrink: 0 }} />
-        <Typography noWrap sx={{ fontSize: "0.76rem", color: TEXT_SUB, minWidth: 0 }}>
-          <Box component="span" sx={{ fontWeight: 600, color: "#334155" }}>{d.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${d.label}` : t.tag}</Box>
+        <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, minWidth: 0 }}>
+          <Box component="span" sx={{ fontWeight: FW.semi, color: C.text }}>{d.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${d.label}` : t.tag}</Box>
           {note ? ` · ${note}` : ""}
         </Typography>
       </Stack>
@@ -91,18 +92,18 @@ export default function OtDayInfo({ date, cfg, holidays, compact = false, note =
   }
   return (
     <Stack direction="row" spacing={1.25} alignItems="center" sx={{ borderRadius: 2.5, border: `1px solid ${t.border}`, bgcolor: t.bg, px: 1.5, py: 1 }}>
-      <Box sx={{ width: 32, height: 32, borderRadius: 2, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "#fff", color: t.color, border: `1px solid ${t.border}`, "& svg": { fontSize: 18 } }}>
+      <Box sx={{ width: 32, height: 32, borderRadius: 2, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.white, color: t.color, border: `1px solid ${t.border}`, "& svg": { fontSize: 18 } }}>
         {t.icon}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: TEXT_MAIN, lineHeight: 1.35 }} noWrap>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: TEXT_MAIN, lineHeight: 1.35 }} noWrap>
           วัน{dow}ที่ {thaiDate(date)}
           {d.kind === "public" && <Box component="span" sx={{ color: t.color }}> · {d.label}</Box>}
         </Typography>
-        <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, lineHeight: 1.35 }} noWrap>{RULE[d.kind]}</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.35 }} noWrap>{RULE[d.kind]}</Typography>
       </Box>
-      <Box component="span" sx={{ flexShrink: 0, px: 1, height: 24, display: "inline-flex", alignItems: "center", borderRadius: 99, bgcolor: "#fff", border: `1px solid ${t.border}`,
-        color: t.color, fontSize: "0.72rem", fontWeight: 800, whiteSpace: "nowrap" }}>{t.tag}</Box>
+      <Box component="span" sx={{ flexShrink: 0, px: 1, height: 24, display: "inline-flex", alignItems: "center", borderRadius: 99, bgcolor: C.white, border: `1px solid ${t.border}`,
+        color: t.color, fontSize: FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap" }}>{t.tag}</Box>
     </Stack>
   );
 }

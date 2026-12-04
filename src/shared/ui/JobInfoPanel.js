@@ -5,12 +5,13 @@
  *    พื้นเทาอ่อน มีเส้นคั่นทุกแถว (ใช้คู่กับ InfoLine) · หัวกล่องกดย่อ/ขยาย · จำค่าไว้ในเครื่อง (ใช้ร่วมทุกการ์ด)
  *    · แถวที่กำลังกรอกค่า (มีช่อง input) ป้ายขึ้นบน ตัวแก้ไขกว้างเต็มกล่อง
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useState } from "react";
 import { Box, ButtonBase, Collapse, Stack, Typography } from "@mui/material";
 import { ExpandMoreRounded as ExpandMore } from "@mui/icons-material";
 
 const KEY = "tt-job-info-open";
-const LINE = "#eef2f7";
+const LINE = C.fill;
 
 export default function JobInfoPanel({ children, title = "ข้อมูลงาน", sx }) {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } });
@@ -20,7 +21,7 @@ export default function JobInfoPanel({ children, title = "ข้อมูลง�
   };
   return (
     <Box onClick={(e) => e.stopPropagation()} sx={{
-      width: "100%", boxSizing: "border-box", cursor: "default", px: 1.5, py: 0.25, borderRadius: "12px", bgcolor: "#f8fafc", border: `1px solid ${LINE}`,
+      width: "100%", boxSizing: "border-box", cursor: "default", px: 1.5, py: 0.25, borderRadius: "12px", bgcolor: C.surface, border: `1px solid ${LINE}`,
       "& .tt-info-line": { borderTop: `1px solid ${LINE}` },
       "& .MuiCollapse-wrapperInner .tt-info-line:first-of-type": { borderTop: 0 },
       "& .MuiCollapse-wrapperInner > div > .tt-info-line:first-of-type": { borderTop: 0 },
@@ -31,9 +32,9 @@ export default function JobInfoPanel({ children, title = "ข้อมูลง�
     }}>
       <ButtonBase onClick={toggle} aria-expanded={open}
         sx={{ width: "100%", justifyContent: "space-between", py: 0.9, fontFamily: "inherit", borderBottom: open ? `1px solid ${LINE}` : "none" }}>
-        <Typography component="span" sx={{ fontSize: "0.82rem", fontWeight: 800, color: "#334155" }}>{title}</Typography>
-        <Stack direction="row" alignItems="center" spacing={0.25} sx={{ color: "#64748b" }}>
-          <Typography component="span" sx={{ fontSize: "0.76rem", fontWeight: 700 }}>{open ? "ย่อ" : "แสดง"}</Typography>
+        <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.text }}>{title}</Typography>
+        <Stack direction="row" alignItems="center" spacing={0.25} sx={{ color: C.muted }}>
+          <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{open ? "ย่อ" : "แสดง"}</Typography>
           <ExpandMore sx={{ fontSize: 20, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }} />
         </Stack>
       </ButtonBase>

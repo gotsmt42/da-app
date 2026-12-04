@@ -1,3 +1,4 @@
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { Pagination, Stack, Typography } from "@mui/material";
 
@@ -31,9 +32,9 @@ export function PageBar({ page, pageCount, total, size, setPage, unit = "รา�
   return (
     <Stack
       direction={{ xs: "column", sm: "row" }} alignItems="center" justifyContent="space-between" spacing={1}
-      sx={{ mt: 1.25, pt: 1.25, borderTop: "1px solid #e6e9ef", ...sx }}
+      sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${C.line}`, ...sx }}
     >
-      <Typography sx={{ fontSize: "0.76rem", color: "#64748b", fontWeight: 600 }}>
+      <Typography sx={{ fontSize: FS.sm, color: C.muted, fontWeight: FW.semi }}>
         แสดง {from.toLocaleString()}–{to.toLocaleString()} จาก {total.toLocaleString()} {unit}
       </Typography>
       <Pagination count={pageCount} page={page} onChange={(_, n) => setPage(n)} size="small" siblingCount={1} />

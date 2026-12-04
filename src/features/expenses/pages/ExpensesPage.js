@@ -18,13 +18,14 @@
  * ⚠️ การสลับไปอีกหน้าใช้เมนู (แถบล่างมือถือ/เมนูข้าง) เป็นหลัก — ในหน้ามีแค่ลิงก์ข้อความเล็กๆ ไว้
  * เผื่อคนที่เข้ามาจากแจ้งเตือน ไม่เอาแถบแท็บกลับมาอีกเพราะนั่นคือสิ่งที่ทำให้หน้ารกตั้งแต่แรก
  */
+import { C, FW, FS } from "@/shared/theme";
 import IconGradients, { gradFill } from "@/shared/ui/IconGradients";
 import { useCallback, useEffect, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { Link as RouterLink, Navigate, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, Stack, Typography, Button, IconButton, Badge, ButtonBase } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { AddRounded as Add, PaymentsRounded as Payments, ReceiptLongRounded as ReceiptLong, FactCheckRounded as FactCheck, InsightsRounded as Insights, WarningAmberRounded as WarningAmber, AccountBalanceWalletRounded as AccountBalanceWallet, EngineeringRounded as Engineering, TuneRounded as Tune } from "@mui/icons-material";
+import { AddRounded as Add, PaymentsRounded as Payments, ReceiptLongRounded as ReceiptLong, FactCheckRounded as FactCheck, InsightsRounded as Insights, WarningAmberRounded as WarningAmber, AccountBalanceWalletRounded as AccountBalanceWallet, ContactPageRounded as WagePage, TuneRounded as Tune } from "@mui/icons-material";
 
 import usePermissions from "@/shared/hooks/usePermissions";
 import { refreshAppBadges } from "@/shared/hooks/useAppBadges";
@@ -39,8 +40,8 @@ import ExpenseReport from "./ExpenseReport";
 import { KIND_META, slipMeta, baht, TEXT_SUB, TEXT_MAIN, BORDER_MAIN } from "../expenseMeta";
 import { PAGE_SX } from "@/shared/ui/PageKit";
 
-const INBOX_COLOR = "#d97706";
-const REPORT_COLOR = "#1d4ed8";
+const INBOX_COLOR = C.amber;
+const REPORT_COLOR = C.blueDark;
 
 /** ป้ายประจำหน้า — สี/ไอคอน/ชื่อ/คำอธิบาย/ปุ่มหลัก ของแต่ละหน้า */
 export const VIEW_META = {
@@ -77,21 +78,21 @@ export const VIEW_META = {
    */
   contractor: {
     path: "/expenses/contractors",
-    title: "ใบเบิกค่าจ้างผู้รับเหมา",
-    icon: Engineering,
+    title: "ใบเบิกค่าจ้าง",
+    icon: WagePage,
     color: KIND_META.contractor.color,
     dark: KIND_META.contractor.dark,
     soft: KIND_META.contractor.soft,
     sub: "เบิกค่าแรง/ค่าจ้างเหมาตามงวดงาน · หัก ณ ที่จ่ายและเงินมัดจำ · จ่ายตรงเข้าบัญชีผู้รับเหมา",
-    action: "ออกใบค่าจ้าง",
+    action: "ออกใบเบิกค่าจ้าง",
   },
   inbox: {
     path: "/expenses/approvals",
     title: "รออนุมัติเบิก-เคลม",
     icon: FactCheck,
     color: INBOX_COLOR,
-    dark: "#b45309",
-    soft: "#fffbeb",
+    dark: C.amberDark,
+    soft: C.amberSoft,
     sub: "คิวงานตามขั้น — ตรวจสอบ · อนุมัติ · อนุมัติเบิกจ่าย",
     action: "",
   },
@@ -100,8 +101,8 @@ export const VIEW_META = {
     title: "รายงานเบิก-เคลม",
     icon: Insights,
     color: REPORT_COLOR,
-    dark: "#1e3a8a",
-    soft: "#eff6ff",
+    dark: C.blueDark,
+    soft: C.blueSoft,
     sub: "ย้อนหลังตามช่วงเวลา · ใครค้างเท่าไร · งานไหนใช้งบเท่าไร",
     action: "",
   },
@@ -114,19 +115,19 @@ const StatPill = ({ label, value, color, active, alert, onClick }) => (
     onClick={onClick}
     sx={{
       flex: "0 0 auto", minWidth: 118, px: 1.5, py: 1, borderRadius: 2.5, cursor: onClick ? "pointer" : "default",
-      bgcolor: "#fff",
-      border: `1px solid ${active ? "#334155" : alert ? alpha("#dc2626", 0.4) : BORDER_MAIN}`,
-      boxShadow: active ? "inset 0 0 0 1px #334155" : "none",
+      bgcolor: C.white,
+      border: `1px solid ${active ? C.text : alert ? alpha(C.red, 0.4) : BORDER_MAIN}`,
+      boxShadow: active ? `inset 0 0 0 1px ${C.text}` : "none",
       transition: "border-color .15s",
       "&:hover": onClick ? { borderColor: color } : undefined,
     }}
   >
-    <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 700, display: "block", lineHeight: 1.3 }} noWrap>
-      {alert && <WarningAmber sx={{ fontSize: 13, color: "#dc2626", mr: 0.4, verticalAlign: "-2px" }} />}
+    <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, display: "block", lineHeight: 1.3 }} noWrap>
+      {alert && <WarningAmber sx={{ fontSize: 13, color: C.red, mr: 0.4, verticalAlign: "-2px" }} />}
       {label}
     </Typography>
     {/* ✅ ตัวเลขทุกช่องสีเดียวกัน (ยกเว้นเตือน) — เดิมแต่ละช่องคนละสี อ่านแล้วตาลาย (ผู้ใช้แจ้ง) */}
-    <Typography sx={{ fontWeight: 900, fontSize: "1.15rem", color: alert ? "#dc2626" : TEXT_MAIN, lineHeight: 1.25 }} noWrap>
+    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: alert ? C.red : TEXT_MAIN, lineHeight: 1.25 }} noWrap>
       {value}
     </Typography>
   </Box>
@@ -242,20 +243,20 @@ export default function ExpensesPage({ view: viewProp }) {
   // ── ตัวเลขสรุปเฉพาะของหน้านี้ ──────────────────────────────────────────
   const stats = [];
   if (view === "advance") {
-    stats.push({ key: "pending", label: "รอตรวจสอบ", value: summary?.pending ?? "–", color: "#d97706", onClick: () => pick("pending") });
-    stats.push({ key: "reviewed", label: "รออนุมัติ", value: summary?.reviewing ?? "–", color: "#b45309", onClick: () => pick("reviewed") });
-    stats.push({ key: "approved", label: "รออนุมัติเบิกจ่าย", value: summary?.toPay ?? "–", color: "#2563eb", onClick: () => pick("approved") });
+    stats.push({ key: "pending", label: "รอตรวจสอบ", value: summary?.pending ?? "–", color: C.amber, onClick: () => pick("pending") });
+    stats.push({ key: "reviewed", label: "รออนุมัติ", value: summary?.reviewing ?? "–", color: C.amberDark, onClick: () => pick("reviewed") });
+    stats.push({ key: "approved", label: "รออนุมัติเบิกจ่าย", value: summary?.toPay ?? "–", color: C.blue, onClick: () => pick("approved") });
     stats.push({
       key: summary?.overdueClear ? "overdue" : "paid", label: "รอเคลียร์", value: summary?.awaitingClaim ?? "–",
-      color: "#0369a1", onClick: () => pick(summary?.overdueClear ? "overdue" : "paid"),
+      color: C.cyanDark, onClick: () => pick(summary?.overdueClear ? "overdue" : "paid"),
     });
     if (summary?.overdueClear > 0) {
-      stats.push({ key: "overdue", label: "เลยกำหนดเคลียร์", value: summary.overdueClear, color: "#dc2626", alert: true, onClick: () => pick("overdue") });
+      stats.push({ key: "overdue", label: "เลยกำหนดเคลียร์", value: summary.overdueClear, color: C.red, alert: true, onClick: () => pick("overdue") });
     }
     stats.push({ key: "__money", label: "ยอดเงินค้างเคลียร์", value: summary ? baht(summary.outstandingAmount) : "–", color: meta.color });
   } else if (view === "claim") {
-    stats.push({ key: "pending", label: "รอตรวจสอบ", value: summary?.pending ?? "–", color: "#d97706", onClick: () => pick("pending") });
-    stats.push({ key: "reviewed", label: "รออนุมัติ", value: summary?.reviewing ?? "–", color: "#b45309", onClick: () => pick("reviewed") });
+    stats.push({ key: "pending", label: "รอตรวจสอบ", value: summary?.pending ?? "–", color: C.amber, onClick: () => pick("pending") });
+    stats.push({ key: "reviewed", label: "รออนุมัติ", value: summary?.reviewing ?? "–", color: C.amberDark, onClick: () => pick("reviewed") });
     // ⚠️ ป้ายต้องตรงกับชนิดที่กำลังกรองอยู่ — ใบสำรองจ่ายไม่มี "ส่วนต่าง" ให้ปิด มีแต่เงินที่ต้องจ่ายคืน
     // (ตัวเลขเป็นยอดรวมของทั้งสองชนิดจาก /summary — เป็นคิวเดียวกันของฝ่ายบัญชี)
     stats.push({
@@ -266,19 +267,19 @@ export default function ExpensesPage({ view: viewProp }) {
     if (viewAll) stats.push({ key: "__await", label: "Advance ที่ยังไม่เคลียร์ (ทั้งทีม)", value: summary?.awaitingClaim ?? "–", color: KIND_META.advance.color });
   } else if (view === "contractor") {
     const c = summary?.contractor;
-    stats.push({ key: "pending", label: "รอตรวจสอบ", value: c?.pending ?? "–", color: "#d97706", onClick: () => pick("pending") });
-    stats.push({ key: "reviewed", label: "รออนุมัติ", value: c?.reviewing ?? "–", color: "#b45309", onClick: () => pick("reviewed") });
+    stats.push({ key: "pending", label: "รอตรวจสอบ", value: c?.pending ?? "–", color: C.amber, onClick: () => pick("pending") });
+    stats.push({ key: "reviewed", label: "รออนุมัติ", value: c?.reviewing ?? "–", color: C.amberDark, onClick: () => pick("reviewed") });
     stats.push({ key: "approved", label: "รออนุมัติเบิกจ่าย", value: c?.toPay ?? "–", color: meta.color, onClick: () => pick("approved") });
     stats.push({ key: "__ctrmoney", label: "อนุมัติแล้ว รอจ่ายผู้รับเหมา (สุทธิ)", value: c ? baht(c.toPayAmount) : "–", color: meta.dark });
   } else if (view === "inbox") {
     // ✅ ตัวเลขตามขั้นของสายอนุมัติ 3 ส่วน — การ์ดของขั้นที่ตัวเองไม่ได้รับผิดชอบไม่ต้องโชว์ให้รก
-    if (canReview) stats.push({ key: "__p", label: "รอตรวจสอบ", value: summary?.pending ?? "–", color: "#d97706" });
-    if (canApprove) stats.push({ key: "__r", label: "รออนุมัติ", value: summary?.reviewing ?? "–", color: "#b45309" });
+    if (canReview) stats.push({ key: "__p", label: "รอตรวจสอบ", value: summary?.pending ?? "–", color: C.amber });
+    if (canApprove) stats.push({ key: "__r", label: "รออนุมัติ", value: summary?.reviewing ?? "–", color: C.amberDark });
     if (canDisburse) {
-      stats.push({ key: "__t", label: "รออนุมัติเบิกจ่าย · Advance", value: summary?.toPay ?? "–", color: "#2563eb" });
+      stats.push({ key: "__t", label: "รออนุมัติเบิกจ่าย · Advance", value: summary?.toPay ?? "–", color: C.blue });
       stats.push({ key: "__s", label: "รออนุมัติเบิกจ่าย · ใบเคลม", value: summary?.toSettle ?? "–", color: KIND_META.claim.color });
     }
-    if (summary?.overdueClear > 0) stats.push({ key: "__o", label: "เลยกำหนดเคลียร์", value: summary.overdueClear, color: "#dc2626", alert: true });
+    if (summary?.overdueClear > 0) stats.push({ key: "__o", label: "เลยกำหนดเคลียร์", value: summary.overdueClear, color: C.red, alert: true });
   }
 
   // ตัวเลขเงินที่การ์ดสถานะในรายการไม่มี — ย้ายขึ้นหัวเพจ
@@ -291,7 +292,7 @@ export default function ExpensesPage({ view: viewProp }) {
     { key: "advance", to: "/expenses/advances", label: "ใบ Advance", color: KIND_META.advance.color },
     { key: "claim", to: "/expenses/claims", label: "ใบเคลม", color: KIND_META.claim.color },
     // 🔁 (24 ต.ค. 2569 ผู้ใช้: "ใช้คำในแถบให้สื่อความหมาย ไม่ใช่ ผรม. อย่างเดียว")
-    { key: "contractor", to: "/expenses/contractors", label: "ค่าจ้างผู้รับเหมา", color: KIND_META.contractor.color },
+    { key: "contractor", to: "/expenses/contractors", label: "ใบเบิกค่าจ้าง", color: KIND_META.contractor.color },
     ...(canHandle ? [{ key: "inbox", to: "/expenses/approvals", label: "รออนุมัติ", color: INBOX_COLOR }] : []),
     { key: "report", to: "/expenses/report", label: "รายงาน", color: REPORT_COLOR },
   ];
@@ -302,7 +303,7 @@ export default function ExpensesPage({ view: viewProp }) {
       <Box sx={{
         // ✅ หัวหน้าเพจพื้นขาว — สีประจำหน้าเหลือแค่ไอคอนกับปุ่มหลัก (เดิมพื้นสี + ขอบสี + แถบบนสี)
         borderRadius: 3, border: `1px solid ${BORDER_MAIN}`,
-        bgcolor: "#fff", px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5,
+        bgcolor: C.white, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5,
       }}>
         <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={{ xs: 1.25, sm: 2 }}>
           <Stack direction="row" alignItems={{ xs: "center", sm: "center" }} spacing={{ xs: 1.25, sm: 1.5 }} sx={{ flex: 1, minWidth: 0, position: "relative", pr: { xs: 6, sm: 0 } }}>
@@ -312,26 +313,26 @@ export default function ExpensesPage({ view: viewProp }) {
                 aria-label="ค้นหาและตัวกรอง" onClick={() => setMobileFiltersOpen(true)}
                 sx={{
                   display: { xs: "inline-flex", md: "none" }, position: "absolute", right: 0, top: "50%", transform: "translateY(-50%)",
-                  width: 42, height: 42, borderRadius: 2.5, border: `1px solid ${BORDER_MAIN}`, bgcolor: activeFilters ? alpha(meta.color, 0.08) : "#fff",
+                  width: 42, height: 42, borderRadius: 2.5, border: `1px solid ${BORDER_MAIN}`, bgcolor: activeFilters ? alpha(meta.color, 0.08) : C.white,
                   color: activeFilters ? meta.color : TEXT_MAIN,
                 }}
               >
-                <Badge badgeContent={activeFilters} color="error" sx={{ "& .MuiBadge-badge": { fontSize: "0.62rem", height: 16, minWidth: 16 } }}>
+                <Badge badgeContent={activeFilters} color="error" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}>
                   <Tune sx={{ fontSize: 21 }} />
                 </Badge>
               </IconButton>
             )}
             <Box sx={{
               // 🎨 (1 พ.ย. 2569 "ทุกหน้าให้เข้าธีมหน้าแรก") วงกลมสีอ่อน + ไอคอนไล่สี แบบปุ่มหน้าแรก (เดิมสี่เหลี่ยมสีทึบ)
-              width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: "50%", ml: "0 !important", // ⚠️ ปุ่มตัวกรอง (absolute) เป็นลูกตัวแรกของ Stack — ไม่งั้นไอคอนโดนเว้นซ้าย
-              "& svg": { fontSize: { xs: 20, sm: 22 }, filter: "drop-shadow(0 2px 3px rgba(17,24,39,.15))" }, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              bgcolor: alpha(meta.color, 0.12), color: meta.color,
+              width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: 2.5, ml: "0 !important", // ⚠️ ปุ่มตัวกรอง (absolute) เป็นลูกตัวแรกของ Stack — ไม่งั้นไอคอนโดนเว้นซ้าย
+              "& svg": { fontSize: { xs: 20, sm: 22 } }, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+              bgcolor: C.blueSoft, color: C.blue,
             }}>
               <IconGradients tones={[meta.color]} />
               <Icon style={gradFill(meta.color)} />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 700, fontSize: { xs: "1.2rem", sm: "1.35rem" }, color: TEXT_MAIN, lineHeight: 1.3 }}>
+              <Typography sx={{ fontWeight: FW.semi, fontSize: { xs: FS.xxl, sm: FS.display }, color: TEXT_MAIN, lineHeight: 1.3 }}>
                 {meta.title}
               </Typography>
               {/* ✅ มือถือ: ซ่อนคำอธิบาย (ยาว ตัดเป็น 2–3 บรรทัด ดันเนื้อหาลง) — ชื่อหน้าบอกอยู่แล้ว */}
@@ -345,21 +346,21 @@ export default function ExpensesPage({ view: viewProp }) {
             <Box key={st.key} sx={{
               flexShrink: 0, display: "flex", flexDirection: { xs: "row", sm: "column" }, alignItems: { xs: "center", sm: "flex-end" },
               justifyContent: "space-between", gap: 1,
-              px: 1.5, py: { xs: 1, sm: 0 }, borderRadius: { xs: 2, sm: 0 }, bgcolor: { xs: "#f8fafc", sm: "transparent" },
+              px: 1.5, py: { xs: 1, sm: 0 }, borderRadius: { xs: 2, sm: 0 }, bgcolor: { xs: C.surface, sm: "transparent" },
               border: { xs: `1px solid ${BORDER_MAIN}`, sm: 0 }, borderLeft: { sm: `1px solid ${BORDER_MAIN}` },
             }}>
-              <Typography sx={{ fontSize: "0.74rem", fontWeight: 700, color: TEXT_SUB, whiteSpace: "nowrap" }}>{st.label}</Typography>
-              <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.05rem", sm: "1.1rem" }, color: TEXT_MAIN, lineHeight: 1.25, whiteSpace: "nowrap" }}>{st.value}</Typography>
+              <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB, whiteSpace: "nowrap" }}>{st.label}</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xl }, color: TEXT_MAIN, lineHeight: 1.25, whiteSpace: "nowrap" }}>{st.value}</Typography>
             </Box>
           ))}
           {meta.action && (canRequest || viewAll) && (
             <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
               <Button
-                variant="contained" startIcon={view === "claim" ? <ReceiptLong /> : view === "contractor" ? <Engineering /> : <Add />}
+                variant="contained" startIcon={view === "claim" ? <ReceiptLong /> : view === "contractor" ? <WagePage /> : <Add />}
                 onClick={() => openCreate(view === "claim" ? "claim" : view === "contractor" ? "contractor" : "advance")}
                 sx={{
-                  flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
-                  bgcolor: meta.color, "&:hover": { bgcolor: meta.dark, boxShadow: "none" },
+                  flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
+                  bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" },
                 }}
               >
                 {meta.action}
@@ -370,11 +371,11 @@ export default function ExpensesPage({ view: viewProp }) {
                   variant="outlined" startIcon={<Action2Icon />}
                   onClick={() => openCreate(meta.action2.kind)}
                   sx={{
-                    flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: 800, borderRadius: 2, whiteSpace: "nowrap",
+                    flex: { xs: 1, sm: "none" }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, whiteSpace: "nowrap",
                     // ปุ่มรองเป็นขอบเทา ตัวดำ — สีของใบสำรองจ่ายเหลือแค่ที่ไอคอน
-                    color: TEXT_MAIN, borderColor: BORDER_MAIN, bgcolor: "#fff",
+                    color: TEXT_MAIN, borderColor: BORDER_MAIN, bgcolor: C.white,
                     "& .MuiButton-startIcon": { color: KIND_META[meta.action2.kind].color },
-                    "&:hover": { borderColor: "#94a3b8", bgcolor: "#f8fafc" },
+                    "&:hover": { borderColor: C.faint, bgcolor: C.surface },
                   }}
                 >
                   {meta.action2.label}
@@ -399,9 +400,9 @@ export default function ExpensesPage({ view: viewProp }) {
                 sx={{
                   flexShrink: 0, px: { xs: 1.25, sm: 1.5 }, py: 1.1, fontFamily: "inherit", whiteSpace: "nowrap",
                   // 🎨 หน้าที่เลือก = แดงแบรนด์ + เส้นใต้แดง (ชุดเดียวกับแท็บทั้งแอป)
-                  fontSize: "0.84rem", fontWeight: on ? 700 : 500, color: on ? "#dc2626" : TEXT_SUB,
-                  borderBottom: `3px solid ${on ? "#dc2626" : "transparent"}`, mb: "-1px",
-                  "&:hover": { color: on ? "#dc2626" : TEXT_MAIN },
+                  fontSize: FS.base, fontWeight: on ? FW.semi : FW.medium, color: on ? C.red : TEXT_SUB,
+                  borderBottom: `3px solid ${on ? C.red : "transparent"}`, mb: "-1px",
+                  "&:hover": { color: on ? C.red : TEXT_MAIN },
                 }}
               >
                 {n.label}

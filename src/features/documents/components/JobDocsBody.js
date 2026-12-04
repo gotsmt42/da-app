@@ -12,6 +12,7 @@
  * @param embedded อยู่ในฟอร์ม Swal (หน้า Event) — ห้ามเปิด Swal ซ้อน (ดู FileUploadSection)
  * @param tagOf    ป้ายต่อไฟล์ (เช่น ช่วงวันที่ของครั้งที่เข้าหลายช่วง)
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Box, Stack, Typography, LinearProgress } from "@mui/material";
 import JobDocsSummaryCard from "@/shared/ui/JobDocsSummaryCard";
 import { JOB_DOC_TYPES, isDocComplete } from "@/shared/utils/jobDocTypes";
@@ -29,12 +30,12 @@ function ProgressHead({ done, total, big = false, note }) {
     <Box sx={{ px: 0.5 }}>
       <Stack direction="row" alignItems="center" gap={big ? 1.5 : 1.25}>
         <LinearProgress variant="determinate" value={(done / total) * 100}
-          sx={{ flex: 1, height: big ? 8 : 6, borderRadius: 5, bgcolor: "#e2e8f0", "& .MuiLinearProgress-bar": { bgcolor: all ? "#16a34a" : "#2563eb", borderRadius: 5 } }} />
-        <Typography sx={{ fontSize: big ? { xs: "0.88rem", sm: "0.95rem" } : "0.8rem", fontWeight: 800, color: all ? "#15803d" : big ? "#0f172a" : "#334155", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+          sx={{ flex: 1, height: big ? 8 : 6, borderRadius: 5, bgcolor: C.line, "& .MuiLinearProgress-bar": { bgcolor: all ? C.green : C.blue, borderRadius: 5 } }} />
+        <Typography sx={{ fontSize: big ? { xs: FS.md, sm: FS.lg } : FS.sm, fontWeight: FW.bold, color: all ? C.greenDark : big ? C.ink : C.text, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
           {big ? `ครบ ${done}/${total} รายการ` : `${done}/${total} รายการ`}
         </Typography>
       </Stack>
-      <Typography sx={{ fontSize: big ? { xs: "0.76rem", sm: "0.82rem" } : "0.72rem", color: "#64748b", mt: big ? 0.6 : 0.5 }}>{note}</Typography>
+      <Typography sx={{ fontSize: big ? { xs: FS.sm, sm: FS.base } : FS.xs, color: C.muted, mt: big ? 0.6 : 0.5 }}>{note}</Typography>
     </Box>
   );
 }

@@ -1,3 +1,4 @@
+import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import {
   Box, Button, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
@@ -76,7 +77,7 @@ export default function WebsiteProjects() {
         subtitle="โครงการที่ส่งมอบแล้ว — โจทย์หน้างาน แนวทางแก้ และผลลัพธ์ พร้อมรูปหน้างาน"
         sitePath="/projects"
         actions={<Button variant="contained" startIcon={<Add />} onClick={() => setEditing({ ...EMPTY })}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: "#b91c1c" } }}>เพิ่มผลงาน</Button>}
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: C.redDark } }}>เพิ่มผลงาน</Button>}
       />
       {fb.node}
       <TextField value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อโครงการ ลูกค้า สถานที่" size="small" fullWidth sx={{ mb: 2 }}
@@ -86,7 +87,7 @@ export default function WebsiteProjects() {
         <Stack spacing={1}>{[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={84} />)}</Stack>
       ) : items.length === 0 ? (
         <EmptyBox title="ยังไม่มีผลงาน" detail="เว็บไซต์จะแสดง “กำลังรวบรวมผลงาน” จนกว่าจะมีผลงานที่เผยแพร่ — เพิ่มโครงการจริงที่ส่งมอบแล้ว พร้อมรูปหน้างาน"
-          action={<Button variant="outlined" startIcon={<Add />} onClick={() => setEditing({ ...EMPTY })} sx={{ textTransform: "none", fontWeight: 700 }}>เพิ่มผลงานแรก</Button>} />
+          action={<Button variant="outlined" startIcon={<Add />} onClick={() => setEditing({ ...EMPTY })} sx={{ textTransform: "none", fontWeight: FW.semi }}>เพิ่มผลงานแรก</Button>} />
       ) : (
         <Stack spacing={1}>
           {shown.map((p) => (
@@ -96,11 +97,11 @@ export default function WebsiteProjects() {
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                  <Typography sx={{ fontWeight: 800, fontSize: "0.95rem" }} noWrap>{p.title}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }} noWrap>{p.title}</Typography>
                   <StatusChip status={p.status} />
-                  {p.featured && <Star sx={{ fontSize: 17, color: "#f59e0b" }} />}
+                  {p.featured && <Star sx={{ fontSize: 17, color: C.amber }} />}
                 </Stack>
-                <Typography sx={{ color: UI.sub, fontSize: "0.82rem" }} noWrap>
+                <Typography sx={{ color: UI.sub, fontSize: FS.base }} noWrap>
                   {p.location} · ส่งมอบ {thaiShort(p.completedAt)} · {(p.systems || []).map(serviceLabel).join(", ")} · {p.images?.length || 0} รูป
                 </Typography>
               </Box>
@@ -135,7 +136,7 @@ function ProjectEditor({ initial, busy, onCancel, onSave, onError }) {
 
   return (
     <Dialog open fullScreen={mobile} maxWidth="md" fullWidth onClose={busy ? undefined : onCancel} scroll="paper">
-      <DialogTitle sx={{ fontWeight: 800, display: "flex", alignItems: "center", pr: 1 }}>
+      <DialogTitle sx={{ fontWeight: FW.bold, display: "flex", alignItems: "center", pr: 1 }}>
         <Box sx={{ flex: 1 }}>{initial._id ? "แก้ไขผลงาน" : "เพิ่มผลงาน"}</Box>
         <IconButton onClick={onCancel} disabled={busy} aria-label="ปิด"><Close /></IconButton>
       </DialogTitle>
@@ -159,7 +160,7 @@ function ProjectEditor({ initial, busy, onCancel, onSave, onError }) {
                   : f.slug && !slugOk ? "ใช้ได้เฉพาะ a-z 0-9 และขีด (-) ห้ามขึ้นต้น/ลงท้ายด้วยขีด"
                     : f.slug ? `ลิงก์: /projects/${f.slug}` : "ชื่อภาษาไทยสร้างลิงก์ให้อัตโนมัติไม่ได้ — กรุณาพิมพ์เอง"
               }
-              FormHelperTextProps={{ sx: { color: slugChanged ? "#b45309" : undefined, fontWeight: slugChanged ? 700 : 400 } }} />
+              FormHelperTextProps={{ sx: { color: slugChanged ? C.amberDark : undefined, fontWeight: slugChanged ? FW.semi : FW.regular } }} />
           </Box>
 
           <Box sx={{ display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 180px" } }}>
@@ -182,7 +183,7 @@ function ProjectEditor({ initial, busy, onCancel, onSave, onError }) {
             <Stack direction="row" flexWrap="wrap" useFlexGap sx={{ columnGap: 1 }}>
               {SERVICES.map((s) => (
                 <FormControlLabel key={s.value} control={<Checkbox size="small" checked={f.systems.includes(s.value)} onChange={() => toggleSystem(s.value)} />}
-                  label={<Typography sx={{ fontSize: "0.88rem" }}>{s.label}</Typography>} />
+                  label={<Typography sx={{ fontSize: FS.md }}>{s.label}</Typography>} />
               ))}
             </Stack>
           </Box>
@@ -207,17 +208,17 @@ function ProjectEditor({ initial, busy, onCancel, onSave, onError }) {
           ))}
 
           <FormControlLabel control={<Switch checked={Boolean(f.featured)} onChange={(e) => set("featured")(e.target.checked)} />}
-            label={<Typography sx={{ fontSize: "0.9rem" }}>ผลงานเด่น (แสดงบนหน้าแรก)</Typography>} />
+            label={<Typography sx={{ fontSize: FS.md }}>ผลงานเด่น (แสดงบนหน้าแรก)</Typography>} />
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5, gap: 1, flexWrap: "wrap" }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
-          {missing.length > 0 && <Typography sx={{ color: UI.sub, fontSize: "0.8rem" }}>ยังไม่ได้กรอก: {missing.join(" · ")}</Typography>}
+          {missing.length > 0 && <Typography sx={{ color: UI.sub, fontSize: FS.sm }}>ยังไม่ได้กรอก: {missing.join(" · ")}</Typography>}
         </Box>
-        <Button onClick={() => onSave({ ...f, status: "draft" })} disabled={busy || missing.length > 0} color="inherit" sx={{ textTransform: "none", fontWeight: 700 }}>บันทึกฉบับร่าง</Button>
+        <Button onClick={() => onSave({ ...f, status: "draft" })} disabled={busy || missing.length > 0} color="inherit" sx={{ textTransform: "none", fontWeight: FW.semi }}>บันทึกฉบับร่าง</Button>
         <Button onClick={() => onSave({ ...f, status: "published" })} disabled={busy || missing.length > 0} variant="contained"
           startIcon={busy ? <CircularProgress size={14} color="inherit" /> : null}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: "#b91c1c" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: C.redDark } }}>
           {f.status === "published" ? "บันทึก (เผยแพร่อยู่)" : "บันทึกและเผยแพร่"}
         </Button>
       </DialogActions>

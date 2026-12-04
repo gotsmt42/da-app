@@ -16,14 +16,15 @@
  * ต่อเข้าหน้าไหนก็ได้โดยไม่ต้องไปแก้การโหลดข้อมูลของหน้านั้น ซึ่งหลายหน้าไม่ได้โหลดลูกค้าไว้อยู่แล้ว
  * (เช่น OperationBoard) การบังคับให้ทุกหน้าโหลดเพิ่มเองจะทำให้ต้องแก้หลายที่และลืมง่าย
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { Box, Stack, Button, IconButton, TextField, Tooltip, Typography, Popover } from "@mui/material";
 import { OpenInNewRounded as OpenInNew, EditRounded as Edit } from "@mui/icons-material";
 
 import CustomerService from "@/shared/services/CustomerService";
 
-const SUB = "#64748b";
-const BORDER = "#e6e9ef";
+const SUB = C.muted;
+const BORDER = C.line;
 
 /* ══════════ หมุด Google Maps — ใช้ตัวเดียวกันทั้งแอป ══════════
  * ⚠️ เดิมแต่ละหน้าใช้ไอคอนคนละอย่าง: ฟอร์มแก้ไขงานใช้อีโมจิ 🗺️ (แผนที่กระดาษพับ — สื่อว่า "แผนที่"
@@ -187,14 +188,14 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
         placeholder="วางลิงก์ที่แชร์จาก Google Maps"
         error={Boolean(error)}
         helperText={error || "กดค้นหาด้านล่าง → เจอตำแหน่งแล้วกด แชร์ → คัดลอกลิงก์ → วางที่นี่ · เว้นว่างเพื่อลบ"}
-        FormHelperTextProps={{ sx: { fontSize: "0.68rem", mx: 0 } }}
+        FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
       />
       <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mt: 1 }}>
         <Button
           size="small" component="a" target="_blank" rel="noopener noreferrer"
           href={mapSearchUrl(site, company)}
           startIcon={<GoogleMapsPin size={15} />}
-          sx={{ textTransform: "none", fontWeight: 600, color: SUB }}
+          sx={{ textTransform: "none", fontWeight: FW.semi, color: SUB }}
         >
           ค้นหาใน Maps
         </Button>
@@ -207,7 +208,7 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
         </Button>
         <Button
           size="small" variant="contained" onClick={save} disabled={saving}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, boxShadow: "none" }}
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, boxShadow: "none" }}
         >
           {saving ? "กำลังบันทึก..." : "บันทึก"}
         </Button>
@@ -224,7 +225,7 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
             <IconButton
               size="small" component="a" target="_blank" rel="noopener noreferrer"
               href={url || mapSearchUrl(site, company)}
-              sx={{ p: 0.35, color: url ? "#059669" : "#cbd5e1", "&:hover": { color: url ? "#047857" : SUB } }}
+              sx={{ p: 0.35, color: url ? C.green : C.lineStrong, "&:hover": { color: url ? C.greenDark : SUB } }}
             >
               <GoogleMapsPin size={16} />
             </IconButton>
@@ -234,7 +235,7 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
               <IconButton
                 size="small"
                 onClick={(e) => { setDraft(url || ""); setAnchor(e.currentTarget); }}
-                sx={{ p: 0.35, color: "#cbd5e1", "&:hover": { color: SUB } }}
+                sx={{ p: 0.35, color: C.lineStrong, "&:hover": { color: SUB } }}
               >
                 <Edit sx={{ fontSize: 13 }} />
               </IconButton>
@@ -262,14 +263,14 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
           placeholder="วางลิงก์ที่แชร์จาก Google Maps"
           error={Boolean(error)}
           helperText={error || "กดค้นหาด้านล่าง → เจอตำแหน่งแล้วกด แชร์ → คัดลอกลิงก์ → วางที่นี่ · เว้นว่างเพื่อลบ"}
-          FormHelperTextProps={{ sx: { fontSize: "0.68rem", mx: 0 } }}
+          FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
         />
         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mt: 1 }}>
           <Button
             size="small" component="a" target="_blank" rel="noopener noreferrer"
             href={mapSearchUrl(site, company)}
             startIcon={<GoogleMapsPin size={15} />}
-            sx={{ textTransform: "none", fontWeight: 600, color: SUB }}
+            sx={{ textTransform: "none", fontWeight: FW.semi, color: SUB }}
           >
             ค้นหาใน Maps
           </Button>
@@ -282,7 +283,7 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
           </Button>
           <Button
             size="small" variant="contained" onClick={save} disabled={saving}
-            sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, boxShadow: "none" }}
+            sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, boxShadow: "none" }}
           >
             {saving ? "กำลังบันทึก..." : "บันทึก"}
           </Button>
@@ -299,10 +300,10 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
           startIcon={<GoogleMapsPin size={16} />}
           endIcon={<OpenInNew sx={{ fontSize: 13 }} />}
           sx={{
-            textTransform: "none", fontWeight: 700, borderRadius: 2,
-            color: "#047857", bgcolor: "rgba(16,185,129,.10)",
-            border: "1px solid rgba(16,185,129,.30)",
-            "&:hover": { bgcolor: "rgba(16,185,129,.18)" },
+            textTransform: "none", fontWeight: FW.semi, borderRadius: 2,
+            color: C.greenDark, bgcolor: "rgba(22,163,74,.10)",
+            border: "1px solid rgba(22,163,74,.30)",
+            "&:hover": { bgcolor: "rgba(22,163,74,.18)" },
           }}
         >
           เปิดแผนที่นำทาง
@@ -314,9 +315,9 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
           startIcon={<GoogleMapsPin size={16} />}
           endIcon={<OpenInNew sx={{ fontSize: 13 }} />}
           sx={{
-            textTransform: "none", fontWeight: 600, borderRadius: 2,
+            textTransform: "none", fontWeight: FW.semi, borderRadius: 2,
             color: SUB, border: "1px solid", borderColor: BORDER,
-            "&:hover": { bgcolor: "#f8fafc" },
+            "&:hover": { bgcolor: C.surface },
           }}
         >
           ค้นหาตำแหน่งใน Maps

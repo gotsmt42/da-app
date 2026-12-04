@@ -3,6 +3,7 @@
  * 🔒 ช่างแก้เวลาเองไม่ได้ — ยื่นคำขอพร้อมเหตุผล แล้วรอแอดมินอนุมัติ (เก็บประวัติทุกครั้ง)
  * ✅ แอดมิน/ผู้จัดการยื่นเอง = มีผลทันที (ยังบันทึกประวัติว่าใครแก้ จากเท่าไรเป็นเท่าไร เพราะอะไร)
  */
+import { FW, FS, C } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import moment from "moment";
 import {
@@ -61,8 +62,8 @@ export default function CorrectionDialog({ open, row, isApprover, onClose, onDon
           <EditCalendarRounded sx={{ fontSize: 20 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1rem", color: INK }}>{isApprover ? "แก้เวลา" : "ขอแก้เวลา"}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>{row?.userName} · {row?.jobLabel}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>{isApprover ? "แก้เวลา" : "ขอแก้เวลา"}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{row?.userName} · {row?.jobLabel}</Typography>
         </Box>
         <IconButton size="small" onClick={onClose}><Close fontSize="small" /></IconButton>
       </Stack>
@@ -71,14 +72,14 @@ export default function CorrectionDialog({ open, row, isApprover, onClose, onDon
           <Stack direction="row" gap={1} sx={{ mb: 2 }}>
             {fields.map((f) => (
               <ButtonBase key={f} onClick={() => setField(f)}
-                sx={{ flex: 1, py: 1, borderRadius: 2, fontFamily: "inherit", fontWeight: 800, fontSize: "0.84rem",
-                  border: `1.5px solid ${field === f ? ACCENT : LINE}`, bgcolor: field === f ? ACCENT_SOFT : "#fff", color: field === f ? ACCENT : INK }}>
+                sx={{ flex: 1, py: 1, borderRadius: 2, fontFamily: "inherit", fontWeight: FW.bold, fontSize: FS.base,
+                  border: `1.5px solid ${field === f ? ACCENT : LINE}`, bgcolor: field === f ? ACCENT_SOFT : C.white, color: field === f ? ACCENT : INK }}>
                 {FIELD_LABEL[f]}
               </ButtonBase>
             ))}
           </Stack>
         )}
-        <Typography sx={{ fontSize: "0.78rem", color: MUTED, mb: 1.25 }}>
+        <Typography sx={{ fontSize: FS.sm, color: MUTED, mb: 1.25 }}>
           เวลาที่บันทึกไว้: <b style={{ color: INK }}>{fmtDayTime(current)}</b>
         </Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: "1.4fr 1fr", gap: 1.25 }}>
@@ -87,15 +88,15 @@ export default function CorrectionDialog({ open, row, isApprover, onClose, onDon
         </Box>
         <TextField fullWidth multiline minRows={2} size="small" label="เหตุผลที่ต้องแก้" value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder="เช่น กดเข้างานช้ากว่าเวลาจริง · สัญญาณเน็ตหลุด" sx={{ mt: 2 }} inputProps={{ maxLength: 500 }} />
-        <Typography sx={{ fontSize: "0.72rem", color: MUTED, mt: 1.25 }}>
+        <Typography sx={{ fontSize: FS.xs, color: MUTED, mt: 1.25 }}>
           {isApprover ? "มีผลทันที และบันทึกประวัติการแก้ไขไว้" : "ส่งให้แอดมินอนุมัติ — เวลาจะเปลี่ยนเมื่ออนุมัติแล้ว และเก็บประวัติไว้ทุกครั้ง"}
         </Typography>
-        {err && <Typography sx={{ mt: 1, fontSize: "0.8rem", color: "#dc2626", fontWeight: 700 }}>{err}</Typography>}
+        {err && <Typography sx={{ mt: 1, fontSize: FS.sm, color: C.red, fontWeight: FW.semi }}>{err}</Typography>}
       </DialogContent>
       <DialogActions sx={{ px: 2.5, py: 1.5, borderTop: `1px solid ${LINE}` }}>
-        <Button onClick={onClose} disabled={saving} sx={{ fontWeight: 800, color: MUTED }}>ยกเลิก</Button>
+        <Button onClick={onClose} disabled={saving} sx={{ fontWeight: FW.bold, color: MUTED }}>ยกเลิก</Button>
         <Button variant="contained" disableElevation disabled={!ok || saving} onClick={submit}
-          sx={{ fontWeight: 900, borderRadius: 2, px: 2.5, bgcolor: ACCENT, "&:hover": { bgcolor: "#1d4ed8" } }}>
+          sx={{ fontWeight: FW.bold, borderRadius: 2, px: 2.5, bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark } }}>
           {saving ? "กำลังบันทึก…" : isApprover ? "บันทึกเวลาใหม่" : "ส่งคำขอ"}
         </Button>
       </DialogActions>

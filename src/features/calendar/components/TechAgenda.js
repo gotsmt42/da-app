@@ -9,6 +9,8 @@
  *       เสร็จสิ้น     = ดำเนินการเสร็จสิ้น (ล่าสุดก่อน)
  *   ⚠️ ข้อมูลชุดเดียวกับปฏิทิน (filteredCalendarEvents) ตัวกรอง/ค้นหาด้านบนจึงมีผลกับทั้งสองมุมมอง
  */
+import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { C, FW, FS } from "@/shared/theme";
 import { AppIcon } from "@/shared/ui/appIcons";
 import { useMemo, useState } from "react";
 import moment from "moment";
@@ -21,16 +23,16 @@ import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, PRIMARY_BTN_SX } from "@/share
 import { Kpi, usePaged, ListPager } from "./SalesAgenda";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 
-const AMBER = "#d97706";
-const RED = "#dc2626";
-const GREEN = "#16a34a";
+const AMBER = C.amber;
+const RED = C.red;
+const GREEN = C.green;
 const DONE = "ดำเนินการเสร็จสิ้น";
 
 /** สีสถานะงานช่าง — ชุดเดียวกับป้ายอธิบายสีของปฏิทิน (statusLegend) */
 export const TECH_STATUS_COLOR = {
-  "กำลังรอยืนยัน": "#64748b",
-  "ยืนยันแล้ว": "#2563eb",
-  "กำลังดำเนินการ": "#a16207",
+  "กำลังรอยืนยัน": C.amber,
+  "ยืนยันแล้ว": C.blue,
+  "กำลังดำเนินการ": C.purple,
   [DONE]: GREEN,
 };
 
@@ -57,8 +59,8 @@ export const rowOf = (e) => {
     closeReq: Boolean(e.closeRequested) && e.status !== DONE,
     time: startTime ? `${startTime}${endTime ? `–${endTime}` : ""}` : (multiDay ? `ถึง ${formatThai(end, "D MMM")}` : "ทั้งวัน"),
     // ✅ (8 ต.ค. 2569 "สีประเภทงานไม่ตรงหน้าปฏิทิน") ใช้คู่สีของงานเอง (พื้น + ตัวหนังสือ) ชุดเดียวกับการ์ดบนปฏิทิน
-    color: e.backgroundColor || "#64748b",
-    textColor: e.textColor || "#ffffff",
+    color: e.backgroundColor || C.muted,
+    textColor: e.textColor || C.white,
     team,
   };
 };
@@ -119,7 +121,7 @@ const classify = (rows) => {
     if (r.st === DONE) { done.push(r); return; }
     if (r.approval === "pending") { follow.push({ ...r, note: { text: "รออนุมัติงาน — ยังเริ่มงานไม่ได้", color: AMBER } }); return; }
     if (r.approval === "rejected") { follow.push({ ...r, note: { text: "ไม่อนุมัติ — แก้ไขแล้วส่งขออนุมัติใหม่", color: RED } }); return; }
-    if (r.closeReq) { follow.push({ ...r, note: { text: "ขอปิดงานแล้ว — รออนุมัติปิดงาน", color: "#0d9488" } }); return; }
+    if (r.closeReq) { follow.push({ ...r, note: { text: "ขอปิดงานแล้ว — รออนุมัติปิดงาน", color: C.teal } }); return; }
     if (r.end.isBefore(today)) {
       const late = today.diff(r.end.clone().startOf("day"), "days");
       follow.push({ ...r, note: { text: `เลยวันทำงาน ${late} วัน — ยังไม่ปิดงาน`, color: RED } });
@@ -150,20 +152,20 @@ export function TechTopBar({ events, onAdd, onTab, onExport, exportDisabled, tit
   return (
     <Box sx={{ mb: { xs: 1, sm: 1.5 } }}>
       <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: { xs: 1, sm: 1.25 } }}>
-        <Box sx={{ width: { xs: 34, sm: 40 }, height: { xs: 34, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(RED, 0.1), color: RED }}>
+        <Box sx={{ width: { xs: 34, sm: 40 }, height: { xs: 34, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.blueSoft, color: C.blue }}>
           {/* ไอคอนเดียวกับเมนู "ตารางงานช่าง" (navConfig → appIcons) */}
           <AppIcon.Calendar />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: { xs: "1rem", sm: "1.15rem" }, color: INK, lineHeight: 1.25 }}>{title}</Typography>
-          <Typography noWrap sx={{ fontSize: { xs: "0.72rem", sm: "0.78rem" }, color: MUTED }}>{sub || "งานเข้าหน้างานของทีมช่าง · วันนี้ งานที่จะถึง และงานที่ต้องติดตาม"}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, color: INK, lineHeight: 1.25 }}>{title}</Typography>
+          <Typography noWrap sx={{ fontSize: { xs: FS.xs, sm: FS.sm }, color: MUTED }}>{sub || "งานเข้าหน้างานของทีมช่าง · วันนี้ งานที่จะถึง และงานที่ต้องติดตาม"}</Typography>
         </Box>
         {onExport && (
           // ✅ (24 ต.ค. 2569 ผู้ใช้: "ทำไมไม่มีปุ่ม export excel ในมือถือ") มือถือ = ปุ่มไอคอน (ไม่กินที่) · จอใหญ่ = ไอคอน + คำว่า Excel
           <ExportExcelButton onClick={onExport} disabled={exportDisabled} />
         )}
         {canAdd && (
-          <Button variant="contained" startIcon={<Add />} onClick={onAdd} sx={{ ...PRIMARY_BTN_SX, bgcolor: RED, "&:hover": { bgcolor: "#b91c1c", boxShadow: "none" }, flexShrink: 0, whiteSpace: "nowrap", minWidth: "auto", px: { xs: 1.25, sm: 2 }, py: { xs: 0.5, sm: 0.75 }, fontSize: { xs: "0.82rem", sm: "0.875rem" } }}>
+          <Button variant="contained" startIcon={<Add />} onClick={onAdd} sx={{ ...PRIMARY_BTN_SX, flexShrink: 0, whiteSpace: "nowrap", minWidth: "auto", px: { xs: 1.25, sm: 2 }, py: { xs: 0.5, sm: 0.75 }, fontSize: { xs: FS.base, sm: FS.md } }}>
             {addLabel}
           </Button>
         )}
@@ -216,37 +218,37 @@ function Row({ r, onOpen, showDate }) {
           บรรทัดบน (ตัวหนา) = เวลาเริ่ม หรือ "ทั้งวัน" · บรรทัดล่าง (จาง) = เวลาจบ / จำนวนวัน
           แท็บ "ต้องติดตาม" (ไม่มีหัววัน): บรรทัดบน = วันที่เริ่ม · บรรทัดล่าง = เวลา หรือ "ทั้งวัน" */}
       <Box sx={{ width: 56, flexShrink: 0, pt: 0.25 }}>
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 900, color: INK, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>
           {leftTop}
         </Typography>
-        {leftBottom && <Typography sx={{ fontSize: "0.7rem", color: MUTED, lineHeight: 1.35, fontVariantNumeric: "tabular-nums" }}>{leftBottom}</Typography>}
+        {leftBottom && <Typography sx={{ fontSize: FS.micro, color: MUTED, lineHeight: 1.35, fontVariantNumeric: "tabular-nums" }}>{leftBottom}</Typography>}
       </Box>
       <Box sx={{ width: 4, borderRadius: 2, flexShrink: 0, bgcolor: r.color, boxShadow: "inset 0 0 0 1px rgba(15,23,42,.12)" }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0, flexWrap: "wrap", rowGap: 0.4 }}>
-          <Box component="span" sx={{ px: 0.75, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 1, fontSize: "0.7rem", fontWeight: 800, color: r.textColor, bgcolor: r.color, border: "1px solid rgba(15,23,42,.14)", whiteSpace: "nowrap", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }}>
+          <Box component="span" sx={{ px: 0.75, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 1, fontSize: FS.micro, fontWeight: FW.bold, color: r.textColor, bgcolor: r.color, border: "1px solid rgba(15,23,42,.14)", whiteSpace: "nowrap", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis" }}>
             {r.e.title || "งาน"}
           </Box>
-          <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 20, px: 0.8, borderRadius: 99, fontSize: "0.66rem", fontWeight: 800, bgcolor: alpha(c, 0.1), color: c, whiteSpace: "nowrap" }}>
+          <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 20, px: 0.8, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: alpha(c, 0.1), color: c, whiteSpace: "nowrap" }}>
             <Box component="span" sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: c }} />{isDone ? "เสร็จสิ้น" : r.st}
           </Box>
         </Stack>
-        <Typography sx={{ fontSize: "0.92rem", fontWeight: 800, color: INK, lineHeight: 1.35, mt: 0.3, overflowWrap: "anywhere" }}>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.35, mt: 0.3, overflowWrap: "anywhere" }}>
           {r.e.site || "-"}
         </Typography>
-        <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>
+        <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
           {[r.e.company && r.e.company !== r.e.site ? r.e.company : "", r.e.system || ""].filter(Boolean).join(" · ") || "ไม่ระบุลูกค้า"}
         </Typography>
         {r.team.length > 0 && (
           <Stack direction="row" spacing={0.5} alignItems="center" sx={{ mt: 0.25, color: INK_2 }}>
             <Groups2Rounded sx={{ fontSize: 15, color: FAINT }} />
-            <Typography noWrap sx={{ fontSize: "0.76rem", fontWeight: 600 }}>{r.team.join(", ")}</Typography>
+            <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{r.team.join(", ")}</Typography>
           </Stack>
         )}
         {dateLine && (
           <Stack direction="row" spacing={0.5} alignItems="flex-start" sx={{ mt: 0.3, color: INK_2 }}>
             <EventRounded sx={{ fontSize: 15, color: FAINT, mt: "1px" }} />
-            <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, lineHeight: 1.4 }}>{dateLine}</Typography>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, lineHeight: 1.4 }}>{dateLine}</Typography>
           </Stack>
         )}
         {split && (
@@ -256,10 +258,10 @@ function Row({ r, onOpen, showDate }) {
               const current = i === nextSegIdx;
               return (
                 <Box key={i} component="span" sx={{
-                  display: "inline-flex", alignItems: "center", height: 22, px: 0.8, borderRadius: 1.5, fontSize: "0.7rem", fontWeight: 700, whiteSpace: "nowrap",
-                  color: current ? "#1d4ed8" : past ? FAINT : INK_2,
-                  bgcolor: current ? "#eff6ff" : SURFACE,
-                  border: `1px solid ${current ? alpha("#2563eb", 0.35) : LINE}`,
+                  display: "inline-flex", alignItems: "center", height: 22, px: 0.8, borderRadius: 1.5, fontSize: FS.micro, fontWeight: FW.semi, whiteSpace: "nowrap",
+                  color: current ? C.blueDark : past ? FAINT : INK_2,
+                  bgcolor: current ? C.blueSoft : SURFACE,
+                  border: `1px solid ${current ? alpha(C.blue, 0.35) : LINE}`,
                   textDecoration: past && isDone ? "none" : undefined,
                 }}>
                   {segLabel([g])}
@@ -270,13 +272,13 @@ function Row({ r, onOpen, showDate }) {
               <Box component="span" role="button" tabIndex={0}
                 onClick={(e) => { e.stopPropagation(); setShowAllSegs((v) => !v); }}
                 onMouseDown={(e) => e.stopPropagation()}
-                sx={{ display: "inline-flex", alignItems: "center", height: 22, px: 0.8, borderRadius: 1.5, fontSize: "0.7rem", fontWeight: 800, color: "#2563eb", cursor: "pointer", "&:hover": { bgcolor: "#eff6ff" } }}>
+                sx={{ display: "inline-flex", alignItems: "center", height: 22, px: 0.8, borderRadius: 1.5, fontSize: FS.micro, fontWeight: FW.bold, color: C.blue, cursor: "pointer", "&:hover": { bgcolor: C.blueSoft } }}>
                 {showAllSegs ? "ย่อ" : `+${r.segs.length - SEG_LIMIT} ช่วง`}
               </Box>
             )}
           </Stack>
         )}
-        {r.note && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: r.note.color, mt: 0.3 }}>{r.note.text}</Typography>}
+        {r.note && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: r.note.color, mt: 0.3 }}>{r.note.text}</Typography>}
       </Box>
       <ChevronRight sx={{ color: FAINT, fontSize: 20, flexShrink: 0 }} />
     </ButtonBase>
@@ -290,11 +292,11 @@ function DayGroup({ day, rows, onOpen }) {
   return (
     <Box sx={{ mb: 1.5 }}>
       <Stack direction="row" alignItems="baseline" spacing={0.75} sx={{ px: 0.5, mb: 0.6 }}>
-        {rel && <Typography sx={{ fontSize: "0.82rem", fontWeight: 900, color: rel === "วันนี้" ? RED : INK }}>{rel}</Typography>}
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: rel ? 600 : 800, color: rel ? MUTED : INK }}>{formatThai(d, "dddd D MMM YY")}</Typography>
-        <Typography sx={{ fontSize: "0.72rem", color: FAINT }}>· {rows.length} งาน</Typography>
+        {rel && <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: rel === "วันนี้" ? RED : INK }}>{rel}</Typography>}
+        <Typography sx={{ fontSize: FS.sm, fontWeight: rel ? FW.semi : FW.bold, color: rel ? MUTED : INK }}>{formatThai(d, "dddd D MMM YY")}</Typography>
+        <Typography sx={{ fontSize: FS.xs, color: FAINT }}>· {rows.length} งาน</Typography>
       </Stack>
-      <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
+      <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
         {rows.map((r) => <Row key={r.id} r={r} onOpen={onOpen} />)}
       </Box>
     </Box>
@@ -345,47 +347,31 @@ export default function TechAgenda({ events, onOpen, onAdd, canAdd = true, tab, 
 
   return (
     <Box ref={pg.topRef} sx={{ scrollMarginTop: 80 }}>
-      <Stack direction="row" spacing={0.75} sx={{ mb: 0.75, overflowX: "auto", pb: 0.25 }}>
-        {tabs.map((t) => {
-          const on = cur.k === t.k;
-          return (
-            <ButtonBase key={t.k} onClick={() => onTab(t.k)}
-              sx={{
-                flexShrink: 0, gap: 0.6, px: 1.5, py: 0.7, borderRadius: 99, fontSize: "0.82rem", fontWeight: 800,
-                border: `1px solid ${on ? INK : LINE}`, bgcolor: on ? INK : "#fff", color: on ? "#fff" : INK_2,
-              }}>
-              {t.label}
-              <Box component="span" sx={{ minWidth: 20, height: 20, px: 0.6, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", bgcolor: on ? "rgba(255,255,255,.18)" : t.color && t.n ? alpha(t.color, 0.12) : SURFACE, color: on ? "#fff" : t.color && t.n ? t.color : MUTED }}>
-                {t.n}
-              </Box>
-            </ButtonBase>
-          );
-        })}
-      </Stack>
-      <Typography sx={{ px: 0.5, mb: 1.5, fontSize: "0.76rem", color: MUTED }}>{cur.desc}</Typography>
+      <MobileStatusPills value={cur.k} onChange={onTab} sx={{ mb: 0.75 }} items={tabs.map((t) => ({ value: t.k, label: t.label, count: t.n, alert: t.color === C.red || t.k === "follow" }))} />
+      <Typography sx={{ px: 0.5, mb: 1.5, fontSize: FS.sm, color: MUTED }}>{cur.desc}</Typography>
 
       {list.length === 0 ? (
-        <Box sx={{ py: 5, px: 2, textAlign: "center", bgcolor: "#fff", border: `1px dashed ${LINE}`, borderRadius: 3 }}>
+        <Box sx={{ py: 5, px: 2, textAlign: "center", bgcolor: C.white, border: `1px dashed ${LINE}`, borderRadius: 3 }}>
           <EngineeringRounded sx={{ fontSize: 34, color: FAINT }} />
-          <Typography sx={{ mt: 0.75, fontWeight: 800, color: INK_2 }}>
+          <Typography sx={{ mt: 0.75, fontWeight: FW.bold, color: INK_2 }}>
             {cur.k === "follow" ? "ไม่มีงานที่ต้องติดตาม" : cur.k === "done" ? "ยังไม่มีงานที่เสร็จสิ้น" : "ไม่มีงานที่จะถึง"}
           </Typography>
-          <Typography sx={{ fontSize: "0.8rem", color: MUTED }}>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
             {cur.k === "follow" ? "ทุกงานปิดงานและได้รับอนุมัติเรียบร้อย" : canAdd ? `กด “${addLabel}” เพื่อ${addLabel === "ลงงาน" ? "ลงงานใหม่" : "ส่งคำขอให้แอดมินอนุมัติ"}` : ""}
           </Typography>
           {cur.k === "upcoming" && canAdd && (
-            <Button startIcon={<Add />} onClick={onAdd} sx={{ mt: 1.5, textTransform: "none", fontWeight: 800, color: RED }}>{addLabel}</Button>
+            <Button startIcon={<Add />} onClick={onAdd} sx={{ mt: 1.5, textTransform: "none", fontWeight: FW.bold, color: C.blue }}>{addLabel}</Button>
           )}
         </Box>
       ) : cur.k === "follow" ? (
-        <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
+        <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
           {list.map((r) => <Row key={r.id} r={r} onOpen={onOpen} showDate />)}
         </Box>
       ) : (
         groupByDay(list, dayOf).map(([day, rs]) => <DayGroup key={day} day={day} rows={rs} onOpen={onOpen} />)
       )}
 
-      <ListPager {...pg} accent={RED} />
+      <ListPager {...pg} accent={C.blue} />
     </Box>
   );
 }

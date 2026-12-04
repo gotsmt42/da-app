@@ -6,6 +6,7 @@
  *
  * ⚠️ ติ๊กออกคนที่ทำงานไปแล้วต้องเตือนก่อน — ถอดออกแล้วบันทึก/รูปของคนนั้นจะหายไปจากใบด้วย
  */
+import { FW, FS, C } from "@/shared/theme";
 import { useCallback, useEffect, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography,
@@ -64,7 +65,7 @@ export default function AssignDialog({ open, dispatch, onClose, onAssigned }) {
   return (
     <Dialog open onClose={() => !saving && onClose?.()} fullWidth maxWidth="xs">
       <DialogTitle sx={{ pb: 1 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: "1rem" }}>เลือกผู้รับงาน</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>เลือกผู้รับงาน</Typography>
         <Typography variant="caption" sx={{ color: TEXT_SUB }}>
           เลือกได้หลายคน · แต่ละคนจะมีสถานะและบันทึกของตัวเองแยกกัน
         </Typography>
@@ -116,12 +117,12 @@ export default function AssignDialog({ open, dispatch, onClose, onAssigned }) {
                   }}
                 >
                   <Checkbox size="small" checked={checked} sx={{ p: 0.4 }} />
-                  <Avatar sx={{ width: 26, height: 26, fontSize: "0.72rem", fontWeight: 800 }}>
+                  <Avatar sx={{ width: 26, height: 26, fontSize: FS.xs, fontWeight: FW.bold }}>
                     {(name || "?").charAt(0)}
                   </Avatar>
-                  <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.85rem", fontWeight: 600 }} noWrap>{name}</Typography>
+                  <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi }} noWrap>{name}</Typography>
                   {alreadyOn && (
-                    <Chip size="small" label="มอบหมายแล้ว" sx={{ height: 18, fontSize: "0.62rem", fontWeight: 700, bgcolor: alpha(DISPATCH_ACCENT, 0.12), color: "#b45309" }} />
+                    <Chip size="small" label="มอบหมายแล้ว" sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(DISPATCH_ACCENT, 0.12), color: C.amberDark }} />
                   )}
                 </Stack>
               );
@@ -137,7 +138,7 @@ export default function AssignDialog({ open, dispatch, onClose, onAssigned }) {
         <Button onClick={() => onClose?.()} disabled={saving} sx={{ textTransform: "none" }}>ยกเลิก</Button>
         <Button
           variant="contained" onClick={submit} disabled={saving || !selected.length}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: DISPATCH_ACCENT, "&:hover": { bgcolor: "#d97706" } }}
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.blue, "&:hover": { bgcolor: C.amber } }}
         >
           {saving ? "กำลังบันทึก..." : "มอบหมาย"}
         </Button>

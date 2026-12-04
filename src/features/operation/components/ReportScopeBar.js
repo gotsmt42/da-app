@@ -5,6 +5,7 @@
  *    บรรทัดเดียว: หน่วยนับ · มูลค่า · นับตาม  +  ปุ่ม "ต่างจาก <อีกแท็บ> อย่างไร" (กางตารางเทียบ)
  *    ข้อความทั้งหมดมาจาก utils/reportScopes.js
  */
+import { FS, FW, C } from "@/shared/theme";
 import { useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Button, ButtonBase, Collapse, Stack, Typography } from "@mui/material";
@@ -16,8 +17,8 @@ import { REPORT_SCOPES, SCOPE_COMPARE_ROWS, SCOPE_SAME, SCOPE_DIFF } from "../ut
 
 const Tag = ({ label, value }) => (
   <Box component="span" sx={{ display: "inline-flex", alignItems: "baseline", gap: 0.5, whiteSpace: "nowrap" }}>
-    <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: MUTED }}>{label}</Box>
-    <Box component="span" sx={{ fontSize: "0.8rem", fontWeight: 800, color: INK }}>{value}</Box>
+    <Box component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: MUTED }}>{label}</Box>
+    <Box component="span" sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>{value}</Box>
   </Box>
 );
 
@@ -29,18 +30,24 @@ export default function ReportScopeBar({ scope }) {
   if (!me) return null;
   const cols = [me, other];
   return (
-    <Box sx={{ ...R_CARD, mb: { xs: 1.5, sm: 2 } }}>
-      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} gap={{ xs: 0.75, sm: 1.5 }} sx={{ px: 1.5, py: 1 }}>
+    // 🔁 (4 ธ.ค. 2569) มือถือ: เหลือลิงก์บรรทัดเดียว (รายละเอียดอยู่ตอนกาง) ไม่กินพื้นที่ก่อนถึงตัวเลข
+    <Box sx={{ ...R_CARD, mb: { xs: 1.5, sm: 2 }, ...(open ? {} : { bgcolor: { xs: "transparent", sm: C.white }, boxShadow: "none" }) }}>
+      <ButtonBase onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        sx={{ display: { xs: "inline-flex", sm: "none" }, gap: 0.5, px: open ? 1.5 : 0.5, py: 0.5, fontFamily: "inherit", fontSize: FS.sm, color: MUTED }}>
+        <InfoOutlined sx={{ fontSize: 17 }} />นับเป็น{me.unit} ตาม{me.date}
+        <ExpandMoreRounded sx={{ fontSize: 18, transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+      </ButtonBase>
+      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} gap={{ xs: 0.75, sm: 1.5 }} sx={{ px: 1.5, py: 1, display: { xs: open ? "flex" : "none", sm: "flex" } }}>
         <Stack direction="row" alignItems="center" gap={1} sx={{ flex: 1, minWidth: 0, flexWrap: "wrap", rowGap: 0.5 }}>
           <InfoOutlined sx={{ fontSize: 17, color: ACCENT }} />
           <Tag label="นับเป็น" value={me.unit} />
-          <Box component="span" sx={{ color: "#cbd5e1" }}>·</Box>
+          <Box component="span" sx={{ color: C.lineStrong }}>·</Box>
           <Tag label="มูลค่า" value={me.value} />
-          <Box component="span" sx={{ color: "#cbd5e1" }}>·</Box>
+          <Box component="span" sx={{ color: C.lineStrong }}>·</Box>
           <Tag label="เข้าเดือนตาม" value={me.date} />
         </Stack>
         <ButtonBase onClick={() => setOpen((v) => !v)}
-          sx={{ alignSelf: { xs: "flex-start", sm: "center" }, gap: 0.5, px: 1, py: 0.4, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 800, color: ACCENT, "&:hover": { bgcolor: alpha(ACCENT, 0.06) } }}>
+          sx={{ alignSelf: { xs: "flex-start", sm: "center" }, gap: 0.5, px: 1, py: 0.4, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold, color: ACCENT, "&:hover": { bgcolor: alpha(ACCENT, 0.06) } }}>
           <CompareArrowsRounded sx={{ fontSize: 16 }} />ต่างจาก “{other.tab}” อย่างไร
           <ExpandMoreRounded sx={{ fontSize: 18, transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
         </ButtonBase>
@@ -49,45 +56,45 @@ export default function ReportScopeBar({ scope }) {
         <Box sx={{ px: 1.5, pb: 1.5, borderTop: `1px solid ${LINE}` }}>
           {/* ตารางเทียบ — คอลัมน์ซ้าย = หน้านี้ */}
           <Box sx={{ mt: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, overflow: "hidden" }}>
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "92px 1fr 1fr", sm: "140px 1fr 1fr" }, bgcolor: "#f8fafc", borderBottom: `1px solid ${LINE}` }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "92px 1fr 1fr", sm: "140px 1fr 1fr" }, bgcolor: C.surface, borderBottom: `1px solid ${LINE}` }}>
               <Box />
               {cols.map((c, i) => (
-                <Typography key={c.key} sx={{ px: 1, py: 0.75, fontSize: "0.78rem", fontWeight: 900, color: i === 0 ? ACCENT : INK }}>
+                <Typography key={c.key} sx={{ px: 1, py: 0.75, fontSize: FS.sm, fontWeight: FW.bold, color: i === 0 ? ACCENT : INK }}>
                   {c.tab}{i === 0 ? " (หน้านี้)" : ""}
                 </Typography>
               ))}
             </Box>
             {SCOPE_COMPARE_ROWS.map(([label, key], r) => (
               <Box key={key} sx={{ display: "grid", gridTemplateColumns: { xs: "92px 1fr 1fr", sm: "140px 1fr 1fr" }, borderTop: r ? `1px solid ${LINE}` : 0 }}>
-                <Typography sx={{ px: 1, py: 0.75, fontSize: "0.74rem", fontWeight: 700, color: MUTED }}>{label}</Typography>
+                <Typography sx={{ px: 1, py: 0.75, fontSize: FS.xs, fontWeight: FW.semi, color: MUTED }}>{label}</Typography>
                 {cols.map((c, i) => (
-                  <Typography key={c.key} sx={{ px: 1, py: 0.75, fontSize: "0.78rem", color: "#334155", lineHeight: 1.45, bgcolor: i === 0 ? alpha(ACCENT, 0.03) : "transparent" }}>{c[key]}</Typography>
+                  <Typography key={c.key} sx={{ px: 1, py: 0.75, fontSize: FS.sm, color: C.text, lineHeight: 1.45, bgcolor: i === 0 ? alpha(ACCENT, 0.03) : "transparent" }}>{c[key]}</Typography>
                 ))}
               </Box>
             ))}
           </Box>
           <Box sx={{ display: "grid", gap: 1.25, mt: 1.25, gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" } }}>
             <Box>
-              <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: "#15803d", mb: 0.4 }}>เหมือนกัน</Typography>
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.greenDark, mb: 0.4 }}>เหมือนกัน</Typography>
               {SCOPE_SAME.map((t) => (
                 <Stack key={t} direction="row" gap={0.6} sx={{ mb: 0.3 }}>
-                  <CheckRounded sx={{ fontSize: 15, color: "#15803d", mt: 0.2 }} />
-                  <Typography sx={{ fontSize: "0.78rem", color: "#334155", lineHeight: 1.5 }}>{t}</Typography>
+                  <CheckRounded sx={{ fontSize: 15, color: C.greenDark, mt: 0.2 }} />
+                  <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.5 }}>{t}</Typography>
                 </Stack>
               ))}
             </Box>
             <Box>
-              <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: "#b45309", mb: 0.4 }}>ทำไมตัวเลขไม่เท่ากัน</Typography>
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.amberDark, mb: 0.4 }}>ทำไมตัวเลขไม่เท่ากัน</Typography>
               {SCOPE_DIFF.map((t) => (
                 <Stack key={t} direction="row" gap={0.6} sx={{ mb: 0.3 }}>
-                  <Box component="span" sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: "#b45309", mt: 0.9, flexShrink: 0 }} />
-                  <Typography sx={{ fontSize: "0.78rem", color: "#334155", lineHeight: 1.5 }}>{t}</Typography>
+                  <Box component="span" sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: C.amberDark, mt: 0.9, flexShrink: 0 }} />
+                  <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.5 }}>{t}</Typography>
                 </Stack>
               ))}
             </Box>
           </Box>
           <Button component={RouterLink} to={other.href} size="small" variant="outlined"
-            sx={{ mt: 1.25, textTransform: "none", fontWeight: 800, borderRadius: 2 }}>
+            sx={{ mt: 1.25, textTransform: "none", fontWeight: FW.bold, borderRadius: 2 }}>
             ไปที่ {other.tab} ›
           </Button>
         </Box>

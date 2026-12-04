@@ -10,6 +10,7 @@
  *     /settings/devices (LoginDevices.js) หน้านี้เหลือแถวสรุปจำนวนเครื่องแถวเดียว
  *   • ธีมเดียวกับทั้งแอป (ขาว · เทา · น้ำเงิน) · ใช้สีแดงเฉพาะปุ่มออกจากระบบ
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -33,9 +34,9 @@ import { ORG_FALLBACK } from "@/shared/services/OrgSettingService";
 import SignatureSettingsDialog from "../components/SignatureSettingsDialog";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, ACCENT_SOFT, ACCENT_LINE, PAGE_NARROW_SX } from "@/shared/ui/PageKit";
 
-const GREEN = "#16a34a";
-const RED = "#dc2626";
-const AMBER = "#b45309";
+const GREEN = C.green;
+const RED = C.red;
+const AMBER = C.amberDark;
 /** ใช้งานภายใน 5 นาที = กำลังใช้งาน (ตรงกับหน้า LoginDevices) */
 const isActive = (x) => moment().diff(moment(x.lastSeenAt), "minutes") < 5;
 
@@ -98,12 +99,12 @@ const Group = ({ title, hint, right, children }) => (
   <Box sx={{ mb: 2.5 }}>
     <Stack direction="row" alignItems="flex-end" spacing={1} sx={{ px: 0.5, mb: 0.75 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: MUTED, letterSpacing: ".02em" }}>{title}</Typography>
-        {hint && <Typography sx={{ fontSize: "0.72rem", color: FAINT }}>{hint}</Typography>}
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: MUTED, letterSpacing: ".02em" }}>{title}</Typography>
+        {hint && <Typography sx={{ fontSize: FS.xs, color: FAINT }}>{hint}</Typography>}
       </Box>
       {right}
     </Stack>
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
       {children}
     </Box>
   </Box>
@@ -125,8 +126,8 @@ const Row = ({ icon, tone = ACCENT, title, desc, right, onClick, danger }) => (
       {icon}
     </Box>
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography sx={{ fontSize: "0.92rem", fontWeight: 700, color: danger ? RED : INK }}>{title}</Typography>
-      {desc && <Typography component="div" sx={{ fontSize: "0.78rem", color: MUTED, mt: 0.15, lineHeight: 1.45 }}>{desc}</Typography>}
+      <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: danger ? RED : INK }}>{title}</Typography>
+      {desc && <Typography component="div" sx={{ fontSize: FS.sm, color: MUTED, mt: 0.15, lineHeight: 1.45 }}>{desc}</Typography>}
     </Box>
     {right !== undefined ? right : onClick ? <ChevronRight sx={{ color: FAINT }} /> : null}
   </Stack>
@@ -228,26 +229,26 @@ export default function Settings() {
   return (
     <Box sx={PAGE_NARROW_SX}>
       <Box sx={{ mb: 2.5, px: 0.5 }}>
-        <Typography sx={{ fontWeight: 900, fontSize: "1.4rem", color: INK }}>การตั้งค่า</Typography>
-        <Typography sx={{ fontSize: "0.84rem", color: MUTED }}>บัญชี · ความปลอดภัย · การแจ้งเตือน · ข้อมูลระบบ</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: INK }}>การตั้งค่า</Typography>
+        <Typography sx={{ fontSize: FS.base, color: MUTED }}>บัญชี · ความปลอดภัย · การแจ้งเตือน · ข้อมูลระบบ</Typography>
       </Box>
 
       {/* ── โปรไฟล์ ── */}
       <Box onClick={() => navigate("/account")} role="button" tabIndex={0}
-        sx={{ mb: 2.5, p: 2, display: "flex", alignItems: "center", gap: 2, cursor: "pointer", bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: "none", "&:hover": { borderColor: ACCENT_LINE } }}>
+        sx={{ mb: 2.5, p: 2, display: "flex", alignItems: "center", gap: 2, cursor: "pointer", bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: "none", "&:hover": { borderColor: ACCENT_LINE } }}>
         <Avatar src={hasValidAvatar(userData?.imageUrl) ? getOptimizedImageUrl(userData.imageUrl, { width: 128 }) : undefined}
-          sx={{ width: 56, height: 56, fontSize: 22, fontWeight: 800, bgcolor: personColor(nameKey) }}>
+          sx={{ width: 56, height: 56, fontSize: 22, fontWeight: FW.bold, bgcolor: personColor(nameKey) }}>
           {personInitial(nameKey)}
         </Avatar>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 900, fontSize: "1.05rem", color: INK }}>{fullName}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.8rem", color: MUTED }}>{userData?.email || `@${userData?.username || ""}`}</Typography>
+          <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: INK }}>{fullName}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{userData?.email || `@${userData?.username || ""}`}</Typography>
           <Stack direction="row" spacing={0.6} useFlexGap sx={{ mt: 0.6, flexWrap: "wrap", rowGap: 0.5 }}>
-            <Box component="span" sx={{ px: 0.9, py: 0.2, borderRadius: 99, fontSize: "0.7rem", fontWeight: 800, bgcolor: ACCENT_SOFT, color: "#1d4ed8" }}>{rankLabel(userData)}</Box>
-            <Box component="span" sx={{ px: 0.9, py: 0.2, borderRadius: 99, fontSize: "0.7rem", fontWeight: 700, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{systemRoleLabel(userData)}</Box>
+            <Box component="span" sx={{ px: 0.9, py: 0.2, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: ACCENT_SOFT, color: C.blueDark }}>{rankLabel(userData)}</Box>
+            <Box component="span" sx={{ px: 0.9, py: 0.2, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{systemRoleLabel(userData)}</Box>
           </Stack>
         </Box>
-        <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: "0.8rem", fontWeight: 700, color: ACCENT }}>ดูบัญชีของฉัน</Typography>
+        <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT }}>ดูบัญชีของฉัน</Typography>
         <ChevronRight sx={{ color: FAINT }} />
       </Box>
 
@@ -257,7 +258,7 @@ export default function Settings() {
         <Row
           icon={<DrawRounded />} tone={hasSignature ? GREEN : MUTED} title="ลายเซ็นอิเล็กทรอนิกส์" onClick={() => setSignOpen(true)}
           desc={hasSignature === null ? "กำลังตรวจสอบ..." : hasSignature
-            ? <Box component="span" sx={{ color: GREEN, fontWeight: 600 }}>ตั้งไว้แล้ว — ใช้กับใบเบิก/ใบเคลม/ใบส่งมอบงานที่คุณออกหรืออนุมัติ</Box>
+            ? <Box component="span" sx={{ color: GREEN, fontWeight: FW.semi }}>ตั้งไว้แล้ว — ใช้กับใบเบิก/ใบเคลม/ใบส่งมอบงานที่คุณออกหรืออนุมัติ</Box>
             : "ยังไม่ได้ตั้ง — เอกสารจะเว้นช่องให้เซ็นด้วยมือ"}
         />
         <Row
@@ -267,12 +268,12 @@ export default function Settings() {
             : <>
                 {sessions.length} เครื่อง
                 {others.length > 0 ? ` · เครื่องอื่น ${others.length}` : " · มีแค่เครื่องนี้"}
-                {activeOthers > 0 && <Box component="span" sx={{ color: GREEN, fontWeight: 600 }}>{` · กำลังใช้งาน ${activeOthers}`}</Box>}
+                {activeOthers > 0 && <Box component="span" sx={{ color: GREEN, fontWeight: FW.semi }}>{` · กำลังใช้งาน ${activeOthers}`}</Box>}
                 {" · ดูรุ่น ตำแหน่ง และออกจากระบบรายเครื่อง"}
               </>}
           right={(
             <Stack direction="row" alignItems="center" spacing={0.5}>
-              {sessions && <Box component="span" sx={{ minWidth: 24, height: 22, px: 0.75, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "0.72rem", fontWeight: 800, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{sessions.length}</Box>}
+              {sessions && <Box component="span" sx={{ minWidth: 24, height: 22, px: 0.75, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: FS.xs, fontWeight: FW.bold, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{sessions.length}</Box>}
               <ChevronRight sx={{ color: FAINT }} />
             </Stack>
           )}
@@ -287,12 +288,12 @@ export default function Settings() {
           desc={pushState
             ? <Box component="span" sx={{ color: pushState.tone }}>{pushState.text}</Box>
             : pushSubscribed
-              ? <><Box component="span" sx={{ color: GREEN, fontWeight: 600 }}>เปิดรับอยู่</Box>{pushDevices ? ` · ${pushDevices} อุปกรณ์` : ""}</>
+              ? <><Box component="span" sx={{ color: GREEN, fontWeight: FW.semi }}>เปิดรับอยู่</Box>{pushDevices ? ` · ${pushDevices} อุปกรณ์` : ""}</>
               : "เปิดสวิตช์เพื่อรับแจ้งเตือนงานที่เกี่ยวกับคุณ"}
           right={!pushSupported && !iosNeedsInstall && isAndroid()
             ? (
               <Button size="small" variant="contained" disableElevation onClick={openInChrome}
-                sx={{ flexShrink: 0, borderRadius: 2, fontWeight: 800, bgcolor: ACCENT }}>
+                sx={{ flexShrink: 0, borderRadius: 2, fontWeight: FW.bold, bgcolor: ACCENT }}>
                 เปิดใน Chrome
               </Button>
             )
@@ -306,11 +307,11 @@ export default function Settings() {
             icon={<SendToMobileRounded />} tone={GREEN}
             title="ทดสอบแจ้งเตือน"
             desc={testCountdown > 0
-              ? <Box component="span" sx={{ color: GREEN, fontWeight: 700 }}>กดปุ่มโฮมได้เลย (ไม่ต้องล็อกจอ) — เด้งใน {testCountdown} วินาที</Box>
+              ? <Box component="span" sx={{ color: GREEN, fontWeight: FW.semi }}>กดปุ่มโฮมได้เลย (ไม่ต้องล็อกจอ) — เด้งใน {testCountdown} วินาที</Box>
               : testSent ? HEADS_UP_HINT() : "กดแล้วกลับหน้าโฮม แจ้งเตือนจะเด้งขึ้นบนจอ · ตอนล็อกจอจะขึ้นในหน้าล็อกแทน (ปกติของทุกแอป)"}
             right={(
               <Button size="small" variant="contained" disableElevation disabled={testCountdown > 0} onClick={handleTestPush}
-                sx={{ flexShrink: 0, borderRadius: 2, fontWeight: 800, bgcolor: GREEN, "&:hover": { bgcolor: "#15803d" } }}>
+                sx={{ flexShrink: 0, borderRadius: 2, fontWeight: FW.bold, bgcolor: GREEN, "&:hover": { bgcolor: C.greenDark } }}>
                 {testCountdown > 0 ? testCountdown : "ทดสอบ"}
               </Button>
             )}
@@ -330,8 +331,8 @@ export default function Settings() {
                 const on = guidePlatform === key;
                 return (
                   <Box key={key} component="button" type="button" onClick={() => setGuidePlatform(key)}
-                    sx={{ height: 32, px: 1.5, borderRadius: 99, font: "inherit", cursor: "pointer", fontSize: "0.8rem",
-                      fontWeight: on ? 800 : 600, color: on ? "#fff" : INK_2, bgcolor: on ? ACCENT : "#fff",
+                    sx={{ height: 32, px: 1.5, borderRadius: 99, font: "inherit", cursor: "pointer", fontSize: FS.sm,
+                      fontWeight: on ? FW.bold : FW.semi, color: on ? C.white : INK_2, bgcolor: on ? ACCENT : C.white,
                       border: `1px solid ${on ? ACCENT : LINE}` }}>
                     {g.label}
                   </Box>
@@ -342,12 +343,12 @@ export default function Settings() {
               {HEADS_UP_GUIDE[guidePlatform].steps.map((t, i) => (
                 <Box component="li" key={t} sx={{ display: "flex", gap: 1.25, alignItems: "flex-start" }}>
                   <Box sx={{ flexShrink: 0, width: 22, height: 22, borderRadius: "50%", bgcolor: ACCENT_SOFT, color: ACCENT,
-                    border: `1px solid ${ACCENT_LINE}`, display: "grid", placeItems: "center", fontSize: "0.72rem", fontWeight: 800 }}>{i + 1}</Box>
-                  <Typography sx={{ fontSize: "0.84rem", color: INK, lineHeight: 1.5 }}>{t}</Typography>
+                    border: `1px solid ${ACCENT_LINE}`, display: "grid", placeItems: "center", fontSize: FS.xs, fontWeight: FW.bold }}>{i + 1}</Box>
+                  <Typography sx={{ fontSize: FS.base, color: INK, lineHeight: 1.5 }}>{t}</Typography>
                 </Box>
               ))}
             </Box>
-            <Typography sx={{ mt: 1.5, fontSize: "0.76rem", color: MUTED, lineHeight: 1.5 }}>
+            <Typography sx={{ mt: 1.5, fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
               ตั้งเสร็จแล้วกด “ทดสอบ” ด้านบน แล้วกดปุ่มโฮม (ไม่ต้องล็อกจอ) — ถ้าแบนเนอร์เด้งลงมาจากขอบบนจอพร้อมเสียง แปลว่าใช้งานได้ครบ
             </Typography>
           </Box>

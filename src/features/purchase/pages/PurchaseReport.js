@@ -9,6 +9,7 @@
  *   มือถือ: ตัวกรองอยู่ในแผ่นล่าง
  * ⚠️ คำนวณจากรายการใบที่ server คืนมา (server กรองสิทธิ์แล้ว — คนทั่วไปเห็นเฉพาะใบของตัวเอง)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import { Link as RouterLink, Navigate, useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -52,15 +53,15 @@ const PRESETS = [
   { value: "all", label: "ทั้งหมด", range: () => [null, null] },
   { value: "custom", label: "กำหนดเอง", range: null },
 ];
-const EST = "#94a3b8";
+const EST = C.faint;
 const NUM = { fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
-const DASH = <span style={{ color: "#cbd5e1" }}>—</span>;
+const DASH = <span style={{ color: C.lineStrong }}>—</span>;
 const TABLE_SX = {
-  "& th": { fontWeight: 600, color: TEXT_SUB, fontSize: "0.74rem", whiteSpace: "nowrap", bgcolor: "#f8fafc", py: 1 },
-  "& td": { fontSize: "0.84rem", color: TEXT_MAIN, borderColor: "#f1f5f9", py: 1, fontVariantNumeric: "tabular-nums" },
+  "& th": { fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.xs, whiteSpace: "nowrap", bgcolor: C.surface, py: 1 },
+  "& td": { fontSize: FS.base, color: TEXT_MAIN, borderColor: C.fill, py: 1, fontVariantNumeric: "tabular-nums" },
 };
 /** สีประจำประเภทการซื้อ (ใช้ทั้งแถบและจุด) */
-const CAT_COLOR = { material: "#2563eb", tool: "#0d9488", consumable: "#ea580c", asset: "#7c3aed", service: "#db2777", other: "#64748b" };
+const CAT_COLOR = { material: C.blue, tool: C.teal, consumable: C.orange, asset: C.purple, service: C.pink, other: C.muted };
 const catColor = (k) => CAT_COLOR[k] || CAT_COLOR.other;
 const OPEN = ["pending", "reviewed", "rejected", "approved", "ordered", "partial"];
 
@@ -78,14 +79,13 @@ const Kpi = ({ label, value, sub, color, highlight, followup = false, active }) 
   return (
     <Box sx={{
       position: "relative", overflow: "hidden", p: { xs: 1.25, sm: 1.5 }, pt: { xs: 1.5, sm: 1.75 }, borderRadius: 2.5, minWidth: 0,
-      bgcolor: tint ? alpha(color, 0.06) : "#fff", border: `1px solid ${tint ? alpha(color, 0.3) : BORDER_MAIN}`,
-      "&::before": on ? { content: '""', position: "absolute", top: 0, left: 0, right: 0, height: 3, bgcolor: color } : {},
+      bgcolor: tint && followup ? alpha(color, 0.06) : C.white, border: `1px solid ${tint && followup ? alpha(color, 0.3) : BORDER_MAIN}`,
     }}>
       <Stack direction="row" alignItems="center" spacing={0.6} sx={{ minWidth: 0 }}>
-        <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: on ? color : "#cbd5e1", flexShrink: 0 }} />
-        <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 700, lineHeight: 1.3 }} noWrap>{label}</Typography>
+        <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: on ? color : C.lineStrong, flexShrink: 0 }} />
+        <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, lineHeight: 1.3 }} noWrap>{label}</Typography>
       </Stack>
-      <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.08rem", sm: "1.3rem" }, lineHeight: 1.25, mt: 0.4, color: on ? color : "#94a3b8", ...NUM }} noWrap>{value}</Typography>
+      <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, lineHeight: 1.25, mt: 0.4, color: on ? color : C.faint, ...NUM }} noWrap>{value}</Typography>
       {sub && <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 0.15 }} noWrap>{sub}</Typography>}
     </Box>
   );
@@ -94,32 +94,32 @@ const Kpi = ({ label, value, sub, color, highlight, followup = false, active }) 
 /** แผงหัวข้อ — กดหัวแผงเพื่อพับ/กาง · จำสถานะไว้ในเครื่อง (แบบรายงานการเบิก) */
 const PANEL_KEY = (title) => `prReport.fold.${String(title || "").replace(/\s*\(.*\)\s*$/, "").trim()}`;
 const readFold = (title) => { try { return localStorage.getItem(PANEL_KEY(title)) === "1"; } catch { return false; } };
-const Panel = ({ title, hint, children, action, icon, color = "#475569" }) => {
+const Panel = ({ title, hint, children, action, icon, color = C.sub }) => {
   const [folded, setFolded] = useState(() => readFold(title));
   const toggle = () => setFolded((f) => {
     try { localStorage.setItem(PANEL_KEY(title), f ? "0" : "1"); } catch { /* ไม่มีที่เก็บ = ไม่จำ */ }
     return !f;
   });
   return (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, minWidth: 0, overflow: "hidden", alignSelf: folded ? "start" : "stretch" }}>
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, minWidth: 0, overflow: "hidden", alignSelf: folded ? "start" : "stretch" }}>
       <Stack direction="row" alignItems="center" useFlexGap flexWrap={{ xs: "wrap", sm: "nowrap" }} onClick={toggle} role="button" aria-expanded={!folded}
-        sx={{ columnGap: 1.25, rowGap: 1, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.4 }, borderBottom: folded ? "none" : "1px solid #f1f5f9",
-          cursor: "pointer", userSelect: "none", transition: "background-color .15s", "&:hover": { bgcolor: "#f8fafc" } }}>
+        sx={{ columnGap: 1.25, rowGap: 1, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.4 }, borderBottom: folded ? "none" : `1px solid ${C.fill}`,
+          cursor: "pointer", userSelect: "none", transition: "background-color .15s", "&:hover": { bgcolor: C.surface } }}>
         {icon && (
           <Box sx={{ width: 34, height: 34, borderRadius: 2, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(color, 0.1), color, "& svg": { fontSize: 19 } }}>
             {icon}
           </Box>
         )}
         <Box sx={{ flex: "1 1 200px", minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: "0.98rem", sm: "1.05rem" }, color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
-          {hint && <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, lineHeight: 1.45 }}>{hint}</Typography>}
+          <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
+          {hint && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.45 }}>{hint}</Typography>}
         </Box>
         {action && !folded && (
           <Box onClick={(e) => e.stopPropagation()} sx={{ flexShrink: 0, width: { xs: "100%", sm: "auto" }, order: { xs: 3, sm: 0 }, "& .MuiToggleButtonGroup-root": { width: { xs: "100%", sm: "auto" } }, "& .MuiToggleButton-root": { flex: { xs: 1, sm: "none" } } }}>{action}</Box>
         )}
         <Tooltip title={folded ? "กางหัวข้อนี้" : "พับหัวข้อนี้"}>
           <IconButton size="small" aria-label={folded ? "กาง" : "พับ"} onClick={(e) => { e.stopPropagation(); toggle(); }}
-            sx={{ flexShrink: 0, color: TEXT_SUB, bgcolor: folded ? "#f1f5f9" : "transparent", "& svg": { transition: "transform .2s", transform: folded ? "rotate(-90deg)" : "none" } }}>
+            sx={{ flexShrink: 0, color: TEXT_SUB, bgcolor: folded ? C.fill : "transparent", "& svg": { transition: "transform .2s", transform: folded ? "rotate(-90deg)" : "none" } }}>
             <ExpandMore />
           </IconButton>
         </Tooltip>
@@ -131,7 +131,7 @@ const Panel = ({ title, hint, children, action, icon, color = "#475569" }) => {
   );
 };
 
-const toggleSx = { "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 700, px: 1.25, py: 0.35 } };
+const toggleSx = { "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.semi, px: 1.25, py: 0.35 } };
 
 /** ขั้นที่ใบค้างอยู่ — 4 ขั้นตามสายงานจัดซื้อ · บอกว่าใครต้องทำต่อ · ขั้นที่ไม่มีใบค้างจางลง */
 const PIPELINE_STEPS = [
@@ -151,11 +151,11 @@ const Pipeline = ({ rows, byStatus }) => (
         return (
           <Box key={s.no} sx={{ px: 1.5, py: 1.1, borderRadius: 2, minWidth: 0, border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${list.length ? color : BORDER_MAIN}`, opacity: list.length ? 1 : 0.65 }}>
             <Stack direction="row" alignItems="center" spacing={1}>
-              <Typography component="span" sx={{ fontSize: "0.7rem", fontWeight: 800, color, whiteSpace: "nowrap" }}>ขั้นที่ {s.no}/4</Typography>
-              <Typography sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: "0.88rem", color: TEXT_MAIN }} noWrap>{s.title}</Typography>
-              <Typography sx={{ fontWeight: 800, fontSize: "1rem", color: list.length ? color : TEXT_SUB, whiteSpace: "nowrap" }}>{list.length} ใบ</Typography>
+              <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color, whiteSpace: "nowrap" }}>ขั้นที่ {s.no}/4</Typography>
+              <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.semi, fontSize: FS.md, color: TEXT_MAIN }} noWrap>{s.title}</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: list.length ? color : TEXT_SUB, whiteSpace: "nowrap" }}>{list.length} ใบ</Typography>
             </Stack>
-            <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB, mt: 0.25 }} noWrap>
+            <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, mt: 0.25 }} noWrap>
               {list.length ? `${s.no === 4 ? "ค้างรับ" : "ยอด"} ${baht(money)}${late ? ` · เลยวันต้องใช้ ${late} ใบ` : ""} · ` : "ไม่มีใบค้าง · "}ผู้ดำเนินการ: {s.who}
             </Typography>
           </Box>
@@ -164,7 +164,7 @@ const Pipeline = ({ rows, byStatus }) => (
     </Box>
     <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ mt: 1.25, columnGap: 2, rowGap: 0.5 }}>
       {["received", "rejected", "cancelled"].map((k) => (
-        <Typography key={k} sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>
+        <Typography key={k} sx={{ fontSize: FS.sm, color: TEXT_SUB }}>
           <Box component="span" sx={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", bgcolor: prStatus(k).color, mr: 0.75 }} />
           {prStatus(k).short || prStatus(k).label} <b style={{ color: TEXT_MAIN }}>{byStatus[k]?.count || 0} ใบ</b>
           {k === "received" && byStatus[k]?.amount ? ` · ${baht(byStatus[k].amount)}` : ""}
@@ -188,7 +188,7 @@ const MonthBars = ({ rows }) => {
                 <Box sx={{ width: "38%", maxWidth: 18, height: `${(r.est / max) * 100}%`, minHeight: r.est ? 3 : 0, bgcolor: EST, borderRadius: "4px 4px 0 0" }} />
                 <Box sx={{ width: "38%", maxWidth: 18, height: `${(r.actual / max) * 100}%`, minHeight: r.actual ? 3 : 0, bgcolor: PR_ACCENT, borderRadius: "4px 4px 0 0" }} />
               </Stack>
-              <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB, mt: 0.5, whiteSpace: "nowrap" }}>{monthLabel(r.key)}</Typography>
+              <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, mt: 0.5, whiteSpace: "nowrap" }}>{monthLabel(r.key)}</Typography>
             </Stack>
           </Tooltip>
         ))}
@@ -216,15 +216,15 @@ const CategoryBars = ({ rows }) => {
         return (
           <Box key={r.key}>
             <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={{ xs: 0.15, sm: 1 }} sx={{ mb: 0.4 }}>
-              <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
                 <Box component="span" sx={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", bgcolor: c, mr: 0.75 }} />
-                {r.label} <span style={{ color: TEXT_SUB, fontWeight: 500 }}>· {r.count} ใบ</span>
+                {r.label} <span style={{ color: TEXT_SUB, fontWeight: FW.medium }}>· {r.count} ใบ</span>
               </Typography>
-              <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>
+              <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>
                 ประมาณการ {baht(r.est)} · <b style={{ color: TEXT_MAIN }}>ซื้อจริง {baht(r.actual)}</b>
               </Typography>
             </Stack>
-            <Box sx={{ position: "relative", height: 10, borderRadius: 5, bgcolor: "#f1f5f9", overflow: "hidden" }}>
+            <Box sx={{ position: "relative", height: 10, borderRadius: 5, bgcolor: C.fill, overflow: "hidden" }}>
               <Box sx={{ position: "absolute", inset: 0, width: `${(r.est / max) * 100}%`, bgcolor: alpha(c, 0.25) }} />
               <Box sx={{ position: "absolute", top: 2, bottom: 2, left: 0, width: `${(r.actual / max) * 100}%`, bgcolor: c, borderRadius: 5 }} />
             </Box>
@@ -245,12 +245,12 @@ const SupplierBars = ({ rows }) => {
       {list.map((r) => (
         <Box key={r.key}>
           <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mb: 0.4 }}>
-            <Typography noWrap sx={{ fontSize: "0.82rem", fontWeight: 700, minWidth: 0 }}>{r.label}</Typography>
-            <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>
+            <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, minWidth: 0 }}>{r.label}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, whiteSpace: "nowrap" }}>
               {r.count} ใบ{r.pendingReceive ? <> · ค้างรับ <b style={{ color: prStatus("ordered").color }}>{baht(r.pendingReceive)}</b></> : null} · <b style={{ color: TEXT_MAIN }}>{baht(r.actual)}</b>
             </Typography>
           </Stack>
-          <Box sx={{ height: 8, borderRadius: 4, bgcolor: "#f1f5f9", overflow: "hidden" }}>
+          <Box sx={{ height: 8, borderRadius: 4, bgcolor: C.fill, overflow: "hidden" }}>
             <Box sx={{ height: "100%", width: `${(r.actual / max) * 100}%`, bgcolor: PR_ACCENT, borderRadius: 4 }} />
           </Box>
         </Box>
@@ -273,19 +273,19 @@ const LeadTime = ({ lt }) => {
       {steps.map((s) => (
         <Box key={s.label}>
           <Stack direction="row" justifyContent="space-between" spacing={1} sx={{ mb: 0.4 }}>
-            <Typography sx={{ fontSize: "0.82rem", fontWeight: 700 }}>{s.label}</Typography>
-            <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{s.label}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, whiteSpace: "nowrap" }}>
               <b style={{ color: s.v.avg == null ? TEXT_SUB : TEXT_MAIN }}>{daysText(s.v.avg)}</b>{s.v.n ? ` · จาก ${s.v.n} ใบ` : ""}
             </Typography>
           </Stack>
-          <Box sx={{ height: 8, borderRadius: 4, bgcolor: "#f1f5f9", overflow: "hidden" }}>
+          <Box sx={{ height: 8, borderRadius: 4, bgcolor: C.fill, overflow: "hidden" }}>
             <Box sx={{ height: "100%", width: `${((s.v.avg || 0) / max) * 100}%`, minWidth: s.v.avg != null ? 4 : 0, bgcolor: s.color, borderRadius: 4 }} />
           </Box>
         </Box>
       ))}
       <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ pt: 1, borderTop: `1px dashed ${BORDER_MAIN}` }}>
-        <Typography sx={{ fontSize: "0.82rem", color: TEXT_SUB }}>รวมตั้งแต่ขอซื้อจนรับของครบ</Typography>
-        <Typography sx={{ fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN, ...NUM }}>{daysText(lt.total.avg)}</Typography>
+        <Typography sx={{ fontSize: FS.base, color: TEXT_SUB }}>รวมตั้งแต่ขอซื้อจนรับของครบ</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, ...NUM }}>{daysText(lt.total.avg)}</Typography>
       </Stack>
     </Stack>
   );
@@ -302,10 +302,10 @@ const GroupTable = ({ rows, firstHeader, linkJob, unit }) => {
     const to = linkJob ? eventLinkOf(r.key) : null;
     return to ? (
       <Typography component={RouterLink} to={to} title="ดูงานนี้ในปฏิทิน"
-        sx={{ fontSize: "0.84rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5, "&:hover": { color: "#2563eb", textDecoration: "underline" } }}>
-        {r.label}<CalendarMonth sx={{ fontSize: 15, color: "#94a3b8" }} />
+        sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5, "&:hover": { color: C.blue, textDecoration: "underline" } }}>
+        {r.label}<CalendarMonth sx={{ fontSize: 15, color: C.faint }} />
       </Typography>
-    ) : <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4 }}>{r.label}</Typography>;
+    ) : <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4 }}>{r.label}</Typography>;
   };
   if (!wide) {
     return (
@@ -315,13 +315,13 @@ const GroupTable = ({ rows, firstHeader, linkJob, unit }) => {
             <Box key={r.key} sx={{ py: 1 }}>
               <Stack direction="row" alignItems="baseline" spacing={1}>
                 <Box sx={{ flex: 1, minWidth: 0 }}>{name(r)}</Box>
-                <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>{r.count} ใบ</Typography>
+                <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, whiteSpace: "nowrap" }}>{r.count} ใบ</Typography>
               </Stack>
-              <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ mt: 0.35, columnGap: 1.5, rowGap: 0.25, fontSize: "0.76rem", color: TEXT_SUB }}>
+              <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ mt: 0.35, columnGap: 1.5, rowGap: 0.25, fontSize: FS.sm, color: TEXT_SUB }}>
                 <span>ประมาณการ <b style={{ color: TEXT_MAIN, ...NUM }}>{baht(r.est)}</b></span>
                 <span>ซื้อจริง <b style={{ color: PR_ACCENT, ...NUM }}>{baht(r.actual)}</b></span>
                 {r.pendingReceive > 0 && <span>ค้างรับ <b style={{ color: prStatus("ordered").color, ...NUM }}>{baht(r.pendingReceive)}</b></span>}
-                {r.late > 0 && <span style={{ color: "#dc2626", fontWeight: 700 }}>เลยวันต้องใช้ {r.late} ใบ</span>}
+                {r.late > 0 && <span style={{ color: C.red, fontWeight: FW.semi }}>เลยวันต้องใช้ {r.late} ใบ</span>}
               </Stack>
             </Box>
           ))}
@@ -350,14 +350,14 @@ const GroupTable = ({ rows, firstHeader, linkJob, unit }) => {
               <TableRow key={r.key} hover>
                 <TableCell sx={{ minWidth: 220 }}>
                   {name(r)}
-                  {r.late > 0 && <Typography sx={{ fontSize: "0.72rem", color: "#dc2626", fontWeight: 700 }}>เลยวันต้องใช้ {r.late} ใบ</Typography>}
+                  {r.late > 0 && <Typography sx={{ fontSize: FS.xs, color: C.red, fontWeight: FW.semi }}>เลยวันต้องใช้ {r.late} ใบ</Typography>}
                 </TableCell>
                 <TableCell align="right" sx={{ color: `${TEXT_SUB} !important` }}>{r.count}</TableCell>
                 <TableCell align="right">{r.est ? baht(r.est) : DASH}</TableCell>
-                <TableCell align="right" sx={{ fontWeight: 700 }}>{r.actual ? baht(r.actual) : DASH}</TableCell>
+                <TableCell align="right" sx={{ fontWeight: FW.semi }}>{r.actual ? baht(r.actual) : DASH}</TableCell>
                 <TableCell align="right" sx={{ color: r.waitApproval ? `${prStatus("pending").color} !important` : undefined }}>{r.waitApproval ? baht(r.waitApproval) : DASH}</TableCell>
                 <TableCell align="right" sx={{ color: r.waitOrder ? `${prStatus("approved").color} !important` : undefined }}>{r.waitOrder ? baht(r.waitOrder) : DASH}</TableCell>
-                <TableCell align="right" sx={{ color: r.pendingReceive ? `${prStatus("ordered").color} !important` : undefined, fontWeight: r.pendingReceive ? 700 : 400 }}>{r.pendingReceive ? baht(r.pendingReceive) : DASH}</TableCell>
+                <TableCell align="right" sx={{ color: r.pendingReceive ? `${prStatus("ordered").color} !important` : undefined, fontWeight: r.pendingReceive ? FW.semi : FW.regular }}>{r.pendingReceive ? baht(r.pendingReceive) : DASH}</TableCell>
               </TableRow>
             ))}
           </TableBody>
@@ -369,7 +369,7 @@ const GroupTable = ({ rows, firstHeader, linkJob, unit }) => {
 };
 
 const AlertTag = ({ text, color }) => (
-  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 0.85, py: 0.1, borderRadius: 99, fontSize: "0.7rem", fontWeight: 700, color, bgcolor: alpha(color, 0.08), border: `1px solid ${alpha(color, 0.25)}`, whiteSpace: "nowrap" }}>
+  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 0.85, py: 0.1, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.semi, color, bgcolor: alpha(color, 0.08), border: `1px solid ${alpha(color, 0.25)}`, whiteSpace: "nowrap" }}>
     <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: color }} />
     {text}
   </Box>
@@ -379,19 +379,19 @@ const AlertTag = ({ text, color }) => (
 const DocCard = ({ r, onOpen }) => {
   const st = prStatus(r.status);
   return (
-    <Box onClick={() => onOpen(r._id)} sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${st.color}`, borderRadius: 2, cursor: "pointer", bgcolor: "#fff", "&:hover": { bgcolor: "#f8fafc" } }}>
+    <Box onClick={() => onOpen(r._id)} sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${st.color}`, borderRadius: 2, cursor: "pointer", bgcolor: C.white, "&:hover": { bgcolor: C.surface } }}>
       <Stack direction="row" justifyContent="space-between" spacing={1}>
-        <Typography sx={{ fontWeight: 800, fontSize: "0.82rem" }}>{r.docNo}</Typography>
-        <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", ...NUM }}>{baht(r.actualTotal || r.estTotal)}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base }}>{r.docNo}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, ...NUM }}>{baht(r.actualTotal || r.estTotal)}</Typography>
       </Stack>
-      <Typography sx={{ fontWeight: 600, fontSize: "0.86rem" }} noWrap>{r.subject}</Typography>
+      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }} noWrap>{r.subject}</Typography>
       <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={1} sx={{ mt: 0.5 }}>
         <Typography variant="caption" sx={{ color: TEXT_SUB, minWidth: 0 }} noWrap>
           {thaiDate(r.docDate)} · {r.requester?.name}{r.order?.supplier ? ` · ${r.order.supplier}` : ""}
         </Typography>
         <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexShrink: 0 }}>
-          {isLate(r) && <WarningAmber titleAccess="เลยวันต้องใช้" sx={{ fontSize: 15, color: "#dc2626" }} />}
-          <Typography variant="caption" sx={{ color: st.color, fontWeight: 800, whiteSpace: "nowrap" }}>{st.short || st.label}</Typography>
+          {isLate(r) && <WarningAmber titleAccess="เลยวันต้องใช้" sx={{ fontSize: 15, color: C.red }} />}
+          <Typography variant="caption" sx={{ color: st.color, fontWeight: FW.bold, whiteSpace: "nowrap" }}>{st.short || st.label}</Typography>
         </Stack>
       </Stack>
     </Box>
@@ -406,7 +406,7 @@ const PersonRow = ({ g, docs, onOpen, isDesktop }) => {
     g.waitApproval > 0 && { text: `รอตรวจสอบ/อนุมัติ ${baht(g.waitApproval)}`, color: prStatus("pending").color },
     g.waitOrder > 0 && { text: `รอสั่งซื้อ ${baht(g.waitOrder)}`, color: prStatus("approved").color },
     g.pendingReceive > 0 && { text: `ของค้างรับ ${baht(g.pendingReceive)}`, color: prStatus("ordered").color },
-    g.late > 0 && { text: `เลยวันต้องใช้ ${g.late} ใบ`, color: "#dc2626" },
+    g.late > 0 && { text: `เลยวันต้องใช้ ${g.late} ใบ`, color: C.red },
   ].filter(Boolean);
   const cells = [
     { label: "ขอซื้อ", value: g.est, color: TEXT_MAIN },
@@ -416,16 +416,16 @@ const PersonRow = ({ g, docs, onOpen, isDesktop }) => {
   ];
   const fmt = (c) => (c.unit ? `${c.value || 0} ${c.unit}` : baht(c.value));
   return (
-    <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, overflow: "hidden", bgcolor: "#fff" }}>
+    <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white }}>
       <Box role="button" tabIndex={0} onClick={() => setOpen((v) => !v)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen((v) => !v); } }}
-        sx={{ px: 1.5, py: { xs: 1.25, md: 1 }, cursor: "pointer", "&:hover": { bgcolor: "#f8fafc" } }}>
+        sx={{ px: 1.5, py: { xs: 1.25, md: 1 }, cursor: "pointer", "&:hover": { bgcolor: C.surface } }}>
         <Stack direction="row" alignItems={{ xs: "flex-start", sm: "center" }} spacing={1.25}>
-          <Avatar sx={{ width: 34, height: 34, bgcolor: personColor(g.label), fontWeight: 800, fontSize: "0.9rem" }}>{personInitial(g.label)}</Avatar>
+          <Avatar sx={{ width: 34, height: 34, bgcolor: personColor(g.label), fontWeight: FW.bold, fontSize: FS.md }}>{personInitial(g.label)}</Avatar>
           <Box sx={{ minWidth: 0, flex: isDesktop ? "1.6 1 0" : 1 }}>
             <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ minWidth: 0, columnGap: 0.75, rowGap: 0.4 }}>
-              <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: TEXT_MAIN, lineHeight: 1.3 }} noWrap>{g.label}</Typography>
-              <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>{g.count} ใบ</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.3 }} noWrap>{g.label}</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, whiteSpace: "nowrap" }}>{g.count} ใบ</Typography>
               {alerts.map((al) => <AlertTag key={al.text} {...al} />)}
             </Stack>
           </Box>
@@ -433,8 +433,8 @@ const PersonRow = ({ g, docs, onOpen, isDesktop }) => {
             <Box sx={{ flex: "2.4 1 0", minWidth: 0, display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", columnGap: 1.5 }}>
               {cells.map((c) => (
                 <Box key={c.label} sx={{ minWidth: 0, textAlign: "right" }}>
-                  <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB, fontWeight: 600 }} noWrap>{c.label}</Typography>
-                  <Typography sx={{ fontSize: "0.95rem", fontWeight: 800, color: c.value ? c.color : "#cbd5e1", lineHeight: 1.3, ...NUM }}>{fmt(c)}</Typography>
+                  <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, fontWeight: FW.semi }} noWrap>{c.label}</Typography>
+                  <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: c.value ? c.color : C.lineStrong, lineHeight: 1.3, ...NUM }}>{fmt(c)}</Typography>
                 </Box>
               ))}
             </Box>
@@ -443,13 +443,13 @@ const PersonRow = ({ g, docs, onOpen, isDesktop }) => {
         </Stack>
       </Box>
       <Collapse in={open} unmountOnExit>
-        <Box sx={{ px: 1.5, pb: 1.5, pt: 1, borderTop: `1px solid ${BORDER_MAIN}`, bgcolor: "#fcfdfe" }}>
+        <Box sx={{ px: 1.5, pb: 1.5, pt: 1, borderTop: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}>
           {!isDesktop && (
-            <Box sx={{ mb: 1, px: 1.25, py: 0.5, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
+            <Box sx={{ mb: 1, px: 1.25, py: 0.5, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER_MAIN}` }}>
               {cells.map((c, ci) => (
                 <Stack key={c.label} direction="row" alignItems="baseline" justifyContent="space-between" spacing={1} sx={{ py: 0.6, borderTop: ci ? `1px dashed ${BORDER_MAIN}` : 0 }}>
-                  <Typography sx={{ fontSize: "0.8rem", color: TEXT_SUB }}>{c.label}</Typography>
-                  <Typography sx={{ fontSize: "0.92rem", fontWeight: 800, color: c.value ? c.color : "#cbd5e1", ...NUM }}>{fmt(c)}</Typography>
+                  <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{c.label}</Typography>
+                  <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: c.value ? c.color : C.lineStrong, ...NUM }}>{fmt(c)}</Typography>
                 </Stack>
               ))}
             </Box>
@@ -489,25 +489,25 @@ const DocTable = ({ rows, onOpen }) => (
               <TableCell sx={{ whiteSpace: "nowrap" }}><b>{r.docNo}</b><br /><span style={{ color: TEXT_SUB }}>{thaiDate(r.docDate)}</span></TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>{r.requester?.name || "-"}</TableCell>
               <TableCell sx={{ maxWidth: 300 }}>
-                <Typography noWrap sx={{ fontSize: "inherit", fontWeight: 600 }}>{r.subject}</Typography>
+                <Typography noWrap sx={{ fontSize: "inherit", fontWeight: FW.semi }}>{r.subject}</Typography>
                 <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
                   <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", bgcolor: catColor(r.category), mr: 0.5 }} />
                   {categoryLabel(r.category)} · {r.eventId ? prJobText(r.job) : "ไม่ผูกงาน"}
                 </Typography>
               </TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
-                {r.neededBy ? <span style={{ color: late ? "#dc2626" : TEXT_MAIN, fontWeight: late ? 700 : 400 }}>{thaiDate(r.neededBy)}</span> : DASH}
-                {r.priority && r.priority !== "normal" && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: pri.color }}>{pri.label}</Typography>}
-                {late && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#dc2626" }}>เลยมา {moment().diff(moment(r.neededBy), "days")} วัน</Typography>}
+                {r.neededBy ? <span style={{ color: late ? C.red : TEXT_MAIN, fontWeight: late ? FW.semi : FW.regular }}>{thaiDate(r.neededBy)}</span> : DASH}
+                {r.priority && r.priority !== "normal" && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: pri.color }}>{pri.label}</Typography>}
+                {late && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.red }}>เลยมา {moment().diff(moment(r.neededBy), "days")} วัน</Typography>}
               </TableCell>
               <TableCell sx={{ maxWidth: 200 }}>
                 <Typography noWrap sx={{ fontSize: "inherit" }}>{r.order?.supplier || DASH}</Typography>
                 {r.order?.poNo && <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>PO {r.order.poNo}</Typography>}
               </TableCell>
               <TableCell align="right" sx={{ color: r.status === "cancelled" ? `${TEXT_SUB} !important` : undefined, textDecoration: r.status === "cancelled" ? "line-through" : "none" }}>{baht(r.estTotal)}</TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800 }}>
+              <TableCell align="right" sx={{ fontWeight: FW.bold }}>
                 {r.actualTotal ? baht(r.actualTotal) : DASH}
-                {pendingReceiveOf(r) > 0 && <span style={{ display: "block", fontSize: "0.72rem", fontWeight: 700, color: prStatus("ordered").color }}>ค้างรับ {baht(pendingReceiveOf(r))}</span>}
+                {pendingReceiveOf(r) > 0 && <span style={{ display: "block", fontSize: FS.xs, fontWeight: FW.semi, color: prStatus("ordered").color }}>ค้างรับ {baht(pendingReceiveOf(r))}</span>}
               </TableCell>
               <TableCell><PrStatusBadge status={r.status} short /></TableCell>
             </TableRow>
@@ -627,7 +627,7 @@ export default function PurchaseReport() {
 
   const filterBox = (
     <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
-      sx={isDesktop ? { mb: 1.5, p: 1, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 } : { "& > *": { width: "100%" } }}>
+      sx={isDesktop ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 } : { "& > *": { width: "100%" } }}>
       <SelectField label="ช่วงเวลา" value={preset} onChange={(e) => applyPreset(e.target.value)} sx={{ minWidth: 170 }}>
         {PRESETS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
       </SelectField>
@@ -650,7 +650,7 @@ export default function PurchaseReport() {
         </SelectField>
       )}
       <Box sx={{ flex: 1, display: { xs: "none", md: "block" } }} />
-      <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600 }}>{periodLabel} · อิงวันที่ของใบขอซื้อ</Typography>
+      <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>{periodLabel} · อิงวันที่ของใบขอซื้อ</Typography>
       <ExportExcelButton onClick={doExport} loading={exporting} disabled={loading || !rows.length} />
     </Stack>
   );
@@ -658,13 +658,13 @@ export default function PurchaseReport() {
   return (
     <Box sx={PAGE_SX}>
       {/* ── หัวเพจ (โครงเดียวกับหน้าใบขอซื้อ) ── */}
-      <Box sx={{ borderRadius: 3, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff", px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5 }}>
+      <Box sx={{ borderRadius: 3, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5 }}>
         <Stack direction="row" alignItems="center" spacing={{ xs: 1.25, sm: 1.5 }}>
-          <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: PR_ACCENT, color: "#fff" }}>
+          <Box sx={{ width: { xs: 36, sm: 40 }, height: { xs: 36, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: PR_ACCENT, color: C.white }}>
             <Assessment />
           </Box>
           <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.12rem", sm: "1.3rem" }, color: TEXT_MAIN, lineHeight: 1.25 }}>รายงานการจัดซื้อ (PR)</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.25 }}>รายงานการจัดซื้อ (PR)</Typography>
             <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "block" } }}>
               ยอดขอซื้อ · ซื้อจริง · ค้างอนุมัติ/สั่งซื้อ/รับของ · ระยะเวลาดำเนินการ · ตามผู้ขอ งาน ประเภท และร้านค้า
             </Typography>
@@ -672,7 +672,7 @@ export default function PurchaseReport() {
               {[{ to: "/purchase", label: "ใบขอซื้อ" }, ...(can("reviewExpense") || can("approveExpense") || viewAll ? [{ to: "/purchase/approvals", label: "รอดำเนินการ" }] : [])].map((l) => (
                 <Chip key={l.to} component={RouterLink} to={l.to} clickable size="small"
                   label={<span>{l.label} <ChevronRight sx={{ fontSize: 13, verticalAlign: "-2px" }} /></span>}
-                  sx={{ height: 26, fontWeight: 700, fontSize: "0.76rem", bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, color: TEXT_SUB, "& .MuiChip-label": { px: 1 } }} />
+                  sx={{ height: 26, fontWeight: FW.semi, fontSize: FS.sm, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, color: TEXT_SUB, "& .MuiChip-label": { px: 1 } }} />
               ))}
             </Stack>
           </Box>
@@ -688,24 +688,23 @@ export default function PurchaseReport() {
       {isDesktop ? filterBox : (
         <>
           <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ mb: 1.25, flexWrap: "wrap" }}>
-            <Chip size="small" label={PRESETS.find((p) => p.value === preset)?.label || periodLabel} sx={{ fontWeight: 700, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}` }} />
-            {person !== "all" && <Chip size="small" label={`ผู้ขอ: ${selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: 700 }} />}
-            {catText && <Chip size="small" label={catText} onDelete={() => setCategory("all")} sx={{ fontWeight: 700 }} />}
-            <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600 }}>{periodLabel}</Typography>
+            <Chip size="small" label={PRESETS.find((p) => p.value === preset)?.label || periodLabel} sx={{ fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}` }} />
+            {person !== "all" && <Chip size="small" label={`ผู้ขอ: ${selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: FW.semi }} />}
+            {catText && <Chip size="small" label={catText} onDelete={() => setCategory("all")} sx={{ fontWeight: FW.semi }} />}
+            <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>{periodLabel}</Typography>
           </Stack>
           <Drawer anchor="bottom" open={filtersOpen} onClose={() => setFiltersOpen(false)}
             PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "85vh" } }}>
-            <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: "#cbd5e1", mx: "auto", mb: 1.25 }} />
             <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-              <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN }}>ตัวกรองรายงาน</Typography>
+              <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ตัวกรองรายงาน</Typography>
               {activeFilterCount > 0 && (
-                <Button size="small" onClick={() => { applyPreset("year"); setPerson("all"); setCategory("all"); }} sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626" }}>ล้างทั้งหมด</Button>
+                <Button size="small" onClick={() => { applyPreset("year"); setPerson("all"); setCategory("all"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>ล้างทั้งหมด</Button>
               )}
               <IconButton size="small" aria-label="ปิด" onClick={() => setFiltersOpen(false)}><Close /></IconButton>
             </Stack>
             {filterBox}
             <Button fullWidth variant="contained" onClick={() => setFiltersOpen(false)}
-              sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: 800, borderRadius: 2.5, boxShadow: "none", bgcolor: PR_ACCENT, "&:hover": { bgcolor: "#3730a3", boxShadow: "none" } }}>
+              sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
               ดูรายงาน
             </Button>
           </Drawer>
@@ -722,9 +721,9 @@ export default function PurchaseReport() {
           <Skeleton variant="rounded" height={240} />
         </Stack>
       ) : !rows.length ? (
-        <Stack alignItems="center" spacing={1} sx={{ py: 6, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
-          <Insights sx={{ fontSize: 44, color: "#cbd5e1" }} />
-          <Typography sx={{ fontWeight: 700, color: TEXT_SUB }}>ไม่มีใบขอซื้อในช่วงเวลานี้</Typography>
+        <Stack alignItems="center" spacing={1} sx={{ py: 6, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
+          <Insights sx={{ fontSize: 44, color: C.lineStrong }} />
+          <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>ไม่มีใบขอซื้อในช่วงเวลานี้</Typography>
         </Stack>
       ) : (
         <Stack spacing={1.5}>
@@ -734,48 +733,48 @@ export default function PurchaseReport() {
             <Kpi label="สั่งซื้อจริง" value={baht(t.actual)} sub={`${t.ordered} ใบ · รับครบ ${t.received} ใบ`} color={PR_ACCENT} />
             <Kpi label="ประหยัดจากประมาณการ" value={baht(report.saving)}
               sub={report.saving ? `${report.savingPct > 0 ? "ต่ำกว่า" : "สูงกว่า"}ประมาณการ ${Math.abs(report.savingPct)}%` : "เทียบเฉพาะใบที่สั่งซื้อแล้ว"}
-              color={report.saving < 0 ? "#b91c1c" : "#15803d"} />
+              color={report.saving < 0 ? C.redDark : C.greenDark} />
             <Kpi label="รอตรวจสอบ/อนุมัติ" value={baht(t.waitApproval)} sub={`${(report.byStatus.pending?.count || 0) + (report.byStatus.reviewed?.count || 0)} ใบ${report.byStatus.rejected ? ` · ตีกลับ ${report.byStatus.rejected.count}` : ""}`}
               color={prStatus("pending").color} followup active={t.waitApproval > 0} />
             <Kpi label="อนุมัติแล้ว · รอสั่งซื้อ" value={baht(t.waitOrder)} sub={`${report.byStatus.approved?.count || 0} ใบ`} color={prStatus("approved").color} followup active={t.waitOrder > 0} />
             <Kpi label="ของค้างรับ (มูลค่า)" value={baht(t.pendingReceive)} sub={t.late ? `เลยวันต้องใช้ ${t.late} ใบ` : "ไม่มีใบเลยวันต้องใช้"}
-              color={t.late ? "#dc2626" : prStatus("ordered").color} followup active={t.pendingReceive > 0 || t.late > 0} />
+              color={t.late ? C.red : prStatus("ordered").color} followup active={t.pendingReceive > 0 || t.late > 0} />
           </Box>
 
           {catText && (
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: "#f0f9ff", border: "1px solid #bae6fd" }}>
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 1, borderRadius: 2, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}` }}>
               <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: catColor(category), flexShrink: 0 }} />
-              <Typography sx={{ flex: 1, fontSize: "0.82rem", color: "#0c4a6e" }}>ตัวเลขทั้งหน้านี้เป็น <b>เฉพาะ{catText}</b></Typography>
-              <Button size="small" onClick={() => setCategory("all")} sx={{ textTransform: "none", fontWeight: 700 }}>ดูทุกประเภท</Button>
+              <Typography sx={{ flex: 1, fontSize: FS.base, color: C.cyanDark }}>ตัวเลขทั้งหน้านี้เป็น <b>เฉพาะ{catText}</b></Typography>
+              <Button size="small" onClick={() => setCategory("all")} sx={{ textTransform: "none", fontWeight: FW.semi }}>ดูทุกประเภท</Button>
             </Stack>
           )}
 
-          <Panel icon={<FactCheck />} color="#d97706" title="สถานะตามขั้นดำเนินการ" hint="ขอซื้อ → ตรวจสอบ → อนุมัติ → สั่งซื้อ → รับของ · ใบที่ยังค้างในช่วงเวลานี้ และใครต้องทำต่อ">
+          <Panel icon={<FactCheck />} color={C.amber} title="สถานะตามขั้นดำเนินการ" hint="ขอซื้อ → ตรวจสอบ → อนุมัติ → สั่งซื้อ → รับของ · ใบที่ยังค้างในช่วงเวลานี้ และใครต้องทำต่อ">
             <Pipeline rows={rows} byStatus={report.byStatus} />
           </Panel>
 
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" }, gap: 1.5 }}>
             <Panel icon={<BarChart />} color={PR_ACCENT} title="รายเดือน" hint="ยอดขอซื้อ (ประมาณการ) เทียบ สั่งซื้อจริง"><MonthBars rows={report.byMonth} /></Panel>
-            <Panel icon={<DonutLarge />} color="#ea580c" title="ตามประเภทการซื้อ" hint="แถบจาง = ประมาณการ · แถบเข้ม = สั่งซื้อจริง"><CategoryBars rows={report.byCategory} /></Panel>
+            <Panel icon={<DonutLarge />} color={C.orange} title="ตามประเภทการซื้อ" hint="แถบจาง = ประมาณการ · แถบเข้ม = สั่งซื้อจริง"><CategoryBars rows={report.byCategory} /></Panel>
           </Box>
 
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" }, gap: 1.5 }}>
-            <Panel icon={<Storefront />} color="#0e7490" title="ร้านค้าที่สั่งซื้อมากที่สุด" hint="ตามยอดสั่งซื้อจริง · มูลค่าของที่ยังค้างรับ"><SupplierBars rows={report.bySupplier} /></Panel>
-            <Panel icon={<Timer />} color="#6d28d9" title="ระยะเวลาดำเนินการเฉลี่ย" hint="นับจากเวลาจริงในใบ · เฉพาะใบที่ผ่านขั้นนั้นแล้ว"><LeadTime lt={report.leadTime} /></Panel>
+            <Panel icon={<Storefront />} color={C.cyanDark} title="ร้านค้าที่สั่งซื้อมากที่สุด" hint="ตามยอดสั่งซื้อจริง · มูลค่าของที่ยังค้างรับ"><SupplierBars rows={report.bySupplier} /></Panel>
+            <Panel icon={<Timer />} color={C.purpleDark} title="ระยะเวลาดำเนินการเฉลี่ย" hint="นับจากเวลาจริงในใบ · เฉพาะใบที่ผ่านขั้นนั้นแล้ว"><LeadTime lt={report.leadTime} /></Panel>
           </Box>
 
           {report.lateRows.length > 0 && (
-            <Panel icon={<WarningAmber />} color="#dc2626" title={`เลยวันต้องใช้ (${report.lateRows.length})`} hint="ใบที่ยังไม่รับของครบ แต่เลยวันที่ผู้ขอต้องใช้แล้ว — เรียงจากเลยนานที่สุด">
+            <Panel icon={<WarningAmber />} color={C.red} title={`เลยวันต้องใช้ (${report.lateRows.length})`} hint="ใบที่ยังไม่รับของครบ แต่เลยวันที่ผู้ขอต้องใช้แล้ว — เรียงจากเลยนานที่สุด">
               <Stack divider={<Box sx={{ borderTop: `1px solid ${BORDER_MAIN}` }} />}>
                 {report.lateRows.slice(0, 10).map((r) => (
-                  <Stack key={r._id} direction="row" alignItems="center" spacing={1.25} onClick={() => openPr(r._id)} sx={{ py: 0.9, cursor: "pointer", "&:hover": { bgcolor: "#f8fafc" } }}>
+                  <Stack key={r._id} direction="row" alignItems="center" spacing={1.25} onClick={() => openPr(r._id)} sx={{ py: 0.9, cursor: "pointer", "&:hover": { bgcolor: C.surface } }}>
                     <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 700, color: TEXT_MAIN }}>{r.docNo} · {r.subject}</Typography>
-                      <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>
+                      <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{r.docNo} · {r.subject}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
                         {r.requester?.name} · ต้องใช้ {thaiDate(r.neededBy)}{r.order?.supplier ? ` · ${r.order.supplier}` : ""}
                       </Typography>
                     </Box>
-                    <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: "#dc2626", whiteSpace: "nowrap" }}>เลย {moment().diff(moment(r.neededBy), "days")} วัน</Typography>
+                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.red, whiteSpace: "nowrap" }}>เลย {moment().diff(moment(r.neededBy), "days")} วัน</Typography>
                     <Box sx={{ flexShrink: 0 }}><PrStatusBadge status={r.status} short /></Box>
                   </Stack>
                 ))}
@@ -793,7 +792,7 @@ export default function PurchaseReport() {
             </Panel>
           )}
 
-          <Panel icon={group === "job" ? <Work /> : <Storefront />} color="#2563eb" title={groupMeta.title} hint={groupMeta.hint}
+          <Panel icon={group === "job" ? <Work /> : <Storefront />} color={C.blue} title={groupMeta.title} hint={groupMeta.hint}
             action={(
               <ToggleButtonGroup size="small" exclusive value={group} onChange={(_, v) => v && setGroup(v)} sx={toggleSx}>
                 <ToggleButton value="job">งาน ({report.byJob.length})</ToggleButton>
@@ -805,7 +804,7 @@ export default function PurchaseReport() {
               : <Typography variant="body2" sx={{ color: TEXT_SUB }}>ไม่มีข้อมูล</Typography>}
           </Panel>
 
-          <Panel icon={<Inventory2 />} color="#0d9488" title={`สินค้าที่ขอซื้อ (${report.topItems.length} รายการ)`} hint="รวมตามชื่อสินค้าและหน่วย · ราคาใช้ราคาจริงถ้าสั่งซื้อแล้ว · ไม่รวมใบยกเลิก">
+          <Panel icon={<Inventory2 />} color={C.teal} title={`สินค้าที่ขอซื้อ (${report.topItems.length} รายการ)`} hint="รวมตามชื่อสินค้าและหน่วย · ราคาใช้ราคาจริงถ้าสั่งซื้อแล้ว · ไม่รวมใบยกเลิก">
             {isDesktop ? (
               <Box sx={{ overflowX: "auto" }}>
                 <Table size="small" sx={{ minWidth: 640, ...TABLE_SX }}>
@@ -821,13 +820,13 @@ export default function PurchaseReport() {
                   <TableBody>
                     {itemPg.rows.map((g) => (
                       <TableRow key={g.key}>
-                        <TableCell sx={{ fontWeight: 600, maxWidth: 360 }}><Typography noWrap sx={{ fontSize: "inherit", fontWeight: "inherit" }}>{g.name}</Typography></TableCell>
+                        <TableCell sx={{ fontWeight: FW.semi, maxWidth: 360 }}><Typography noWrap sx={{ fontSize: "inherit", fontWeight: "inherit" }}>{g.name}</Typography></TableCell>
                         <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>{fmtQty(g.qty)} {g.unit}</TableCell>
                         <TableCell align="right" sx={{ color: `${TEXT_SUB} !important` }}>{g.docs}</TableCell>
                         <TableCell align="right" sx={{ whiteSpace: "nowrap", color: `${TEXT_SUB} !important` }}>
                           {!g.minPrice ? "—" : g.minPrice === g.maxPrice ? baht(g.minPrice) : `${baht(g.minPrice)} – ${baht(g.maxPrice)}`}
                         </TableCell>
-                        <TableCell align="right" sx={{ fontWeight: 800 }}>{baht(g.amount)}</TableCell>
+                        <TableCell align="right" sx={{ fontWeight: FW.bold }}>{baht(g.amount)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -838,10 +837,10 @@ export default function PurchaseReport() {
                 {itemPg.rows.map((g) => (
                   <Box key={g.key} sx={{ py: 0.9 }}>
                     <Stack direction="row" justifyContent="space-between" spacing={1}>
-                      <Typography sx={{ fontSize: "0.86rem", fontWeight: 600, minWidth: 0 }}>{g.name}</Typography>
-                      <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, ...NUM }}>{baht(g.amount)}</Typography>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, minWidth: 0 }}>{g.name}</Typography>
+                      <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, ...NUM }}>{baht(g.amount)}</Typography>
                     </Stack>
-                    <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>
+                    <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
                       {fmtQty(g.qty)} {g.unit} · {g.docs} ใบ{g.minPrice ? ` · ${g.minPrice === g.maxPrice ? baht(g.minPrice) : `${baht(g.minPrice)} – ${baht(g.maxPrice)}`}/หน่วย` : ""}
                     </Typography>
                   </Box>
@@ -851,7 +850,7 @@ export default function PurchaseReport() {
             <PageBar {...itemPg} unit="รายการ" />
           </Panel>
 
-          <Panel icon={<ReceiptLong />} color="#475569" title="รายใบทั้งหมด" hint="กดที่แถวเพื่อเปิดใบขอซื้อ"
+          <Panel icon={<ReceiptLong />} color={C.sub} title="รายใบทั้งหมด" hint="กดที่แถวเพื่อเปิดใบขอซื้อ"
             action={(
               <ToggleButtonGroup size="small" exclusive value={docTab} onChange={(_, v) => v && setDocTab(v)} sx={toggleSx}>
                 <ToggleButton value="all">ทั้งหมด ({rows.length})</ToggleButton>

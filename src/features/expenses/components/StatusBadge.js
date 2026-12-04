@@ -8,6 +8,7 @@
  *   ส่งเคลมแล้ว ชมพู · เสร็จสิ้น ✓ เขียว · ตีกลับ ↩ แดง · ยกเลิก ⊘ เทา
  * ⚠️ สี/คำมาจาก statusMeta() ใน expenseMeta.js ที่เดียว — ไอคอนอยู่ที่นี่เพราะ expenseMeta เป็นไฟล์ข้อมูลล้วน
  */
+import { FS, FW } from "@/shared/theme";
 import { Box } from "@mui/material";
 import { HourglassTopRounded as HourglassTop, FactCheckRounded as FactCheck, PaymentsRounded as Payments, AccountBalanceWalletRounded as AccountBalanceWallet, SyncRounded as Sync, CheckCircleRounded as CheckCircle, UndoRounded as Undo, BlockRounded as Block, HelpOutlineRounded as HelpOutline } from "@mui/icons-material";
 import { statusMeta } from "../expenseMeta";
@@ -40,7 +41,7 @@ export default function StatusBadge({ status, kind, size = "small", sx }) {
         display: "inline-flex", alignItems: "center", gap: 0.5, flexShrink: 0, maxWidth: "100%",
         px: big ? 1 : 0.8, height: big ? 26 : 22, borderRadius: 1.5,
         bgcolor: st.bg, color: st.color, border: `1px solid ${st.border}`,
-        fontSize: big ? "0.78rem" : "0.72rem", fontWeight: 600, lineHeight: 1, whiteSpace: "nowrap",
+        fontSize: big ? FS.sm : FS.xs, fontWeight: FW.semi, lineHeight: 1, whiteSpace: "nowrap",
         ...sx,
       }}
     >

@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * swipeToClose — "ลากลงเพื่อปิด" ให้หน้าต่างทุกแบบในแอปบนมือถือ (ติดตั้งครั้งเดียวที่ index.js)
  *
@@ -223,7 +224,7 @@ export function installSwipeToClose() {
   const css = document.createElement("style");
   css.textContent = `@keyframes tt-swipe-out{from{opacity:1}to{opacity:0}}
   @media (max-width:600px) and (pointer:coarse){
-    .MuiDialog-paperFullScreen:not(.tt-swipe-native)::before,.MuiDrawer-paperAnchorBottom:not(.tt-swipe-native)::before{content:"";display:block;flex-shrink:0;width:40px;height:5px;border-radius:99px;background:#cbd5e1;margin:8px auto 2px}
+    .MuiDialog-paperFullScreen:not(.tt-swipe-native)::before,.MuiDrawer-paperAnchorBottom:not(.tt-swipe-native)::before{content:"";display:block;flex-shrink:0;width:40px;height:5px;border-radius:99px;background:${C.lineStrong};margin:8px auto 2px}
   }`;
   document.head.appendChild(css);
 }

@@ -7,6 +7,7 @@
  *   • แถบล่าง: ชื่อสถานที่ · สถานะพิกัด · ปุ่ม นำทาง/ค้นหา + แก้พิกัด (SiteMapLink ตัวเดิม — สิทธิ์เดิม)
  * ⚠️ พิกัดผูกกับ "บริษัท + โครงการ" ในทะเบียนลูกค้า (ไม่ใช่ที่ตัวงาน) — ใช้แคชเดียวกับ SiteMapLink (useSiteMapUrl)
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import CustomerService from "@/shared/services/CustomerService";
@@ -32,25 +33,25 @@ export default function SiteMapCard({ company, site, canEdit = false, height = 2
   if (!site && !company) return null;
 
   return (
-    <Box sx={{ borderRadius: 2.5, overflow: "hidden", border: "1px solid #e6e9ef", bgcolor: "#fff" }}>
-      <Box sx={{ position: "relative", height, bgcolor: "#f1f5f9" }}>
+    <Box sx={{ borderRadius: 2.5, overflow: "hidden", border: `1px solid ${C.line}`, bgcolor: C.white }}>
+      <Box sx={{ position: "relative", height, bgcolor: C.fill }}>
         {src ? (
           <Box component="iframe" title={`แผนที่ ${site || company}`} src={src} loading="lazy"
             referrerPolicy="no-referrer-when-downgrade" allowFullScreen
             sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0 }} />
         ) : (
-          <Stack alignItems="center" justifyContent="center" sx={{ position: "absolute", inset: 0, color: "#94a3b8", fontSize: "0.8rem" }}>
+          <Stack alignItems="center" justifyContent="center" sx={{ position: "absolute", inset: 0, color: C.faint, fontSize: FS.sm }}>
             กำลังโหลดแผนที่…
           </Stack>
         )}
       </Box>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 1, borderTop: "1px solid #e6e9ef", flexWrap: "wrap", rowGap: 0.75 }}>
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 1, borderTop: `1px solid ${C.line}`, flexWrap: "wrap", rowGap: 0.75 }}>
         <Box sx={{ flex: 1, minWidth: 160 }}>
           <Stack direction="row" spacing={0.6} alignItems="center">
             <GoogleMapsPin size={15} />
-            <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: "#0f172a" }}>{site || company}</Typography>
+            <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>{site || company}</Typography>
           </Stack>
-          <Typography sx={{ fontSize: "0.72rem", color: saved && exact ? "#64748b" : "#b45309" }}>
+          <Typography sx={{ fontSize: FS.xs, color: saved && exact ? C.muted : C.amberDark }}>
             {saved && exact ? "ตำแหน่งที่บันทึกไว้ของโครงการนี้"
               : saved ? "แสดงจากชื่อโครงการ — ลิงก์ที่บันทึกไว้แปลงเป็นแผนที่ไม่ได้ (กดนำทางได้ตามปกติ)"
                 : "ตำแหน่งโดยประมาณจากชื่อโครงการ — ยังไม่ได้บันทึกพิกัด"}

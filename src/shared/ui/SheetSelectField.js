@@ -13,6 +13,7 @@
  * @param dense        ช่องเตี้ย (36) สำหรับวางในแถวรายการ
  * @param startIcon    ไอคอนหน้าค่าในช่อง
  */
+import { FW, C, FS } from "@/shared/theme";
 import { useRef } from "react";
 import { Avatar, Box, ButtonBase, Typography } from "@mui/material";
 import { ExpandMoreRounded } from "@mui/icons-material";
@@ -23,7 +24,7 @@ import { hasValidAvatar } from "@/shared/utils/user";
 
 /** วงกลมรูปคน (HTML) — รูปจริงทับอักษรย่อสีประจำตัว · รูปเสีย = เหลืออักษรย่อ */
 const personHtml = (name, url) => {
-  const letter = `<span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:#fff;background:${personColor(name)}">${escapeHtml(personInitial(name))}</span>`;
+  const letter = `<span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:${FS.base};font-weight:${FW.bold};color:${C.white};background:${personColor(name)}">${escapeHtml(personInitial(name))}</span>`;
   return hasValidAvatar(url)
     ? `<span style="position:relative;flex-shrink:0;width:32px;height:32px">${letter}<img src="${escapeHtml(url)}" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:32px;height:32px;border-radius:50%;object-fit:cover"></span>`
     : letter;
@@ -47,7 +48,7 @@ export default function SheetSelectField({
         value: String(o.value),
         label: text,
         search: `${o.value} ${text} ${o.sub || ""}`.toLowerCase(),
-        html: `${o.icon || (o.person ? personHtml(text, o.avatar) : `<span class="tt-si-av" aria-hidden="true">${initialOf(text) || "•"}</span>`)}<span class="tt-si-txt"><span style="display:block;font-weight:700">${escapeHtml(text)}</span>${o.sub ? `<span style="display:block;font-size:12px;font-weight:500;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(o.sub)}</span>` : ""}</span>`,
+        html: `${o.icon || (o.person ? personHtml(text, o.avatar) : `<span class="tt-si-av" aria-hidden="true">${initialOf(text) || "•"}</span>`)}<span class="tt-si-txt"><span style="display:block;font-weight:${FW.semi}">${escapeHtml(text)}</span>${o.sub ? `<span style="display:block;font-size:${FS.xs};font-weight:${FW.medium};color:${C.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(o.sub)}</span>` : ""}</span>`,
       };
     });
     if (sort) items.sort((a, b) => SORTER.compare(a.label, b.label));
@@ -65,31 +66,31 @@ export default function SheetSelectField({
   return (
     <Box sx={{ minWidth: 0, ...sx }}>
       {label && (
-        <Typography component="div" sx={{ fontSize: "0.8rem", fontWeight: 700, color: error ? "#d32f2f" : "#334155", mb: 0.5, lineHeight: 1.35 }}>
-          {label}{required && <Box component="span" sx={{ color: "#ef4444" }}> *</Box>}
+        <Typography component="div" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: error ? C.red : C.text, mb: 0.5, lineHeight: 1.35 }}>
+          {label}{required && <Box component="span" sx={{ color: C.red }}> *</Box>}
         </Typography>
       )}
       <ButtonBase ref={ref} onClick={open} disabled={disabled} aria-haspopup="dialog"
         sx={{
           width: "100%", minHeight: dense ? 36 : 44, px: dense ? 1.1 : 1.5, gap: 1, justifyContent: "space-between", textAlign: "left", fontFamily: "inherit",
-          borderRadius: "10px", border: `1.5px solid ${error ? "#d32f2f" : "#cbd5e1"}`, bgcolor: disabled ? "#f8fafc" : "#fff",
-          transition: "border-color .15s", "&:hover": { borderColor: error ? "#d32f2f" : "#94a3b8" },
+          borderRadius: "10px", border: `1.5px solid ${error ? C.red : C.lineStrong}`, bgcolor: disabled ? C.surface : C.white,
+          transition: "border-color .15s", "&:hover": { borderColor: error ? C.red : C.faint },
         }}>
         {startIcon}
         {has && cur?.person && (
           <Avatar src={hasValidAvatar(cur.avatar) ? cur.avatar : undefined}
-            sx={{ width: dense ? 22 : 26, height: dense ? 22 : 26, fontSize: dense ? 11 : 12, fontWeight: 800, bgcolor: personColor(cur.label), flexShrink: 0 }}>
+            sx={{ width: dense ? 22 : 26, height: dense ? 22 : 26, fontSize: dense ? 11 : 12, fontWeight: FW.bold, bgcolor: personColor(cur.label), flexShrink: 0 }}>
             {personInitial(cur.label)}
           </Avatar>
         )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {has
-            ? <Typography component="div" noWrap sx={{ fontSize: dense ? "0.84rem" : "0.92rem", fontWeight: 600, color: "#0f172a" }}>{renderValue ? renderValue(cur, value) : (cur?.label ?? value)}</Typography>
-            : <Typography noWrap sx={{ fontSize: dense ? "0.82rem" : "0.9rem", color: "#94a3b8" }}>{placeholder}</Typography>}
+            ? <Typography component="div" noWrap sx={{ fontSize: dense ? FS.base : FS.md, fontWeight: FW.semi, color: C.ink }}>{renderValue ? renderValue(cur, value) : (cur?.label ?? value)}</Typography>
+            : <Typography noWrap sx={{ fontSize: dense ? FS.base : FS.md, color: C.faint }}>{placeholder}</Typography>}
         </Box>
-        <ExpandMoreRounded sx={{ color: "#64748b", flexShrink: 0 }} />
+        <ExpandMoreRounded sx={{ color: C.muted, flexShrink: 0 }} />
       </ButtonBase>
-      {helperText && <Typography sx={{ fontSize: "0.72rem", color: error ? "#d32f2f" : "#64748b", mt: 0.4, ml: 0.25, lineHeight: 1.4 }}>{helperText}</Typography>}
+      {helperText && <Typography sx={{ fontSize: FS.xs, color: error ? C.red : C.muted, mt: 0.4, ml: 0.25, lineHeight: 1.4 }}>{helperText}</Typography>}
     </Box>
   );
 }
@@ -101,15 +102,15 @@ export default function SheetSelectField({
  */
 export const FORM_FIELD_SX = {
   "& .MuiFormControl-root > .MuiInputLabel-root:not(.MuiInputLabel-standard)": {
-    position: "static", transform: "none", maxWidth: "100%", mb: 0.5, fontSize: "0.8rem", fontWeight: 700, color: "#334155", lineHeight: 1.35, whiteSpace: "normal",
+    position: "static", transform: "none", maxWidth: "100%", mb: 0.5, fontSize: FS.sm, fontWeight: FW.semi, color: C.text, lineHeight: 1.35, whiteSpace: "normal",
   },
-  "& .MuiFormControl-root > .MuiInputLabel-root.Mui-error": { color: "#d32f2f" },
-  "& .MuiOutlinedInput-root": { bgcolor: "#fff", borderRadius: "10px", minHeight: 44 },
-  "& .MuiOutlinedInput-notchedOutline": { top: 0, borderWidth: "1.5px !important", borderColor: "#cbd5e1" },
+  "& .MuiFormControl-root > .MuiInputLabel-root.Mui-error": { color: C.red },
+  "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: "10px", minHeight: 44 },
+  "& .MuiOutlinedInput-notchedOutline": { top: 0, borderWidth: "1.5px !important", borderColor: C.lineStrong },
   "& .MuiOutlinedInput-notchedOutline legend": { display: "none" },
-  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: "#94a3b8" },
-  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: "#2563eb" },
-  "& .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline": { borderColor: "#d32f2f" },
+  "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: C.faint },
+  "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: C.blue },
+  "& .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline": { borderColor: C.red },
   "& .MuiOutlinedInput-root .MuiInputBase-input::placeholder": { opacity: "0.55 !important" },
-  "& .MuiFormHelperText-root": { mx: 0.25, fontSize: "0.72rem" },
+  "& .MuiFormHelperText-root": { mx: 0.25, fontSize: FS.xs },
 };

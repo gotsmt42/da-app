@@ -1,3 +1,4 @@
+import { FS, FW, C } from "@/shared/theme";
 /**
  * formDraft — เก็บข้อมูลที่ผู้ใช้กรอกค้างไว้ในฟอร์ม ไม่ให้หายเมื่อฟอร์มหลุด/เด้งปิด/แอปรีโหลด
  *
@@ -208,9 +209,9 @@ export function domFormDraft(root, key, { bannerHost, askRestore = false, onDirt
           const host = (bannerHost && root.querySelector(bannerHost)) || root;
           const bar = document.createElement("div");
           bar.setAttribute("data-no-draft", "");
-          bar.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:9px 12px;border-radius:10px;background:#fffbeb;border:1px solid #fde68a;color:#92400e;font-size:13px;font-weight:600;text-align:left;";
-          const btn = "border:1px solid #fcd34d;background:#fff;color:#92400e;font-weight:800;font-size:12px;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit";
-          bar.innerHTML = `<span style="flex:1;min-width:160px">มีการแก้ไขที่ยังไม่ได้บันทึก ${n} ช่อง (${draftAgoText(pending.at)}) — ค่าที่เห็นตอนนี้คือค่าที่บันทึกจริง</span><button type="button" data-a="restore" style="${btn}">กู้คืนการแก้ไข</button><button type="button" data-a="drop" style="${btn};color:#64748b;border-color:#e2e8f0">ทิ้ง</button>`;
+          bar.style.cssText = `display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:9px 12px;border-radius:10px;background:${C.amberSoft};border:1px solid ${C.amberLine};color:${C.amberDark};font-size:${FS.base};font-weight:${FW.semi};text-align:left;`;
+          const btn = `border:1px solid ${C.amberLine};background:${C.white};color:${C.amberDark};font-weight:${FW.bold};font-size:${FS.xs};padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit`;
+          bar.innerHTML = `<span style="flex:1;min-width:160px">มีการแก้ไขที่ยังไม่ได้บันทึก ${n} ช่อง (${draftAgoText(pending.at)}) — ค่าที่เห็นตอนนี้คือค่าที่บันทึกจริง</span><button type="button" data-a="restore" style="${btn}">กู้คืนการแก้ไข</button><button type="button" data-a="drop" style="${btn};color:${C.muted};border-color:${C.line}">ทิ้ง</button>`;
           bar.querySelector('[data-a="restore"]').addEventListener("click", () => {
             apply(root, pending.data, { fire: true });
             pending = null;
@@ -250,9 +251,9 @@ export function domFormDraft(root, key, { bannerHost, askRestore = false, onDirt
         const host = (bannerHost && root.querySelector(bannerHost)) || root;
         const bar = document.createElement("div");
         bar.setAttribute("data-no-draft", "");
-        bar.style.cssText = "display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:9px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;color:#1e3a8a;font-size:13px;font-weight:600;text-align:left;";
+        bar.style.cssText = `display:flex;align-items:center;gap:10px;margin:0 0 14px;padding:9px 12px;border-radius:10px;background:${C.blueSoft};border:1px solid ${C.blueLine};color:${C.blueDark};font-size:${FS.base};font-weight:${FW.semi};text-align:left;`;
         const n = Object.keys(pending.data).length;
-        bar.innerHTML = `<span style="flex:1">↺ กู้คืนข้อมูลที่กรอกค้างไว้ ${n} ช่อง (${draftAgoText(pending.at)})</span><button type="button" style="border:0;background:#fff;color:#1d4ed8;font-weight:800;font-size:12px;padding:5px 10px;border-radius:8px;cursor:pointer;border:1px solid #bfdbfe;font-family:inherit">ล้างทิ้ง</button>`;
+        bar.innerHTML = `<span style="flex:1">↺ กู้คืนข้อมูลที่กรอกค้างไว้ ${n} ช่อง (${draftAgoText(pending.at)})</span><button type="button" style="border:0;background:${C.white};color:${C.blueDark};font-weight:${FW.bold};font-size:${FS.xs};padding:5px 10px;border-radius:8px;cursor:pointer;border:1px solid ${C.blueLine};font-family:inherit">ล้างทิ้ง</button>`;
         // ✅ (25 พ.ย. 2569 ผู้ใช้: "ถ้ามีล้างทิ้งให้มีคอนเฟิร์มก่อนทุกตัว") กดครั้งแรก = ถามยืนยันในแถบเดียวกัน (ฟอร์มนี้อยู่ใน SweetAlert เปิดกล่องซ้อนไม่ได้)
         const doClear = () => {
           const keys = Object.keys(pending?.data || {});
@@ -262,15 +263,15 @@ export function domFormDraft(root, key, { bannerHost, askRestore = false, onDirt
           bar.remove();
         };
         const askClear = () => {
-          bar.style.background = "#fef2f2";
-          bar.style.borderColor = "#fecaca";
-          bar.style.color = "#7f1d1d";
+          bar.style.background = C.redSoft;
+          bar.style.borderColor = C.redLine;
+          bar.style.color = C.redDark;
           bar.innerHTML = `<span style="flex:1">ล้างข้อมูลที่กรอกค้างไว้ ${n} ช่อง? ฟอร์มจะกลับเป็นค่าเริ่มต้น — กู้คืนไม่ได้</span>`
-            + `<button type="button" data-act="no" style="border:1px solid #e2e8f0;background:#fff;color:#475569;font-weight:700;font-size:12px;padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit">ไม่ล้าง</button>`
-            + `<button type="button" data-act="yes" style="border:0;background:#dc2626;color:#fff;font-weight:800;font-size:12px;padding:6px 11px;border-radius:8px;cursor:pointer;font-family:inherit">ล้างทิ้ง</button>`;
+            + `<button type="button" data-act="no" style="border:1px solid ${C.line};background:${C.white};color:${C.sub};font-weight:${FW.semi};font-size:${FS.xs};padding:5px 10px;border-radius:8px;cursor:pointer;font-family:inherit">ไม่ล้าง</button>`
+            + `<button type="button" data-act="yes" style="border:0;background:${C.red};color:${C.white};font-weight:${FW.bold};font-size:${FS.xs};padding:6px 11px;border-radius:8px;cursor:pointer;font-family:inherit">ล้างทิ้ง</button>`;
           bar.querySelector('[data-act="yes"]').addEventListener("click", doClear);
           bar.querySelector('[data-act="no"]').addEventListener("click", () => {
-            bar.style.background = "#eff6ff"; bar.style.borderColor = "#bfdbfe"; bar.style.color = "#1e3a8a";
+            bar.style.background = C.blueSoft; bar.style.borderColor = C.blueLine; bar.style.color = C.blueDark;
             bar.innerHTML = original;
             bar.querySelector("button").addEventListener("click", askClear);
           });

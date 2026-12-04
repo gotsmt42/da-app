@@ -30,7 +30,7 @@ import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
 import ShoppingCartRounded from "@mui/icons-material/ShoppingCartRounded";
 import Inventory2Rounded from "@mui/icons-material/Inventory2Rounded";
 import MoreTimeRounded from "@mui/icons-material/MoreTimeRounded";
-import EngineeringRounded from "@mui/icons-material/EngineeringRounded";
+import ContactPageRounded from "@mui/icons-material/ContactPageRounded";
 import FactCheckRounded from "@mui/icons-material/FactCheckRounded";
 import FolderRounded from "@mui/icons-material/FolderRounded";
 import RequestQuoteRounded from "@mui/icons-material/RequestQuoteRounded";
@@ -86,7 +86,7 @@ export const AppIcon = {
   Stock: asIcon(Inventory2Rounded),
   History: asIcon(HistoryRounded),
   Ot: asIcon(MoreTimeRounded),
-  Contractor: asIcon(EngineeringRounded),
+  Contractor: asIcon(ContactPageRounded),
   Approve: asIcon(FactCheckRounded),
   Documents: asIcon(FolderRounded),
   Quotation: asIcon(RequestQuoteRounded),

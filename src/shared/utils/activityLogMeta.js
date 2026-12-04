@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * activityLogMeta.js — ป้ายกำกับ/สี ของแต่ละประเภทกิจกรรมใน activityLog ของ CalendarEvent
  *
@@ -8,49 +9,49 @@
  * Operation/index.js เสมอ — เพิ่ม action ใหม่ต้องเพิ่มทั้งสองที่
  */
 export const ACTIVITY_LOG_META = {
-  check_in:       { label: "เข้างาน",              emoji: "🔑", color: "#8b5cf6" },
-  check_out:      { label: "เช็คเอาท์",             emoji: "🚪", color: "#10b981" },
-  time_corrected: { label: "แก้เวลาเข้างาน (อนุมัติแล้ว)", emoji: "🕒", color: "#d97706" },
-  note_saved:     { label: "บันทึกสรุปงาน",         emoji: "📝", color: "#3b82f6" },
-  report_saved:   { label: "บันทึก Report",         emoji: "📋", color: "#10b981" },
-  file_uploaded:  { label: "อัปโหลดไฟล์",           emoji: "📎", color: "#f59e0b" },
-  status_changed: { label: "เปลี่ยนสถานะ",          emoji: "🔄", color: "#6b7280" },
-  close_requested:{ label: "ขอปิดงาน",              emoji: "✅", color: "#f59e0b" },
-  close_approved: { label: "อนุมัติปิดงาน",          emoji: "🎉", color: "#10b981" },
-  close_rejected: { label: "ไม่อนุมัติปิดงาน",       emoji: "❌", color: "#ef4444" },
-  document_checked:        { label: "ทำเครื่องหมายเอกสาร", emoji: "☑️", color: "#3b82f6" },
-  document_applicable_set: { label: "ระบุมี/ไม่มีเอกสาร",   emoji: "📑", color: "#8b5cf6" },
-  file_deleted:   { label: "ลบไฟล์",                emoji: "🗑️", color: "#ef4444" },
-  quotation_sent:     { label: "ส่งใบเสนอราคาให้ลูกค้า",  emoji: "📤", color: "#3b82f6" },
-  quotation_approved: { label: "ลูกค้าอนุมัติใบเสนอราคา", emoji: "✅", color: "#10b981" },
-  quotation_rejected: { label: "ลูกค้าปฏิเสธใบเสนอราคา",  emoji: "❌", color: "#ef4444" },
-  quotation_revising: { label: "ออกใบเสนอราคาฉบับแก้ไข",  emoji: "✏️", color: "#7c3aed" },
-  intake_linked:      { label: "อิงงานรับเข้า",            emoji: "🔗", color: "#0891b2" },
-  quotation_followup: { label: "บันทึกการติดตามลูกค้า",   emoji: "📞", color: "#3b82f6" },
+  check_in:       { label: "เข้างาน",              emoji: "🔑", color: C.purple },
+  check_out:      { label: "เช็คเอาท์",             emoji: "🚪", color: C.green },
+  time_corrected: { label: "แก้เวลาเข้างาน (อนุมัติแล้ว)", emoji: "🕒", color: C.amber },
+  note_saved:     { label: "บันทึกสรุปงาน",         emoji: "📝", color: C.blue },
+  report_saved:   { label: "บันทึก Report",         emoji: "📋", color: C.green },
+  file_uploaded:  { label: "อัปโหลดไฟล์",           emoji: "📎", color: C.amber },
+  status_changed: { label: "เปลี่ยนสถานะ",          emoji: "🔄", color: C.muted },
+  close_requested:{ label: "ขอปิดงาน",              emoji: "✅", color: C.amber },
+  close_approved: { label: "อนุมัติปิดงาน",          emoji: "🎉", color: C.green },
+  close_rejected: { label: "ไม่อนุมัติปิดงาน",       emoji: "❌", color: C.red },
+  document_checked:        { label: "ทำเครื่องหมายเอกสาร", emoji: "☑️", color: C.blue },
+  document_applicable_set: { label: "ระบุมี/ไม่มีเอกสาร",   emoji: "📑", color: C.purple },
+  file_deleted:   { label: "ลบไฟล์",                emoji: "🗑️", color: C.red },
+  quotation_sent:     { label: "ส่งใบเสนอราคาให้ลูกค้า",  emoji: "📤", color: C.blue },
+  quotation_approved: { label: "ลูกค้าอนุมัติใบเสนอราคา", emoji: "✅", color: C.green },
+  quotation_rejected: { label: "ลูกค้าปฏิเสธใบเสนอราคา",  emoji: "❌", color: C.red },
+  quotation_revising: { label: "ออกใบเสนอราคาฉบับแก้ไข",  emoji: "✏️", color: C.purple },
+  intake_linked:      { label: "อิงงานรับเข้า",            emoji: "🔗", color: C.cyan },
+  quotation_followup: { label: "บันทึกการติดตามลูกค้า",   emoji: "📞", color: C.blue },
 
   // ✅ เพิ่มสำหรับหน้า /event (EditEvent.js) — เดิมหน้านี้ไม่เคยบันทึกประวัติอะไรเลยแม้จะเป็นจุดที่
   // แก้ไขงานบ่อยที่สุด (เปลี่ยนทีม/สถานะ/โครงการ ฯลฯ) เทียบ/แยกจากประเภทข้างบนที่มาจากฝั่ง Operation
-  team_changed:     { label: "เปลี่ยนทีม/ผู้รับผิดชอบ",   emoji: "👷", color: "#8b5cf6" },
-  team_members_changed: { label: "เปลี่ยนลูกทีม",         emoji: "👥", color: "#8b5cf6" },
-  project_changed:  { label: "เปลี่ยนโครงการ",           emoji: "🏢", color: "#3b82f6" },
-  system_changed:   { label: "เปลี่ยนระบบ",              emoji: "💻", color: "#3b82f6" },
-  title_changed:    { label: "เปลี่ยนประเภทงาน",         emoji: "🔧", color: "#3b82f6" },
-  schedule_changed: { label: "เปลี่ยนวันที่/กำหนดการ",    emoji: "📅", color: "#f59e0b" },
-  details_updated:  { label: "แก้ไขรายละเอียดงาน",       emoji: "✏️", color: "#6b7280" },
+  team_changed:     { label: "เปลี่ยนทีม/ผู้รับผิดชอบ",   emoji: "👷", color: C.purple },
+  team_members_changed: { label: "เปลี่ยนลูกทีม",         emoji: "👥", color: C.purple },
+  project_changed:  { label: "เปลี่ยนโครงการ",           emoji: "🏢", color: C.blue },
+  system_changed:   { label: "เปลี่ยนระบบ",              emoji: "💻", color: C.blue },
+  title_changed:    { label: "เปลี่ยนประเภทงาน",         emoji: "🔧", color: C.blue },
+  schedule_changed: { label: "เปลี่ยนวันที่/กำหนดการ",    emoji: "📅", color: C.amber },
+  details_updated:  { label: "แก้ไขรายละเอียดงาน",       emoji: "✏️", color: C.muted },
 
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "ทุกๆ ขั้นตอนให้มีบันทึกประวัติของผู้ดำเนินการด้วย") — ขั้นตอนงานที่บันทึกจาก server
-  intake_created:       { label: "รับงานใหม่",              emoji: "📥", color: "#2563eb" },
-  scheduled:            { label: "ส่งลงตาราง",              emoji: "📆", color: "#2563eb" },
-  job_ack:              { label: "รับทราบงาน",              emoji: "👍", color: "#2563eb" },
-  job_declined:         { label: "ปฏิเสธงาน",               emoji: "🚫", color: "#dc2626" },
-  job_confirmed:        { label: "ยืนยันนัดแล้ว",            emoji: "✅", color: "#16a34a" },
-  responsible_assigned: { label: "มอบหมายผู้รับผิดชอบ",       emoji: "👤", color: "#8b5cf6" },
-  follow_up:            { label: "แจ้งงานไม่เสร็จ",          emoji: "⚠️", color: "#d97706" },
+  intake_created:       { label: "รับงานใหม่",              emoji: "📥", color: C.blue },
+  scheduled:            { label: "ส่งลงตาราง",              emoji: "📆", color: C.blue },
+  job_ack:              { label: "รับทราบงาน",              emoji: "👍", color: C.blue },
+  job_declined:         { label: "ปฏิเสธงาน",               emoji: "🚫", color: C.red },
+  job_confirmed:        { label: "ยืนยันนัดแล้ว",            emoji: "✅", color: C.green },
+  responsible_assigned: { label: "มอบหมายผู้รับผิดชอบ",       emoji: "👤", color: C.purple },
+  follow_up:            { label: "แจ้งงานไม่เสร็จ",          emoji: "⚠️", color: C.amber },
 
   // มูลค่างาน — ของงาน (value_saved) · รายคน (worker_value_saved ✅ 17 พ.ย. 2569 แยกตามคน)
-  value_saved:          { label: "บันทึกมูลค่างาน",          emoji: "💰", color: "#059669" },
-  worker_value_saved:   { label: "บันทึกมูลค่างานรายคน",     emoji: "💰", color: "#059669" },
+  value_saved:          { label: "บันทึกมูลค่างาน",          emoji: "💰", color: C.green },
+  worker_value_saved:   { label: "บันทึกมูลค่างานรายคน",     emoji: "💰", color: C.green },
 };
 
 export const getActivityLogMeta = (action) =>
-  ACTIVITY_LOG_META[action] || { label: action || "อัปเดตข้อมูล", emoji: "•", color: "#6b7280" };
+  ACTIVITY_LOG_META[action] || { label: action || "อัปเดตข้อมูล", emoji: "•", color: C.muted };

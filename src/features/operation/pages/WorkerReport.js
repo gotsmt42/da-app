@@ -9,10 +9,12 @@
  * ⚠️ อ่านจาก /events/event-op (slim) ตัวเดียวกับหน้าการดำเนินงาน — ช่างที่ไม่มีสิทธิ์ดูทุกงาน = เห็นเฉพาะของตัวเอง
  * ⚠️ หน่วยนับ/มูลค่า: ดูหัวไฟล์ utils/workerLog.js
  */
+import { MobileSearch } from "@/shared/ui/MobileListKit";
+import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import { useSearchParams } from "react-router-dom";
-import { Box, Chip, CircularProgress, InputAdornment, Stack, TextField, Typography } from "@mui/material";
+import { Box, Chip, CircularProgress, InputAdornment, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
 import { EngineeringRounded, SearchRounded, WorkOutlineRounded, EventAvailableRounded, CalendarMonthRounded, PaymentsRounded } from "@mui/icons-material";
 
 import SectionTabs from "@/shared/ui/SectionTabs";
@@ -35,6 +37,7 @@ import ReportScopeBar from "../components/ReportScopeBar";
 
 
 export default function WorkerReport() {
+  const isPhone = useMediaQuery("(max-width:600px)");
   const { can } = usePermissions();
   const { userData } = useAuth();
   const viewAll = can("viewAllJobs") || can("approveJobs");
@@ -141,27 +144,37 @@ export default function WorkerReport() {
   return (
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
       <SectionTabs group="operation" />
+      {/* มือถือ: ชื่อหน้าซ้ำกับแท็บ → ช่องค้นหา + ปุ่ม แถวเดียว */}
+      {isPhone ? (
+        <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ บริษัท เลขที่งาน">{exportBtn}</MobileSearch>
+      ) : (
       <PageHeader icon={<EngineeringRounded />} title="ผลงานรายบุคคล"
         subtitle="มูลค่างานที่แต่ละคนทำ แยกรายคน · KPI ช่าง · รายเดือน/รายปี"
         actions={exportBtn} />
+      )}
       {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "2 แท็บนี้ข้อมูลเหมือนกันไหม") หน้านี้นับอะไร + เทียบกับสรุปผลการดำเนินงาน */}
       <ReportScopeBar scope="workers" />
 
       {/* ── ตัวกรอง ── */}
-      <FilterCard footer={`${periodLabel} · ${filterLabel} · นับตามวันแรกที่เข้างาน`}>
+      <FilterCard label={periodLabel} count={(status !== "all" ? 1 : 0) + (valueMode !== "all" ? 1 : 0)} onClear={() => { setStatus("all"); setValueMode("all"); }}
+        quick={viewAll ? (
+          <PersonSelectField dense label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={person} onChange={setPerson} allLabel="ทุกคน" allCount={personOptions.total} unit="ครั้ง"
+            options={personOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: avatarOf(name) }))} />
+        ) : null}
+        footer={`${periodLabel} · ${filterLabel} · นับตามวันแรกที่เข้างาน`}>
         <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} years={years} />
         {viewAll ? (
           <PersonSelectField label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={person} onChange={setPerson}
             allLabel="ทุกคน" allCount={personOptions.total} unit="ครั้ง"
             options={personOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: avatarOf(name) }))}
-            sx={{ minWidth: { xs: "100%", md: 230 } }} />
+            sx={{ display: { xs: "none", sm: "inline-flex" }, minWidth: { md: 230 } }} />
         ) : (
           <Chip avatar={<PersonAvatar name={myName} avatar={avatarOf(myName)} size={24} />} label={`ของฉัน: ${myName || "-"}`}
-            sx={{ height: 40, borderRadius: 2, fontWeight: 700, bgcolor: "#fff", border: `1px solid ${LINE}` }} />
+            sx={{ height: 40, borderRadius: 2, fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${LINE}` }} />
         )}
         <TextField size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา โครงการ / บริษัท / ระบบ / เลขที่งาน"
           InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 19, color: MUTED }} /></InputAdornment> }}
-          sx={{ flex: 1, minWidth: { md: 240 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: "#fff" } }} />
+          sx={{ display: { xs: "none", sm: "inline-flex" }, flex: 1, minWidth: { md: 240 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: C.white } }} />
         <SelectField label="สถานะงาน" value={status} onChange={(e) => setStatus(e.target.value)} sx={{ minWidth: 140 }}>
           <option value="all">ทุกสถานะ</option>
           <option value="done">เสร็จสิ้นแล้ว</option>
@@ -175,7 +188,7 @@ export default function WorkerReport() {
         </SelectField>
       </FilterCard>
 
-      {error && <Typography sx={{ color: "#dc2626", fontSize: "0.85rem", mb: 1 }}>{error}</Typography>}
+      {error && <Typography sx={{ color: C.red, fontSize: FS.base, mb: 1 }}>{error}</Typography>}
 
       {/* ── ลำดับความสำคัญของหน้า ──
           🔁 (17 พ.ย. 2569 ผู้ใช้: "จัดวางให้มองง่าย อันไหนควรเด่น อันไหนควรมาก่อน ให้มืออาชีพ")
@@ -191,7 +204,7 @@ export default function WorkerReport() {
             <Stat key="j" icon={WorkOutlineRounded} label="จำนวนงาน" value={`${t.jobs} งาน`} />,
             <Stat key="v" icon={EventAvailableRounded} label="เข้างาน (คน × งาน)" value={`${t.visits} ครั้ง`} />,
             <Stat key="d" icon={CalendarMonthRounded} label="วันทำงานรวม" value={`${t.days} วัน`} />,
-            <Stat key="m" icon={PaymentsRounded} label="บันทึกมูลค่าแล้ว" value={`${t.valued} / ${t.visits}`} tone={t.missing ? "#b45309" : undefined} />,
+            <Stat key="m" icon={PaymentsRounded} label="บันทึกมูลค่าแล้ว" value={`${t.valued} / ${t.visits}`} tone={t.missing ? C.amberDark : undefined} />,
           ]}
           note={<>"มูลค่าครั้งนี้" ที่ช่างแต่ละคนลง = ผลงานของคนนั้น ไม่นำมารวมกัน — ดูยอดของแต่ละคนในตารางด้านล่าง</>}
         />
@@ -199,8 +212,8 @@ export default function WorkerReport() {
 
       {entries.length === 0 ? (
         <Box sx={{ ...R_CARD, textAlign: "center", py: 6 }}>
-          <Typography sx={{ fontWeight: 800, color: INK, fontSize: "1.05rem" }}>ไม่พบการเข้างานในช่วงที่เลือก</Typography>
-          <Typography sx={{ fontSize: "0.86rem", color: MUTED }}>ลองเปลี่ยนช่วงเวลา หรือล้างคำค้นหา</Typography>
+          <Typography sx={{ fontWeight: FW.bold, color: INK, fontSize: FS.xl }}>ไม่พบการเข้างานในช่วงที่เลือก</Typography>
+          <Typography sx={{ fontSize: FS.base, color: MUTED }}>ลองเปลี่ยนช่วงเวลา หรือล้างคำค้นหา</Typography>
         </Box>
       ) : (
         <>

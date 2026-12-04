@@ -1,26 +1,27 @@
+import { C } from "@/shared/theme";
 /**
  * stockMeta — สี/ป้าย/ตัวช่วยของระบบ "สต๊อก · ทรัพย์สินแผนก"
  * 🎨 โทนอำพันเข้ม — แยกจาก OT (ฟ้าอมเขียว) · Advance (เขียวอมฟ้า) · จัดซื้อ (คราม)
  */
-export const STOCK_ACCENT = "#b45309";
-export const STOCK_DARK = "#92400e";
-export const TEXT_MAIN = "#0f172a";
-export const TEXT_SUB = "#64748b";
-export const BORDER_MAIN = "#e6e9ef";
+export const STOCK_ACCENT = C.blue;
+export const STOCK_DARK = C.blueDark;
+export const TEXT_MAIN = C.ink;
+export const TEXT_SUB = C.muted;
+export const BORDER_MAIN = C.line;
 
 /** วัสดุ = เบิกแล้วตัดยอดถาวร · ทรัพย์สิน = ยืมไปใช้แล้วต้องคืน */
 export const KINDS = {
-  consumable: { label: "วัสดุ", full: "วัสดุสิ้นเปลือง / อะไหล่", hint: "เบิกแล้วตัดยอดถาวร", color: "#0369a1", bg: "#e0f2fe" },
-  asset: { label: "ทรัพย์สิน", full: "ทรัพย์สิน / เครื่องมือ", hint: "ยืมไปใช้ ต้องคืน", color: "#7c3aed", bg: "#ede9fe" },
+  consumable: { label: "วัสดุ", full: "วัสดุสิ้นเปลือง / อะไหล่", hint: "เบิกแล้วตัดยอดถาวร", color: C.cyanDark, bg: C.blueTint },
+  asset: { label: "ทรัพย์สิน", full: "ทรัพย์สิน / เครื่องมือ", hint: "ยืมไปใช้ ต้องคืน", color: C.purple, bg: C.purpleTint },
 };
 export const kindMeta = (k) => KINDS[k] || KINDS.consumable;
 
 export const REQ_STATUS = {
-  pending: { label: "รออนุมัติ", color: "#d97706", bg: "#fef3c7" },
-  issued: { label: "จ่ายของแล้ว", color: "#16a34a", bg: "#dcfce7" },
-  returned: { label: "คืนครบแล้ว", color: "#0f766e", bg: "#ccfbf1" },
-  rejected: { label: "ไม่อนุมัติ", color: "#dc2626", bg: "#fee2e2" },
-  cancelled: { label: "ยกเลิก", color: "#64748b", bg: "#f1f5f9" },
+  pending: { label: "รออนุมัติ", color: C.amber, bg: C.amberTint },
+  issued: { label: "จ่ายของแล้ว", color: C.green, bg: C.greenTint },
+  returned: { label: "คืนครบแล้ว", color: C.tealDark, bg: C.tealTint },
+  rejected: { label: "ไม่อนุมัติ", color: C.red, bg: C.redTint },
+  cancelled: { label: "ยกเลิก", color: C.muted, bg: C.fill },
 };
 export const REQ_ORDER = ["pending", "issued", "returned", "rejected", "cancelled"];
 export const reqStatus = (s) => REQ_STATUS[s] || REQ_STATUS.pending;
@@ -32,40 +33,40 @@ export const reqStatus = (s) => REQ_STATUS[s] || REQ_STATUS.pending;
  *     issued เบิกจ่ายแล้ว — รับวัสดุไปแล้ว ไม่มีอะไรค้างคืน (เขียว)
  */
 export const REQ_VIEW = {
-  pending: { label: "รออนุมัติ", color: "#d97706", bg: "#fef3c7" },
-  loan: { label: "ยืมอยู่", color: "#7c3aed", bg: "#ede9fe" },
-  issued: { label: "เบิกจ่ายแล้ว", color: "#16a34a", bg: "#dcfce7" },
-  returned: { label: "คืนครบแล้ว", color: "#0f766e", bg: "#ccfbf1" },
-  rejected: { label: "ไม่อนุมัติ", color: "#dc2626", bg: "#fee2e2" },
-  cancelled: { label: "ยกเลิก", color: "#64748b", bg: "#f1f5f9" },
+  pending: { label: "รออนุมัติ", color: C.amber, bg: C.amberTint },
+  loan: { label: "ยืมอยู่", color: C.purple, bg: C.purpleTint },
+  issued: { label: "เบิกจ่ายแล้ว", color: C.green, bg: C.greenTint },
+  returned: { label: "คืนครบแล้ว", color: C.tealDark, bg: C.tealTint },
+  rejected: { label: "ไม่อนุมัติ", color: C.red, bg: C.redTint },
+  cancelled: { label: "ยกเลิก", color: C.muted, bg: C.fill },
 };
 export const REQ_VIEW_ORDER = ["pending", "loan", "issued", "returned", "rejected", "cancelled"];
 
 export const MOVE_TYPES = {
-  in: { label: "รับเข้า", color: "#16a34a" },
-  out: { label: "เบิกจ่าย", color: "#dc2626" },
-  loan: { label: "ยืมออก", color: "#7c3aed" },
-  return: { label: "รับคืน", color: "#0f766e" },
-  adjust: { label: "ตรวจนับ", color: "#d97706" },
-  damage: { label: "คืน · ชำรุด", color: "#b45309", neutral: true },
-  lost: { label: "สูญหาย", color: "#b91c1c", neutral: true },
-  repair: { label: "ซ่อมเสร็จ", color: "#0f766e" },
-  writeoff: { label: "ตัดจำหน่าย", color: "#64748b", neutral: true },
+  in: { label: "รับเข้า", color: C.green },
+  out: { label: "เบิกจ่าย", color: C.red },
+  loan: { label: "ยืมออก", color: C.purple },
+  return: { label: "รับคืน", color: C.tealDark },
+  adjust: { label: "ตรวจนับ", color: C.amber },
+  damage: { label: "คืน · ชำรุด", color: C.amberDark, neutral: true },
+  lost: { label: "สูญหาย", color: C.redDark, neutral: true },
+  repair: { label: "ซ่อมเสร็จ", color: C.tealDark },
+  writeoff: { label: "ตัดจำหน่าย", color: C.muted, neutral: true },
 };
 
 /** ใบคืนของ (RT) — ✅ (27 ต.ค. 2569 ผู้ใช้เลือก "ใบคืนของ + สภาพของ") */
 export const RT_STATUS = {
-  pending: { label: "รอตรวจรับ", color: "#d97706", bg: "#fef3c7" },
-  received: { label: "รับคืนแล้ว", color: "#16a34a", bg: "#dcfce7" },
-  rejected: { label: "ไม่รับคืน", color: "#dc2626", bg: "#fee2e2" },
-  cancelled: { label: "ยกเลิก", color: "#64748b", bg: "#f1f5f9" },
+  pending: { label: "รอตรวจรับ", color: C.amber, bg: C.amberTint },
+  received: { label: "รับคืนแล้ว", color: C.green, bg: C.greenTint },
+  rejected: { label: "ไม่รับคืน", color: C.red, bg: C.redTint },
+  cancelled: { label: "ยกเลิก", color: C.muted, bg: C.fill },
 };
 export const rtStatus = (s) => RT_STATUS[s] || RT_STATUS.pending;
 /** สภาพของที่คืน — ผลต่อยอดเมื่อตรวจรับ */
 export const CONDITIONS = {
-  good: { label: "ปกติ", effect: "เข้าคลัง เบิกได้ต่อ", color: "#16a34a", bg: "#dcfce7" },
-  damaged: { label: "ชำรุด", effect: "แยกเป็นยอดรอซ่อม (เบิกไม่ได้)", color: "#b45309", bg: "#fef3c7" },
-  lost: { label: "สูญหาย", effect: "ตัดจำหน่าย · บันทึกผู้รับผิดชอบ", color: "#b91c1c", bg: "#fee2e2", assetOnly: true },
+  good: { label: "ปกติ", effect: "เข้าคลัง เบิกได้ต่อ", color: C.green, bg: C.greenTint },
+  damaged: { label: "ชำรุด", effect: "แยกเป็นยอดรอซ่อม (เบิกไม่ได้)", color: C.amberDark, bg: C.amberTint },
+  lost: { label: "สูญหาย", effect: "ตัดจำหน่าย · บันทึกผู้รับผิดชอบ", color: C.redDark, bg: C.redTint, assetOnly: true },
 };
 
 /** เบิกได้ = ในคลัง − จองไว้ให้ใบที่รออนุมัติ */

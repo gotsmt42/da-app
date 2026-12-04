@@ -4,11 +4,12 @@
  *    กล่องวันที่แบบปฏิทิน: วัน (ตัวใหญ่) · เดือน ปี · วันในสัปดาห์ — กวาดตาลงมาเห็นลำดับเวลาทันที
  *    วันนี้ = กล่องน้ำเงิน · ผ่านไปแล้ว = เทา · ล่วงหน้า = ขาวขอบเทา
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Box, Typography } from "@mui/material";
 import moment from "moment";
 import { formatThai } from "@/shared/utils/thaiDate";
 
-const BLUE = "#2563eb";
+const BLUE = C.blue;
 
 /**
  * @param start  วันเริ่ม
@@ -21,12 +22,12 @@ const BLUE = "#2563eb";
 //    แถบบน = เดือน ปี · กลาง = วัน (ตัวใหญ่) · ล่าง = วันในสัปดาห์ / จำนวนวัน · กว้างเท่ากันทุกแถว (คอลัมน์ตรงกัน)
 //    วันนี้ = แถบบนน้ำเงิน · ยังไม่ลงวัน = กล่องเส้นประขนาดเดียวกัน
 const W = 66; // 🔁 (21 ต.ค. 2569 ผู้ใช้: "ใหญ่ไป" → "เล็กไป ดูยาก") ขนาดกลาง
-const Tile = ({ head, big, foot, headBg = "#475569", headFg = "#fff", bigColor = "#0f172a", footColor = "#64748b", dashed = false, bigSize = "1.2rem", title }) => (
-  <Box title={title} sx={{ width: W, borderRadius: 1.75, overflow: "hidden", textAlign: "center", bgcolor: "#fff",
-    border: `1px ${dashed ? "dashed" : "solid"} ${dashed ? "#cbd5e1" : "#d5dce5"}` }}>
-    <Box sx={{ py: 0.15, bgcolor: headBg, color: headFg, fontSize: "0.64rem", fontWeight: 800, lineHeight: 1.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", px: 0.5 }}>{head}</Box>
-    <Typography sx={{ fontSize: bigSize, fontWeight: 900, lineHeight: 1.15, pt: 0.2, color: bigColor, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: "-0.01em" }}>{big}</Typography>
-    <Typography sx={{ fontSize: "0.62rem", fontWeight: 700, lineHeight: 1.3, pb: 0.35, px: 0.4, color: footColor, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{foot}</Typography>
+const Tile = ({ head, big, foot, headBg = C.fill, headFg = C.sub, bigColor = C.ink, footColor = C.muted, dashed = false, bigSize = "1.2rem", title }) => (
+  <Box title={title} sx={{ width: W, borderRadius: 1.75, overflow: "hidden", textAlign: "center", bgcolor: C.white,
+    border: `1px ${dashed ? "dashed" : "solid"} ${dashed ? C.lineStrong : C.line}` }}>
+    <Box sx={{ py: 0.15, bgcolor: headBg, color: headFg, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: 1.5, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", px: 0.5 }}>{head}</Box>
+    <Typography sx={{ fontSize: bigSize, fontWeight: FW.bold, lineHeight: 1.15, pt: 0.2, color: bigColor, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", letterSpacing: "-0.01em" }}>{big}</Typography>
+    <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, lineHeight: 1.3, pb: 0.35, px: 0.4, color: footColor, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{foot}</Typography>
   </Box>
 );
 
@@ -36,14 +37,14 @@ export default function DateCell({ start, end, allDay, label, children }) {
     const txt = String(label || "ยังไม่กำหนด").trim();
     const withDay = txt.match(/^(\S+)\s+(\d{1,2})\s+(.+)$/);
     const monthOnly = !withDay && txt.match(/^(\S+)\s+(.+)$/);
-    const dashed = { dashed: true, headBg: "#f1f5f9", headFg: "#475569" };
+    const dashed = { dashed: true, headBg: C.fill, headFg: C.sub };
     return (
       <Box>
         {withDay
-          ? <Tile {...dashed} head={withDay[1]} big={withDay[2]} foot={withDay[3]} bigColor="#334155" footColor="#64748b" />
+          ? <Tile {...dashed} head={withDay[1]} big={withDay[2]} foot={withDay[3]} bigColor={C.text} footColor={C.muted} />
           : monthOnly
-            ? <Tile {...dashed} head={monthOnly[1]} big={monthOnly[2]} bigSize="0.88rem" foot="ยังไม่ลงวัน" bigColor="#334155" footColor="#94a3b8" />
-            : <Tile {...dashed} head={/เดือน/.test(txt) ? "แผน" : "วันเข้างาน"} big="—" foot="ยังไม่กำหนด" bigColor="#94a3b8" footColor="#94a3b8" />}
+            ? <Tile {...dashed} head={monthOnly[1]} big={monthOnly[2]} bigSize="0.88rem" foot="ยังไม่ลงวัน" bigColor={C.text} footColor={C.faint} />
+            : <Tile {...dashed} head={/เดือน/.test(txt) ? "แผน" : "วันเข้างาน"} big="—" foot="ยังไม่กำหนด" bigColor={C.faint} footColor={C.faint} />}
         {children}
       </Box>
     );
@@ -63,7 +64,7 @@ export default function DateCell({ start, end, allDay, label, children }) {
     <Box>
       <Tile title={isToday ? "วันนี้" : undefined} head={head} big={big} foot={foot}
         bigSize={!multi ? "1.2rem" : big.length > 4 ? "0.92rem" : "1.02rem"}
-        headBg={isToday ? BLUE : "#475569"} footColor={isToday ? BLUE : "#64748b"} />
+        headBg={isToday ? BLUE : C.fill} headFg={isToday ? C.white : C.sub} footColor={isToday ? BLUE : C.muted} />
       {children}
     </Box>
   );

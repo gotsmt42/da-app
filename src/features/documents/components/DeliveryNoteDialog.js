@@ -10,6 +10,7 @@
  * ⚠️ เลขที่เอกสารถูก "กินจริง" ตอนกดออกเท่านั้น (DocNumberService.next) ไม่ใช่ตอนเปิดกล่อง —
  * เปิดดูแล้วปิดไปเฉยๆ ต้องไม่ทำให้เลขกระโดดหายไปหนึ่งใบ
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
 import {
@@ -41,7 +42,7 @@ import {
 } from "./docFormKit";
 import { INK_2, MUTED, FAINT, LINE, SURFACE, DANGER, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 
-const ACCENT = "#dc2626";
+const ACCENT = C.blue;
 const TEXT_SUB = MUTED;
 
 /** จับคู่งานกับทะเบียนลูกค้า — โครงการก่อน (cSite เจาะจงกว่า) แล้วค่อยบริษัท */
@@ -415,7 +416,7 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
 
   if (!form) return null;
 
-  const fieldSx = { bgcolor: "#fff" };
+  const fieldSx = { bgcolor: C.white };
   const locked = Boolean(existing.doc) && !mode;
   const modeLabel = mode === "edit" ? `แก้ไขใบเลขที่ ${existing.doc?.docNumber} (เลขเดิม)` : mode === "reissue" ? `ออกใบใหม่แทนเลขที่ ${existing.doc?.docNumber}` : "";
 
@@ -453,12 +454,12 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
         )}
         {mode && (
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}
-            sx={{ mb: 1.75, p: 1.5, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
+            sx={{ mb: 1.75, p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: INK_2 }}>
+              <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK_2 }}>
                 {mode === "edit" ? `กำลังแก้ไขใบเลขที่ ${existing.doc?.docNumber}` : `กำลังออกใบใหม่แทนเลขที่ ${existing.doc?.docNumber}`}
               </Typography>
-              <Typography sx={{ fontSize: "0.76rem", color: MUTED, lineHeight: 1.5 }}>
+              <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
                 {mode === "edit"
                   ? "ใช้เลขที่เดิม · กดดูตัวอย่าง แล้ว “บันทึกการแก้ไข” — ระบบเก็บฉบับก่อนแก้ไว้ในประวัติ"
                   : "ได้เลขที่ใหม่ตอนยืนยัน · ใบเดิมถูกยกเลิกในทะเบียนให้อัตโนมัติ (ยังเปิดดูย้อนหลังได้)"}
@@ -473,7 +474,7 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
         {!locked && (<Box>
           {/* 🔁 (17 ต.ค. 2569 ผู้ใช้: "ควรลำดับจากหัวกระดาษมาล่าง ให้เข้าใจง่าย และใช้คำง่ายๆ ไม่กำกวม")
               เรียงตามเอกสารจริง บนลงล่าง: ① ถึงใคร → ② หัวเรื่อง → ③ เนื้อหาหลัก (เปิดไว้) → ④ ข้อความในจดหมาย → ⑤ ผู้ลงชื่อ */}
-          <Typography sx={{ fontSize: "0.76rem", color: MUTED, mt: 0.5, mb: 1.25, px: 0.5 }}>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.5, mb: 1.25, px: 0.5 }}>
             ระบบกรอกให้ครบแล้ว เรียงตามเอกสารจากบนลงล่าง — ตรวจ แล้วกด “แก้ไข” เฉพาะส่วนที่ต้องเปลี่ยน
           </Typography>
           <FoldSection step={1} title="ถึงลูกค้า"
@@ -497,7 +498,7 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
                 }}
                 renderOption={(props, o) => (
                   <Box component="li" {...props} key={o._id} sx={{ display: "block !important", py: 1 }}>
-                    <Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>{o.cSite}</Typography>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{o.cSite}</Typography>
                     <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
                       {o.cCompany || "— ไม่ระบุบริษัท —"}{o.tax ? ` · เลขภาษี ${o.tax}` : ""}
                     </Typography>
@@ -569,7 +570,7 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
             <Stack spacing={1}>
               {(form.attachments || []).map((a, i) => (
                 <Stack key={i} direction="row" spacing={1} alignItems="center">
-                  <Typography sx={{ width: 18, flexShrink: 0, fontSize: "0.8rem", fontWeight: 800, color: MUTED }}>{i + 1}.</Typography>
+                  <Typography sx={{ width: 18, flexShrink: 0, fontSize: FS.sm, fontWeight: FW.bold, color: MUTED }}>{i + 1}.</Typography>
                   <Autocomplete
                     freeSolo fullWidth size="small" sx={{ flex: 1, minWidth: 0 }}
                     options={reportPresetOptions}
@@ -586,7 +587,7 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
               ))}
               {(form.attachments || []).length === 0 && (
                 <Box sx={{ py: 2, textAlign: "center", border: `1px dashed ${LINE}`, borderRadius: 2 }}>
-                  <Typography sx={{ fontSize: "0.8rem", color: MUTED }}>ไม่มีรายการ — หัวข้อ "สิ่งที่ส่งมาด้วย" จะไม่ถูกพิมพ์</Typography>
+                  <Typography sx={{ fontSize: FS.sm, color: MUTED }}>ไม่มีรายการ — หัวข้อ "สิ่งที่ส่งมาด้วย" จะไม่ถูกพิมพ์</Typography>
                 </Box>
               )}
             </Stack>
@@ -616,7 +617,7 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
                   renderOption={({ key, ...liProps }, o) => (
                     <li {...liProps} key={o.userId}>
                       <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }} noWrap>{o.name}</Typography>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{o.name}</Typography>
                         <Typography variant="caption" sx={{ color: FAINT }}>{[o.position, o.tel].filter(Boolean).join(" · ") || o.role}</Typography>
                       </Box>
                     </li>
@@ -634,14 +635,14 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
                 <FormControlLabel
                   control={<Switch size="small" checked={useMySignature && signerIsMe} disabled={!signerIsMe} onChange={(e) => setUseMySignature(e.target.checked)} />}
                   label={(
-                    <Typography sx={{ fontSize: "0.84rem", color: INK_2 }}>
+                    <Typography sx={{ fontSize: FS.base, color: INK_2 }}>
                       ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน
                       {!signerIsMe && <Box component="span" sx={{ color: FAINT }}> — ใช้ได้เมื่อผู้ลงนามเป็นคุณ</Box>}
                     </Typography>
                   )}
                 />
               ) : (
-                <Typography sx={{ fontSize: "0.76rem", color: FAINT }}>
+                <Typography sx={{ fontSize: FS.sm, color: FAINT }}>
                   ยังไม่ได้ตั้งลายเซ็นอิเล็กทรอนิกส์ — เอกสารจะเว้นช่องให้เซ็นมือ (ตั้งได้ที่ ตั้งค่า › ลายเซ็น)
                 </Typography>
               )}
@@ -654,12 +655,12 @@ const DeliveryNoteDialog = ({ open, onClose, job, customer, onIssued, docOverrid
 
       <DialogActions sx={{ px: { xs: 1.5, sm: 3 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1, flexWrap: "wrap" }}>
         {!locked && missing.length > 0 && (
-          <Typography sx={{ flexBasis: { xs: "100%", sm: "auto" }, mr: { sm: "auto" }, fontSize: "0.78rem", fontWeight: 700, color: DANGER }}>
+          <Typography sx={{ flexBasis: { xs: "100%", sm: "auto" }, mr: { sm: "auto" }, fontSize: FS.sm, fontWeight: FW.semi, color: DANGER }}>
             ยังไม่ได้กรอก: {missing.join(" · ")}
           </Typography>
         )}
         <Box sx={{ flex: { xs: 1, sm: "none" }, ml: { sm: missing.length > 0 && !locked ? 0 : "auto" } }} />
-        <Button onClick={closeAll} disabled={busy} sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>
+        <Button onClick={closeAll} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>
           {locked ? "ปิด" : "ยกเลิก"}
         </Button>
         {/* ✅ ปุ่มหลักปุ่มเดียว — ไปดูตัวอย่างก่อนเสมอ (ออกเอกสารจริงอยู่ในกล่องตัวอย่าง) · ออกแล้ว = ดูใบเดิม */}

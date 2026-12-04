@@ -18,8 +18,8 @@
 .hm-sec-title {
   margin: 0 0 8px;
   font-size: 0.82rem;
-  font-weight: 800;
-  color: #475569;
+  font-weight: 700;
+  color: var(--c-sub);
   letter-spacing: 0.01em;
 }
 
@@ -42,10 +42,10 @@
   height: 64px;
   padding: 0 14px 0 10px;
   border-radius: 14px;
-  background: #ffffff;
-  border: 1px solid #e6e9ef;
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
   border-left: 3px solid var(--hm-tone);
-  color: #0f172a;
+  color: var(--c-ink);
   text-decoration: none;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
@@ -74,27 +74,27 @@
 }
 .hm-todo-name {
   font-size: 0.9rem;
-  font-weight: 800;
+  font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .hm-todo-sub {
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--c-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .hm-todo-count {
   font-size: 1.5rem;
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1;
-  color: #dc2626;
+  color: var(--c-red);
   flex-shrink: 0;
 }
 .hm-todo-count--soon {
-  color: #d97706;
+  color: var(--c-amber);
 }
 
 /* ── 2. เมนูทั้งหมด — การ์ดรายการตัวอักษร ───────────────────────────────────
@@ -109,8 +109,8 @@
   align-items: stretch;
 }
 .hm-card {
-  background: #ffffff;
-  border: 1px solid #e6e9ef;
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
   border-radius: 14px;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
   overflow: hidden;
@@ -122,8 +122,8 @@
   align-items: center;
   gap: 10px;
   padding: 12px 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--hm-tone) 9%, #ffffff), color-mix(in srgb, var(--hm-tone) 3%, #ffffff));
-  border-bottom: 1px solid color-mix(in srgb, var(--hm-tone) 14%, #ffffff);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--hm-tone) 9%, var(--c-white)), color-mix(in srgb, var(--hm-tone) 3%, var(--c-white)));
+  border-bottom: 1px solid color-mix(in srgb, var(--hm-tone) 14%, var(--c-white));
 }
 .hm-card-icon {
   width: 30px;
@@ -133,8 +133,8 @@
   align-items: center;
   justify-content: center;
   background: var(--hm-tone);
-  color: #ffffff;
-  font-size: 17px;
+  color: var(--c-white);
+  font-size: var(--fs-xl);
   flex-shrink: 0;
   box-shadow: 0 2px 6px color-mix(in srgb, var(--hm-tone) 35%, transparent);
 }
@@ -142,18 +142,18 @@
   flex: 1;
   min-width: 0;
   font-size: 0.92rem;
-  font-weight: 800;
-  color: color-mix(in srgb, var(--hm-tone) 55%, #0f172a);
+  font-weight: 700;
+  color: color-mix(in srgb, var(--hm-tone) 55%, var(--c-ink));
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .hm-card-count {
   font-size: 0.72rem;
-  font-weight: 800;
-  color: color-mix(in srgb, var(--hm-tone) 70%, #0f172a);
-  background: #ffffff;
-  border: 1px solid color-mix(in srgb, var(--hm-tone) 20%, #ffffff);
+  font-weight: 700;
+  color: color-mix(in srgb, var(--hm-tone) 70%, var(--c-ink));
+  background: var(--c-white);
+  border: 1px solid color-mix(in srgb, var(--hm-tone) 20%, var(--c-white));
   border-radius: 999px;
   padding: 1px 8px;
   flex-shrink: 0;
@@ -171,13 +171,13 @@
   padding: 0 8px;
   border-radius: 10px;
   text-decoration: none;
-  color: #0f172a;
+  color: var(--c-ink);
   font-size: 0.88rem;
   font-weight: 600;
   transition: background 0.15s;
 }
 .hm-link:hover {
-  background: #f8fafc;
+  background: var(--c-surface);
 }
 .hm-link:hover .hm-link-chev {
   color: var(--hm-tone);
@@ -192,7 +192,7 @@
   justify-content: center;
   color: var(--hm-tone);
   /* 🔁 (1 พ.ย. 2569 ผู้ใช้: "หน้าจอคอมให้เป็นรูปแบบ icon เหมือนกัน") ไอคอนไล่สี + เงานุ่มแบบมือถือ ขนาด 22px */
-  font-size: 22px;
+  font-size: var(--fs-display);
   filter: drop-shadow(0 3px 4px color-mix(in srgb, var(--hm-tone) 25%, transparent));
   flex-shrink: 0;
 }
@@ -204,8 +204,8 @@
   text-overflow: ellipsis;
 }
 .hm-link-chev {
-  color: #cbd5e1;
-  font-size: 11px;
+  color: var(--c-line-strong);
+  font-size: var(--fs-micro);
   flex-shrink: 0;
   transition: color 0.15s, transform 0.15s;
 }
@@ -218,13 +218,13 @@
   align-items: center;
   justify-content: center;
   font-size: 0.74rem;
-  font-weight: 900;
-  color: #ffffff;
-  background: #dc2626;
+  font-weight: 700;
+  color: var(--c-white);
+  background: var(--c-red);
   flex-shrink: 0;
 }
 .hm-link-count--soon {
-  background: #f59e0b;
+  background: var(--c-amber);
 }
 
 /* มือถือ: แถบต้องดำเนินการเลื่อนแนวนอนแถวเดียว (ไม่ดันเมนูลงไปไกล) */
@@ -252,11 +252,11 @@
   .hm-todo-icon {
     width: 32px;
     height: 32px;
-    font-size: 18px;
+    font-size: var(--fs-xl);
   }
   .hm-todo-name {
     font-size: 0.82rem;
-    font-weight: 700;
+    font-weight: 600;
   }
   .hm-todo-sub {
     font-size: 0.68rem;
@@ -271,11 +271,11 @@
   .hm-card-icon {
     width: 26px;
     height: 26px;
-    font-size: 12px;
+    font-size: var(--fs-xs);
   }
   .hm-card-title {
     font-size: 0.84rem;
-    font-weight: 700;
+    font-weight: 600;
   }
 }
 
@@ -302,7 +302,7 @@
   .hm-link-icon {
     width: 34px;
     height: 28px;
-    font-size: 21px;
+    font-size: var(--fs-display);
   }
   .hm-title-full {
     display: none;
@@ -328,7 +328,7 @@
     height: 18px;
     padding: 0 4px;
     font-size: 0.64rem;
-    border: 2px solid #ffffff;
+    border: 2px solid var(--c-white);
   }
 }
 
@@ -364,13 +364,13 @@
   .hm-cards { gap: 16px; }
   .hm-card { border-radius: 16px; }
   .hm-card-head { padding: 14px 16px; gap: 12px; }
-  .hm-card-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 20px; }
+  .hm-card-icon { width: 36px; height: 36px; border-radius: 10px; font-size: var(--fs-xxl); }
   .hm-card-title { font-size: 1.04rem; }
   .hm-card-count { font-size: 0.8rem; padding: 2px 10px; }
 
   .hm-links { padding: 8px; }
   .hm-link { height: 50px; padding: 0 12px; gap: 12px; border-radius: 12px; font-size: 0.98rem; }
   .hm-link-icon { width: 36px; height: 36px; font-size: 27px; }
-  .hm-link-chev { font-size: 13px; }
+  .hm-link-chev { font-size: var(--fs-base); }
   .hm-link-count { min-width: 26px; height: 26px; font-size: 0.82rem; }
 }

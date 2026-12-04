@@ -9,6 +9,7 @@
  *    + แผนที่ส่งลูกค้าแล้วแต่ลงงานไม่ตรง (ถ้ามี)
  *    ตัวเลขทุกตัวคำนวณจากของกลางชุดเดียวกับหน้าภาพรวมงาน/แผนงานทั้งปี — ไม่มีสูตรแยก
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
@@ -20,15 +21,15 @@ import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, ACCENT_SOFT, CARD_SHAD
 import useElementWidth from "@/shared/hooks/useElementWidth";
 import { Loading } from "./DashWidgets";
 
-const WARN = "#b45309";
-const DANGER = "#dc2626";
+const WARN = C.amberDark;
+const DANGER = C.red;
 const NUM = { fontVariantNumeric: "tabular-nums" };
-const CARD = { bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW, overflow: "hidden" };
+const CARD = { bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW, overflow: "hidden" };
 /** สีตัวท้ายแถว — สีเฉพาะที่มีความหมาย (เหลือไม่กี่วัน = แดง) ที่เหลือเทา */
 const TAIL_COLOR = { hot: DANGER, quiet: FAINT };
 /** โทนของกลุ่มเตือน: จุด · พื้นป้ายจำนวน (อ่อน) · ตัวเลขในป้าย */
-const TONE_RED = { dot: "#ef4444", tint: "#fef2f2", ink: "#b91c1c" };
-const TONE_AMBER = { dot: "#f59e0b", tint: "#fff7e6", ink: "#b45309" };
+const TONE_RED = { dot: C.red, tint: C.redSoft, ink: C.redDark };
+const TONE_AMBER = { dot: C.amber, tint: C.amberSoft, ink: C.amberDark };
 
 /**
  * ตัวเลขหลัก 1 ช่อง — หน้าตาเดียวกับการ์ด "ภาพรวมผลงาน" (DesktopOverview.KpiTile) · กดเปิดมุมมองนั้นตรงๆ
@@ -41,18 +42,18 @@ const Tile = ({ to, label, value, unit, sub }) => (
     transition: "border-color .15s ease, box-shadow .15s ease", "&:hover": { borderColor: alpha(ACCENT, 0.45), boxShadow: `0 8px 20px -14px ${alpha(ACCENT, 0.6)}` },
   }}>
     <Stack direction="row" alignItems="center">
-      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.8rem", fontWeight: 700, color: MUTED }}>{label}</Typography>
-      <ChevronRight sx={{ fontSize: 18, color: "#cbd5e1" }} />
+      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi, color: MUTED }}>{label}</Typography>
+      <ChevronRight sx={{ fontSize: 18, color: C.lineStrong }} />
     </Stack>
-    <Typography noWrap sx={{ fontSize: { xs: "1.5rem", sm: "1.75rem" }, fontWeight: 900, color: value ? INK : FAINT, lineHeight: 1.25, ...NUM }}>
-      {value} <Box component="span" sx={{ fontSize: "0.6em", fontWeight: 800, color: value ? INK_2 : FAINT }}>{unit}</Box>
+    <Typography noWrap sx={{ fontSize: { xs: FS.display, sm: "1.75rem" }, fontWeight: FW.bold, color: value ? INK : FAINT, lineHeight: 1.25, ...NUM }}>
+      {value} <Box component="span" sx={{ fontSize: "0.6em", fontWeight: FW.bold, color: value ? INK_2 : FAINT }}>{unit}</Box>
     </Typography>
-    <Typography noWrap sx={{ fontSize: "0.76rem", fontWeight: 600, color: MUTED, minHeight: 18, lineHeight: 1.45, ...NUM }}>{sub}</Typography>
+    <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: MUTED, minHeight: 18, lineHeight: 1.45, ...NUM }}>{sub}</Typography>
   </ButtonBase>
 );
 
 /** คำที่ต้องดูในบรรทัดล่างของ Tile */
-const Hl = ({ color, children }) => <Box component="span" sx={{ color, fontWeight: 800 }}>{children}</Box>;
+const Hl = ({ color, children }) => <Box component="span" sx={{ color, fontWeight: FW.bold }}>{children}</Box>;
 
 /**
  * กลุ่มเตือน 1 คอลัมน์ — หัว (จุดสี · ชื่อ · จำนวน) + รายการแถวละสัญญา (ชื่อ / เลขสัญญา · สถานะชิดขวา)
@@ -66,15 +67,15 @@ function WatchColumn({ group, limit, open, onToggle, sx }) {
   const rows = open ? group.list : group.list.slice(0, limit);
   const more = group.list.length - limit;
   return (
-    <Box sx={{ bgcolor: "#fff", display: "flex", flexDirection: "column", minWidth: 0, ...sx }}>
+    <Box sx={{ bgcolor: C.white, display: "flex", flexDirection: "column", minWidth: 0, ...sx }}>
       <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, py: 1.1, bgcolor: SURFACE }}>
         <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: group.dot, flexShrink: 0 }} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: INK }}>{group.label}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.7rem", color: MUTED }}>{group.hint}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{group.label}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>{group.hint}</Typography>
         </Box>
         <Box component="span" sx={{ minWidth: 30, height: 24, px: 1, display: "inline-flex", alignItems: "center", justifyContent: "center", borderRadius: 99,
-          bgcolor: group.tint, color: group.ink, fontSize: "0.82rem", fontWeight: 800, ...NUM }}>
+          bgcolor: group.tint, color: group.ink, fontSize: FS.base, fontWeight: FW.bold, ...NUM }}>
           {group.list.length}
         </Box>
       </Stack>
@@ -88,17 +89,17 @@ function WatchColumn({ group, limit, open, onToggle, sx }) {
               sx={{ display: "flex", alignItems: "center", gap: 1.25, width: "100%", px: 2, py: 0.85, textAlign: "left", fontFamily: "inherit",
                 textDecoration: "none", color: "inherit", borderTop: `1px solid ${LINE}`, transition: "background-color .15s ease", "&:hover": { bgcolor: SURFACE } }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: "0.82rem", fontWeight: 700, color: INK_2 }}>{name}</Typography>
-                <Typography noWrap sx={{ fontSize: "0.7rem", color: FAINT }}>{sub || "ไม่มีเลขสัญญา"}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>{name}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.micro, color: FAINT }}>{sub || "ไม่มีเลขสัญญา"}</Typography>
               </Box>
-              <Typography sx={{ flexShrink: 0, fontSize: "0.74rem", fontWeight: 700, color: TAIL_COLOR[tone] || MUTED, whiteSpace: "nowrap", ...NUM }}>{tail}</Typography>
+              <Typography sx={{ flexShrink: 0, fontSize: FS.xs, fontWeight: FW.semi, color: TAIL_COLOR[tone] || MUTED, whiteSpace: "nowrap", ...NUM }}>{tail}</Typography>
             </ButtonBase>
           );
         })}
       </Box>
       {more > 0 && (
         <ButtonBase onClick={onToggle} sx={{ justifyContent: "flex-start", gap: 0.25, px: 2, py: 0.9, borderTop: `1px solid ${LINE}`, fontFamily: "inherit",
-          fontSize: "0.78rem", fontWeight: 800, color: ACCENT, "&:hover": { bgcolor: ACCENT_SOFT } }}>
+          fontSize: FS.sm, fontWeight: FW.bold, color: ACCENT, "&:hover": { bgcolor: ACCENT_SOFT } }}>
           {open ? "ย่อรายการ" : <>ดูอีก {more} สัญญา<ChevronRight sx={{ fontSize: 17 }} /></>}
         </ButtonBase>
       )}
@@ -202,12 +203,12 @@ export default function ContractSummaryWidget({ contracts = [], overdue = [], lo
     <Box sx={{ mb: 2.5, px: { xs: 1.5, sm: 0 } }}>
       <Stack direction="row" alignItems="flex-end" gap={2} sx={{ mb: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: "1.3rem", fontWeight: 900, color: INK }}>ภาพรวมงานสัญญา</Typography>
-          <Typography sx={{ fontSize: "0.8rem", color: MUTED }}>
+          <Typography sx={{ fontSize: FS.xxl, fontWeight: FW.bold, color: INK }}>ภาพรวมงานสัญญา</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
             {loading ? "กำลังโหลด…" : `${data.live.length} สัญญาที่ใช้งาน · สิ่งที่ต้องทำเดือน${thaiMonthLabel(data.nowKey, { full: true }).split(" ")[0]}`}
           </Typography>
         </Box>
-        <ButtonBase component={Link} to="/contracts" sx={{ gap: 0.25, px: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 800, color: ACCENT,
+        <ButtonBase component={Link} to="/contracts" sx={{ gap: 0.25, px: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold, color: ACCENT,
           textDecoration: "none", flexShrink: 0, "&:hover": { bgcolor: alpha(ACCENT, 0.06) } }}>
           เปิดภาพรวมงาน<ChevronRight sx={{ fontSize: 17 }} />
         </ButtonBase>
@@ -230,12 +231,12 @@ export default function ContractSummaryWidget({ contracts = [], overdue = [], lo
                 <NotificationsActiveRounded sx={{ fontSize: 18 }} />
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: "0.95rem", fontWeight: 800, color: INK }}>ต้องระวัง</Typography>
-                <Typography noWrap sx={{ fontSize: "0.74rem", color: MUTED }}>
+                <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK }}>ต้องระวัง</Typography>
+                <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>
                   <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>สัญญาที่ต้องจัดการก่อนพลาด · </Box>กดชื่อเพื่อดูในตารางภาพรวมงาน
                 </Typography>
               </Box>
-              <ButtonBase component={Link} to="/contracts?plan=year" sx={{ gap: 0.25, px: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 800, color: ACCENT,
+              <ButtonBase component={Link} to="/contracts?plan=year" sx={{ gap: 0.25, px: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold, color: ACCENT,
                 textDecoration: "none", flexShrink: 0, "&:hover": { bgcolor: alpha(ACCENT, 0.06) } }}>
                 แผนงานทั้งปี<ChevronRight sx={{ fontSize: 17 }} />
               </ButtonBase>
@@ -251,21 +252,21 @@ export default function ContractSummaryWidget({ contracts = [], overdue = [], lo
               </Box>
             ) : (
               <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 2, py: 2 }}>
-                <CheckCircleRounded sx={{ fontSize: 22, color: "#16a34a" }} />
+                <CheckCircleRounded sx={{ fontSize: 22, color: C.green }} />
                 <Box>
-                  <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: INK_2 }}>ไม่มีสัญญาที่ต้องระวัง</Typography>
-                  <Typography sx={{ fontSize: "0.74rem", color: MUTED }}>ไม่มีงานเลยกำหนด ใกล้ถึงกำหนด ยังไม่ลงแผนงาน หรือใกล้หมดสัญญา</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK_2 }}>ไม่มีสัญญาที่ต้องระวัง</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: MUTED }}>ไม่มีงานเลยกำหนด ใกล้ถึงกำหนด ยังไม่ลงแผนงาน หรือใกล้หมดสัญญา</Typography>
                 </Box>
               </Stack>
             )}
             {data.planProblems > 0 && (
               <ButtonBase component={Link} to="/contracts?plan=year" sx={{ display: "flex", justifyContent: "flex-start", gap: 1, width: "100%", px: 2, py: 0.9, borderTop: `1px solid ${LINE}`,
-                bgcolor: SURFACE, fontFamily: "inherit", textDecoration: "none", textAlign: "left", "&:hover": { bgcolor: "#f1f5f9" } }}>
+                bgcolor: SURFACE, fontFamily: "inherit", textDecoration: "none", textAlign: "left", "&:hover": { bgcolor: C.fill } }}>
                 <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: DANGER, flexShrink: 0 }} />
-                <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.76rem", fontWeight: 700, color: INK_2 }}>
+                <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>
                   แผนที่ส่งลูกค้าแล้ว ลงงานไม่ตรง <Hl color={DANGER}>{data.planProblems} สัญญา</Hl>
                 </Typography>
-                <Typography sx={{ display: "inline-flex", alignItems: "center", fontSize: "0.76rem", fontWeight: 800, color: ACCENT, whiteSpace: "nowrap" }}>
+                <Typography sx={{ display: "inline-flex", alignItems: "center", fontSize: FS.sm, fontWeight: FW.bold, color: ACCENT, whiteSpace: "nowrap" }}>
                   ดูแผนงานทั้งปี<ChevronRight sx={{ fontSize: 17 }} />
                 </Typography>
               </ButtonBase>

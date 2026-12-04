@@ -1,3 +1,4 @@
+import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Autocomplete, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel,
@@ -97,18 +98,18 @@ export default function WebsiteProducts() {
         subtitle="เพิ่ม แก้ไข รูปภาพ และข้อมูลจำเพาะของสินค้าที่แสดงบนหน้า “สินค้า” ของเว็บไซต์บริษัท"
         sitePath="/products"
         actions={<Button variant="contained" startIcon={<Add />} onClick={() => setEditing({ ...EMPTY })}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: "#b91c1c" } }}>เพิ่มสินค้า</Button>}
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: C.redDark } }}>เพิ่มสินค้า</Button>}
       />
       {fb.node}
 
       {/* สรุปสั้น — บอกทันทีว่ามีอะไรค้างให้ทำ (ร่างที่ยังไม่มีรูป = ยังขึ้นเว็บไม่ได้) */}
       {items && items.length > 0 && (
         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap sx={{ mb: 2 }}>
-          <Chip label={`เผยแพร่ ${counts.published}`} sx={{ fontWeight: 700, bgcolor: "#dcfce7", color: "#166534" }} />
-          <Chip label={`ฉบับร่าง ${counts.draft}`} sx={{ fontWeight: 700 }} />
+          <Chip label={`เผยแพร่ ${counts.published}`} sx={{ fontWeight: FW.semi, bgcolor: C.greenTint, color: C.greenDark }} />
+          <Chip label={`ฉบับร่าง ${counts.draft}`} sx={{ fontWeight: FW.semi }} />
           {counts.noImage > 0 && (
             <Chip icon={<ImageNotSupported sx={{ fontSize: 16 }} />} label={`ยังไม่มีรูป ${counts.noImage} รายการ — เพิ่มรูปก่อนเผยแพร่`}
-              onClick={() => { setStatus("draft"); setCat("all"); }} sx={{ fontWeight: 700, bgcolor: "#fef2f2", color: "#b91c1c" }} />
+              onClick={() => { setStatus("draft"); setCat("all"); }} sx={{ fontWeight: FW.semi, bgcolor: C.redSoft, color: C.redDark }} />
           )}
         </Stack>
       )}
@@ -140,15 +141,15 @@ export default function WebsiteProducts() {
               <Box sx={{ width: 72, height: 58, flexShrink: 0, borderRadius: 1.5, border: `1px solid ${UI.border}`, bgcolor: UI.soft, display: "grid", placeItems: "center", overflow: "hidden" }}>
                 {p.images?.[0]
                   ? <Box component="img" src={p.images[0].url} alt="" loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "contain" }} />
-                  : <Tooltip title="ยังไม่มีรูป — เผยแพร่ไม่ได้"><ImageNotSupported sx={{ color: "#fca5a5" }} /></Tooltip>}
+                  : <Tooltip title="ยังไม่มีรูป — เผยแพร่ไม่ได้"><ImageNotSupported sx={{ color: C.redLine }} /></Tooltip>}
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                  <Typography sx={{ fontWeight: 800, fontSize: "0.95rem" }} noWrap>{p.name}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }} noWrap>{p.name}</Typography>
                   <StatusChip status={p.status} />
-                  {p.featured && <Tooltip title="สินค้าแนะนำ — ขึ้นก่อน"><Star sx={{ fontSize: 17, color: "#f59e0b" }} /></Tooltip>}
+                  {p.featured && <Tooltip title="สินค้าแนะนำ — ขึ้นก่อน"><Star sx={{ fontSize: 17, color: C.amber }} /></Tooltip>}
                 </Stack>
-                <Typography sx={{ color: UI.sub, fontSize: "0.82rem" }} noWrap>
+                <Typography sx={{ color: UI.sub, fontSize: FS.base }} noWrap>
                   {catLabel(p.category)} · {p.type} · <b>{p.brand}</b>{p.model ? ` · รุ่น ${p.model}` : ""} · {p.images?.length || 0} รูป
                 </Typography>
               </Box>
@@ -195,7 +196,7 @@ function ProductEditor({ initial, brands, busy, onCancel, onSave, onError }) {
 
   return (
     <Dialog open fullScreen={mobile} maxWidth="md" fullWidth onClose={busy ? undefined : onCancel} scroll="paper">
-      <DialogTitle sx={{ fontWeight: 800, display: "flex", alignItems: "center", pr: 1 }}>
+      <DialogTitle sx={{ fontWeight: FW.bold, display: "flex", alignItems: "center", pr: 1 }}>
         <Box sx={{ flex: 1 }}>{initial._id ? "แก้ไขสินค้า" : "เพิ่มสินค้า"}</Box>
         <IconButton onClick={onCancel} disabled={busy} aria-label="ปิด"><Close /></IconButton>
       </DialogTitle>
@@ -245,10 +246,10 @@ function ProductEditor({ initial, brands, busy, onCancel, onSave, onError }) {
             <Stack direction="row" spacing={1} alignItems="center" flexWrap="wrap" useFlexGap>
               {f.datasheet?.url ? (
                 <Chip icon={<PictureAsPdf />} label={f.datasheet.name || "datasheet.pdf"} onDelete={() => set("datasheet")(null)}
-                  component="a" href={f.datasheet.url} target="_blank" rel="noopener noreferrer" clickable sx={{ fontWeight: 600 }} />
+                  component="a" href={f.datasheet.url} target="_blank" rel="noopener noreferrer" clickable sx={{ fontWeight: FW.semi }} />
               ) : (
                 <Button size="small" variant="outlined" color="inherit" startIcon={pdfBusy ? <CircularProgress size={14} /> : <UploadFile />}
-                  disabled={pdfBusy} onClick={() => pdfRef.current?.click()} sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, borderColor: UI.border }}>
+                  disabled={pdfBusy} onClick={() => pdfRef.current?.click()} sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: UI.border }}>
                   {pdfBusy ? "กำลังอัปโหลด…" : "อัปโหลด PDF"}
                 </Button>
               )}
@@ -258,7 +259,7 @@ function ProductEditor({ initial, brands, busy, onCancel, onSave, onError }) {
 
           <Stack direction={{ xs: "column", sm: "row" }} spacing={2} alignItems={{ sm: "center" }}>
             <FormControlLabel control={<Switch checked={Boolean(f.featured)} onChange={(e) => set("featured")(e.target.checked)} />}
-              label={<Typography sx={{ fontSize: "0.9rem" }}>สินค้าแนะนำ (ขึ้นก่อนในรายการ)</Typography>} />
+              label={<Typography sx={{ fontSize: FS.md }}>สินค้าแนะนำ (ขึ้นก่อนในรายการ)</Typography>} />
             <TextField size="small" type="number" label="ลำดับ (น้อยขึ้นก่อน)" value={f.order} onChange={(e) => set("order")(Number(e.target.value) || 0)} sx={{ width: 180 }} />
           </Stack>
         </Stack>
@@ -266,18 +267,18 @@ function ProductEditor({ initial, brands, busy, onCancel, onSave, onError }) {
 
       <DialogActions sx={{ px: 3, py: 1.5, gap: 1, flexWrap: "wrap" }}>
         <Box sx={{ flex: 1, minWidth: 200 }}>
-          {missing.length > 0 && <Typography sx={{ color: UI.sub, fontSize: "0.8rem" }}>ยังไม่ได้กรอก: {missing.join(" · ")}</Typography>}
-          {missing.length === 0 && !hasImage && <Typography sx={{ color: "#b91c1c", fontSize: "0.8rem", fontWeight: 600 }}>เพิ่มรูปอย่างน้อย 1 รูปเพื่อเผยแพร่ — ตอนนี้บันทึกเป็นฉบับร่างได้</Typography>}
+          {missing.length > 0 && <Typography sx={{ color: UI.sub, fontSize: FS.sm }}>ยังไม่ได้กรอก: {missing.join(" · ")}</Typography>}
+          {missing.length === 0 && !hasImage && <Typography sx={{ color: C.redDark, fontSize: FS.sm, fontWeight: FW.semi }}>เพิ่มรูปอย่างน้อย 1 รูปเพื่อเผยแพร่ — ตอนนี้บันทึกเป็นฉบับร่างได้</Typography>}
         </Box>
         <Button onClick={() => onSave({ ...f, status: "draft" })} disabled={busy || missing.length > 0} color="inherit"
-          sx={{ textTransform: "none", fontWeight: 700 }}>
+          sx={{ textTransform: "none", fontWeight: FW.semi }}>
           บันทึกฉบับร่าง
         </Button>
         <Tooltip title={!hasImage ? "ต้องมีรูปอย่างน้อย 1 รูป" : ""}>
           <span>
             <Button onClick={() => onSave({ ...f, status: "published" })} disabled={busy || missing.length > 0 || !hasImage} variant="contained"
               startIcon={busy ? <CircularProgress size={14} color="inherit" /> : null}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: "#b91c1c" } }}>
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: UI.accent, "&:hover": { bgcolor: C.redDark } }}>
               {f.status === "published" ? "บันทึก (เผยแพร่อยู่)" : "บันทึกและเผยแพร่"}
             </Button>
           </span>

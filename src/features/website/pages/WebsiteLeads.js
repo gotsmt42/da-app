@@ -1,3 +1,4 @@
+import { FW, C, FS } from "@/shared/theme";
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
@@ -60,11 +61,11 @@ export default function WebsiteLeads() {
 
       {/* ตัวกรองสถานะพร้อมจำนวน — เห็นทันทีว่ามีคำขอใหม่ค้างกี่รายการ */}
       <Stack direction="row" spacing={0.75} flexWrap="wrap" useFlexGap sx={{ mb: 1.5 }}>
-        <Chip label={`ทั้งหมด ${total}`} onClick={() => { setStatus(""); setPage(1); }} variant={status ? "outlined" : "filled"} sx={{ fontWeight: 700 }} />
+        <Chip label={`ทั้งหมด ${total}`} onClick={() => { setStatus(""); setPage(1); }} variant={status ? "outlined" : "filled"} sx={{ fontWeight: FW.semi }} />
         {LEAD_STATUS.map((s) => (
           <Chip key={s.value} label={`${s.label} ${summary.byStatus?.[s.value] || 0}`} onClick={() => { setStatus(s.value); setPage(1); }}
             variant={status === s.value ? "filled" : "outlined"}
-            sx={{ fontWeight: 700, ...(status === s.value ? { bgcolor: s.color, color: "#fff" } : { color: s.color, borderColor: `${s.color}55` }) }} />
+            sx={{ fontWeight: FW.semi, ...(status === s.value ? { bgcolor: s.color, color: C.white } : { color: s.color, borderColor: `${s.color}55` }) }} />
         ))}
       </Stack>
       <TextField value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} placeholder="ค้นหาชื่อ บริษัท เบอร์โทร อีเมล หรือเลขอ้างอิง" size="small" fullWidth sx={{ mb: 2 }}
@@ -83,22 +84,22 @@ export default function WebsiteLeads() {
               return (
                 <Box key={l._id} component="button" type="button" onClick={() => open(l._id)}
                   sx={{ ...cardSx, p: 1.5, textAlign: "left", cursor: "pointer", font: "inherit", width: "100%", display: "flex", gap: 1.5, alignItems: "flex-start",
-                    borderLeft: `4px solid ${st.color}`, "&:hover": { borderColor: "#cbd5e1", borderLeftColor: st.color } }}>
+                    borderLeft: `4px solid ${st.color}`, "&:hover": { borderColor: C.lineStrong, borderLeftColor: st.color } }}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" spacing={0.75} alignItems="center" flexWrap="wrap" useFlexGap>
-                      <Typography sx={{ fontWeight: 800 }}>{l.name}</Typography>
-                      {l.company && <Typography sx={{ color: UI.sub, fontSize: "0.88rem" }}>· {l.company}</Typography>}
-                      <Chip size="small" label={st.label} sx={{ height: 20, fontSize: "0.7rem", fontWeight: 700, bgcolor: `${st.color}18`, color: st.color }} />
-                      <Chip size="small" label={l.kind === "quotation" ? "ขอใบเสนอราคา" : "ติดต่อ"} variant="outlined" sx={{ height: 20, fontSize: "0.7rem", fontWeight: 600 }} />
+                      <Typography sx={{ fontWeight: FW.bold }}>{l.name}</Typography>
+                      {l.company && <Typography sx={{ color: UI.sub, fontSize: FS.md }}>· {l.company}</Typography>}
+                      <Chip size="small" label={st.label} sx={{ height: 20, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: `${st.color}18`, color: st.color }} />
+                      <Chip size="small" label={l.kind === "quotation" ? "ขอใบเสนอราคา" : "ติดต่อ"} variant="outlined" sx={{ height: 20, fontSize: FS.micro, fontWeight: FW.semi }} />
                       {l.files?.length > 0 && <AttachFile sx={{ fontSize: 16, color: UI.sub }} />}
                     </Stack>
-                    <Typography sx={{ color: UI.sub, fontSize: "0.82rem", mt: 0.25 }} noWrap>
+                    <Typography sx={{ color: UI.sub, fontSize: FS.base, mt: 0.25 }} noWrap>
                       {l.kind === "quotation" ? serviceLabel(l.serviceType) : l.subject} — {l.details}
                     </Typography>
                   </Box>
                   <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                    <Typography sx={{ fontSize: "0.78rem", color: UI.sub }}>{thaiShort(l.createdAt, true)}</Typography>
-                    <Typography sx={{ fontSize: "0.72rem", color: UI.sub, fontFamily: "monospace" }}>{l.ref}</Typography>
+                    <Typography sx={{ fontSize: FS.sm, color: UI.sub }}>{thaiShort(l.createdAt, true)}</Typography>
+                    <Typography sx={{ fontSize: FS.xs, color: UI.sub, fontFamily: "monospace" }}>{l.ref}</Typography>
                   </Box>
                 </Box>
               );
@@ -122,8 +123,8 @@ function Row({ label, children }) {
   if (!children) return null;
   return (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={{ xs: 0, sm: 2 }} sx={{ py: 0.75 }}>
-      <Typography sx={{ color: UI.sub, fontSize: "0.85rem", width: { sm: 130 }, flexShrink: 0 }}>{label}</Typography>
-      <Box sx={{ fontSize: "0.92rem", fontWeight: 600, minWidth: 0, wordBreak: "break-word" }}>{children}</Box>
+      <Typography sx={{ color: UI.sub, fontSize: FS.base, width: { sm: 130 }, flexShrink: 0 }}>{label}</Typography>
+      <Box sx={{ fontSize: FS.md, fontWeight: FW.semi, minWidth: 0, wordBreak: "break-word" }}>{children}</Box>
     </Stack>
   );
 }
@@ -157,10 +158,10 @@ function LeadDetail({ id, canDelete, onClose, onChanged, onDeleted, onError }) {
 
   return (
     <Dialog open fullScreen={mobile} maxWidth="sm" fullWidth onClose={onClose} scroll="paper">
-      <DialogTitle sx={{ fontWeight: 800, display: "flex", alignItems: "center", pr: 1 }}>
+      <DialogTitle sx={{ fontWeight: FW.bold, display: "flex", alignItems: "center", pr: 1 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {lead ? lead.name : "กำลังโหลด…"}
-          {lead && <Typography sx={{ color: UI.sub, fontSize: "0.78rem", fontFamily: "monospace" }}>{lead.ref} · {thaiShort(lead.createdAt, true)}</Typography>}
+          {lead && <Typography sx={{ color: UI.sub, fontSize: FS.sm, fontFamily: "monospace" }}>{lead.ref} · {thaiShort(lead.createdAt, true)}</Typography>}
         </Box>
         <IconButton onClick={onClose} aria-label="ปิด"><Close /></IconButton>
       </DialogTitle>
@@ -170,12 +171,12 @@ function LeadDetail({ id, canDelete, onClose, onChanged, onDeleted, onError }) {
             {/* ✅ ปุ่มโทร/อีเมลกดได้ทันทีจากมือถือ — งานแรกของเซลคือโทรกลับให้เร็วที่สุด */}
             <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
               <Button component="a" href={`tel:${lead.phone}`} variant="contained" startIcon={<Call />}
-                sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, bgcolor: "#059669", "&:hover": { bgcolor: "#047857" } }}>
+                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.green, "&:hover": { bgcolor: C.greenDark } }}>
                 โทร {lead.phone}
               </Button>
               {lead.email && (
                 <Button component="a" href={`mailto:${lead.email}?subject=${encodeURIComponent(`เรื่อง ${lead.ref}`)}`} variant="outlined" startIcon={<Email />}
-                  sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2 }}>อีเมล</Button>
+                  sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2 }}>อีเมล</Button>
               )}
             </Stack>
 
@@ -191,19 +192,19 @@ function LeadDetail({ id, canDelete, onClose, onChanged, onDeleted, onError }) {
             </Box>
 
             <Box sx={{ bgcolor: UI.soft, border: `1px solid ${UI.border}`, borderRadius: 2, p: 1.5 }}>
-              <Typography sx={{ color: UI.sub, fontSize: "0.8rem", mb: 0.5 }}>รายละเอียดจากลูกค้า</Typography>
-              <Typography sx={{ whiteSpace: "pre-wrap", fontSize: "0.92rem" }}>{lead.details}</Typography>
+              <Typography sx={{ color: UI.sub, fontSize: FS.sm, mb: 0.5 }}>รายละเอียดจากลูกค้า</Typography>
+              <Typography sx={{ whiteSpace: "pre-wrap", fontSize: FS.md }}>{lead.details}</Typography>
             </Box>
 
             {lead.files?.length > 0 && (
               <Box>
-                <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", mb: 0.75 }}>ไฟล์แนบ ({lead.files.length})</Typography>
+                <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, mb: 0.75 }}>ไฟล์แนบ ({lead.files.length})</Typography>
                 <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
                   {lead.files.map((f) => (
-                    <Chip key={f.publicId} icon={<AttachFile />} label={f.name} component="a" href={f.url} target="_blank" rel="noopener noreferrer" clickable sx={{ fontWeight: 600 }} />
+                    <Chip key={f.publicId} icon={<AttachFile />} label={f.name} component="a" href={f.url} target="_blank" rel="noopener noreferrer" clickable sx={{ fontWeight: FW.semi }} />
                   ))}
                 </Stack>
-                <Typography sx={{ color: UI.sub, fontSize: "0.74rem", mt: 0.5 }}>ลิงก์ดาวน์โหลดใช้ได้ 10 นาที — ปิดแล้วเปิดคำขอนี้ใหม่ถ้าหมดอายุ</Typography>
+                <Typography sx={{ color: UI.sub, fontSize: FS.xs, mt: 0.5 }}>ลิงก์ดาวน์โหลดใช้ได้ 10 นาที — ปิดแล้วเปิดคำขอนี้ใหม่ถ้าหมดอายุ</Typography>
               </Box>
             )}
 
@@ -219,13 +220,13 @@ function LeadDetail({ id, canDelete, onClose, onChanged, onDeleted, onError }) {
             </Stack>
 
             <Box>
-              <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", mb: 0.75 }}>บันทึกการติดตาม</Typography>
+              <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, mb: 0.75 }}>บันทึกการติดตาม</Typography>
               <Stack spacing={1} sx={{ mb: 1 }}>
-                {(lead.notes || []).length === 0 && <Typography sx={{ color: UI.sub, fontSize: "0.85rem" }}>ยังไม่มีบันทึก</Typography>}
+                {(lead.notes || []).length === 0 && <Typography sx={{ color: UI.sub, fontSize: FS.base }}>ยังไม่มีบันทึก</Typography>}
                 {[...(lead.notes || [])].reverse().map((n, i) => (
                   <Box key={i} sx={{ borderLeft: `3px solid ${UI.border}`, pl: 1.25 }}>
-                    <Typography sx={{ fontSize: "0.9rem", whiteSpace: "pre-wrap" }}>{n.text}</Typography>
-                    <Typography sx={{ color: UI.sub, fontSize: "0.74rem" }}>{n.by || "-"} · {thaiShort(n.at, true)}</Typography>
+                    <Typography sx={{ fontSize: FS.md, whiteSpace: "pre-wrap" }}>{n.text}</Typography>
+                    <Typography sx={{ color: UI.sub, fontSize: FS.xs }}>{n.by || "-"} · {thaiShort(n.at, true)}</Typography>
                   </Box>
                 ))}
               </Stack>
@@ -233,13 +234,13 @@ function LeadDetail({ id, canDelete, onClose, onChanged, onDeleted, onError }) {
                 <TextField size="small" fullWidth multiline maxRows={4} placeholder="เช่น โทรคุยแล้ว นัดสำรวจหน้างานวันพฤหัส" value={note}
                   onChange={(e) => setNote(e.target.value.slice(0, 2000))} />
                 <Button variant="contained" disabled={busy || !note.trim()} onClick={() => update({ note }, "เพิ่มบันทึกแล้ว")}
-                  sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, flexShrink: 0 }}>บันทึก</Button>
+                  sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, flexShrink: 0 }}>บันทึก</Button>
               </Stack>
             </Box>
 
             {canDelete && (
               <Box sx={{ pt: 1 }}>
-                <Button color="error" startIcon={<DeleteOutline />} onClick={() => setConfirmDel(true)} sx={{ textTransform: "none", fontWeight: 700 }}>
+                <Button color="error" startIcon={<DeleteOutline />} onClick={() => setConfirmDel(true)} sx={{ textTransform: "none", fontWeight: FW.semi }}>
                   ลบคำขอนี้ (ตามคำขอของลูกค้า / PDPA)
                 </Button>
               </Box>

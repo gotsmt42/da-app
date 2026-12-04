@@ -8,6 +8,7 @@
  *   ซ้าย (สิ่งที่ต้องทำ): นัดหมายวันนี้ → ต้องติดตาม (เลยวันนัด/รอปิดงาน) → นัดหมายที่จะถึง 14 วัน
  *   ขวา (งานที่เกี่ยวกับช่าง): งานที่แจ้งให้ช่าง (สถานะจริงของงาน) → ตารางงานช่าง (ดูอย่างเดียว)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -29,10 +30,10 @@ import { INK, MUTED, LINE, SURFACE, CARD_SHADOW, ACCENT, PRIMARY_BTN_SX } from "
 import HomeMenu from "@/features/dashboard/components/HomeMenu";
 import { Widget, Row, Empty, Loading, GroupTitle, Pill, DateTile } from "@/features/dashboard/components/DashWidgets";
 
-const AMBER = "#d97706";
-const RED = "#dc2626";
-const GREEN = "#16a34a";
-const SERVICE = "#0891b2";
+const AMBER = C.amber;
+const RED = C.red;
+const GREEN = C.green;
+const SERVICE = C.cyan;
 
 const greeting = () => {
   const h = new Date().getHours();
@@ -140,20 +141,20 @@ export default function SalesDashboard() {
         <Box sx={{ minWidth: 0 }}>
           {/* การ์ดทักทาย + ปุ่มหลัก — ชุดเดียวกับหน้าแรกของช่าง */}
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}
-            sx={{ mb: 2, px: { xs: 1.5, sm: 2 }, py: 1.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
+            sx={{ mb: 2, px: { xs: 1.5, sm: 2 }, py: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
-              <Avatar sx={{ width: 42, height: 42, fontWeight: 800, bgcolor: personColor(name) }}>{personInitial(name)}</Avatar>
+              <Avatar sx={{ width: 42, height: 42, fontWeight: FW.bold, bgcolor: personColor(name) }}>{personInitial(name)}</Avatar>
               <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>{greeting()} · {formatThai(moment(), "D MMMM YYYY")} · {rankLabel(userData?.rank || userData?.role)}</Typography>
-                <Typography noWrap sx={{ fontWeight: 900, fontSize: { xs: "1.1rem", sm: "1.25rem" }, color: INK, lineHeight: 1.3 }}>{name}</Typography>
-                <Typography noWrap sx={{ fontSize: "0.78rem", color: "#475569" }}>{summary}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{greeting()} · {formatThai(moment(), "D MMMM YYYY")} · {rankLabel(userData?.rank || userData?.role)}</Typography>
+                <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: INK, lineHeight: 1.3 }}>{name}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.sm, color: C.sub }}>{summary}</Typography>
               </Box>
             </Stack>
             <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>
               <Button variant="contained" startIcon={<Add />} onClick={() => navigate("/event")} sx={{ ...PRIMARY_BTN_SX, flex: { xs: 1, sm: "0 0 auto" }, height: 40 }}>เพิ่มนัดหมาย</Button>
               {canRequestDispatch && (
                 <Button variant="outlined" startIcon={<SendRounded />} onClick={() => navigate("/sales")}
-                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, height: 40, flex: { xs: 1, sm: "0 0 auto" }, color: ACCENT, borderColor: alpha(ACCENT, 0.4), "&:hover": { borderColor: ACCENT, bgcolor: alpha(ACCENT, 0.04) } }}>
+                  sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, height: 40, flex: { xs: 1, sm: "0 0 auto" }, color: ACCENT, borderColor: alpha(ACCENT, 0.4), "&:hover": { borderColor: ACCENT, bgcolor: alpha(ACCENT, 0.04) } }}>
                   แจ้งงานให้ช่าง
                 </Button>
               )}
@@ -217,21 +218,21 @@ export default function SalesDashboard() {
           {canViewService && (
             <Box component={Link} to={`/event?dept=${DEPARTMENT.SERVICE}`} sx={{
               display: "flex", alignItems: "center", gap: 1.25, mb: 2, p: 1.5, borderRadius: 3, textDecoration: "none",
-              bgcolor: "#fff", border: `1px solid ${LINE}`, boxShadow: CARD_SHADOW, "&:hover": { borderColor: alpha(SERVICE, 0.5) },
+              bgcolor: C.white, border: `1px solid ${LINE}`, boxShadow: CARD_SHADOW, "&:hover": { borderColor: alpha(SERVICE, 0.5) },
             }}>
               <Box sx={{ width: 36, height: 36, borderRadius: 2, display: "grid", placeItems: "center", bgcolor: alpha(SERVICE, 0.1), color: SERVICE, flexShrink: 0 }}>
                 <CalendarMonthRounded sx={{ fontSize: 20 }} />
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={0.6} alignItems="center">
-                  <Typography sx={{ fontWeight: 800, fontSize: "0.92rem", color: INK }}>ตารางงานช่าง</Typography>
-                  <Pill color={SERVICE} icon={<LockRounded sx={{ fontSize: 12 }} />} sx={{ height: 20, fontSize: "0.64rem" }}>ดูอย่างเดียว</Pill>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK }}>ตารางงานช่าง</Typography>
+                  <Pill color={SERVICE} icon={<LockRounded sx={{ fontSize: 12 }} />} sx={{ height: 20, fontSize: FS.micro }}>ดูอย่างเดียว</Pill>
                 </Stack>
-                <Typography sx={{ fontSize: "0.76rem", color: MUTED }}>
+                <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
                   {serviceToday ? `วันนี้ช่างมีงาน ${serviceToday} งาน · ` : ""}เช็ควันว่างของช่างก่อนนัดลูกค้า
                 </Typography>
               </Box>
-              <ChevronRight sx={{ color: "#cbd5e1" }} />
+              <ChevronRight sx={{ color: C.lineStrong }} />
             </Box>
           )}
         </Box>

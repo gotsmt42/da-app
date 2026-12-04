@@ -1,5 +1,7 @@
+import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { cleanText, noticeTone } from "@/shared/utils/notifyText";
 import { refreshInbox, markInboxRead } from "@/shared/hooks/useInbox";
 import { Box, ButtonBase, IconButton, Slide, Typography } from "@mui/material";
 import { CloseRounded as Close } from "@mui/icons-material";
@@ -17,17 +19,6 @@ import { isNativeApp, takePendingOpen } from "@/native/nativePush";
  *   อย่างน้อยครั้งหนึ่ง (กฎ autoplay) จึงปลดล็อก AudioContext ตอนแตะครั้งแรก · ถ้ายังไม่เคยแตะ = เงียบแต่ยังเด้งแบนเนอร์
  */
 const AUTO_HIDE_MS = 8000;
-
-/**
- * ✅ (15 ต.ค. 2569 ผู้ใช้: "การแจ้งเตือนทั้งหมด ทำให้ชัดเจน ดูง่าย") สีแถบซ้ายตามความหมายของเรื่อง — อ่านจากอีโมจิหัวเรื่อง
- *   แดง = ไม่อนุมัติ/เลยกำหนด · ส้ม = เตือน/รอดำเนินการ · เขียว = สำเร็จ · น้ำเงิน = ทั่วไป
- */
-const toneOf = (title = "") => {
-  if (/^(⛔|❌|🚫)/u.test(title)) return "#dc2626";
-  if (/^(⚠️|⏰|⏳|↩️|📄)/u.test(title)) return "#ea580c";
-  if (/^(✅|🎉)/u.test(title)) return "#16a34a";
-  return "#2563eb";
-};
 
 let audioCtx = null;
 const unlockAudio = () => {
@@ -164,9 +155,7 @@ export default function InAppPushBanner() {
         <Box
           sx={{
             pointerEvents: "auto", display: "flex", alignItems: "flex-start", gap: 1.25, p: 1.25, pr: 0.5,
-            borderRadius: 3.5, bgcolor: "rgba(255,255,255,.98)", backdropFilter: "blur(10px)",
-            border: "1px solid #e6e9ef", borderLeft: `5px solid ${toneOf(msg.title)}`,
-            boxShadow: "0 12px 32px -8px rgba(15,23,42,.35)",
+            borderRadius: "18px", bgcolor: C.white, boxShadow: "0 8px 28px rgba(15,23,42,.18)",
           }}
         >
           <ButtonBase
@@ -175,22 +164,24 @@ export default function InAppPushBanner() {
           >
             <Box component="img" src="/app-icon-192.png?v=18" alt="" sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0 }} />
             <Box sx={{ minWidth: 0, flex: 1 }}>
-              <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: "#64748b", lineHeight: 1.3 }}>TidTam · ตอนนี้</Typography>
+              <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: C.muted, lineHeight: 1.3 }}>
+                <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, mr: 0.6, borderRadius: "50%", bgcolor: noticeTone(msg.title) }} />TidTam · ตอนนี้
+              </Typography>
               <Typography sx={{
-                fontSize: "0.92rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.35,
+                fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35,
                 display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
-              }}>{msg.title || "แจ้งเตือน"}</Typography>
+              }}>{cleanText(msg.title) || "แจ้งเตือน"}</Typography>
               {msg.body && (
                 <Typography sx={{
-                  fontSize: "0.83rem", color: "#334155", lineHeight: 1.45, mt: 0.25, whiteSpace: "pre-line",
+                  fontSize: FS.base, color: C.text, lineHeight: 1.45, mt: 0.25, whiteSpace: "pre-line",
                   display: "-webkit-box", WebkitLineClamp: 4, WebkitBoxOrient: "vertical", overflow: "hidden",
                 }}>
-                  {msg.body}
+                  {cleanText(msg.body)}
                 </Typography>
               )}
             </Box>
           </ButtonBase>
-          <IconButton size="small" aria-label="ปิดการแจ้งเตือน" onClick={hide} sx={{ color: "#94a3b8" }}>
+          <IconButton size="small" aria-label="ปิดการแจ้งเตือน" onClick={hide} sx={{ color: C.faint }}>
             <Close sx={{ fontSize: 18 }} />
           </IconButton>
         </Box>

@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "@/shared/ui/swal";
@@ -34,8 +35,8 @@ import { appLogoFor } from "@/shared/services/OrgSettingService";
 // ✅ เดิมใช้ม่วง-น้ำเงิน (#667eea → #764ba2) ไม่ตรงกับธีมสีแดงที่ใช้จริงทั้งแอปข้างใน
 // (sidebar/หัวข้อ/ปุ่มเน้นสีต่างๆ ล้วนอิงจากสีแดงโลโก้เดียวกัน — ดู --accent-color ใน Sidebar.css)
 // ใช้เฉดเดียวกันเป๊ะเพื่อให้หน้า Login เป็นธีมต่อเนื่องกับข้างในตั้งแต่แรกเห็น
-const BRAND_GRADIENT = "linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%)";
-const ACCENT = "#dc2626";
+const BRAND_GRADIENT = `linear-gradient(135deg, ${C.red} 0%, ${C.redDark} 100%)`;
+const ACCENT = C.red;
 
 // ✅ ให้ input/checkbox ที่โฟกัสใช้สีแดงเดียวกัน แทน primary สีน้ำเงินเริ่มต้นของ MUI
 // (ไม่งั้นตอนคลิกช่องกรอกจะขึ้นกรอบสีน้ำเงินขัดกับปุ่ม/แบรนด์สีแดงข้างๆ)
@@ -137,7 +138,7 @@ const Login = () => {
         justifyContent: "center",
         p: { xs: 2, sm: 3 },
         background:
-          "radial-gradient(circle at 15% 15%, #fef2f2 0%, transparent 45%), radial-gradient(circle at 85% 85%, #fee2e2 0%, transparent 45%), #f4f5f9",
+          `radial-gradient(circle at 15% 15%, ${C.redSoft} 0%, transparent 45%), radial-gradient(circle at 85% 85%, ${C.redTint} 0%, transparent 45%), ${C.page}`,
       }}
     >
       <Paper
@@ -148,7 +149,7 @@ const Login = () => {
           display: "flex",
           borderRadius: 4,
           overflow: "hidden",
-          boxShadow: "0 24px 60px -20px rgba(127, 29, 29, 0.35)",
+          boxShadow: "0 24px 60px -20px rgba(185,28,28, 0.35)",
         }}
       >
         {/* Left brand panel */}
@@ -162,7 +163,7 @@ const Login = () => {
             position: "relative",
             overflow: "hidden",
             background: BRAND_GRADIENT,
-            color: "#fff",
+            color: C.white,
           }}
         >
           <Box
@@ -197,7 +198,7 @@ const Login = () => {
                  ตั้ง 220 แล้วคำจะกว้างจนชนขอบแผงและใหญ่กลบหัวข้อที่อยู่ใต้มัน */
               sx={{ height: 88, maxWidth: "100%", objectFit: "contain", mb: 1.5, filter: "drop-shadow(0 2px 6px rgba(0,0,0,0.15))" }}
             />
-            <Typography variant="h4" sx={{ fontWeight: 700, mb: 1.5, lineHeight: 1.3 }}>
+            <Typography variant="h4" sx={{ fontWeight: FW.semi, mb: 1.5, lineHeight: 1.3 }}>
               ระบบบริหารจัดการช่าง
               {/* <br />
               งานบริการภาคสนาม */}
@@ -251,7 +252,7 @@ const Login = () => {
             sx={{ height: 40, maxWidth: "100%", objectFit: "contain", objectPosition: "left center", mb: 2.5, display: { xs: "block", md: "none" } }}
           />
 
-          <Typography variant="h5" sx={{ fontWeight: 700, mb: 0.5 }}>
+          <Typography variant="h5" sx={{ fontWeight: FW.semi, mb: 0.5 }}>
             เข้าสู่ระบบ
           </Typography>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 4 }}>
@@ -333,7 +334,7 @@ const Login = () => {
                 sx={{
                   color: ACCENT,
                   cursor: "pointer",
-                  fontWeight: 500,
+                  fontWeight: FW.medium,
                   "&:hover": { textDecoration: "underline" },
                 }}
               >
@@ -348,9 +349,9 @@ const Login = () => {
               sx={{
                 py: 1.3,
                 borderRadius: 2.5,
-                color: "#fff",
-                fontWeight: 600,
-                fontSize: "0.95rem",
+                color: C.white,
+                fontWeight: FW.semi,
+                fontSize: FS.lg,
                 textTransform: "none",
                 background: BRAND_GRADIENT,
                 boxShadow: "0 10px 25px -8px rgba(220, 38, 38, 0.5)",
@@ -361,11 +362,11 @@ const Login = () => {
                 "&.Mui-disabled": {
                   background: BRAND_GRADIENT,
                   opacity: 0.7,
-                  color: "#fff",
+                  color: C.white,
                 },
               }}
             >
-              {loading ? <CircularProgress size={22} sx={{ color: "#fff" }} /> : "เข้าสู่ระบบ"}
+              {loading ? <CircularProgress size={22} sx={{ color: C.white }} /> : "เข้าสู่ระบบ"}
             </Button>
           </Box>
         </Box>

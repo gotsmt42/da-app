@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * ประเภทนัดหมายของฝ่ายขาย + ชุดสีประจำฝ่าย
  *
@@ -13,22 +14,22 @@
 //    ประเภทตอนแสดงผลเสมอ (ดู salesEventColors) นัดเก่าที่บันทึกสีม่วงไว้จึงเปลี่ยนตามโดยไม่ต้องแก้ฐานข้อมูล
 export const SALES_APPOINTMENT_TYPES = [
   // ── พบลูกค้า ──
-  { key: "เข้าพบลูกค้า",      icon: "🤝", color: "#2563eb", hint: "นัดคุยกับลูกค้า", group: "meet" },
-  { key: "สำรวจหน้างาน",      icon: "📐", color: "#0d9488", hint: "ไปดูหน้างานจริง", group: "meet" },
-  { key: "สาธิตสินค้า",        icon: "🧪", color: "#0891b2", hint: "Demo · ทดลองใช้", group: "meet" },
-  { key: "นำเสนอ/เสนอราคา",   icon: "📊", color: "#d97706", hint: "นำเสนอ · ส่งใบเสนอราคา", group: "meet" },
+  { key: "เข้าพบลูกค้า",      icon: "🤝", color: C.blue, hint: "นัดคุยกับลูกค้า", group: "meet" },
+  { key: "สำรวจหน้างาน",      icon: "📐", color: C.teal, hint: "ไปดูหน้างานจริง", group: "meet" },
+  { key: "สาธิตสินค้า",        icon: "🧪", color: C.cyan, hint: "Demo · ทดลองใช้", group: "meet" },
+  { key: "นำเสนอ/เสนอราคา",   icon: "📊", color: C.amber, hint: "นำเสนอ · ส่งใบเสนอราคา", group: "meet" },
   // ── ปิดการขาย ──
-  { key: "เจรจาต่อรอง",       icon: "💬", color: "#ea580c", hint: "ต่อรองราคา · เงื่อนไข", group: "close" },
-  { key: "เซ็นสัญญา/ปิดการขาย", icon: "✍️", color: "#16a34a", hint: "ลงนาม · รับ PO", group: "close" },
-  { key: "ติดตามผล",          icon: "📞", color: "#db2777", hint: "ตามเรื่องกับลูกค้า", group: "close" },
+  { key: "เจรจาต่อรอง",       icon: "💬", color: C.orange, hint: "ต่อรองราคา · เงื่อนไข", group: "close" },
+  { key: "เซ็นสัญญา/ปิดการขาย", icon: "✍️", color: C.green, hint: "ลงนาม · รับ PO", group: "close" },
+  { key: "ติดตามผล",          icon: "📞", color: C.pink, hint: "ตามเรื่องกับลูกค้า", group: "close" },
   // ── หลังการขาย ──
-  { key: "ส่งของ/ส่งเอกสาร",   icon: "📦", color: "#a16207", hint: "ส่งมอบสินค้า · เอกสาร", group: "after" },
-  { key: "ตามเก็บเงิน",        icon: "💰", color: "#059669", hint: "วางบิล · รับเช็ค", group: "after" },
-  { key: "ดูแลหลังการขาย",     icon: "🛠️", color: "#4b5563", hint: "เยี่ยมลูกค้าเดิม · แก้ปัญหา", group: "after" },
+  { key: "ส่งของ/ส่งเอกสาร",   icon: "📦", color: C.amberDark, hint: "ส่งมอบสินค้า · เอกสาร", group: "after" },
+  { key: "ตามเก็บเงิน",        icon: "💰", color: C.tealDark, hint: "วางบิล · รับเช็ค", group: "after" },
+  { key: "ดูแลหลังการขาย",     icon: "🛠️", color: C.sub, hint: "เยี่ยมลูกค้าเดิม · แก้ปัญหา", group: "after" },
   // ── อื่นๆ ──
-  { key: "ประชุมภายใน",       icon: "🗓️", color: "#0284c7", hint: "ประชุมในบริษัท", group: "other" },
-  { key: "ออกบูธ/สัมมนา",      icon: "🎪", color: "#e11d48", hint: "งานแสดงสินค้า · อีเวนต์", group: "other" },
-  { key: "อื่นๆ",              icon: "📌", color: "#64748b", hint: "งานขายอื่นๆ", group: "other" },
+  { key: "ประชุมภายใน",       icon: "🗓️", color: C.cyanDark, hint: "ประชุมในบริษัท", group: "other" },
+  { key: "ออกบูธ/สัมมนา",      icon: "🎪", color: C.pinkDark, hint: "งานแสดงสินค้า · อีเวนต์", group: "other" },
+  { key: "อื่นๆ",              icon: "📌", color: C.muted, hint: "งานขายอื่นๆ", group: "other" },
 ];
 
 /** กลุ่มประเภทนัด (เรียงตามขั้นตอนการขาย) — ใช้จัดหัวข้อในฟอร์มเลือกประเภท */
@@ -46,7 +47,7 @@ export const SALES_TYPE_META = Object.fromEntries(
 /** สีพื้น/สีตัวอักษรของนัดหมาย — ใช้ทั้งตอนบันทึกและตอนวาดบนปฏิทิน */
 export const salesEventColors = (type) => {
   const meta = SALES_TYPE_META[type] || SALES_TYPE_META["อื่นๆ"];
-  return { backgroundColor: meta.color, textColor: "#ffffff" };
+  return { backgroundColor: meta.color, textColor: C.white };
 };
 
 /**
@@ -60,11 +61,11 @@ export const salesEventColors = (type) => {
  * นัดที่ไปมาแล้วเมื่อเดือนก่อนก็ยังขึ้นว่า "กำลังรอยืนยัน" อยู่ — ตัวเลขบนหน้าสรุปจึงไม่มีความหมาย
  */
 export const SALES_STATUSES = [
-  { key: "นัดหมายแล้ว", color: "#2563eb", icon: "📌", hint: "ยังไม่ถึงวันนัด", manual: true },
-  { key: "เข้าพบแล้ว",  color: "#0d9488", icon: "✅", hint: "ไปหน้างานแล้ว · แนบรูปแล้ว" },
-  { key: "ปิดงานแล้ว",  color: "#16a34a", icon: "🏁", hint: "สรุปผลการเข้าพบเรียบร้อย" },
-  { key: "เลื่อนนัด",   color: "#d97706", icon: "🕘", hint: "ลูกค้าขอเลื่อน", manual: true },
-  { key: "ยกเลิกนัด",   color: "#94a3b8", icon: "✖️", hint: "ไม่ได้ไปแล้ว", manual: true },
+  { key: "นัดหมายแล้ว", color: C.blue, icon: "📌", hint: "ยังไม่ถึงวันนัด", manual: true },
+  { key: "เข้าพบแล้ว",  color: C.teal, icon: "✅", hint: "ไปหน้างานแล้ว · แนบรูปแล้ว" },
+  { key: "ปิดงานแล้ว",  color: C.green, icon: "🏁", hint: "สรุปผลการเข้าพบเรียบร้อย" },
+  { key: "เลื่อนนัด",   color: C.amber, icon: "🕘", hint: "ลูกค้าขอเลื่อน", manual: true },
+  { key: "ยกเลิกนัด",   color: C.faint, icon: "✖️", hint: "ไม่ได้ไปแล้ว", manual: true },
 ];
 
 /**

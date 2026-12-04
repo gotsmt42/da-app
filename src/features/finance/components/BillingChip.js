@@ -9,6 +9,7 @@
  * 12 ช่องต่อแถว ทุกพิกเซลที่เพิ่มคูณ 12 เสมอ จึงไม่ใช้ Chip ของ MUI (สูง 20px + padding)
  * ✅ ยังไม่วางบิล = ปุ่ม ฿ เล็กๆ ตัวเดียว (ไม่กินบรรทัด) · วางบิลแล้ว = ข้อความสั้นบรรทัดเดียว
  */
+import { C, FS, FW } from "@/shared/theme";
 import { memo } from "react";
 import { Box, Typography, Tooltip } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -20,7 +21,7 @@ import { roundBillingStatus, baht, BILLING_STATE_META } from "@/shared/utils/bil
  * @param {Function} props.onOpen       รับ document ตัวแทนที่ถือใบวางบิลของครั้งนี้
  * @param {boolean}  props.compact      true = ตารางเดสก์ท็อป · false = การ์ดมือถือ
  */
-const BILL_ACCENT = "#0891b2";
+const BILL_ACCENT = C.blue;
 
 function BillingChip({ roundVisits = [], canManage, onOpen, compact = true }) {
   const st = roundBillingStatus(roundVisits);
@@ -45,7 +46,7 @@ function BillingChip({ roundVisits = [], canManage, onOpen, compact = true }) {
           sx={{
             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 0.15,
             px: 0.6, py: 0.05, borderRadius: 1, cursor: "pointer", fontFamily: "inherit",
-            fontSize: compact ? "0.64rem" : "0.72rem", fontWeight: 800, lineHeight: 1.5,
+            fontSize: compact ? FS.micro : FS.xs, fontWeight: FW.bold, lineHeight: 1.5,
             color: "text.disabled", bgcolor: "transparent",
             border: "1px dashed", borderColor: "divider",
             transition: "color .15s, border-color .15s, background-color .15s",
@@ -87,8 +88,8 @@ function BillingChip({ roundVisits = [], canManage, onOpen, compact = true }) {
           display: "inline-flex", alignItems: "center", gap: 0.35,
           border: "none", bgcolor: "transparent", p: 0, m: 0, fontFamily: "inherit",
           whiteSpace: "nowrap", lineHeight: 1.4,
-          fontSize: compact ? "0.64rem" : "0.72rem",
-          fontWeight: 700,
+          fontSize: compact ? FS.micro : FS.xs,
+          fontWeight: FW.semi,
           color: meta.color,
           cursor: canManage ? "pointer" : "default",
           "&:hover": canManage ? { textDecoration: "underline" } : {},
@@ -96,7 +97,7 @@ function BillingChip({ roundVisits = [], canManage, onOpen, compact = true }) {
       >
         <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: meta.color, flexShrink: 0 }} />
         {text}
-        {st.extraInvoices > 0 && <Box component="span" sx={{ color: "#f59e0b" }}>⚠</Box>}
+        {st.extraInvoices > 0 && <Box component="span" sx={{ color: C.amber }}>⚠</Box>}
       </Typography>
     </Tooltip>
   );

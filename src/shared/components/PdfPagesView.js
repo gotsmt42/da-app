@@ -10,6 +10,7 @@
  *    • แตะสองครั้ง = ซูม 2 เท่าตรงจุดที่แตะ / กลับพอดีจอ · ปุ่ม − ⤢ + มุมขวาล่าง
  *    • กล่องนี้ห้ามเบราว์เซอร์ซูมทั้งหน้า (touch-action) — เลื่อนขึ้นลง/ซ้ายขวาได้ปกติ
  */
+import { C, FS } from "@/shared/theme";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Box, IconButton, Stack, Typography } from "@mui/material";
 import { AddRounded, RemoveRounded, FitScreenRounded } from "@mui/icons-material";
@@ -121,7 +122,7 @@ export default function PdfPagesView({ pages = [], footer, maxWidth = 820, sx })
     };
   }, [zoom, zoomTo]);
 
-  const btn = { width: 40, height: 40, bgcolor: "rgba(15,23,42,.72)", color: "#fff", "&:hover": { bgcolor: "rgba(15,23,42,.85)" }, "&.Mui-disabled": { color: "rgba(255,255,255,.35)", bgcolor: "rgba(15,23,42,.5)" } };
+  const btn = { width: 40, height: 40, bgcolor: "rgba(15,23,42,.72)", color: C.white, "&:hover": { bgcolor: "rgba(15,23,42,.85)" }, "&.Mui-disabled": { color: "rgba(255,255,255,.35)", bgcolor: "rgba(15,23,42,.5)" } };
 
   return (
     <Box sx={{ position: "relative", height: "100%", minHeight: 0, bgcolor: "#525659", ...sx }}>
@@ -131,9 +132,9 @@ export default function PdfPagesView({ pages = [], footer, maxWidth = 820, sx })
           {pages.map((p, i) => (
             <Box key={p.url} component="img" src={p.url} alt={`หน้า ${i + 1}`} draggable={false}
               sx={{ display: "block", width: pageW, height: Math.round(pageW * (p.height / p.width)), flexShrink: 0,
-                bgcolor: "#fff", boxShadow: "0 2px 12px rgba(0,0,0,.35)", userSelect: "none", WebkitUserSelect: "none" }} />
+                bgcolor: C.white, boxShadow: "0 2px 12px rgba(0,0,0,.35)", userSelect: "none", WebkitUserSelect: "none" }} />
           ))}
-          {footer && <Typography sx={{ fontSize: "0.75rem", color: "rgba(255,255,255,.75)", pb: 1, alignSelf: "center" }}>{footer}</Typography>}
+          {footer && <Typography sx={{ fontSize: FS.xs, color: "rgba(255,255,255,.75)", pb: 1, alignSelf: "center" }}>{footer}</Typography>}
         </Stack>
       </Box>
       <Stack direction="row" gap={0.75} sx={{ position: "absolute", right: 12, bottom: 12, zIndex: 2 }}>

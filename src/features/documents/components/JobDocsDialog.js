@@ -13,6 +13,7 @@
  *    • ไฟล์ใหม่/สถานะเอกสาร → ช่วงล่าสุด (= การ์ดหลักของกลุ่มในหน้าการดำเนินงาน ซึ่งยึดวันล่าสุดถือเอกสาร)
  *    • ลบ → document ที่ไฟล์นั้นอยู่จริง
  */
+import { FW, C, FS } from "@/shared/theme";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Button, Stack, Typography } from "@mui/material";
 import MobileSheet from "@/shared/ui/MobileSheet";
@@ -124,7 +125,7 @@ export default function JobDocsDialog({ roundVisits, round, title, onClose, onCh
         footer={(
           <Stack direction="row" justifyContent="flex-end">
             <Button onClick={onClose} variant="contained" disableElevation
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2.5, px: 3, bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8" } }}>
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2.5, px: 3, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
               เสร็จสิ้น
             </Button>
           </Stack>
@@ -137,7 +138,7 @@ export default function JobDocsDialog({ roundVisits, round, title, onClose, onCh
               onPreview={(url, name, gallery, index) => setPreview({ url, name, gallery, index: Number.isInteger(index) ? index : null })}
               uploadOf={(t) => ({ uploading: up.type === t, progress: up.progress, size: up.size })} />
             {multi && (
-              <Typography sx={{ px: 0.5, fontSize: "0.72rem", color: "#94a3b8" }}>
+              <Typography sx={{ px: 0.5, fontSize: FS.xs, color: C.faint }}>
                 ครั้งนี้เข้างาน {visits.length} ช่วง — แสดงเอกสารรวมทุกช่วง · ไฟล์ใหม่แนบไว้ที่ช่วงล่าสุด ({formatEventDateRange(anchor)}) เหมือนหน้าการดำเนินงาน
               </Typography>
             )}

@@ -14,6 +14,7 @@
  *   • claimRejectedMine   = ใบเคลม (รวมสำรองจ่าย) ที่ฉันเป็นผู้เบิกหรือคนออกใบ สถานะ rejected
  *   • advanceRejectedMine = ใบ Advance ที่ฉันเป็นผู้เบิกหรือคนออกใบ สถานะ rejected
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Box, Stack, Typography, Button, Chip, Collapse, ButtonBase } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -95,17 +96,17 @@ export default function MyExpenseTasks({ view, userId, reloadKey, onOpen, onCrea
 
   return (
     <Box sx={{
-      mb: 1.5, borderRadius: 2.5, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff", overflow: "hidden",
+      mb: 1.5, borderRadius: 2.5, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white, overflow: "hidden",
     }}>
       {/* ✅ โทนเรียบ (ผู้ใช้แจ้ง "สีสันรกตา") — แดงเหลือแค่ไอคอนกับตัวเลขจำนวน */}
       <Stack component={ButtonBase} onClick={toggle} aria-expanded={expanded} direction="row" alignItems="center" spacing={1}
-        sx={{ width: "100%", justifyContent: "flex-start", textAlign: "left", px: { xs: 1.5, sm: 2 }, py: 1.1, borderBottom: expanded ? `1px solid ${BORDER_MAIN}` : "none", "&:hover": { bgcolor: "#f8fafc" } }}>
-        <AssignmentLate sx={{ fontSize: 20, color: "#dc2626" }} />
+        sx={{ width: "100%", justifyContent: "flex-start", textAlign: "left", px: { xs: 1.5, sm: 2 }, py: 1.1, borderBottom: expanded ? `1px solid ${BORDER_MAIN}` : "none", "&:hover": { bgcolor: C.surface } }}>
+        <AssignmentLate sx={{ fontSize: 20, color: C.red }} />
         {/* ✅ ผู้ใช้แจ้ง: "มันไม่ใช่งาน คือการเบิก" — เรียกตามสิ่งที่มันเป็น และไม่อธิบายซ้ำกับป้ายในแต่ละแถว */}
-        <Typography sx={{ fontWeight: 900, fontSize: "0.95rem", color: TEXT_MAIN }}>ใบเบิกของคุณที่ค้างอยู่</Typography>
-        <Chip size="small" label={tasks.length} sx={{ height: 20, fontWeight: 900, bgcolor: "#dc2626", color: "#fff" }} />
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ใบเบิกของคุณที่ค้างอยู่</Typography>
+        <Chip size="small" label={tasks.length} sx={{ height: 20, fontWeight: FW.bold, bgcolor: C.red, color: C.white }} />
         <Box sx={{ flex: 1 }} />
-        <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: TEXT_SUB }}>{expanded ? "ย่อ" : "ดูทั้งหมด"}</Typography>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_SUB }}>{expanded ? "ย่อ" : "ดูทั้งหมด"}</Typography>
         <ExpandMore sx={{ fontSize: 20, color: TEXT_SUB, transform: expanded ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
       </Stack>
 
@@ -129,20 +130,20 @@ export default function MyExpenseTasks({ view, userId, reloadKey, onOpen, onCrea
               >
                 {/* ⚠️ เลขที่ใบ + เรื่อง อยู่บรรทัดเดียวกัน — เดิมแยกสองบรรทัดทำให้กล่องสูงโดยไม่ได้ข้อมูลเพิ่ม */}
                 <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
-                  <Typography className="mt-doc" sx={{ fontWeight: 800, fontSize: "0.9rem", color: TEXT_MAIN }}>{e.docNo}</Typography>
-                  <Typography sx={{ fontSize: "0.85rem", color: TEXT_MAIN, minWidth: 0 }} noWrap>{e.subject || "-"}</Typography>
+                  <Typography className="mt-doc" sx={{ fontWeight: FW.bold, fontSize: FS.md, color: TEXT_MAIN }}>{e.docNo}</Typography>
+                  <Typography sx={{ fontSize: FS.base, color: TEXT_MAIN, minWidth: 0 }} noWrap>{e.subject || "-"}</Typography>
                   {/* ป้ายบอก "สถานะ" อย่างเดียว ส่วนรายละเอียดเงิน/กำหนดอยู่บรรทัดล่าง ไม่พูดซ้ำกัน */}
                   <Chip
                     size="small"
                     label={type === "clear" ? (late ? `เลยกำหนด ${daysLate(e.dueClearAt)} วัน` : "รอส่งใบเคลม") : "ถูกตีกลับ"}
                     sx={{
-                      height: 20, fontSize: "0.7rem", fontWeight: 800,
-                      bgcolor: alpha(late || type === "fix" ? "#dc2626" : "#0369a1", 0.1),
-                      color: late || type === "fix" ? "#dc2626" : "#0369a1",
+                      height: 20, fontSize: FS.micro, fontWeight: FW.bold,
+                      bgcolor: alpha(late || type === "fix" ? C.red : C.cyanDark, 0.1),
+                      color: late || type === "fix" ? C.red : C.cyanDark,
                     }}
                   />
                 </Stack>
-                <Typography variant="caption" sx={{ color: late ? "#dc2626" : TEXT_SUB, display: "block" }}>
+                <Typography variant="caption" sx={{ color: late ? C.red : TEXT_SUB, display: "block" }}>
                   {type === "clear"
                     ? [`รับเงิน ${baht(e.total)}`, e.payment?.at ? thaiDate(e.payment.at) : "", e.dueClearAt ? `เคลียร์ภายใน ${thaiDate(e.dueClearAt)}` : ""].filter(Boolean).join(" · ")
                     : `เหตุผล: ${e.rejectReason || "-"}`}
@@ -152,7 +153,7 @@ export default function MyExpenseTasks({ view, userId, reloadKey, onOpen, onCrea
                 <Button
                   variant="outlined" startIcon={<ReceiptLong sx={{ fontSize: 18 }} />}
                   onClick={() => onCreateClaim?.(e)}
-                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: 800, borderRadius: 2, color: tone.dark, borderColor: alpha(tone.color, 0.5), "&:hover": { borderColor: tone.color, bgcolor: alpha(tone.color, 0.04) } }}
+                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: tone.dark, borderColor: alpha(tone.color, 0.5), "&:hover": { borderColor: tone.color, bgcolor: alpha(tone.color, 0.04) } }}
                 >
                   ออกใบเคลม
                 </Button>
@@ -160,7 +161,7 @@ export default function MyExpenseTasks({ view, userId, reloadKey, onOpen, onCrea
                 <Button
                   variant="outlined" startIcon={<Edit sx={{ fontSize: 17 }} />} endIcon={<ChevronRight sx={{ fontSize: 17 }} />}
                   onClick={() => onEdit?.(e)}
-                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: 800, borderRadius: 2, color: "#dc2626", borderColor: alpha("#dc2626", 0.5), "&:hover": { borderColor: "#dc2626", bgcolor: alpha("#dc2626", 0.04) } }}
+                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.red, borderColor: alpha(C.red, 0.5), "&:hover": { borderColor: C.red, bgcolor: alpha(C.red, 0.04) } }}
                 >
                   แก้ไขและส่งใหม่
                 </Button>

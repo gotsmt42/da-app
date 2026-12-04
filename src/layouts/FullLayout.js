@@ -1,13 +1,13 @@
+import { FS, C, FW } from "@/shared/theme";
 import React, { useRef, useEffect, useState } from "react";
-import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
 import Header from "./Header";
 import { Container } from "reactstrap";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import Footer from "./Footer";
 import MobileBottomNav from "./MobileBottomNav";
-import { FaArrowLeft, FaChevronLeft, FaChevronRight } from "react-icons/fa";
-import { IconButton } from "@mui/material";
+import { FaChevronLeft, FaChevronRight } from "react-icons/fa";
 import Swal from "@/shared/ui/swal";
 import PushService from "../shared/services/PushService";
 
@@ -35,7 +35,6 @@ const FullLayout = () => {
 
   const location = useLocation();
   useNewBuildReload(); // มีรุ่นใหม่ → รีโหลดตอนเปลี่ยนหน้า กันหน้า "มีเวอร์ชันใหม่" บนมือถือที่เปิดแอปค้างไว้
-  const navigate = useNavigate();
 
   /**
    * 🐛 (2 พ.ย. 2569 ผู้ใช้: "ตรงนี้มันล้นย่นมาไม่พอดี") — แถบข้างจอคอมสูง "จอ − แถบบน" แต่แถบบนเลื่อนหายไปกับหน้า
@@ -163,7 +162,7 @@ const FullLayout = () => {
             2. เลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b><br/>
             3. เปิดแอปจากไอคอนใหม่ แล้วกด <b>"เปิดการแจ้งเตือน"</b></div>`,
           confirmButtonText: "เข้าใจแล้ว",
-          confirmButtonColor: "#2563eb",
+          confirmButtonColor: C.blue,
         });
         return;
       }
@@ -180,16 +179,16 @@ const FullLayout = () => {
       try { if (Date.now() - (Number(localStorage.getItem(LATER_KEY)) || 0) < 3 * 24 * 3600 * 1000) return; } catch { /* ไม่มีที่เก็บ */ }
 
       // ✅ หน้าต่างชวนเปิดแจ้งเตือนแบบแอปทั่วไป: ไอคอนกระดิ่ง · หัวข้อ · ประโยชน์ 3 ข้อ · ปุ่มหลักน้ำเงิน / ไว้ทีหลัง
-      const item = (icon, text) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:#f8fafc;text-align:left">
-          <span style="flex-shrink:0;width:32px;height:32px;border-radius:10px;background:#eff6ff;display:grid;place-items:center;font-size:17px">${icon}</span>
-          <span style="font-size:14px;color:#334155;line-height:1.45">${text}</span></div>`;
+      const item = (icon, text) => `<div style="display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:${C.surface};text-align:left">
+          <span style="flex-shrink:0;width:32px;height:32px;border-radius:10px;background:${C.blueSoft};display:grid;place-items:center;font-size:${FS.xl}">${icon}</span>
+          <span style="font-size:${FS.md};color:${C.text};line-height:1.45">${text}</span></div>`;
       const result = await Swal.fire({
         html: `<div style="font-family:inherit">
-          <div style="margin:4px auto 14px;width:72px;height:72px;border-radius:50%;background:#eff6ff;display:grid;place-items:center;box-shadow:0 0 0 10px rgba(37,99,235,.06)">
-            <svg width="34" height="34" viewBox="0 0 24 24" fill="#2563eb" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7Z"/></svg>
+          <div style="margin:4px auto 14px;width:72px;height:72px;border-radius:50%;background:${C.blueSoft};display:grid;place-items:center;box-shadow:0 0 0 10px rgba(37,99,235,.06)">
+            <svg width="34" height="34" viewBox="0 0 24 24" fill="${C.blue}" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-1.7 1.7A1 1 0 0 0 4 19.4h16a1 1 0 0 0 .7-1.7Z"/></svg>
           </div>
-          <div style="font-size:20px;font-weight:800;color:#0f172a">เปิดการแจ้งเตือนบนเครื่องนี้</div>
-          <div style="margin-top:6px;font-size:14px;color:#64748b">ไม่ต้องเปิดแอปค้างไว้ ก็ไม่พลาดเรื่องสำคัญ</div>
+          <div style="font-size:${FS.xxl};font-weight:${FW.bold};color:${C.ink}">เปิดการแจ้งเตือนบนเครื่องนี้</div>
+          <div style="margin-top:6px;font-size:${FS.md};color:${C.muted}">ไม่ต้องเปิดแอปค้างไว้ ก็ไม่พลาดเรื่องสำคัญ</div>
           <div style="display:grid;gap:8px;margin-top:16px">
             ${item("📋", "งานใหม่ที่มอบหมายให้คุณ และงานที่ต้องรับทราบ")}
             ${item("✅", "ผลอนุมัติ / ไม่อนุมัติ ปิดงานและใบเบิก")}
@@ -207,11 +206,11 @@ const FullLayout = () => {
           st.id = "tt-push-ask-style";
           st.textContent = `.tt-push-ask{border-radius:20px!important;padding:22px 20px 18px!important;width:min(92vw,420px)!important}
             .tt-push-ask-actions{flex-direction:column;width:100%;gap:6px;margin-top:18px!important}
-            .tt-push-ask-ok{width:100%;height:48px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:inherit;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 8px 18px -10px rgba(37,99,235,.8)}
-            .tt-push-ask-ok:hover{background:#1d4ed8}
+            .tt-push-ask-ok{width:100%;height:48px;border:0;border-radius:12px;background:${C.blue};color:${C.white};font:inherit;font-size:16px;font-weight:${FW.bold};cursor:pointer;box-shadow:0 8px 18px -10px rgba(37,99,235,.8)}
+            .tt-push-ask-ok:hover{background:${C.blueDark}}
             .tt-push-ask-ok:focus,.tt-push-ask-later:focus{outline:none;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
-            .tt-push-ask-later{width:100%;height:42px;border:0;border-radius:12px;background:transparent;color:#64748b;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
-            .tt-push-ask-later:hover{background:#f1f5f9}`;
+            .tt-push-ask-later{width:100%;height:42px;border:0;border-radius:12px;background:transparent;color:${C.muted};font:inherit;font-size:15px;font-weight:${FW.semi};cursor:pointer}
+            .tt-push-ask-later:hover{background:${C.fill}}`;
           document.head.appendChild(st);
         },
       });
@@ -221,7 +220,7 @@ const FullLayout = () => {
           await PushService.subscribe();
           Swal.fire({ title: "เปิดการแจ้งเตือนแล้ว", icon: "success", timer: 1300, showConfirmButton: false });
         } catch (error) {
-          Swal.fire({ title: "เปิดไม่สำเร็จ", text: error.message || "กรุณาลองใหม่อีกครั้ง", icon: "error", confirmButtonColor: "#2563eb" });
+          Swal.fire({ title: "เปิดไม่สำเร็จ", text: error.message || "กรุณาลองใหม่อีกครั้ง", icon: "error", confirmButtonColor: C.blue });
         }
       } else {
         try { localStorage.setItem(LATER_KEY, String(Date.now())); } catch { /* ไม่มีที่เก็บ */ }
@@ -233,9 +232,12 @@ const FullLayout = () => {
 
   const headerClass = isScrollingUp ? "stickyHeader" : "";
   const isDashboard = location.pathname === "/dashboard";
-  
-  // ตรวจจับ URL หน้าปฏิทินเพื่อปลดล็อกโหมดเต็มหน้าจอ
+  // ตรวจจับหน้าปฏิทินเพื่อปลดล็อกโหมดเต็มจอ
   const isCalendarPage = location.pathname === "/event" || location.pathname === "/calendar" || location.pathname === "/";
+  // มือถือ: พื้นเทาอ่อนมากให้การ์ดขาวลอยเด่น — ทุกหน้าเหมือนกัน (ยกเว้นหน้าแรกกับปฏิทินที่มีพื้นของตัวเอง)
+  // 🔁 (4 ธ.ค. 2569) ตัดแถวปุ่มย้อนกลับบนมือถือ — ปุ่ม "หน้าหลัก" บนแถบล่างพาไปที่เดียวกัน
+  const isSoftPage = !isDashboard && !isCalendarPage;
+  
 
   // ✅ หน้า "ภาพรวมสัญญา" เป็นตารางกว้างหลายคอลัมน์ (ปรับความกว้างคอลัมน์เองได้) — ถูก .contentArea
   // (max-width: 1300px, กึ่งกลางจอ ดูใน _container.scss) บีบพื้นที่ทิ้งไปเยอะบนจอกว้าง ทั้งที่ตาราง
@@ -283,33 +285,9 @@ const FullLayout = () => {
             คืนมากลายเป็นขอบว่างๆ สองข้างเฉยๆ แทนที่จะให้เนื้อหาขยายใช้จริง — เติม class นี้ให้ทุกหน้า
             ปลดล็อก max-width ตอนย่อแถบเหมือนกันหมด ไม่ต้องรอเป็นหน้าพิเศษเฉพาะที่ทำไว้ก่อนหน้านี้ */}
         <div
-          className={`contentArea ${isCalendarPage ? "calendar-mode" : ""} ${isWideTablePage ? "wide-table-mode" : ""} ${!isMobile && isSidebarCollapsed ? "sidebarCollapsed" : ""} ${isMobile && isSidebarOpen ? "blur-content" : ""}`}
+          className={`contentArea ${isSoftPage ? "soft-page" : ""} ${isCalendarPage ? "calendar-mode" : ""} ${isWideTablePage ? "wide-table-mode" : ""} ${!isMobile && isSidebarCollapsed ? "sidebarCollapsed" : ""} ${isMobile && isSidebarOpen ? "blur-content" : ""}`}
           onClick={isMobile && isSidebarOpen ? () => setIsSidebarOpen(false) : null}
         >
-          {/* 🐛 BUG ที่แก้ (ระยะบนสุดบนมือถือเยอะเกินจนดูไม่พอดี): ปุ่มย้อนกลับตัวนี้เดิมเป็นลูกศรเปล่าๆ
-              ขนาด 30px ที่มี margin รอบตัว 15px + padding ของ IconButton อีก 8px = กินความสูงราว 76px
-              ลอยอยู่เฉยๆ แล้วยังตามด้วย padding ของ Container (24px) และของตัวหน้าเองอีกชั้น รวมแล้วมี
-              ที่ว่างเกือบ 120px ก่อนจะถึงหัวข้อหน้า ทั้งที่จอมือถือสูงแค่ ~700px
-              ✅ ย่อเป็นปุ่มวงกลมกะทัดรัดขนาดมาตรฐานที่นิ้วยังกดถนัด (36px ตามเกณฑ์พื้นที่แตะขั้นต่ำ) และ
-              ทำให้ "ดูเป็นปุ่ม" จริงๆ (มีพื้น/ขอบ) แทนลูกศรลอยที่ดูเหมือนไอคอนตกแต่ง — ส่วนระยะซ้อนกัน
-              ของ Container แก้ที่ .app-page-container ใน FullLayout.css */}
-          {!isDashboard && (
-            <div className="back-button">
-              <IconButton
-                onClick={() => navigate("/dashboard")}
-                aria-label="กลับไปหน้าแดชบอร์ด"
-                sx={{
-                  m: "10px 12px 2px", width: 36, height: 36, fontSize: 16,
-                  color: "#475569", bgcolor: "#fff",
-                  border: "1px solid rgba(15,23,42,0.1)",
-                  boxShadow: "0 1px 2px rgba(15,23,42,0.06)",
-                  "&:hover": { bgcolor: "#f8fafc", color: "#dc2626" },
-                }}
-              >
-                <FaArrowLeft />
-              </IconButton>
-            </div>
-          )}
 
           {/* ปรับแก้: ถ้าเป็นหน้าปฏิทิน/หน้าแรก จะใช้ p-0 m-0 เพื่อดึงพื้นที่เต็มความกว้างขอบจอ
               ✅ app-page-container — hook สำหรับบีบระยะขอบบนจอมือถือ (ดู FullLayout.css) จอใหญ่ยังได้

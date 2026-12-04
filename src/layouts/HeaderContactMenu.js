@@ -8,6 +8,7 @@
  * ⚠️ ไม่มีช่องทางไหนถูกตั้งไว้เลย = ไม่แสดงปุ่มนี้ (ปุ่มที่กดแล้วเจอเมนูว่างแย่กว่าไม่มีปุ่ม)
  * ⚠️ มีช่องทางเดียว = กดแล้วไปเลย ไม่ต้องเปิดเมนูให้เสียจังหวะ
  */
+import { C } from "@/shared/theme";
 import { useState } from "react";
 import { Dropdown, DropdownToggle, DropdownMenu, DropdownItem } from "reactstrap";
 import { FaHeadset, FaPhoneAlt, FaEnvelope, FaLine, FaFacebookF, FaGlobe } from "react-icons/fa";
@@ -24,11 +25,11 @@ const ICON = {
 
 /** สีประจำช่องทาง — ช่วยให้กวาดตาเจอไวกว่าไอคอนสีเดียวกันทั้งแถว */
 const COLOR = {
-  phone: "#0ea5e9",
-  email: "#f59e0b",
+  phone: C.cyan,
+  email: C.amber,
   line: "#06c755",
   facebook: "#1877f2",
-  website: "#64748b",
+  website: C.muted,
 };
 
 export default function HeaderContactMenu() {

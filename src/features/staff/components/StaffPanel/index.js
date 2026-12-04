@@ -11,6 +11,7 @@
  *   ✅ คงพฤติกรรมเดิมครบ: ยืนยันรหัสผ่านก่อนเพิ่มผู้ใช้/เปลี่ยน Rank · ตั้ง/แก้บัญชีที่สูงกว่าตัวเองไม่ได้ ·
  *      อัปเดต session ถ้าแก้บัญชีตัวเอง · เรียลไทม์
  */
+import { C, FS, FW } from "@/shared/theme";
 import { FilterArea } from "@/shared/ui/MobileFilterSheet";
 import { useEffect, useMemo, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
@@ -41,13 +42,13 @@ import fitTable from "@/shared/utils/fitTable";
 
 /** สีจุดของ Rank — ไล่ระดับเข้มตามลำดับชั้น (ใช้เป็นจุดเล็กๆ เท่านั้น) */
 const RANK_DOT = {
-  [ROLES.DIRECTOR]: "#0f172a",
-  [ROLES.MANAGER]: "#334155",
-  [ROLES.ADMIN]: "#475569",
-  [ROLES.TECH_LEAD]: "#2563eb",
-  [ROLES.TECHNICIAN]: "#60a5fa",
-  [ROLES.SALE]: "#8b5cf6",
-  [ROLES.USER]: "#cbd5e1",
+  [ROLES.DIRECTOR]: C.ink,
+  [ROLES.MANAGER]: C.text,
+  [ROLES.ADMIN]: C.sub,
+  [ROLES.TECH_LEAD]: C.blue,
+  [ROLES.TECHNICIAN]: C.blueMid,
+  [ROLES.SALE]: C.purple,
+  [ROLES.USER]: C.lineStrong,
 };
 
 /**
@@ -80,7 +81,7 @@ const comparator = (a, b, orderBy) => {
 const getComparator = (order, orderBy) => (order === "desc" ? (a, b) => -comparator(a, b, orderBy) : (a, b) => comparator(a, b, orderBy));
 
 const FIELD_SX = { "& .MuiOutlinedInput-root": { borderRadius: 2 } };
-const Label = ({ children }) => <Typography sx={{ fontSize: "0.76rem", fontWeight: 800, color: MUTED, mb: 1 }}>{children}</Typography>;
+const Label = ({ children }) => <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: MUTED, mb: 1 }}>{children}</Typography>;
 
 // ─── ฟอร์มเพิ่ม/แก้ไข ──────────────────────────────────────────────────────
 const EmployeeFormDialog = ({ open, mode, data, onChange, onClose, onSubmit, fullScreen, me }) => (
@@ -90,8 +91,8 @@ const EmployeeFormDialog = ({ open, mode, data, onChange, onClose, onSubmit, ful
         {mode === "add" ? <Add sx={{ fontSize: 20 }} /> : <Edit sx={{ fontSize: 18 }} />}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: INK }}>{mode === "add" ? "เพิ่มผู้ใช้ใหม่" : "แก้ไขข้อมูลผู้ใช้"}</Typography>
-        <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>{mode === "add" ? "กรอกข้อมูลให้ครบทุกช่องที่มี *" : fullNameOf(data) || data.username}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>{mode === "add" ? "เพิ่มผู้ใช้ใหม่" : "แก้ไขข้อมูลผู้ใช้"}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{mode === "add" ? "กรอกข้อมูลให้ครบทุกช่องที่มี *" : fullNameOf(data) || data.username}</Typography>
       </Box>
       <IconButton size="small" aria-label="ปิด" onClick={onClose}><Close /></IconButton>
     </Stack>
@@ -119,7 +120,7 @@ const EmployeeFormDialog = ({ open, mode, data, onChange, onClose, onSubmit, ful
       </Box>
     </DialogContent>
     <DialogActions sx={{ px: 2.5, py: 1.75, borderTop: `1px solid ${LINE}` }}>
-      <Button onClick={onClose} sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>ยกเลิก</Button>
+      <Button onClick={onClose} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
       <Button variant="contained" onClick={onSubmit} sx={PRIMARY_BTN_SX}>{mode === "add" ? "ถัดไป: ยืนยันรหัสผ่าน" : "บันทึกการแก้ไข"}</Button>
     </DialogActions>
   </Dialog>
@@ -134,15 +135,15 @@ const PasswordConfirmDialog = ({ open, value, onChange, onClose, onConfirm, titl
           <VpnKey sx={{ fontSize: 18 }} />
         </Box>
         <Box>
-          <Typography sx={{ fontWeight: 900, fontSize: "1rem", color: INK }}>{title}</Typography>
-          <Typography sx={{ fontSize: "0.8rem", color: MUTED, mt: 0.25 }}>{description}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>{title}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.25 }}>{description}</Typography>
         </Box>
       </Stack>
       <TextField label="รหัสผ่านของคุณ" type="password" fullWidth size="small" autoFocus value={value} onChange={onChange}
         onKeyDown={(e) => { if (e.key === "Enter" && !busy) onConfirm(); }} sx={FIELD_SX} />
     </DialogContent>
     <DialogActions sx={{ px: 2.5, pb: 2 }}>
-      <Button onClick={onClose} sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>ยกเลิก</Button>
+      <Button onClick={onClose} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
       <Button variant="contained" disabled={busy} onClick={onConfirm} sx={PRIMARY_BTN_SX}>{busy ? "กำลังตรวจสอบ..." : confirmLabel}</Button>
     </DialogActions>
   </Dialog>
@@ -155,12 +156,12 @@ const RankCell = ({ row }) => {
   return (
     <Stack direction="row" spacing={0.5} alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
       {meta.invalid ? (
-        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontSize: "0.72rem", fontWeight: 800, color: DANGER }}>
+        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontSize: FS.xs, fontWeight: FW.bold, color: DANGER }}>
           <WarningAmber sx={{ fontSize: 15 }} />{meta.label}
         </Box>
       ) : <DotLabel color={meta.color}>{meta.label}</DotLabel>}
       {sys !== SYSTEM_ROLES.MEMBER && (
-        <Box component="span" sx={{ fontSize: "0.68rem", fontWeight: 800, color: MUTED, px: 0.75, height: 20, display: "inline-flex", alignItems: "center", border: `1px solid ${LINE}`, borderRadius: 1 }}>
+        <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: MUTED, px: 0.75, height: 20, display: "inline-flex", alignItems: "center", border: `1px solid ${LINE}`, borderRadius: 1 }}>
           {SYSTEM_ROLE_LABEL[sys]}
         </Box>
       )}
@@ -175,8 +176,8 @@ const Person = ({ row, size = 34 }) => {
       {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "ควรเอารูป user จริงมาแสดง") */}
       <UserAvatar name={name} src={row.imageUrl} size={size} />
       <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.88rem", color: INK, lineHeight: 1.3 }}>{name}</Typography>
-        <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED, lineHeight: 1.3 }}>@{row.username || "-"}</Typography>
+        <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK, lineHeight: 1.3 }}>{name}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.3 }}>@{row.username || "-"}</Typography>
       </Box>
     </Stack>
   );
@@ -499,8 +500,8 @@ const Employee = () => {
       text: "เมื่อลบแล้วจะไม่สามารถกู้คืนข้อมูลได้!",
       icon: "warning",
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#3085d6",
+      confirmButtonColor: C.red,
+      cancelButtonColor: C.blue,
       confirmButtonText: "ใช่, ลบเลย!",
       cancelButtonText: "ยกเลิก",
     }).then(async (result) => {
@@ -624,7 +625,7 @@ const Employee = () => {
         ) : useCards ? (
           <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
             {pageRows.map((row) => (
-              <Box key={row._id} sx={{ p: 1.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
+              <Box key={row._id} sx={{ p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Box sx={{ flex: 1, minWidth: 0 }}><Person row={row} /></Box>
                   <RowActions row={row} me={userData} onEdit={openEditModal} onDelete={handleDeleteRow} />
@@ -633,16 +634,16 @@ const Employee = () => {
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
                     <RankCell row={row} />
                     {titleOf(row) && titleOf(row) !== rankMetaOf(row.role).label && (
-                      <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED, minWidth: 0 }}>{titleOf(row)}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED, minWidth: 0 }}>{titleOf(row)}</Typography>
                     )}
                   </Stack>
                   {row.tel && (
-                    <Typography component="a" href={`tel:${row.tel}`} sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK_2, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.75 }}>
+                    <Typography component="a" href={`tel:${row.tel}`} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.75 }}>
                       <Phone sx={{ fontSize: 16, color: MUTED }} />{row.tel}
                     </Typography>
                   )}
                   {row.email && (
-                    <Typography component="a" href={`mailto:${row.email}`} noWrap sx={{ fontSize: "0.8rem", color: INK_2, textDecoration: "none", display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
+                    <Typography component="a" href={`mailto:${row.email}`} noWrap sx={{ fontSize: FS.sm, color: INK_2, textDecoration: "none", display: "flex", alignItems: "center", gap: 0.75, minWidth: 0 }}>
                       <Email sx={{ fontSize: 16, color: MUTED, flexShrink: 0 }} /><Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{row.email}</Box>
                     </Typography>
                   )}
@@ -668,23 +669,23 @@ const Employee = () => {
                 {pageRows.map((row) => (
                   <TableRow key={row._id} hover sx={TABLE_ROW_SX}>
                     <TableCell sx={{ maxWidth: 260 }}><Person row={row} /></TableCell>
-                    <TableCell sx={{ maxWidth: 220 }}><Typography noWrap sx={{ fontSize: "0.84rem", color: titleOf(row) ? INK : FAINT }}>{titleOf(row) || "—"}</Typography></TableCell>
+                    <TableCell sx={{ maxWidth: 220 }}><Typography noWrap sx={{ fontSize: FS.base, color: titleOf(row) ? INK : FAINT }}>{titleOf(row) || "—"}</Typography></TableCell>
                     <TableCell><RankCell row={row} /></TableCell>
                     <TableCell sx={{ whiteSpace: "nowrap" }}>
                       {row.tel ? (
                         <Stack direction="row" spacing={0.5} alignItems="center">
-                          <Typography sx={{ fontSize: "0.84rem", color: INK, fontVariantNumeric: "tabular-nums" }}>{row.tel}</Typography>
+                          <Typography sx={{ fontSize: FS.base, color: INK, fontVariantNumeric: "tabular-nums" }}>{row.tel}</Typography>
                           <CopyBtn text={row.tel} label="เบอร์โทร" onCopy={handleCopy} />
                         </Stack>
-                      ) : <Typography sx={{ fontSize: "0.84rem", color: FAINT }}>—</Typography>}
+                      ) : <Typography sx={{ fontSize: FS.base, color: FAINT }}>—</Typography>}
                     </TableCell>
                     <TableCell sx={{ maxWidth: 260 }}>
                       {row.email ? (
                         <Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
-                          <Typography noWrap sx={{ fontSize: "0.84rem", color: INK, minWidth: 0 }}>{row.email}</Typography>
+                          <Typography noWrap sx={{ fontSize: FS.base, color: INK, minWidth: 0 }}>{row.email}</Typography>
                           <CopyBtn text={row.email} label="อีเมล" onCopy={handleCopy} />
                         </Stack>
-                      ) : <Typography sx={{ fontSize: "0.84rem", color: FAINT }}>—</Typography>}
+                      ) : <Typography sx={{ fontSize: FS.base, color: FAINT }}>—</Typography>}
                     </TableCell>
                     <TableCell align="right"><RowActions row={row} me={userData} onEdit={openEditModal} onDelete={handleDeleteRow} /></TableCell>
                   </TableRow>
@@ -696,12 +697,12 @@ const Employee = () => {
 
         {!loading && filteredUsers.length > 0 && (
           <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
-            <Typography sx={{ flex: 1, fontSize: "0.76rem", color: MUTED }}>
+            <Typography sx={{ flex: 1, fontSize: FS.sm, color: MUTED }}>
               {pageCount > 1 ? `แสดง ${cur * rowsPerPage + 1}–${cur * rowsPerPage + pageRows.length} จาก ` : ""}{filteredUsers.length} คน
             </Typography>
             {pageCount > 1 && (
               <Pagination count={pageCount} page={cur + 1} onChange={(_, n) => setPage(n - 1)} shape="rounded" size={isSmallScreen ? "small" : "medium"}
-                sx={{ "& .Mui-selected": { bgcolor: "#eff6ff !important", color: "#1d4ed8", borderColor: "#bfdbfe" } }} />
+                sx={{ "& .Mui-selected": { bgcolor: `${C.blueSoft} !important`, color: C.blueDark, borderColor: C.blueLine } }} />
             )}
           </Stack>
         )}
@@ -726,7 +727,7 @@ const Employee = () => {
       />
 
       <Snackbar open={alert.open} autoHideDuration={2500} onClose={() => setAlert((p) => ({ ...p, open: false }))} anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
-        <Alert severity={alert.severity} variant="filled" onClose={() => setAlert((p) => ({ ...p, open: false }))} sx={{ borderRadius: 2, fontWeight: 600 }}>{alert.message}</Alert>
+        <Alert severity={alert.severity} variant="filled" onClose={() => setAlert((p) => ({ ...p, open: false }))} sx={{ borderRadius: 2, fontWeight: FW.semi }}>{alert.message}</Alert>
       </Snackbar>
     </>
   );

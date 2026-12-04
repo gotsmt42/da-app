@@ -1,3 +1,4 @@
+import { FS, C, FW } from "@/shared/theme";
 /**
  * tomSelectFixes.js — แก้อาการ TomSelect "เหมือนบัค/ใช้ยาก" ให้ครบทุกจุดในแอปด้วยการติดตั้งครั้งเดียว
  *
@@ -175,7 +176,7 @@ const injectDropdownStyles = () => {
     /* ✅ ขอบ+เงาชัดขึ้น — ให้ดูเป็น "กล่องที่งอกออกมาจากช่องนี้" ไม่ใช่แผ่นขาวลอยอยู่กลางฟอร์มแบบเดิม
        ที่แยกไม่ออกว่าเป็นรายการของช่องไหน */
     .ts-dropdown {
-      border: 1.5px solid #cbd5e1 !important;
+      border: 1.5px solid ${C.lineStrong} !important;
       border-radius: 10px !important;
       box-shadow: 0 12px 28px rgba(15, 23, 42, 0.18) !important;
       overflow: hidden;
@@ -187,34 +188,34 @@ const injectDropdownStyles = () => {
       overflow-y: auto !important;
       overscroll-behavior: contain;
       scrollbar-width: thin;
-      scrollbar-color: #94a3b8 #f1f5f9;
+      scrollbar-color: ${C.faint} ${C.fill};
     }
     .ts-dropdown .ts-dropdown-content::-webkit-scrollbar { width: 8px; }
-    .ts-dropdown .ts-dropdown-content::-webkit-scrollbar-track { background: #f1f5f9; }
-    .ts-dropdown .ts-dropdown-content::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 8px; border: 2px solid #f1f5f9; }
-    .ts-dropdown .ts-dropdown-content::-webkit-scrollbar-thumb:hover { background: #64748b; }
+    .ts-dropdown .ts-dropdown-content::-webkit-scrollbar-track { background: ${C.fill}; }
+    .ts-dropdown .ts-dropdown-content::-webkit-scrollbar-thumb { background: ${C.faint}; border-radius: 8px; border: 2px solid ${C.fill}; }
+    .ts-dropdown .ts-dropdown-content::-webkit-scrollbar-thumb:hover { background: ${C.muted}; }
     .ts-dropdown .${MORE_HINT_CLASS} {
-      padding: 7px 12px; font-size: 11.5px; font-weight: 600; color: #64748b;
-      background: #f8fafc; border-top: 1px solid #e6e9ef; text-align: center;
+      padding: 7px 12px; font-size:${FS.xs}; font-weight:${FW.semi}; color: ${C.muted};
+      background: ${C.surface}; border-top: 1px solid ${C.line}; text-align: center;
     }
     .ts-dropdown .option {
       padding: 8px 12px !important;
-      font-size: 13px;
-      border-bottom: 1px solid #f1f5f9;
+      font-size:${FS.base};
+      border-bottom: 1px solid ${C.fill};
     }
     .ts-dropdown .option:last-child { border-bottom: none; }
     /* ตัวเลือกที่กำลังชี้/เลื่อนคีย์บอร์ดไปถึง */
-    .ts-dropdown .option.active { background: #eff6ff !important; color: #1d4ed8 !important; }
+    .ts-dropdown .option.active { background: ${C.blueSoft} !important; color: ${C.blueDark} !important; }
     /* ✅ ค่าที่ "เลือกไว้อยู่ตอนนี้" — เดิมหน้าตาเหมือนตัวเลือกอื่นทุกประการ เปิด dropdown มาแล้วไม่รู้เลย
        ว่าตอนนี้ช่องนี้มีค่าอะไรอยู่ ต้องปิดกลับไปอ่านในช่องเอง (เสี่ยงเลือกทับของเดิมโดยไม่ตั้งใจ) */
-    .ts-dropdown .option.selected { background: #f8fafc; font-weight: 700; }
+    .ts-dropdown .option.selected { background: ${C.surface}; font-weight:${FW.semi}; }
     .ts-dropdown .option.selected::after {
-      content: "✓"; float: right; margin-left: 8px; color: #16a34a; font-weight: 800;
+      content: "✓"; float: right; margin-left: 8px; color: ${C.green}; font-weight:${FW.bold};
     }
     /* ข้อความตอนพิมพ์แล้วไม่เจอ / ตอนกำลังจะสร้างชื่อใหม่ — เดิมกลืนไปกับตัวเลือกปกติจนไม่ทันสังเกต */
-    .ts-dropdown .no-results { padding: 10px 12px; font-size: 12.5px; color: #94a3b8; }
-    .ts-dropdown .create { padding: 8px 12px !important; font-size: 12.5px; color: #0f172a; }
-    .ts-dropdown .create strong { color: #2563eb; }
+    .ts-dropdown .no-results { padding: 10px 12px; font-size:${FS.sm}; color: ${C.faint}; }
+    .ts-dropdown .create { padding: 8px 12px !important; font-size:${FS.sm}; color: ${C.ink}; }
+    .ts-dropdown .create strong { color: ${C.blue}; }
     /* ✅ แถบ "แตะเพื่อพิมพ์ค้นหา" ท้ายกล่อง ขึ้นเฉพาะตอนที่ช่องยังล็อกไม่ให้พิมพ์อยู่ (แตะครั้งแรกบนมือถือ)
        🐛 BUG ที่แก้ (ผู้ใช้แจ้ง: "ในแอพมือถือ...ไม่สามารถกดพิมพ์ได้"): เดิมเป็น ::after ซึ่งเป็น
        pseudo-element — แตะไม่ได้จริง เป็นได้แค่ข้อความบอกใบ้เฉยๆ คนที่อ่านแล้วพยายามแตะตรงป้ายจะไม่มี
@@ -222,11 +223,11 @@ const injectDropdownStyles = () => {
        นอกจากการแตะช่องซ้ำ */
     .ts-type-hint {
       display: block; padding: 8px 12px; cursor: pointer;
-      font-size: 11.5px; font-weight: 600; color: #1d4ed8; background: #eff6ff;
-      border-top: 1px solid #dbeafe; text-align: center;
+      font-size:${FS.xs}; font-weight:${FW.semi}; color: ${C.blueDark}; background: ${C.blueSoft};
+      border-top: 1px solid ${C.blueTint}; text-align: center;
       -webkit-tap-highlight-color: transparent;
     }
-    .ts-type-hint:active { background: #dbeafe; }
+    .ts-type-hint:active { background: ${C.blueTint}; }
   `;
   document.head.appendChild(style);
 };

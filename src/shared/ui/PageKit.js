@@ -7,20 +7,22 @@
  *   โครงเดียวกับหน้าใบเบิก / ใบขอซื้อ / ติดตามใบเสนอราคา: หัวเพจกล่องขาว → ตัวเลขสรุป → แถบค้นหา → รายการ
  * ⚠️ สีหลักเป็นเทา-น้ำเงินเข้ม (slate) · สีอื่นใช้แค่ "จุด" เล็กๆ หรือเมื่อเป็นเรื่องที่ต้องจัดการด่วน (แดง)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { forwardRef } from "react";
 import { useLocation } from "react-router-dom";
 import { navIconForPath } from "@/layouts/navConfig";
+import { SOFT_SHADOW } from "./MobileListKit";
 import { Box, Stack, Typography, TextField, InputAdornment, IconButton } from "@mui/material";
 import { SearchRounded as Search, CloseRounded as Close } from "@mui/icons-material";
 
-export const INK = "#0f172a";
-export const INK_2 = "#334155";
-export const MUTED = "#64748b";
-export const FAINT = "#94a3b8";
+export const INK = C.ink;
+export const INK_2 = C.text;
+export const MUTED = C.muted;
+export const FAINT = C.faint;
 // 🎨 (1 พ.ย. 2569 "ธีมสะอาดตาแบบ Agoda ทุกหน้า") เส้นขอบบางสีเดียวกับหน้าแรก · การ์ดไม่มีเงา
-export const LINE = "#e6e9ef";
-export const SURFACE = "#f8fafc";
-export const DANGER = "#dc2626";
+export const LINE = C.line;
+export const SURFACE = C.surface;
+export const DANGER = C.red;
 export const CARD_SHADOW = "none";
 /**
  * ✅ สีหลักของการกระทำ (ผู้ใช้สั่ง 3 ต.ค. 2569: "ปุ่ม/ธีมไม่อยากให้เป็นสีดำ ดูอึมครึม ใช้ตามสถานะได้แต่ไม่มากไป")
@@ -28,11 +30,11 @@ export const CARD_SHADOW = "none";
  */
 // 🎨 (1 พ.ย. 2569 ผู้ใช้: "ปุ่มบันทึกควรเป็นสีน้ำเงินฟ้าทั้งหมด") หลักสีทั้งแอป:
 //    ฟ้า = ปุ่มบันทึก/ยืนยัน/สร้าง · ลิงก์   |   แดงแบรนด์ = แถบบน · เมนูข้าง · แท็บ/เมนูที่เลือก · ป้ายงานค้าง
-export const ACCENT = "#2563eb";
-export const ACCENT_DARK = "#1d4ed8";
-export const ACCENT_SOFT = "#eff6ff";
-export const ACCENT_LINE = "#bfdbfe";
-export const SUCCESS = "#16a34a";
+export const ACCENT = C.blue;
+export const ACCENT_DARK = C.blueDark;
+export const ACCENT_SOFT = C.blueSoft;
+export const ACCENT_LINE = C.blueLine;
+export const SUCCESS = C.green;
 /** รายการที่ถูกเลือก (แบ่งหน้า/ตัวสลับ/ชิป) — พื้นฟ้าอ่อน ตัวน้ำเงิน ไม่ใช่พื้นทึบ */
 export const SELECTED_SX = { bgcolor: `${ACCENT_SOFT} !important`, color: `${ACCENT_DARK} !important`, borderColor: `${ACCENT_LINE} !important` };
 
@@ -67,8 +69,8 @@ export function PageHeader({ icon, title, subtitle, actions }) {
           {NavIcon ? <NavIcon /> : icon}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 700, fontSize: { xs: "1.2rem", sm: "1.35rem" }, color: INK, lineHeight: 1.25 }}>{title}</Typography>
-          {subtitle && <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: "0.76rem", color: MUTED }}>{subtitle}</Typography>}
+          <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xxl, sm: FS.display }, color: INK, lineHeight: 1.25 }}>{title}</Typography>
+          {subtitle && <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, color: MUTED }}>{subtitle}</Typography>}
         </Box>
         {actions && <Stack direction="row" spacing={1} alignItems="center" sx={{ flexShrink: 0 }}>{actions}</Stack>}
       </Stack>
@@ -81,14 +83,14 @@ export function Kpi({ label, value, sub, alert, onClick, active }) {
   return (
     <Box component={onClick ? "button" : "div"} type={onClick ? "button" : undefined} onClick={onClick} sx={{
       textAlign: "left", font: "inherit", cursor: onClick ? "pointer" : "default", minWidth: 0, width: "100%",
-      p: { xs: 1.25, sm: 1.5 }, borderRadius: 2.5,
+      p: { xs: 1.5, sm: 1.5 }, borderRadius: { xs: "16px", sm: 3 },
       // ✅ ช่องที่เลือกอยู่ = ขอบ/เส้นล่างน้ำเงิน (ผู้ใช้ไม่เอาพื้นเข้ม/ดำ)
-      border: `1px solid ${active ? ACCENT_LINE : LINE}`, bgcolor: active ? ACCENT_SOFT : "#fff", boxShadow: active ? `inset 0 -3px 0 ${ACCENT}` : CARD_SHADOW,
+      border: { xs: `1px solid ${active ? ACCENT : "transparent"}`, sm: `1px solid ${active ? ACCENT : LINE}` }, bgcolor: active ? ACCENT_SOFT : C.white, boxShadow: { xs: SOFT_SHADOW, sm: CARD_SHADOW },
       transition: "border-color .15s", "&:hover": onClick ? { borderColor: FAINT } : {},
     }}>
-      <Typography noWrap sx={{ fontSize: "0.74rem", color: MUTED, fontWeight: 700 }}>{label}</Typography>
-      <Typography noWrap sx={{ fontWeight: 900, fontSize: { xs: "1.1rem", sm: "1.3rem" }, color: alert ? DANGER : INK, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-      {sub && <Typography noWrap sx={{ fontSize: "0.7rem", color: MUTED }}>{sub}</Typography>}
+      <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, fontWeight: FW.semi }}>{label}</Typography>
+      <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: alert ? DANGER : INK, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+      {sub && <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>{sub}</Typography>}
     </Box>
   );
 }
@@ -113,9 +115,9 @@ export function KpiRow({ children, columns = 4 }) {
 export function FilterBar({ search, onSearch, placeholder = "ค้นหา", children }) {
   return (
     <Stack className="pk-filterbar" direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}
-      sx={{ mb: 1.5, p: 1, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
+      sx={{ mb: 1.5, p: 1, bgcolor: C.white, border: { xs: 0, sm: `1px solid ${LINE}` }, borderRadius: { xs: "16px", sm: 3 }, boxShadow: { xs: SOFT_SHADOW, sm: CARD_SHADOW } }}>
       <TextField size="small" placeholder={placeholder} value={search} onChange={(e) => onSearch(e.target.value)}
-        sx={{ flex: 1, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SURFACE, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: "#fff" } } }}
+        sx={{ flex: 1, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SURFACE, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: C.white } } }}
         InputProps={{
           startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: MUTED }} /></InputAdornment>,
           endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => onSearch("")}><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
@@ -127,15 +129,15 @@ export function FilterBar({ search, onSearch, placeholder = "ค้นหา", c
 
 /** กล่องรายการสีขาว (ใส่ตาราง/รายการการ์ด) */
 export const Panel = forwardRef(function Panel({ children, sx }, ref) {
-  return <Box ref={ref} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: CARD_SHADOW, ...sx }}>{children}</Box>;
+  return <Box ref={ref} sx={{ bgcolor: C.white, border: { xs: 0, sm: `1px solid ${LINE}` }, borderRadius: { xs: "18px", sm: 3 }, overflow: "hidden", boxShadow: { xs: SOFT_SHADOW, sm: CARD_SHADOW }, ...sx }}>{children}</Box>;
 });
 
 export function EmptyState({ icon, title, hint, action }) {
   return (
-    <Stack alignItems="center" spacing={1} sx={{ py: 6, px: 2, bgcolor: "#fff", border: `1px dashed ${LINE}`, borderRadius: 3, textAlign: "center" }}>
-      <Box sx={{ color: "#cbd5e1", "& svg": { fontSize: 44 } }}>{icon}</Box>
-      <Typography sx={{ fontWeight: 700, color: MUTED }}>{title}</Typography>
-      {hint && <Typography sx={{ fontSize: "0.8rem", color: FAINT }}>{hint}</Typography>}
+    <Stack alignItems="center" spacing={1} sx={{ py: 6, px: 2, bgcolor: C.white, border: `1px dashed ${LINE}`, borderRadius: 3, textAlign: "center" }}>
+      <Box sx={{ color: C.lineStrong, "& svg": { fontSize: 44 } }}>{icon}</Box>
+      <Typography sx={{ fontWeight: FW.semi, color: MUTED }}>{title}</Typography>
+      {hint && <Typography sx={{ fontSize: FS.sm, color: FAINT }}>{hint}</Typography>}
       {action}
     </Stack>
   );
@@ -146,7 +148,7 @@ export function DotLabel({ color = FAINT, children, strong }) {
   return (
     <Box component="span" sx={{
       display: "inline-flex", alignItems: "center", gap: 0.6, height: 22, px: 1, borderRadius: 999, maxWidth: "100%",
-      bgcolor: SURFACE, border: `1px solid ${LINE}`, color: strong ? color : INK_2, fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap",
+      bgcolor: SURFACE, border: `1px solid ${LINE}`, color: strong ? color : INK_2, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap",
     }}>
       <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: color, flexShrink: 0 }} />
       <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{children}</Box>
@@ -155,12 +157,12 @@ export function DotLabel({ color = FAINT, children, strong }) {
 }
 
 /** หัวตารางมาตรฐาน */
-export const TABLE_HEAD_SX = { "& th": { fontWeight: 800, color: MUTED, fontSize: "0.74rem", bgcolor: SURFACE, whiteSpace: "nowrap", borderColor: LINE } };
+export const TABLE_HEAD_SX = { "& th": { fontWeight: FW.bold, color: MUTED, fontSize: FS.xs, bgcolor: SURFACE, whiteSpace: "nowrap", borderColor: LINE } };
 export const TABLE_ROW_SX = { "& td": { py: 1.1, borderColor: LINE }, "&:last-child td": { borderBottom: 0 } };
 
 /** ปุ่มหลักของหน้า (น้ำเงิน) */
-export const PRIMARY_BTN_SX = { textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, color: "#fff", whiteSpace: "nowrap", "&:hover": { bgcolor: ACCENT_DARK, boxShadow: "none" } };
+export const PRIMARY_BTN_SX = { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, color: C.white, whiteSpace: "nowrap", "&:hover": { bgcolor: ACCENT_DARK, boxShadow: "none" } };
 /** ปุ่มยืนยันที่ "สำเร็จ/ออกจริง" (เขียว) */
-export const SUCCESS_BTN_SX = { ...PRIMARY_BTN_SX, bgcolor: SUCCESS, "&:hover": { bgcolor: "#15803d", boxShadow: "none" } };
+export const SUCCESS_BTN_SX = { ...PRIMARY_BTN_SX, bgcolor: SUCCESS, "&:hover": { bgcolor: C.greenDark, boxShadow: "none" } };
 /** ปุ่มไอคอนกรอบ (รีเฟรช ฯลฯ) */
-export const ICON_BTN_SX = { width: 40, height: 40, border: `1px solid ${LINE}`, borderRadius: 2, color: INK_2, bgcolor: "#fff" };
+export const ICON_BTN_SX = { width: 40, height: 40, border: `1px solid ${LINE}`, borderRadius: 2, color: INK_2, bgcolor: C.white };

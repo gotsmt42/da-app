@@ -3,13 +3,14 @@
  * ✅ (19 ต.ค. 2569 ผู้ใช้: "เอกสารอ้างอิง และเอกสารที่แนบภายหลัง ต้องแยกให้ชัดเจน")
  *    ตารางการดำเนินงาน / งานของฉัน แยกเป็นคอลัมน์ "เอกสารอ้างอิง" กับ "เอกสารที่แนบ" (รายงาน · ใบเสนอราคา · ใบส่งมอบ · ใบวางบิล)
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Box, Stack, Typography } from "@mui/material";
 import { DescriptionRounded, RequestQuoteRounded, VerifiedRounded, AttachFileRounded } from "@mui/icons-material";
 
 const KIND = {
-  po: { label: "ใบสั่งซื้อ (PO)", icon: VerifiedRounded, color: "#16a34a" },
-  quotation: { label: "ใบเสนอราคา", icon: RequestQuoteRounded, color: "#2563eb" },
-  other: { label: "เอกสารอื่น", icon: DescriptionRounded, color: "#475569" },
+  po: { label: "ใบสั่งซื้อ (PO)", icon: VerifiedRounded, color: C.green },
+  quotation: { label: "ใบเสนอราคา", icon: RequestQuoteRounded, color: C.blue },
+  other: { label: "เอกสารอื่น", icon: DescriptionRounded, color: C.sub },
 };
 
 // 🔁 (21 ต.ค. 2569) ไฟล์ที่แนบมากับใบแจ้งงาน (QT/PO) ก็เป็นเอกสารอ้างอิงตอนรับงานเหมือนกัน
@@ -21,8 +22,8 @@ export const hasRefDoc = (ev) => Boolean(ev?.intakeDocNo || refFilesOf(ev).lengt
 
 export default function RefDoc({ event, onOpenFile }) {
   const files = refFilesOf(event);
-  if (!hasRefDoc(event)) return <Typography sx={{ fontSize: "0.76rem", color: "#cbd5e1" }}>—</Typography>;
-  const k = KIND[event.intakeDocType] || (files.length ? { label: "ไฟล์แนบตอนรับงาน", icon: AttachFileRounded, color: "#475569" } : KIND.other);
+  if (!hasRefDoc(event)) return <Typography sx={{ fontSize: FS.sm, color: C.lineStrong }}>—</Typography>;
+  const k = KIND[event.intakeDocType] || (files.length ? { label: "ไฟล์แนบตอนรับงาน", icon: AttachFileRounded, color: C.sub } : KIND.other);
   const Icon = k.icon;
   const open = (e) => {
     e.stopPropagation();
@@ -36,12 +37,12 @@ export default function RefDoc({ event, onOpenFile }) {
       <Icon sx={{ fontSize: 16, color: k.color, mt: "2px", flexShrink: 0 }} />
       <Box sx={{ minWidth: 0 }}>
         {/* 🔁 (21 ต.ค. 2569 ผู้ใช้: "สีกลมกลืนไป") ชื่อเอกสารสีเข้ม · สีอยู่ที่ไอคอน · เปิดไฟล์เป็นลิงก์เทาเล็ก */}
-        <Typography noWrap sx={{ fontSize: "0.78rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.35 }}>{k.label}</Typography>
-        {event.intakeDocNo && <Typography noWrap title={event.intakeDocNo} sx={{ fontSize: "0.72rem", color: "#64748b", lineHeight: 1.35 }}>เลขที่ {event.intakeDocNo}</Typography>}
+        <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{k.label}</Typography>
+        {event.intakeDocNo && <Typography noWrap title={event.intakeDocNo} sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.35 }}>เลขที่ {event.intakeDocNo}</Typography>}
         {files.length > 0 && (
           <Box component="button" type="button" onClick={open} title="เปิดไฟล์"
             sx={{ mt: 0.25, p: 0, border: 0, bgcolor: "transparent", cursor: "pointer", font: "inherit", display: "inline-flex", alignItems: "center", gap: 0.3,
-              fontSize: "0.72rem", fontWeight: 700, color: "#64748b", "&:hover": { color: "#2563eb", textDecoration: "underline" } }}>
+              fontSize: FS.xs, fontWeight: FW.semi, color: C.muted, "&:hover": { color: C.blue, textDecoration: "underline" } }}>
             <AttachFileRounded sx={{ fontSize: 13 }} />เปิดไฟล์{files.length > 1 ? ` (${files.length})` : ""}
           </Box>
         )}

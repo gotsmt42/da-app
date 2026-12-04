@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import { showTeamOverlapWarning } from "@/shared/utils/teamOverlapWarning";
 
 export const getEventDrop = async ({
@@ -51,8 +52,8 @@ export const getEventDrop = async ({
       team: event.extendedProps?.team || "",
       resPerson: event.extendedProps?.resPerson || "",
       teamMembers: event.extendedProps?.teamMembers || [],
-      backgroundColor: event.backgroundColor || "#3b82f6",
-      textColor: event.textColor || "#ffffff",
+      backgroundColor: event.backgroundColor || C.blue,
+      textColor: event.textColor || C.white,
       fontSize: event.extendedProps?.fontSize || "8",
       startTime: event.extendedProps?.startTime || "",
       endTime: event.extendedProps?.endTime || "",

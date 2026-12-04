@@ -25,15 +25,15 @@ const DT_FMT = "dd/mm/yyyy hh:mm";
 const FONT = "Tahoma";
 
 const THEMES = {
-  service: { dark: "FF7F1D1D", main: "FFDC2626", zebra: "FFFDF7F7", title: "ตารางงานช่าง" },
-  sales: { dark: "FF1E3A8A", main: "FF2563EB", zebra: "FFF5F8FF", title: "ตารางนัดหมายฝ่ายขาย" },
+  service: { dark: "FFB91C1C", main: "FFDC2626", zebra: "FFFDF7F7", title: "ตารางงานช่าง" },
+  sales: { dark: "FF1D4ED8", main: "FF2563EB", zebra: "FFF8FAFC", title: "ตารางนัดหมายฝ่ายขาย" },
 };
-const GREY = { border: "FFE2E8F0", muted: "FF94A3B8", sub: "FF64748B", ink: "FF0F172A" };
+const GREY = { border: "FFE6E9EF", muted: "FF94A3B8", sub: "FF64748B", ink: "FF0F172A" };
 
 const TECH_STATUS_COLOR = {
-  "กำลังรอยืนยัน": "FF64748B",
+  "กำลังรอยืนยัน": "FFD97706",
   "ยืนยันแล้ว": "FF2563EB",
-  "กำลังดำเนินการ": "FFA16207",
+  "กำลังดำเนินการ": "FF7C3AED",
   "ดำเนินการเสร็จสิ้น": "FF16A34A",
 };
 const SALES_STATUS_COLOR = {
@@ -44,12 +44,12 @@ const SALES_STATUS_COLOR = {
   "ยกเลิกนัด": "FF94A3B8",
 };
 const APPROVAL_META = {
-  approved: { label: "อนุมัติแล้ว", color: "FF059669" },
+  approved: { label: "อนุมัติแล้ว", color: "FF16A34A" },
   pending: { label: "รออนุมัติ", color: "FFB45309" },
   rejected: { label: "ไม่อนุมัติ", color: "FFDC2626" },
 };
 const JOB_CLASS_LABEL = { contract: "งานสัญญา", project: "งานโปรเจค", general: "งานทั่วไป" };
-const JOB_CLASS_COLOR = { contract: "FFF97316", project: "FF0D9488", general: "FF475569" };
+const JOB_CLASS_COLOR = { contract: "FFEA580C", project: "FF0D9488", general: "FF475569" };
 
 const border = {
   top: { style: "thin", color: { argb: GREY.border } },

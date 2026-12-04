@@ -9,6 +9,7 @@
  * @param gallery    [{ fileUrl, fileName }] ไฟล์ทั้งหมดในช่องเดียวกัน (ไม่ส่ง = ไฟล์เดียว)
  * @param onNavigate (file) เปลี่ยนไฟล์ที่เปิด
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, Dialog, DialogContent, DialogTitle, Divider, IconButton, LinearProgress, Stack, Tooltip, Typography } from "@mui/material";
 import { CloseRounded as Close, DownloadRounded as Download, ChevronLeftRounded, ChevronRightRounded, ImageRounded as ImageIcon, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, InsertDriveFileRounded as InsertDriveFile, AttachFileRounded as AttachFile, FolderOpenRounded as FolderOpen } from "@mui/icons-material";
@@ -26,11 +27,11 @@ export const fileKind = (name = "") => {
 };
 const kindIcon = (name, sx) => {
   const t = fileKind(name);
-  if (t === "image") return <ImageIcon sx={{ color: "#10b981", ...sx }} />;
-  if (t === "pdf") return <PictureAsPdf sx={{ color: "#ef4444", ...sx }} />;
-  if (t === "word") return <Article sx={{ color: "#3b82f6", ...sx }} />;
-  if (t === "excel") return <InsertDriveFile sx={{ color: "#10b981", ...sx }} />;
-  return <AttachFile sx={{ color: "#6b7280", ...sx }} />;
+  if (t === "image") return <ImageIcon sx={{ color: C.green, ...sx }} />;
+  if (t === "pdf") return <PictureAsPdf sx={{ color: C.red, ...sx }} />;
+  if (t === "word") return <Article sx={{ color: C.blue, ...sx }} />;
+  if (t === "excel") return <InsertDriveFile sx={{ color: C.green, ...sx }} />;
+  return <AttachFile sx={{ color: C.muted, ...sx }} />;
 };
 
 export const downloadFile = async (url, fileName) => {
@@ -120,7 +121,7 @@ export default function FileGalleryDialog({ previewUrl, previewFileName, preview
   const arrow = (side) => (
     <IconButton aria-label={side < 0 ? "ไฟล์ก่อนหน้า" : "ไฟล์ถัดไป"} onClick={() => go(side)}
       sx={{ position: "absolute", top: "50%", [side < 0 ? "left" : "right"]: { xs: 6, sm: 14 }, transform: "translateY(-50%)", zIndex: 3,
-        width: { xs: 40, sm: 48 }, height: { xs: 40, sm: 48 }, color: "#fff", bgcolor: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.2)",
+        width: { xs: 40, sm: 48 }, height: { xs: 40, sm: 48 }, color: C.white, bgcolor: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.2)",
         backdropFilter: "blur(4px)", "&:hover": { bgcolor: "rgba(15,23,42,.8)" } }}>
       {side < 0 ? <ChevronLeftRounded sx={{ fontSize: 30 }} /> : <ChevronRightRounded sx={{ fontSize: 30 }} />}
     </IconButton>
@@ -133,17 +134,17 @@ export default function FileGalleryDialog({ previewUrl, previewFileName, preview
       <DialogTitle sx={{ m: 0, p: { xs: 1.5, sm: 2 }, display: "flex", alignItems: "center", gap: 1.5 }}>
         {kindIcon(previewFileName)}
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography fontWeight={700} noWrap title={previewFileName}>{previewFileName || "ดูไฟล์"}</Typography>
-          {caption && <Typography noWrap sx={{ fontSize: "0.74rem", color: "#64748b" }}>{caption}</Typography>}
+          <Typography fontWeight={FW.semi} noWrap title={previewFileName}>{previewFileName || "ดูไฟล์"}</Typography>
+          {caption && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{caption}</Typography>}
         </Box>
-        {multi && <Box sx={{ px: 1, py: 0.25, borderRadius: 99, bgcolor: "#f1f5f9", fontSize: "0.78rem", fontWeight: 800, color: "#334155", whiteSpace: "nowrap" }}>{idx + 1} / {list.length}</Box>}
+        {multi && <Box sx={{ px: 1, py: 0.25, borderRadius: 99, bgcolor: C.fill, fontSize: FS.sm, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap" }}>{idx + 1} / {list.length}</Box>}
         <Stack direction="row" gap={0.5}>
           {previewUrl && <Tooltip title="ดาวน์โหลด"><IconButton onClick={() => downloadFile(previewUrl, previewFileName)}><Download /></IconButton></Tooltip>}
           <IconButton onClick={onClose} aria-label="ปิด"><Close /></IconButton>
         </Stack>
       </DialogTitle>
       <Divider />
-      <DialogContent sx={{ p: 0, position: "relative", bgcolor: type === "image" ? "#0f172a" : undefined }}>
+      <DialogContent sx={{ p: 0, position: "relative", bgcolor: type === "image" ? C.ink : undefined }}>
         {multi && arrow(-1)}
         {multi && arrow(1)}
         {type === "image" && <ImagePreview key={`${idx}-${previewUrl}`} url={previewUrl} name={previewFileName} reserve={multi ? STRIP_H : 0} onSwipe={multi ? go : undefined} />}
@@ -153,14 +154,14 @@ export default function FileGalleryDialog({ previewUrl, previewFileName, preview
       </DialogContent>
       {multi && (
         <Stack ref={stripRef} direction="row" gap={0.75} data-no-swipe
-          sx={{ height: STRIP_H, flexShrink: 0, px: 1.25, py: 1, overflowX: "auto", bgcolor: "#0b1220", borderTop: "1px solid rgba(255,255,255,.08)", scrollbarWidth: "thin" }}>
+          sx={{ height: STRIP_H, flexShrink: 0, px: 1.25, py: 1, overflowX: "auto", bgcolor: C.ink, borderTop: "1px solid rgba(255,255,255,.08)", scrollbarWidth: "thin" }}>
           {list.map((f, i) => {
             const on = i === idx;
             const img = fileKind(f.fileName || f.fileUrl) === "image";
             return (
               <Box key={`${i}-${f.fileUrl}`} data-on={on ? "1" : "0"} role="button" title={f.fileName} onClick={() => onNavigate?.(f, i)}
                 sx={{ width: 56, height: 56, flexShrink: 0, borderRadius: 1.5, overflow: "hidden", cursor: "pointer", display: "grid", placeItems: "center",
-                  bgcolor: "#1e293b", outline: on ? "2px solid #60a5fa" : "1px solid rgba(255,255,255,.12)", outlineOffset: on ? 1 : 0, opacity: on ? 1 : 0.65,
+                  bgcolor: C.ink, outline: on ? `2px solid ${C.blue}` : "1px solid rgba(255,255,255,.12)", outlineOffset: on ? 1 : 0, opacity: on ? 1 : 0.65,
                   transition: "opacity .15s", "&:hover": { opacity: 1 } }}>
                 {img ? <Box component="img" src={thumbUrl(f.fileUrl)} alt="" loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : kindIcon(f.fileName, { fontSize: 26 })}
               </Box>

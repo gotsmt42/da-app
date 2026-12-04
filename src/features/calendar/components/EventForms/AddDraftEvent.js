@@ -1,3 +1,4 @@
+import { FS, FW, C } from "@/shared/theme";
 import { countUsedRounds, totalRoundsOf } from "@/shared/utils/contractRounds";
 import { attachSheetPicker } from "@/shared/utils/sheetPicker";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
@@ -32,7 +33,7 @@ function injectAddDraftStyles() {
       display: flex !important;
       flex-direction: column !important;
       font-family: var(--app-font) !important; /* ฟอนต์หลักของแอป (IBM Plex Sans Thai) — เดิม 'Inter' ที่ไม่ได้โหลด */
-      box-shadow: 0 25px 60px rgba(10,22,40,.35) !important;
+      box-shadow: 0 25px 60px rgba(15,23,42,.35) !important;
     }
     /* ✅ (15 ต.ค. 2569 ผู้ใช้: "หน้าจอคอมขยายขนาดฟอร์มอีก") ฟอร์มรับงานกว้างขึ้นบนจอคอม — มือถือยังเต็มจอเหมือนเดิม */
     .swal-add-draft.swal-add-draft-wide.swal2-popup { width: min(96vw, 980px) !important; }
@@ -49,27 +50,27 @@ function injectAddDraftStyles() {
     .swal-add-draft .swal2-close {
       position: absolute; top: 14px; right: 16px; z-index: 99;
       width: 32px; height: 32px; border-radius: 50%;
-      background: #f1f5f9 !important; color: #475569 !important;
-      font-size: 18px; display: flex; align-items: center; justify-content: center;
+      background: ${C.fill} !important; color: ${C.sub} !important;
+      font-size:${FS.xl}; display: flex; align-items: center; justify-content: center;
       transition: background .2s;
     }
-    .swal-add-draft .swal2-close:hover { background: #e6e9ef !important; }
+    .swal-add-draft .swal2-close:hover { background: ${C.line} !important; }
 
     #ade-header {
       padding: 20px 24px 18px; display: flex; align-items: center; gap: 14px;
-      background: #fff; border-bottom: 1px solid #e6e9ef; flex-shrink: 0;
+      background: ${C.white}; border-bottom: 1px solid ${C.line}; flex-shrink: 0;
     }
-    #ade-header-icon { width: 42px; height: 42px; border-radius: 12px; background: #eff6ff; display: grid; place-items: center; font-size: 22px; line-height: 1; flex-shrink: 0; }
+    #ade-header-icon { width: 42px; height: 42px; border-radius: 12px; background: ${C.blueSoft}; display: grid; place-items: center; font-size:${FS.display}; line-height: 1; flex-shrink: 0; }
     #ade-header-info { flex: 1; }
     #ade-header-info { text-align: left; }
-    #ade-header-info h3 { margin:0; font-size:18px; font-weight:800; color:#0f172a; }
-    #ade-header-info small { font-size:12px; color:#64748b; }
+    #ade-header-info h3 { margin:0; font-size:${FS.xl}; font-weight:${FW.bold}; color:${C.ink}; }
+    #ade-header-info small { font-size:${FS.xs}; color:${C.muted}; }
 
-    #ade-body { padding: 22px 26px; background: #f8fafc; overflow-y: auto; flex: 1; min-height: 0; text-align: left; }
+    #ade-body { padding: 22px 26px; background: ${C.surface}; overflow-y: auto; flex: 1; min-height: 0; text-align: left; }
 
     .ade-section-label {
-      font-size: 11px; font-weight: 700; letter-spacing: .08em;
-      text-transform: uppercase; color: #64748b; margin: 0 0 10px;
+      font-size:${FS.micro}; font-weight:${FW.semi}; letter-spacing: .08em;
+      text-transform: uppercase; color: ${C.muted}; margin: 0 0 10px;
     }
 
     .ade-grid { display: grid; gap: 12px; margin-bottom: 16px; }
@@ -78,32 +79,32 @@ function injectAddDraftStyles() {
     @media(max-width:600px) { .ade-grid-2,.ade-grid-3 { grid-template-columns: 1fr; } }
 
     .ade-field { display: flex; flex-direction: column; gap: 5px; }
-    .ade-field label { font-size: 12px; font-weight: 600; color: #374151; display: flex; align-items: center; gap: 4px; }
-    .ade-field label .req { color: #ef4444; font-size: 13px; }
+    .ade-field label { font-size:${FS.xs}; font-weight:${FW.semi}; color: ${C.text}; display: flex; align-items: center; gap: 4px; }
+    .ade-field label .req { color: ${C.red}; font-size:${FS.base}; }
     .ade-field select, .ade-field input, .ade-field textarea {
       width: 100%; box-sizing: border-box;
-      border: 1.5px solid #e6e9ef; border-radius: 8px;
-      padding: 9px 12px; font-size: 14px; color: #1e293b;
-      background: #fff; transition: border-color .2s, box-shadow .2s;
+      border: 1.5px solid ${C.line}; border-radius: 8px;
+      padding: 9px 12px; font-size:${FS.md}; color: ${C.ink};
+      background: ${C.white}; transition: border-color .2s, box-shadow .2s;
       font-family: inherit;
     }
     .ade-field select:focus, .ade-field input:focus, .ade-field textarea:focus {
-      outline: none; border-color: #2563eb;
+      outline: none; border-color: ${C.blue};
       box-shadow: 0 0 0 3px rgba(37,99,235,.12);
     }
 
-    .ade-divider { border: none; border-top: 1px solid #e6e9ef; margin: 16px 0; }
+    .ade-divider { border: none; border-top: 1px solid ${C.line}; margin: 16px 0; }
 
     /* ✅ (15 ต.ค. 2569) การ์ด "ที่มาของงาน" + ตัวเลือกแบบเม็ดยา — โทนเดียวกับการ์ดประเภทงาน (ขาว · ขอบเทา · เลือกแล้วน้ำเงิน) */
-    .ade-card { background: #fff; border: 1px solid #e6e9ef; border-radius: 12px; padding: 14px 16px 16px; margin-bottom: 18px; }
-    .ade-hint { font-size: 11.5px; font-weight: 500; color: #94a3b8; }
+    .ade-card { background: ${C.white}; border: 1px solid ${C.line}; border-radius: 12px; padding: 14px 16px 16px; margin-bottom: 18px; }
+    .ade-hint { font-size:${FS.xs}; font-weight:${FW.medium}; color: ${C.faint}; }
       display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 999px;
-      border: 1.5px solid #e6e9ef; background: #fff; color: #334155; font-size: 13px; font-weight: 600;
+      border: 1.5px solid ${C.line}; background: ${C.white}; color: ${C.text}; font-size:${FS.base}; font-weight:${FW.semi};
       transition: border-color .15s, background .15s, color .15s;
     }
     .ade-mode-toggle { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
     /* แถบเลือกแบบ segmented — กรอบเดียว พื้นเทาอ่อน ช่องที่เลือกเป็นการ์ดขาวตัวหนังสือน้ำเงิน */
-    .ade-seg { display: grid; gap: 4px; padding: 4px; border-radius: 12px; background: #f1f5f9; border: 1px solid #e6e9ef; }
+    .ade-seg { display: grid; gap: 4px; padding: 4px; border-radius: 12px; background: ${C.fill}; border: 1px solid ${C.line}; }
     .ade-seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .ade-seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .ade-seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -114,42 +115,42 @@ function injectAddDraftStyles() {
     .ade-seg input { position: absolute; opacity: 0; width: 0; height: 0; }
     .ade-seg span {
       display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; padding: 6px 8px;
-      box-sizing: border-box; border-radius: 9px; text-align: center; color: #475569;
+      box-sizing: border-box; border-radius: 9px; text-align: center; color: ${C.sub};
       transition: background .15s, color .15s, box-shadow .15s;
     }
-    .ade-seg span b { font-size: 13px; font-weight: 600; line-height: 1.25; }
+    .ade-seg span b { font-size:${FS.base}; font-weight:${FW.semi}; line-height: 1.25; }
     .ade-seg span i { font-style: normal; font-size: 16px; line-height: 1; }
-    .ade-seg label:hover span { color: #1e293b; }
-    .ade-seg input:checked + span { background: #fff; color: #1d4ed8; box-shadow: 0 1px 3px rgba(15,23,42,.14); }
-    .ade-seg input:checked + span b { font-weight: 700; }
+    .ade-seg label:hover span { color: ${C.ink}; }
+    .ade-seg input:checked + span { background: ${C.white}; color: ${C.blueDark}; box-shadow: 0 1px 3px rgba(15,23,42,.14); }
+    .ade-seg input:checked + span b { font-weight:${FW.semi}; }
     #ade-modeDesc { display: block; margin-top: 6px; line-height: 1.45; }
     .ade-seg input:focus-visible + span { box-shadow: 0 0 0 3px rgba(37,99,235,.2); }
     @media(max-width:600px) { .ade-mode-toggle { grid-template-columns: 1fr; } }
     .ade-file {
       position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 12px; cursor: pointer;
-      border: 1.5px dashed #cbd5e1; border-radius: 8px; background: #f8fafc; color: #475569; font-size: 13px; font-weight: 600;
+      border: 1.5px dashed ${C.lineStrong}; border-radius: 8px; background: ${C.surface}; color: ${C.sub}; font-size:${FS.base}; font-weight:${FW.semi};
       overflow: hidden;
     }
-    .ade-file:hover { border-color: #2563eb; color: #1d4ed8; }
+    .ade-file:hover { border-color: ${C.blue}; color: ${C.blueDark}; }
     .ade-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
     .ade-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     /* ✅ (10 พ.ย. 2569 ผู้ใช้: "ไฟล์ไม่ขึ้นแสดงให้ตรงตามจริง · แสดงรูปแบบไฟล์ PDF Excel รูปภาพ ไม่รก")
        รายการไฟล์: ภาพย่อ/ป้ายชนิด · ชื่อ · ที่มา · ปุ่มลบ — ไฟล์ที่แนบไว้แล้ว (ทุกที่) + ไฟล์ที่เพิ่งเลือก (รออัปโหลดตอนบันทึก) */
-    .ade-flist { display: flex; flex-direction: column; border: 1px solid #e6e9ef; border-radius: 10px; background: #fff; overflow: hidden; }
+    .ade-flist { display: flex; flex-direction: column; border: 1px solid ${C.line}; border-radius: 10px; background: ${C.white}; overflow: hidden; }
     .ade-flist:empty { display: none; }
     .ade-frow { display: flex; align-items: center; gap: 10px; padding: 9px 10px; min-width: 0; }
-    .ade-frow + .ade-frow { border-top: 1px solid #eef1f5; }
-    .ade-fthumb { width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; font-size: 10.5px; font-weight: 900; letter-spacing: .02em; overflow: hidden; }
+    .ade-frow + .ade-frow { border-top: 1px solid ${C.fill}; }
+    .ade-fthumb { width: 38px; height: 38px; border-radius: 8px; flex-shrink: 0; display: grid; place-items: center; font-size:${FS.micro}; font-weight:${FW.bold}; letter-spacing: .02em; overflow: hidden; }
     .ade-fthumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .ade-finfo { flex: 1; min-width: 0; text-decoration: none; color: inherit; }
-    .ade-fname { font-size: 13.5px; font-weight: 700; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
-    a.ade-finfo:hover .ade-fname { color: #1d4ed8; }
-    .ade-fsub { font-size: 11.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
-    .ade-fsub b { font-weight: 700; }
-    .ade-fdel { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: #94a3b8; font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
-    .ade-fdel:hover { background: #fef2f2; color: #dc2626; }
+    .ade-fname { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.ink}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+    a.ade-finfo:hover .ade-fname { color: ${C.blueDark}; }
+    .ade-fsub { font-size:${FS.xs}; color: ${C.muted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.35; }
+    .ade-fsub b { font-weight:${FW.semi}; }
+    .ade-fdel { flex-shrink: 0; width: 32px; height: 32px; border-radius: 50%; border: 0; background: transparent; color: ${C.faint}; font-size: 16px; line-height: 1; cursor: pointer; display: grid; place-items: center; }
+    .ade-fdel:hover { background: ${C.redSoft}; color: ${C.red}; }
     .ade-fdel:disabled { opacity: .4; cursor: default; }
-    .ade-file-add { justify-content: center; gap: 6px; min-height: 44px; margin-top: 8px; border-color: #bfdbfe; background: #f8fbff; color: #1d4ed8; }
+    .ade-file-add { justify-content: center; gap: 6px; min-height: 44px; margin-top: 8px; border-color: ${C.blueLine}; background: ${C.surface}; color: ${C.blueDark}; }
     .ade-flist:empty + .ade-file-add { margin-top: 0; }
     /* ✅ (15 ต.ค. 2569 ผู้ใช้: "หน้าจอมือถือให้แสดงเต็มหน้า ให้สวยงาม จัดวางให้ทำง่ายๆ")
        มือถือ: เต็มจอ ไม่มีขอบมน · ตัวเลือกเป็นตาราง 2–3 ช่องกดง่าย · ปุ่มล่างเต็มความกว้าง เว้นขอบล่างของ iPhone */
@@ -161,29 +162,29 @@ function injectAddDraftStyles() {
       }
       .swal-add-draft .swal2-close { top: 12px; right: 12px; }
       #ade-header { padding: 12px 56px 12px 16px; gap: 10px; }
-      #ade-header-icon { width: 36px; height: 36px; font-size: 18px; border-radius: 10px; }
+      #ade-header-icon { width: 36px; height: 36px; font-size:${FS.xl}; border-radius: 10px; }
       #ade-header-info h3 { font-size: 16px; }
-      #ade-header-info small { font-size: 11.5px; display: block; line-height: 1.4; }
+      #ade-header-info small { font-size:${FS.xs}; display: block; line-height: 1.4; }
       .swal-add-draft #ade-body, .swal-add-draft-wide #ade-body { padding: 14px 14px 20px; }
       .ade-card { padding: 12px; border-radius: 12px; margin-bottom: 14px; }
       .ade-seg-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .ade-seg-3 span { flex-direction: column; gap: 3px; min-height: 56px; padding: 6px 4px; }
-      .ade-seg span b { font-size: 12.5px; }
+      .ade-seg span b { font-size:${FS.sm}; }
       .ade-mode-toggle, .ade-jobtype-toggle { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
       .ade-mode-toggle .ade-jobtype-card, .ade-jobtype-toggle .ade-jobtype-card {
         flex-direction: column; text-align: center; gap: 4px; padding: 10px 4px; height: 100%; box-sizing: border-box; justify-content: center;
       }
       .ade-mode-toggle .ade-jobtype-desc, .ade-jobtype-toggle .ade-jobtype-desc { display: none; }
-      .ade-mode-toggle .ade-jobtype-title, .ade-jobtype-toggle .ade-jobtype-title { font-size: 12.5px; }
+      .ade-mode-toggle .ade-jobtype-title, .ade-jobtype-toggle .ade-jobtype-title { font-size:${FS.sm}; }
       .ade-grid { gap: 10px; margin-bottom: 12px; }
       .ade-field select, .ade-field input, .ade-field textarea { font-size: 16px; } /* iOS ไม่ซูมเข้าเองตอนแตะช่อง */
       #ade-action-bar { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 8px; flex-wrap: nowrap; }
-      #ade-action-bar .ade-btn { flex: 1; justify-content: center; padding: 13px 10px; font-size: 14px; }
+      #ade-action-bar .ade-btn { flex: 1; justify-content: center; padding: 13px 10px; font-size:${FS.md}; }
       #ade-action-bar .ade-btn-success { flex: 2; }
     }
     /* ✅ (15 ต.ค. 2569 ผู้ใช้: "กรอบรายละเอียดงานให้ขยายขึ้นอีก") */
     #adeDescription { min-height: 132px; line-height: 1.6; resize: vertical; }
-    .ade-field input.ade-autofilled { background: #eff6ff; border-color: #93c5fd; transition: background 1.2s; }
+    .ade-field input.ade-autofilled { background: ${C.blueSoft}; border-color: ${C.blueMid}; transition: background 1.2s; }
 
     /* ── ขั้นตอนที่ 1: เลือกประเภทงาน (การ์ดวิทยุ) — โครงเดียวกับ AddEvent.js ── */
     /* ✅ เพิ่มตัวเลือกที่ 3 "งานโปรเจค" (เดิมมีแค่ 2 ใบ) — 3 คอลัมน์บนจอกว้าง ยุบเหลือคอลัมน์เดียวบนมือถือ
@@ -195,26 +196,26 @@ function injectAddDraftStyles() {
     .ade-jobtype-option input { position: absolute; opacity: 0; width: 0; height: 0; }
     .ade-jobtype-card {
       display: flex; align-items: center; gap: 10px;
-      border: 1.5px solid #e6e9ef; border-radius: 10px; padding: 12px 14px;
-      background: #fff; transition: border-color .15s, background .15s;
+      border: 1.5px solid ${C.line}; border-radius: 10px; padding: 12px 14px;
+      background: ${C.white}; transition: border-color .15s, background .15s;
     }
-    .ade-jobtype-icon { font-size: 22px; line-height: 1; }
-    .ade-jobtype-title { font-size: 13px; font-weight: 700; color: #1e293b; }
-    .ade-jobtype-desc { font-size: 11px; color: #64748b; }
+    .ade-jobtype-icon { font-size:${FS.display}; line-height: 1; }
+    .ade-jobtype-title { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.ink}; }
+    .ade-jobtype-desc { font-size:${FS.micro}; color: ${C.muted}; }
     .ade-jobtype-option input:checked + .ade-jobtype-card {
-      border-color: #2563eb; background: #eff6ff;
+      border-color: ${C.blue}; background: ${C.blueSoft};
     }
-    .ade-jobtype-option input:checked + .ade-jobtype-card .ade-jobtype-title { color: #1d4ed8; }
+    .ade-jobtype-option input:checked + .ade-jobtype-card .ade-jobtype-title { color: ${C.blueDark}; }
     .ade-jobtype-option input:disabled + .ade-jobtype-card { opacity: .5; cursor: not-allowed; }
-    .ade-jobtype-note { font-size: 11px; color: #b91c1c; margin: -12px 0 16px; display: none; }
-    .ade-lock-note { font-size: 11px; color: #92400e; margin: -6px 0 12px; }
+    .ade-jobtype-note { font-size:${FS.micro}; color: ${C.redDark}; margin: -12px 0 16px; display: none; }
+    .ade-lock-note { font-size:${FS.micro}; color: ${C.amberDark}; margin: -6px 0 12px; }
 
     .ade-contract-pick-info {
-      background: #eff6ff; border: 1.5px solid #bfdbfe; border-radius: 10px;
-      padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #374151; display: none;
+      background: ${C.blueSoft}; border: 1.5px solid ${C.blueLine}; border-radius: 10px;
+      padding: 12px 14px; margin-bottom: 16px; font-size:${FS.base}; color: ${C.text}; display: none;
     }
-    .ade-contract-pick-info b { color: #1d4ed8; }
-    .ade-contract-pick-info .ade-cpi-sub { font-size: 12px; color: #64748b; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ade-contract-pick-info b { color: ${C.blueDark}; }
+    .ade-contract-pick-info .ade-cpi-sub { font-size:${FS.xs}; color: ${C.muted}; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 
     /* ✅ ตัวเลือกสัญญาใน dropdown (TomSelect render.option/item) — เดิมโชว์เป็นข้อความบรรทัดเดียวยาวๆ
        "บริษัท · โครงการ · ประเภทงาน (เลขที่) — 2/4 ครั้ง" อ่านยาก ไล่สายตาหาไม่ออกว่าอันไหนคืออันไหน —
@@ -222,19 +223,19 @@ function injectAddDraftStyles() {
        "เหลือ N ครั้ง" แยกออกมาให้เห็นชัดว่าสัญญานี้ว่างอยู่กี่ครั้ง โดยไม่ต้องอ่านทั้งประโยค
        เทียบ pattern เดียวกับตัวเลือกสัญญาในหน้า "ภาพรวมงาน" (ContractOverview.js) ให้ตรงกันทั้งแอป */
     .ade-contract-option { padding: 1px 0; }
-    .ade-contract-option-main { font-size: 13px; font-weight: 700; color: #1e293b; }
-    .ade-contract-option-sub { font-size: 11.5px; color: #64748b; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .ade-contract-option-main { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.ink}; }
+    .ade-contract-option-sub { font-size:${FS.xs}; color: ${C.muted}; margin-top: 2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .ade-contract-option-badge,
     .ade-cpi-badge {
       display: inline-flex; align-items: center; flex-shrink: 0;
-      background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe;
-      border-radius: 20px; padding: 1px 9px; font-size: 10.5px; font-weight: 700; white-space: nowrap;
+      background: ${C.blueSoft}; color: ${C.blueDark}; border: 1px solid ${C.blueLine};
+      border-radius: 20px; padding: 1px 9px; font-size:${FS.micro}; font-weight:${FW.semi}; white-space: nowrap;
     }
     /* ⚠️ ไม่ใส่ .swal-add-draft นำหน้า — dropdown ถูกย้ายไปแปะที่ <body> ตรงๆ ผ่าน dropdownParent:"body"
        (กัน overflow-y:auto ของพื้นที่เลื่อนตัดขอบ) จึงไม่ได้เป็นลูกของ .swal-add-draft อีกต่อไป */
     .ts-dropdown .option.active .ade-contract-option-badge,
     .ts-dropdown .option.active .ade-cpi-badge {
-      background: #fff; border-color: #fff;
+      background: ${C.white}; border-color: ${C.white};
     }
     /* ⚠️ TomSelect z-index เริ่มต้น (10) ต่ำกว่า SweetAlert2 container (1060) มาก — พอ dropdown ย้ายไป
        แปะที่ <body> จะกลายเป็น sibling กับ popup ของ Swal เอง ต้องดันให้สูงกว่าเสมอไม่งั้นโดนซ่อนอยู่หลัง modal */
@@ -245,28 +246,28 @@ function injectAddDraftStyles() {
        • ตัวเลือกอื่น (รับงานจาก · เอกสาร) = เม็ดยาเรียงต่อกันตามความยาวคำ ไม่บังคับเป็นตาราง 2×2 · เลือกแล้วน้ำเงินทึบ
        • ป้ายช่องตัวหนาเข้ม · ผู้ติดต่อ/เบอร์โทรคู่กันบนมือถือ · ตัดป้าย "แผนเข้างาน" ด้านบน (ซ้ำกับช่องเดือนท้ายฟอร์ม) */
     .ade-intake .ade-month-badge { display: none; }
-    .ade-intake .ade-field > label:not(.ade-file) { font-size: 13px; font-weight: 700; color: #1e293b; }
+    .ade-intake .ade-field > label:not(.ade-file) { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.ink}; }
     .ade-intake .ade-seg { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: transparent; border: 0; border-radius: 0; }
     .ade-intake .ade-field .ade-seg label { flex: 0 0 auto; }
     .ade-intake .ade-seg span {
-      min-height: 38px; padding: 0 15px; border-radius: 999px; border: 1.5px solid #e2e8f0; background: #fff; color: #334155;
+      min-height: 38px; padding: 0 15px; border-radius: 999px; border: 1.5px solid ${C.line}; background: ${C.white}; color: ${C.text};
       flex-direction: row; transition: background .15s, border-color .15s, color .15s;
     }
-    .ade-intake .ade-seg span b { font-size: 13.5px; font-weight: 600; white-space: nowrap; }
-    .ade-intake .ade-seg label:hover span { border-color: #93c5fd; color: #1d4ed8; }
-    .ade-intake .ade-seg input:checked + span { background: #2563eb; border-color: #2563eb; color: #fff; box-shadow: 0 3px 8px -3px rgba(37,99,235,.55); }
-    .ade-intake .ade-seg input:checked + span b { font-weight: 700; }
-    .ade-intake .ade-seg.ade-seg-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px; background: #f1f5f9; border-radius: 12px; }
+    .ade-intake .ade-seg span b { font-size:${FS.base}; font-weight:${FW.semi}; white-space: nowrap; }
+    .ade-intake .ade-seg label:hover span { border-color: ${C.blueMid}; color: ${C.blueDark}; }
+    .ade-intake .ade-seg input:checked + span { background: ${C.blue}; border-color: ${C.blue}; color: ${C.white}; box-shadow: 0 3px 8px -3px rgba(37,99,235,.55); }
+    .ade-intake .ade-seg input:checked + span b { font-weight:${FW.semi}; }
+    .ade-intake .ade-seg.ade-seg-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px; background: ${C.fill}; border-radius: 12px; }
     .ade-intake .ade-seg.ade-seg-3 span { border: 0; border-radius: 9px; background: transparent; min-height: 44px; padding: 4px 6px; }
-    .ade-intake .ade-seg.ade-seg-3 span b { white-space: normal; font-size: 13.5px; }
-    .ade-intake .ade-seg.ade-seg-3 input:checked + span { background: #2563eb; color: #fff; }
+    .ade-intake .ade-seg.ade-seg-3 span b { white-space: normal; font-size:${FS.base}; }
+    .ade-intake .ade-seg.ade-seg-3 input:checked + span { background: ${C.blue}; color: ${C.white}; }
     .ade-intake #adeDescription { min-height: 104px; }
     @media(max-width:600px) {
       .ade-intake #ade-generalSection, .ade-intake #ade-intakeSection, .ade-intake #ade-monthBlock, .ade-intake .ade-card { padding: 12px 14px 4px; margin-bottom: 12px; }
       .ade-intake .ade-card { padding-bottom: 14px; }
       .ade-intake .ade-section-label { margin: 0 -14px 12px; padding: 0 14px 10px; }
       .ade-intake .ade-seg.ade-seg-3 span { min-height: 46px; flex-direction: row; }
-      .ade-intake .ade-seg span b { font-size: 13px; }
+      .ade-intake .ade-seg span b { font-size:${FS.base}; }
       .ade-intake #ade-contactGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
       .ade-intake .ade-gap { margin-top: 14px; }
     }
@@ -275,78 +276,78 @@ function injectAddDraftStyles() {
        ① ข้อมูลงาน ② ลูกค้า/โครงการ ③ รายละเอียดงาน ④ แผนเข้างาน · ตัดอีโมจิออกจากป้ายทั้งหมด (ดูเป็นทางการ) */
     #ade-modal-inner.ade-intake { counter-reset: adesec; }
     .ade-intake #ade-generalSection, .ade-intake #ade-intakeSection, .ade-intake #ade-monthBlock {
-      background: #fff; border: 1px solid #e6e9ef; border-radius: 12px; padding: 14px 16px 4px; margin-bottom: 18px;
+      background: ${C.white}; border: 1px solid ${C.line}; border-radius: 12px; padding: 14px 16px 4px; margin-bottom: 18px;
     }
     .ade-intake #ade-monthBlock { padding-bottom: 0; }
     .ade-intake .ade-divider { display: none; }
     .ade-intake .ade-section-label {
       counter-increment: adesec; display: flex; align-items: center; gap: 8px;
-      font-size: 14px; font-weight: 800; letter-spacing: 0; text-transform: none; color: #0f172a;
-      margin: 0 -16px 14px; padding: 0 16px 12px; border-bottom: 1px solid #f1f5f9;
+      font-size:${FS.md}; font-weight:${FW.bold}; letter-spacing: 0; text-transform: none; color: ${C.ink};
+      margin: 0 -16px 14px; padding: 0 16px 12px; border-bottom: 1px solid ${C.fill};
     }
     .ade-intake .ade-section-label::before {
       content: counter(adesec); width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
-      display: inline-grid; place-items: center; background: #eff6ff; color: #2563eb; font-size: 12px; font-weight: 900;
+      display: inline-grid; place-items: center; background: ${C.blueSoft}; color: ${C.blue}; font-size:${FS.xs}; font-weight:${FW.bold};
     }
-    .ade-intake .ade-section-label .ade-sec-hint { font-weight: 600; font-size: 12px; color: #94a3b8; }
+    .ade-intake .ade-section-label .ade-sec-hint { font-weight:${FW.semi}; font-size:${FS.xs}; color: ${C.faint}; }
     /* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ฟอร์มรับงานด้วย ให้ปรับปรุงให้สอดคล้อง ทำได้ง่าย การจัดวาง · select เหมือนหน้า event")
        หัวข้อไม่ถูกบีบจนตัดคำ ("ข้อมูล / Job") · ส่วน "ข้อมูล Job" แยกเป็นช่วงของตัวเอง (แถบเทาคั่น) ไม่ซ้อนกับไฟล์แนบ */
     .ade-intake .ade-section-label .ade-sec-title { white-space: nowrap; flex-shrink: 0; }
-    .ade-sec-sub { margin: -8px 0 12px; font-size: 12px; color: #64748b; }
-    .ade-intake #ade-jobInfoBlock { margin: 18px -16px 0; padding: 14px 16px 4px; border-top: 8px solid #f5f7fa; }
+    .ade-sec-sub { margin: -8px 0 12px; font-size:${FS.xs}; color: ${C.muted}; }
+    .ade-intake #ade-jobInfoBlock { margin: 18px -16px 0; padding: 14px 16px 4px; border-top: 8px solid ${C.page}; }
     @media(max-width:600px) { .ade-intake #ade-jobInfoBlock { margin: 16px -14px 0; padding: 12px 14px 4px; } }
     .ade-intake .ade-seg span i { display: none; }
-    #ade-header-icon svg { width: 22px; height: 22px; color: #2563eb; }
+    #ade-header-icon svg { width: 22px; height: 22px; color: ${C.blue}; }
     /* 🐛 (19 ต.ค. 2569 ผู้ใช้: "ตรงประเภทงานมันดูกลมกลืน นึกว่าไม่มีช่องนี้") — ช่องเลือก/พิมพ์ (TomSelect) ขอบเข้มขึ้น + ลูกศรลง ให้รู้ว่าเป็นช่องกรอก */
     #ade-modal-inner .ade-field .ts-wrapper .ts-control {
-      border: 1.5px solid #cbd5e1 !important; border-radius: 10px !important; background-color: #fff !important; min-height: 44px; padding-right: 38px !important;
+      border: 1.5px solid ${C.lineStrong} !important; border-radius: 10px !important; background-color: ${C.white} !important; min-height: 44px; padding-right: 38px !important;
       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
       background-repeat: no-repeat !important; background-position: right 12px center !important; cursor: pointer;
     }
-    #ade-modal-inner .ade-field .ts-wrapper .ts-control:hover { border-color: #94a3b8 !important; }
-    #ade-modal-inner .ade-field .ts-wrapper.focus .ts-control { border-color: #2563eb !important; box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important; }
-    #ade-modal-inner .ade-field .ts-wrapper .ts-control input::placeholder { color: #64748b !important; opacity: 1; }
-    #ade-modal-inner .ade-field input, #ade-modal-inner .ade-field textarea, #ade-modal-inner .ade-field select { border-color: #cbd5e1 !important; }
+    #ade-modal-inner .ade-field .ts-wrapper .ts-control:hover { border-color: ${C.faint} !important; }
+    #ade-modal-inner .ade-field .ts-wrapper.focus .ts-control { border-color: ${C.blue} !important; box-shadow: 0 0 0 3px rgba(37,99,235,.12) !important; }
+    #ade-modal-inner .ade-field .ts-wrapper .ts-control input::placeholder { color: ${C.muted} !important; opacity: 1; }
+    #ade-modal-inner .ade-field input, #ade-modal-inner .ade-field textarea, #ade-modal-inner .ade-field select { border-color: ${C.lineStrong} !important; }
 
     .ade-month-badge {
       display: inline-flex; align-items: center; gap: 6px;
-      background: #eff6ff; border: 1px solid #bfdbfe;
-      color: #1d4ed8; border-radius: 20px; padding: 4px 14px;
-      font-size: 12px; font-weight: 600; margin-bottom: 16px;
+      background: ${C.blueSoft}; border: 1px solid ${C.blueLine};
+      color: ${C.blueDark}; border-radius: 20px; padding: 4px 14px;
+      font-size:${FS.xs}; font-weight:${FW.semi}; margin-bottom: 16px;
     }
     /* ✅ แจ้งเตือนล่วงหน้าให้ช่าง/เซล (ไม่ใช่ admin/manager) รู้ว่าแผนงานนี้ต้องรออนุมัติก่อน —
        ไม่ได้บล็อกอะไร แค่ตั้งความคาดหวังไว้ก่อนกดบันทึก */
     .ade-approval-note {
-      display: block; background: #fffbeb; border: 1.5px solid #fde68a;
-      color: #92400e; border-radius: 10px; padding: 8px 14px;
-      font-size: 12px; font-weight: 600; margin-bottom: 16px;
+      display: block; background: ${C.amberSoft}; border: 1.5px solid ${C.amberLine};
+      color: ${C.amberDark}; border-radius: 10px; padding: 8px 14px;
+      font-size:${FS.xs}; font-weight:${FW.semi}; margin-bottom: 16px;
     }
 
     #ade-action-bar {
       display: flex; gap: 10px; flex-wrap: wrap;
-      padding: 14px 24px 16px; background: #fff; border-top: 1px solid #e6e9ef;
+      padding: 14px 24px 16px; background: ${C.white}; border-top: 1px solid ${C.line};
       justify-content: flex-end; flex-shrink: 0; position: sticky; bottom: 0; z-index: 10;
     }
     .ade-btn {
       display: inline-flex; align-items: center; gap: 7px;
       border: none; border-radius: 9px; padding: 10px 20px;
-      font-size: 13px; font-weight: 700; cursor: pointer;
+      font-size:${FS.base}; font-weight:${FW.semi}; cursor: pointer;
       transition: opacity .15s, transform .1s; white-space: nowrap; font-family: inherit;
     }
     .ade-btn:hover  { opacity: .88; transform: translateY(-1px); }
     .ade-btn:active { transform: translateY(0); }
-    .ade-btn-success { background: #2563eb; color: #fff; }
-    .ade-btn-success:hover { background: #1d4ed8; opacity: 1; }
-    .ade-btn-ghost   { background: #e6e9ef; color: #475569; }
+    .ade-btn-success { background: ${C.blue}; color: ${C.white}; }
+    .ade-btn-success:hover { background: ${C.blueDark}; opacity: 1; }
+    .ade-btn-ghost   { background: ${C.line}; color: ${C.sub}; }
     .ade-btn-spacer  { flex: 1; }
     @media(max-width:520px) { .ade-btn-spacer { display:none; } #ade-action-bar { justify-content:center; } }
 
     .swal-add-draft .ts-wrapper { width: 100%; }
     .swal-add-draft .ts-wrapper .ts-control {
-      border: 1.5px solid #e6e9ef !important; border-radius: 8px !important;
-      padding: 8px 12px !important; font-size: 14px !important; min-height: 40px;
+      border: 1.5px solid ${C.line} !important; border-radius: 8px !important;
+      padding: 8px 12px !important; font-size:${FS.md} !important; min-height: 40px;
     }
-    .swal-add-draft .ts-wrapper.focus .ts-control { border-color: #2563eb !important; }
+    .swal-add-draft .ts-wrapper.focus .ts-control { border-color: ${C.blue} !important; }
   `;
   document.head.appendChild(style);
 }
@@ -640,7 +641,7 @@ export const getAddDraftEvent = async ({
     <!-- ✅ (9 ต.ค. 2569) ขั้นที่ 1 รับงาน — ผู้ติดต่อ + อาการเสีย/ขอบเขตงาน (เฉพาะงานทั่วไป/โปรเจค) -->
     <div id="ade-intakeSection">
       <hr class="ade-divider">
-      <p class="ade-section-label">รายละเอียดงาน <span class="ade-sec-hint" style="font-weight:600;color:#94a3b8;text-transform:none;">· ไม่บังคับ</span></p>
+      <p class="ade-section-label">รายละเอียดงาน <span class="ade-sec-hint" style="font-weight:${FW.semi};color:${C.faint};text-transform:none;">· ไม่บังคับ</span></p>
       <div class="ade-grid ade-grid-2" id="ade-contactGrid">
         <div class="ade-field">
           <label id="ade-contactLabel">ผู้ติดต่อหน้างาน</label>
@@ -655,10 +656,10 @@ export const getAddDraftEvent = async ({
       <div class="ade-field" style="margin-top:12px;">
         <label>ผู้รับผิดชอบงาน</label>
         <select id="adeResp">${respOpts}</select>
-        <div style="font-size:12px;color:#64748b;margin-top:4px;">ผู้รับผิดชอบจะได้รับแจ้งเตือน และกดรับทราบ → ยืนยันนัดหมาย ในหน้า "งานของฉัน"</div>
+        <div style="font-size:${FS.xs};color:${C.muted};margin-top:4px;">ผู้รับผิดชอบจะได้รับแจ้งเตือน และกดรับทราบ → ยืนยันนัดหมาย ในหน้า "งานของฉัน"</div>
       </div>` : ""}
       <div class="ade-field" style="margin-top:12px;">
-        <label><span style="color:#ef4444">*</span> รายละเอียดงานที่ทำ <span style="font-weight:500;color:#94a3b8">อาการเสีย / ขอบเขตงาน · อย่างน้อย 10 ตัวอักษร</span></label>
+        <label><span style="color:${C.red}">*</span> รายละเอียดงานที่ทำ <span style="font-weight:${FW.medium};color:${C.faint}">อาการเสีย / ขอบเขตงาน · อย่างน้อย 10 ตัวอักษร</span></label>
         <textarea id="adeDescription" rows="5" placeholder="เช่น ตู้ควบคุมแจ้งเตือน Fault โซน 3 · ลูกค้าขอเข้าก่อน 10 โมง">${attr(existingDraft?.description)}</textarea>
       </div>
       ${isIntakeForm ? `
@@ -804,7 +805,7 @@ export const getAddDraftEvent = async ({
           const thumb = (name, url, objUrl) => {
             const k = fileKindOf(name, url);
             const src = objUrl || url;
-            if (k.isImage && src) return `<span class="ade-fthumb" style="background:#f1f5f9;color:${k.color}"><img src="${attr(src)}" alt="" loading="lazy" data-fallback="1"></span>`;
+            if (k.isImage && src) return `<span class="ade-fthumb" style="background:${C.fill};color:${k.color}"><img src="${attr(src)}" alt="" loading="lazy" data-fallback="1"></span>`;
             return `<span class="ade-fthumb" style="background:${k.color}1a;color:${k.color}">${escapeHtml(k.label)}</span>`;
           };
           const render = () => {
@@ -814,7 +815,7 @@ export const getAddDraftEvent = async ({
                 ${thumb(f.fileName, f.fileUrl)}
                 <a class="ade-finfo" href="${attr(f.fileUrl)}" target="_blank" rel="noopener">
                   <div class="ade-fname">${escapeHtml(f.fileName || "ไฟล์")}</div>
-                  <div class="ade-fsub"><b style="color:${f._type === "quotation" ? "#1d4ed8" : "#475569"}">${f._tag}</b>${f.uploadedAt ? ` · ${escapeHtml(formatThai(moment(f.uploadedAt), "D MMM YY HH:mm"))}` : ""}</div>
+                  <div class="ade-fsub"><b style="color:${f._type === "quotation" ? C.blueDark : C.sub}">${f._tag}</b>${f.uploadedAt ? ` · ${escapeHtml(formatThai(moment(f.uploadedAt), "D MMM YY HH:mm"))}` : ""}</div>
                 </a>
                 <button type="button" class="ade-fdel" data-del-saved="${i}" aria-label="ลบไฟล์" title="ลบไฟล์">✕</button>
               </div>`);
@@ -823,7 +824,7 @@ export const getAddDraftEvent = async ({
                 ${thumb(f.name, "", f.__url)}
                 <div class="ade-finfo">
                   <div class="ade-fname">${escapeHtml(f.name)}</div>
-                  <div class="ade-fsub"><b style="color:#1d4ed8">ไฟล์ใหม่</b>${fileSizeText(f.size) ? ` · ${fileSizeText(f.size)}` : ""} · อัปโหลดเมื่อกดบันทึก</div>
+                  <div class="ade-fsub"><b style="color:${C.blueDark}">ไฟล์ใหม่</b>${fileSizeText(f.size) ? ` · ${fileSizeText(f.size)}` : ""} · อัปโหลดเมื่อกดบันทึก</div>
                 </div>
                 <button type="button" class="ade-fdel" data-del-new="${i}" aria-label="เอาไฟล์ออก" title="เอาออก">✕</button>
               </div>`);
@@ -956,7 +957,7 @@ export const getAddDraftEvent = async ({
         //    รายชื่อพร้อมรูป (ไม่มีรูป = ตัวอักษรย่อบนสีประจำตัว แบบ PersonChip) · ค้นหาชื่อได้
         if (document.getElementById("adeResp")) {
           const av = (name, img) => {
-            const letter = `<span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;background:${name ? personColor(name) : "#cbd5e1"}">${escapeHtml(name ? personInitial(name) : "?")}</span>`;
+            const letter = `<span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:${FS.base};font-weight:${FW.semi};color:${C.white};background:${name ? personColor(name) : C.lineStrong}">${escapeHtml(name ? personInitial(name) : "?")}</span>`;
             return img
               ? `<span style="position:relative;flex-shrink:0;width:30px;height:30px;">${letter}<img src="${escapeHtml(img)}" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:30px;height:30px;border-radius:50%;object-fit:cover;"></span>`
               : letter;
@@ -964,8 +965,8 @@ export const getAddDraftEvent = async ({
           const row = (d, small) => `<div style="display:flex;align-items:center;gap:10px;padding:${small ? "2px 0" : "6px 2px"};min-width:0;">
               ${av(d.value, d.img)}
               <div style="min-width:0;line-height:1.3;">
-                <div style="font-size:14px;font-weight:600;color:${d.value ? "#0f172a" : "#94a3b8"};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.text)}</div>
-                ${d.sub && !small ? `<div style="font-size:12px;color:#64748b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.sub)}</div>` : ""}
+                <div style="font-size:${FS.md};font-weight:${FW.semi};color:${d.value ? C.ink : C.faint};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.text)}</div>
+                ${d.sub && !small ? `<div style="font-size:${FS.xs};color:${C.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.sub)}</div>` : ""}
               </div>
             </div>`;
           try {

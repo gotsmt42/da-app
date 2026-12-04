@@ -15,16 +15,17 @@
  *    → แบบย่อ: กดดินสอแล้วเปิด "กล่องลอย" ขนาดพอดี (กว้าง ~360px) ใต้ตัวเลข — ตารางไม่ขยับ
  *    → ทุกแบบใช้หน้าตาเดียวกัน: ช่องตัวเลขใหญ่ชิดขวา (฿ … บาท) · VAT · ค่าแนะนำเป็นการ์ดตัดบรรทัดได้ · ปุ่มบันทึกขวาล่าง
  */
+import { C, FS, FW } from "@/shared/theme";
 import React, { useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Button, IconButton, Popover, Stack, TextField, Typography, InputAdornment, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { EditRounded as Edit, PaymentsRounded as Payments, AutoAwesomeRounded as AutoAwesome } from "@mui/icons-material";
 import { suggestWorkValue, vatParts, vatLabel, hasWorkValue, contractVatInfo } from "@/shared/utils/workValue";
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e6e9ef";
-const ACCENT = "#2563eb";
+const INK = C.ink;
+const MUTED = C.muted;
+const LINE = C.line;
+const ACCENT = C.blue;
 
 const parseBaht = (v) => {
   const t = String(v ?? "").replace(/[,\s฿]/g, "");
@@ -97,12 +98,12 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
     <Box sx={{ width: "100%" }} onClick={(e) => e.stopPropagation()}>
       {compact && (
         <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.25 }}>
-          <Box sx={{ width: 32, height: 32, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: "#eff6ff", color: ACCENT }}>
+          <Box sx={{ width: 32, height: 32, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: ACCENT }}>
             <Payments sx={{ fontSize: 18 }} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: "0.9rem", fontWeight: 800, color: INK, lineHeight: 1.3 }}>{label}</Typography>
-            {site && <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED }}>{site}</Typography>}
+            <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.3 }}>{label}</Typography>
+            {site && <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{site}</Typography>}
           </Box>
         </Stack>
       )}
@@ -114,26 +115,26 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
         helperText={invalid ? "ใส่เป็นตัวเลข 0 ขึ้นไป" : "งานที่ไม่คิดเงินใส่ 0 · ลบให้ว่าง = ล้างค่า"}
         inputProps={{ inputMode: "decimal", autoComplete: "off", "aria-label": label, style: { textAlign: "right" } }}
         InputProps={{
-          startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: 800, color: "#94a3b8" }}>฿</Box></InputAdornment>,
-          endAdornment: <InputAdornment position="end"><Box component="span" sx={{ fontSize: "0.8rem", color: MUTED }}>บาท</Box></InputAdornment>,
+          startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: FW.bold, color: C.faint }}>฿</Box></InputAdornment>,
+          endAdornment: <InputAdornment position="end"><Box component="span" sx={{ fontSize: FS.sm, color: MUTED }}>บาท</Box></InputAdornment>,
         }}
-        FormHelperTextProps={{ sx: { mx: 0.25, mt: 0.5, fontSize: "0.7rem", color: invalid ? "#dc2626" : "#94a3b8" } }}
+        FormHelperTextProps={{ sx: { mx: 0.25, mt: 0.5, fontSize: FS.micro, color: invalid ? C.red : C.faint } }}
         sx={{
-          "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: "#fff", height: 46 },
-          "& .MuiOutlinedInput-input": { fontSize: "1.1rem", fontWeight: 800, color: INK, fontVariantNumeric: "tabular-nums" },
+          "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.white, height: 46 },
+          "& .MuiOutlinedInput-input": { fontSize: FS.xl, fontWeight: FW.bold, color: INK, fontVariantNumeric: "tabular-nums" },
         }}
       />
 
       {/* VAT (งานสัญญาใช้ VAT ของมูลค่าสัญญา) */}
       {ct ? (
-        <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1, px: 1.25, py: 0.85, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid ${LINE}` }}>
+        <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1, px: 1.25, py: 0.85, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${LINE}` }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: "0.7rem", fontWeight: 700, color: "#1d4ed8" }}>งานสัญญา{ct.hasValue ? ` · มูลค่าสัญญา ฿${fmt(ct.jobValue)}` : ""}</Typography>
-            <Typography sx={{ fontSize: "0.74rem", lineHeight: 1.4, color: ct.set && ct.hasValue ? MUTED : "#b45309" }}>{ct.text}</Typography>
+            <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: C.blueDark }}>งานสัญญา{ct.hasValue ? ` · มูลค่าสัญญา ฿${fmt(ct.jobValue)}` : ""}</Typography>
+            <Typography sx={{ fontSize: FS.xs, lineHeight: 1.4, color: ct.set && ct.hasValue ? MUTED : C.amberDark }}>{ct.text}</Typography>
           </Box>
           {event?.contractGroupId && (
             <Button component={RouterLink} to={`/contracts?contract=${encodeURIComponent(event.contractGroupId)}`} size="small" variant="outlined"
-              sx={{ flexShrink: 0, textTransform: "none", fontWeight: 700, fontSize: "0.74rem", borderRadius: 2, borderColor: "#bfdbfe", color: ACCENT, px: 1.25, minWidth: 0 }}>
+              sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.semi, fontSize: FS.xs, borderRadius: 2, borderColor: C.blueLine, color: ACCENT, px: 1.25, minWidth: 0 }}>
               ดูสัญญา ›
             </Button>
           )}
@@ -141,13 +142,13 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
       ) : (
         <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap" sx={{ mt: 1 }}>
           <ToggleButtonGroup size="small" exclusive value={vat ? "1" : "0"} onChange={(_, v) => v !== null && setVat(v === "1")}
-            sx={{ bgcolor: "#f1f5f9", p: 0.25, borderRadius: 2, "& .MuiToggleButton-root": { border: 0, borderRadius: "7px !important", px: 1.25, py: 0.3, textTransform: "none", fontSize: "0.76rem", fontWeight: 700, color: MUTED },
-              "& .Mui-selected": { bgcolor: "#fff !important", color: "#1d4ed8 !important", boxShadow: "0 1px 2px rgba(15,23,42,.12)" } }}>
+            sx={{ bgcolor: C.fill, p: 0.25, borderRadius: 2, "& .MuiToggleButton-root": { border: 0, borderRadius: "7px !important", px: 1.25, py: 0.3, textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, color: MUTED },
+              "& .Mui-selected": { bgcolor: "#fff !important", color: `${C.blueDark} !important`, boxShadow: "0 1px 2px rgba(15,23,42,.12)" } }}>
             <ToggleButton value="0">ก่อน VAT</ToggleButton>
             <ToggleButton value="1">รวม VAT 7%</ToggleButton>
           </ToggleButtonGroup>
           {parts && (
-            <Typography sx={{ ml: "auto", fontSize: "0.74rem", color: MUTED, fontVariantNumeric: "tabular-nums" }}>
+            <Typography sx={{ ml: "auto", fontSize: FS.xs, color: MUTED, fontVariantNumeric: "tabular-nums" }}>
               {vat ? `ก่อน VAT ฿${fmt2(parts.net)}` : `รวม VAT ฿${fmt2(parts.gross)}`}
             </Typography>
           )}
@@ -156,33 +157,33 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
 
       {/* ค่าแนะนำ — การ์ดเล็ก ตัดบรรทัดได้ (ไม่ยืดความกว้าง) */}
       {sugg && (
-        <Stack direction="row" gap={1} alignItems="center" sx={{ mt: 1, px: 1.25, py: 0.9, borderRadius: 2, bgcolor: "#eff6ff", border: "1px solid #dbeafe" }}>
+        <Stack direction="row" gap={1} alignItems="center" sx={{ mt: 1, px: 1.25, py: 0.9, borderRadius: 2, bgcolor: C.blueSoft, border: `1px solid ${C.blueTint}` }}>
           <AutoAwesome sx={{ fontSize: 16, color: ACCENT, flexShrink: 0 }} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: "0.8rem", color: "#1e3a8a", lineHeight: 1.35 }}>
-              แนะนำ <Box component="span" sx={{ fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>฿{fmt(sugg.amount)}</Box>
+            <Typography sx={{ fontSize: FS.sm, color: C.blueDark, lineHeight: 1.35 }}>
+              แนะนำ <Box component="span" sx={{ fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>฿{fmt(sugg.amount)}</Box>
             </Typography>
-            <Typography sx={{ fontSize: "0.7rem", color: "#3b5bdb", lineHeight: 1.4 }}>
+            <Typography sx={{ fontSize: FS.micro, color: C.blue, lineHeight: 1.4 }}>
               {`จาก${sugg.hint}`}{sugg.source === "job" ? " · ใช้เมื่องานนี้เข้าครั้งเดียว" : ""}
             </Typography>
           </Box>
           <Button size="small" variant="outlined" onClick={useSuggestion}
-            sx={{ flexShrink: 0, minWidth: 0, px: 1.25, height: 30, textTransform: "none", fontWeight: 800, fontSize: "0.74rem", borderRadius: 2, bgcolor: "#fff", borderColor: "#bfdbfe" }}>
+            sx={{ flexShrink: 0, minWidth: 0, px: 1.25, height: 30, textTransform: "none", fontWeight: FW.bold, fontSize: FS.xs, borderRadius: 2, bgcolor: C.white, borderColor: C.blueLine }}>
             ใช้ค่านี้
           </Button>
         </Stack>
       )}
       {hint && (
-        <Stack direction="row" gap={0.75} alignItems="center" sx={{ mt: 1, px: 1.25, py: 0.75, borderRadius: 2, bgcolor: "#eff6ff", color: "#1e40af" }}>
+        <Stack direction="row" gap={0.75} alignItems="center" sx={{ mt: 1, px: 1.25, py: 0.75, borderRadius: 2, bgcolor: C.blueSoft, color: C.blueDark }}>
           <AutoAwesome sx={{ fontSize: 15, flexShrink: 0 }} />
-          <Typography sx={{ fontSize: "0.74rem", lineHeight: 1.45 }}>ใช้ค่าจาก{hint} — ตรวจแล้วกดบันทึก</Typography>
+          <Typography sx={{ fontSize: FS.xs, lineHeight: 1.45 }}>ใช้ค่าจาก{hint} — ตรวจแล้วกดบันทึก</Typography>
         </Stack>
       )}
 
       <Stack direction="row" justifyContent="flex-end" gap={1} sx={{ mt: 1.5 }}>
-        <Button size="small" onClick={close} disabled={saving} sx={{ height: 36, px: 1.75, borderRadius: 2, textTransform: "none", fontWeight: 700, color: MUTED }}>ยกเลิก</Button>
+        <Button size="small" onClick={close} disabled={saving} sx={{ height: 36, px: 1.75, borderRadius: 2, textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
         <Button size="small" variant="contained" disableElevation disabled={invalid || saving} onClick={save}
-          sx={{ height: 36, px: 2.25, borderRadius: 2, textTransform: "none", fontWeight: 800, bgcolor: ACCENT, "&:hover": { bgcolor: "#1d4ed8" } }}>
+          sx={{ height: 36, px: 2.25, borderRadius: 2, textTransform: "none", fontWeight: FW.bold, bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark } }}>
           {saving ? "กำลังบันทึก…" : "บันทึก"}
         </Button>
       </Stack>
@@ -194,14 +195,14 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
       <>
         <Box component="span" ref={anchorRef} sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
           {has
-            ? <Typography component="span" sx={{ fontSize: "0.86rem", fontWeight: 700, color: "#1e293b", fontVariantNumeric: "tabular-nums" }}>
-                ฿{fmt(value)} <Box component="span" sx={{ fontSize: "0.7rem", fontWeight: 500, color: MUTED }}>{vatLabel(vatIncluded)}</Box>
-                {SOURCE_TEXT[savedSource] && <Box component="span" sx={{ ml: 0.5, fontSize: "0.66rem", fontWeight: 600, color: savedSource === "job" ? "#b45309" : "#94a3b8" }}>· {SOURCE_TEXT[savedSource]}</Box>}
+            ? <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
+                ฿{fmt(value)} <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: MUTED }}>{vatLabel(vatIncluded)}</Box>
+                {SOURCE_TEXT[savedSource] && <Box component="span" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: savedSource === "job" ? C.amberDark : C.faint }}>· {SOURCE_TEXT[savedSource]}</Box>}
               </Typography>
-            : <Typography component="span" sx={{ fontSize: "0.8rem", fontWeight: 600, color: "#94a3b8" }}>ยังไม่ใส่</Typography>}
+            : <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.faint }}>ยังไม่ใส่</Typography>}
           {!disabled && (
             <IconButton size="small" onClick={start} title={has ? "แก้มูลค่างาน" : "ใส่มูลค่างาน"} aria-label={has ? "แก้มูลค่างาน" : "ใส่มูลค่างาน"}
-              sx={{ p: 0.4, color: editing ? ACCENT : MUTED, bgcolor: editing ? "#eff6ff" : "transparent" }}>
+              sx={{ p: 0.4, color: editing ? ACCENT : MUTED, bgcolor: editing ? C.blueSoft : "transparent" }}>
               <Edit sx={{ fontSize: 15 }} />
             </IconButton>
           )}
@@ -223,27 +224,27 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
   const shownParts = has ? vatParts(value, Boolean(vatIncluded)) : null;
   return (
     <Stack direction="row" alignItems="center" gap={1.25}
-      sx={{ px: 1.5, py: 1.1, borderRadius: 2, border: "1px solid", borderColor: has ? "#dbeafe" : "#fde68a", bgcolor: has ? "#f8fbff" : "#fffbeb" }}>
-      <Payments sx={{ fontSize: 20, color: has ? ACCENT : "#d97706" }} />
+      sx={{ px: 1.5, py: 1.1, borderRadius: 2, border: "1px solid", borderColor: has ? C.blueTint : C.amberLine, bgcolor: has ? C.surface : C.amberSoft }}>
+      <Payments sx={{ fontSize: 20, color: has ? ACCENT : C.amber }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, color: MUTED }}>{label}</Typography>
+        <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: MUTED }}>{label}</Typography>
         {has ? (
           <>
-            <Typography sx={{ fontSize: "1rem", fontWeight: 700, color: "#1e293b", lineHeight: 1.3 }}>
-              ฿{fmt(value)} <Box component="span" sx={{ fontSize: "0.74rem", fontWeight: 500, color: MUTED }}>{vatLabel(vatIncluded)}</Box>
+            <Typography sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: C.ink, lineHeight: 1.3 }}>
+              ฿{fmt(value)} <Box component="span" sx={{ fontSize: FS.xs, fontWeight: FW.medium, color: MUTED }}>{vatLabel(vatIncluded)}</Box>
             </Typography>
             {shownParts && Number(value) > 0 && (
-              <Typography sx={{ fontSize: "0.72rem", color: "#94a3b8" }}>
+              <Typography sx={{ fontSize: FS.xs, color: C.faint }}>
                 {vatIncluded ? `ก่อน VAT ฿${fmt2(shownParts.net)}` : `รวม VAT ฿${fmt2(shownParts.gross)}`}
               </Typography>
             )}
           </>
-        ) : <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: "#b45309" }}>{emptyText || "ยังไม่ใส่ (ไม่บังคับ — งานที่ไม่มีมูลค่าเว้นว่างได้)"}</Typography>}
+        ) : <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.amberDark }}>{emptyText || "ยังไม่ใส่ (ไม่บังคับ — งานที่ไม่มีมูลค่าเว้นว่างได้)"}</Typography>}
       </Box>
       {!disabled && (
         <Button size="small" variant={has ? "text" : "contained"} disableElevation onClick={start} startIcon={<Edit sx={{ fontSize: 15 }} />}
-          sx={{ borderRadius: 2, textTransform: "none", fontWeight: 700, flexShrink: 0,
-            ...(has ? {} : { bgcolor: ACCENT, "&:hover": { bgcolor: "#1d4ed8" } }) }}>
+          sx={{ borderRadius: 2, textTransform: "none", fontWeight: FW.semi, flexShrink: 0,
+            ...(has ? {} : { bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark } }) }}>
           {has ? "แก้ไข" : "ใส่มูลค่า"}
         </Button>
       )}

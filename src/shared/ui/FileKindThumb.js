@@ -1,3 +1,4 @@
+import { C, FS, FW } from "@/shared/theme";
 import { useState } from "react";
 import { Box } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -19,12 +20,12 @@ export default function FileKindThumb({ name, url, localUrl, busy = false, size 
   const src = localUrl || (url ? thumbUrl(url) || url : "");
   if (k.isImage && src && !broken) {
     return (
-      <Box sx={{ ...box, bgcolor: "#eef2f6", border: "1px solid #e6e9ef" }}>
+      <Box sx={{ ...box, bgcolor: C.fill, border: `1px solid ${C.line}` }}>
         <Box component="img" src={src} alt="" decoding="async" onLoad={() => setReady(true)} onError={() => setBroken(true)}
           sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block", opacity: ready ? 1 : 0, transition: "opacity .25s" }} />
         {busy && (
           <Box sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", bgcolor: "rgba(255,255,255,.55)" }}>
-            <Box sx={{ width: 18, height: 18, borderRadius: "50%", border: "2.5px solid #bfdbfe", borderTopColor: "#2563eb", animation: "ttfk-spin .8s linear infinite", "@keyframes ttfk-spin": { to: { transform: "rotate(360deg)" } } }} />
+            <Box sx={{ width: 18, height: 18, borderRadius: "50%", border: `2.5px solid ${C.blueLine}`, borderTopColor: C.blue, animation: "ttfk-spin .8s linear infinite", "@keyframes ttfk-spin": { to: { transform: "rotate(360deg)" } } }} />
           </Box>
         )}
       </Box>
@@ -32,7 +33,7 @@ export default function FileKindThumb({ name, url, localUrl, busy = false, size 
   }
   return (
     <Box sx={{ ...box, display: "grid", placeItems: "center", bgcolor: alpha(k.color, 0.1), color: k.color,
-      fontSize: size >= 40 ? "0.7rem" : "0.62rem", fontWeight: 900, letterSpacing: ".02em" }}>
+      fontSize: size >= 40 ? FS.micro : FS.micro, fontWeight: FW.bold, letterSpacing: ".02em" }}>
       {busy ? <Box sx={{ width: 18, height: 18, borderRadius: "50%", border: `2.5px solid ${alpha(k.color, 0.25)}`, borderTopColor: k.color, animation: "ttfk-spin .8s linear infinite", "@keyframes ttfk-spin": { to: { transform: "rotate(360deg)" } } }} /> : k.label}
     </Box>
   );

@@ -13,6 +13,7 @@
  * ⚠️ ใครเห็นเมนูไหน = เงื่อนไขเดียวกับเมนูข้าง (layouts/Sidebar.js) ทุกรายการ — แก้ที่ Sidebar.js เมื่อไร
  * ต้องแก้ buildHomeMenu ที่นี่ด้วย ไม่งั้นผู้ใช้จะเจอทางลัดไปหน้าที่ไม่มีในเมนูของตัวเอง (หรือกดแล้วเด้งออก)
  */
+import { C } from "@/shared/theme";
 import { Link } from "react-router-dom";
 import {
   FaChevronRight,
@@ -40,14 +41,14 @@ import "./HomeMenu.css";
  * ยกเว้นเดียวที่เหลืออยู่คือเมนูของสายงานขายในหมวด "งาน" ซึ่งเป็นคนละสายงานกันจริงๆ
  */
 const TONE = {
-  work: "#dc2626",
-  expense: "#0d9488",
-  purchase: "#4338ca",
-  stock: "#b45309",
-  people: "#0891b2",
-  docs: "#d97706",
-  master: "#2563eb",
-  website: "#0f172a",
+  work: C.red,
+  expense: C.teal,
+  purchase: C.purpleDark,
+  stock: C.amberDark,
+  people: C.cyan,
+  docs: C.amber,
+  master: C.blue,
+  website: C.ink,
 };
 
 /**

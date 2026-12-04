@@ -16,6 +16,7 @@
  *
  * ⚠️ ยอดบนหน้าจอเป็นแค่ตัวช่วยอ่าน — server คำนวณใหม่ทั้งหมดเสมอ (ดู sanitizeItems ใน routes/expenses.js)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -89,15 +90,15 @@ const numberField = {
  */
 // 🔁 (13 พ.ย. 2569 ผู้ใช้: "หน้าแอดวานซ์/ใบเคลม ให้รูปแบบการเลือกข้อมูลเหมือนหน้าอีเวนต์") การ์ดหัวข้อแบบเดียวกับฟอร์มลงงาน
 const Section = ({ accent, icon, title, hint, children, action }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: "14px", mb: 1.5, overflow: "hidden" }}>
-    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderBottom: "1px solid #eef2f7" }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: "14px", mb: 1.5, overflow: "hidden" }}>
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderBottom: `1px solid ${C.fill}` }}>
       {icon && (
         <Box sx={{ width: 34, height: 34, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(accent, 0.1),
           "& svg": { fontSize: "19px !important", color: `${accent} !important` } }}>{icon}</Box>
       )}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
-        {hint && <Typography sx={{ color: TEXT_SUB, fontSize: "0.74rem", lineHeight: 1.4, mt: 0.15 }}>{hint}</Typography>}
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
+        {hint && <Typography sx={{ color: TEXT_SUB, fontSize: FS.xs, lineHeight: 1.4, mt: 0.15 }}>{hint}</Typography>}
       </Box>
       {action}
     </Stack>
@@ -517,16 +518,16 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
       <DialogTitle sx={{ p: 0 }}>
         {/* ✅ หัวกล่องเป็นสีประจำชนิดใบ (แถบบน + พื้นอ่อน + ป้าย ADVANCE/CLAIM) — เปิดขึ้นมาก็รู้ทันทีว่ากำลังกรอกใบไหน */}
         <Stack direction="row" alignItems="center" spacing={1.25} sx={{
-          px: { xs: 1.75, sm: 2.5 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff",
+          px: { xs: 1.75, sm: 2.5 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: C.white,
         }}>
           <Box sx={{ width: 40, height: 40, borderRadius: "12px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(accent, 0.1), color: accent }}>
             {isReimburseForm ? <AccountBalanceWallet sx={{ fontSize: 22 }} /> : isClaim ? <ReceiptLong sx={{ fontSize: 22 }} /> : <Payments sx={{ fontSize: 22 }} />}
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: { xs: "1rem", sm: "1.06rem" }, lineHeight: 1.3, color: TEXT_MAIN }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, lineHeight: 1.3, color: TEXT_MAIN }}>
               {editing ? `แก้ไข ${expense.docNo || ""}` : `ออก${meta.label}`}
             </Typography>
-            <Typography sx={{ color: TEXT_SUB, fontSize: "0.74rem", lineHeight: 1.35 }} component="div">
+            <Typography sx={{ color: TEXT_SUB, fontSize: FS.xs, lineHeight: 1.35 }} component="div">
               {isReimburseForm
                 ? "ค่าใช้จ่ายที่สำรองจ่ายไปก่อนแล้ว · แนบใบเสร็จให้ครบเพื่อขอเงินคืน"
                 : isClaim ? "สรุปค่าใช้จ่ายจริงพร้อมหลักฐาน เพื่อเคลียร์เงินเบิกล่วงหน้า" : "ขอเบิกเงินล่วงหน้าเพื่อใช้ในงาน · หัวหน้าจะได้รับแจ้งทันที"}
@@ -536,7 +537,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
         </Stack>
       </DialogTitle>
 
-      <DialogContent sx={{ bgcolor: "#f5f7fa", px: { xs: 1, sm: 2.5 }, pt: "12px !important", pb: 1, ...FORM_FIELD_SX }}>
+      <DialogContent sx={{ bgcolor: C.page, px: { xs: 1, sm: 2.5 }, pt: "12px !important", pb: 1, ...FORM_FIELD_SX }}>
         <DraftBanner draft={draft} />
         <Box sx={{
           display: "grid", gap: 2, alignItems: "start",
@@ -567,7 +568,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
         {isClearClaim && (
           <Section accent={accent} icon={<LinkIcon sx={{ fontSize: 18, color: accent }} />} title="อ้างอิงใบเบิก Advance" hint="เลือกได้เฉพาะใบที่จ่ายเงินแล้วและยังไม่ได้เคลียร์">
             {editing ? (
-              <Typography sx={{ fontWeight: 700 }}>{advance?.docNo} · {advance?.subject} · {baht(advance?.total)}</Typography>
+              <Typography sx={{ fontWeight: FW.semi }}>{advance?.docNo} · {advance?.subject} · {baht(advance?.total)}</Typography>
             ) : (
               <SheetSelectField label="ใบ Advance" required value={advance?._id || ""} title="เลือกใบ Advance" placeholder="แตะเพื่อเลือกใบ Advance"
                 error={touched && !advance} helperText={advanceOptions.length ? "" : "ไม่มีใบ Advance ที่รอเคลียร์"}
@@ -577,13 +578,13 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
             {advance?._id && (
               <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1} sx={{ mt: 1.25 }} alignItems="center">
                 <Chip size="small" label={`ผู้เบิก ${advance.requester?.name || "-"}`} />
-                <Chip size="small" label={`ยอดเบิก ${baht(advance.total)}`} sx={{ fontWeight: 700, bgcolor: alpha(KIND_META.advance.color, 0.12), color: KIND_META.advance.dark }} />
-                {advance.job?.title && <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, minWidth: 0 }}><JobTypeChip job={advance.job} /><Typography component="span" noWrap sx={{ fontSize: "0.8rem", fontWeight: 700 }}>{(jobText(advance.job) || "").replace(advance.job.title, "").trim()}</Typography></Box>}
+                <Chip size="small" label={`ยอดเบิก ${baht(advance.total)}`} sx={{ fontWeight: FW.semi, bgcolor: alpha(KIND_META.advance.color, 0.12), color: KIND_META.advance.dark }} />
+                {advance.job?.title && <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, minWidth: 0 }}><JobTypeChip job={advance.job} /><Typography component="span" noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{(jobText(advance.job) || "").replace(advance.job.title, "").trim()}</Typography></Box>}
                 {/* จอแคบ: แผงใบ Advance พับเก็บไว้ใต้ช่องเลือก กดเปิดดูเทียบได้ */}
                 {showAdvancePanel && !isDesktop && (
                   <Button size="small" onClick={() => setPanelOpen((v) => !v)}
                     endIcon={<ExpandMore sx={{ transform: panelOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />}
-                    sx={{ textTransform: "none", fontWeight: 800, color: KIND_META.advance.dark, ml: "auto" }}>
+                    sx={{ textTransform: "none", fontWeight: FW.bold, color: KIND_META.advance.dark, ml: "auto" }}>
                     {panelOpen ? "ซ่อนรายละเอียด Advance" : "ดูรายละเอียด Advance"}
                   </Button>
                 )}
@@ -646,9 +647,9 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
             {!isClearClaim && jobAdvance && (
               <Alert
                 severity="warning"
-                sx={{ gridColumn: { sm: "1 / -1" }, borderRadius: 2, "& .MuiAlert-message": { fontSize: "0.82rem", width: "100%" } }}
+                sx={{ gridColumn: { sm: "1 / -1" }, borderRadius: 2, "& .MuiAlert-message": { fontSize: FS.base, width: "100%" } }}
                 action={jobAdvance.canOpen ? (
-                  <Button color="inherit" size="small" sx={{ textTransform: "none", fontWeight: 800, whiteSpace: "nowrap" }}
+                  <Button color="inherit" size="small" sx={{ textTransform: "none", fontWeight: FW.bold, whiteSpace: "nowrap" }}
                     onClick={() => { onClose?.(); navigate(`/expenses/${jobAdvance._id}`); }}>
                     เปิดดูใบนี้
                   </Button>
@@ -703,7 +704,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
         <Section
           title={isReimburseForm ? "รายการที่สำรองจ่ายไปแล้ว" : isClaim ? "รายการค่าใช้จ่ายจริง" : "รายการที่ขอเบิก"}
           hint={isReimburseForm ? "กรอกตามใบเสร็จที่มีจริง · แนบไฟล์ใบเสร็จด้านล่างให้ครบ" : isClaim ? "แก้ยอดให้ตรงใบเสร็จ · เพิ่ม/ลบรายการได้" : "จำนวน × ราคาต่อหน่วย ระบบคำนวณยอดให้"}
-          action={<Typography sx={{ fontWeight: 800, color: accent, whiteSpace: "nowrap" }}>{baht(total)}</Typography>}
+          action={<Typography sx={{ fontWeight: FW.bold, color: accent, whiteSpace: "nowrap" }}>{baht(total)}</Typography>}
         >
           {touched && !isClearClaim && !validItems.length && <Alert severity="error" sx={{ mb: 1 }}>เพิ่มรายการอย่างน้อย 1 รายการ</Alert>}
           <Stack spacing={1.25}>
@@ -718,17 +719,17 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                *    ① หมวด ② รายการ ③ จำนวน · หน่วย ④ ราคา/หน่วย (เด่น) ⑤ เลขที่ใบเสร็จ (ใบเคลม) ⑥ พนักงาน · รายละเอียดเพิ่มเติม
                */
               return (
-                <Box key={row.key} sx={{ bgcolor: "#fff", borderRadius: "14px", overflow: "hidden", border: `1.5px solid ${BORDER_MAIN}` }}>
+                <Box key={row.key} sx={{ bgcolor: C.white, borderRadius: "14px", overflow: "hidden", border: `1.5px solid ${BORDER_MAIN}` }}>
                   <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.75, bgcolor: alpha(cat.color, 0.06), borderBottom: `1px solid ${BORDER_MAIN}` }}>
-                    <Box sx={{ minWidth: 24, height: 24, px: 0.6, borderRadius: 99, display: "grid", placeItems: "center", bgcolor: cat.color, color: "#fff", fontSize: "0.72rem", fontWeight: 900 }}>{idx + 1}</Box>
-                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: 800, color: "#0f172a" }}>
+                    <Box sx={{ minWidth: 24, height: 24, px: 0.6, borderRadius: 99, display: "grid", placeItems: "center", bgcolor: cat.color, color: C.white, fontSize: FS.xs, fontWeight: FW.bold }}>{idx + 1}</Box>
+                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>
                       {String(row.description || "").trim() || cat.label}
-                      <Box component="span" sx={{ ml: 0.75, fontSize: "0.74rem", fontWeight: 800, color: cat.color }}>{cat.label}</Box>
+                      <Box component="span" sx={{ ml: 0.75, fontSize: FS.xs, fontWeight: FW.bold, color: cat.color }}>{cat.label}</Box>
                     </Typography>
                     <Box sx={{ textAlign: "right" }}>
-                      <Typography sx={{ fontWeight: 900, fontSize: "0.92rem", color: "#0f172a", whiteSpace: "nowrap" }}>{baht(amount)}</Typography>
+                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.ink, whiteSpace: "nowrap" }}>{baht(amount)}</Typography>
                       {planned && (
-                        <Typography sx={{ fontSize: "0.68rem", lineHeight: 1.1, color: plannedDiff === 0 ? TEXT_SUB : plannedDiff > 0 ? "#2563eb" : "#d97706", whiteSpace: "nowrap" }}>
+                        <Typography sx={{ fontSize: FS.micro, lineHeight: 1.1, color: plannedDiff === 0 ? TEXT_SUB : plannedDiff > 0 ? C.blue : C.amber, whiteSpace: "nowrap" }}>
                           ตั้งเบิก {fmtMoney(planned.amount)}
                         </Typography>
                       )}
@@ -766,14 +767,14 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                       size="small" label="ราคา/หน่วย" type="number" value={row.unitPrice} placeholder="0"
                       onChange={(e) => setItem(row.key, { unitPrice: e.target.value })}
                       inputProps={{ min: 0, step: "any", ...numberField }}
-                      InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: 900, color: accent }}>฿</Box></InputAdornment>,
+                      InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: FW.bold, color: accent }}>฿</Box></InputAdornment>,
                         endAdornment: <InputAdornment position="end">บาท</InputAdornment> }}
                       sx={{
                         gridColumn: { xs: "1 / -1", md: isClaim ? "span 1" : "span 2" },
                         "& > .MuiInputLabel-root": { color: `${accent} !important` },
                         "& .MuiOutlinedInput-root": { bgcolor: alpha(accent, 0.05), minHeight: 50 },
                         "& .MuiOutlinedInput-notchedOutline": { borderColor: `${alpha(accent, 0.55)} !important`, borderWidth: "2px !important" },
-                        "& .MuiInputBase-input": { fontSize: "1.2rem", fontWeight: 900, color: "#0f172a", fontVariantNumeric: "tabular-nums" },
+                        "& .MuiInputBase-input": { fontSize: FS.xxl, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" },
                       }}
                     />
                     {isClaim && (
@@ -803,7 +804,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
           </Stack>
           {/* 🔁 (13 พ.ย. 2569) ปุ่มเพิ่มรายการเต็มแถว (กดง่ายบนมือถือ) · ทางลัดหมวดเป็นชิปเลื่อนข้างแถวเดียว */}
           <Button fullWidth variant="outlined" startIcon={<Add />} onClick={() => addItem("other")} disabled={items.length >= MAX_ITEMS}
-            sx={{ mt: 1.25, height: 44, textTransform: "none", fontWeight: 800, borderRadius: "12px", borderStyle: "dashed", borderWidth: 1.5, borderColor: alpha(accent, 0.55), color: accent, "&:hover": { borderWidth: 1.5, borderStyle: "dashed" } }}>
+            sx={{ mt: 1.25, height: 44, textTransform: "none", fontWeight: FW.bold, borderRadius: "12px", borderStyle: "dashed", borderWidth: 1.5, borderColor: alpha(accent, 0.55), color: accent, "&:hover": { borderWidth: 1.5, borderStyle: "dashed" } }}>
             เพิ่มรายการ
           </Button>
           <Stack direction="row" useFlexGap spacing={0.75} sx={{ mt: 1, flexWrap: { xs: "nowrap", sm: "wrap" }, overflowX: "auto", pb: 0.5, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, "& > *": { flexShrink: 0 } }}>
@@ -811,27 +812,27 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
               <Tooltip describeChild title={`เพิ่มรายการเบี้ยเลี้ยงให้ทุกคนในงานนี้ คนละบรรทัด: ${teamNames.join(", ")}`}>
                 <Chip size="small" icon={<Groups sx={{ fontSize: "16px !important" }} />} label={`เบี้ยเลี้ยงทีมงาน (${teamNames.length} คน)`}
                   onClick={addTeamAllowance} disabled={items.length >= MAX_ITEMS}
-                  sx={{ fontWeight: 800, bgcolor: alpha(accent, 0.1), color: meta.dark, "& .MuiChip-icon": { color: meta.dark } }} />
+                  sx={{ fontWeight: FW.bold, bgcolor: alpha(accent, 0.1), color: meta.dark, "& .MuiChip-icon": { color: meta.dark } }} />
               </Tooltip>
             )}
             {QUICK_ADD.map((c) => (
               <Chip key={c} size="small" variant="outlined" icon={<Add sx={{ fontSize: "15px !important" }} />} label={categoryMeta(c).label}
-                onClick={() => addItem(c)} disabled={items.length >= MAX_ITEMS} sx={{ fontWeight: 600 }} />
+                onClick={() => addItem(c)} disabled={items.length >= MAX_ITEMS} sx={{ fontWeight: FW.semi }} />
             ))}
           </Stack>
 
           {/* ✅ สรุปยอดตามพนักงาน — โชว์เมื่อมีการระบุพนักงานในรายการ ให้หัวหน้างานเห็นว่าต้องแบ่งเงินให้ใครเท่าไร */}
           {personTotals.length > 0 && (
-            <Box sx={{ mt: 1.25, p: 1.25, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}>
+            <Box sx={{ mt: 1.25, p: 1.25, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}>
               <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.75 }}>
                 <Groups sx={{ fontSize: 17, color: TEXT_SUB }} />
-                <Typography sx={{ fontWeight: 800, fontSize: "0.82rem", color: TEXT_MAIN }}>แยกตามพนักงาน</Typography>
+                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: TEXT_MAIN }}>แยกตามพนักงาน</Typography>
               </Stack>
               <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.75}>
                 {personTotals.map((p) => (
                   <Chip key={p.name} size="small" variant="outlined"
                     label={<><b>{p.name}</b>&nbsp;{baht(p.amount)}{p.lines > 1 ? ` · ${p.lines} รายการ` : ""}</>}
-                    sx={{ fontSize: "0.76rem" }} />
+                    sx={{ fontSize: FS.sm }} />
                 ))}
               </Stack>
             </Box>
@@ -842,32 +843,32 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
             {isReimburseForm ? (
               <Stack direction="row" alignItems="baseline" justifyContent="space-between">
                 <Box>
-                  <Typography sx={{ fontWeight: 700, color: TEXT_SUB }}>รวมขอเบิกคืน</Typography>
+                  <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>รวมขอเบิกคืน</Typography>
                   <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>บริษัทจ่ายคืนให้ผู้เบิกเต็มจำนวนหลังอนุมัติ</Typography>
                 </Box>
-                <Typography sx={{ fontWeight: 900, fontSize: "1.3rem", color: accent }}>{baht(total)}</Typography>
+                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: accent }}>{baht(total)}</Typography>
               </Stack>
             ) : isClaim ? (
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)" }, gap: 1 }}>
                 <Box>
                   <Typography variant="caption" sx={{ color: TEXT_SUB }}>ยอดเบิก Advance</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{baht(advance?.total || 0)}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold }}>{baht(advance?.total || 0)}</Typography>
                 </Box>
                 <Box>
                   <Typography variant="caption" sx={{ color: TEXT_SUB }}>ใช้จ่ายจริง</Typography>
-                  <Typography sx={{ fontWeight: 800 }}>{baht(total)}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold }}>{baht(total)}</Typography>
                 </Box>
                 <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}>
                   <Typography variant="caption" sx={{ color: TEXT_SUB }}>{diffInfo.label}</Typography>
-                  <Typography sx={{ fontWeight: 900, fontSize: "1.15rem", color: diffInfo.color }}>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: diffInfo.color }}>
                     {diffInfo.amount ? `${diffInfo.short} ${baht(diffInfo.amount)}` : "ไม่มีส่วนต่าง"}
                   </Typography>
                 </Box>
               </Box>
             ) : (
               <Stack direction="row" alignItems="baseline" justifyContent="space-between">
-                <Typography sx={{ fontWeight: 700, color: TEXT_SUB }}>รวมเบิกทั้งหมด</Typography>
-                <Typography sx={{ fontWeight: 900, fontSize: "1.3rem", color: accent }}>{baht(total)}</Typography>
+                <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>รวมเบิกทั้งหมด</Typography>
+                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: accent }}>{baht(total)}</Typography>
               </Stack>
             )}
           </Box>
@@ -917,7 +918,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                     <Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)}
                       sx={{ "&.Mui-checked": { color: accent } }} />
                   )}
-                  label={<Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในใบนี้</Typography>}
+                  label={<Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในใบนี้</Typography>}
                 />
                 <Stack direction="row" alignItems="center" spacing={1.25} sx={{ pl: 3.75 }}>
                   <Box component="img" src={mySignature.image} alt=""
@@ -952,9 +953,9 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
           <Box sx={{ mt: 1.75 }}>
             <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.75 }}>
               <AttachFile sx={{ fontSize: 16, color: TEXT_SUB }} />
-              <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: TEXT_MAIN }}>ไฟล์แนบ</Typography>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN }}>ไฟล์แนบ</Typography>
               {files.length > 0 && (
-                <Chip size="small" label={`${files.length} ไฟล์`} sx={{ height: 18, fontSize: "0.68rem", fontWeight: 700, bgcolor: alpha(accent, 0.12), color: accent }} />
+                <Chip size="small" label={`${files.length} ไฟล์`} sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(accent, 0.12), color: accent }} />
               )}
             </Stack>
             <input ref={fileInputRef} type="file" hidden multiple accept={ACCEPT_ALL}
@@ -968,7 +969,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
               }}
             >
               <AttachFile sx={{ fontSize: 20, color: accent }} />
-              <Typography sx={{ fontSize: "0.85rem", fontWeight: 700, color: accent }}>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: accent }}>
                 {isClaim ? "แนบใบเสร็จ / รูปถ่าย" : "แนบไฟล์ประกอบ"}
               </Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
@@ -981,10 +982,10 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
             </Box>
             <Stack spacing={0.75} sx={{ mt: 1 }}>
               {files.map((f) => (
-                <Stack key={f.key} direction="row" alignItems="center" spacing={1} sx={{ p: 0.75, pl: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: "#fff" }}>
+                <Stack key={f.key} direction="row" alignItems="center" spacing={1} sx={{ p: 0.75, pl: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: C.white }}>
                   <AttachFile sx={{ fontSize: 17, color: TEXT_SUB }} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: "0.82rem", fontWeight: 600 }} noWrap>{f.file.name}</Typography>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{f.file.name}</Typography>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>{formatBytes(f.file.size)}</Typography>
                   </Box>
                   <SheetSelectField dense value={f.kind} title="ชนิดไฟล์" sort={false} sx={{ width: 140, flexShrink: 0 }}
@@ -1015,14 +1016,14 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
               onClick={onPrintBlankClick} disabled={saving}
               startIcon={<Print sx={{ fontSize: 18 }} />}
               aria-haspopup={isReimburseForm ? undefined : "menu"} aria-expanded={isReimburseForm ? undefined : Boolean(blankMenuEl)}
-              sx={{ textTransform: "none", fontWeight: 700, color: accent, whiteSpace: "nowrap", flexShrink: 0 }}
+              sx={{ textTransform: "none", fontWeight: FW.semi, color: accent, whiteSpace: "nowrap", flexShrink: 0 }}
             >
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>พิมพ์</Box>ฟอร์มเปล่า
             </Button>
           </Tooltip>
         )}
         {error ? (
-          <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{error}</Alert>
+          <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{error}</Alert>
         ) : (
           <Typography variant="caption" sx={{ flex: 1, color: TEXT_SUB, display: { xs: "none", sm: "block" } }}>
             {editing ? "บันทึกแล้วยอดจะคำนวณใหม่ทั้งใบ" : "ส่งแล้วแก้ไขได้จนกว่าหัวหน้าจะอนุมัติ"}
@@ -1032,7 +1033,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
         <Button
           variant="contained" onClick={submit} disabled={saving || (jobLocked && kind === "advance" && Boolean(jobAdvance))}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : editing && !resubmit ? <Save sx={{ fontSize: 18 }} /> : <Send sx={{ fontSize: 17 }} />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: accent, "&:hover": { bgcolor: meta.dark, boxShadow: "none" } }}
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
         >
           {saving ? "กำลังบันทึก..." : resubmit ? "ส่งใหม่" : editing ? "บันทึก" : "ส่งขออนุมัติ"}
         </Button>
@@ -1052,8 +1053,8 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
               secondary={advance?._id
                 ? "พิมพ์เลขที่ ยอดเบิก และรายการตั้งเบิกให้ · รหัสฟอร์มถูกบันทึกในประวัติใบ Advance (แนะนำ)"
                 : "เลือกใบ Advance ด้านบนก่อน"}
-              primaryTypographyProps={{ fontWeight: 800, fontSize: "0.88rem" }}
-              secondaryTypographyProps={{ fontSize: "0.76rem" }}
+              primaryTypographyProps={{ fontWeight: FW.bold, fontSize: FS.md }}
+              secondaryTypographyProps={{ fontSize: FS.sm }}
             />
           </MenuItem>
           <MenuItem onClick={() => openBlank("empty")} sx={{ alignItems: "flex-start", py: 1.25, whiteSpace: "normal" }}>
@@ -1061,8 +1062,8 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
             <ListItemText
               primary="ฟอร์มเปล่าทั้งใบ"
               secondary="ไม่มีข้อมูลใดๆ กรอกเองทั้งหมด · รหัสฟอร์มตรวจกับระบบไม่ได้"
-              primaryTypographyProps={{ fontWeight: 800, fontSize: "0.88rem" }}
-              secondaryTypographyProps={{ fontSize: "0.76rem" }}
+              primaryTypographyProps={{ fontWeight: FW.bold, fontSize: FS.md }}
+              secondaryTypographyProps={{ fontSize: FS.sm }}
             />
           </MenuItem>
         </Menu>

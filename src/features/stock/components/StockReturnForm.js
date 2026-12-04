@@ -6,6 +6,7 @@
  *   แนบรูปของที่คืนได้ไม่เกิน 6 รูป (หลักฐาน) · ผู้ดูแลคลังยื่นแทนแล้ว "ตรวจรับทันที" ได้
  *   "คืนได้" = เบิกไป − คืน/ปิดแล้ว − อยู่ในใบคืนอื่นที่รอตรวจรับ (server ตรวจซ้ำอีกชั้น)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, TextField, IconButton, Alert,
@@ -15,10 +16,9 @@ import { CloseRounded as Close, AddRounded as Add, RemoveRounded as Remove, Atta
 
 import { prepareUploadFile, ACCEPT_ALL } from "@/shared/utils/fileUpload";
 import StockService, { errorText } from "../services/StockService";
-import { STOCK_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, CONDITIONS, fmt } from "../stockMeta";
+import { TEXT_MAIN, TEXT_SUB, BORDER_MAIN, CONDITIONS, fmt } from "../stockMeta";
 import { FIELD_SX, Label, Section, Thumb, KindTag, SignatureToggle } from "./StockBits";
 
-const RT_TONE = "#0f766e";
 const MAX_PHOTOS = 6;
 
 export default function StockReturnForm({ open, request: sr, items = [], canManage, onClose, onSaved }) {
@@ -87,12 +87,12 @@ export default function StockReturnForm({ open, request: sr, items = [], canMana
     <Dialog open={open} onClose={() => !busy && onClose()} fullWidth maxWidth="md" fullScreen={isMobile}>
       <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}` }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "1.08rem" }}>ใบคืนของ</Typography>
-          <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB }} noWrap>อ้างใบเบิก {sr?.docNo} · {sr?.requester?.name}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl }}>ใบคืนของ</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }} noWrap>อ้างใบเบิก {sr?.docNo} · {sr?.requester?.name}</Typography>
         </Box>
         <IconButton onClick={onClose} disabled={busy}><Close /></IconButton>
       </DialogTitle>
-      <DialogContent sx={{ bgcolor: "#f8fafc", pt: "16px !important" }}>
+      <DialogContent sx={{ bgcolor: C.surface, pt: "16px !important" }}>
         <Stack spacing={1.5}>
           <Section n={1} title="รายการที่คืน" hint="ใส่จำนวนและสภาพของจริงที่ส่งคืน — ผู้ดูแลคลังจะตรวจก่อนรับเข้า">
             <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, overflow: "hidden" }}>
@@ -101,35 +101,35 @@ export default function StockReturnForm({ open, request: sr, items = [], canMana
                 const r = row(id);
                 const off = l.can <= 0;
                 return (
-                  <Box key={id} sx={{ px: 1.5, py: 1.25, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0, bgcolor: r.qty > 0 ? "#f0fdfa" : "#fff", opacity: off ? 0.55 : 1 }}>
+                  <Box key={id} sx={{ px: 1.5, py: 1.25, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0, bgcolor: r.qty > 0 ? C.tealSoft : C.white, opacity: off ? 0.55 : 1 }}>
                     <Stack direction="row" spacing={1.25} alignItems="center">
                       <Thumb item={photoOf.get(String(l.item)) || { kind: l.kind }} size={42} />
                       <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.9rem" }}>{l.name}</Typography>
+                        <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md }}>{l.name}</Typography>
                         <Stack direction="row" spacing={0.75} alignItems="center">
                           <KindTag kind={l.kind} />
-                          <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }} noWrap>
+                          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }} noWrap>
                             เบิก {fmt(l.qty)} · คืนได้ {fmt(l.can)} {l.unit}{held?.[id] ? ` (รอตรวจ ${fmt(held[id])})` : ""}
                           </Typography>
                         </Stack>
                       </Box>
-                      <Stack direction="row" alignItems="center" sx={{ height: 36, border: `1px solid #d7dde5`, borderRadius: 2, bgcolor: "#fff", flexShrink: 0 }}>
+                      <Stack direction="row" alignItems="center" sx={{ height: 36, border: `1px solid ${C.line}`, borderRadius: 2, bgcolor: C.white, flexShrink: 0 }}>
                         <IconButton size="small" disabled={off || r.qty <= 0} onClick={() => setRow(id, { qty: r.qty - 1 })}><Remove sx={{ fontSize: 17 }} /></IconButton>
                         <TextField variant="standard" value={r.qty} disabled={off}
                           onChange={(e) => setRow(id, { qty: Math.min(l.can, Math.max(0, Math.floor(Number(e.target.value.replace(/\D/g, "")) || 0))) })}
-                          inputProps={{ inputMode: "numeric", style: { textAlign: "center", width: 36, fontWeight: 800 } }} InputProps={{ disableUnderline: true }} />
+                          inputProps={{ inputMode: "numeric", style: { textAlign: "center", width: 36, fontWeight: FW.bold } }} InputProps={{ disableUnderline: true }} />
                         <IconButton size="small" disabled={off || r.qty >= l.can} onClick={() => setRow(id, { qty: r.qty + 1 })}><Add sx={{ fontSize: 17 }} /></IconButton>
                       </Stack>
                     </Stack>
                     {r.qty > 0 && (
                       <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mt: 1, pl: { sm: 6.5 } }}>
-                        <Stack direction="row" sx={{ p: 0.4, borderRadius: 2, bgcolor: "#f1f5f9", flexShrink: 0 }}>
+                        <Stack direction="row" sx={{ p: 0.4, borderRadius: 2, bgcolor: C.fill, flexShrink: 0 }}>
                           {Object.entries(CONDITIONS).filter(([, c]) => !c.assetOnly || l.kind === "asset").map(([k, c]) => {
                             const on = r.condition === k;
                             return (
                               <ButtonBase key={k} onClick={() => setRow(id, { condition: k })}
-                                sx={{ px: 1.5, height: 30, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: on ? 800 : 600,
-                                  color: on ? c.color : TEXT_SUB, bgcolor: on ? "#fff" : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>
+                                sx={{ px: 1.5, height: 30, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: on ? FW.bold : FW.semi,
+                                  color: on ? c.color : TEXT_SUB, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>
                                 {c.label}
                               </ButtonBase>
                             );
@@ -139,7 +139,7 @@ export default function StockReturnForm({ open, request: sr, items = [], canMana
                           <TextField size="small" fullWidth sx={FIELD_SX} value={r.note} onChange={(e) => setRow(id, { note: e.target.value })}
                             placeholder={r.condition === "lost" ? "เล่าเหตุการณ์ที่หาย (บังคับ)" : "อาการชำรุด (บังคับ)"} error={!r.note.trim()} />
                         ) : (
-                          <Typography sx={{ fontSize: "0.76rem", color: CONDITIONS.good.color, alignSelf: "center" }}>{CONDITIONS.good.effect}</Typography>
+                          <Typography sx={{ fontSize: FS.sm, color: CONDITIONS.good.color, alignSelf: "center" }}>{CONDITIONS.good.effect}</Typography>
                         )}
                       </Stack>
                     )}
@@ -154,20 +154,20 @@ export default function StockReturnForm({ open, request: sr, items = [], canMana
               {photos.map((p, i) => (
                 <Box key={p.preview} sx={{ position: "relative", width: 76, height: 76, borderRadius: 2, overflow: "hidden", border: `1px solid ${BORDER_MAIN}` }}>
                   {p.isImage ? <Box component="img" src={p.preview} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : (
-                    <Stack alignItems="center" justifyContent="center" spacing={0.25} sx={{ width: "100%", height: "100%", bgcolor: "#f8fafc", px: 0.5 }}>
-                      <InsertDriveFile sx={{ fontSize: 26, color: "#dc2626" }} />
-                      <Typography noWrap sx={{ fontSize: "0.62rem", color: TEXT_SUB, maxWidth: "100%" }}>{p.file.name}</Typography>
+                    <Stack alignItems="center" justifyContent="center" spacing={0.25} sx={{ width: "100%", height: "100%", bgcolor: C.surface, px: 0.5 }}>
+                      <InsertDriveFile sx={{ fontSize: 26, color: C.red }} />
+                      <Typography noWrap sx={{ fontSize: FS.micro, color: TEXT_SUB, maxWidth: "100%" }}>{p.file.name}</Typography>
                     </Stack>
                   )}
                   <IconButton size="small" onClick={() => setPhotos((cur) => cur.filter((_, j) => j !== i))}
-                    sx={{ position: "absolute", top: 2, right: 2, width: 22, height: 22, bgcolor: "rgba(15,23,42,.6)", color: "#fff", "&:hover": { bgcolor: "rgba(15,23,42,.8)" } }}>
+                    sx={{ position: "absolute", top: 2, right: 2, width: 22, height: 22, bgcolor: "rgba(15,23,42,.6)", color: C.white, "&:hover": { bgcolor: "rgba(15,23,42,.8)" } }}>
                     <Close sx={{ fontSize: 14 }} />
                   </IconButton>
                 </Box>
               ))}
               {photos.length < MAX_PHOTOS && (
-                <ButtonBase onClick={() => fileRef.current?.click()} sx={{ width: 76, height: 76, borderRadius: 2, border: "2px dashed #d7dde5", flexDirection: "column", gap: 0.25, color: TEXT_SUB, fontFamily: "inherit", fontSize: "0.72rem" }}>
-                  <AttachFile sx={{ fontSize: 24, color: "#94a3b8" }} />แนบไฟล์
+                <ButtonBase onClick={() => fileRef.current?.click()} sx={{ width: 76, height: 76, borderRadius: 2, border: `2px dashed ${C.line}`, flexDirection: "column", gap: 0.25, color: TEXT_SUB, fontFamily: "inherit", fontSize: FS.xs }}>
+                  <AttachFile sx={{ fontSize: 24, color: C.faint }} />แนบไฟล์
                 </ButtonBase>
               )}
               <input ref={fileRef} type="file" accept={ACCEPT_ALL} multiple hidden onChange={(e) => { const f = e.target.files; if (f?.length) addPhotos(f); e.target.value = ""; }} />
@@ -176,7 +176,7 @@ export default function StockReturnForm({ open, request: sr, items = [], canMana
             <TextField fullWidth size="small" sx={FIELD_SX} value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} placeholder="เช่น ใช้ไม่หมด คืนส่วนที่เหลือ" />
             {canManage && (
               <FormControlLabel sx={{ mt: 1 }} control={<Checkbox checked={receiveNow} onChange={(e) => setReceiveNow(e.target.checked)} />}
-                label={<Typography sx={{ fontSize: "0.86rem" }}>ตรวจรับคืนทันที <Box component="span" sx={{ color: TEXT_SUB }}>(ผู้ดูแลคลังรับของจากมือผู้คืนแล้ว)</Box></Typography>} />
+                label={<Typography sx={{ fontSize: FS.base }}>ตรวจรับคืนทันที <Box component="span" sx={{ color: TEXT_SUB }}>(ผู้ดูแลคลังรับของจากมือผู้คืนแล้ว)</Box></Typography>} />
             )}
           </Section>
           <SignatureToggle checked={useSignature} onChange={setUseSignature} slotLabel={canManage && receiveNow ? "ผู้คืน + ผู้ตรวจรับ" : "ผู้คืนของ"} />
@@ -184,13 +184,13 @@ export default function StockReturnForm({ open, request: sr, items = [], canMana
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 2.5, py: 1.5, borderTop: `1px solid ${BORDER_MAIN}` }}>
-        <Typography sx={{ flex: 1, fontSize: "0.82rem", color: TEXT_SUB }}>
+        <Typography sx={{ flex: 1, fontSize: FS.base, color: TEXT_SUB }}>
           คืน <b style={{ color: TEXT_MAIN }}>{picked.length}</b> รายการ{totalQty ? ` · ${fmt(totalQty)} หน่วย` : ""}
         </Typography>
-        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: 700 }}>ยกเลิก</Button>
+        <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ยกเลิก</Button>
         <Button variant="contained" onClick={submit} disabled={busy || held === null || !picked.length}
           startIcon={busy ? <CircularProgress size={15} color="inherit" /> : <AssignmentReturn />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, px: 2.5, boxShadow: "none", bgcolor: RT_TONE, "&:hover": { bgcolor: STOCK_DARK, boxShadow: "none" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
           {canManage && receiveNow ? "บันทึกและรับคืน" : "ยื่นใบคืน"}
         </Button>
       </DialogActions>

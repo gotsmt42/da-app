@@ -7,6 +7,7 @@
  * ข้อมูล: โหลดรายการใบเสนอราคาแยกครั้งเดียวทั้งแอป (แคชในหน่วยความจำ) · มีการบันทึกงาน (realtime "events") = โหลดใหม่
  *    ไม่ยิงคำขอแยกทีละการ์ด
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Box, Stack, Typography } from "@mui/material";
@@ -59,9 +60,9 @@ export default function RefQuotesBar({ event, sx }) {
   const mine = refQuotesOf(all, event);
   if (!mine.length) return null;
   return (
-    <Box sx={{ px: 1.25, py: 1, borderRadius: 2.5, border: "1px solid #dbeafe", bgcolor: "#f8fbff", ...sx }}>
-      <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6, fontSize: "0.78rem", fontWeight: 800, color: "#1e293b", mb: 0.75 }}>
-        <RequestQuoteRounded sx={{ fontSize: 17, color: "#2563eb" }} />ใบเสนอราคาแยกที่อิงงานนี้ <Box component="span" sx={{ color: "#64748b", fontWeight: 600 }}>· {mine.length} ใบ</Box>
+    <Box sx={{ px: 1.25, py: 1, borderRadius: 2.5, border: `1px solid ${C.blueTint}`, bgcolor: C.surface, ...sx }}>
+      <Typography sx={{ display: "flex", alignItems: "center", gap: 0.6, fontSize: FS.sm, fontWeight: FW.bold, color: C.ink, mb: 0.75 }}>
+        <RequestQuoteRounded sx={{ fontSize: 17, color: C.blue }} />ใบเสนอราคาแยกที่อิงงานนี้ <Box component="span" sx={{ color: C.muted, fontWeight: FW.semi }}>· {mine.length} ใบ</Box>
       </Typography>
       <Stack spacing={0.6}>
         {mine.map((q) => {
@@ -69,16 +70,16 @@ export default function RefQuotesBar({ event, sx }) {
           return (
             <Box key={q._id} component="button" type="button" onClick={(e) => { e.stopPropagation(); navigate(`/finance?tab=quotations&jobId=${q._id}`); }}
               sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%", minWidth: 0, textAlign: "left", font: "inherit", cursor: "pointer",
-                px: 1, py: 0.75, borderRadius: 2, border: "1px solid #e6e9ef", bgcolor: "#fff", "&:hover": { borderColor: "#93c5fd" } }}>
+                px: 1, py: 0.75, borderRadius: 2, border: `1px solid ${C.line}`, bgcolor: C.white, "&:hover": { borderColor: C.blueMid } }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: "0.82rem", fontWeight: 800, color: "#0f172a" }}>{q.title || "ใบเสนอราคา"}</Typography>
-                <Typography noWrap sx={{ fontSize: "0.7rem", color: "#64748b" }}>
+                <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>{q.title || "ใบเสนอราคา"}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.micro, color: C.muted }}>
                   {[q.quotationNo, q.quotationAmount ? `฿${Number(q.quotationAmount).toLocaleString("th-TH", { minimumFractionDigits: 2 })}` : "", q.responsiblePerson].filter(Boolean).join(" · ") || "ยังไม่มีเลขที่"}
                 </Typography>
               </Box>
-              <Box component="span" sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", height: 22, px: 0.9, borderRadius: 99, fontSize: "0.68rem", fontWeight: 800, whiteSpace: "nowrap",
+              <Box component="span" sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", height: 22, px: 0.9, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap",
                 color: st.color, bgcolor: alpha(st.color, 0.1) }}>{st.short || st.label}</Box>
-              <ChevronRightRounded sx={{ fontSize: 18, color: "#94a3b8", flexShrink: 0 }} />
+              <ChevronRightRounded sx={{ fontSize: 18, color: C.faint, flexShrink: 0 }} />
             </Box>
           );
         })}

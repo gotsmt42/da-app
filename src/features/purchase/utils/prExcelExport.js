@@ -8,7 +8,7 @@ import { thaiDate } from "@/shared/utils/thaiDate";
 import { prStatus, priorityMeta, prJobText } from "../prMeta";
 import { pendingReceiveOf } from "./prReport";
 
-const HEAD_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE2E8F0" } };
+const HEAD_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6E9EF" } };
 
 const sheet = (wb, name, title, headers, rows, widths, moneyCols = []) => {
   const ws = wb.addWorksheet(name);

@@ -77,8 +77,8 @@ export function buildWorkerValueReport(jobs, { only = "", roundLabel } = {}) {
 
 const F = "Tahoma";
 const C = {
-  headerBg: "FF1E293B", headerText: "FFFFFFFF", bandBg: "FFE8EEF7", bandText: "FF0F172A",
-  title: "FF0F172A", sub: "FF64748B", border: "FFE2E8F0", zebra: "FFF8FAFC", warn: "FFB45309", accent: "FF1D4ED8", muted: "FF94A3B8",
+  headerBg: "FF0F172A", headerText: "FFFFFFFF", bandBg: "FFE8EEF7", bandText: "FF0F172A",
+  title: "FF0F172A", sub: "FF64748B", border: "FFE6E9EF", zebra: "FFF8FAFC", warn: "FFB45309", accent: "FF1D4ED8", muted: "FF94A3B8",
 };
 const border = { top: { style: "thin", color: { argb: C.border } }, left: { style: "thin", color: { argb: C.border } }, bottom: { style: "thin", color: { argb: C.border } }, right: { style: "thin", color: { argb: C.border } } };
 const MONEY = "#,##0.00";

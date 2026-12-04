@@ -8,6 +8,7 @@
  *
  * ⚠️ ไม่อนุมัติต้องมีเหตุผลเสมอ — ตีกลับเปล่าๆ ทำให้ผู้แจ้งส่งกลับมาเหมือนเดิมแล้ววนอยู่อย่างนั้น
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import {
@@ -91,14 +92,14 @@ export default function ReviewDialog({ dispatch, mode = "approve", onClose, onRe
           <Box
             sx={{
               width: 30, height: 30, borderRadius: 2, flexShrink: 0,
-              bgcolor: alpha(approving ? "#10b981" : "#ef4444", 0.14),
-              color: approving ? "#059669" : "#dc2626",
+              bgcolor: alpha(approving ? C.green : C.red, 0.14),
+              color: approving ? C.green : C.red,
               display: "flex", alignItems: "center", justifyContent: "center",
             }}
           >
             {approving ? <CheckCircle sx={{ fontSize: 18 }} /> : <Cancel sx={{ fontSize: 18 }} />}
           </Box>
-          <Typography sx={{ fontWeight: 800, fontSize: "1rem" }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>
             {approving ? "อนุมัติและลงตารางงาน" : "ตีกลับให้ผู้แจ้งแก้ไข"}
           </Typography>
         </Stack>
@@ -126,7 +127,7 @@ export default function ReviewDialog({ dispatch, mode = "approve", onClose, onRe
               select fullWidth size="small" label="ผู้รับผิดชอบ"
               value={responsibleId} onChange={(e) => setResponsibleId(e.target.value)}
               helperText="เว้นว่างได้ถ้ายังไม่รู้ว่าใครว่าง — มอบหมายทีหลังได้จากกล่องใบแจ้งงาน"
-              FormHelperTextProps={{ sx: { fontSize: "0.68rem", mx: 0 } }}
+              FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
             >
               <MenuItem value="">— ยังไม่ระบุ —</MenuItem>
               {people.map((u) => (
@@ -136,8 +137,8 @@ export default function ReviewDialog({ dispatch, mode = "approve", onClose, onRe
               ))}
             </TextField>
 
-            <Box sx={{ mt: 2, p: 1.25, borderRadius: 2, bgcolor: alpha("#10b981", 0.07), border: "1px solid", borderColor: alpha("#10b981", 0.3) }}>
-              <Typography variant="caption" sx={{ color: "#047857", fontWeight: 700 }}>
+            <Box sx={{ mt: 2, p: 1.25, borderRadius: 2, bgcolor: alpha(C.green, 0.07), border: "1px solid", borderColor: alpha(C.green, 0.3) }}>
+              <Typography variant="caption" sx={{ color: C.greenDark, fontWeight: FW.semi }}>
                 จะลงแผนงาน {dayCount > 1 ? `${dayCount} วัน · ` : ""}
                 {moment(start).format("D MMM")}
                 {dayCount > 1 ? ` – ${moment(end).format("D MMM")}` : ""}
@@ -175,9 +176,9 @@ export default function ReviewDialog({ dispatch, mode = "approve", onClose, onRe
         <Button
           variant="contained" onClick={submit} disabled={busy || (!approving && !reason.trim())}
           sx={{
-            textTransform: "none", fontWeight: 800, borderRadius: 2, px: 3,
-            bgcolor: approving ? "#10b981" : "#ef4444",
-            "&:hover": { bgcolor: approving ? "#059669" : "#dc2626" },
+            textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 3,
+            bgcolor: approving ? C.green : C.red,
+            "&:hover": { bgcolor: approving ? C.green : C.red },
           }}
         >
           {busy ? "กำลังบันทึก..." : approving ? "ยืนยันลงตารางงาน" : "ยืนยันตีกลับ"}

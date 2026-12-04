@@ -12,6 +12,7 @@
  *                  และดูล่วงหน้าปีถัดไปได้ (extraYears) สำหรับสัญญาที่ยังไม่ต่อ
  * เดือนเก็บเป็นสตริง "YYYY-MM" (ค.ศ.) — แสดงผลเป็น พ.ศ. ผ่าน thaiMonthLabel
  */
+import { C } from "@/shared/theme";
 import moment from "moment";
 import { contractYearsOf, perYearOf, totalRoundsOf, formatRoundLabel, contractYearLabel, DEFAULT_INTERVAL_MONTHS } from "./contractRounds";
 
@@ -109,12 +110,12 @@ export const suggestFirstMonth = (c, { prev = null, today = new Date() } = {}) =
 
 /** สถานะของแต่ละครั้งในแผน — ป้าย/สีชุดเดียวทั้งหน้าจอ PDF และ Excel */
 export const PLAN_STATES = {
-  done: { label: "เข้าแล้ว", color: "#15803d", bg: "#f0fdf4" },
-  scheduled: { label: "ลงตารางแล้ว", color: "#2563eb", bg: "#eff6ff" },
-  due: { label: "ถึงเดือนนี้ · ยังไม่ลงตาราง", short: "ถึงเดือนนี้", color: "#b45309", bg: "#fffbeb" },
-  overdue: { label: "เลยเดือนแล้ว · ยังไม่ลงตาราง", short: "เลยเดือนแล้ว", color: "#b91c1c", bg: "#fef2f2" },
-  planned: { label: "ยังไม่ถึงเดือน", color: "#475569", bg: "#f8fafc" },
-  projected: { label: "ปีถัดไป (ถ้าต่อสัญญา)", short: "ปีถัดไป", color: "#64748b", bg: "#ffffff" },
+  done: { label: "เข้าแล้ว", color: C.greenDark, bg: C.greenSoft },
+  scheduled: { label: "ลงตารางแล้ว", color: C.blue, bg: C.blueSoft },
+  due: { label: "ถึงเดือนนี้ · ยังไม่ลงตาราง", short: "ถึงเดือนนี้", color: C.amberDark, bg: C.amberSoft },
+  overdue: { label: "เลยเดือนแล้ว · ยังไม่ลงตาราง", short: "เลยเดือนแล้ว", color: C.redDark, bg: C.redSoft },
+  planned: { label: "ยังไม่ถึงเดือน", color: C.sub, bg: C.surface },
+  projected: { label: "ปีถัดไป (ถ้าต่อสัญญา)", short: "ปีถัดไป", color: C.muted, bg: C.white },
 };
 
 /**
@@ -214,11 +215,11 @@ export const sentPlanOf = (c) => {
 
 /** เทียบการลงงานจริงกับเดือนที่แจ้งลูกค้า */
 export const ADHERENCE = {
-  ontime: { label: "ตรงตามที่แจ้ง", short: "ตรงแผน", color: "#15803d", bg: "#f0fdf4" },
-  shifted: { label: "คลาดจากที่แจ้ง", short: "คลาด", color: "#b45309", bg: "#fffbeb" },
-  missed: { label: "เลยเดือนที่แจ้ง · ยังไม่ลงงาน", short: "เลยเดือน", color: "#b91c1c", bg: "#fef2f2" },
-  due: { label: "ถึงเดือนที่แจ้ง · ยังไม่ลงงาน", short: "เดือนนี้", color: "#b45309", bg: "#fffbeb" },
-  upcoming: { label: "ยังไม่ถึงเดือนที่แจ้ง", short: "ยังไม่ถึง", color: "#475569", bg: "#f8fafc" },
+  ontime: { label: "ตรงตามที่แจ้ง", short: "ตรงแผน", color: C.greenDark, bg: C.greenSoft },
+  shifted: { label: "คลาดจากที่แจ้ง", short: "คลาด", color: C.amberDark, bg: C.amberSoft },
+  missed: { label: "เลยเดือนที่แจ้ง · ยังไม่ลงงาน", short: "เลยเดือน", color: C.redDark, bg: C.redSoft },
+  due: { label: "ถึงเดือนที่แจ้ง · ยังไม่ลงงาน", short: "เดือนนี้", color: C.amberDark, bg: C.amberSoft },
+  upcoming: { label: "ยังไม่ถึงเดือนที่แจ้ง", short: "ยังไม่ถึง", color: C.sub, bg: C.surface },
 };
 
 /**

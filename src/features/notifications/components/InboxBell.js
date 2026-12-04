@@ -6,6 +6,7 @@
  *   • ยังไม่อ่าน = จุดสี + ตัวหนา · กดรายการ = อ่านแล้ว + พาไปหน้านั้น · "อ่านทั้งหมด" ด้านบน
  *   • จอคอม: กล่องลอยใต้กระดิ่ง · มือถือ: แผ่นเต็มจอจากด้านล่าง
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -14,28 +15,29 @@ import {
   Box, IconButton, Badge, Tooltip, Popover, Typography, Stack, Button, Drawer, useMediaQuery, ButtonBase, CircularProgress,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, DoneAllRounded as DoneAll, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description } from "@mui/icons-material";
+import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import { departmentOf } from "@/shared/utils/roles";
 import useInbox, { markInboxRead, markAllInboxRead, clearReadInbox, loadMoreInbox } from "@/shared/hooks/useInbox";
+import { cleanText, noticeTone } from "@/shared/utils/notifyText";
 import { SHEET_DURATION, SHEET_EASING } from "@/shared/ui/MobileSheet";
 
-const TEXT_MAIN = "#0f172a";
-const TEXT_SUB = "#64748b";
-const BORDER = "#e6e9ef";
+const TEXT_MAIN = C.ink;
+const TEXT_SUB = C.muted;
+const BORDER = C.line;
 
 /** ไอคอน/สีตามปลายทางของแจ้งเตือน — อ่านจาก url ไม่ต้องให้ทุก route ส่งชนิดมาเอง */
 const KINDS = [
   // ⚠️ ฝ่ายขายต้องมาก่อน — "/event?dept=sales" ขึ้นต้นด้วย /event เหมือนตารางงานช่าง
-  { re: /^\/sales|[?&]dept=sales/, icon: Storefront, color: "#0891b2", label: "ฝ่ายขาย" },
-  { re: /^\/expenses/, icon: AccountBalanceWallet, color: "#0d9488", label: "เบิกค่าใช้จ่าย" },
-  { re: /^\/purchase/, icon: ShoppingCart, color: "#4338ca", label: "จัดซื้อ" },
-  { re: /^\/ot/, icon: AccessTime, color: "#0891b2", label: "OT" },
-  { re: /^\/dispatch/, icon: AssignmentInd, color: "#7c3aed", label: "คำขอลงงาน" },
-  { re: /^\/website/, icon: MarkEmailUnread, color: "#0f172a", label: "เว็บไซต์" },
-  { re: /^\/(event|calendar)/, icon: CalendarMonth, color: "#dc2626", label: "ตารางงาน" },
-  { re: /^\/contracts/, icon: Description, color: "#ea580c", label: "สัญญา · ภาพรวมงาน" },
-  { re: /^\/(operation|technician|contracts|jobs)/, icon: Build, color: "#dc2626", label: "งาน" },
+  { re: /^\/sales|[?&]dept=sales/, icon: Storefront, color: C.cyan, label: "ฝ่ายขาย" },
+  { re: /^\/expenses/, icon: AccountBalanceWallet, color: C.teal, label: "เบิกค่าใช้จ่าย" },
+  { re: /^\/purchase/, icon: ShoppingCart, color: C.purpleDark, label: "จัดซื้อ" },
+  { re: /^\/ot/, icon: AccessTime, color: C.cyan, label: "OT" },
+  { re: /^\/dispatch/, icon: AssignmentInd, color: C.purple, label: "คำขอลงงาน" },
+  { re: /^\/website/, icon: MarkEmailUnread, color: C.ink, label: "เว็บไซต์" },
+  { re: /^\/(event|calendar)/, icon: CalendarMonth, color: C.red, label: "ตารางงาน" },
+  { re: /^\/contracts/, icon: Description, color: C.orange, label: "สัญญา · ภาพรวมงาน" },
+  { re: /^\/(operation|technician|contracts|jobs)/, icon: Build, color: C.red, label: "งาน" },
 ];
 /**
  * ✅ (9 ต.ค. 2569 ผู้ใช้: "การแจ้งเตือนของหน้าเซล ช่าง ให้แยกให้ถูกต้อง") หมวดของแจ้งเตือน — อ่านจาก url
@@ -56,7 +58,7 @@ const sectionOfPage = (loc, myDept) => {
   return s === "other" ? "all" : s;
 };
 
-const kindOf = (url) => KINDS.find((k) => k.re.test(String(url || ""))) || { icon: Notifications, color: "#475569", label: "ระบบ" };
+const kindOf = (url) => KINDS.find((k) => k.re.test(String(url || ""))) || { icon: Notifications, color: C.sub, label: "ระบบ" };
 
 const timeText = (d) => {
   const m = moment(d);
@@ -65,34 +67,43 @@ const timeText = (d) => {
   return m.format("D MMM HH:mm");
 };
 
+/**
+ * 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ตรงแจ้งเตือนต่างๆ ให้ดูง่าย คลีน สวยงาม") แถวพื้นขาวเหมือนกันทุกแถว (เดิมพื้นคนละสีตามหมวด + อีโมจิ + เวลาหลายสี)
+ *    ไอคอน = หมวด · สีไอคอน = ความหมาย (เขียวสำเร็จ · เหลืองเตือน · แดงไม่อนุมัติ · น้ำเงินทั่วไป) · ยังไม่อ่าน = ตัวหนา + จุดน้ำเงิน
+ */
 const Item = ({ n, onOpen }) => {
   const k = kindOf(n.url);
   const Icon = k.icon;
   const unread = !n.readAt;
+  const tone = unread ? noticeTone(n.title) : C.faint;
   return (
-    <ButtonBase onClick={() => onOpen(n)} sx={{
-      width: "100%", display: "flex", alignItems: "flex-start", gap: 1.25, px: 2, py: 1.25, textAlign: "left",
-      bgcolor: unread ? alpha(k.color, 0.045) : "transparent", "&:hover": { bgcolor: alpha(k.color, 0.08) },
-      borderBottom: `1px solid ${BORDER}`,
-    }}>
-      <Box sx={{ width: 36, height: 36, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(k.color, unread ? 0.14 : 0.07), color: unread ? k.color : TEXT_SUB }}>
-        <Icon sx={{ fontSize: 19 }} />
+    <ButtonBase onClick={() => onOpen(n)} sx={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 1.5, px: 2, py: 1.5, textAlign: "left", fontFamily: "inherit", bgcolor: C.white, "&:hover": { bgcolor: C.surface } }}>
+      <Box sx={{ width: 40, height: 40, borderRadius: "12px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: unread ? alpha(tone, 0.1) : C.fill, color: tone }}>
+        <Icon sx={{ fontSize: 20 }} />
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Stack direction="row" spacing={1} alignItems="baseline">
-          <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: unread ? 800 : 600, color: unread ? TEXT_MAIN : "#334155", lineHeight: 1.35 }}>{n.title}</Typography>
-          <Typography sx={{ fontSize: "0.68rem", color: unread ? k.color : "#94a3b8", fontWeight: unread ? 700 : 500, whiteSpace: "nowrap" }}>{timeText(n.createdAt)}</Typography>
-        </Stack>
+        <Typography sx={{ fontSize: FS.md, fontWeight: unread ? FW.semi : FW.regular, color: unread ? TEXT_MAIN : C.sub, lineHeight: 1.4 }}>{cleanText(n.title)}</Typography>
         {n.body && (
-          <Typography sx={{ fontSize: "0.79rem", color: unread ? "#334155" : TEXT_SUB, lineHeight: 1.4, mt: 0.25, display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "pre-line" }}>
-            {n.body}
+          <Typography sx={{ mt: 0.25, fontSize: FS.base, color: TEXT_SUB, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", whiteSpace: "pre-line" }}>
+            {cleanText(n.body)}
           </Typography>
         )}
-        <Typography sx={{ fontSize: "0.66rem", color: "#94a3b8", mt: 0.25 }}>{k.label}</Typography>
+        <Typography sx={{ mt: 0.4, fontSize: FS.xs, color: C.faint }}>{timeText(n.createdAt)} · {k.label}</Typography>
       </Box>
-      {unread && <Box sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: "#ef4444", mt: 0.75, flexShrink: 0 }} />}
+      <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: unread ? C.blue : "transparent", mt: 0.9, flexShrink: 0 }} />
     </ButtonBase>
   );
+};
+
+/** แบ่งกลุ่มตามวัน: วันนี้ · เมื่อวาน · 7 วันที่ผ่านมา · ก่อนหน้านี้ */
+const groupByDay = (rows) => {
+  const g = [["วันนี้", []], ["เมื่อวาน", []], ["7 วันที่ผ่านมา", []], ["ก่อนหน้านี้", []]];
+  const today = moment().startOf("day");
+  rows.forEach((n) => {
+    const d = today.diff(moment(n.createdAt).startOf("day"), "days");
+    g[d <= 0 ? 0 : d === 1 ? 1 : d <= 7 ? 2 : 3][1].push(n);
+  });
+  return g.filter(([, r]) => r.length);
 };
 
 export default function InboxBell({ dark = false }) {
@@ -131,70 +142,54 @@ export default function InboxBell({ dark = false }) {
   const activeSection = showSections ? section : "all";
   const inSection = activeSection === "all" ? items : items.filter((n) => sectionOf(n.url, myDept) === activeSection);
   const list = tab === "unread" ? inSection.filter((n) => !n.readAt) : inSection;
-  const fresh = list.filter((n) => moment().diff(moment(n.createdAt), "hours") < 24);
-  const older = list.filter((n) => moment().diff(moment(n.createdAt), "hours") >= 24);
   const hasRead = items.some((n) => n.readAt);
 
   const content = (
     <Box sx={{ display: "flex", flexDirection: "column", height: isMobile ? "100%" : "auto", maxHeight: isMobile ? "100%" : 560 }}>
-      <Box sx={{ px: 2, pt: 1.5, pb: 1, borderBottom: `1px solid ${BORDER}`, flexShrink: 0 }}>
-        <Stack direction="row" alignItems="center" spacing={1}>
-          <Typography sx={{ flex: 1, fontWeight: 900, fontSize: "1.02rem", color: TEXT_MAIN }}>การแจ้งเตือน</Typography>
+      {/* หัว: ชื่อ + อ่านทั้งหมด · เม็ดเลือกแถวเดียว (ทั้งหมด · ยังไม่อ่าน · หมวด) */}
+      <Box sx={{ pt: 1.75, pb: 1.25, flexShrink: 0 }}>
+        <Stack direction="row" alignItems="center" spacing={1} sx={{ pl: 2, pr: 1 }}>
+          <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.xxl, color: TEXT_MAIN }}>การแจ้งเตือน</Typography>
           {unread > 0 && (
-            <Button size="small" startIcon={<DoneAll sx={{ fontSize: 17 }} />} onClick={markAllInboxRead} sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB }}>
-              อ่านทั้งหมด
-            </Button>
+            <Button size="small" onClick={markAllInboxRead} sx={{ textTransform: "none", fontWeight: FW.medium, fontSize: FS.base, color: C.blue }}>อ่านทั้งหมด</Button>
           )}
-          {isMobile && <IconButton size="small" aria-label="ปิด" onClick={close}><Close /></IconButton>}
+          {isMobile && <IconButton aria-label="ปิด" onClick={close}><Close /></IconButton>}
         </Stack>
-        <Stack direction="row" spacing={0.75} sx={{ mt: 1 }}>
-          {[["all", "ทั้งหมด"], ["unread", `ยังไม่อ่าน${unread ? ` (${unread > 99 ? "99+" : unread})` : ""}`]].map(([v, l]) => (
-            <Box key={v} component="button" type="button" onClick={() => setTab(v)} sx={{
-              border: 0, cursor: "pointer", px: 1.5, height: 28, borderRadius: 999, fontSize: "0.78rem", fontWeight: 700, fontFamily: "inherit",
-              bgcolor: tab === v ? "#eff6ff" : "#f1f5f9", color: tab === v ? "#1d4ed8" : "#475569",
-            }}>{l}</Box>
+        <Box sx={{ display: "flex", gap: 0.75, mt: 1, px: 2, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+          {[
+            { k: "all", label: "ทั้งหมด", on: tab === "all" && activeSection === "all", go: () => { setTab("all"); setSection("all"); } },
+            { k: "unread", label: "ยังไม่อ่าน", n: unread, on: tab === "unread", go: () => { setTab("unread"); setSection("all"); } },
+            ...(showSections ? SECTIONS.filter(([k]) => usedSections.includes(k)).map(([k, label]) => ({ k, label, n: sectionStats[k].unread, on: tab === "all" && activeSection === k, go: () => { setTab("all"); setSection(k); } })) : []),
+          ].map((o) => (
+            <ButtonBase key={o.k} aria-pressed={o.on} onClick={o.go}
+              sx={{ flexShrink: 0, height: 34, px: 1.5, gap: 0.6, borderRadius: 99, fontFamily: "inherit", fontSize: FS.base, fontWeight: o.on ? FW.semi : FW.medium, bgcolor: o.on ? C.blue : C.fill, color: o.on ? C.white : C.text }}>
+              {o.label}
+              {o.n > 0 && <Box component="span" sx={{ fontWeight: FW.semi, color: o.on ? "rgba(255,255,255,.85)" : C.red }}>{o.n > 99 ? "99+" : o.n}</Box>}
+            </ButtonBase>
           ))}
-        </Stack>
-        {showSections && (
-          <Stack direction="row" spacing={0.5} sx={{ mt: 1, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-            {SECTIONS.filter(([k]) => k === "all" || usedSections.includes(k)).map(([k, l]) => {
-              const on = activeSection === k;
-              const u = sectionStats[k].unread;
-              return (
-                <Box key={k} component="button" type="button" onClick={() => setSection(k)} sx={{
-                  flexShrink: 0, border: 0, borderBottom: `2px solid ${on ? "#2563eb" : "transparent"}`, cursor: "pointer", px: 1, height: 30,
-                  fontSize: "0.8rem", fontWeight: on ? 800 : 600, fontFamily: "inherit", bgcolor: "transparent", color: on ? "#1d4ed8" : "#475569",
-                  display: "inline-flex", alignItems: "center", gap: 0.5,
-                }}>
-                  {l}
-                  {u > 0 && <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, bgcolor: "#ef4444", color: "#fff", fontSize: "0.66rem", fontWeight: 800, display: "inline-grid", placeItems: "center" }}>{u > 99 ? "99+" : u}</Box>}
-                </Box>
-              );
-            })}
-          </Stack>
-        )}
+        </Box>
       </Box>
       <Box sx={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
         {!loaded ? (
           <Stack alignItems="center" sx={{ py: 5 }}><CircularProgress size={24} /></Stack>
         ) : list.length === 0 ? (
           <Stack alignItems="center" spacing={1} sx={{ py: 6, px: 3, textAlign: "center" }}>
-            <NotificationsNone sx={{ fontSize: 44, color: "#cbd5e1" }} />
-            <Typography sx={{ fontWeight: 700, color: TEXT_SUB, fontSize: "0.9rem" }}>{tab === "unread" ? "อ่านครบทุกเรื่องแล้ว" : activeSection === "sales" ? "ยังไม่มีการแจ้งเตือนฝ่ายขาย" : activeSection === "service" ? "ยังไม่มีการแจ้งเตือนงานช่าง" : "ยังไม่มีการแจ้งเตือน"}</Typography>
-            <Typography variant="caption" sx={{ color: "#94a3b8" }}>งานใหม่ · ใบเบิก · OT · ใบขอซื้อ ที่เกี่ยวกับคุณจะเด้งมาที่นี่และบนจอมือถือ</Typography>
+            <NotificationsNone sx={{ fontSize: 44, color: C.lineStrong }} />
+            <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.md }}>{tab === "unread" ? "อ่านครบทุกเรื่องแล้ว" : activeSection === "sales" ? "ยังไม่มีการแจ้งเตือนฝ่ายขาย" : activeSection === "service" ? "ยังไม่มีการแจ้งเตือนงานช่าง" : "ยังไม่มีการแจ้งเตือน"}</Typography>
+            <Typography variant="caption" sx={{ color: C.faint }}>งานใหม่ · ใบเบิก · OT · ใบขอซื้อ ที่เกี่ยวกับคุณจะเด้งมาที่นี่และบนจอมือถือ</Typography>
           </Stack>
         ) : (
           <>
-            {[["วันนี้", fresh], ["ก่อนหน้านี้", older]].filter(([, rows]) => rows.length).map(([title, rows]) => (
-              <Box key={title}>
-                <Typography sx={{ px: 2, pt: 1.25, pb: 0.5, fontSize: "0.72rem", fontWeight: 800, color: "#94a3b8" }}>{title}</Typography>
-                {rows.map((n) => <Item key={n._id} n={n} onOpen={openItem} />)}
+            {groupByDay(list).map(([title, rows]) => (
+              <Box key={title} sx={{ pb: 1 }}>
+                <Typography sx={{ px: 2, pt: 1, pb: 0.5, fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{title}</Typography>
+                <Box sx={{ "& > * + *": { borderTop: `1px solid ${C.fill}` } }}>{rows.map((n) => <Item key={n._id} n={n} onOpen={openItem} />)}</Box>
               </Box>
             ))}
             {hasMore && tab === "all" && (
               <Stack alignItems="center" sx={{ py: 1.25 }}>
                 <Button size="small" disabled={more} onClick={async () => { setMore(true); try { await loadMoreInbox(); } finally { setMore(false); } }}
-                  sx={{ textTransform: "none", fontWeight: 700 }}>{more ? "กำลังโหลด..." : "ดูเก่ากว่านี้"}</Button>
+                  sx={{ textTransform: "none", fontWeight: FW.semi }}>{more ? "กำลังโหลด..." : "ดูเก่ากว่านี้"}</Button>
               </Stack>
             )}
           </>
@@ -202,7 +197,7 @@ export default function InboxBell({ dark = false }) {
       </Box>
       {hasRead && (
         <Box sx={{ borderTop: `1px solid ${BORDER}`, px: 1, py: 0.5, flexShrink: 0, pb: isMobile ? "calc(4px + env(safe-area-inset-bottom))" : 0.5 }}>
-          <Button fullWidth size="small" startIcon={<DeleteSweep sx={{ fontSize: 18 }} />} onClick={clearReadInbox} sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB }}>
+          <Button fullWidth size="small" startIcon={<DeleteSweep sx={{ fontSize: 18 }} />} onClick={clearReadInbox} sx={{ textTransform: "none", fontWeight: FW.medium, color: TEXT_SUB, minHeight: 40 }}>
             ล้างรายการที่อ่านแล้ว
           </Button>
         </Box>
@@ -214,7 +209,7 @@ export default function InboxBell({ dark = false }) {
     <>
       <Tooltip title="การแจ้งเตือน">
         <IconButton onClick={(e) => { const ps = sectionOfPage(location, myDept); setPageSection(ps); setSection(ps); setAnchor(e.currentTarget); }} size="small" aria-label={unread ? `การแจ้งเตือน (ยังไม่อ่าน ${unread})` : "การแจ้งเตือน"}
-          sx={dark ? { width: 34, height: 34, border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", bgcolor: "rgba(255,255,255,0.06)", color: "#fff", "&:hover": { bgcolor: "rgba(255,255,255,0.14)" } } : { width: 34, height: 34, border: "1px solid #f5f6f8", borderRadius: "10px", bgcolor: "#f5f6f8", color: "#374151", "&:hover": { bgcolor: "#eceef2" } }}>
+          sx={dark ? { width: 34, height: 34, border: "1px solid rgba(255,255,255,0.14)", borderRadius: "10px", bgcolor: "rgba(255,255,255,0.06)", color: C.white, "&:hover": { bgcolor: "rgba(255,255,255,0.14)" } } : { width: 34, height: 34, border: "1px solid transparent", borderRadius: "10px", bgcolor: { xs: "transparent", sm: C.page }, color: C.text, "&:hover": { bgcolor: C.fill } }}>
           <Badge badgeContent={unread} color="error" max={99}>
             <Notifications fontSize="small" />
           </Badge>

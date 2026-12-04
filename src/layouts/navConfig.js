@@ -69,7 +69,7 @@ export const DEST = {
   // ✅ (2 พ.ย. 2569 ผู้ใช้: "เพิ่มเมนูประวัติการเบิกด้วย") — เปิดหน้าสต๊อกที่แท็บ "ประวัติ" ตรงๆ (ทุกการเบิก/ยืม/คืน/รับเข้า)
   stockHistory: { title: "ประวัติการเบิก", short: "ประวัติเบิก", sub: "เบิก · ยืม · คืน · รับเข้า", href: "/stock?tab=moves", icon: AppIcon.History },
   ot: { title: "OT · ทำงานล่วงเวลา", short: "OT", sub: "บันทึกชั่วโมง OT · อิงงาน · ขออนุมัติ", href: "/ot", icon: AppIcon.Ot, badgeKey: "ot" },
-  contractorPay: { title: "ค่าจ้างผู้รับเหมา", sub: "เบิกค่าแรงตามงวดงาน", href: "/expenses/contractors", icon: AppIcon.Contractor, badgeKey: "contractorPay" },
+  contractorPay: { title: "ใบเบิกค่าจ้าง", sub: "เบิกค่าแรงตามงวดงาน", href: "/expenses/contractors", icon: AppIcon.Contractor, badgeKey: "contractorPay" },
   // ✅ (11 ต.ค. 2569) คิวอนุมัติใบเบิก — คลิปบอร์ดติ๊กถูก (ไม่ใช้ถาดรับเข้าซ้ำกับคำขอลงงาน) · ชื่อบอกตรงๆ ว่าต้องอนุมัติ
   expenseInbox: { title: "รออนุมัติเบิก-เคลม", short: "รออนุมัติ", sub: "ตรวจสอบ · อนุมัติ · เบิกจ่าย", href: "/expenses/approvals", icon: AppIcon.Approve, badgeKey: "expenseInbox" },
   expenseReport: { title: "รายงานเบิก-เคลม", short: "รายงาน", sub: "ค่าใช้จ่ายจริง · ค้างเคลม · สำรองจ่าย", href: "/expenses/report", icon: AppIcon.Report },

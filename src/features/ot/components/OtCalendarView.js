@@ -7,6 +7,7 @@
  * 🔁 (29 พ.ย. 2569 ผู้ใช้: "ตัดออกเลยให้เหลือแค่ OT ที่ขอวันนี้ · ดูซ้ำซ้อน") ไม่มีรายการงานแยกแล้ว
  *    กดรายการ OT = การ์ดงานที่อิง (JobQuickView) · ปุ่ม "ดูงานในตาราง" = ไปหน้าตารางงานแล้วเลื่อนไปที่งานนั้น
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import moment from "moment";
@@ -20,7 +21,7 @@ import JobQuickView from "@/shared/ui/JobQuickView";
 import MobileSheet from "@/shared/ui/MobileSheet";
 import { TEXT_MAIN, TEXT_SUB, BORDER_MAIN, typeMeta, hoursText, lineJobs } from "../otMeta";
 
-const BLUE = "#2563eb";
+const BLUE = C.blue;
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const ymd = (d) => moment(d).format("YYYY-MM-DD");
 /**
@@ -37,8 +38,8 @@ export const otSheetHeight = (level = 1) => {
 };
 
 const LINK_BTN = {
-  gap: 0.25, px: 1, height: 28, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 700, color: BLUE,
-  textDecoration: "none", border: "1px solid #dbeafe", bgcolor: "#fff", "&:hover": { bgcolor: "#eff6ff" },
+  gap: 0.25, px: 1, height: 28, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: BLUE,
+  textDecoration: "none", border: `1px solid ${C.blueTint}`, bgcolor: C.white, "&:hover": { bgcolor: C.blueSoft },
 };
 
 
@@ -84,13 +85,13 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
   const dayPanel = (
       <Box sx={{ p: { xs: 1.25, sm: 1.75 }, minWidth: 0 }}>
         {!isMobile && (<>
-        <Typography sx={{ fontWeight: 800, fontSize: "0.95rem" }}>วัน{["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][moment(day).day()]}ที่ {thaiDate(day)}</Typography>
-        <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, mb: 1.5 }}>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>วัน{["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][moment(day).day()]}ที่ {thaiDate(day)}</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, mb: 1.5 }}>
           {dk ? (dk.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${dk.label}` : dk.kind === "work" ? "วันทำงาน" : "วันหยุดประจำสัปดาห์") : ""}
         </Typography>
         </>)}
 
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155", mb: 0.75 }}>OT ที่ขอวันนี้</Typography>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text, mb: 0.75 }}>OT ที่ขอวันนี้</Typography>
         {dayLines.length ? dayLines.map((l) => {
           const tm = typeMeta(l.type);
           const jobs = lineJobs(l);
@@ -104,24 +105,24 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
             <Stack key={l._id} direction="row" spacing={1} alignItems="center" role={linked ? "button" : undefined}
               onClick={() => { const id = jobs.find((j) => j.eventId)?.eventId; if (id) setPeekId(id); }}
               title={linked ? "กดเพื่อเปิดการ์ดงาน" : ""}
-              sx={{ px: 1.5, py: 1.25, mb: 0.75, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff",
-                cursor: linked ? "pointer" : "default", "&:hover": { borderColor: linked ? "#bfdbfe" : BORDER_MAIN }, "&:active": linked ? { bgcolor: "#f8fafc" } : {} }}>
+              sx={{ px: 1.5, py: 1.25, mb: 0.75, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white,
+                cursor: linked ? "pointer" : "default", "&:hover": { borderColor: linked ? C.blueLine : BORDER_MAIN }, "&:active": linked ? { bgcolor: C.surface } : {} }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" spacing={0.75} alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.4 }}>
-                  <Typography sx={{ fontWeight: 800, fontSize: "0.9rem" }}>{l.start} – {l.end}</Typography>
-                  <Box component="span" sx={{ px: 0.75, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 1.5, bgcolor: tm.bg, color: tm.color, fontSize: "0.7rem", fontWeight: 700 }}>{tm.label} ×{l.multiplier}</Box>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{l.start} – {l.end}</Typography>
+                  <Box component="span" sx={{ px: 0.75, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 1.5, bgcolor: tm.bg, color: tm.color, fontSize: FS.micro, fontWeight: FW.semi }}>{tm.label} ×{l.multiplier}</Box>
                 </Stack>
-                {people.length > 1 && <Typography noWrap sx={{ fontSize: "0.78rem", color: TEXT_MAIN, fontWeight: 600, mt: 0.4 }}>{l.person?.name}</Typography>}
+                {people.length > 1 && <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_MAIN, fontWeight: FW.semi, mt: 0.4 }}>{l.person?.name}</Typography>}
                 {jobs.length ? jobs.map((j, i) => {
                   const [type, ...rest] = String(j.jobTitle || "งาน").split(" · ");
                   return (
                     <Stack key={j.eventId || i} direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.5, minWidth: 0 }}>
                       <JobTypeChip job={{ title: type }} soft />
-                      <Typography noWrap sx={{ fontSize: "0.82rem", color: TEXT_MAIN, minWidth: 0 }}>{rest.join(" · ") || type}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.base, color: TEXT_MAIN, minWidth: 0 }}>{rest.join(" · ") || type}</Typography>
                     </Stack>
                   );
-                }) : <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, mt: 0.4 }}>ไม่ระบุงาน</Typography>}
-                {l.task && <Typography noWrap sx={{ fontSize: "0.76rem", color: TEXT_SUB, mt: 0.35 }}>{l.task}</Typography>}
+                }) : <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, mt: 0.4 }}>ไม่ระบุงาน</Typography>}
+                {l.task && <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, mt: 0.35 }}>{l.task}</Typography>}
                 {linked && (
                   <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5 }}>
                     {jobs.filter((j) => j.eventId).map((j, _i, arr) => (
@@ -132,12 +133,12 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
                   </Stack>
                 )}
               </Box>
-              <HoursFigure hours={l.hours} size="1.15rem" sx={{ fontWeight: 800, flexShrink: 0 }} />
+              <HoursFigure hours={l.hours} size="1.15rem" sx={{ fontWeight: FW.bold, flexShrink: 0 }} />
             </Stack>
           );
         }) : (
-          <Box sx={{ px: 1.5, py: 1.1, borderRadius: 2, bgcolor: "#f8fafc", border: `1px dashed ${BORDER_MAIN}` }}>
-            <Typography sx={{ fontSize: "0.8rem", color: TEXT_SUB }}>ไม่ได้ขอ OT วันนี้ — เลือกวันที่มีกรอบสีน้ำเงิน</Typography>
+          <Box sx={{ px: 1.5, py: 1.1, borderRadius: 2, bgcolor: C.surface, border: `1px dashed ${BORDER_MAIN}` }}>
+            <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>ไม่ได้ขอ OT วันนี้ — เลือกวันที่มีกรอบสีน้ำเงิน</Typography>
           </Box>
         )}
 
@@ -150,11 +151,11 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
       <Box sx={{ p: { xs: 1.25, sm: 1.75 }, borderRight: isMobile ? 0 : `1px solid ${BORDER_MAIN}`, borderBottom: isMobile ? `1px solid ${BORDER_MAIN}` : 0 }}>
         <Stack direction="row" alignItems="center" sx={{ mb: 1 }}>
           <IconButton size="small" onClick={() => setMonth((m) => m.clone().subtract(1, "month"))} aria-label="เดือนก่อน"><ChevronLeft /></IconButton>
-          <Typography sx={{ flex: 1, textAlign: "center", fontWeight: 800, fontSize: "0.95rem" }}>{thaiDate(month).split(" ").slice(1).join(" ")}</Typography>
+          <Typography sx={{ flex: 1, textAlign: "center", fontWeight: FW.bold, fontSize: FS.lg }}>{thaiDate(month).split(" ").slice(1).join(" ")}</Typography>
           <IconButton size="small" onClick={() => setMonth((m) => m.clone().add(1, "month"))} aria-label="เดือนถัดไป"><ChevronRight /></IconButton>
         </Stack>
         <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: "4px" }}>
-          {DOW.map((d, i) => <Typography key={d} sx={{ textAlign: "center", fontSize: "0.7rem", fontWeight: 700, color: i === 0 || i === 6 ? "#ef4444" : TEXT_SUB, pb: 0.5 }}>{d}</Typography>)}
+          {DOW.map((d, i) => <Typography key={d} sx={{ textAlign: "center", fontSize: FS.micro, fontWeight: FW.semi, color: i === 0 || i === 6 ? C.red : TEXT_SUB, pb: 0.5 }}>{d}</Typography>)}
           {cells.map((c) => {
             const d = c.format("YYYY-MM-DD");
             const inMonth = c.month() === month.month();
@@ -166,20 +167,20 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
               <ButtonBase key={d} onClick={() => { setDay(d); if (isMobile) openDaySheet(); }} aria-pressed={on} title={ot ? `ขอ OT ${hoursText(otHours)}` : ""}
                 sx={{ flexDirection: "column", justifyContent: "flex-start", gap: "2px", minHeight: isMobile ? 46 : 54, py: 0.5, borderRadius: 1.5, fontFamily: "inherit",
                   opacity: inMonth ? 1 : 0.35,
-                  bgcolor: on ? BLUE : ot ? "#eff6ff" : "transparent",
-                  border: `1px solid ${on ? BLUE : ot ? "#bfdbfe" : "transparent"}`,
-                  color: on ? "#fff" : kind && kind !== "work" ? "#dc2626" : TEXT_MAIN }}>
-                <Typography component="span" sx={{ fontSize: "0.86rem", fontWeight: ot || on ? 800 : 600, lineHeight: 1.2 }}>{c.date()}</Typography>
-                {ot && <Typography component="span" sx={{ fontSize: "0.62rem", fontWeight: 800, lineHeight: 1, color: on ? "#fff" : BLUE }}>{hoursText(otHours).replace(" ชม.", "ช.").replace(" น.", "น.")}</Typography>}
+                  bgcolor: on ? BLUE : ot ? C.blueSoft : "transparent",
+                  border: `1px solid ${on ? BLUE : ot ? C.blueLine : "transparent"}`,
+                  color: on ? C.white : kind && kind !== "work" ? C.red : TEXT_MAIN }}>
+                <Typography component="span" sx={{ fontSize: FS.base, fontWeight: ot || on ? FW.bold : FW.semi, lineHeight: 1.2 }}>{c.date()}</Typography>
+                {ot && <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, lineHeight: 1, color: on ? C.white : BLUE }}>{hoursText(otHours).replace(" ชม.", "ช.").replace(" น.", "น.")}</Typography>}
               </ButtonBase>
             );
           })}
         </Box>
         <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.25, flexWrap: "wrap", rowGap: 0.5 }}>
-          <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB, display: "inline-flex", alignItems: "center", gap: 0.5 }}>
-            <Box component="span" sx={{ width: 12, height: 12, borderRadius: 0.75, bgcolor: "#eff6ff", border: "1px solid #bfdbfe" }} />วันที่ขอ OT
+          <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+            <Box component="span" sx={{ width: 12, height: 12, borderRadius: 0.75, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}` }} />วันที่ขอ OT
           </Typography>
-          <Typography sx={{ fontSize: "0.7rem", color: "#dc2626" }}>ตัวเลขแดง = วันหยุด</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: C.red }}>ตัวเลขแดง = วันหยุด</Typography>
         </Stack>
       </Box>
 

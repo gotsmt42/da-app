@@ -9,6 +9,7 @@
  *    • มือถือ: ถ่างสองนิ้วซูม · นิ้วเดียวเลื่อน
  *    • ซูมเกิน 1.5 เท่า โหลดรูปความละเอียดสูงเพิ่มให้คมชัด
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Box, Stack, Typography, CircularProgress, IconButton, Tooltip } from "@mui/material";
 import { AddRounded as Add, RemoveRounded as Remove, FitScreenRounded as FitScreen, SwapHorizRounded as SwapHoriz } from "@mui/icons-material";
@@ -146,12 +147,12 @@ export default function ImagePreview({ url, name, reserve = 0, onSwipe }) {
 
   const { contain } = scales();
   const pct = nat ? Math.round((view.s / contain) * 100) : 100;
-  const btn = { color: "#fff", width: 36, height: 36, "&:hover": { bgcolor: "rgba(255,255,255,.12)" } };
+  const btn = { color: C.white, width: 36, height: 36, "&:hover": { bgcolor: "rgba(255,255,255,.12)" } };
 
   return (
     <Box ref={boxRef} data-no-swipe
       onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={onPointerUp}
-      sx={{ position: "relative", bgcolor: "#0f172a", height: { xs: `calc(100dvh - ${66 + reserve}px)`, sm: `calc(min(calc(100vh - 150px), 900px) - ${reserve}px)` }, overflow: "hidden",
+      sx={{ position: "relative", bgcolor: C.ink, height: { xs: `calc(100dvh - ${66 + reserve}px)`, sm: `calc(min(calc(100vh - 150px), 900px) - ${reserve}px)` }, overflow: "hidden",
         touchAction: "none", cursor: pointers.current.size ? "grabbing" : "grab", userSelect: "none" }}>
       {!loaded && thumb !== url && (
         <Box component="img" src={thumb} alt="" aria-hidden sx={{ position: "absolute", inset: 0, m: "auto", maxWidth: "100%", maxHeight: "100%", height: "100%", objectFit: "contain", filter: "blur(14px)", opacity: 0.8 }} />
@@ -161,12 +162,12 @@ export default function ImagePreview({ url, name, reserve = 0, onSwipe }) {
         sx={{ position: "absolute", left: 0, top: 0, transformOrigin: "0 0", maxWidth: "none", pointerEvents: "none",
           width: nat ? nat.w : "auto", height: nat ? nat.h : "auto",
           transform: `translate(${view.x}px, ${view.y}px) scale(${view.s})`, opacity: loaded && nat ? 1 : 0, transition: "opacity .2s",
-          boxShadow: "0 10px 40px rgba(0,0,0,.45)", bgcolor: "#fff" }} />
+          boxShadow: "0 10px 40px rgba(0,0,0,.45)", bgcolor: C.white }} />
 
       {!loaded && (
-        <Stack direction="row" alignItems="center" gap={1} sx={{ position: "absolute", left: "50%", bottom: 72, transform: "translateX(-50%)", px: 1.5, py: 0.75, borderRadius: 99, bgcolor: "rgba(15,23,42,.8)", color: "#fff" }}>
-          <CircularProgress size={14} sx={{ color: "#fff" }} />
-          <Typography sx={{ fontSize: "0.78rem", fontWeight: 700 }}>กำลังโหลดรูป…</Typography>
+        <Stack direction="row" alignItems="center" gap={1} sx={{ position: "absolute", left: "50%", bottom: 72, transform: "translateX(-50%)", px: 1.5, py: 0.75, borderRadius: 99, bgcolor: "rgba(15,23,42,.8)", color: C.white }}>
+          <CircularProgress size={14} sx={{ color: C.white }} />
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>กำลังโหลดรูป…</Typography>
         </Stack>
       )}
 
@@ -175,13 +176,13 @@ export default function ImagePreview({ url, name, reserve = 0, onSwipe }) {
         sx={{ position: "absolute", left: "50%", bottom: 16, transform: "translateX(-50%)", px: 0.75, py: 0.5, borderRadius: 99,
           bgcolor: "rgba(15,23,42,.85)", border: "1px solid rgba(255,255,255,.15)", backdropFilter: "blur(6px)", cursor: "default" }}>
         <Tooltip title="ย่อ"><IconButton onClick={() => zoomCenter(1 / 1.3)} sx={btn}><Remove /></IconButton></Tooltip>
-        <Typography sx={{ minWidth: 52, textAlign: "center", color: "#fff", fontSize: "0.82rem", fontWeight: 800, fontVariantNumeric: "tabular-nums" }}>{pct}%</Typography>
+        <Typography sx={{ minWidth: 52, textAlign: "center", color: C.white, fontSize: FS.base, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>{pct}%</Typography>
         <Tooltip title="ขยาย"><IconButton onClick={() => zoomCenter(1.3)} sx={btn}><Add /></IconButton></Tooltip>
         <Box sx={{ width: 1, height: 22, bgcolor: "rgba(255,255,255,.2)", mx: 0.5 }} />
         <Tooltip title="พอดีความกว้าง"><IconButton onClick={fitWidth} sx={btn}><SwapHoriz /></IconButton></Tooltip>
         <Tooltip title="พอดีจอ"><IconButton onClick={fitScreen} sx={btn}><FitScreen /></IconButton></Tooltip>
       </Stack>
-      <Typography sx={{ position: "absolute", right: 12, top: 10, fontSize: "0.7rem", color: "rgba(255,255,255,.55)", pointerEvents: "none", display: { xs: "none", sm: "block" } }}>
+      <Typography sx={{ position: "absolute", right: 12, top: 10, fontSize: FS.micro, color: "rgba(255,255,255,.55)", pointerEvents: "none", display: { xs: "none", sm: "block" } }}>
         ล้อเมาส์ = ซูม · ลาก = เลื่อน · ดับเบิลคลิก = ซูมตรงจุด
       </Typography>
     </Box>

@@ -10,6 +10,8 @@
  *    • แถวกาง: เฉพาะข้อมูลที่ยังไม่เห็นในแถวพับ (ทีม · ตำแหน่ง+แผนที่ · หมายเหตุ · รูป) — ไม่ซ้ำเวลา/ชื่อหัวหน้าทีม
  *    • ตัวหนังสือ: หัวข้อ 600 · เนื้อหา 400–500 · สีเทาเป็นหลัก น้ำเงินเฉพาะสิ่งที่กดได้ ส้มเฉพาะเรื่องที่ต้องตรวจ
  */
+import { SOFT_SHADOW } from "@/shared/ui/MobileListKit";
+import { C, FW, FS } from "@/shared/theme";
 import { createContext, lazy, Suspense, useContext, useState } from "react";
 import { Link, useInRouterContext } from "react-router-dom";
 import Swal from "@/shared/ui/swal";
@@ -31,7 +33,7 @@ import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
 import fitTable from "@/shared/utils/fitTable";
 const JobQuickView = lazy(() => import("@/shared/ui/JobQuickView"));
 
-const TONE = { ok: "#16a34a", warn: "#d97706", muted: "#94a3b8" };
+const TONE = { ok: C.green, warn: C.amber, muted: C.faint };
 
 /**
  * ✅ (11 พ.ย. 2569 ผู้ใช้: "ให้แสดงรูปจริงของ user ด้วย") — หน้าที่มีรายชื่อพนักงาน (รูปโปรไฟล์) ส่ง Map userId → รูป ผ่าน context
@@ -43,7 +45,7 @@ const UserAvatar = ({ row, size = 28, fontSize = "0.76rem" }) => {
   const src = avatars?.get(String(row.userId)) || undefined;
   return (
     <Avatar src={src} alt={row.userName || ""} imgProps={{ loading: "lazy", decoding: "async", referrerPolicy: "no-referrer" }}
-      sx={{ width: size, height: size, fontSize, fontWeight: 800, flexShrink: 0, bgcolor: personColor(row.userName) }}>
+      sx={{ width: size, height: size, fontSize, fontWeight: FW.bold, flexShrink: 0, bgcolor: personColor(row.userName) }}>
       {personInitial(row.userName)}
     </Avatar>
   );
@@ -51,7 +53,7 @@ const UserAvatar = ({ row, size = 28, fontSize = "0.76rem" }) => {
 
 /** ปุ่มเล็กแบบเส้นขอบ — ในรายละเอียดของแต่ละรายการ */
 const SMALL_BTN = {
-  textTransform: "none", fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 600, borderRadius: "10px",
+  textTransform: "none", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, borderRadius: "10px",
   minHeight: 34, px: 1.5, boxShadow: "none",
 };
 
@@ -81,9 +83,9 @@ const locInfo = (stamp) => {
   let tone; let text; let hint = "";
   if (stamp.gps === "denied") { tone = TONE.warn; text = "ไม่มีตำแหน่ง (ไม่ได้อนุญาต GPS)"; }
   else if (!ok) { tone = TONE.warn; text = "ไม่มีตำแหน่ง (หา GPS ไม่เจอ)"; }
-  else if (stamp.distanceM == null) { tone = "#dc2626"; text = `บันทึกตำแหน่งแล้ว (ยังไม่รู้ว่าที่หน้างานหรือไม่)${acc}`; hint = "หน้างานนี้ยังไม่มีพิกัดในทะเบียนลูกค้า จึงเทียบไม่ได้ — ตรวจตำแหน่งที่บันทึกจากแผนที่"; }
+  else if (stamp.distanceM == null) { tone = C.red; text = `บันทึกตำแหน่งแล้ว (ยังไม่รู้ว่าที่หน้างานหรือไม่)${acc}`; hint = "หน้างานนี้ยังไม่มีพิกัดในทะเบียนลูกค้า จึงเทียบไม่ได้ — ตรวจตำแหน่งที่บันทึกจากแผนที่"; }
   else if (stamp.distanceM <= ON_SITE_M) { tone = TONE.ok; text = `อยู่ที่หน้างาน · ห่าง ${fmtDistance(stamp.distanceM)}${acc}`; }
-  else { tone = "#dc2626"; text = `ไม่ได้อยู่ที่หน้างาน · ห่าง ${fmtDistance(stamp.distanceM)}${acc}`; }
+  else { tone = C.red; text = `ไม่ได้อยู่ที่หน้างาน · ห่าง ${fmtDistance(stamp.distanceM)}${acc}`; }
   return { ok, tone, text, hint, Icon: ok ? PlaceRounded : LocationOffRounded };
 };
 
@@ -101,8 +103,8 @@ const roleOf = (row) => {
 
 /** ป้ายสถานะเล็ก: ไอคอน + ข้อความ บนพื้นสีอ่อนของโทนนั้น */
 const Tag = ({ tone, icon, children }) => (
-  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.85, borderRadius: 99,
-    fontSize: "0.7rem", fontWeight: 700, color: tone, bgcolor: alpha(tone, 0.09), whiteSpace: "nowrap", "& svg": { fontSize: 13 } }}>
+  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, mr: 1,
+    fontSize: FS.sm, fontWeight: FW.medium, color: tone, whiteSpace: "nowrap", "& svg": { fontSize: 16 } }}>
     {icon}{children}
   </Box>
 );
@@ -128,7 +130,7 @@ function useDecide(row, onChanged, embedded) {
     } else if (!approve) {
       const r = await Swal.fire({
         title: "ไม่อนุมัติคำขอแก้เวลา", input: "text", inputLabel: "เหตุผล", inputPlaceholder: "แจ้งให้ช่างทราบ",
-        showCancelButton: true, confirmButtonText: "ไม่อนุมัติ", cancelButtonText: "ยกเลิก", confirmButtonColor: "#dc2626",
+        showCancelButton: true, confirmButtonText: "ไม่อนุมัติ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.red,
         inputValidator: (v) => (!v?.trim() ? "กรุณาระบุเหตุผล" : undefined),
       });
       if (!r.isConfirmed) return;
@@ -156,11 +158,11 @@ const CorrectionHistory = ({ history, isApprover, busy, decide, large = false })
       const st = CORRECTION_STATUS[c.status] || CORRECTION_STATUS.pending;
       return (
         <Box key={c._id}>
-          <Typography sx={{ fontSize: large ? "0.92rem" : "0.84rem", fontWeight: 600, color: INK }}>
+          <Typography sx={{ fontSize: large ? FS.md : FS.base, fontWeight: FW.semi, color: INK }}>
             {FIELD_LABEL[c.field]} {fmtTime(c.fromAt)} → {fmtTime(c.toAt)}
-            <Box component="span" sx={{ ml: 0.75, fontSize: large ? "0.8rem" : "0.74rem", fontWeight: 600, color: st.color }}>{st.label}</Box>
+            <Box component="span" sx={{ ml: 0.75, fontSize: large ? FS.sm : FS.xs, fontWeight: FW.semi, color: st.color }}>{st.label}</Box>
           </Typography>
-          <Typography sx={{ fontSize: large ? "0.82rem" : "0.76rem", color: MUTED, mt: 0.25, lineHeight: 1.5 }}>
+          <Typography sx={{ fontSize: large ? FS.base : FS.sm, color: MUTED, mt: 0.25, lineHeight: 1.5 }}>
             เหตุผล: {c.reason} · ขอโดย {c.requestedBy} {fmtDayTime(c.requestedAt)}
             {c.decidedBy ? ` · ${c.status === "approved" ? "อนุมัติ" : "ตัดสิน"}โดย ${c.decidedBy}` : ""}
             {c.decisionNote ? ` (${c.decisionNote})` : ""}
@@ -168,9 +170,9 @@ const CorrectionHistory = ({ history, isApprover, busy, decide, large = false })
           {c.status === "pending" && isApprover && (
             <Stack direction="row" gap={1} sx={{ mt: 1 }}>
               <Button variant="contained" disableElevation disabled={busy} onClick={() => decide(c, true)}
-                sx={{ ...SMALL_BTN, flex: 1, bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8" } }}>อนุมัติ</Button>
+                sx={{ ...SMALL_BTN, flex: 1, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>อนุมัติ</Button>
               <Button variant="outlined" disabled={busy} onClick={() => decide(c, false)}
-                sx={{ ...SMALL_BTN, flex: 1, color: "#dc2626", borderColor: "#fca5a5", "&:hover": { borderColor: "#dc2626", bgcolor: "#fef2f2" } }}>ไม่อนุมัติ</Button>
+                sx={{ ...SMALL_BTN, flex: 1, color: C.red, borderColor: C.redLine, "&:hover": { borderColor: C.red, bgcolor: C.redSoft } }}>ไม่อนุมัติ</Button>
             </Stack>
           )}
         </Box>
@@ -192,11 +194,11 @@ function Row({ row, me, isApprover, showJob, onPreview, onChanged, defaultOpen =
 
   const role = roleOf(row);
   // สีตามผลตำแหน่ง — ใช้ทั้งแถบซ้ายการ์ดและป้ายตำแหน่ง
-  const locTone = inLoc?.tone === "ok" ? TONE.ok : inLoc?.tone === "warn" ? TONE.warn : "#dc2626"; // (15 ต.ค. 2569 ผู้ใช้) บันทึกพิกัดแล้วแต่ยืนยันหน้างานไม่ได้ = แดง
+  const locTone = inLoc?.tone === "ok" ? TONE.ok : inLoc?.tone === "warn" ? TONE.warn : C.red; // (15 ต.ค. 2569 ผู้ใช้) บันทึกพิกัดแล้วแต่ยืนยันหน้างานไม่ได้ = แดง
   const crew = teamMembers.length ? `ลูกทีม ${teamMembers.length} คน` : "ไม่มีลูกทีม";
 
   return (
-    <Box sx={{ ...CARD, borderRadius: "14px", overflow: "hidden" }}>
+    <Box sx={{ ...CARD, borderRadius: showJob ? "18px" : "14px", overflow: "hidden", ...(showJob ? { border: { xs: 0, sm: `1px solid ${LINE}` }, boxShadow: { xs: SOFT_SHADOW, sm: "none" } } : {}) }}>
       {/* 🔁 (15 ต.ค. 2569 ผู้ใช้: "รกไป ตาลาย" → "เรียบไป ให้มีสีสันด้วย") — สีสื่อความหมาย ไม่ตกแต่งเปล่าๆ:
           แถบสีซ้ายการ์ด + ป้ายตำแหน่ง = ผลตำแหน่ง (เขียว อยู่หน้างาน · ส้ม ผิดปกติ · ฟ้า มีพิกัด) · เวลาในกล่องฟ้า · รูปย่อสีประจำตัวคน */}
       {/* ✅ (12 พ.ย. 2569 ผู้ใช้: "จะเช็คดูรายละเอียดการกดเข้างานยังไง เช่นไม่ตรงตำแหน่ง · กดเข้ารายละเอียดไม่ได้")
@@ -204,53 +206,39 @@ function Row({ row, me, isApprover, showJob, onPreview, onChanged, defaultOpen =
           (เดิมขยายในการ์ด ข้อมูลน้อยกว่า และแตะรูปไม่ได้) */}
       <ButtonBase onClick={() => setOpen(true)} aria-haspopup="dialog"
         // 🔁 (12 พ.ย. 2569 ผู้ใช้: "รูปแบบยังดูรก ไม่สวย") ตัดแถบสีซ้าย (ผลตำแหน่งมีป้ายบอกแล้ว)
-        sx={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 1.25, textAlign: "left", fontFamily: "inherit", px: 1.5, py: 1.25 }}>
-        <Box sx={{ flexShrink: 0, px: 0.9, py: 0.4, borderRadius: "9px", bgcolor: alpha(ACCENT, 0.08), color: ACCENT,
-          fontSize: "0.95rem", fontWeight: 800, lineHeight: 1.35, fontVariantNumeric: "tabular-nums" }}>
+        sx={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 1.5, textAlign: "left", fontFamily: "inherit", px: showJob ? 2 : 1.5, py: showJob ? 1.75 : 1.25 }}>
+        <Box sx={{ flexShrink: 0, width: 58, textAlign: "center", py: 0.75, borderRadius: "14px", bgcolor: C.page, color: INK,
+          fontSize: FS.lg, fontWeight: FW.bold, lineHeight: 1.35, fontVariantNumeric: "tabular-nums" }}>
           {fmtTime(row.checkIn?.at)}
           {/* ✅ (11 พ.ย. 2569) บอกวันที่ใต้เวลา — คนเดียวกันหลายวันในงานเดียวกันจะได้แยกออก */}
           {row.checkIn?.at && (
-            <Box component="span" sx={{ display: "block", fontSize: "0.66rem", fontWeight: 600, color: MUTED, textAlign: "center", lineHeight: 1.3 }}>
+            <Box component="span" sx={{ display: "block", fontSize: FS.micro, fontWeight: FW.semi, color: MUTED, textAlign: "center", lineHeight: 1.3 }}>
               {new Date(row.checkIn.at).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short" })}
             </Box>
           )}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {/* ✅ (15 ต.ค. 2569 ผู้ใช้: "เลื่อนชื่อผู้บันทึกมาไว้บนสุด และชัดเจน") — ชื่อผู้บันทึก (ตัวหนา + รูปย่อ) → บทบาท → งาน */}
-          <Stack direction="row" alignItems="center" gap={0.75} sx={{ minWidth: 0 }}>
-            <UserAvatar row={row} size={26} fontSize="0.74rem" />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: "0.95rem", fontWeight: 800, color: INK, lineHeight: 1.3 }}>{row.userName || "-"}</Typography>
-              <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED, lineHeight: 1.3 }}>
-                {[isHeadRow ? "หัวหน้าทีม" : role, teamMembers.length ? crew : ""].filter(Boolean).join(" · ")}
-              </Typography>
-            </Box>
+          <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: INK, lineHeight: 1.35 }}>{row.userName || "-"}</Typography>
+          <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.25, minWidth: 0 }}>
+            <UserAvatar row={row} size={20} fontSize={FS.micro} />
+            <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{[isHeadRow ? "หัวหน้าทีม" : role, teamMembers.length ? crew : ""].filter(Boolean).join(" · ")}</Typography>
           </Stack>
-          {/* ✅ (15 ต.ค. 2569 ผู้ใช้: "ให้แสดงรายละเอียดงานด้วย · ยังเหยงไม่สวย") — กล่องงานพื้นเทาอ่อน:
-              ประเภท · ระบบ (หนา) / โครงการ · บริษัท / เลข Job / รายละเอียด 2 บรรทัด — ข้อมูลจาก server (row.job) */}
-          {/* ✅ (12 พ.ย. 2569 ผู้ใช้: "ไม่สามารถกดดูข้อมูลรายละเอียดได้") แตะกล่องงาน = เปิดรายละเอียดงานในหน้านี้ */}
+          {/* 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ดูได้ง่าย สวยงาม") ข้อมูลงานเป็นข้อความต่อเนื่อง ไม่ซ้อนกล่องในการ์ด · แตะเพื่อเปิดรายละเอียดงาน */}
           {showJob && (
-            <Box role="button" onClick={(e) => { e.stopPropagation(); setQuick(true); }}
-              sx={{ mt: 0.85, px: 1.1, py: 0.85, borderRadius: "10px", bgcolor: SURFACE, border: `1px solid ${LINE}`, cursor: "pointer", "&:hover": { borderColor: "#bfdbfe" } }}>
-              <Stack direction="row" alignItems="flex-start" gap={1}>
-                <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: 700, color: INK, lineHeight: 1.4 }}>
-                  {row.job ? [row.job.title, row.job.system].filter(Boolean).join(" · ") || "งาน" : (row.jobLabel || "งาน").split(" · ")[0]}
-                </Typography>
-                {row.jobNo && <Typography sx={{ flexShrink: 0, fontSize: "0.7rem", fontWeight: 700, color: FAINT, lineHeight: 1.6, whiteSpace: "nowrap" }}>{row.jobNo}</Typography>}
-              </Stack>
-              <Typography noWrap sx={{ fontSize: "0.76rem", color: INK_2, mt: 0.15 }}>
-                {row.job ? [row.job.site, row.job.company && row.job.company !== row.job.site ? row.job.company : ""].filter(Boolean).join(" · ") || "-" : (row.jobLabel || "").split(" · ").slice(1).join(" · ")}
+            <Box role="button" onClick={(e) => { e.stopPropagation(); setQuick(true); }} sx={{ mt: 0.75, cursor: "pointer" }}>
+              <Typography sx={{ fontSize: FS.base, color: C.sub, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                {row.job ? [row.job.site || row.job.company, row.job.title, row.job.system].filter(Boolean).join(" · ") || "งาน" : row.jobLabel || "งาน"}
               </Typography>
+              {row.jobNo && <Typography sx={{ fontSize: FS.xs, color: FAINT }}>{row.jobNo}</Typography>}
               {row.job?.description && (
-                <Typography sx={{ fontSize: "0.74rem", color: MUTED, mt: 0.35, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>
-                  {row.job.description}
-                </Typography>
+                <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{row.job.description}</Typography>
               )}
             </Box>
           )}
           <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5, mt: 0.65 }}>
             {inLoc && <Tag tone={locTone} icon={row.checkIn?.gps === "ok" ? <PlaceRounded /> : <LocationOffRounded />}>{shortLoc(row.checkIn, inLoc)}</Tag>}
-            {row.offSchedule && <Tag tone="#ea580c" icon={<EventBusyRounded />}>นอกวันนัด</Tag>}
+            {row.offSchedule && <Tag tone={C.orange} icon={<EventBusyRounded />}>นอกวันนัด</Tag>}
             {pending.length > 0 && <Tag tone={TONE.warn} icon={<EditCalendarRounded />}>ขอแก้เวลา · รออนุมัติ</Tag>}
             {fixed && <Tag tone={MUTED} icon={<EditCalendarRounded />}>แก้เวลาแล้ว</Tag>}
           </Stack>
@@ -309,9 +297,9 @@ export function attendanceChecks(row) {
   return out;
 }
 const LEVEL = {
-  ok: { color: "#16a34a", bg: "#f0fdf4", icon: "✓" },
-  warn: { color: "#d97706", bg: "#fffbeb", icon: "!" },
-  bad: { color: "#dc2626", bg: "#fef2f2", icon: "✕" },
+  ok: { color: C.green, bg: C.greenSoft, icon: "✓" },
+  warn: { color: C.amber, bg: C.amberSoft, icon: "!" },
+  bad: { color: C.red, bg: C.redSoft, icon: "✕" },
 };
 export const checkVerdict = (checks) => {
   const bad = checks.filter((c) => c.level === "bad").length;
@@ -326,7 +314,7 @@ const VerdictTag = ({ row }) => {
   const L = LEVEL[v.level];
   return (
     <Box component="span" title="ผลตรวจความถูกต้อง — เปิดรายละเอียดเพื่อดูทีละข้อ" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.85, borderRadius: 99,
-      fontSize: "0.7rem", fontWeight: 800, color: L.color, bgcolor: L.bg, border: `1px solid ${alpha(L.color, 0.28)}`, whiteSpace: "nowrap" }}>
+      fontSize: FS.micro, fontWeight: FW.bold, color: L.color, bgcolor: L.bg, border: `1px solid ${alpha(L.color, 0.28)}`, whiteSpace: "nowrap" }}>
       {L.icon} {v.level === "ok" ? "ถูกต้อง" : v.text}
     </Box>
   );
@@ -338,9 +326,9 @@ const CheckList = ({ checks }) => (
       return (
         <Stack key={c.key} direction="row" alignItems="flex-start" gap={1} sx={{ py: 0.8 }}>
           <Box sx={{ width: 20, height: 20, borderRadius: "50%", flexShrink: 0, mt: "1px", display: "flex", alignItems: "center", justifyContent: "center",
-            bgcolor: L.bg, color: L.color, fontSize: "0.72rem", fontWeight: 900, border: `1px solid ${alpha(L.color, 0.35)}` }}>{L.icon}</Box>
-          <Typography sx={{ width: 104, flexShrink: 0, fontSize: "0.82rem", color: MUTED, lineHeight: 1.5 }}>{c.label}</Typography>
-          <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: c.level === "ok" ? 500 : 700, color: c.level === "ok" ? INK : L.color, lineHeight: 1.5 }}>{c.text}</Typography>
+            bgcolor: L.bg, color: L.color, fontSize: FS.xs, fontWeight: FW.bold, border: `1px solid ${alpha(L.color, 0.35)}` }}>{L.icon}</Box>
+          <Typography sx={{ width: 104, flexShrink: 0, fontSize: FS.base, color: MUTED, lineHeight: 1.5 }}>{c.label}</Typography>
+          <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: c.level === "ok" ? FW.medium : FW.semi, color: c.level === "ok" ? INK : L.color, lineHeight: 1.5 }}>{c.text}</Typography>
         </Stack>
       );
     })}
@@ -348,10 +336,10 @@ const CheckList = ({ checks }) => (
 );
 
 const Section = ({ title, icon, children, right }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: "14px", p: { xs: 1.5, md: 1.75 } }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: "14px", p: { xs: 1.5, md: 1.75 } }}>
     <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 1 }}>
       {icon && <Box sx={{ width: 26, height: 26, borderRadius: "8px", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(ACCENT, 0.08), color: ACCENT, "& svg": { fontSize: 16 } }}>{icon}</Box>}
-      <Typography sx={{ flex: 1, fontSize: "0.86rem", fontWeight: 800, color: INK }}>{title}</Typography>
+      <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{title}</Typography>
       {right}
     </Stack>
     {children}
@@ -394,25 +382,25 @@ function AttendanceDetail({ row, me, isApprover, onPreview, onChanged, onClose, 
     <Box>
       {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ทำให้มันดูง่าย จัดวาง สีสันต่างๆ ให้ดี")
           หัว: ผู้บันทึก · เวลา — สีเดียว (ตัดแถบสีซ้าย/ป้ายซ้ำ 3–4 ป้าย) · ผลตรวจเหลือแถบเดียว บอกเลยว่าข้อไหนมีปัญหา */}
-      <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: "14px", p: { xs: 1.5, md: 2 } }}>
+      <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: "14px", p: { xs: 1.5, md: 2 } }}>
         <Stack direction="row" alignItems="center" gap={1.5}>
-          <UserAvatar row={row} size={44} fontSize="1.05rem" />
+          <UserAvatar row={row} size={44} fontSize={FS.xl} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: { xs: "1.02rem", md: "1.15rem" }, fontWeight: 800, color: INK, lineHeight: 1.3, overflowWrap: "anywhere" }}>{row.userName || "-"}</Typography>
-            <Typography sx={{ fontSize: "0.8rem", color: MUTED, lineHeight: 1.4 }}>
+            <Typography sx={{ fontSize: { xs: FS.lg, md: FS.xl }, fontWeight: FW.bold, color: INK, lineHeight: 1.3, overflowWrap: "anywhere" }}>{row.userName || "-"}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.4 }}>
               {[role, teamMembers.length ? `ลูกทีม ${teamMembers.length} คน` : ""].filter(Boolean).join(" · ")}
             </Typography>
           </Box>
           <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-            <Typography sx={{ fontSize: { xs: "1.45rem", md: "1.7rem" }, fontWeight: 800, color: INK, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{fmtTime(row.checkIn?.at)}</Typography>
-            <Typography sx={{ fontSize: "0.74rem", color: MUTED, mt: 0.25 }}>{dateShort}</Typography>
+            <Typography sx={{ fontSize: { xs: FS.display, md: "1.7rem" }, fontWeight: FW.bold, color: INK, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{fmtTime(row.checkIn?.at)}</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: MUTED, mt: 0.25 }}>{dateShort}</Typography>
           </Box>
         </Stack>
         <Box sx={{ mt: 1.25, px: 1.25, py: 1, borderRadius: "10px", bgcolor: V.bg, border: `1px solid ${alpha(V.color, 0.22)}` }}>
           <Stack direction="row" alignItems="center" gap={0.75}>
             <Box sx={{ width: 20, height: 20, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              bgcolor: V.color, color: "#fff", fontSize: "0.7rem", fontWeight: 900 }}>{V.icon}</Box>
-            <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: V.color }}>{verdict.text}</Typography>
+              bgcolor: V.color, color: C.white, fontSize: FS.micro, fontWeight: FW.bold }}>{V.icon}</Box>
+            <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: V.color }}>{verdict.text}</Typography>
           </Stack>
         </Box>
       </Box>
@@ -427,15 +415,15 @@ function AttendanceDetail({ row, me, isApprover, onPreview, onChanged, onClose, 
             <Section title="ตำแหน่งที่บันทึก" icon={<PlaceRounded />}
               right={loc.ok ? (
                 <ButtonBase component="a" href={`https://www.google.com/maps/search/?api=1&query=${row.checkIn.lat},${row.checkIn.lng}`} target="_blank" rel="noopener noreferrer"
-                  sx={{ gap: 0.3, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 700, color: ACCENT }}>
+                  sx={{ gap: 0.3, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT }}>
                   เปิด Google Maps <OpenInNewRounded sx={{ fontSize: 14 }} />
                 </ButtonBase>
               ) : null}>
               <Stack direction="row" gap={0.75} alignItems="flex-start">
                 <loc.Icon sx={{ fontSize: 19, color: loc.tone, mt: "1px", flexShrink: 0 }} />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.9rem", fontWeight: 700, color: loc.tone, lineHeight: 1.45 }}>{loc.text}</Typography>
-                  {loc.hint && <Typography sx={{ fontSize: "0.8rem", color: MUTED, lineHeight: 1.5, mt: 0.25 }}>{loc.hint}</Typography>}
+                  <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: loc.tone, lineHeight: 1.45 }}>{loc.text}</Typography>
+                  {loc.hint && <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5, mt: 0.25 }}>{loc.hint}</Typography>}
                 </Box>
               </Stack>
               {loc.ok && (
@@ -448,7 +436,7 @@ function AttendanceDetail({ row, me, isApprover, onPreview, onChanged, onClose, 
 
           {row.checkIn?.note && (
             <Section title="หมายเหตุ" icon={<NotesRounded />}>
-              <Typography sx={{ fontSize: "0.9rem", color: INK, lineHeight: 1.6, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{row.checkIn.note}</Typography>
+              <Typography sx={{ fontSize: FS.md, color: INK, lineHeight: 1.6, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{row.checkIn.note}</Typography>
             </Section>
           )}
         </Stack>
@@ -463,22 +451,22 @@ function AttendanceDetail({ row, me, isApprover, onPreview, onChanged, onClose, 
                     sx={{ width: "100%", aspectRatio: imgs.length === 1 ? "4 / 3" : "1 / 1", objectFit: "cover", borderRadius: "12px", border: `1px solid ${LINE}`, cursor: "zoom-in", bgcolor: SURFACE, "&:hover": { borderColor: ACCENT } }} />
                 ))}
               </Box>
-            ) : !docs.length && <Typography sx={{ fontSize: "0.84rem", color: FAINT }}>ไม่มีรูป</Typography>}
+            ) : !docs.length && <Typography sx={{ fontSize: FS.base, color: FAINT }}>ไม่มีรูป</Typography>}
             {docs.length > 0 && <Box sx={{ mt: imgs.length ? 1 : 0 }}><Files photos={docs} onPreview={onPreview} at={row.checkIn?.at} /></Box>}
             {imgs.length > 0 && (
-              <Typography sx={{ mt: 0.75, fontSize: "0.74rem", color: MUTED }}>ถ่ายตอนเข้างาน {fmtDayTime(row.checkIn?.at)} · แตะรูปเพื่อดูเต็มจอ เลื่อนดูรูปอื่นได้</Typography>
+              <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: MUTED }}>ถ่ายตอนเข้างาน {fmtDayTime(row.checkIn?.at)} · แตะรูปเพื่อดูเต็มจอ เลื่อนดูรูปอื่นได้</Typography>
             )}
           </Section>}
 
-          <Section title="งาน" icon={<WorkRounded />} right={row.jobNo ? <Typography sx={{ fontSize: "0.78rem", fontWeight: 700, color: FAINT }}>{row.jobNo}</Typography> : null}>
-            <Typography sx={{ fontSize: "1rem", fontWeight: 700, color: INK, lineHeight: 1.4 }}>
+          <Section title="งาน" icon={<WorkRounded />} right={row.jobNo ? <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: FAINT }}>{row.jobNo}</Typography> : null}>
+            <Typography sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: INK, lineHeight: 1.4 }}>
               {row.job ? [row.job.title, row.job.system].filter(Boolean).join(" · ") || "งาน" : (row.jobLabel || "งาน").split(" · ")[0]}
             </Typography>
-            <Typography sx={{ fontSize: "0.86rem", color: INK_2, mt: 0.25 }}>
+            <Typography sx={{ fontSize: FS.base, color: INK_2, mt: 0.25 }}>
               {row.job ? [row.job.site, row.job.company && row.job.company !== row.job.site ? row.job.company : ""].filter(Boolean).join(" · ") || "-" : (row.jobLabel || "").split(" · ").slice(1).join(" · ")}
             </Typography>
             {row.job?.description && (
-              <Typography sx={{ fontSize: "0.84rem", color: MUTED, mt: 0.75, lineHeight: 1.55, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{row.job.description}</Typography>
+              <Typography sx={{ fontSize: FS.base, color: MUTED, mt: 0.75, lineHeight: 1.55, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{row.job.description}</Typography>
             )}
           </Section>
 
@@ -503,19 +491,19 @@ function AttendanceDetail({ row, me, isApprover, onPreview, onChanged, onClose, 
         <Stack direction="row" gap={1} justifyContent="flex-end" sx={{ mt: 1.5 }}>
           {(mine || isApprover) && (
             <Button variant="outlined" startIcon={<EditCalendarRounded />} onClick={() => setFixOpen(true)}
-              sx={{ ...SMALL_BTN, minHeight: 40, px: 2, fontSize: "0.86rem", color: INK_2, borderColor: LINE, bgcolor: "#fff" }}>
+              sx={{ ...SMALL_BTN, minHeight: 40, px: 2, fontSize: FS.base, color: INK_2, borderColor: LINE, bgcolor: C.white }}>
               {isApprover ? "แก้เวลา" : "ขอแก้เวลา"}
             </Button>
           )}
           {canOpenJob && (
             <Button component={Link} to={`/operation/${row.eventId}`} onClick={() => onClose?.()} variant="contained" disableElevation endIcon={<ChevronRight />}
-              sx={{ ...SMALL_BTN, minHeight: 40, px: 2.25, fontSize: "0.86rem", bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8" } }}>
+              sx={{ ...SMALL_BTN, minHeight: 40, px: 2.25, fontSize: FS.base, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
               เปิดงาน
             </Button>
           )}
           {canBackToJob && (
             <Button onClick={onClose} variant="contained" disableElevation
-              sx={{ ...SMALL_BTN, minHeight: 40, px: 2.25, fontSize: "0.86rem", bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8" } }}>
+              sx={{ ...SMALL_BTN, minHeight: 40, px: 2.25, fontSize: FS.base, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
               กลับไปที่งาน
             </Button>
           )}
@@ -534,8 +522,8 @@ export function AttendanceDetailDialog({ row, onClose, me, isApprover, onPreview
   return (
     <Dialog open={Boolean(row)} onClose={onClose} fullWidth maxWidth="md" fullScreen={fullScreen}
       PaperProps={{ sx: { borderRadius: fullScreen ? 0 : 3, bgcolor: SURFACE } }}>
-      <Stack direction="row" alignItems="center" sx={{ px: { xs: 2, md: 2.5 }, py: 1.25, bgcolor: "#fff", borderBottom: `1px solid ${LINE}` }}>
-        <Typography sx={{ flex: 1, fontWeight: 900, fontSize: "1.1rem", color: INK }}>รายละเอียดการเข้างาน</Typography>
+      <Stack direction="row" alignItems="center" sx={{ px: { xs: 2, md: 2.5 }, py: 1.25, bgcolor: C.white, borderBottom: `1px solid ${LINE}` }}>
+        <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.xl, color: INK }}>รายละเอียดการเข้างาน</Typography>
         <IconButton onClick={onClose} aria-label="ปิด"><Close /></IconButton>
       </Stack>
       <Box sx={{ p: { xs: 1.25, md: 2 }, overflowY: "auto" }}>
@@ -572,18 +560,18 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
   const [openId, setOpenId] = useState("");
   const gal = useFileGallery();
   const openRow = rows.find((r) => r._id === openId) || null;
-  const th = { textAlign: "left", fontSize: "0.74rem", fontWeight: 800, color: MUTED, px: 1.25, py: 1.1, borderBottom: `1px solid ${LINE}`, whiteSpace: "nowrap", bgcolor: SURFACE };
-  const td = { fontSize: "0.82rem", color: INK_2, px: 1.25, py: 1.15, borderBottom: `1px solid ${LINE}`, verticalAlign: "top" };
-  const sub = { fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 };
+  const th = { textAlign: "left", fontSize: FS.xs, fontWeight: FW.bold, color: MUTED, px: 1.25, py: 1.1, borderBottom: `1px solid ${LINE}`, whiteSpace: "nowrap", bgcolor: SURFACE };
+  const td = { fontSize: FS.base, color: INK_2, px: 1.25, py: 1.15, borderBottom: `1px solid ${LINE}`, verticalAlign: "top" };
+  const sub = { fontSize: FS.xs, color: MUTED, lineHeight: 1.45 };
   const COLS = ["วันที่ · เวลา", "ผู้บันทึก", "ทีม", "งาน", "โครงการ / บริษัท", "ตำแหน่ง", "หมายเหตุ", "รูป", ""];
   return (
-    <Box ref={fitTable} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Box ref={fitTable} sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
       <Box component="table" sx={{ width: "100%", minWidth: 1240, borderCollapse: "collapse" }}>
         <thead><tr>{COLS.map((h, i) => <Box component="th" key={i} sx={th}>{h}</Box>)}</tr></thead>
         <tbody>
           {rows.map((row) => {
             const inLoc = locationBadge(row.checkIn);
-            const locTone = inLoc?.tone === "ok" ? TONE.ok : inLoc?.tone === "warn" ? TONE.warn : "#dc2626";
+            const locTone = inLoc?.tone === "ok" ? TONE.ok : inLoc?.tone === "warn" ? TONE.warn : C.red;
             const members = (row.team?.members || []).filter(Boolean);
             const pending = (row.corrections || []).some((c) => c.status === "pending");
             const fixed = (row.corrections || []).some((c) => c.status === "approved");
@@ -593,14 +581,14 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
               <Box component="tr" key={row._id} onClick={() => setOpenId(row._id)}
                 sx={{ cursor: "pointer", "&:hover": { bgcolor: SURFACE }, "&:last-child td": { borderBottom: 0 }, boxShadow: `inset 3px 0 0 ${locTone}` }}>
                 <Box component="td" sx={{ ...td, whiteSpace: "nowrap" }}>
-                  <Typography sx={{ fontSize: "0.95rem", fontWeight: 800, color: ACCENT, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }}>{fmtTime(row.checkIn?.at)}</Typography>
+                  <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: ACCENT, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }}>{fmtTime(row.checkIn?.at)}</Typography>
                   <Typography sx={sub}>{fmtDayTime(row.checkIn?.at).split(" ").slice(0, -1).join(" ") || ""}</Typography>
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 170 }}>
                   <Stack direction="row" spacing={1} alignItems="center">
-                    <UserAvatar row={row} size={28} fontSize="0.76rem" />
+                    <UserAvatar row={row} size={28} fontSize={FS.sm} />
                     <Box sx={{ minWidth: 0 }}>
-                      <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 800, color: INK }}>{row.userName || "-"}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{row.userName || "-"}</Typography>
                       <Typography noWrap sx={sub}>{roleOf(row)}</Typography>
                     </Box>
                   </Stack>
@@ -608,19 +596,19 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
                 <Box component="td" sx={{ ...td, minWidth: 120, maxWidth: 170 }}>
                   {members.length ? (
                     <>
-                      {members.slice(0, 2).map((n) => <Typography key={n} noWrap sx={{ fontSize: "0.78rem" }}>{n}</Typography>)}
+                      {members.slice(0, 2).map((n) => <Typography key={n} noWrap sx={{ fontSize: FS.sm }}>{n}</Typography>)}
                       {members.length > 2 && <Typography sx={sub}>+ อีก {members.length - 2} คน</Typography>}
                     </>
-                  ) : <Typography sx={{ fontSize: "0.76rem", color: "#cbd5e1" }}>—</Typography>}
+                  ) : <Typography sx={{ fontSize: FS.sm, color: C.lineStrong }}>—</Typography>}
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 170, maxWidth: 230 }}>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK, lineHeight: 1.35 }}>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.35 }}>
                     {row.job ? [job.title, job.system].filter(Boolean).join(" · ") || "งาน" : (row.jobLabel || "งาน").split(" · ")[0]}
                   </Typography>
-                  {row.jobNo && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: FAINT }}>{row.jobNo}</Typography>}
+                  {row.jobNo && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: FAINT }}>{row.jobNo}</Typography>}
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 160, maxWidth: 220 }}>
-                  <Typography sx={{ fontSize: "0.8rem", fontWeight: 600, overflowWrap: "anywhere" }}>
+                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, overflowWrap: "anywhere" }}>
                     {row.job ? job.site || "—" : (row.jobLabel || "").split(" · ").slice(1).join(" · ") || "—"}
                   </Typography>
                   {job.company && job.company !== job.site && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{job.company}</Typography>}
@@ -629,15 +617,15 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
                   <Box sx={{ mb: 0.5 }}><VerdictTag row={row} /></Box>
                   {inLoc && <Tag tone={locTone} icon={row.checkIn?.gps === "ok" ? <PlaceRounded /> : <LocationOffRounded />}>{shortLoc(row.checkIn, inLoc)}</Tag>}
                   <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5, mt: 0.5 }}>
-                    {row.offSchedule && <Tag tone="#ea580c" icon={<EventBusyRounded />}>นอกวันนัด</Tag>}
+                    {row.offSchedule && <Tag tone={C.orange} icon={<EventBusyRounded />}>นอกวันนัด</Tag>}
                     {pending && <Tag tone={TONE.warn} icon={<EditCalendarRounded />}>ขอแก้เวลา</Tag>}
                     {fixed && <Tag tone={MUTED} icon={<EditCalendarRounded />}>แก้เวลาแล้ว</Tag>}
                   </Stack>
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 140, maxWidth: 220 }}>
                   {row.checkIn?.note
-                    ? <Typography sx={{ fontSize: "0.78rem", lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{row.checkIn.note}</Typography>
-                    : <Typography sx={{ fontSize: "0.76rem", color: "#cbd5e1" }}>—</Typography>}
+                    ? <Typography sx={{ fontSize: FS.sm, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{row.checkIn.note}</Typography>
+                    : <Typography sx={{ fontSize: FS.sm, color: C.lineStrong }}>—</Typography>}
                 </Box>
                 <Box component="td" sx={{ ...td, whiteSpace: "nowrap" }} onClick={(e) => photos.length && e.stopPropagation()}>
                   {photos.length ? (
@@ -646,13 +634,13 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
                       if (onPreview) onPreview(photos[0].fileUrl, photos[0].fileName, list, 0);
                       else gal.open(photos[0].fileUrl, photos[0].fileName, list, 0);
                     }}
-                      sx={{ gap: 0.5, px: 0.9, height: 28, borderRadius: 2, border: `1px solid ${LINE}`, fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 700, color: INK_2, "&:hover": { borderColor: ACCENT, color: ACCENT } }}>
+                      sx={{ gap: 0.5, px: 0.9, height: 28, borderRadius: 2, border: `1px solid ${LINE}`, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: INK_2, "&:hover": { borderColor: ACCENT, color: ACCENT } }}>
                       <PhotoCameraRounded sx={{ fontSize: 16 }} />{photos.length}
                     </ButtonBase>
-                  ) : <Typography sx={{ fontSize: "0.76rem", color: "#cbd5e1" }}>—</Typography>}
+                  ) : <Typography sx={{ fontSize: FS.sm, color: C.lineStrong }}>—</Typography>}
                 </Box>
                 <Box component="td" sx={{ ...td, textAlign: "right", verticalAlign: "middle" }}>
-                  <ChevronRight sx={{ fontSize: 20, color: "#cbd5e1" }} />
+                  <ChevronRight sx={{ fontSize: 20, color: C.lineStrong }} />
                 </Box>
               </Box>
             );

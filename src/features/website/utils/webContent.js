@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * ค่ากลางของหลังบ้านเว็บไซต์ — ต้องตรงกับฝั่ง server (da-app-server/src/models/Web*.js)
  * และฝั่งเว็บ (da-web/src/data/*) ทุกตัว ไม่งั้นค่าที่เลือกจากหน้านี้จะถูก server ปฏิเสธ
@@ -26,12 +27,12 @@ const RETIRED = { network: "ระบบเครือข่าย" };
 export const serviceLabel = (v) => SERVICES.find((s) => s.value === v)?.label || RETIRED[v] || v || "-";
 
 export const LEAD_STATUS = [
-  { value: "new", label: "ใหม่", color: "#dc2626" },
-  { value: "contacted", label: "ติดต่อแล้ว", color: "#2563eb" },
-  { value: "quoted", label: "ส่งใบเสนอราคาแล้ว", color: "#7c3aed" },
-  { value: "won", label: "ได้งาน", color: "#059669" },
-  { value: "lost", label: "ไม่ได้งาน", color: "#64748b" },
-  { value: "spam", label: "สแปม", color: "#94a3b8" },
+  { value: "new", label: "ใหม่", color: C.red },
+  { value: "contacted", label: "ติดต่อแล้ว", color: C.blue },
+  { value: "quoted", label: "ส่งใบเสนอราคาแล้ว", color: C.purple },
+  { value: "won", label: "ได้งาน", color: C.green },
+  { value: "lost", label: "ไม่ได้งาน", color: C.muted },
+  { value: "spam", label: "สแปม", color: C.faint },
 ];
 export const leadStatus = (v) => LEAD_STATUS.find((s) => s.value === v) || LEAD_STATUS[0];
 

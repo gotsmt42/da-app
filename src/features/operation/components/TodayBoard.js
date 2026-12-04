@@ -11,12 +11,14 @@
  * ⚠️ การเข้างาน "ของวันนี้" อ่านจากบันทึกเข้างาน (attendance) ของวันนี้ — งานหลายวันที่เคยเข้าเมื่อวาน
  *    ยังไม่นับว่าเข้างานวันนี้ · ข้อมูลรีเฟรชเองทุก 1 นาที
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import { Box, ButtonBase, Stack, Typography, Skeleton, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { AccessTimeRounded as AccessTime, ChevronRightRounded as ChevronRight, GroupsRounded as Groups, PersonOffRounded as PersonOff, LocalShippingRounded } from "@mui/icons-material";
 import JobKindTag from "@/shared/ui/JobKindTag";
+import { MobileStatusPills, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import MobileJobSummary from "@/shared/ui/MobileJobSummary";
 import JobDocsCell from "@/shared/ui/JobDocsCell";
 import { PersonChip } from "@/shared/ui/PersonChip";
@@ -43,22 +45,22 @@ export const isTodayJob = (e, today = moment()) => {
 
 // สถานะของงานวันนี้ — สีเดียวต่อสถานะ ใช้ทั้งชิปในการ์ดและแถวสรุป
 const STATE = {
-  late:     { label: "ยังไม่เข้างาน · เลยเวลานัด", short: "เลยเวลานัด", color: "#dc2626" },
-  notyet:   { label: "ยังไม่เข้างาน", short: "ยังไม่เข้างาน", color: "#d97706" },
-  pending:  { label: "รออนุมัติงาน", short: "รออนุมัติ", color: "#64748b" },
-  checkin:  { label: "เข้างานแล้ว", short: "เข้างานแล้ว", color: "#2563eb" },
-  request:  { label: "ขอปิดงานแล้ว", short: "ขอปิดงาน", color: "#0891b2" },
-  closed:   { label: "ปิดงานแล้ว", short: "ปิดงานแล้ว", color: "#059669" },
-  deliver:  { label: "รอส่งของ", short: "รอส่งของ", color: "#d97706" },
-  delivered: { label: "ส่งของแล้ว · รอวางบิล", short: "ส่งของแล้ว · รอวางบิล", color: "#0891b2" },
-  billed:   { label: "ส่งของ + วางบิลแล้ว", short: "วางบิลแล้ว", color: "#059669" },
+  late:     { label: "ยังไม่เข้างาน · เลยเวลานัด", short: "เลยเวลานัด", color: C.red },
+  notyet:   { label: "ยังไม่เข้างาน", short: "ยังไม่เข้างาน", color: C.amber },
+  pending:  { label: "รออนุมัติงาน", short: "รออนุมัติ", color: C.muted },
+  checkin:  { label: "เข้างานแล้ว", short: "เข้างานแล้ว", color: C.blue },
+  request:  { label: "ขอปิดงานแล้ว", short: "ขอปิดงาน", color: C.cyan },
+  closed:   { label: "ปิดงานแล้ว", short: "ปิดงานแล้ว", color: C.green },
+  deliver:  { label: "รอส่งของ", short: "รอส่งของ", color: C.amber },
+  delivered: { label: "ส่งของแล้ว · รอวางบิล", short: "ส่งของแล้ว · รอวางบิล", color: C.cyan },
+  billed:   { label: "ส่งของ + วางบิลแล้ว", short: "วางบิลแล้ว", color: C.green },
 };
 const FILTERS = [
-  { key: "all", label: "งานวันนี้", color: "#0f172a", match: () => true },
-  { key: "notin", label: "ยังไม่เข้างาน", color: "#d97706", match: (s) => s === "notyet" || s === "late" },
-  { key: "late", label: "เลยเวลานัด", color: "#dc2626", match: (s) => s === "late" },
-  { key: "in", label: "เข้างานแล้ว", color: "#2563eb", match: (s) => s === "checkin" },
-  { key: "done", label: "ขอปิด / ปิดแล้ว", color: "#059669", match: (s) => ["request", "closed", "delivered", "billed"].includes(s) },
+  { key: "all", label: "งานวันนี้", color: C.ink, match: () => true },
+  { key: "notin", label: "ยังไม่เข้างาน", color: C.amber, match: (s) => s === "notyet" || s === "late" },
+  { key: "late", label: "เลยเวลานัด", color: C.red, match: (s) => s === "late" },
+  { key: "in", label: "เข้างานแล้ว", color: C.blue, match: (s) => s === "checkin" },
+  { key: "done", label: "ขอปิด / ปิดแล้ว", color: C.green, match: (s) => ["request", "closed", "delivered", "billed"].includes(s) },
 ];
 
 const hasTime = (e) => !e.allDay && moment(e.start).format("HH:mm") !== "00:00";
@@ -88,8 +90,8 @@ function stateOf(e, att, now) {
 const Avatar = ({ name, size = 40 }) => (
   <Box sx={{
     width: size, height: size, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center",
-    bgcolor: name === UNASSIGNED ? "#e6e9ef" : name === DELIVERY ? "#ecfeff" : personColor(name), color: name === UNASSIGNED ? "#64748b" : name === DELIVERY ? "#0891b2" : "#fff",
-    fontWeight: 800, fontSize: size * 0.42,
+    bgcolor: name === UNASSIGNED ? C.line : name === DELIVERY ? C.cyanSoft : personColor(name), color: name === UNASSIGNED ? C.muted : name === DELIVERY ? C.cyan : C.white,
+    fontWeight: FW.bold, fontSize: size * 0.42,
   }}>
     {name === UNASSIGNED ? <PersonOff sx={{ fontSize: size * 0.5 }} /> : name === DELIVERY ? <LocalShippingRounded sx={{ fontSize: size * 0.5 }} /> : personInitial(name)}
   </Box>
@@ -102,13 +104,13 @@ const StateChip = ({ state, att, align = "flex-end" }) => {
     <Stack alignItems={align} gap={0.25} sx={{ flexShrink: 0, maxWidth: 170 }}>
       <Box component="span" sx={{
         display: "inline-flex", alignItems: "center", gap: 0.5, px: 1, height: 24, borderRadius: 99, whiteSpace: "nowrap",
-        fontSize: "0.74rem", fontWeight: 800, color: m.color, bgcolor: alpha(m.color, 0.1), border: `1px solid ${alpha(m.color, 0.3)}`,
+        fontSize: FS.xs, fontWeight: FW.bold, color: m.color, bgcolor: alpha(m.color, 0.1), border: `1px solid ${alpha(m.color, 0.3)}`,
       }}>
         <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: m.color }} />
         {state === "checkin" ? `เข้างาน ${fmtTime(att?.checkIn?.at)}` : m.short}
       </Box>
       {loc && (
-        <Typography noWrap sx={{ fontSize: "0.68rem", fontWeight: 600, color: loc.tone === "warn" ? "#b45309" : "#64748b", maxWidth: "100%" }}>
+        <Typography noWrap sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: loc.tone === "warn" ? C.amberDark : C.muted, maxWidth: "100%" }}>
           {loc.text}
         </Typography>
       )}
@@ -184,45 +186,23 @@ export default function TodayBoard({ events, onOpenJob, view = "card", employees
     <Box>
       {/* ── สรุปวันนี้: แถบเดียว — วันที่ซ้าย · ตัวกรองแบบชิปขวา (🔁 17 ต.ค. 2569 ผู้ใช้: "ดูใหญ่กินพื้นที่ จัดวางให้สวยงาม") ── */}
       <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} gap={1}
-        sx={{ mb: 1.5, px: 1.5, py: 1, bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3 }}>
+        sx={{ mb: 1.5, px: 1.5, py: 1, bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3 }}>
         <Box sx={{ minWidth: 0, flexShrink: 0 }}>
-          <Typography noWrap sx={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.3 }}>
+          <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>
             {now.locale("th").format("dddd D MMM")} {now.year() + 543}
           </Typography>
-          <Typography sx={{ fontSize: "0.7rem", color: "#94a3b8" }}>อัปเดต {now.format("HH:mm")} น. · รีเฟรชทุก 1 นาที</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: C.faint }}>อัปเดต {now.format("HH:mm")} น. · รีเฟรชทุก 1 นาที</Typography>
         </Box>
         {rows.length > 0 && (
-          <Stack direction="row" gap={0.75} sx={{ ml: { sm: "auto" }, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-            {FILTERS.map((f) => {
-              const on = filter === f.key;
-              const n = counts[f.key] || 0;
-              const hot = f.key === "late" && n > 0;
-              return (
-                <ButtonBase key={f.key} onClick={() => setFilter(f.key)}
-                  sx={{
-                    flexShrink: 0, height: 32, px: 1.25, gap: 0.75, borderRadius: 99, fontFamily: "inherit", whiteSpace: "nowrap",
-                    fontSize: "0.8rem", fontWeight: on ? 800 : 600, color: on ? f.color : "#475569",
-                    bgcolor: on ? alpha(f.color, 0.08) : "transparent",
-                    border: `1px solid ${on ? alpha(f.color, 0.5) : "#e6e9ef"}`,
-                  }}>
-                  {f.key !== "all" && <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: f.color }} />}
-                  {f.label}
-                  <Box component="span" sx={{
-                    minWidth: 20, height: 20, px: 0.6, borderRadius: 99, display: "inline-grid", placeItems: "center", fontSize: "0.72rem", fontWeight: 800,
-                    bgcolor: hot ? "#dc2626" : on ? f.color : "#f1f5f9", color: hot || on ? "#fff" : "#64748b",
-                  }}>{n}</Box>
-                </ButtonBase>
-              );
-            })}
-          </Stack>
+          <MobileStatusPills value={filter} onChange={setFilter} sx={{ mb: 0, ml: { sm: "auto" } }} items={FILTERS.map((f) => ({ value: f.key, label: f.label, count: counts[f.key] || 0, alert: f.key === "late" }))} />
         )}
       </Stack>
 
       {techs.length === 0 ? (
         <Stack direction="row" alignItems="center" justifyContent="center" gap={1}
-          sx={{ py: 3, color: "#94a3b8", bgcolor: "#fff", border: "1px dashed #e6e9ef", borderRadius: 3 }}>
+          sx={{ py: 3, color: C.faint, bgcolor: C.white, border: `1px dashed ${C.line}`, borderRadius: 3 }}>
           <Groups sx={{ fontSize: 22 }} />
-          <Typography sx={{ fontSize: "0.88rem", fontWeight: 700 }}>{rows.length === 0 ? "วันนี้ไม่มีงานที่ลงตารางไว้" : "ไม่มีงานในกลุ่มนี้"}</Typography>
+          <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi }}>{rows.length === 0 ? "วันนี้ไม่มีงานที่ลงตารางไว้" : "ไม่มีงานในกลุ่มนี้"}</Typography>
         </Stack>
       ) : view === "table" ? (
         <TodayTable rows={flat} onOpenJob={onOpenJob} />
@@ -231,7 +211,7 @@ export default function TodayBoard({ events, onOpenJob, view = "card", employees
         //    (ปฏิทิน · ชื่องาน · โครงการ · รูปผู้รับผิดชอบ + สถานะวันนี้) เรียงเลยเวลานัดก่อน → ตามเวลานัด · กดเปิดรายละเอียด
         <Stack spacing={1.25}>
           {flat.map(({ e, a, state }) => (
-            <Box key={e._id} sx={{ p: 2, bgcolor: "#fff", borderRadius: 3, border: "1px solid #e6e9ef", borderLeft: `4px solid ${STATE[state].color}`, boxShadow: "0 1px 3px rgba(15,23,42,.06)" }}>
+            <Box key={e._id} sx={{ ...SOFT_CARD_XS, p: 2, mx: 0.5 }}>
               <MobileJobSummary event={e}
                 statusLabel={state === "checkin" ? `เข้างาน ${fmtTime(a?.checkIn?.at)}` : STATE[state].short} statusColor={STATE[state].color}
                 next={{ title: `${hasTime(e) ? `นัด ${moment(e.start).format("HH:mm")} น. · ` : "ทั้งวัน · "}${STATE[state].label}`, tone: STATE[state].color }}
@@ -250,23 +230,23 @@ export default function TodayBoard({ events, onOpenJob, view = "card", employees
             const lateCount = t.jobs.filter((j) => j.state === "late").length;
             return (
               <Box key={t.name} sx={{
-                bgcolor: "#fff", border: `1px solid ${lateCount ? alpha("#dc2626", 0.35) : "#e6e9ef"}`, borderRadius: 3, overflow: "hidden",
+                bgcolor: C.white, border: `1px solid ${lateCount ? alpha(C.red, 0.35) : C.line}`, borderRadius: 3, overflow: "hidden",
                 boxShadow: "none",
               }}>
                 {/* หัวการ์ด: ช่าง */}
-                <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 1.75, py: 1.25, bgcolor: "#f8fafc", borderBottom: "1px solid #e6e9ef" }}>
+                <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 1.75, py: 1.25, bgcolor: C.surface, borderBottom: `1px solid ${C.line}` }}>
                   <Avatar name={t.name} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontSize: "0.95rem", fontWeight: 800, color: t.name === UNASSIGNED || t.name === DELIVERY ? "#64748b" : "#0f172a" }}>{t.name}</Typography>
-                    <Typography noWrap sx={{ fontSize: "0.74rem", color: "#64748b" }}>
+                    <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: t.name === UNASSIGNED || t.name === DELIVERY ? C.muted : C.ink }}>{t.name}</Typography>
+                    <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>
                       {t.members.size ? `ทีม: ${[...t.members].join(", ")}` : `${t.jobs.length} งานวันนี้`}
                     </Typography>
                   </Box>
                   <Stack alignItems="flex-end" sx={{ flexShrink: 0 }}>
-                    <Typography sx={{ fontSize: "0.95rem", fontWeight: 900, color: inCount === t.jobs.length ? "#059669" : "#0f172a", lineHeight: 1.2 }}>
+                    <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: inCount === t.jobs.length ? C.green : C.ink, lineHeight: 1.2 }}>
                       {inCount}/{t.jobs.length}
                     </Typography>
-                    <Typography sx={{ fontSize: "0.68rem", fontWeight: 700, color: lateCount ? "#dc2626" : "#94a3b8" }}>
+                    <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: lateCount ? C.red : C.faint }}>
                       {lateCount ? `เลยเวลานัด ${lateCount}` : t.name === DELIVERY ? "ส่งของแล้ว" : "เข้างานแล้ว"}
                     </Typography>
                   </Stack>
@@ -276,25 +256,25 @@ export default function TodayBoard({ events, onOpenJob, view = "card", employees
                   <ButtonBase key={e._id} onClick={() => onOpenJob?.(e._id)}
                     sx={{
                       width: "100%", display: "flex", alignItems: "center", gap: 1.25, px: 1.75, py: 1.25, textAlign: "left", fontFamily: "inherit",
-                      borderTop: i ? "1px solid #f1f5f9" : 0, borderLeft: `4px solid ${STATE[state].color}`,
-                      "&:hover": { bgcolor: "#f8fafc" },
+                      borderTop: i ? `1px solid ${C.fill}` : 0, borderLeft: `4px solid ${STATE[state].color}`,
+                      "&:hover": { bgcolor: C.surface },
                     }}>
                     <Stack alignItems="center" sx={{ width: 46, flexShrink: 0 }}>
-                      <AccessTime sx={{ fontSize: 15, color: "#94a3b8" }} />
-                      <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: "#334155", fontVariantNumeric: "tabular-nums" }}>
+                      <AccessTime sx={{ fontSize: 15, color: C.faint }} />
+                      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.text, fontVariantNumeric: "tabular-nums" }}>
                         {hasTime(e) ? moment(e.start).format("HH:mm") : "ทั้งวัน"}
                       </Typography>
                     </Stack>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography noWrap sx={{ fontSize: "0.88rem", fontWeight: 800, color: "#0f172a" }}>
+                      <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>
                         {e.site || e.company || "ไม่ระบุโครงการ"}
                       </Typography>
-                      <Typography noWrap sx={{ fontSize: "0.76rem", color: "#64748b" }}>
+                      <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>
                         {[e.title, e.system, e.jobNo].filter(Boolean).join(" · ") || "-"}
                       </Typography>
                     </Box>
                     <StateChip state={state} att={a} />
-                    <ChevronRight sx={{ fontSize: 18, color: "#cbd5e1", flexShrink: 0 }} />
+                    <ChevronRight sx={{ fontSize: 18, color: C.lineStrong, flexShrink: 0 }} />
                   </ButtonBase>
                 ))}
               </Box>
@@ -308,10 +288,10 @@ export default function TodayBoard({ events, onOpenJob, view = "card", employees
 
 /** ตารางงานวันนี้ — ✅ (19 ต.ค. 2569) เลือกมุมมองตารางที่หัวเพจแล้ว แท็บนี้เป็นตารางด้วย (เดิมการ์ดเสมอ) */
 function TodayTable({ rows, onOpenJob }) {
-  const th = { textAlign: "left", fontSize: "0.74rem", fontWeight: 800, color: "#64748b", px: 1.25, py: 1.1, borderBottom: "1px solid #e6e9ef", whiteSpace: "nowrap", bgcolor: "#f8fafc" };
-  const td = { fontSize: "0.82rem", color: "#334155", px: 1.25, py: 1.15, borderBottom: "1px solid #e6e9ef", verticalAlign: "top" };
+  const th = { textAlign: "left", fontSize: FS.xs, fontWeight: FW.bold, color: C.muted, px: 1.25, py: 1.1, borderBottom: `1px solid ${C.line}`, whiteSpace: "nowrap", bgcolor: C.surface };
+  const td = { fontSize: FS.base, color: C.text, px: 1.25, py: 1.15, borderBottom: `1px solid ${C.line}`, verticalAlign: "top" };
   return (
-    <Box ref={fitTable} sx={{ bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Box ref={fitTable} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
       <Box component="table" sx={{ width: "100%", minWidth: 1180, borderCollapse: "collapse" }}>
         <thead><tr>{["เวลานัด", "งาน", "โครงการ / บริษัท", "ช่าง / ทีม", "สถานะวันนี้", "เอกสาร / ขั้นตอน", ""].map((h, i) => <Box component="th" key={i} sx={th}>{h}</Box>)}</tr></thead>
         <tbody>
@@ -319,33 +299,33 @@ function TodayTable({ rows, onOpenJob }) {
             const members = [...new Set((e.teamMembers || []).map((m) => m?.name).filter((n) => n && n !== head))];
             return (
               <Box component="tr" key={e._id} onClick={() => onOpenJob?.(e._id)}
-                sx={{ cursor: "pointer", "&:hover": { bgcolor: "#f8fafc" }, "&:last-child td": { borderBottom: 0 }, boxShadow: `inset 3px 0 0 ${STATE[state].color}` }}>
+                sx={{ cursor: "pointer", "&:hover": { bgcolor: C.surface }, "&:last-child td": { borderBottom: 0 }, boxShadow: `inset 3px 0 0 ${STATE[state].color}` }}>
                 <Box component="td" sx={{ ...td, whiteSpace: "nowrap" }}>
-                  <Typography sx={{ fontSize: "1rem", fontWeight: 900, color: "#0f172a", fontVariantNumeric: "tabular-nums" }}>{hasTime(e) ? moment(e.start).format("HH:mm") : "ทั้งวัน"}</Typography>
+                  <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{hasTime(e) ? moment(e.start).format("HH:mm") : "ทั้งวัน"}</Typography>
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 190, maxWidth: 240 }}>
                   <JobKindTag event={e} />
-                  <Typography sx={{ mt: 0.5, fontSize: "0.86rem", fontWeight: 800, color: "#0f172a" }}>{[e.title, e.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
-                  {e.jobNo && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#94a3b8" }}>{e.jobNo}</Typography>}
+                  <Typography sx={{ mt: 0.5, fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>{[e.title, e.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
+                  {e.jobNo && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.faint }}>{e.jobNo}</Typography>}
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 170, maxWidth: 230 }}>
-                  <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, overflowWrap: "anywhere" }}>{e.site || "—"}</Typography>
-                  {e.company && e.company !== e.site && <Typography sx={{ fontSize: "0.74rem", color: "#64748b", overflowWrap: "anywhere" }}>{e.company}</Typography>}
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, overflowWrap: "anywhere" }}>{e.site || "—"}</Typography>
+                  {e.company && e.company !== e.site && <Typography sx={{ fontSize: FS.xs, color: C.muted, overflowWrap: "anywhere" }}>{e.company}</Typography>}
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 160 }}>
                   {head === UNASSIGNED || head === DELIVERY
-                    ? <Typography sx={{ fontSize: "0.78rem", fontWeight: 700, color: head === UNASSIGNED ? "#d97706" : "#64748b" }}>{head === DELIVERY ? "ส่งของ · ไม่ต้องเข้างาน" : head}</Typography>
+                    ? <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: head === UNASSIGNED ? C.amber : C.muted }}>{head === DELIVERY ? "ส่งของ · ไม่ต้องเข้างาน" : head}</Typography>
                     : (
                       <Stack spacing={0.5}>
                         <PersonChip name={head} size={20} badge={members.length ? "หัวหน้า" : undefined} />
                         {members.slice(0, 2).map((n) => <PersonChip key={n} name={n} size={20} />)}
-                        {members.length > 2 && <Typography sx={{ fontSize: "0.72rem", color: "#64748b" }}>+ อีก {members.length - 2} คน</Typography>}
+                        {members.length > 2 && <Typography sx={{ fontSize: FS.xs, color: C.muted }}>+ อีก {members.length - 2} คน</Typography>}
                       </Stack>
                     )}
                 </Box>
                 <Box component="td" sx={{ ...td, minWidth: 160 }}><StateChip state={state} att={a} align="flex-start" /></Box>
                 <Box component="td" sx={{ ...td, minWidth: 200 }}><JobDocsCell event={e} /></Box>
-                <Box component="td" sx={{ ...td, textAlign: "right", verticalAlign: "middle" }}><ChevronRight sx={{ fontSize: 20, color: "#cbd5e1" }} /></Box>
+                <Box component="td" sx={{ ...td, textAlign: "right", verticalAlign: "middle" }}><ChevronRight sx={{ fontSize: 20, color: C.lineStrong }} /></Box>
               </Box>
             );
           })}

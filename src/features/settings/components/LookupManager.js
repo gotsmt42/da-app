@@ -1,3 +1,4 @@
+import { C, FW } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import Swal from "@/shared/ui/swal";
 import {
@@ -80,7 +81,7 @@ const LookupManager = ({ title, icon, service, itemLabel }) => {
       showCancelButton: true,
       confirmButtonText: "ลบ",
       cancelButtonText: "ยกเลิก",
-      confirmButtonColor: "#dc2626",
+      confirmButtonColor: C.red,
     });
     if (!result.isConfirmed) return;
 
@@ -100,7 +101,7 @@ const LookupManager = ({ title, icon, service, itemLabel }) => {
       <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1.5 }}>
         <Stack direction="row" alignItems="center" gap={1}>
           {icon}
-          <Typography fontWeight={800} fontSize="15px" color="#0f172a">{title}</Typography>
+          <Typography fontWeight={FW.bold} fontSize="15px" color={C.ink}>{title}</Typography>
           <span style={styles.countBadge}>{items.length}</span>
         </Stack>
         <Button
@@ -108,8 +109,8 @@ const LookupManager = ({ title, icon, service, itemLabel }) => {
           startIcon={<Add sx={{ fontSize: 16 }} />}
           onClick={() => setAdding((p) => !p)}
           sx={{
-            textTransform: "none", fontWeight: 700, fontSize: "12.5px",
-            color: "#dc2626", borderRadius: "8px",
+            textTransform: "none", fontWeight: FW.semi, fontSize: "12.5px",
+            color: C.red, borderRadius: "8px",
           }}
         >
           เพิ่ม{itemLabel}
@@ -125,8 +126,8 @@ const LookupManager = ({ title, icon, service, itemLabel }) => {
             onChange={(e) => setNewName(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && handleAdd()}
           />
-          <IconButton onClick={handleAdd} disabled={saving} sx={{ color: "#10b981" }}><Check /></IconButton>
-          <IconButton onClick={() => { setAdding(false); setNewName(""); }} sx={{ color: "#94a3b8" }}><Close /></IconButton>
+          <IconButton onClick={handleAdd} disabled={saving} sx={{ color: C.green }}><Check /></IconButton>
+          <IconButton onClick={() => { setAdding(false); setNewName(""); }} sx={{ color: C.faint }}><Close /></IconButton>
         </Stack>
       )}
 
@@ -134,7 +135,7 @@ const LookupManager = ({ title, icon, service, itemLabel }) => {
         <TextField
           size="small" fullWidth placeholder={`ค้นหา${itemLabel}...`}
           value={search} onChange={(e) => setSearch(e.target.value)}
-          InputProps={{ startAdornment: <Search sx={{ fontSize: 18, color: "#94a3b8", mr: 0.5 }} /> }}
+          InputProps={{ startAdornment: <Search sx={{ fontSize: 18, color: C.faint, mr: 0.5 }} /> }}
           sx={{ mb: 1.5 }}
         />
       )}
@@ -157,14 +158,14 @@ const LookupManager = ({ title, icon, service, itemLabel }) => {
                     onChange={(e) => setEditingName(e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && handleSaveEdit(item._id)}
                   />
-                  <IconButton onClick={() => handleSaveEdit(item._id)} disabled={saving} sx={{ color: "#10b981" }}><Check fontSize="small" /></IconButton>
-                  <IconButton onClick={() => setEditingId(null)} sx={{ color: "#94a3b8" }}><Close fontSize="small" /></IconButton>
+                  <IconButton onClick={() => handleSaveEdit(item._id)} disabled={saving} sx={{ color: C.green }}><Check fontSize="small" /></IconButton>
+                  <IconButton onClick={() => setEditingId(null)} sx={{ color: C.faint }}><Close fontSize="small" /></IconButton>
                 </>
               ) : (
                 <>
-                  <Typography sx={{ flex: 1, fontSize: "13.5px", fontWeight: 500, color: "#334155" }}>{item.name}</Typography>
-                  <IconButton size="small" onClick={() => startEdit(item)} sx={{ color: "#64748b" }}><Edit sx={{ fontSize: 17 }} /></IconButton>
-                  <IconButton size="small" onClick={() => handleDelete(item)} sx={{ color: "#ef4444" }}><Delete sx={{ fontSize: 17 }} /></IconButton>
+                  <Typography sx={{ flex: 1, fontSize: "13.5px", fontWeight: FW.medium, color: C.text }}>{item.name}</Typography>
+                  <IconButton size="small" onClick={() => startEdit(item)} sx={{ color: C.muted }}><Edit sx={{ fontSize: 17 }} /></IconButton>
+                  <IconButton size="small" onClick={() => handleDelete(item)} sx={{ color: C.red }}><Delete sx={{ fontSize: 17 }} /></IconButton>
                 </>
               )}
             </Stack>
@@ -177,15 +178,15 @@ const LookupManager = ({ title, icon, service, itemLabel }) => {
 
 const styles = {
   countBadge: {
-    fontSize: "10px", fontWeight: 700, color: "#dc2626",
+    fontSize: "10px", fontWeight: FW.semi, color: C.red,
     backgroundColor: "rgba(220,38,38,0.08)", borderRadius: "8px", padding: "1px 7px",
   },
   row: {
-    padding: "8px 10px", borderRadius: "10px", border: "1px solid #e6e9ef", backgroundColor: "#ffffff",
+    padding: "8px 10px", borderRadius: "10px", border: `1px solid ${C.line}`, backgroundColor: C.white,
   },
   empty: {
-    padding: "24px 12px", textAlign: "center", fontSize: "12.5px", color: "#94a3b8",
-    border: "1px dashed #e6e9ef", borderRadius: "10px",
+    padding: "24px 12px", textAlign: "center", fontSize: "12.5px", color: C.faint,
+    border: `1px dashed ${C.line}`, borderRadius: "10px",
   },
 };
 

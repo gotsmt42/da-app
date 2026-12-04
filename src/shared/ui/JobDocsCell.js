@@ -5,9 +5,9 @@
  *       → ใช้ตรรกะเดียวกับการ์ด (isDocComplete / isDocRequired) แสดงครบ 4 ชนิด + "x/4 รายการ"
  *    • ใบเสนอราคาที่อยู่ในระบบติดตาม: สถานะ + ปุ่ม "ติดตาม" เปิดกล่องใบเสนอราคา (ตัวเดียวกับหน้าติดตาม) ทับหน้าเลย
  */
+import { C, FS, FW } from "@/shared/theme";
 import { Suspense, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import { CheckCircleRounded, RadioButtonUncheckedRounded, RemoveCircleOutlineRounded, LocalShippingRounded, ReceiptLongRounded } from "@mui/icons-material";
 import moment from "moment";
 import { formatThai } from "@/shared/utils/thaiDate";
@@ -36,14 +36,14 @@ export default function JobDocsCell({ event }) {
     const delivered = Boolean(event.deliveredAt) || event.status === "ดำเนินการเสร็จสิ้น";
     const Row = ({ ok, icon: Ico, children }) => (
       <Stack direction="row" spacing={0.5} alignItems="center">
-        {ok ? <CheckCircleRounded sx={{ fontSize: 14, color: "#16a34a" }} /> : <RadioButtonUncheckedRounded sx={{ fontSize: 14, color: "#d97706" }} />}
-        <Ico sx={{ fontSize: 14, color: ok ? "#334155" : "#94a3b8" }} />
-        <Typography noWrap sx={{ fontSize: "0.74rem", fontWeight: ok ? 700 : 600, color: ok ? "#334155" : "#94a3b8" }}>{children}</Typography>
+        {ok ? <CheckCircleRounded sx={{ fontSize: 14, color: C.green }} /> : <RadioButtonUncheckedRounded sx={{ fontSize: 14, color: C.amber }} />}
+        <Ico sx={{ fontSize: 14, color: ok ? C.text : C.faint }} />
+        <Typography noWrap sx={{ fontSize: FS.xs, fontWeight: ok ? FW.semi : FW.semi, color: ok ? C.text : C.faint }}>{children}</Typography>
       </Stack>
     );
     return (
       <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: delivered && billed ? "#15803d" : "#64748b", mb: 0.3 }}>
+        <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: delivered && billed ? C.greenDark : C.muted, mb: 0.3 }}>
           งานส่งของ · {delivered && noBill ? "เสร็จสิ้น" : delivered && billed ? "ครบแล้ว" : delivered ? "รอวางบิล" : "รอส่งของ"}
         </Typography>
         <Stack spacing={0.25}>
@@ -51,7 +51,7 @@ export default function JobDocsCell({ event }) {
           <Row ok={billed} icon={ReceiptLongRounded}>{noBill ? "ไม่ต้องวางบิล" : billed ? `วางบิลแล้ว${inv ? ` · ${inv} ไฟล์` : ""}` : "ยังไม่วางบิล"}</Row>
           {inv > 0 && (
             <Box component="a" href={event.invoiceFiles[inv - 1].fileUrl} target="_blank" rel="noreferrer"
-              sx={{ ml: 2.4, fontSize: "0.7rem", fontWeight: 800, color: "#2563eb", textDecoration: "none", "&:hover": { textDecoration: "underline" } }}>เปิดใบวางบิล ›</Box>
+              sx={{ ml: 2.4, fontSize: FS.micro, fontWeight: FW.bold, color: C.blue, textDecoration: "none", "&:hover": { textDecoration: "underline" } }}>เปิดใบวางบิล ›</Box>
           )}
         </Stack>
       </Box>
@@ -64,7 +64,7 @@ export default function JobDocsCell({ event }) {
   const canQuote = can(userData, "viewFinance");
   return (
     <Box onClick={(e) => e.stopPropagation()} sx={{ cursor: "default", minWidth: 0 }}>
-      <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: all ? "#15803d" : "#64748b", mb: 0.3 }}>
+      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: all ? C.greenDark : C.ink, mb: 0.4 }}>
         {done}/{JOB_DOC_TYPES.length} รายการ{all ? " · พร้อมปิดงาน" : ""}
       </Typography>
       <Stack spacing={0.25}>
@@ -74,24 +74,23 @@ export default function JobDocsCell({ event }) {
           const notNeeded = ok && !n && event[`${t.key}Applicable`] === false;
           const required = isDocRequired(event, t.key);
           const Icon = notNeeded ? RemoveCircleOutlineRounded : ok ? CheckCircleRounded : RadioButtonUncheckedRounded;
-          const iconColor = notNeeded ? "#94a3b8" : ok ? "#16a34a" : required ? "#d97706" : "#cbd5e1";
+          const iconColor = notNeeded ? C.faint : ok ? C.green : required ? C.amber : C.lineStrong;
           const isQuote = t.key === "quotation";
           return (
             <Stack key={t.key} direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
               <Icon sx={{ fontSize: 14, color: iconColor, flexShrink: 0 }} />
-              <Typography noWrap sx={{ fontSize: "0.74rem", fontWeight: ok ? 700 : 600, color: ok ? "#334155" : "#94a3b8" }}>
+              <Typography noWrap sx={{ fontSize: FS.sm, color: ok ? C.sub : C.faint }}>
                 {t.label}{n ? ` ${n}` : ""}{notNeeded ? " · ไม่มี" : !ok && required ? " *" : ""}
               </Typography>
               {isQuote && q && (
                 <>
-                  <Typography noWrap sx={{ fontSize: "0.7rem", fontWeight: 800, color: q[1] }}>· {q[0]}</Typography>
-                  {canQuote && (
-                    <Box component="button" type="button" onClick={() => setQuoteOpen(true)}
-                      sx={{ ml: 0.25, px: 0.75, height: 20, border: `1px solid ${alpha(q[1], 0.45)}`, borderRadius: 99, bgcolor: qKey === "follow_up" ? q[1] : "#fff",
-                        color: qKey === "follow_up" ? "#fff" : q[1], font: "inherit", fontSize: "0.66rem", fontWeight: 800, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0 }}>
-                      {q[2]} ›
+                  {canQuote ? (
+                    // 🔁 (4 ธ.ค. 2569) ผลใบเสนอราคา = ลิงก์ข้อความ (เดิมคำ + ปุ่มแคปซูลสีทึบในทุกแถว)
+                    <Box component="button" type="button" onClick={() => setQuoteOpen(true)} title={`${q[2]}ใบเสนอราคา`}
+                      sx={{ p: 0, border: 0, bgcolor: "transparent", color: q[1], font: "inherit", fontSize: FS.sm, fontWeight: FW.medium, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, "&:hover": { textDecoration: "underline" } }}>
+                      · {q[0]} ›
                     </Box>
-                  )}
+                  ) : <Typography noWrap sx={{ fontSize: FS.sm, color: q[1] }}>· {q[0]}</Typography>}
                 </>
               )}
             </Stack>

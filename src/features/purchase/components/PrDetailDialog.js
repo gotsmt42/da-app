@@ -3,6 +3,7 @@
  *   ตรวจสอบ → อนุมัติ → (ฝ่ายจัดซื้อ) บันทึกสั่งซื้อ → รับของ (ทีละส่วนได้) → ปิดใบ
  * ⚠️ ซ่อนปุ่มตามสิทธิ์เหมือนระบบเบิก — ตัวตัดสินจริงอยู่ที่ server (routes/purchase.js)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import moment from "moment";
 import {
@@ -28,11 +29,11 @@ import {
 } from "../prMeta";
 
 const Card = ({ title, icon, children, action }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
     {title && (
       <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.25 }}>
         {icon}
-        <Typography sx={{ fontWeight: 800, fontSize: "0.9rem", flex: 1 }}>{title}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, flex: 1 }}>{title}</Typography>
         {action}
       </Stack>
     )}
@@ -46,42 +47,42 @@ const Card = ({ title, icon, children, action }) => (
  *   · FooterProgress (จุดขั้นข้างปุ่มพิมพ์)
  */
 const RequesterRow = ({ label, name, position, extra }) => (
-  <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
-    <Avatar sx={{ width: 40, height: 40, bgcolor: personColor(name), fontWeight: 800, fontSize: "1rem" }}>{personInitial(name)}</Avatar>
+  <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER_MAIN}` }}>
+    <Avatar sx={{ width: 40, height: 40, bgcolor: personColor(name), fontWeight: FW.bold, fontSize: FS.lg }}>{personInitial(name)}</Avatar>
     <Box sx={{ minWidth: 0, flex: 1 }}>
-      <Typography sx={{ fontSize: "0.72rem", color: "#94a3b8", fontWeight: 600, lineHeight: 1.3 }}>{label}</Typography>
-      <Typography sx={{ fontSize: "1rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.35 }} noWrap>{name || "-"}</Typography>
-      {(position || extra) && <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, fontWeight: 500 }} noWrap>{[position, extra].filter(Boolean).join(" · ")}</Typography>}
+      <Typography sx={{ fontSize: FS.xs, color: C.faint, fontWeight: FW.semi, lineHeight: 1.3 }}>{label}</Typography>
+      <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }} noWrap>{name || "-"}</Typography>
+      {(position || extra) && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.medium }} noWrap>{[position, extra].filter(Boolean).join(" · ")}</Typography>}
     </Box>
   </Box>
 );
 const KV = ({ label, children, color }) => (
   <Box sx={{ display: "flex", alignItems: "baseline", gap: 1.5, px: 1.5, py: 1.1, "& + &": { borderTop: `1px solid ${BORDER_MAIN}` } }}>
-    <Typography sx={{ fontSize: "0.82rem", color: TEXT_SUB, fontWeight: 500, flexShrink: 0, minWidth: 92 }}>{label}</Typography>
-    <Box sx={{ flex: 1, minWidth: 0, textAlign: "right", fontSize: "0.92rem", fontWeight: 700, color: color || "#0f172a", wordBreak: "break-word" }}>{children || "-"}</Box>
+    <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, fontWeight: FW.medium, flexShrink: 0, minWidth: 92 }}>{label}</Typography>
+    <Box sx={{ flex: 1, minWidth: 0, textAlign: "right", fontSize: FS.md, fontWeight: FW.semi, color: color || C.ink, wordBreak: "break-word" }}>{children || "-"}</Box>
   </Box>
 );
 const SubTitle = ({ icon, children, color }) => (
   <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.85 }}>
     <Box sx={{ display: "inline-flex", color: color || TEXT_SUB, "& svg": { fontSize: 17 } }}>{icon}</Box>
-    <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: "#334155", letterSpacing: ".02em" }}>{children}</Typography>
+    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.text, letterSpacing: ".02em" }}>{children}</Typography>
   </Stack>
 );
 const ApprovalRow = ({ label, name, date, detail, last }) => (
   <Box sx={{ display: "flex", gap: 1.25 }}>
     <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
-      <Box sx={{ width: 24, height: 24, borderRadius: "50%", bgcolor: "#dcfce7", color: "#16a34a", display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <Box sx={{ width: 24, height: 24, borderRadius: "50%", bgcolor: C.greenTint, color: C.green, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <Check sx={{ fontSize: 15 }} />
       </Box>
-      {!last && <Box sx={{ flex: 1, width: 2, bgcolor: "#bbf7d0", my: 0.25, minHeight: 14 }} />}
+      {!last && <Box sx={{ flex: 1, width: 2, bgcolor: C.greenLine, my: 0.25, minHeight: 14 }} />}
     </Box>
     <Box sx={{ minWidth: 0, flex: 1, pb: last ? 0 : 1.25 }}>
       <Stack direction="row" alignItems="center" spacing={1}>
-        <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, fontWeight: 600, flex: 1, minWidth: 0 }} noWrap>{label}</Typography>
-        {date && <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#475569", bgcolor: "#f1f5f9", px: 0.85, py: 0.2, borderRadius: 1, whiteSpace: "nowrap" }}>{date}</Box>}
+        <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi, flex: 1, minWidth: 0 }} noWrap>{label}</Typography>
+        {date && <Box component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.sub, bgcolor: C.fill, px: 0.85, py: 0.2, borderRadius: 1, whiteSpace: "nowrap" }}>{date}</Box>}
       </Stack>
-      <Typography sx={{ fontSize: "0.94rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.35 }}>{name || "-"}</Typography>
-      {detail && <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, lineHeight: 1.4, mt: 0.15 }}>{detail}</Typography>}
+      <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{name || "-"}</Typography>
+      {detail && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.4, mt: 0.15 }}>{detail}</Typography>}
     </Box>
   </Box>
 );
@@ -93,7 +94,7 @@ const FooterProgress = ({ steps, status, color }) => {
   const rejected = status === "rejected";
   const cancelled = status === "cancelled";
   const complete = !rejected && !cancelled && done >= total;
-  const tone = cancelled ? "#94a3b8" : rejected ? "#dc2626" : complete ? "#059669" : color;
+  const tone = cancelled ? C.faint : rejected ? C.red : complete ? C.green : color;
   const text = cancelled ? "ยกเลิกแล้ว" : rejected ? "ถูกตีกลับ · รอแก้ไข" : complete ? "เสร็จสมบูรณ์" : `รอ: ${current?.wait || current?.label || ""}`;
   const moving = !complete && !rejected && !cancelled;
   const currentIndex = moving ? steps.findIndex((x) => !x.done) : -1;
@@ -106,7 +107,7 @@ const FooterProgress = ({ steps, status, color }) => {
             return (
               <Box key={st.label} sx={{
                 width: isCurrent ? 12 : 7, height: isCurrent ? 12 : 7, borderRadius: "50%", boxSizing: "border-box",
-                bgcolor: isCurrent ? "transparent" : st.done || complete ? tone : "#e6e9ef",
+                bgcolor: isCurrent ? "transparent" : st.done || complete ? tone : C.line,
                 border: isCurrent ? `2px solid ${alpha(tone, 0.2)}` : "none", borderTopColor: isCurrent ? tone : undefined,
                 animation: isCurrent ? "prfSpin .8s linear infinite" : `prfIn .35s ease-out ${i * 0.08}s both`,
                 "@keyframes prfIn": { from: { transform: "scale(0)", opacity: 0 }, to: { transform: "scale(1)", opacity: 1 } },
@@ -117,7 +118,7 @@ const FooterProgress = ({ steps, status, color }) => {
           })}
         </Box>
       )}
-      <Typography noWrap sx={{ minWidth: 0, fontSize: "0.78rem", fontWeight: 700, color: complete || rejected || cancelled ? tone : "text.primary" }}>
+      <Typography noWrap sx={{ minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi, color: complete || rejected || cancelled ? tone : "text.primary" }}>
         {complete ? "✓ " : ""}{text}
       </Typography>
     </Box>
@@ -137,11 +138,11 @@ const SIGN_ACTIONS = ["review", "reviewApprove", "approve", "order"];
 const SIGN_BOX = { review: "ผู้ตรวจสอบ", reviewApprove: "ผู้ตรวจสอบและผู้อนุมัติ", approve: "ผู้อนุมัติ", order: "ฝ่ายจัดซื้อ" };
 
 const SIMPLE = {
-  review: { title: "ตรวจสอบใบขอซื้อ", button: "ยืนยันผลตรวจสอบ", color: "#b45309", body: "ยืนยันว่ารายการและความจำเป็นถูกต้อง — ส่งต่อให้ผู้อนุมัติ" },
-  reviewApprove: { title: "ตรวจสอบและอนุมัติ", button: "ยืนยันทั้งสองขั้น", color: "#059669", body: "บันทึกทั้งขั้นตรวจสอบและอนุมัติ — ใบจะไปรอฝ่ายจัดซื้อสั่งซื้อ" },
-  approve: { title: "อนุมัติใบขอซื้อ", button: "ยืนยันอนุมัติ", color: "#059669", body: "อนุมัติแล้วฝ่ายจัดซื้อจะได้รับแจ้งให้สั่งซื้อ" },
-  reject: { title: "ตีกลับให้แก้ไข", button: "ตีกลับ", color: "#dc2626", body: "ผู้ขอจะได้รับแจ้งพร้อมเหตุผล และแก้ส่งใหม่ในใบเดิมได้" },
-  cancel: { title: "ยกเลิกใบขอซื้อ", button: "ยืนยันยกเลิก", color: "#64748b", body: "ยกเลิกแล้วย้อนกลับไม่ได้" },
+  review: { title: "ตรวจสอบใบขอซื้อ", button: "ยืนยันผลตรวจสอบ", color: C.amberDark, body: "ยืนยันว่ารายการและความจำเป็นถูกต้อง — ส่งต่อให้ผู้อนุมัติ" },
+  reviewApprove: { title: "ตรวจสอบและอนุมัติ", button: "ยืนยันทั้งสองขั้น", color: C.green, body: "บันทึกทั้งขั้นตรวจสอบและอนุมัติ — ใบจะไปรอฝ่ายจัดซื้อสั่งซื้อ" },
+  approve: { title: "อนุมัติใบขอซื้อ", button: "ยืนยันอนุมัติ", color: C.green, body: "อนุมัติแล้วฝ่ายจัดซื้อจะได้รับแจ้งให้สั่งซื้อ" },
+  reject: { title: "ตีกลับให้แก้ไข", button: "ตีกลับ", color: C.red, body: "ผู้ขอจะได้รับแจ้งพร้อมเหตุผล และแก้ส่งใหม่ในใบเดิมได้" },
+  cancel: { title: "ยกเลิกใบขอซื้อ", button: "ยืนยันยกเลิก", color: C.muted, body: "ยกเลิกแล้วย้อนกลับไม่ได้" },
 };
 
 export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClose, onChanged, onEdit }) {
@@ -269,15 +270,15 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
       <Dialog open={open} onClose={() => !busy && onClose?.()} fullWidth maxWidth="md" fullScreen={isMobile} PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3 } }}>
         <DialogTitle sx={{ p: 0 }}>
           <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}` }}>
-            <Box sx={{ width: 38, height: 38, borderRadius: 2.5, bgcolor: PR_ACCENT, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+            <Box sx={{ width: 38, height: 38, borderRadius: 2.5, bgcolor: PR_ACCENT, color: C.white, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
               <ShoppingCart sx={{ fontSize: 21 }} />
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: TEXT_MAIN }} noWrap>{r?.docNo || "ใบขอซื้อสินค้า"}</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }} noWrap>{r?.docNo || "ใบขอซื้อสินค้า"}</Typography>
               {r && (
                 <Stack direction="row" spacing={0.75} sx={{ mt: 0.4 }}>
                   <PrStatusBadge status={r.status} />
-                  {r.priority !== "normal" && <Chip size="small" label={pr.label} sx={{ height: 22, fontWeight: 800, bgcolor: pr.color, color: "#fff" }} />}
+                  {r.priority !== "normal" && <Chip size="small" label={pr.label} sx={{ height: 22, fontWeight: FW.bold, bgcolor: pr.color, color: C.white }} />}
                 </Stack>
               )}
             </Box>
@@ -285,7 +286,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
           </Stack>
         </DialogTitle>
 
-        <DialogContent sx={{ bgcolor: "#f8fafc", px: { xs: 1.25, sm: 2.5 }, pt: "14px !important" }}>
+        <DialogContent sx={{ bgcolor: C.surface, px: { xs: 1.25, sm: 2.5 }, pt: "14px !important" }}>
           {loadError && <Alert severity="error" sx={{ mb: 1.5 }} onClose={() => setLoadError("")}>{loadError}</Alert>}
           {!r && !loadError && <Stack spacing={1.5}><Skeleton variant="rounded" height={110} /><Skeleton variant="rounded" height={220} /></Stack>}
           {r && (
@@ -294,12 +295,12 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
               <Card>
                 <Stack direction={{ xs: "column", sm: "row" }} spacing={1}>
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: "1.05rem", lineHeight: 1.35 }}>{r.subject}</Typography>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, lineHeight: 1.35 }}>{r.subject}</Typography>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>ขอโดย {r.requester?.name}{r.requester?.position ? ` (${r.requester.position})` : ""} · {thaiDate(r.docDate)}</Typography>
                   </Box>
                   <Box sx={{ textAlign: { sm: "right" } }}>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>{r.actualTotal ? "ยอดสั่งซื้อจริง" : "ยอดประมาณการ"}</Typography>
-                    <Typography sx={{ fontWeight: 900, fontSize: "1.45rem", lineHeight: 1.1 }}>{baht(r.actualTotal || r.estTotal)}</Typography>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, lineHeight: 1.1 }}>{baht(r.actualTotal || r.estTotal)}</Typography>
                     {r.actualTotal > 0 && <Typography variant="caption" sx={{ color: TEXT_SUB }}>ประมาณการ {baht(r.estTotal)}</Typography>}
                   </Box>
                 </Stack>
@@ -309,20 +310,20 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                     {STEPS.map((s, i) => {
                       const done = s.done(r);
                       const cur = !done && (i === 0 || STEPS[i - 1].done(r));
-                      const c = r.status === "rejected" && i === 1 ? "#dc2626" : done ? PR_ACCENT : cur ? PR_ACCENT : "#cbd5e1";
+                      const c = r.status === "rejected" && i === 1 ? C.red : done ? PR_ACCENT : cur ? PR_ACCENT : C.lineStrong;
                       return (
                         <Box key={s.label} sx={{ flex: 1, textAlign: "center", position: "relative" }}>
-                          {i > 0 && <Box sx={{ position: "absolute", top: 11, right: "50%", width: "100%", height: 2, bgcolor: done || cur ? "#c7d2fe" : "#e6e9ef" }} />}
-                          <Box sx={{ width: 24, height: 24, mx: "auto", borderRadius: "50%", position: "relative", zIndex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: 800, bgcolor: done ? c : "#fff", color: done ? "#fff" : c, border: `2px solid ${c}` }}>
+                          {i > 0 && <Box sx={{ position: "absolute", top: 11, right: "50%", width: "100%", height: 2, bgcolor: done || cur ? C.blueLine : C.line }} />}
+                          <Box sx={{ width: 24, height: 24, mx: "auto", borderRadius: "50%", position: "relative", zIndex: 1, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 12, fontWeight: FW.bold, bgcolor: done ? c : C.white, color: done ? C.white : c, border: `2px solid ${c}` }}>
                             {done ? <TaskAlt sx={{ fontSize: 15 }} /> : i + 1}
                           </Box>
-                          <Typography sx={{ fontSize: "0.74rem", fontWeight: done || cur ? 800 : 600, color: done || cur ? TEXT_MAIN : TEXT_SUB, mt: 0.5 }}>{s.label}</Typography>
+                          <Typography sx={{ fontSize: FS.xs, fontWeight: done || cur ? FW.bold : FW.semi, color: done || cur ? TEXT_MAIN : TEXT_SUB, mt: 0.5 }}>{s.label}</Typography>
                         </Box>
                       );
                     })}
                   </Stack>
                 )}
-                {nextText && <Alert severity={r.status === "rejected" ? "error" : r.status === "received" ? "success" : "info"} sx={{ mt: 1.5, borderRadius: 2, py: 0.25, "& .MuiAlert-message": { fontSize: "0.84rem", fontWeight: 600 } }}>{nextText}</Alert>}
+                {nextText && <Alert severity={r.status === "rejected" ? "error" : r.status === "received" ? "success" : "info"} sx={{ mt: 1.5, borderRadius: 2, py: 0.25, "& .MuiAlert-message": { fontSize: FS.base, fontWeight: FW.semi } }}>{nextText}</Alert>}
                 {late && <Alert severity="warning" sx={{ mt: 1, borderRadius: 2, py: 0.25 }}>เลยวันที่ต้องการใช้ ({thaiDate(r.neededBy)}) แล้ว</Alert>}
               </Card>
 
@@ -333,7 +334,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, overflow: "hidden" }}>
                     <KV label="เลขที่">{r.docNo}</KV>
                     <KV label="วันที่ขอ">{thaiDate(r.docDate)}</KV>
-                    <KV label="ต้องการใช้ภายใน" color={late ? "#dc2626" : undefined}>{r.neededBy ? `${thaiDate(r.neededBy)}${late ? " · เลยกำหนด" : ""}` : "ไม่ระบุ"}</KV>
+                    <KV label="ต้องการใช้ภายใน" color={late ? C.red : undefined}>{r.neededBy ? `${thaiDate(r.neededBy)}${late ? " · เลยกำหนด" : ""}` : "ไม่ระบุ"}</KV>
                     <KV label="ความเร่งด่วน" color={r.priority !== "normal" ? pr.color : undefined}>{pr.label}</KV>
                     <KV label="ประเภทการซื้อ">{categoryLabel(r.category)}</KV>
                     <KV label="สถานที่ส่งของ">{r.deliverTo}</KV>
@@ -344,16 +345,16 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   <Box>
                     <SubTitle icon={<Build />} color={PR_ACCENT}>ใช้กับงาน / โครงการ</SubTitle>
                     {r.eventId ? (
-                      <Box sx={{ p: 1.25, px: 1.5, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}>
-                        <Typography sx={{ fontSize: "0.92rem", fontWeight: 800, color: "#0f172a", lineHeight: 1.45 }}>{prJobText(r.job) || "-"}</Typography>
+                      <Box sx={{ p: 1.25, px: 1.5, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}>
+                        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.45 }}>{prJobText(r.job) || "-"}</Typography>
                         {r.job?.docNo && (
                           <Stack direction="row" alignItems="center" spacing={0.4} sx={{ mt: 0.5, color: TEXT_SUB }}>
                             <CalendarMonth sx={{ fontSize: 15 }} />
-                            <Typography sx={{ fontSize: "0.78rem", fontWeight: 600 }}>เลขที่งาน {r.job.docNo}</Typography>
+                            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>เลขที่งาน {r.job.docNo}</Typography>
                           </Stack>
                         )}
                       </Box>
-                    ) : <Typography sx={{ fontSize: "0.86rem", color: TEXT_SUB, px: 1.25, py: 1, borderRadius: 2, bgcolor: "#f8fafc", border: `1px dashed ${BORDER_MAIN}` }}>ไม่ผูกงาน</Typography>}
+                    ) : <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, px: 1.25, py: 1, borderRadius: 2, bgcolor: C.surface, border: `1px dashed ${BORDER_MAIN}` }}>ไม่ผูกงาน</Typography>}
                   </Box>
 
                   {(() => {
@@ -375,23 +376,23 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   {r.purpose && (
                     <Box>
                       <SubTitle icon={<HistoryEdu />} color={PR_ACCENT}>วัตถุประสงค์</SubTitle>
-                      <Typography sx={{ fontSize: "0.88rem", color: "#334155", px: 1.25, py: 1, borderRadius: 2, bgcolor: "#f8fafc", whiteSpace: "pre-wrap" }}>{r.purpose}</Typography>
+                      <Typography sx={{ fontSize: FS.md, color: C.text, px: 1.25, py: 1, borderRadius: 2, bgcolor: C.surface, whiteSpace: "pre-wrap" }}>{r.purpose}</Typography>
                     </Box>
                   )}
                   {r.note && (
                     <Box>
                       <SubTitle icon={<HistoryEdu />} color={PR_ACCENT}>หมายเหตุ</SubTitle>
-                      <Typography sx={{ fontSize: "0.88rem", color: "#334155", px: 1.25, py: 1, borderRadius: 2, bgcolor: "#f8fafc", whiteSpace: "pre-wrap" }}>{r.note}</Typography>
+                      <Typography sx={{ fontSize: FS.md, color: C.text, px: 1.25, py: 1, borderRadius: 2, bgcolor: C.surface, whiteSpace: "pre-wrap" }}>{r.note}</Typography>
                     </Box>
                   )}
                 </Stack>
               </Card>
 
               <Card title={`รายการสินค้า (${r.items.length})`} action={["ordered", "partial", "received"].includes(r.status) && (
-                <Typography variant="caption" sx={{ fontWeight: 800, color: TEXT_SUB }}>รับแล้ว {Math.round(receiveProgress(r) * 100)}%</Typography>
+                <Typography variant="caption" sx={{ fontWeight: FW.bold, color: TEXT_SUB }}>รับแล้ว {Math.round(receiveProgress(r) * 100)}%</Typography>
               )}>
                 {["ordered", "partial", "received"].includes(r.status) && (
-                  <LinearProgress variant="determinate" value={receiveProgress(r) * 100} sx={{ mb: 1.5, height: 6, borderRadius: 3, bgcolor: "#e0e7ff", "& .MuiLinearProgress-bar": { bgcolor: r.status === "received" ? "#15803d" : PR_ACCENT } }} />
+                  <LinearProgress variant="determinate" value={receiveProgress(r) * 100} sx={{ mb: 1.5, height: 6, borderRadius: 3, bgcolor: C.blueTint, "& .MuiLinearProgress-bar": { bgcolor: r.status === "received" ? C.greenDark : PR_ACCENT } }} />
                 )}
                 <Stack divider={<Divider flexItem />} spacing={1}>
                   {r.items.map((it, i) => {
@@ -399,9 +400,9 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                     const showRecv = ["ordered", "partial", "received"].includes(r.status);
                     return (
                       <Stack key={it._id} direction="row" spacing={1.25} alignItems="flex-start">
-                        <Typography sx={{ width: 20, color: TEXT_SUB, fontWeight: 700, fontSize: "0.82rem", pt: 0.2 }}>{i + 1}</Typography>
+                        <Typography sx={{ width: 20, color: TEXT_SUB, fontWeight: FW.semi, fontSize: FS.base, pt: 0.2 }}>{i + 1}</Typography>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography sx={{ fontWeight: 700, fontSize: "0.9rem" }}>{it.description}</Typography>
+                          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md }}>{it.description}</Typography>
                           {it.code && <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>รหัส {it.code}</Typography>}
                           {it.spec && <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{it.spec}</Typography>}
                           <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
@@ -409,12 +410,12 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                             {it.note ? ` · ${it.note}` : ""}
                           </Typography>
                           {showRecv && (
-                            <Typography variant="caption" sx={{ fontWeight: 800, color: got >= it.qty ? "#15803d" : got > 0 ? "#be185d" : TEXT_SUB }}>
+                            <Typography variant="caption" sx={{ fontWeight: FW.bold, color: got >= it.qty ? C.greenDark : got > 0 ? C.pinkDark : TEXT_SUB }}>
                               รับแล้ว {fmtQty(got)}/{fmtQty(it.qty)} {it.unit}
                             </Typography>
                           )}
                         </Box>
-                        <Typography sx={{ fontWeight: 800, fontSize: "0.92rem" }}>{fmtMoney(it.actualAmount ?? it.estAmount)}</Typography>
+                        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{fmtMoney(it.actualAmount ?? it.estAmount)}</Typography>
                       </Stack>
                     );
                   })}
@@ -422,9 +423,9 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <Divider sx={{ my: 1.25 }} />
                 <Stack spacing={0.25} alignItems="flex-end">
                   {r.vatRate > 0 && <Typography variant="body2" sx={{ color: TEXT_SUB }}>รวมก่อน VAT {fmtMoney(r.estSubtotal)} · VAT {r.vatRate}%</Typography>}
-                  <Typography sx={{ fontWeight: 900 }}>ประมาณการรวม {fmtMoney(r.estTotal)}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold }}>ประมาณการรวม {fmtMoney(r.estTotal)}</Typography>
                   {r.actualTotal > 0 && (
-                    <Typography sx={{ fontWeight: 900, color: r.actualTotal > r.estTotal ? "#b91c1c" : "#15803d" }}>
+                    <Typography sx={{ fontWeight: FW.bold, color: r.actualTotal > r.estTotal ? C.redDark : C.greenDark }}>
                       ยอดจริง {fmtMoney(r.actualTotal)} ({r.actualTotal > r.estTotal ? "+" : ""}{fmtMoney(money(r.actualTotal - r.estTotal))})
                     </Typography>
                   )}
@@ -450,7 +451,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   <Stack spacing={1}>
                     {r.receipts.map((rc, i) => (
                       <Box key={rc._id || i}>
-                        <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }}>{thaiDate(rc.at)} · รับโดย {rc.by?.name}</Typography>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{thaiDate(rc.at)} · รับโดย {rc.by?.name}</Typography>
                         <Typography variant="caption" sx={{ color: TEXT_SUB }}>{rc.lines.map((l) => `${l.description} ${fmtQty(l.qty)}`).join(" · ")}{rc.note ? ` · ${rc.note}` : ""}</Typography>
                       </Box>
                     ))}
@@ -459,7 +460,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
               )}
 
               <Card title={`เอกสารแนบ (${r.attachments?.length || 0})`} icon={<AttachFile sx={{ fontSize: 18, color: TEXT_SUB }} />}
-                action={canFiles && <Button size="small" startIcon={<AttachFile />} disabled={busy} onClick={() => fileRef.current?.click()} sx={{ textTransform: "none", fontWeight: 700 }}>แนบเพิ่ม</Button>}>
+                action={canFiles && <Button size="small" startIcon={<AttachFile />} disabled={busy} onClick={() => fileRef.current?.click()} sx={{ textTransform: "none", fontWeight: FW.semi }}>แนบเพิ่ม</Button>}>
                 <input ref={fileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={(ev) => { uploadFiles(ev.target.files); ev.target.value = ""; }} />
                 {!r.attachments?.length ? <Typography variant="body2" sx={{ color: TEXT_SUB }}>ไม่มีไฟล์แนบ</Typography> : (
                   <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1 }}>
@@ -467,11 +468,11 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                       const isImg = String(f.fileType || "").startsWith("image/");
                       return (
                         <Stack key={f._id} direction="row" spacing={1} alignItems="center" sx={{ p: 0.75, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, minWidth: 0 }}>
-                          <Box component="a" href={f.fileUrl} target="_blank" rel="noreferrer" sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", bgcolor: "#f1f5f9", display: "flex", alignItems: "center", justifyContent: "center", color: TEXT_SUB, flexShrink: 0 }}>
+                          <Box component="a" href={f.fileUrl} target="_blank" rel="noreferrer" sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", bgcolor: C.fill, display: "flex", alignItems: "center", justifyContent: "center", color: TEXT_SUB, flexShrink: 0 }}>
                             {isImg ? <Box component="img" src={thumbUrl(f.fileUrl)} decoding="async" alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : String(f.fileType).includes("pdf") ? <Description /> : <ImageIcon />}
                           </Box>
                           <Box sx={{ flex: 1, minWidth: 0 }}>
-                            <Typography component="a" href={f.fileUrl} target="_blank" rel="noreferrer" sx={{ fontSize: "0.82rem", fontWeight: 700, color: TEXT_MAIN, textDecoration: "none", display: "block" }} noWrap>{f.fileName}</Typography>
+                            <Typography component="a" href={f.fileUrl} target="_blank" rel="noreferrer" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, textDecoration: "none", display: "block" }} noWrap>{f.fileName}</Typography>
                             <Typography variant="caption" sx={{ color: TEXT_SUB }} noWrap component="div">{fileKindLabel(f.kind)} · {f.uploadedBy} · {thaiDate(f.uploadedAt)}</Typography>
                           </Box>
                           {canFiles && <Tooltip title="ลบไฟล์"><IconButton size="small" disabled={busy} onClick={() => removeFile(f)}><DeleteOutline fontSize="small" /></IconButton></Tooltip>}
@@ -486,7 +487,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <Stack spacing={1}>
                   {[...(r.activityLog || [])].reverse().map((a, i) => (
                     <Box key={a._id || i}>
-                      <Typography sx={{ fontSize: "0.84rem", fontWeight: 600 }}>{a.detail}</Typography>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{a.detail}</Typography>
                       <Typography variant="caption" sx={{ color: TEXT_SUB }}>{a.userName} · {thaiDateTime(a.timestamp)}</Typography>
                     </Box>
                   ))}
@@ -500,13 +501,13 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
           <DialogActions sx={{
             px: { xs: 1, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: { xs: 0.5, sm: 0.75 }, flexWrap: "wrap", justifyContent: "flex-end",
             "& > :not(style) ~ :not(style)": { ml: 0 },
-            "& .MuiButton-root": { minWidth: 0, px: { xs: 1, sm: 2 }, py: 0.75, justifyContent: "center", fontSize: { xs: "0.8rem", sm: "0.875rem" }, whiteSpace: "nowrap" },
+            "& .MuiButton-root": { minWidth: 0, px: { xs: 1, sm: 2 }, py: 0.75, justifyContent: "center", fontSize: { xs: FS.sm, sm: FS.md }, whiteSpace: "nowrap" },
             "& .MuiButton-startIcon": { mr: { xs: 0.4, sm: 1 } },
             "& > .MuiButton-root, & > span": { flex: "1 1 auto", display: "flex" },
             "& > span > .MuiButton-root": { width: "100%" },
           }}>
             <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, minWidth: 0, flexBasis: "100%" }}>
-              <Button onClick={() => setPrintOpen(true)} startIcon={<Print sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700, flexShrink: 0 }}>พิมพ์ / แชร์</Button>
+              <Button onClick={() => setPrintOpen(true)} startIcon={<Print sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi, flexShrink: 0 }}>พิมพ์ / แชร์</Button>
               <FooterProgress steps={STEPS.map((st) => ({ label: st.label, wait: st.wait?.(r), done: st.done(r) }))} status={r.status} color={PR_ACCENT} />
             </Box>
             {canCancel && (
@@ -515,7 +516,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
               </Tooltip>
             )}
             {canEdit && (r.status === "rejected" ? (
-              <Button onClick={() => onEdit?.(r)} startIcon={<Edit sx={{ fontSize: 17 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>แก้ไข / ส่งใหม่</Button>
+              <Button onClick={() => onEdit?.(r)} startIcon={<Edit sx={{ fontSize: 17 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>แก้ไข / ส่งใหม่</Button>
             ) : (
               <Tooltip title="แก้ไขใบนี้">
                 <IconButton onClick={() => onEdit?.(r)} aria-label="แก้ไขใบนี้" color="primary" sx={{ border: `1px solid ${BORDER_MAIN}`, width: 36, height: 36 }}><Edit sx={{ fontSize: 18 }} /></IconButton>
@@ -523,13 +524,13 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
             ))}
             {canReject && (
               <Button onClick={() => openAction("reject")} disabled={selfBlocked} startIcon={<Undo sx={{ fontSize: 17 }} />} variant="outlined"
-                sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626", borderColor: "#fecaca", borderRadius: 2, "&:hover": { borderColor: "#dc2626", bgcolor: "#fef2f2" } }}>ตีกลับ</Button>
+                sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red, borderColor: C.redLine, borderRadius: 2, "&:hover": { borderColor: C.red, bgcolor: C.redSoft } }}>ตีกลับ</Button>
             )}
             {canReview && r.status === "pending" && (
               <Tooltip title={selfBlocked ? "ตรวจสอบใบของตัวเองไม่ได้ — ให้หัวหน้าท่านอื่นเป็นผู้ตรวจสอบ" : ""} describeChild><span>
                 <Button variant={chain ? "outlined" : "contained"} disabled={selfBlocked} onClick={() => openAction("review")} startIcon={<FactCheck sx={{ fontSize: 18 }} />}
-                  sx={chain ? { textTransform: "none", fontWeight: 800, borderRadius: 2, color: "#b45309", borderColor: "#fcd34d" }
-                    : { textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#b45309", "&:hover": { bgcolor: "#92400e", boxShadow: "none" } }}>
+                  sx={chain ? { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.amberDark, borderColor: C.amberLine }
+                    : { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.amberDark, "&:hover": { bgcolor: C.amberDark, boxShadow: "none" } }}>
                   ตรวจสอบ
                 </Button>
               </span></Tooltip>
@@ -537,26 +538,26 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
             {chain && r.status === "pending" && (
               <Tooltip title={selfBlocked ? "ใบของตัวเองต้องให้หัวหน้าท่านอื่นพิจารณา" : "ตรวจสอบและอนุมัติในขั้นตอนเดียว"} describeChild><span>
                 <Button variant="contained" disabled={selfBlocked} onClick={() => openAction("reviewApprove")} startIcon={<DoneAll sx={{ fontSize: 18 }} />}
-                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#059669", "&:hover": { bgcolor: "#047857", boxShadow: "none" } }}>อนุมัติ</Button>
+                  sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.green, "&:hover": { bgcolor: C.greenDark, boxShadow: "none" } }}>อนุมัติ</Button>
               </span></Tooltip>
             )}
             {canApprove && r.status === "reviewed" && (
               <Tooltip title={selfBlocked ? "อนุมัติใบของตัวเองไม่ได้" : reviewedByMe && !can("approveOwnReview") ? "คุณเป็นผู้ตรวจสอบใบนี้แล้ว — ผู้อนุมัติต้องเป็นคนละคน" : ""} describeChild><span>
                 <Button variant="contained" disabled={selfBlocked || (reviewedByMe && !can("approveOwnReview"))} onClick={() => openAction("approve")} startIcon={<CheckCircle sx={{ fontSize: 18 }} />}
-                  sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#059669", "&:hover": { bgcolor: "#047857", boxShadow: "none" } }}>อนุมัติ</Button>
+                  sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.green, "&:hover": { bgcolor: C.greenDark, boxShadow: "none" } }}>อนุมัติ</Button>
               </span></Tooltip>
             )}
             {canOrder && (
               <Button variant={r.status === "approved" ? "contained" : "outlined"} onClick={() => openAction("order")} startIcon={<ShoppingCart sx={{ fontSize: 18 }} />}
                 sx={r.status === "approved"
-                  ? { textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: PR_ACCENT, "&:hover": { bgcolor: PR_DARK, boxShadow: "none" } }
-                  : { textTransform: "none", fontWeight: 700, borderRadius: 2, color: PR_ACCENT, borderColor: alpha(PR_ACCENT, 0.4) }}>
+                  ? { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: PR_ACCENT, "&:hover": { bgcolor: PR_DARK, boxShadow: "none" } }
+                  : { textTransform: "none", fontWeight: FW.semi, borderRadius: 2, color: PR_ACCENT, borderColor: alpha(PR_ACCENT, 0.4) }}>
                 {r.status === "approved" ? "บันทึกสั่งซื้อ" : "แก้ข้อมูลสั่งซื้อ"}
               </Button>
             )}
             {canReceive && (
               <Button variant="contained" onClick={() => openAction("receive")} startIcon={<Inventory2 sx={{ fontSize: 18 }} />}
-                sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#0e7490", "&:hover": { bgcolor: "#155e75", boxShadow: "none" } }}>รับของ</Button>
+                sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>รับของ</Button>
             )}
           </DialogActions>
         )}
@@ -566,7 +567,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
       <Dialog open={Boolean(cfg)} onClose={() => !busy && setAction("")} fullWidth maxWidth="xs">
         {cfg && (
           <>
-            <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>{cfg.title}</DialogTitle>
+            <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>{cfg.title}</DialogTitle>
             <DialogContent>
               <Typography variant="body2" sx={{ color: TEXT_SUB, mb: 2 }}>{cfg.body}</Typography>
               {actionError && <Alert severity="error" sx={{ mb: 1.5 }}>{actionError}</Alert>}
@@ -576,7 +577,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <Box sx={{ mt: 1.5, p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2 }}>
                   <FormControlLabel sx={{ mr: 0 }}
                     control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: PR_ACCENT } }} />}
-                    label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน (ช่อง{SIGN_BOX[action]})</Typography></Stack>} />
+                    label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน (ช่อง{SIGN_BOX[action]})</Typography></Stack>} />
                   <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 32, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
                 </Box>
               )}
@@ -584,7 +585,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
             <DialogActions sx={{ px: 3, pb: 2 }}>
               <Button onClick={() => setAction("")} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB }}>ปิด</Button>
               <Button variant="contained" onClick={run} disabled={busy || (action === "reject" && !text.trim())} startIcon={busy ? <CircularProgress size={15} color="inherit" /> : null}
-                sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: cfg.color, "&:hover": { bgcolor: cfg.color, filter: "brightness(0.92)", boxShadow: "none" } }}>{cfg.button}</Button>
+                sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: cfg.color, "&:hover": { bgcolor: cfg.color, filter: "brightness(0.92)", boxShadow: "none" } }}>{cfg.button}</Button>
             </DialogActions>
           </>
         )}
@@ -592,7 +593,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
 
       {/* ── บันทึกสั่งซื้อ ── */}
       <Dialog open={action === "order"} onClose={() => !busy && setAction("")} fullWidth maxWidth="sm" fullScreen={isMobile}>
-        <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>บันทึกการสั่งซื้อ · {r?.docNo}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>บันทึกการสั่งซื้อ · {r?.docNo}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: TEXT_SUB, mb: 2 }}>ระบุร้านค้า เลขที่ PO และราคาจริง — ผู้ขอจะได้รับแจ้งว่าสั่งซื้อแล้วและกำหนดส่งเมื่อไร</Typography>
           {actionError && <Alert severity="error" sx={{ mb: 1.5 }}>{actionError}</Alert>}
@@ -605,11 +606,11 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <ThaiDatePicker label="วันที่สั่งซื้อ" value={order.orderedAt} onChange={(v) => setOrder((o) => ({ ...o, orderedAt: v || o.orderedAt }))} />
                 <ThaiDatePicker label="กำหนดส่ง" value={order.expectedAt} onChange={(v) => setOrder((o) => ({ ...o, expectedAt: v || "" }))} />
               </Box>
-              <Typography sx={{ fontWeight: 800, fontSize: "0.86rem" }}>ราคาจริงต่อหน่วย</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base }}>ราคาจริงต่อหน่วย</Typography>
               {r.items.map((it) => (
                 <Stack key={it._id} direction="row" spacing={1} alignItems="center">
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }} noWrap>{it.description}</Typography>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{it.description}</Typography>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>{fmtQty(it.qty)} {it.unit} · ประมาณ {fmtMoney(it.estUnitPrice)}</Typography>
                   </Box>
                   <TextField size="small" type="number" value={order.prices?.[it._id] ?? ""} sx={{ width: 130 }} inputProps={{ min: 0, step: "any" }}
@@ -619,7 +620,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
               <TextField select size="small" label="VAT" value={order.vatRate} onChange={(e) => setOrder((o) => ({ ...o, vatRate: Number(e.target.value) }))}>
                 <MenuItem value={0}>ไม่มี / ราคารวมแล้ว</MenuItem><MenuItem value={7}>บวก VAT 7%</MenuItem>
               </TextField>
-              <Typography sx={{ fontWeight: 900, textAlign: "right" }}>
+              <Typography sx={{ fontWeight: FW.bold, textAlign: "right" }}>
                 ยอดสั่งซื้อ {baht(money(r.items.reduce((s, it) => s + it.qty * (Number(order.prices?.[it._id]) || 0), 0) * (1 + (order.vatRate || 0) / 100)))}
               </Typography>
               <TextField size="small" label="หมายเหตุ" value={order.note} onChange={(e) => setOrder((o) => ({ ...o, note: e.target.value }))} />
@@ -627,13 +628,13 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <Box sx={{ mt: 1.5, p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2 }}>
                   <FormControlLabel sx={{ mr: 0 }}
                     control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: PR_ACCENT } }} />}
-                    label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน (ช่อง{SIGN_BOX[action]})</Typography></Stack>} />
+                    label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน (ช่อง{SIGN_BOX[action]})</Typography></Stack>} />
                   <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 32, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
                 </Box>
               )}
               <input ref={actFileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={(e) => { setActionFiles((f) => [...f, ...Array.from(e.target.files || [])].slice(0, 10)); e.target.value = ""; }} />
               <Box>
-                <Button size="small" startIcon={<AttachFile />} onClick={() => actFileRef.current?.click()} sx={{ textTransform: "none", fontWeight: 700 }}>แนบใบสั่งซื้อ / ใบเสนอราคา</Button>
+                <Button size="small" startIcon={<AttachFile />} onClick={() => actFileRef.current?.click()} sx={{ textTransform: "none", fontWeight: FW.semi }}>แนบใบสั่งซื้อ / ใบเสนอราคา</Button>
                 {actionFiles.map((f, i) => <Chip key={`${f.name}-${i}`} size="small" label={f.name} onDelete={() => setActionFiles((x) => x.filter((_, j) => j !== i))} sx={{ m: 0.25 }} />)}
               </Box>
             </Stack>
@@ -642,13 +643,13 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setAction("")} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB }}>ปิด</Button>
           <Button variant="contained" onClick={run} disabled={busy || !String(order.supplier || "").trim()} startIcon={busy ? <CircularProgress size={15} color="inherit" /> : <ShoppingCart />}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: PR_ACCENT }}>บันทึกสั่งซื้อ</Button>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue }}>บันทึกสั่งซื้อ</Button>
         </DialogActions>
       </Dialog>
 
       {/* ── รับของ ── */}
       <Dialog open={action === "receive"} onClose={() => !busy && setAction("")} fullWidth maxWidth="sm" fullScreen={isMobile}>
-        <DialogTitle sx={{ fontWeight: 800, pb: 0.5 }}>บันทึกรับของ · {r?.docNo}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>บันทึกรับของ · {r?.docNo}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: TEXT_SUB, mb: 2 }}>ใส่จำนวนที่ได้รับจริงครั้งนี้ — รับไม่ครบก็บันทึกได้ ระบบจะรอรับส่วนที่เหลือ</Typography>
           {actionError && <Alert severity="error" sx={{ mb: 1.5 }}>{actionError}</Alert>}
@@ -660,7 +661,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 return (
                   <Stack key={it._id} direction="row" spacing={1} alignItems="center" sx={{ opacity: left ? 1 : 0.5 }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ fontSize: "0.86rem", fontWeight: 700 }} noWrap>{it.description}</Typography>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{it.description}</Typography>
                       <Typography variant="caption" sx={{ color: TEXT_SUB }}>สั่ง {fmtQty(it.qty)} · รับแล้ว {fmtQty(it.receivedQty || 0)} · เหลือ {fmtQty(left)} {it.unit}</Typography>
                     </Box>
                     <TextField size="small" type="number" disabled={!left} value={recv.qty?.[it._id] ?? 0} sx={{ width: 110 }} inputProps={{ min: 0, max: left, step: "any" }}
@@ -671,7 +672,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
               <TextField size="small" label="หมายเหตุ" value={text} onChange={(e) => setText(e.target.value)} placeholder="เช่น ของชำรุด 1 ชิ้น รอเปลี่ยน" />
               <input ref={actFileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={(e) => { setActionFiles((f) => [...f, ...Array.from(e.target.files || [])].slice(0, 10)); e.target.value = ""; }} />
               <Box>
-                <Button size="small" startIcon={<AttachFile />} onClick={() => actFileRef.current?.click()} sx={{ textTransform: "none", fontWeight: 700 }}>แนบใบส่งของ / รูปของที่ได้รับ</Button>
+                <Button size="small" startIcon={<AttachFile />} onClick={() => actFileRef.current?.click()} sx={{ textTransform: "none", fontWeight: FW.semi }}>แนบใบส่งของ / รูปของที่ได้รับ</Button>
                 {actionFiles.map((f, i) => <Chip key={`${f.name}-${i}`} size="small" label={f.name} onDelete={() => setActionFiles((x) => x.filter((_, j) => j !== i))} sx={{ m: 0.25 }} />)}
               </Box>
             </Stack>
@@ -680,7 +681,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
         <DialogActions sx={{ px: 3, pb: 2 }}>
           <Button onClick={() => setAction("")} disabled={busy} sx={{ textTransform: "none", color: TEXT_SUB }}>ปิด</Button>
           <Button variant="contained" onClick={run} disabled={busy} startIcon={busy ? <CircularProgress size={15} color="inherit" /> : <Inventory2 />}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: "#0e7490" }}>บันทึกรับของ</Button>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue }}>บันทึกรับของ</Button>
         </DialogActions>
       </Dialog>
       <PdfPrintDialog
@@ -693,7 +694,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
         }}
         title={r?.docNo || "ใบขอซื้อสินค้า"}
         subtitle={r ? `ใบขอซื้อสินค้า · ${r.subject}` : ""}
-        badge={<Box component="span" sx={{ px: 0.9, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 999, bgcolor: PR_ACCENT, color: "#fff", fontSize: "0.66rem", fontWeight: 900, letterSpacing: "0.06em" }}>PR</Box>}
+        badge={<Box component="span" sx={{ px: 0.9, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 999, bgcolor: PR_ACCENT, color: C.white, fontSize: FS.micro, fontWeight: FW.bold, letterSpacing: "0.06em" }}>PR</Box>}
         color={PR_ACCENT} dark={PR_DARK}
         shareText={r ? `ใบขอซื้อสินค้า ${r.docNo} · ${r.subject}` : ""}
         email={r ? { docType: "ใบขอซื้อสินค้า", docNo: r.docNo, refId: String(r._id), project: r.subject, audience: "internal" } : undefined}

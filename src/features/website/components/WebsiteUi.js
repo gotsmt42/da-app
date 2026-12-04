@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useState } from "react";
 import {
   Alert, Box, Button, Chip, CircularProgress, Dialog, DialogActions, DialogContent, DialogTitle,
@@ -13,14 +14,14 @@ import { WEBSITE_URL } from "../services/WebsiteService";
  */
 
 export const UI = {
-  accent: "#dc2626",
-  text: "#0f172a",
-  sub: "#64748b",
-  border: "#e6e9ef",
-  soft: "#f8fafc",
+  accent: C.blue,
+  text: C.ink,
+  sub: C.muted,
+  border: C.line,
+  soft: C.surface,
 };
 
-export const cardSx = { bgcolor: "#fff", border: `1px solid ${UI.border}`, borderRadius: 3, p: { xs: 2, sm: 2.5 } };
+export const cardSx = { bgcolor: C.white, border: `1px solid ${UI.border}`, borderRadius: 3, p: { xs: 2, sm: 2.5 } };
 
 /** หัวหน้า + ปุ่มเปิดดูหน้าจริงบนเว็บ */
 export function WebPageHeader({ title, subtitle, sitePath, actions }) {
@@ -28,10 +29,10 @@ export function WebPageHeader({ title, subtitle, sitePath, actions }) {
     <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ xs: "stretch", sm: "flex-start" }}
       justifyContent="space-between" sx={{ mb: 2.5 }}>
       <Box sx={{ minWidth: 0 }}>
-        <Typography component="h1" sx={{ fontWeight: 800, fontSize: { xs: "1.25rem", sm: "1.5rem" }, color: UI.text }}>
+        <Typography component="h1" sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xxl, sm: FS.display }, color: UI.text }}>
           {title}
         </Typography>
-        {subtitle && <Typography sx={{ color: UI.sub, fontSize: "0.9rem", mt: 0.25 }}>{subtitle}</Typography>}
+        {subtitle && <Typography sx={{ color: UI.sub, fontSize: FS.md, mt: 0.25 }}>{subtitle}</Typography>}
       </Box>
       <Stack direction="row" spacing={1} flexShrink={0} flexWrap="wrap" useFlexGap>
         {/* ⚠️ ขึ้นเฉพาะเมื่อตั้ง REACT_APP_WEBSITE_URL แล้ว — ไม่มีลิงก์ที่กดแล้วไปไม่ถึง */}
@@ -39,7 +40,7 @@ export function WebPageHeader({ title, subtitle, sitePath, actions }) {
           <Button
             component="a" href={`${WEBSITE_URL}${sitePath}`} target="_blank" rel="noopener noreferrer"
             variant="outlined" color="inherit" endIcon={<OpenInNew sx={{ fontSize: 16 }} />}
-            sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, borderColor: UI.border }}
+            sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: UI.border }}
           >
             ดูบนเว็บไซต์
           </Button>
@@ -58,9 +59,9 @@ export function StatusChip({ status }) {
       size="small"
       label={published ? "เผยแพร่" : "ฉบับร่าง"}
       sx={{
-        height: 22, fontWeight: 700, fontSize: "0.72rem",
-        bgcolor: published ? "#dcfce7" : "#f1f5f9",
-        color: published ? "#166534" : "#475569",
+        height: 22, fontWeight: FW.semi, fontSize: FS.xs,
+        bgcolor: published ? C.greenTint : C.fill,
+        color: published ? C.greenDark : C.sub,
       }}
     />
   );
@@ -70,17 +71,17 @@ export function StatusChip({ status }) {
 export function ConfirmDialog({ open, title, detail, confirmText = "ลบ", busy, onCancel, onConfirm }) {
   return (
     <Dialog open={open} onClose={busy ? undefined : onCancel} maxWidth="xs" fullWidth>
-      <DialogTitle sx={{ fontWeight: 800 }}>{title}</DialogTitle>
+      <DialogTitle sx={{ fontWeight: FW.bold }}>{title}</DialogTitle>
       {detail && (
         <DialogContent>
-          <Typography sx={{ color: UI.sub, fontSize: "0.92rem" }}>{detail}</Typography>
+          <Typography sx={{ color: UI.sub, fontSize: FS.md }}>{detail}</Typography>
         </DialogContent>
       )}
       <DialogActions sx={{ px: 3, pb: 2 }}>
-        <Button onClick={onCancel} disabled={busy} color="inherit" sx={{ textTransform: "none", fontWeight: 700 }}>ยกเลิก</Button>
+        <Button onClick={onCancel} disabled={busy} color="inherit" sx={{ textTransform: "none", fontWeight: FW.semi }}>ยกเลิก</Button>
         <Button onClick={onConfirm} disabled={busy} variant="contained" color="error"
           startIcon={busy ? <CircularProgress size={14} color="inherit" /> : null}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2 }}>
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2 }}>
           {confirmText}
         </Button>
       </DialogActions>
@@ -104,7 +105,7 @@ export function useFeedback() {
         open={Boolean(okMsg)} autoHideDuration={3000} onClose={() => setOk("")}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}
       >
-        <Alert severity="success" variant="filled" onClose={() => setOk("")} sx={{ fontWeight: 600 }}>{okMsg}</Alert>
+        <Alert severity="success" variant="filled" onClose={() => setOk("")} sx={{ fontWeight: FW.semi }}>{okMsg}</Alert>
       </Snackbar>
     </>
   );
@@ -115,8 +116,8 @@ export function useFeedback() {
 export function EmptyBox({ title, detail, action }) {
   return (
     <Box sx={{ ...cardSx, textAlign: "center", py: 6, borderStyle: "dashed" }}>
-      <Typography sx={{ fontWeight: 800 }}>{title}</Typography>
-      {detail && <Typography sx={{ color: UI.sub, fontSize: "0.9rem", mt: 0.5, maxWidth: 460, mx: "auto" }}>{detail}</Typography>}
+      <Typography sx={{ fontWeight: FW.bold }}>{title}</Typography>
+      {detail && <Typography sx={{ color: UI.sub, fontSize: FS.md, mt: 0.5, maxWidth: 460, mx: "auto" }}>{detail}</Typography>}
       {action && <Box sx={{ mt: 2 }}>{action}</Box>}
     </Box>
   );
@@ -131,11 +132,11 @@ export function EmptyBox({ title, detail, action }) {
 export function FieldLabel({ children, required, hint, htmlFor }) {
   return (
     <Box sx={{ mb: 0.75 }}>
-      <Typography component={htmlFor ? "label" : "span"} htmlFor={htmlFor} sx={{ fontWeight: 700, fontSize: "0.88rem" }}>
+      <Typography component={htmlFor ? "label" : "span"} htmlFor={htmlFor} sx={{ fontWeight: FW.semi, fontSize: FS.md }}>
         {children}
         {required && <Box component="span" sx={{ color: UI.accent }}> *</Box>}
       </Typography>
-      {hint && <Typography sx={{ color: UI.sub, fontSize: "0.78rem" }}>{hint}</Typography>}
+      {hint && <Typography sx={{ color: UI.sub, fontSize: FS.sm }}>{hint}</Typography>}
     </Box>
   );
 }

@@ -9,6 +9,7 @@
  * ⚠️ หน่วงก่อนยิง 300ms — ไม่งั้นพิมพ์ชื่อลูกค้าหนึ่งชื่อยิงคำขอสิบกว่าครั้ง
  * ⚠️ ทิ้งผลลัพธ์ของคำค้นที่ล้าสมัยเสมอ — คำขอที่ยิงก่อนอาจตอบทีหลัง แล้วผลเก่าจะทับผลใหม่
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -87,7 +88,7 @@ export default function HeaderSearch() {
             InputProps={{
               startAdornment: (
                 <InputAdornment position="start">
-                  {busy ? <CircularProgress size={15} /> : <FaSearch size={13} color="#94a3b8" />}
+                  {busy ? <CircularProgress size={15} /> : <FaSearch size={13} color={C.faint} />}
                 </InputAdornment>
               ),
             }}
@@ -114,7 +115,7 @@ export default function HeaderSearch() {
               <Box key={g.key} sx={{ py: 0.5 }}>
                 <Typography
                   variant="caption"
-                  sx={{ fontWeight: 800, color: "text.secondary", textTransform: "uppercase", letterSpacing: 0.4 }}
+                  sx={{ fontWeight: FW.bold, color: "text.secondary", textTransform: "uppercase", letterSpacing: 0.4 }}
                 >
                   {g.label}
                 </Typography>
@@ -127,7 +128,7 @@ export default function HeaderSearch() {
                       "&:hover, &:focus-visible": { bgcolor: "action.hover", outline: "none" },
                     }}
                   >
-                    <Typography sx={{ fontSize: "0.9rem", fontWeight: 700, lineHeight: 1.35 }}>{it.title}</Typography>
+                    <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, lineHeight: 1.35 }}>{it.title}</Typography>
                     {it.sub && (
                       <Typography variant="caption" sx={{ color: "text.secondary" }}>{it.sub}</Typography>
                     )}

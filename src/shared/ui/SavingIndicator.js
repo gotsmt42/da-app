@@ -5,6 +5,7 @@
  *    • เสร็จแล้วเปลี่ยนเป็น "บันทึกแล้ว ✓" สั้นๆ 1 วิ แล้วหายเอง (ไม่สำเร็จ = หายเงียบ — หน้านั้นแจ้งข้อผิดพลาดเอง)
  *    • อยู่เหนือทุกกล่อง (รวมฟอร์ม SweetAlert) · มือถือยกขึ้นเหนือแถบเมนูล่าง · ไม่บังการกดอะไร
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Box, CircularProgress } from "@mui/material";
 import { CheckCircleRounded, CloudUploadRounded } from "@mui/icons-material";
@@ -52,16 +53,16 @@ export default function SavingIndicator() {
         position: "fixed", left: "50%", transform: "translateX(-50%)", zIndex: 30000, pointerEvents: "none",
         bottom: { xs: "calc(84px + env(safe-area-inset-bottom))", md: 28 },
         display: "inline-flex", alignItems: "center", gap: 1, height: 40, px: 1.75, borderRadius: 99,
-        bgcolor: done ? "#f0fdf4" : "#fff", color: done ? "#15803d" : "#1e293b",
-        border: `1px solid ${done ? "#bbf7d0" : "#e2e8f0"}`, boxShadow: "0 10px 30px -10px rgba(15,23,42,.35)",
-        fontSize: "0.86rem", fontWeight: 800, whiteSpace: "nowrap",
+        bgcolor: done ? C.greenSoft : C.white, color: done ? C.greenDark : C.ink,
+        border: `1px solid ${done ? C.greenLine : C.line}`, boxShadow: "0 10px 30px -10px rgba(15,23,42,.35)",
+        fontSize: FS.base, fontWeight: FW.bold, whiteSpace: "nowrap",
         animation: "tt-save-in .18s ease-out", "@keyframes tt-save-in": { from: { opacity: 0, transform: "translate(-50%, 8px)" }, to: { opacity: 1, transform: "translate(-50%, 0)" } },
       }}>
       {done
-        ? <CheckCircleRounded sx={{ fontSize: 20, color: "#16a34a" }} />
+        ? <CheckCircleRounded sx={{ fontSize: 20, color: C.green }} />
         : view === "upload"
-          ? <CloudUploadRounded sx={{ fontSize: 20, color: "#2563eb" }} />
-          : <CircularProgress size={18} thickness={5} sx={{ color: "#2563eb" }} />}
+          ? <CloudUploadRounded sx={{ fontSize: 20, color: C.blue }} />
+          : <CircularProgress size={18} thickness={5} sx={{ color: C.blue }} />}
       {done ? "บันทึกแล้ว" : view === "upload" ? "กำลังอัปโหลด…" : "กำลังบันทึก…"}
     </Box>
   );

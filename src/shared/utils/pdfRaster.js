@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * pdfRaster.js — แปลง PDF เป็นภาพ แล้วสั่งพิมพ์ด้วย window.print() ของหน้าเว็บเอง
  *
@@ -85,7 +86,7 @@ export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
       // eslint-disable-next-line no-await-in-loop
-      await page.render({ canvas, viewport, background: "#ffffff" }).promise;
+      await page.render({ canvas, viewport, background: C.white }).promise;
       // eslint-disable-next-line no-await-in-loop
       const img = await new Promise((resolve, reject) => {
         canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("แปลงหน้าเอกสารเป็นภาพไม่สำเร็จ"))), type, quality);
@@ -128,7 +129,7 @@ const PRINT_CSS = `
 @media print {
   @page { size: A4 portrait; margin: 0; }
   html, body {
-    margin: 0 !important; padding: 0 !important; background: #fff !important;
+    margin: 0 !important; padding: 0 !important; background: ${C.white} !important;
     height: auto !important; min-height: 0 !important; overflow: visible !important;
   }
   body > *:not(#${ROOT_ID}) { display: none !important; }

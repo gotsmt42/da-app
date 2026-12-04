@@ -6,11 +6,13 @@
  *                   แท็บ "คำขอแก้เวลา" อนุมัติ/ไม่อนุมัติ (เก็บประวัติทุกครั้ง)
  * ช่าง: เห็นประวัติของตัวเอง (server กรองให้) · ขอแก้เวลาได้จากรายการ
  */
+import { MobileSearch } from "@/shared/ui/MobileListKit";
+import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import SectionTabs from "@/shared/ui/SectionTabs";
 import { useSearchParams } from "react-router-dom";
 import moment from "moment";
-import { Box, Stack, Typography, ButtonBase, Skeleton, IconButton, Tooltip, TextField, InputAdornment } from "@mui/material";
+import { Box, Stack, Typography, ButtonBase, Skeleton, IconButton, Tooltip, TextField, InputAdornment, useMediaQuery } from "@mui/material";
 import { SearchRounded } from "@mui/icons-material";
 import SelectField from "@/shared/ui/SelectField";
 import PeriodFilter from "@/features/operation/components/PeriodFilter";
@@ -39,17 +41,17 @@ const fmt = (m) => m.format("YYYY-MM-DD");
 /** ปุ่มสลับแบบ segmented control (พื้นเทา · ช่องที่เลือกเป็นการ์ดขาว) */
 function Segmented({ items, value, onChange, height = 32 }) {
   return (
-    <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 0.4, p: 0.4, borderRadius: "11px", bgcolor: "#eef2f6" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, 1fr)`, gap: 0.4, p: 0.4, borderRadius: "11px", bgcolor: C.fill }}>
       {items.map(({ key, label, badge }) => {
         const on = value === key;
         return (
           <ButtonBase key={key} onClick={() => onChange(key)}
-            sx={{ height, borderRadius: "8px", fontFamily: "inherit", fontSize: "0.8rem", fontWeight: on ? 600 : 500, gap: 0.6, px: 0.5,
-              bgcolor: on ? "#fff" : "transparent", color: on ? INK : MUTED, boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none",
+            sx={{ height, borderRadius: "8px", fontFamily: "inherit", fontSize: FS.sm, fontWeight: on ? FW.semi : FW.medium, gap: 0.6, px: 0.5,
+              bgcolor: on ? C.white : "transparent", color: on ? INK : MUTED, boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none",
               whiteSpace: "nowrap" }}>
             {label}
             {badge > 0 && (
-              <Box component="span" sx={{ minWidth: 20, height: 20, px: 0.6, borderRadius: 99, bgcolor: "#dc2626", color: "#fff", fontSize: "0.7rem", fontWeight: 600, display: "inline-grid", placeItems: "center" }}>{badge}</Box>
+              <Box component="span" sx={{ minWidth: 20, height: 20, px: 0.6, borderRadius: 99, bgcolor: C.red, color: C.white, fontSize: FS.micro, fontWeight: FW.semi, display: "inline-grid", placeItems: "center" }}>{badge}</Box>
             )}
           </ButtonBase>
         );
@@ -59,6 +61,7 @@ function Segmented({ items, value, onChange, height = 32 }) {
 }
 
 export default function AttendancePage() {
+  const isPhone = useMediaQuery("(max-width:600px)");
   const { userData } = useAuth() || {};
   const me = String(userData?.userId || "");
   const seeAll = can(userData, "viewAllJobs") || can(userData, "approveJobs");
@@ -237,6 +240,10 @@ export default function AttendancePage() {
     {/* 🔁 (26 ต.ค. 2569) กว้างเท่าหน้าการดำเนินงาน/งานใหม่ — สลับแท็บแล้วขอบไม่กระโดด */}
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
       <SectionTabs group="operation" />
+      {/* มือถือ: ชื่อหน้าซ้ำกับแท็บ → ช่องค้นหา + ปุ่ม แถวเดียว */}
+      {isPhone ? (
+        <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาช่าง โครงการ เลขที่งาน">{tab === "list" && <ExportExcelButton onClick={doExport} loading={exporting} disabled={!view$.length} count={view$.length} unit="ครั้ง" />}</MobileSearch>
+      ) : (
       <PageHeader
         icon={<PlaceRounded />}
         title={seeAll ? "ประวัติบันทึกการเข้างาน" : "ประวัติเข้างานของฉัน"}
@@ -244,11 +251,11 @@ export default function AttendancePage() {
         actions={(
           <>
             {tab === "list" && (
-              <Stack direction="row" sx={{ display: { xs: "none", md: "flex" }, p: 0.4, borderRadius: 2.5, border: "1px solid #e6e9ef", bgcolor: "#fff" }}>
+              <Stack direction="row" sx={{ display: { xs: "none", md: "flex" }, p: 0.4, borderRadius: 2.5, border: `1px solid ${C.line}`, bgcolor: C.white }}>
                 {[["card", ViewAgendaRounded, "การ์ด"], ["table", TableRowsRounded, "ตาราง"]].map(([k, Ico, label]) => (
                   <ButtonBase key={k} onClick={() => changeView(k)} aria-label={`มุมมอง${label}`}
-                    sx={{ height: 30, px: 1.1, gap: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 800,
-                      color: view === k ? "#fff" : "#475569", bgcolor: view === k ? "#2563eb" : "transparent" }}>
+                    sx={{ height: 30, px: 1.1, gap: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold,
+                      color: view === k ? C.white : C.sub, bgcolor: view === k ? C.blue : "transparent" }}>
                     <Ico sx={{ fontSize: 17 }} />{label}
                   </ButtonBase>
                 ))}
@@ -261,6 +268,7 @@ export default function AttendancePage() {
           </>
         )}
       />
+      )}
 
       {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "หน้าเข้าออกงานยังไม่สวย UI ดูยาก ใช้งานยาก — จัดวางให้มืออาชีพ")
           ลำดับใหม่: แท็บ → ช่วงเวลา (ปุ่มสลับแถวเดียว) + ช่าง → ตัวเลข 2×2 → รายการตามวัน */}
@@ -279,15 +287,17 @@ export default function AttendancePage() {
       ) : (
         <>
           {/* ── ตัวกรอง ── */}
-          <FilterCard footer={`${periodLabel}${filterLabel ? ` · ${filterLabel}` : ""}`}>
+          <FilterCard label={periodLabel} count={(place !== "all" ? 1 : 0) + (includeClosed ? 1 : 0)} onClear={() => { setPlace("all"); setIncludeClosed(false); }}
+            quick={seeAll ? <PersonSelectField dense label="ผู้บันทึก" title="เลือกช่าง" value={person} onChange={setPerson} allLabel="ทุกคน" options={people} /> : null}
+            footer={`${periodLabel}${filterLabel ? ` · ${filterLabel}` : ""}`}>
             <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} presets={[...SHORT_PRESETS, ...PERIOD_PRESETS]} />
             {seeAll && (
               <PersonSelectField label="ผู้บันทึกเข้างาน" title="เลือกช่าง" value={person} onChange={setPerson} allLabel="ทุกคน"
-                options={people} sx={{ minWidth: { xs: "100%", md: 230 } }} />
+                options={people} sx={{ display: { xs: "none", sm: "inline-flex" }, minWidth: { md: 230 } }} />
             )}
             <TextField size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา ชื่อช่าง / โครงการ / งาน / เลขที่งาน"
               InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 19, color: MUTED }} /></InputAdornment> }}
-              sx={{ flex: 1, minWidth: { md: 240 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: "#fff" } }} />
+              sx={{ display: { xs: "none", sm: "inline-flex" }, flex: 1, minWidth: { md: 240 }, "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: C.white } }} />
             <SelectField label="ตำแหน่ง" value={place} onChange={(e) => setPlace(e.target.value)} sx={{ minWidth: 150 }}>
               <option value="all">ทุกตำแหน่ง</option>
               <option value="on">ตรงหน้างาน</option>
@@ -306,26 +316,26 @@ export default function AttendancePage() {
               value={`${stats.visits} ครั้ง`}
               sub={`${periodLabel} · ${stats.jobs} งาน · ${stats.days} วัน${seeAll ? ` · ${stats.people} คน` : ""}`}
               stats={[
-                <Stat key="on" label="ตรงหน้างาน" value={`${stats.onSite} ครั้ง`} tone={stats.onSite ? "#059669" : undefined}
+                <Stat key="on" label="ตรงหน้างาน" value={`${stats.onSite} ครั้ง`} tone={stats.onSite ? C.green : undefined}
                   active={place === "on"} onClick={() => setPlace(place === "on" ? "all" : "on")} />,
-                <Stat key="far" label="ห่างหน้างาน" value={`${stats.far} ครั้ง`} tone={stats.far ? "#b45309" : undefined}
+                <Stat key="far" label="ห่างหน้างาน" value={`${stats.far} ครั้ง`} tone={stats.far ? C.amberDark : undefined}
                   active={place === "far"} onClick={() => setPlace(place === "far" ? "all" : "far")} />,
-                <Stat key="gps" label="ไม่มี GPS" value={`${stats.noGps} ครั้ง`} tone={stats.noGps ? "#b45309" : undefined}
+                <Stat key="gps" label="ไม่มี GPS" value={`${stats.noGps} ครั้ง`} tone={stats.noGps ? C.amberDark : undefined}
                   active={place === "gps"} onClick={() => setPlace(place === "gps" ? "all" : "gps")} />,
                 <Stat key="off" label="นอกวันที่ลงตาราง" value={`${stats.offSchedule} ครั้ง`}
                   active={place === "offsched"} onClick={() => setPlace(place === "offsched" ? "all" : "offsched")} />,
-                <Stat key="pend" label="รอแก้เวลา" value={`${stats.pending} ครั้ง`} tone={stats.pending ? "#dc2626" : undefined}
+                <Stat key="pend" label="รอแก้เวลา" value={`${stats.pending} ครั้ง`} tone={stats.pending ? C.red : undefined}
                   active={place === "pend"} onClick={() => setPlace(place === "pend" ? "all" : "pend")} />,
               ]}
               note={!includeClosed && closedHidden > 0
-                ? <>ไม่รวมงานที่ปิดแล้ว {closedHidden} ครั้ง — <ButtonBase onClick={() => setIncludeClosed(true)} sx={{ fontFamily: "inherit", fontSize: "inherit", fontWeight: 800, color: "#2563eb", verticalAlign: "baseline" }}>แสดงด้วย</ButtonBase></>
+                ? <>ไม่รวมงานที่ปิดแล้ว {closedHidden} ครั้ง — <ButtonBase onClick={() => setIncludeClosed(true)} sx={{ fontFamily: "inherit", fontSize: "inherit", fontWeight: FW.bold, color: C.blue, verticalAlign: "baseline" }}>แสดงด้วย</ButtonBase></>
                 : `ตรงหน้างาน = ห่างจากพิกัดหน้างานไม่เกิน ${ON_SITE_M} ม. · เวลาทั้งหมดจากเซิร์ฟเวอร์`}
             />
           )}
 
           {/* 🔁 (11 พ.ย. 2569 ผู้ใช้: "เอารายการเข้างานมาแสดงให้ชัดเจน สลับตำแหน่งกับสรุปรายคน") */}
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: "1.18rem", sm: "1.3rem" }, color: INK, mb: 1.25, px: { xs: 0.5, sm: 0 } }}>
-            รายการเข้างาน <Box component="span" sx={{ fontSize: "0.86rem", fontWeight: 600, color: MUTED }}>{view$.length} ครั้ง</Box>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: INK, mb: 1.25, px: { xs: 0.5, sm: 0 } }}>
+            รายการเข้างาน <Box component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: MUTED }}>{view$.length} ครั้ง</Box>
           </Typography>
 
           {rows === null ? (
@@ -343,8 +353,8 @@ export default function AttendancePage() {
               {groups.map(([day, list]) => (
                 <Box key={day}>
                   <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap={1} sx={{ mb: 0.85, px: 0.5 }}>
-                    <Typography sx={{ fontSize: "0.86rem", fontWeight: 600, color: INK_2 }}>{formatThai(moment(day), "dddd D MMM YYYY")}</Typography>
-                    <Typography sx={{ fontSize: "0.76rem", color: MUTED, whiteSpace: "nowrap" }}>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>{formatThai(moment(day), "dddd D MMM YYYY")}</Typography>
+                    <Typography sx={{ fontSize: FS.sm, color: MUTED, whiteSpace: "nowrap" }}>
                       {list.length} ครั้ง
                     </Typography>
                   </Stack>
@@ -367,7 +377,7 @@ export default function AttendancePage() {
                     title={p.name}
                     sub={`${p.jobs} งาน · ${p.days} วัน · ล่าสุด ${p.last ? formatThai(moment(p.last), "D MMM YY HH:mm") : "-"}`}
                     value={`${p.visits} ครั้ง`}
-                    valueSub={p.far ? <span style={{ color: "#b45309", fontWeight: 700 }}>ตำแหน่งไม่ตรง {p.far}</span> : "ตรงหน้างานทุกครั้ง"}
+                    valueSub={p.far ? <span style={{ color: C.amberDark, fontWeight: FW.semi }}>ตำแหน่งไม่ตรง {p.far}</span> : "ตรงหน้างานทุกครั้ง"}
                     onClick={() => setPerson(p.id)} />
                 ))}
                 <TotalRow label={`รวม ${byPerson.length} คน`} value={`${stats.visits} ครั้ง`} valueSub={`${stats.jobs} งาน`} />
@@ -380,7 +390,7 @@ export default function AttendancePage() {
             row={openRow}
             onClose={() => { const p = new URLSearchParams(params); p.delete("open"); setParams(p, { replace: true }); }}
             me={me} isApprover={isApprover} onChanged={onChanged} />
-          <Typography sx={{ mt: 2, fontSize: "0.72rem", color: MUTED, textAlign: "center" }}>
+          <Typography sx={{ mt: 2, fontSize: FS.xs, color: MUTED, textAlign: "center" }}>
             🔒 เวลาทั้งหมดบันทึกจากเซิร์ฟเวอร์ แก้จากเครื่องไม่ได้ — การแก้เวลาต้องผ่านการอนุมัติ และเก็บประวัติไว้ทุกครั้ง
             {!seeAll && <><br />อยากแก้เวลา? กดที่รายการแล้วเลือก “ขอแก้เวลา”</>}
           </Typography>

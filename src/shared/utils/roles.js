@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * roles.js — แหล่งความจริงเดียวเรื่อง "ใครทำอะไรได้" ฝั่งหน้าจอ
  *
@@ -68,13 +69,13 @@ export const RANK_LABEL = {
 
 /** สีประจำสายงาน — ใช้ให้ตรงกันทั้งแอป เพื่อให้มองปราดเดียวรู้ว่ากำลังอยู่สายงานไหน */
 export const ROLE_COLOR = {
-  [ROLES.DIRECTOR]: "#7c2d12",
-  [ROLES.ADMIN]: "#0f172a",
-  [ROLES.MANAGER]: "#0f766e",
-  [ROLES.TECHNICIAN]: "#0891b2", // ฟ้า = สายบริการ (สีเดิมของแอป)
-  [ROLES.TECH_LEAD]: "#0ea5e9",  // ฟ้าอ่อนกว่าช่างหนึ่งระดับ — เป็นสายเดียวกันแต่แยกออกจากกันได้
-  [ROLES.SALE]: "#8b5cf6",       // ม่วง = สายขาย
-  [ROLES.USER]: "#64748b",
+  [ROLES.DIRECTOR]: C.orangeDark,
+  [ROLES.ADMIN]: C.ink,
+  [ROLES.MANAGER]: C.tealDark,
+  [ROLES.TECHNICIAN]: C.cyan, // ฟ้า = สายบริการ (สีเดิมของแอป)
+  [ROLES.TECH_LEAD]: C.cyanDark,  // ฟ้าอ่อนกว่าช่างหนึ่งระดับ — เป็นสายเดียวกันแต่แยกออกจากกันได้
+  [ROLES.SALE]: C.purple,       // ม่วง = สายขาย
+  [ROLES.USER]: C.muted,
 };
 
 export const DEPARTMENT = {

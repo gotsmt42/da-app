@@ -10,6 +10,7 @@
  * @param {string} jobKey   เปลี่ยนเมื่อเนื้อหาเปลี่ยน (สร้างใหม่) — อย่าผูกกับ object ที่สร้างใหม่ทุก render
  * @param {object} [email]  ส่งทางอีเมล — props ของ EmailDocumentDialog (docType/docNo/refId/defaultTo/...) · ไม่ส่ง = ไม่มีปุ่ม
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Alert, CircularProgress, useMediaQuery,
@@ -22,10 +23,10 @@ import PdfPagesView from "@/shared/components/PdfPagesView";
 import { sharePdf } from "@/shared/utils/pdfShare";
 
 const IN_APP_NOTICE = "เบราว์เซอร์ในแอป (เช่น LINE) สั่งพิมพ์ไม่ได้ — กดเมนู ⋮ เลือก \"เปิดในเบราว์เซอร์\" แล้วกดพิมพ์อีกครั้ง หรือใช้ปุ่มแชร์/ดาวน์โหลดแทน";
-const TEXT_SUB = "#64748b";
-const BORDER_MAIN = "#e6e9ef";
+const TEXT_SUB = C.muted;
+const BORDER_MAIN = C.line;
 
-export default function PdfPrintDialog({ open, onClose, generate, jobKey, title, subtitle, badge, color = "#334155", dark, shareText, email }) {
+export default function PdfPrintDialog({ open, onClose, generate, jobKey, title, subtitle, badge, color = C.text, dark, shareText, email }) {
   const [mailOpen, setMailOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width:600px)");
   const imageMode = useMemo(() => prefersImagePrint(), []);
@@ -116,13 +117,13 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
       PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, height: isMobile ? "100%" : "92vh" } }}>
       <DialogTitle sx={{ p: 0 }}>
         <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}` }}>
-          <Box sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: color, color: "#fff" }}>
+          <Box sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: color, color: C.white }}>
             <PictureAsPdf sx={{ fontSize: 21 }} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
               {badge}
-              <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", lineHeight: 1.3, color: dark || color }} noWrap>{title}</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: dark || color }} noWrap>{title}</Typography>
             </Stack>
             {subtitle && <Typography variant="caption" sx={{ color: TEXT_SUB }} noWrap component="div">{subtitle}</Typography>}
           </Box>
@@ -131,9 +132,9 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
       </DialogTitle>
       <DialogContent sx={{ p: 0, bgcolor: "#525659", display: "flex", flexDirection: "column" }}>
         {error && <Alert severity="error" sx={{ borderRadius: 0 }}>{error}</Alert>}
-        {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{notice}</Alert>}
+        {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{notice}</Alert>}
         {rasterFailed && !notice && (
-          <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>
+          <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>
             แสดงตัวอย่างในเครื่องนี้ไม่ได้ — ไฟล์พร้อมแล้ว กดดาวน์โหลด/แชร์ หรือพิมพ์ (จะเปิดในแท็บใหม่) ได้ตามปกติ
           </Alert>
         )}
@@ -144,8 +145,8 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
           ) : !imageMode && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !error && !rasterFailed && (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: "#fff" }} spacing={1.5}>
-              <CircularProgress size={28} sx={{ color: "#fff" }} />
+            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: C.white }} spacing={1.5}>
+              <CircularProgress size={28} sx={{ color: C.white }} />
               <Typography variant="caption">{preparing ? "กำลังเตรียมหน้าพิมพ์..." : "กำลังจัดหน้าเอกสาร..."}</Typography>
             </Stack>
           )}
@@ -154,17 +155,17 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
       </DialogContent>
       <DialogActions sx={{ px: { xs: 1, sm: 2 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: { xs: 0.25, sm: 1 }, flexWrap: "wrap" }}>
         <Button onClick={openTab} disabled={!pdf} startIcon={<OpenInNew sx={{ fontSize: 18 }} />}
-          sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB, mr: "auto", display: { xs: "none", sm: "inline-flex" } }}>เปิดแท็บใหม่</Button>
-        <Button onClick={handleDownload} disabled={!pdf} startIcon={<Download sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>ดาวน์โหลด</Button>
-        <Button onClick={handleShare} disabled={!pdf} startIcon={<Share sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>แชร์</Button>
+          sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB, mr: "auto", display: { xs: "none", sm: "inline-flex" } }}>เปิดแท็บใหม่</Button>
+        <Button onClick={handleDownload} disabled={!pdf} startIcon={<Download sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>ดาวน์โหลด</Button>
+        <Button onClick={handleShare} disabled={!pdf} startIcon={<Share sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>แชร์</Button>
         {email && (
-          <Button onClick={() => setMailOpen(true)} disabled={!pdf} startIcon={<MailOutline sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>
+          <Button onClick={() => setMailOpen(true)} disabled={!pdf} startIcon={<MailOutline sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>
             อีเมล
           </Button>
         )}
         <Button variant="contained" onClick={handlePrint} disabled={!pdf || !printReady}
           startIcon={preparing ? <CircularProgress size={15} color="inherit" /> : <Print sx={{ fontSize: 18 }} />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", px: 2.25, bgcolor: color, "&:hover": { bgcolor: dark || color, boxShadow: "none" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", px: 2.25, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
           {preparing ? "กำลังเตรียม..." : "พิมพ์"}
         </Button>
       </DialogActions>

@@ -8,13 +8,14 @@
  *     ⛔ เลยกำหนด N เดือน            แดงเข้ม · พื้นทึบ + กะพริบเบาๆ
  *   info = ผลจาก nextVisitOverdueInfo (shared/utils/contractOverdue.js)
  */
+import { FS, FW, C } from "@/shared/theme";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { alpha, keyframes } from "@mui/material/styles";
 import { ScheduleRounded, NotificationsActiveRounded, ErrorOutlineRounded as ErrorOutline, AddRounded as Add } from "@mui/icons-material";
 
 const pulse = keyframes`
-  0%, 100% { box-shadow: 0 0 0 0 rgba(153, 27, 27, .45); }
-  50% { box-shadow: 0 0 0 5px rgba(153, 27, 27, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(185,28,28, .45); }
+  50% { box-shadow: 0 0 0 5px rgba(185,28,28, 0); }
 `;
 
 const ICON = { due_soon: ScheduleRounded, due_now: NotificationsActiveRounded, overdue: ErrorOutline };
@@ -29,8 +30,8 @@ export function RoundDueChip({ info, sx }) {
     <Box component="span" title={info.label}
       sx={{
         display: "inline-flex", alignItems: "center", gap: 0.5, maxWidth: "100%", height: 22, px: 0.9, borderRadius: 99,
-        fontSize: "0.7rem", fontWeight: 800, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-        color: solid ? "#fff" : info.color, bgcolor: solid ? info.color : alpha(info.color, 0.1),
+        fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
+        color: solid ? C.white : info.color, bgcolor: solid ? info.color : alpha(info.color, 0.1),
         border: `1px solid ${solid ? info.color : alpha(info.color, 0.3)}`,
         ...(solid ? { animation: `${pulse} 2s ease-in-out infinite` } : {}),
         ...sx,
@@ -61,8 +62,8 @@ export default function RoundDueBadge({ info, onAdd }) {
       }}>
       <Icon sx={{ fontSize: 22, flexShrink: 0 }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.84rem", fontWeight: 900, lineHeight: 1.3, color: "inherit" }}>{head}</Typography>
-        <Typography sx={{ fontSize: "0.72rem", fontWeight: 600, lineHeight: 1.35, color: "#475569" }}>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, lineHeight: 1.3, color: "inherit" }}>{head}</Typography>
+        <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, lineHeight: 1.35, color: C.sub }}>
           {info.roundLabel} · ต้องเข้า {info.dueMonthLabel} · ยังไม่ได้ลงแผนงาน
         </Typography>
       </Box>
@@ -70,8 +71,8 @@ export default function RoundDueBadge({ info, onAdd }) {
         <Button size="small" variant="outlined" startIcon={<Add sx={{ fontSize: "16px !important" }} />}
           onClick={(e) => { e.stopPropagation(); onAdd(); }}
           sx={{
-            flexShrink: 0, height: 30, px: 1.1, borderRadius: 2, textTransform: "none", fontSize: "0.74rem", fontWeight: 800, whiteSpace: "nowrap",
-            color: info.color, borderColor: alpha(info.color, 0.5), bgcolor: "#fff", "&:hover": { borderColor: info.color, bgcolor: "#fff" },
+            flexShrink: 0, height: 30, px: 1.1, borderRadius: 2, textTransform: "none", fontSize: FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap",
+            color: info.color, borderColor: alpha(info.color, 0.5), bgcolor: C.white, "&:hover": { borderColor: info.color, bgcolor: C.white },
           }}>
           ลงครั้งถัดไป
         </Button>

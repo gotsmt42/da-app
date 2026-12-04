@@ -11,6 +11,7 @@
  * เห็นไอคอนใหม่บนแท็บอยู่แล้ว ไม่ต้องรบกวน
  * ⚠️ ปิดแล้วจำถาวร (localStorage) — ห้ามเด้งซ้ำทุกครั้งที่เปิดแอป
  */
+import { FW, FS } from "@/shared/theme";
 import { useEffect, useState } from "react";
 import { Alert, Box, Button, Collapse, Stack, Typography } from "@mui/material";
 import { InstallMobileRounded as InstallMobile } from "@mui/icons-material";
@@ -53,16 +54,16 @@ export default function AppRebrandNotice() {
         sx={{ borderRadius: 2.5, alignItems: "flex-start" }}
         action={
           <Stack direction="row" spacing={0.5}>
-            <Button size="small" onClick={() => setHowTo((v) => !v)} sx={{ textTransform: "none", fontWeight: 700 }}>
+            <Button size="small" onClick={() => setHowTo((v) => !v)} sx={{ textTransform: "none", fontWeight: FW.semi }}>
               {howTo ? "ซ่อนวิธีทำ" : "วิธีทำ"}
             </Button>
-            <Button size="small" color="inherit" onClick={dismiss} sx={{ textTransform: "none", fontWeight: 700 }}>
+            <Button size="small" color="inherit" onClick={dismiss} sx={{ textTransform: "none", fontWeight: FW.semi }}>
               รับทราบ
             </Button>
           </Stack>
         }
       >
-        <Typography sx={{ fontWeight: 800, fontSize: "0.9rem" }}>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md }}>
           แอปเปลี่ยนชื่อเป็น “TidTam (ติดตาม)” พร้อมไอคอนใหม่แล้ว
         </Typography>
         <Typography variant="caption" sx={{ display: "block", color: "text.secondary" }}>
@@ -70,7 +71,7 @@ export default function AppRebrandNotice() {
           เพราะหน้าจอโฮมจำรูปไว้ตั้งแต่ตอนติดตั้ง
         </Typography>
         <Collapse in={howTo}>
-          <Box component="ol" sx={{ pl: 2.5, mt: 1, mb: 0, fontSize: "0.85rem", lineHeight: 1.75 }}>
+          <Box component="ol" sx={{ pl: 2.5, mt: 1, mb: 0, fontSize: FS.base, lineHeight: 1.75 }}>
             <li>กดค้างที่ไอคอนแอปบนหน้าจอโฮม แล้วเลือก “ลบ / นำออก” (ข้อมูลการใช้งานไม่หาย — อยู่บนเซิร์ฟเวอร์)</li>
             <li>เปิดเว็บนี้ในเบราว์เซอร์อีกครั้ง</li>
             <li>iPhone: กดปุ่มแชร์ → “เพิ่มไปยังหน้าจอโฮม” · Android: เมนู ⋮ → “ติดตั้งแอป / เพิ่มลงในหน้าจอหลัก”</li>

@@ -1,6 +1,7 @@
 /**
  * ค่าคงที่/ตัวช่วยของระบบเช็คอิน-เช็คเอาต์ (10 ต.ค. 2569)
  */
+import { C } from "@/shared/theme";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { formatThai } from "@/shared/utils/thaiDate";
@@ -10,9 +11,9 @@ import { PlaceRounded, PersonSearchRounded, BadgeRounded } from "@mui/icons-mate
 export const ON_SITE_M = 300;
 
 export const RESULT_OPTIONS = [
-  { key: "done", label: "ทำงานเสร็จแล้ว", hint: "พร้อมแนบเอกสารและขอปิดงาน", color: "#16a34a" },
-  { key: "continue", label: "รอดำเนินการต่อ", hint: "ต้องเข้ามาทำต่ออีกวัน", color: "#d97706" },
-  { key: "waiting_parts", label: "รออะไหล่", hint: "เขียนอะไหล่ที่ต้องใช้ในหมายเหตุ", color: "#dc2626" },
+  { key: "done", label: "ทำงานเสร็จแล้ว", hint: "พร้อมแนบเอกสารและขอปิดงาน", color: C.green },
+  { key: "continue", label: "รอดำเนินการต่อ", hint: "ต้องเข้ามาทำต่ออีกวัน", color: C.amber },
+  { key: "waiting_parts", label: "รออะไหล่", hint: "เขียนอะไหล่ที่ต้องใช้ในหมายเหตุ", color: C.red },
 ];
 export const resultOf = (key) => RESULT_OPTIONS.find((r) => r.key === key);
 
@@ -125,9 +126,9 @@ export function watchBestPosition(onUpdate) {
 }
 
 export const CORRECTION_STATUS = {
-  pending: { label: "รออนุมัติ", color: "#d97706" },
-  approved: { label: "อนุมัติแล้ว", color: "#16a34a" },
-  rejected: { label: "ไม่อนุมัติ", color: "#dc2626" },
-  superseded: { label: "ถูกแทนด้วยคำขอใหม่", color: "#94a3b8" },
+  pending: { label: "รออนุมัติ", color: C.amber },
+  approved: { label: "อนุมัติแล้ว", color: C.green },
+  rejected: { label: "ไม่อนุมัติ", color: C.red },
+  superseded: { label: "ถูกแทนด้วยคำขอใหม่", color: C.faint },
 };
 export const FIELD_LABEL = { checkIn: "เวลาเข้างาน", checkOut: "เวลาออกงาน" };

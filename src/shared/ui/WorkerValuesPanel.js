@@ -12,6 +12,7 @@
  *   "list"   — ผู้รับผิดชอบ/ผู้อนุมัติ: การ์ดรายชื่อทุกคนในทีม ลง/แก้แทนได้
  *   "inline" — รายชื่อแบบย่อ (ใส่ใน InfoLine ของการ์ดงาน)
  */
+import { C, FS, FW } from "@/shared/theme";
 import React, { useEffect, useMemo, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import { GroupsRounded } from "@mui/icons-material";
@@ -20,7 +21,7 @@ import Swal from "./swal";
 import EventService from "@/shared/services/EventService";
 import { workersOfRows, personValueOf, myWorkerName } from "@/shared/utils/workValue";
 
-const LINE = "#e2e8f0";
+const LINE = C.line;
 
 /**
  * @param event      งาน (วันที่แสดงอยู่)
@@ -61,7 +62,7 @@ export default function WorkerValuesPanel({ event, sessions, me, canManage = fal
       <Box>
         <WorkValueField label="ผลงานของฉันครั้งนี้ (มูลค่างานที่ทำ)" value={v ? v.amount : null} vatIncluded={v?.vatIncluded} event={event}
           noSuggest disabled={disabled} emptyText="ยังไม่ใส่ (ไม่บังคับ)" onSave={(amount, meta) => save(myName, amount, meta)} />
-        <Typography sx={{ mt: 0.5, px: 0.5, fontSize: "0.72rem", color: "#94a3b8", lineHeight: 1.45 }}>
+        <Typography sx={{ mt: 0.5, px: 0.5, fontSize: FS.xs, color: C.faint, lineHeight: 1.45 }}>
           ลงเฉพาะมูลค่างานที่คุณทำ = ผลงานของคุณ · คนอื่นในทีมลงของตัวเอง ไม่รวมกัน · คนละช่องกับมูลค่าครั้งนี้ของงาน
         </Typography>
       </Box>
@@ -80,11 +81,11 @@ export default function WorkerValuesPanel({ event, sessions, me, canManage = fal
         return (
           <Stack key={name} direction="row" alignItems="center" gap={1}
             sx={variant === "inline" ? { minHeight: 32, flexWrap: "wrap", rowGap: 0.5, py: 0.25, "& > :last-child:has(.MuiTextField-root)": { flex: "1 1 100%" } } : { px: 1.25, py: 0.75, borderTop: i ? `1px solid ${LINE}` : 0 }}>
-            <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.84rem", fontWeight: 600, color: "#1e293b" }}>
+            <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>
               {name}
-              {i === 0 && <Box component="span" sx={{ ml: 0.5, fontSize: "0.68rem", fontWeight: 600, color: "#64748b" }}>หัวหน้าทีม</Box>}
-              {isMe && <Box component="span" sx={{ ml: 0.5, fontSize: "0.68rem", fontWeight: 700, color: "#2563eb" }}>คุณ</Box>}
-              {v?.legacy && <Box component="span" title="ยอดที่ลงไว้ก่อนแยกรายคน" sx={{ ml: 0.5, fontSize: "0.66rem", fontWeight: 600, color: "#94a3b8" }}>ยอดเดิม</Box>}
+              {i === 0 && <Box component="span" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.muted }}>หัวหน้าทีม</Box>}
+              {isMe && <Box component="span" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.blue }}>คุณ</Box>}
+              {v?.legacy && <Box component="span" title="ยอดที่ลงไว้ก่อนแยกรายคน" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.faint }}>ยอดเดิม</Box>}
             </Typography>
             <WorkValueField compact value={v ? v.amount : null} vatIncluded={v?.vatIncluded} event={event} noSuggest
               disabled={!editable} onSave={(amount, meta) => save(name, amount, meta)} />
@@ -98,16 +99,16 @@ export default function WorkerValuesPanel({ event, sessions, me, canManage = fal
   if (variant === "inline") return <Box sx={{ width: "100%" }}>{list}</Box>;
 
   return (
-    <Box sx={{ borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff", overflow: "hidden" }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.9, bgcolor: "#f8fafc", borderBottom: `1px solid ${LINE}` }}>
-        <GroupsRounded sx={{ fontSize: 18, color: "#2563eb" }} />
-        <Typography sx={{ flex: 1, fontSize: "0.84rem", fontWeight: 800, color: "#1e293b" }}>ผลงานรายคน (ช่างลงเอง)</Typography>
-        <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: filled < workers.length ? "#b45309" : "#15803d" }}>
+    <Box sx={{ borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, overflow: "hidden" }}>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.9, bgcolor: C.surface, borderBottom: `1px solid ${LINE}` }}>
+        <GroupsRounded sx={{ fontSize: 18, color: C.blue }} />
+        <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>ผลงานรายคน (ช่างลงเอง)</Typography>
+        <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: filled < workers.length ? C.amberDark : C.greenDark }}>
           ลงแล้ว {filled}/{workers.length} คน
         </Typography>
       </Stack>
       {list}
-      <Typography sx={{ px: 1.25, py: 0.75, borderTop: `1px solid ${LINE}`, fontSize: "0.72rem", color: "#94a3b8", lineHeight: 1.45 }}>
+      <Typography sx={{ px: 1.25, py: 0.75, borderTop: `1px solid ${LINE}`, fontSize: FS.xs, color: C.faint, lineHeight: 1.45 }}>
         ช่างแต่ละคนลงมูลค่างานที่ตัวเองทำ = ผลงานของคนนั้น (ไม่รวมกัน) · มูลค่าครั้งนี้ของงาน และมูลค่างานรวม ผู้รับผิดชอบ/แอดมินระบุแยก
       </Typography>
     </Box>

@@ -1,3 +1,4 @@
+import { FW, C } from "@/shared/theme";
 import { useState } from "react";
 import { Container } from "reactstrap";
 import { Tabs, Tab, Box } from "@mui/material";
@@ -27,9 +28,9 @@ const WorkTypeSystem = () => {
           variant="fullWidth"
           sx={{
             minHeight: 40, mb: 2,
-            "& .MuiTab-root": { minHeight: 40, textTransform: "none", fontWeight: 700, fontSize: "13.5px" },
-            "& .Mui-selected": { color: "#dc2626 !important" },
-            "& .MuiTabs-indicator": { backgroundColor: "#dc2626" },
+            "& .MuiTab-root": { minHeight: 40, textTransform: "none", fontWeight: FW.semi, fontSize: "13.5px" },
+            "& .Mui-selected": { color: `${C.red} !important` },
+            "& .MuiTabs-indicator": { backgroundColor: C.red },
           }}
         >
           <Tab icon={<Build sx={{ fontSize: 16 }} />} iconPosition="start" label="ประเภทงาน" />
@@ -39,7 +40,7 @@ const WorkTypeSystem = () => {
         {tab === 0 && (
           <LookupManager
             title="ประเภทงาน"
-            icon={<Build sx={{ fontSize: 18, color: "#dc2626" }} />}
+            icon={<Build sx={{ fontSize: 18, color: C.red }} />}
             service={JobTypeService}
             itemLabel="ประเภทงาน"
           />
@@ -47,7 +48,7 @@ const WorkTypeSystem = () => {
         {tab === 1 && (
           <LookupManager
             title="ระบบ"
-            icon={<Memory sx={{ fontSize: 18, color: "#dc2626" }} />}
+            icon={<Memory sx={{ fontSize: 18, color: C.red }} />}
             service={SystemTypeService}
             itemLabel="ระบบ"
           />
@@ -60,17 +61,17 @@ const WorkTypeSystem = () => {
 const styles = {
   container: {
     padding: "16px 14px 40px 14px",
-    backgroundColor: "#f8fafc",
+    backgroundColor: C.surface,
     width: "100%",
     minHeight: "100vh",
   },
   pageHeader: { marginBottom: "18px" },
-  pageTitle: { fontSize: "20px", fontWeight: "800", color: "#0f172a", margin: 0 },
-  pageSub: { fontSize: "12px", color: "#94a3b8", margin: "2px 0 0 0" },
+  pageTitle: { fontSize: "20px", fontWeight: FW.bold, color: C.ink, margin: 0 },
+  pageSub: { fontSize: "12px", color: C.faint, margin: "2px 0 0 0" },
   card: {
-    backgroundColor: "#ffffff",
+    backgroundColor: C.white,
     borderRadius: "14px",
-    border: "1px solid #e6e9ef",
+    border: `1px solid ${C.line}`,
     padding: "16px",
     boxShadow: "0 2px 4px rgba(0,0,0,0.015)",
   },

@@ -11,6 +11,7 @@
  *
  * 🔒 เข้าได้เฉพาะผู้มีสิทธิ์จัดการระบบ (manageAll) — server บังคับซ้ำอีกชั้นที่ routes/settings.js
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
 import {
@@ -25,9 +26,9 @@ import OrgSettingService, { ORG_FALLBACK } from "@/shared/services/OrgSettingSer
 import { thaiDateTime } from "@/shared/utils/thaiDate";
 import { PAGE_NARROW_SX } from "@/shared/ui/PageKit";
 
-const ACCENT = "#0f766e";
-const TEXT_SUB = "#64748b";
-const BORDER = "#e6e9ef";
+const ACCENT = C.blue;
+const TEXT_SUB = C.muted;
+const BORDER = C.line;
 
 /** ช่องรูป 3 ช่อง — บอกให้ชัดว่ารูปนี้ไปโผล่ตรงไหน ไม่งั้นอัปสลับช่องกันแน่นอน */
 const IMAGE_SLOTS = [
@@ -115,10 +116,10 @@ const fieldLabelOf = (key) => {
 };
 
 const Section = ({ icon: Icon, title, hint, children }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2.25 }, mb: 1.75 }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2.25 }, mb: 1.75 }}>
     <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: hint ? 0.25 : 1.5 }}>
       <Icon sx={{ fontSize: 20, color: ACCENT }} />
-      <Typography sx={{ fontWeight: 900, fontSize: "1rem" }}>{title}</Typography>
+      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>{title}</Typography>
     </Stack>
     {hint && <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mb: 1.5 }}>{hint}</Typography>}
     {children}
@@ -136,7 +137,7 @@ const ImageSlot = ({ meta, value, busy, presets = [], onPick, onReset, onUsePres
     >
       <Box sx={{
         width: { xs: "100%", sm: 150 }, height: 74, flexShrink: 0, borderRadius: 2, border: `1px solid ${BORDER}`,
-        bgcolor: meta.dark ? "#0f172a" : "#f8fafc", display: "flex", alignItems: "center", justifyContent: "center", p: 1,
+        bgcolor: meta.dark ? C.ink : C.surface, display: "flex", alignItems: "center", justifyContent: "center", p: 1,
       }}>
         {value
           ? <Box component="img" src={value} alt={meta.title} sx={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
@@ -144,8 +145,8 @@ const ImageSlot = ({ meta, value, busy, presets = [], onPick, onReset, onUsePres
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap" useFlexGap>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.9rem" }}>{meta.title}</Typography>
-          {isDefault && <Chip size="small" label="ค่าเริ่มต้นของระบบ" sx={{ height: 19, fontSize: "0.68rem", fontWeight: 700 }} />}
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{meta.title}</Typography>
+          {isDefault && <Chip size="small" label="ค่าเริ่มต้นของระบบ" sx={{ height: 19, fontSize: FS.micro, fontWeight: FW.semi }} />}
         </Stack>
         <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{meta.desc}</Typography>
       </Box>
@@ -164,7 +165,7 @@ const ImageSlot = ({ meta, value, busy, presets = [], onPick, onReset, onUsePres
                   sx={{
                     width: 84, height: 46, p: 0.5, borderRadius: 1.5, cursor: active ? "default" : "pointer",
                     border: `1.5px solid ${active ? ACCENT : BORDER}`,
-                    bgcolor: meta.dark ? "#0f172a" : "#fff",
+                    bgcolor: meta.dark ? C.ink : C.white,
                     display: "flex", alignItems: "center", justifyContent: "center",
                     opacity: busy ? 0.5 : 1,
                     "&:hover": { borderColor: ACCENT },
@@ -187,12 +188,12 @@ const ImageSlot = ({ meta, value, busy, presets = [], onPick, onReset, onUsePres
         <Button
           size="small" variant="outlined" startIcon={<UploadFile sx={{ fontSize: 17 }} />} disabled={busy}
           onClick={() => inputRef.current?.click()}
-          sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2 }}
+          sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2 }}
         >
           เปลี่ยนรูป
         </Button>
         {!isDefault && (
-          <Button size="small" color="inherit" disabled={busy} onClick={onReset} sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB }}>
+          <Button size="small" color="inherit" disabled={busy} onClick={onReset} sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB }}>
             ใช้ค่าเริ่มต้น
           </Button>
         )}
@@ -293,11 +294,11 @@ export default function OrganizationSettings() {
   return (
     <Box sx={PAGE_NARROW_SX}>
       <Stack direction="row" alignItems="center" spacing={1.5} sx={{ mb: 2 }}>
-        <Box sx={{ width: 40, height: 40, borderRadius: 2.5, bgcolor: ACCENT, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Box sx={{ width: 40, height: 40, borderRadius: 2.5, bgcolor: ACCENT, color: C.white, display: "flex", alignItems: "center", justifyContent: "center" }}>
           <Business />
         </Box>
         <Box>
-          <Typography sx={{ fontWeight: 900, fontSize: "1.3rem", color: "#0f172a", lineHeight: 1.25 }}>ตั้งค่าองค์กร</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: C.ink, lineHeight: 1.25 }}>ตั้งค่าองค์กร</Typography>
           <Typography variant="caption" sx={{ color: TEXT_SUB }}>
             โลโก้ · ข้อมูลบริษัทบนเอกสาร · ช่องทางติดต่อในแอป · ค่าตั้งต้นของระบบเบิก · (ช่องทางติดต่อของเว็บไซต์บริษัทตั้งแยกที่เมนู เว็บไซต์บริษัท → ตั้งค่า)
             {live.updatedAt ? ` · แก้ล่าสุด ${thaiDateTime(live.updatedAt)}${live.updatedBy ? ` โดย ${live.updatedBy}` : ""}` : ""}
@@ -328,10 +329,10 @@ export default function OrganizationSettings() {
           {live.letterheadUrl && (
             <Box component="img" src={live.letterheadUrl} alt="" sx={{ height: 44, objectFit: "contain", mb: 0.5 }} />
           )}
-          <Typography sx={{ fontWeight: 800, fontSize: "1rem", lineHeight: 1.35 }}>{form.nameTh || "—"}</Typography>
-          <Typography sx={{ fontSize: "0.82rem" }}>{form.nameEn}</Typography>
-          <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>{form.address}</Typography>
-          <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>{form.taxId}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.35 }}>{form.nameTh || "—"}</Typography>
+          <Typography sx={{ fontSize: FS.base }}>{form.nameEn}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{form.address}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{form.taxId}</Typography>
           <Box sx={{ height: 2, bgcolor: ACCENT, mt: 1, borderRadius: 1 }} />
         </Box>
 
@@ -409,7 +410,7 @@ export default function OrganizationSettings() {
           <TextField size="small" type="number" label="ชั่วโมงทำงานต่อวัน" value={form.otHoursPerDay ?? ""} onChange={set("otHoursPerDay")}
             inputProps={{ min: 1, max: 12 }} helperText="ชั่วโมงงานปกติต่อวัน" />
         </Box>
-        <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 700, display: "block", mt: 1 }}>วันหยุดประจำสัปดาห์ (ระบบเดาประเภทวันให้อัตโนมัติ)</Typography>
+        <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, display: "block", mt: 1 }}>วันหยุดประจำสัปดาห์ (ระบบเดาประเภทวันให้อัตโนมัติ)</Typography>
         <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.75} sx={{ mt: 0.5 }}>
           {["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."].map((d, i) => {
             const on = (form.otRestDays || []).includes(i);
@@ -421,7 +422,7 @@ export default function OrganizationSettings() {
                   return { ...f, otRestDays: on ? cur.filter((x) => x !== i) : [...cur, i].sort() };
                 });
               }}
-                sx={{ fontWeight: 800, bgcolor: on ? "#eff6ff" : "#fff", color: on ? "#1d4ed8" : TEXT_SUB, border: `1px solid ${on ? "#bfdbfe" : BORDER}` }} />
+                sx={{ fontWeight: FW.bold, bgcolor: on ? C.blueSoft : C.white, color: on ? C.blueDark : TEXT_SUB, border: `1px solid ${on ? C.blueLine : BORDER}` }} />
             );
           })}
         </Stack>
@@ -437,16 +438,16 @@ export default function OrganizationSettings() {
         <Stack divider={<Divider flexItem />} spacing={1.25}>
           {(history || []).map((h, i) => (
             <Box key={`${h.at}-${i}`} sx={{ pt: i ? 1.25 : 0 }}>
-              <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 700 }}>
+              <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>
                 {thaiDateTime(h.at)}{h.by ? ` · ${h.by}` : ""}
               </Typography>
               <Box component="ul" sx={{ pl: 2.25, m: 0, mt: 0.5 }}>
                 {h.changes.map((c, j) => (
-                  <Box component="li" key={j} sx={{ fontSize: "0.82rem", lineHeight: 1.7 }}>
+                  <Box component="li" key={j} sx={{ fontSize: FS.base, lineHeight: 1.7 }}>
                     <b>{FIELD_LABEL[c.field] || fieldLabelOf(c.field)}</b>{" "}
                     <Box component="span" sx={{ color: TEXT_SUB, textDecoration: "line-through" }}>{shownValue(c.from)}</Box>
                     {" → "}
-                    <Box component="span" sx={{ fontWeight: 700 }}>{shownValue(c.to)}</Box>
+                    <Box component="span" sx={{ fontWeight: FW.semi }}>{shownValue(c.to)}</Box>
                   </Box>
                 ))}
               </Box>
@@ -457,14 +458,14 @@ export default function OrganizationSettings() {
 
       <Stack direction="row" spacing={1} justifyContent="flex-end">
         {dirty && (
-          <Button onClick={() => { setForm(live); setDirty(false); }} disabled={busy} sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB }}>
+          <Button onClick={() => { setForm(live); setDirty(false); }} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB }}>
             ยกเลิกการแก้ไข
           </Button>
         )}
         <Button
           variant="contained" onClick={save} disabled={busy || !dirty || !String(form.nameTh || "").trim()}
           startIcon={busy ? <CircularProgress size={15} color="inherit" /> : <Save sx={{ fontSize: 18 }} />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: "#115e59", boxShadow: "none" } }}
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
         >
           บันทึกการตั้งค่า
         </Button>

@@ -40,6 +40,7 @@
  * แหล่งข้อมูล: /events/event-op แบบ slim — ขอบเขตเดียวกับหน้าการดำเนินงาน (ช่างเห็นเฉพาะงานที่ตัวเองเกี่ยวข้อง)
  *   ซึ่งเป็นขอบเขตเดียวกับช่องเลือกงานของ OT/ใบเบิกเดิม (GET /expenses/jobs) · คำขอซ้ำระหว่างหน้าใช้คำตอบเดียวกัน
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/AuthContext";
 import AuthService from "@/shared/services/authService";
@@ -59,20 +60,20 @@ import { thaiDate } from "@/shared/utils/thaiDate";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import { jobText, jobRangeText } from "@/features/expenses/expenseMeta";
-const TEXT_MAIN = "#0f172a";
-const TEXT_SUB = "#64748b";
-const BORDER_MAIN = "#e6e9ef";
-const DEF_ACCENT = "#0891b2";
-const DEF_DARK = "#0e7490";
+const TEXT_MAIN = C.ink;
+const TEXT_SUB = C.muted;
+const BORDER_MAIN = C.line;
+const DEF_ACCENT = C.blue;
+const DEF_DARK = C.blueDark;
 /** วันหยุดประจำสัปดาห์ (เสาร์–อาทิตย์ + วันที่องค์กรตั้งเพิ่ม) — ตรงกับ restDaysOf ของระบบ OT */
 const restDaysOf = (cfg) => [...new Set([0, 6, ...(cfg?.restDays || [])])];
 
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const DAY_TH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const MONTH_TH = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
-const SOFT = "#f8fafc";
-const HOLIDAY = "#dc2626";
-const REST = "#64748b"; // 🎨 ผู้ใช้: "สีสันไม่ต้องรก" — วันหยุดประจำสัปดาห์ = เทา · แดงเฉพาะวันหยุดนักขัตฤกษ์
+const SOFT = C.surface;
+const HOLIDAY = C.red;
+const REST = C.muted; // 🎨 ผู้ใช้: "สีสันไม่ต้องรก" — วันหยุดประจำสัปดาห์ = เทา · แดงเฉพาะวันหยุดนักขัตฤกษ์
 
 /** วันของงาน (YYYY-MM-DD) — สูตรเดียวกับ jobRangeText/daysOfJob: end ของงานทั้งวันเป็นแบบไม่รวมวันสุดท้าย */
 export const jobDays = (job) => {
@@ -288,18 +289,18 @@ export default function JobCalendarPicker({
     <Box sx={{ p: { xs: 1.5, sm: 2 }, borderRight: { md: `1px solid ${BORDER_MAIN}` }, borderBottom: { xs: `1px solid ${BORDER_MAIN}`, md: 0 } }}>
       <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mb: 1.25 }}>
         <IconButton size="small" onClick={() => setMonth((m) => m.clone().subtract(1, "month"))} aria-label="เดือนก่อน"><ChevronLeftRounded /></IconButton>
-        <Typography sx={{ flex: 1, textAlign: "center", fontWeight: 900, fontSize: "1rem", color: TEXT_MAIN }}>
+        <Typography sx={{ flex: 1, textAlign: "center", fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>
           {MONTH_TH[month.month()]} {month.year() + 543}
         </Typography>
         <IconButton size="small" onClick={() => setMonth((m) => m.clone().add(1, "month"))} aria-label="เดือนถัดไป"><ChevronRightRounded /></IconButton>
         <Button size="small" onClick={() => pickDay(today)}
-          sx={{ textTransform: "none", fontWeight: 800, color: OT_DARK, minWidth: 0, px: 1, borderRadius: 2, bgcolor: alpha(OT_ACCENT, 0.08) }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, color: OT_DARK, minWidth: 0, px: 1, borderRadius: 2, bgcolor: alpha(OT_ACCENT, 0.08) }}>
           วันนี้
         </Button>
       </Stack>
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.5 }}>
         {DOW.map((d, i) => (
-          <Typography key={d} sx={{ textAlign: "center", fontSize: "0.7rem", fontWeight: 800, color: rest.includes(i) ? REST : TEXT_SUB, pb: 0.25 }}>{d}</Typography>
+          <Typography key={d} sx={{ textAlign: "center", fontSize: FS.micro, fontWeight: FW.bold, color: rest.includes(i) ? REST : TEXT_SUB, pb: 0.25 }}>{d}</Typography>
         ))}
         {cells.map((m) => {
           const d = m.format("YYYY-MM-DD");
@@ -316,26 +317,26 @@ export default function JobCalendarPicker({
                 sx={{
                   position: "relative", flexDirection: "column", justifyContent: "flex-start", gap: 0.4, height: { xs: 50, sm: 56 }, pt: 0.6,
                   borderRadius: 2, fontFamily: "inherit", opacity: inMonth ? 1 : 0.38,
-                  bgcolor: sel ? OT_ACCENT : jobs.length ? "#fff" : "transparent",
+                  bgcolor: sel ? OT_ACCENT : jobs.length ? C.white : "transparent",
                   border: `1px solid ${sel ? OT_ACCENT : isToday ? alpha(OT_ACCENT, 0.6) : jobs.length ? BORDER_MAIN : "transparent"}`,
                   boxShadow: sel ? `0 4px 12px ${alpha(OT_ACCENT, 0.35)}` : "none",
                   transition: "background-color .12s, box-shadow .12s",
                   "&:hover": { bgcolor: sel ? OT_DARK : alpha(OT_ACCENT, 0.07) },
                 }}>
-                <Typography component="span" sx={{ fontSize: "0.86rem", fontWeight: isToday || sel ? 900 : 700, lineHeight: 1, color: sel ? "#fff" : kind ? kind.color : TEXT_MAIN }}>
+                <Typography component="span" sx={{ fontSize: FS.base, fontWeight: isToday || sel ? FW.bold : FW.semi, lineHeight: 1, color: sel ? C.white : kind ? kind.color : TEXT_MAIN }}>
                   {m.date()}
                 </Typography>
                 {jobs.length > 0 && (
                   <Stack direction="row" spacing={0.3} alignItems="center">
                     {jobs.slice(0, 3).map((j) => (
-                      <Box key={j._id} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: sel ? "#fff" : OT_ACCENT }} />
+                      <Box key={j._id} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: sel ? C.white : OT_ACCENT }} />
                     ))}
-                    {jobs.length > 3 && <Typography component="span" sx={{ fontSize: "0.6rem", fontWeight: 800, lineHeight: 1, color: sel ? "#fff" : TEXT_SUB }}>+{jobs.length - 3}</Typography>}
+                    {jobs.length > 3 && <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, lineHeight: 1, color: sel ? C.white : TEXT_SUB }}>+{jobs.length - 3}</Typography>}
                   </Stack>
                 )}
                 {marked.has(d) && (
-                  <Box component="span" sx={{ position: "absolute", bottom: 3, left: "50%", transform: "translateX(-50%)", px: 0.5, borderRadius: 1, fontSize: "0.52rem", fontWeight: 900, lineHeight: "12px",
-                    bgcolor: sel ? "#fff" : alpha(OT_ACCENT, 0.12), color: OT_DARK }}>OT</Box>
+                  <Box component="span" sx={{ position: "absolute", bottom: 3, left: "50%", transform: "translateX(-50%)", px: 0.5, borderRadius: 1, fontSize: "0.52rem", fontWeight: FW.bold, lineHeight: "12px",
+                    bgcolor: sel ? C.white : alpha(OT_ACCENT, 0.12), color: OT_DARK }}>OT</Box>
                 )}
               </ButtonBase>
             </Tooltip>
@@ -345,18 +346,18 @@ export default function JobCalendarPicker({
       <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.25, flexWrap: "wrap", rowGap: 0.5 }}>
         {[
           [<Stack key="d" direction="row" spacing={0.3}>{[0, 1].map((c) => <Box key={c} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: OT_ACCENT }} />)}</Stack>, "จุด = จำนวนงานในวันนั้น"],
-          ...(dayMode ? [[<Box key="o" component="span" sx={{ px: 0.5, borderRadius: 1, fontSize: "0.52rem", fontWeight: 900, lineHeight: "12px", bgcolor: alpha(OT_ACCENT, 0.12), color: OT_DARK }}>OT</Box>, "ลงในใบนี้แล้ว"]] : []),
+          ...(dayMode ? [[<Box key="o" component="span" sx={{ px: 0.5, borderRadius: 1, fontSize: "0.52rem", fontWeight: FW.bold, lineHeight: "12px", bgcolor: alpha(OT_ACCENT, 0.12), color: OT_DARK }}>OT</Box>, "ลงในใบนี้แล้ว"]] : []),
           [<Box key="h" sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: HOLIDAY }} />, "วันหยุดนักขัตฤกษ์"],
         ].map(([icon, text]) => (
           <Stack key={text} direction="row" spacing={0.6} alignItems="center">
             {icon}
-            <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB }}>{text}</Typography>
+            <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB }}>{text}</Typography>
           </Stack>
         ))}
       </Stack>
       {isMobile && (
         <Button fullWidth variant="outlined" onClick={() => setSheet(true)} endIcon={<ChevronRightRounded />}
-          sx={{ mt: 1.5, height: 46, justifyContent: "space-between", textTransform: "none", fontWeight: 800, borderRadius: 2.5, color: OT_DARK, borderColor: alpha(OT_ACCENT, 0.5) }}>
+          sx={{ mt: 1.5, height: 46, justifyContent: "space-between", textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, color: OT_DARK, borderColor: alpha(OT_ACCENT, 0.5) }}>
           งานวันที่ {moment(day).date()} {thaiDate(day).split(" ")[1]} ({(byDay.get(day) || []).length} งาน)
         </Button>
       )}
@@ -366,43 +367,43 @@ export default function JobCalendarPicker({
   /* ── งานของวันที่เลือก / ผลค้นหา ── */
   const jobList = (
     <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, height: "100%", bgcolor: SOFT }}>
-      <Box sx={{ p: { xs: 1.5, sm: 2 }, pb: 1.25, bgcolor: "#fff", borderBottom: `1px solid ${BORDER_MAIN}` }}>
+      <Box sx={{ p: { xs: 1.5, sm: 2 }, pb: 1.25, bgcolor: C.white, borderBottom: `1px solid ${BORDER_MAIN}` }}>
         {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "แก้ให้หน้านี้เลื่อนลงเพื่อย้อนกลับไปเลือกวันได้ ตอนนี้ต้องกดลูกศรย้อนกลับซึ่งใช้ยากในจอมือถือ")
             มือถือ: แถบจับด้านบน + ปัดลงที่ไหนก็ได้ (ตอนรายการอยู่บนสุด) = กลับไปปฏิทิน · ปุ่มใหญ่ "เลือกวันอื่น" ยังกดได้ */}
         {isMobile && (
           <Stack alignItems="center" sx={{ mt: -0.75, mb: 0.75 }}>
-            <Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: "#cbd5e1" }} />
+            <Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: C.lineStrong }} />
             <Button size="small" startIcon={<ChevronLeftRounded />} onClick={() => setSheet(false)}
-              sx={{ mt: 0.75, alignSelf: "stretch", height: 36, borderRadius: 2, textTransform: "none", fontWeight: 700, color: "#334155", bgcolor: SOFT, border: `1px solid ${BORDER_MAIN}` }}>
+              sx={{ mt: 0.75, alignSelf: "stretch", height: 36, borderRadius: 2, textTransform: "none", fontWeight: FW.semi, color: C.text, bgcolor: SOFT, border: `1px solid ${BORDER_MAIN}` }}>
               เลือกวันอื่น (หรือปัดลง)
             </Button>
           </Stack>
         )}
         {needle ? (
-          <Typography sx={{ fontWeight: 700, fontSize: "0.96rem", color: TEXT_MAIN }}>ผลการค้นหา “{q.trim()}” ({searchResults.length})</Typography>
+          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: TEXT_MAIN }}>ผลการค้นหา “{q.trim()}” ({searchResults.length})</Typography>
         ) : (
           <>
-            <Typography sx={{ fontWeight: 700, fontSize: "0.96rem", color: TEXT_MAIN }}>
+            <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: TEXT_MAIN }}>
               วัน{DAY_TH[moment(day).day()]}ที่ {thaiDate(day)}
             </Typography>
-            <Typography sx={{ fontSize: "0.76rem", color: selKind ? selKind.color : TEXT_SUB, fontWeight: selKind ? 700 : 400 }}>
+            <Typography sx={{ fontSize: FS.sm, color: selKind ? selKind.color : TEXT_SUB, fontWeight: selKind ? FW.semi : FW.regular }}>
               {selKind ? `${selKind.label} · ` : ""}{events === null ? "กำลังโหลดงาน…" : dayJobs.length ? `มี ${dayJobs.length} งาน${techOnly ? "ที่คุณมีชื่อ" : ""} — แตะเพื่อเลือก · ${isMobile ? "กดค้าง" : "คลิกขวา"} = ดูรายละเอียดงาน` : techOnly ? "ไม่มีงานที่คุณมีชื่อในวันนี้" : "ไม่มีงานในวันนี้"}
             </Typography>
           </>
         )}
         <TextField size="small" fullWidth value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหางานวันอื่น: โครงการ / บริษัท / ระบบ"
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 18, color: "#94a3b8" }} /></InputAdornment> }}
+          InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 18, color: C.faint }} /></InputAdornment> }}
           sx={{ mt: 1.25, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SOFT } }} />
       </Box>
       <Box data-sheet-scroll sx={{ flex: 1, overflowY: "auto", p: { xs: 1.25, sm: 1.5 }, minHeight: 0, overscrollBehavior: "contain" }}>
-        {error && <Typography sx={{ p: 1, fontSize: "0.8rem", color: HOLIDAY }}>{error}</Typography>}
+        {error && <Typography sx={{ p: 1, fontSize: FS.sm, color: HOLIDAY }}>{error}</Typography>}
         {events === null ? (
           <Stack alignItems="center" sx={{ py: 5 }}><CircularProgress size={26} sx={{ color: OT_ACCENT }} /></Stack>
         ) : list.length === 0 ? (
           <Stack alignItems="center" spacing={1} sx={{ py: 5, px: 2, textAlign: "center" }}>
-            <EventBusyRounded sx={{ fontSize: 36, color: "#cbd5e1" }} />
-            <Typography sx={{ fontSize: "0.86rem", fontWeight: 700, color: TEXT_SUB }}>{needle ? "ไม่พบงานที่ค้นหา" : "วันนี้ไม่มีงานของคุณ"}</Typography>
-            <Typography sx={{ fontSize: "0.76rem", color: "#94a3b8" }}>เลือกวันที่มีจุดในปฏิทิน หรือพิมพ์ชื่อโครงการเพื่อค้นหา</Typography>
+            <EventBusyRounded sx={{ fontSize: 36, color: C.lineStrong }} />
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_SUB }}>{needle ? "ไม่พบงานที่ค้นหา" : "วันนี้ไม่มีงานของคุณ"}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: C.faint }}>เลือกวันที่มีจุดในปฏิทิน หรือพิมพ์ชื่อโครงการเพื่อค้นหา</Typography>
           </Stack>
         ) : (
           <Stack spacing={1}>
@@ -415,23 +416,23 @@ export default function JobCalendarPicker({
                 <ButtonBase key={j._id} onClick={() => toggle(j)} onContextMenu={(ev) => { ev.preventDefault(); setPeekId(j._id); }}
                   title="คลิกขวา = ดูรายละเอียดงาน" aria-pressed={on} aria-disabled={Boolean(lock)} sx={{
                   display: "flex", alignItems: "stretch", textAlign: "left", width: "100%", borderRadius: 2.5, overflow: "hidden", fontFamily: "inherit",
-                  bgcolor: lock ? "#f8fafc" : "#fff", border: `1px solid ${on ? OT_ACCENT : BORDER_MAIN}`, boxShadow: on ? `0 0 0 3px ${alpha(OT_ACCENT, 0.12)}` : "none",
+                  bgcolor: lock ? C.surface : C.white, border: `1px solid ${on ? OT_ACCENT : BORDER_MAIN}`, boxShadow: on ? `0 0 0 3px ${alpha(OT_ACCENT, 0.12)}` : "none",
                   cursor: lock ? "not-allowed" : "pointer", transition: "border-color .12s, box-shadow .12s",
                   ...(!lock && { "&:hover": { borderColor: OT_ACCENT, boxShadow: `0 4px 14px ${alpha(OT_ACCENT, 0.15)}` } }),
                 }}>
                   <Box sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1.2, opacity: lock ? 0.75 : 1 }}>
                     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 0.4, minWidth: 0 }}>
                       <JobTypeChip job={j} />
-                      <Typography noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB, fontWeight: 600, minWidth: 0 }}>
+                      <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi, minWidth: 0 }}>
                         {needle || !dayMode ? jobRangeText(j) : (dayOfJobText(j, day) || `${thaiDate(day)} · 1 วัน`)}
                       </Typography>
                       {mine && !techOnly && (
-                        <Box component="span" sx={{ flexShrink: 0, px: 0.6, borderRadius: 1, fontSize: "0.62rem", fontWeight: 600, lineHeight: "17px", bgcolor: "#f1f5f9", color: TEXT_SUB }}>คุณอยู่ในงาน</Box>
+                        <Box component="span" sx={{ flexShrink: 0, px: 0.6, borderRadius: 1, fontSize: FS.micro, fontWeight: FW.semi, lineHeight: "17px", bgcolor: C.fill, color: TEXT_SUB }}>คุณอยู่ในงาน</Box>
                       )}
                     </Stack>
-                    <Typography sx={{ fontSize: "0.9rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4 }}>{withoutType(j)}</Typography>
+                    <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4 }}>{withoutType(j)}</Typography>
                     {(j.company || j.status) && (
-                      <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB, mt: 0.2 }}>{[j.company, j.status].filter(Boolean).join(" · ")}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, mt: 0.2 }}>{[j.company, j.status].filter(Boolean).join(" · ")}</Typography>
                     )}
                     {/* ผู้ปฏิบัติงานทั้งหมด — รูป + ชื่อ */}
                     {workers.length > 0 && (
@@ -442,17 +443,17 @@ export default function JobCalendarPicker({
                             const src = u?.imageUrl && /^https?:/i.test(u.imageUrl) ? u.imageUrl : undefined;
                             return (
                               <Tooltip key={w.userId || w.name} title={`${w.name}${w.lead ? " (หัวหน้าทีม)" : ""}`}>
-                                <Avatar src={src} sx={{ width: 24, height: 24, fontSize: "0.68rem", fontWeight: 800, border: "2px solid #fff", bgcolor: personColor(w.name) }}>{personInitial(w.name)}</Avatar>
+                                <Avatar src={src} sx={{ width: 24, height: 24, fontSize: FS.micro, fontWeight: FW.bold, border: `2px solid ${C.white}`, bgcolor: personColor(w.name) }}>{personInitial(w.name)}</Avatar>
                               </Tooltip>
                             );
                           })}
-                          {workers.length > 5 && <Avatar sx={{ width: 24, height: 24, fontSize: "0.62rem", fontWeight: 800, border: "2px solid #fff", bgcolor: "#e2e8f0", color: TEXT_SUB }}>+{workers.length - 5}</Avatar>}
+                          {workers.length > 5 && <Avatar sx={{ width: 24, height: 24, fontSize: FS.micro, fontWeight: FW.bold, border: `2px solid ${C.white}`, bgcolor: C.line, color: TEXT_SUB }}>+{workers.length - 5}</Avatar>}
                         </Stack>
-                        <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, minWidth: 0, lineHeight: 1.4 }}>
+                        <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, minWidth: 0, lineHeight: 1.4 }}>
                           {workers.map((w, k) => {
                             const me = (myId && w.userId === myId) || (myName && w.name === myName);
                             return (
-                              <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me || w.lead ? 600 : 400, color: me || w.lead ? "#334155" : TEXT_SUB }}>
+                              <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me || w.lead ? FW.semi : FW.regular, color: me || w.lead ? C.text : TEXT_SUB }}>
                                 {k ? ", " : ""}{w.name}{me ? " (คุณ)" : ""}
                               </Box>
                             );
@@ -461,17 +462,17 @@ export default function JobCalendarPicker({
                       </Stack>
                     )}
                     {lock && (
-                      <Stack direction="row" spacing={0.6} alignItems="flex-start" sx={{ mt: 0.9, px: 1, py: 0.6, borderRadius: 1.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}` }}>
+                      <Stack direction="row" spacing={0.6} alignItems="flex-start" sx={{ mt: 0.9, px: 1, py: 0.6, borderRadius: 1.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}` }}>
                         <LockRounded sx={{ fontSize: 14, color: TEXT_SUB, mt: "2px" }} />
-                        <Typography sx={{ fontSize: "0.72rem", color: TEXT_MAIN, lineHeight: 1.45 }}>
+                        <Typography sx={{ fontSize: FS.xs, color: TEXT_MAIN, lineHeight: 1.45 }}>
                           <b>{lock}</b>{dayMode ? ` — 1 งานเบิก OT ได้วันละ 1 รายการ${lock.startsWith("อยู่ใน") ? " · ถ้าจะเลือกใหม่ ให้ลบรายการนั้นก่อน" : ""}` : ""}
                         </Typography>
                       </Stack>
                     )}
                   </Box>
                   <Stack justifyContent="center" sx={{ pr: 1.25, flexShrink: 0 }}>
-                    {lock ? <LockRounded sx={{ color: "#cbd5e1", fontSize: 22 }} />
-                      : on ? <CheckCircleRounded sx={{ color: OT_ACCENT, fontSize: 26 }} /> : <RadioButtonUncheckedRounded sx={{ color: "#cbd5e1", fontSize: 26 }} />}
+                    {lock ? <LockRounded sx={{ color: C.lineStrong, fontSize: 22 }} />
+                      : on ? <CheckCircleRounded sx={{ color: OT_ACCENT, fontSize: 26 }} /> : <RadioButtonUncheckedRounded sx={{ color: C.lineStrong, fontSize: 26 }} />}
                   </Stack>
                 </ButtonBase>
               );
@@ -490,8 +491,8 @@ export default function JobCalendarPicker({
           <CalendarMonthRounded sx={{ fontSize: 20 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN, lineHeight: 1.3 }}>{title}</Typography>
-          <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB }}>{subtitle || (dayMode ? "แตะวันในปฏิทิน → แตะงาน (ได้หลายงาน) → ตกลง" : "แตะวันในปฏิทินเพื่อหางาน → แตะงานที่ต้องการ (ได้หลายงาน จากหลายวัน) → ตกลง")}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.3 }}>{title}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{subtitle || (dayMode ? "แตะวันในปฏิทิน → แตะงาน (ได้หลายงาน) → ตกลง" : "แตะวันในปฏิทินเพื่อหางาน → แตะงานที่ต้องการ (ได้หลายงาน จากหลายวัน) → ตกลง")}</Typography>
         </Box>
         <IconButton onClick={onClose} aria-label="ปิด"><CloseRounded /></IconButton>
       </Stack>
@@ -509,17 +510,17 @@ export default function JobCalendarPicker({
         {jobList}
       </Box>
       )}
-      <Stack direction="row" spacing={1} alignItems="center" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.1, borderTop: `1px solid ${BORDER_MAIN}`, flexShrink: 0, bgcolor: "#fff" }}>
+      <Stack direction="row" spacing={1} alignItems="center" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.1, borderTop: `1px solid ${BORDER_MAIN}`, flexShrink: 0, bgcolor: C.white }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: sel.length ? OT_DARK : TEXT_SUB }}>
+          <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: sel.length ? OT_DARK : TEXT_SUB }}>
             {sel.length ? `เลือกแล้ว ${sel.length} งาน` : "ยังไม่ได้เลือกงาน"}
           </Typography>
           {sel.length > 0 && (
             <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.4, display: { xs: "none", sm: "flex" }, flexWrap: "wrap", rowGap: 0.4, maxHeight: 54, overflowY: "auto" }}>
               {sel.map((j) => (
                 <Box key={j._id} component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, maxWidth: 260, pl: 0.5, pr: 0.25, py: 0.15, borderRadius: 1.5, bgcolor: alpha(OT_ACCENT, 0.08), border: `1px solid ${alpha(OT_ACCENT, 0.25)}` }}>
-                  {j.title && <JobTypeChip job={j} sx={{ height: 16, fontSize: "0.6rem", px: 0.5 }} />}
-                  <Typography component="span" noWrap sx={{ fontSize: "0.72rem", fontWeight: 700, color: TEXT_MAIN, minWidth: 0 }}>{withoutType(j)}</Typography>
+                  {j.title && <JobTypeChip job={j} sx={{ height: 16, fontSize: FS.micro, px: 0.5 }} />}
+                  <Typography component="span" noWrap sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_MAIN, minWidth: 0 }}>{withoutType(j)}</Typography>
                   {!isLocked(j) && <IconButton size="small" onClick={() => toggle(j)} aria-label="เอาออก" sx={{ p: 0.15 }}><CloseRounded sx={{ fontSize: 13 }} /></IconButton>}
                 </Box>
               ))}
@@ -527,9 +528,9 @@ export default function JobCalendarPicker({
           )}
         </Box>
         <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ flexShrink: 0 }}>
-          <Button onClick={onClose} sx={{ display: { xs: "none", sm: "inline-flex" }, textTransform: "none", color: TEXT_SUB, fontWeight: 700 }}>ยกเลิก</Button>
+          <Button onClick={onClose} sx={{ display: { xs: "none", sm: "inline-flex" }, textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ยกเลิก</Button>
           <Button variant="contained" disableElevation onClick={confirm} startIcon={<CheckRounded />}
-            sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, px: 2, whiteSpace: "nowrap", bgcolor: OT_ACCENT, backgroundImage: "none", "&:hover": { bgcolor: OT_DARK, backgroundImage: "none" } }}>
+            sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, px: 2, whiteSpace: "nowrap", bgcolor: C.blue, backgroundImage: "none", "&:hover": { bgcolor: C.blueDark, backgroundImage: "none" } }}>
             {dayMode
               ? (sel.length ? `ตกลง · ${sel.length} งาน · ${moment(day).date()} ${thaiDate(day).split(" ")[1]}` : `ใช้วันที่ ${moment(day).date()} ${thaiDate(day).split(" ")[1]}`)
               : (sel.length ? `ตกลง · ${sel.length} งาน` : "ไม่ผูกงาน")}
@@ -553,13 +554,13 @@ export function JobPickCard({ jobs = [], onClick, label = "ผูกกับง
       <ButtonBase onClick={onClick} disabled={disabled} aria-label={label}
         sx={{
           display: "flex", alignItems: "stretch", textAlign: "left", width: "100%", borderRadius: 2.5, overflow: "hidden", fontFamily: "inherit",
-          border: `1.5px ${has ? "solid" : "dashed"} ${error ? "#f87171" : has ? alpha(accent, 0.45) : accent}`,
-          bgcolor: has ? "#fff" : alpha(accent, 0.04), opacity: disabled ? 0.85 : 1,
+          border: `1.5px ${has ? "solid" : "dashed"} ${error ? C.red : has ? alpha(accent, 0.45) : accent}`,
+          bgcolor: has ? C.white : alpha(accent, 0.04), opacity: disabled ? 0.85 : 1,
           transition: "border-color .12s, box-shadow .12s, background-color .12s",
-          ...(!disabled && { "&:hover": { borderColor: accent, bgcolor: has ? "#fff" : alpha(accent, 0.08), boxShadow: `0 4px 14px ${alpha(accent, 0.15)}` }, "&:hover .pick-cta": { bgcolor: accentDark, color: "#fff" } }),
+          ...(!disabled && { "&:hover": { borderColor: accent, bgcolor: has ? C.white : alpha(accent, 0.08), boxShadow: `0 4px 14px ${alpha(accent, 0.15)}` }, "&:hover .pick-cta": { bgcolor: accentDark, color: C.white } }),
         }}>
         <Box sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1.1 }}>
-          <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: error ? "#dc2626" : TEXT_SUB, mb: 0.5 }}>
+          <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: error ? C.red : TEXT_SUB, mb: 0.5 }}>
             {label}{required ? " *" : ""}{jobs.length > 1 ? ` · ${jobs.length} งาน` : ""}{badge ? <Box component="span" sx={{ ml: 0.75 }}>{badge}</Box> : null}
           </Typography>
           {has ? (
@@ -567,24 +568,24 @@ export function JobPickCard({ jobs = [], onClick, label = "ผูกกับง
               {jobs.slice(0, jobs.length > 5 ? 4 : 5).map((j, i) => (
                 <Box key={j._id || i} sx={{ display: "contents" }}>
                   <Box sx={{ display: "flex" }}>{j.title ? <JobTypeChip job={j} sx={{ minWidth: 72, justifyContent: "center" }} /> : <Box sx={{ width: 72 }} />}</Box>
-                  <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: TEXT_MAIN, minWidth: 0 }}>{withoutType(j)}</Typography>
-                  <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: "0.72rem", color: TEXT_SUB, textAlign: "right" }}>
+                  <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN, minWidth: 0 }}>{withoutType(j)}</Typography>
+                  <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.xs, color: TEXT_SUB, textAlign: "right" }}>
                     {sideText ? sideText(j, i) : j.start ? jobRangeText(j) : ""}
                   </Typography>
                 </Box>
               ))}
-              {jobs.length > 5 && <Typography sx={{ gridColumn: "1 / -1", fontSize: "0.74rem", color: TEXT_SUB, fontWeight: 700 }}>+ อีก {jobs.length - 4} งาน</Typography>}
+              {jobs.length > 5 && <Typography sx={{ gridColumn: "1 / -1", fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi }}>+ อีก {jobs.length - 4} งาน</Typography>}
             </Box>
           ) : (
-            <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: error ? "#dc2626" : accentDark }}>{emptyText}</Typography>
+            <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: error ? C.red : accentDark }}>{emptyText}</Typography>
           )}
         </Box>
         {!disabled && (
           <Stack justifyContent="center" sx={{ pr: 1.25, pl: 0.5, flexShrink: 0 }}>
             <Box className="pick-cta" component="span" sx={{
-              display: "inline-flex", alignItems: "center", gap: 0.6, px: { xs: 1, sm: 1.4 }, height: 36, borderRadius: 2, fontSize: "0.82rem", fontWeight: 800, whiteSpace: "nowrap",
+              display: "inline-flex", alignItems: "center", gap: 0.6, px: { xs: 1, sm: 1.4 }, height: 36, borderRadius: 2, fontSize: FS.base, fontWeight: FW.bold, whiteSpace: "nowrap",
               transition: "background-color .12s, color .12s",
-              ...(has ? { color: accentDark, border: `1.5px solid ${alpha(accent, 0.5)}`, bgcolor: "#fff" } : { color: "#fff", bgcolor: accent, boxShadow: `0 2px 8px ${alpha(accent, 0.35)}` }),
+              ...(has ? { color: accentDark, border: `1.5px solid ${alpha(accent, 0.5)}`, bgcolor: C.white } : { color: C.white, bgcolor: accent, boxShadow: `0 2px 8px ${alpha(accent, 0.35)}` }),
             }}>
               <EditCalendarRounded sx={{ fontSize: 19 }} />
               <Box component="span" sx={{ display: { xs: has ? "none" : "inline", sm: "inline" } }}>{has ? "เปลี่ยน / เพิ่มงาน" : "เลือกงาน"}</Box>
@@ -592,7 +593,7 @@ export function JobPickCard({ jobs = [], onClick, label = "ผูกกับง
           </Stack>
         )}
       </ButtonBase>
-      {helperText && <Typography sx={{ mt: 0.5, px: 0.5, fontSize: "0.72rem", color: error ? "#dc2626" : TEXT_SUB, lineHeight: 1.45 }}>{helperText}</Typography>}
+      {helperText && <Typography sx={{ mt: 0.5, px: 0.5, fontSize: FS.xs, color: error ? C.red : TEXT_SUB, lineHeight: 1.45 }}>{helperText}</Typography>}
     </Box>
   );
 }
@@ -620,17 +621,17 @@ export function WorkersRow({ job, users = [], myId = "", myName = "", accentDark
           const src = u?.imageUrl && /^https?:/i.test(u.imageUrl) ? u.imageUrl : undefined;
           return (
             <Tooltip key={w.userId || w.name} title={`${w.name}${w.lead ? " (หัวหน้าทีม)" : ""}`}>
-              <Avatar src={src} sx={{ width: 24, height: 24, fontSize: "0.68rem", fontWeight: 800, border: "2px solid #fff", bgcolor: personColor(w.name) }}>{personInitial(w.name)}</Avatar>
+              <Avatar src={src} sx={{ width: 24, height: 24, fontSize: FS.micro, fontWeight: FW.bold, border: `2px solid ${C.white}`, bgcolor: personColor(w.name) }}>{personInitial(w.name)}</Avatar>
             </Tooltip>
           );
         })}
-        {workers.length > 5 && <Avatar sx={{ width: 24, height: 24, fontSize: "0.62rem", fontWeight: 800, border: "2px solid #fff", bgcolor: "#e2e8f0", color: TEXT_SUB }}>+{workers.length - 5}</Avatar>}
+        {workers.length > 5 && <Avatar sx={{ width: 24, height: 24, fontSize: FS.micro, fontWeight: FW.bold, border: `2px solid ${C.white}`, bgcolor: C.line, color: TEXT_SUB }}>+{workers.length - 5}</Avatar>}
       </Stack>
-      <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, minWidth: 0, lineHeight: 1.4 }}>
+      <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, minWidth: 0, lineHeight: 1.4 }}>
         {workers.map((w, k) => {
           const me = (myId && w.userId === myId) || (myName && w.name === myName);
           return (
-            <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me ? 800 : w.lead ? 700 : 500, color: me ? accentDark : w.lead ? TEXT_MAIN : TEXT_SUB }}>
+            <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me ? FW.bold : w.lead ? FW.semi : FW.medium, color: me ? accentDark : w.lead ? TEXT_MAIN : TEXT_SUB }}>
               {k ? ", " : ""}{w.name}{me ? " (คุณ)" : ""}
             </Box>
           );

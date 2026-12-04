@@ -6,6 +6,7 @@
  *    เลข Job ระบบออกให้เองตอนบันทึก (ไม่ต้องกรอก)
  * ⚠️ ช่องวันที่เป็น <input type="date"> — mountThaiDatePickers ของฟอร์มเปลี่ยนเป็นปฏิทิน พ.ศ. ให้เอง
  */
+import { FS, FW, C } from "@/shared/theme";
 import { jobInfoPayload } from "@/shared/utils/jobFlow";
 import { autoGrowTextarea } from "./autoGrow";
 
@@ -22,15 +23,15 @@ const CSS = `
   .ji-prio input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; opacity: 0; pointer-events: none; }
   .ji-prio label {
     display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; border-radius: 10px;
-    border: 1.5px solid #e6e9ef; background: #fff; font-size: 13.5px; font-weight: 700; color: #334155; cursor: pointer;
+    border: 1.5px solid ${C.line}; background: ${C.white}; font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.text}; cursor: pointer;
     transition: all .12s; margin: 0 !important;
   }
-  .ji-prio input:checked + label { border-color: #2563eb; background: #eff6ff; color: #1d4ed8; }
-  .ji-prio input[value="urgent"]:checked + label { border-color: #dc2626; background: #fef2f2; color: #b91c1c; }
-  .ji-pending { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: #374151; cursor: pointer; margin: 0; }
+  .ji-prio input:checked + label { border-color: ${C.blue}; background: ${C.blueSoft}; color: ${C.blueDark}; }
+  .ji-prio input[value="urgent"]:checked + label { border-color: ${C.red}; background: ${C.redSoft}; color: ${C.redDark}; }
+  .ji-pending { display: flex; align-items: center; gap: 8px; font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.text}; cursor: pointer; margin: 0; }
   .ji-pending input { width: auto !important; cursor: pointer; }
   .ji-note { margin-top: 8px; }
-  .ji-jobno { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: #64748b; background: #f8fafc; border: 1px solid #e6e9ef; border-radius: 999px; padding: 3px 10px; font-weight: 700; }
+  .ji-jobno { display: inline-flex; align-items: center; gap: 6px; font-size:${FS.xs}; color: ${C.muted}; background: ${C.surface}; border: 1px solid ${C.line}; border-radius: 999px; padding: 3px 10px; font-weight:${FW.semi}; }
 </style>`;
 
 /**
@@ -73,7 +74,7 @@ export function jobInfoSectionHtml(v = {}, cls = "ae", disabled = false) {
   if (cls === "ade") {
     return `${CSS}
     <hr class="ade-divider">
-    <p class="ade-section-label"><span class="ade-sec-title">ข้อมูล Job</span> <span class="ade-sec-hint" style="font-weight:600;color:#94a3b8;text-transform:none;">· ไม่บังคับ</span></p>
+    <p class="ade-section-label"><span class="ade-sec-title">ข้อมูล Job</span> <span class="ade-sec-hint" style="font-weight:${FW.semi};color:${C.faint};text-transform:none;">· ไม่บังคับ</span></p>
     <p class="ade-sec-sub">${sub}</p>
     ${fields}`;
   }

@@ -4,6 +4,7 @@
  * ✅ (26 พ.ย. 2569) ใช้กับใบแจ้งเข้างานแบบระบุแค่เดือน และแผนงานทั้งปีของสัญญา — รายการเรียงต่อกันเป็นปีๆ
  *    มีหัวปี พ.ศ. คั่น เลื่อนหาได้ในรายการเดียว ไม่ต้องสลับ 2 ช่อง (เดือน/ปี) ให้สับสน
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useMemo } from "react";
 import { TextField, MenuItem, ListSubheader } from "@mui/material";
 import { TH_MONTHS_FULL, addMonthsKey, isMonthKey, monthDiff, monthKeyOf } from "@/shared/utils/contractPlan";
@@ -38,18 +39,18 @@ export default function ThaiMonthSelect({
   }, [around, value, before, after, min, max]);
 
   const items = [];
-  if (emptyLabel) items.push(<MenuItem key="__empty" value=""><em style={{ color: "#94a3b8", fontStyle: "normal" }}>{emptyLabel}</em></MenuItem>);
+  if (emptyLabel) items.push(<MenuItem key="__empty" value=""><em style={{ color: C.faint, fontStyle: "normal" }}>{emptyLabel}</em></MenuItem>);
   options.forEach((k, idx) => {
     const [y, m] = k.split("-").map(Number);
     // หัวปีทุกต้นปี + ต้นรายการ (รายการที่เริ่มกลางปีเพราะมี min ต้องรู้ว่าเป็นปีไหน)
     if (m === 1 || idx === 0) {
       items.push(
-        <ListSubheader key={`h${y}`} sx={{ lineHeight: "30px", fontSize: "0.72rem", fontWeight: 800, color: "#475569", bgcolor: "#f8fafc" }}>
+        <ListSubheader key={`h${y}`} sx={{ lineHeight: "30px", fontSize: FS.xs, fontWeight: FW.bold, color: C.sub, bgcolor: C.surface }}>
           ปี {y + 543}
         </ListSubheader>,
       );
     }
-    items.push(<MenuItem key={k} value={k} sx={{ fontSize: "0.86rem", pl: 3 }}>{TH_MONTHS_FULL[m - 1]} {y + 543}</MenuItem>);
+    items.push(<MenuItem key={k} value={k} sx={{ fontSize: FS.base, pl: 3 }}>{TH_MONTHS_FULL[m - 1]} {y + 543}</MenuItem>);
   });
 
   return (
@@ -59,7 +60,7 @@ export default function ThaiMonthSelect({
       SelectProps={{
         displayEmpty: Boolean(emptyLabel),
         renderValue: (v) => {
-          if (!isMonthKey(v)) return emptyLabel ? <span style={{ color: "#94a3b8" }}>{emptyLabel}</span> : "";
+          if (!isMonthKey(v)) return emptyLabel ? <span style={{ color: C.faint }}>{emptyLabel}</span> : "";
           const [y, m] = v.split("-").map(Number);
           return `${TH_MONTHS_FULL[m - 1]} ${y + 543}`;
         },

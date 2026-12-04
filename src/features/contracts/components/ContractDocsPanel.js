@@ -9,6 +9,7 @@
  *    ทุกครั้งของสัญญาเก็บชุดเดียวกัน (เซิร์ฟเวอร์ซิงก์ให้) · กล่องมูลค่าสัญญา (ContractValuePanel) แสดงเฉพาะใบเสนอราคา
  * onPatch(fields) = อัปเดตแถวในหน้าทันทีหลังเซิร์ฟเวอร์บันทึกสำเร็จ
  */
+import { C, FS, FW } from "@/shared/theme";
 import { useRef } from "react";
 import { Box, Stack, Typography } from "@mui/material";
 import {
@@ -19,12 +20,12 @@ import EventService from "@/shared/services/EventService";
 import AttachmentList from "@/shared/ui/AttachmentList";
 import Swal from "@/shared/ui/swal";
 
-const INK = "#0f172a";
-const MUTED = "#64748b";
-const LINE = "#e6e9ef";
-const ACCENT = "#2563eb";
-const OK = "#15803d";
-const WARN = "#b45309";
+const INK = C.ink;
+const MUTED = C.muted;
+const LINE = C.line;
+const ACCENT = C.blue;
+const OK = C.greenDark;
+const WARN = C.amberDark;
 
 export const CONTRACT_DOC_TYPES = [
   { key: "contract", label: "สัญญาฉบับเซ็น", hint: "สัญญาที่ลงนามแล้ว (PDF / รูปถ่าย)", icon: HistoryEduRounded, key_doc: true },
@@ -80,10 +81,10 @@ sx={{
 
   // ยังไม่แนบ = ตัวหนังสือเทาเรียบ
   // มีสัญญาแล้ว = เขียวอ่อน
-  fontSize: "0.68rem",
-  fontWeight: s.hasSigned ? 700 : 500,
-  color: s.hasSigned ? tone : "#64748b",
-  bgcolor: s.hasSigned ? "#f0fdf4" : "transparent",
+  fontSize: FS.micro,
+  fontWeight: s.hasSigned ? FW.semi : FW.medium,
+  color: s.hasSigned ? tone : C.muted,
+  bgcolor: s.hasSigned ? C.greenSoft : "transparent",
   px: s.hasSigned ? 0.85 : 0,
 
   "&:hover": {
@@ -130,11 +131,11 @@ export default function ContractDocsPanel({ contract: c, canEdit = false, onPatc
     <Stack spacing={1.25}>
       {/* สรุปบรรทัดเดียว — ตอบคำถามแรกเสมอ: "มีสัญญาฉบับเซ็นหรือยัง" */}
       <Stack direction="row" alignItems="center" spacing={1}
-        sx={{ px: 1.25, py: 1, borderRadius: 2.5, bgcolor: summary.hasSigned ? "#f0fdf4" : "#fffbeb" }}>
-        <CheckCircleRounded sx={{ fontSize: 20, color: summary.hasSigned ? OK : "#f59e0b" }} />
-        <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: summary.hasSigned ? OK : WARN, flex: 1, minWidth: 0 }}>
+        sx={{ px: 1.25, py: 1, borderRadius: 2.5, bgcolor: summary.hasSigned ? C.greenSoft : C.amberSoft }}>
+        <CheckCircleRounded sx={{ fontSize: 20, color: summary.hasSigned ? OK : C.amber }} />
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: summary.hasSigned ? OK : WARN, flex: 1, minWidth: 0 }}>
           {summary.hasSigned ? "มีสัญญาฉบับเซ็นแล้ว" : "ยังไม่มีสัญญาฉบับเซ็น"}
-          <Box component="span" sx={{ fontWeight: 500, color: MUTED }}> · เอกสารทั้งหมด {summary.total} ไฟล์</Box>
+          <Box component="span" sx={{ fontWeight: FW.medium, color: MUTED }}> · เอกสารทั้งหมด {summary.total} ไฟล์</Box>
         </Typography>
       </Stack>
 
@@ -144,17 +145,17 @@ export default function ContractDocsPanel({ contract: c, canEdit = false, onPatc
         const n = files.length;
         if (!canEdit && !n) return null;
         return (
-          <Box key={t.key} sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, bgcolor: "#fff", px: 1.5, pt: 1.25, pb: n || canEdit ? 1 : 1.25 }}>
+          <Box key={t.key} sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, bgcolor: C.white, px: 1.5, pt: 1.25, pb: n || canEdit ? 1 : 1.25 }}>
             <Stack direction="row" alignItems="center" spacing={1.25}>
               <Box sx={{ width: 34, height: 34, borderRadius: 2, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-                bgcolor: n ? "#eff6ff" : "#f1f5f9", color: n ? ACCENT : MUTED }}>
+                bgcolor: n ? C.blueSoft : C.fill, color: n ? ACCENT : MUTED }}>
                 <Icon sx={{ fontSize: 19 }} />
               </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: INK, lineHeight: 1.3 }}>{t.label}</Typography>
-                <Typography sx={{ fontSize: "0.7rem", color: MUTED }} noWrap>{t.hint}</Typography>
+                <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK, lineHeight: 1.3 }}>{t.label}</Typography>
+                <Typography sx={{ fontSize: FS.micro, color: MUTED }} noWrap>{t.hint}</Typography>
               </Box>
-              <Typography sx={{ fontSize: "0.72rem", fontWeight: 800, flexShrink: 0, color: n ? OK : (t.key_doc ? WARN : "#94a3b8") }}>
+              <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, flexShrink: 0, color: n ? OK : (t.key_doc ? WARN : C.faint) }}>
                 {n ? `✓ ${n} ไฟล์` : "ยังไม่แนบ"}
               </Typography>
             </Stack>
@@ -173,7 +174,7 @@ export default function ContractDocsPanel({ contract: c, canEdit = false, onPatc
         );
       })}
       {!canEdit && !summary.total && (
-        <Typography sx={{ fontSize: "0.8rem", color: MUTED, textAlign: "center", py: 1 }}>ยังไม่มีเอกสารแนบในสัญญานี้</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: MUTED, textAlign: "center", py: 1 }}>ยังไม่มีเอกสารแนบในสัญญานี้</Typography>
       )}
     </Stack>
   );

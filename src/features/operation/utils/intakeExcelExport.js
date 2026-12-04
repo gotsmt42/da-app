@@ -13,13 +13,13 @@ import { isUrgent } from "@/shared/utils/jobFlow";
  */
 
 const C = {
-  headerBg: "FF1E293B",
+  headerBg: "FF0F172A",
   headerText: "FFFFFFFF",
   groupBg: "FF475569",
   titleText: "FF0F172A",
   subtitleText: "FF64748B",
   zebra: "FFF8FAFC",
-  border: "FFE2E8F0",
+  border: "FFE6E9EF",
   danger: "FFDC2626",
   muted: "FF94A3B8",
 };

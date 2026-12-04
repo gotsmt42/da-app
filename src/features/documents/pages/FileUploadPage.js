@@ -1,3 +1,4 @@
+import { FW } from "@/shared/theme";
 import React from "react";
 import { Link } from "react-router-dom";
 import { Box, Stack, Typography, IconButton, Tooltip } from "@mui/material";
@@ -15,7 +16,7 @@ const FileUpload = () => {
           </IconButton>
         </Tooltip>
         <Box>
-          <Typography variant="h6" fontWeight={700} sx={{ lineHeight: 1.2 }}>
+          <Typography variant="h6" fontWeight={FW.semi} sx={{ lineHeight: 1.2 }}>
             อัพโหลดไฟล์ใหม่
           </Typography>
           <Typography variant="caption" color="text.secondary">

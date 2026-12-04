@@ -1,3 +1,4 @@
+import { C, FW, FS } from "@/shared/theme";
 import { createTheme } from "@mui/material/styles";
 
 /**
@@ -23,12 +24,22 @@ const FONT_STACK =
 // ⚠️ ห้ามตั้ง shape.borderRadius — ค่านี้เป็น "ตัวคูณ" ของ sx={{ borderRadius: n }} ทั้งแอป (ค่าเดิม 4)
 //    เคยตั้ง 12 แล้ว borderRadius: 3 กลายเป็น 36px ทุกหน้า โค้งเกินไปหมด (ผู้ใช้: "กลมมนไปทั้งหมด")
 //    มุมโค้งของการ์ด/ปุ่ม/ช่องกรอก ตั้งเป็น px ตรงๆ ที่คอมโพเนนต์ด้านล่างแทน
-const LINE = "#e6e9ef";
+const LINE = C.line;
 
 const theme = createTheme({
   // สีหลักของคอมโพเนนต์ MUI (ปุ่มบันทึก/ยืนยัน · สวิตช์ · ช่องติ๊ก) = ฟ้า — ผู้ใช้: "ปุ่มบันทึกควรเป็นสีน้ำเงินฟ้าทั้งหมด"
   //    แดงแบรนด์ใช้กับแถบบน · เมนูข้าง · แท็บ/เมนูที่เลือก · ป้ายงานค้าง (ตั้งที่คอมโพเนนต์เหล่านั้นเอง)
-  palette: { primary: { main: "#2563eb", dark: "#1d4ed8", light: "#3b82f6", contrastText: "#fff" } },
+  palette: {
+    primary: { main: C.blue, dark: C.blueDark, light: C.blueMid, contrastText: C.white },
+    // ✅ (4 ธ.ค. 2569) color="error/success/warning/info" ของ MUI = สีกลางชุดเดียวกัน (เดิมเป็นแดง/เขียว/ส้มของ MUI คนละเฉด)
+    error: { main: C.red, dark: C.redDark, light: C.redLine, contrastText: C.white },
+    success: { main: C.green, dark: C.greenDark, light: C.greenLine, contrastText: C.white },
+    warning: { main: C.amber, dark: C.amberDark, light: C.amberLine, contrastText: C.white },
+    info: { main: C.blue, dark: C.blueDark, light: C.blueMid, contrastText: C.white },
+    secondary: { main: C.sub, dark: C.text, light: C.faint, contrastText: C.white },
+    text: { primary: C.ink, secondary: C.muted, disabled: C.faint },
+    divider: C.line,
+  },
   typography: {
     fontFamily: FONT_STACK,
     // ✅ IBM Plex Sans Thai ไม่มีน้ำหนัก 800 (มีถึง 700) — ตั้ง fontWeightBold เป็น 700 ให้ตรงกับที่มีจริง
@@ -36,7 +47,7 @@ const theme = createTheme({
     fontWeightBold: 700,
     // ✅ ปุ่ม MUI ค่าเริ่มต้นบังคับ UPPERCASE ซึ่งไม่มีผลกับภาษาไทยเลย (ไทยไม่มีตัวพิมพ์ใหญ่/เล็ก) แต่ทำให้
     // ข้อความอังกฤษปนไทยดูไม่เข้ากัน — ปิดทั้งแอปทีเดียว ไม่ต้องใส่ textTransform:"none" ทีละปุ่มอีกต่อไป
-    button: { textTransform: "none", fontWeight: 600 },
+    button: { textTransform: "none", fontWeight: FW.semi },
   },
   components: {
     // การ์ด/กล่อง (Paper elevation 1–3 = การ์ดในหน้า) → เส้นขอบบางแทนเงา · เมนู/ป๊อปอัป (elevation สูง) ยังมีเงาให้ลอยเหนือหน้า
@@ -51,21 +62,17 @@ const theme = createTheme({
     MuiButton: {
       defaultProps: { disableElevation: true },
       styleOverrides: {
-        root: { borderRadius: 8, fontWeight: 700 },
-        // 🎨 (1 พ.ย. 2569 ผู้ใช้: "สีสันให้มีเฉด อิงธีมหน้าแรก") ปุ่มทึบทุกสีมีเฉดอ่อนๆ — สว่างมุมซ้ายบน เข้มมุมขวาล่าง
-        //    แบบเดียวกับไอคอนหน้าแรก (ซ้อนเป็น background-image บนสีที่แต่ละหน้าตั้งไว้ สีเดิมของปุ่มไม่เปลี่ยน)
-        contained: {
-          backgroundImage: "linear-gradient(135deg, rgba(255,255,255,0.18) 0%, rgba(255,255,255,0) 50%, rgba(0,0,0,0.10) 100%)",
-        },
+        root: { borderRadius: 10, fontWeight: FW.semi },
+        // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ดูคลีน สีสันไม่รก มืออาชีพ") ปุ่มสีเรียบ ไม่ไล่เฉด (เดิมบางปุ่มไล่เฉด บางปุ่มเรียบ)
       },
     },
     MuiOutlinedInput: {
       styleOverrides: {
-        root: { borderRadius: 8, "& .MuiOutlinedInput-notchedOutline": { borderColor: LINE } },
+        root: { borderRadius: 10, "& .MuiOutlinedInput-notchedOutline": { borderColor: LINE } },
       },
     },
     // ป้ายสถานะสี่เหลี่ยมมุมโค้งเล็กแบบ Agoda (หลักสี: ฟ้า=เลือก/ข้อมูล · แดง=ด่วน · เขียว=สำเร็จ)
-    MuiChip: { styleOverrides: { root: { fontWeight: 600, borderRadius: 6 } } },
+    MuiChip: { styleOverrides: { root: { fontWeight: FW.semi, borderRadius: 6 } } },
     // ✅ (25 ต.ค. 2569 ผู้ใช้: "หน่วง กระตุก ไม่สมูท") มือถือ/จอสัมผัส: ปิดคลื่นริปเปิลของ MUI
     //    ริปเปิลสร้างคอมโพเนนต์ + แอนิเมชันใหม่ทุกครั้งที่แตะ (ตรงจังหวะที่หน้าต่างกำลังเปิด) และทุกปุ่มต้องวาดตัวริปเปิลติดไว้
     //    → แตะแล้วจางลงเล็กน้อยแบบแอปมือถือแทน (CSS ล้วน ไม่มี JS) · จอคอมยังมีริปเปิลตามเดิม
@@ -138,29 +145,29 @@ const theme = createTheme({
     MuiPaginationItem: {
       styleOverrides: {
         root: {
-          minWidth: 34, height: 34, margin: 0, borderRadius: 8, fontWeight: 700, fontSize: "0.84rem",
-          color: "#334155", border: "1px solid #e6e9ef", backgroundColor: "#fff",
+          minWidth: 34, height: 34, margin: 0, borderRadius: 8, fontWeight: FW.semi, fontSize: FS.base,
+          color: C.text, border: `1px solid ${C.line}`, backgroundColor: C.white,
           fontVariantNumeric: "tabular-nums",
-          "&:hover": { backgroundColor: "#f8fafc", borderColor: "#cbd5e1" },
+          "&:hover": { backgroundColor: C.surface, borderColor: C.lineStrong },
           "&.Mui-selected, &.Mui-selected:hover, &.Mui-selected.Mui-focusVisible": {
             // ✅ หน้าที่เลือก = ฟ้าอ่อนตัวน้ำเงิน (ผู้ใช้ไม่เอาพื้นเข้มทึบ)
-            backgroundColor: "#fef2f2", borderColor: "#fecaca", color: "#b91c1c",
+            backgroundColor: C.blueSoft, borderColor: C.blueLine, color: C.blueDark,
           },
           "&.Mui-disabled": { opacity: 0.35 },
         },
         ellipsis: { border: 0, backgroundColor: "transparent", minWidth: 20 },
-        sizeSmall: { minWidth: 30, height: 30, fontSize: "0.78rem" },
-        sizeLarge: { minWidth: 38, height: 38, fontSize: "0.9rem" },
-        icon: { fontSize: "1.15rem" },
+        sizeSmall: { minWidth: 30, height: 30, fontSize: FS.sm },
+        sizeLarge: { minWidth: 38, height: 38, fontSize: FS.md },
+        icon: { fontSize: FS.xl },
       },
     },
     MuiTablePagination: {
       styleOverrides: {
-        root: { color: "#64748b", borderTop: "1px solid #e6e9ef" },
-        selectLabel: { fontSize: "0.78rem" },
-        displayedRows: { fontSize: "0.78rem", fontVariantNumeric: "tabular-nums" },
+        root: { color: C.muted, borderTop: `1px solid ${C.line}` },
+        selectLabel: { fontSize: FS.sm },
+        displayedRows: { fontSize: FS.sm, fontVariantNumeric: "tabular-nums" },
         actions: {
-          "& .MuiIconButton-root": { border: "1px solid #e6e9ef", borderRadius: 8, width: 32, height: 32, marginLeft: 4, color: "#334155" },
+          "& .MuiIconButton-root": { border: `1px solid ${C.line}`, borderRadius: 8, width: 32, height: 32, marginLeft: 4, color: C.text },
           "& .MuiIconButton-root.Mui-disabled": { opacity: 0.35 },
         },
       },

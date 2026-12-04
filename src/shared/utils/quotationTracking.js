@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import moment from "moment";
 
 /**
@@ -99,13 +100,13 @@ export const resolveQuotationGroup = (event) => {
  * (คีย์ = resolveQuotationGroup) ข้อมูลมาจากงานตัวเดียวกัน และทุกหน้าโหลดใหม่เองเมื่อมีการบันทึก (useRealtime "events")
  */
 export const QUOTE_STATUS = {
-  waiting_file: { label: "รอแนบใบเสนอราคา", short: "รอแนบไฟล์", color: "#64748b" },
-  not_sent: { label: "กำลังเริ่มนับติดตาม", short: "เริ่มนับ", color: "#d97706" },
-  sent: { label: "รอลูกค้าตอบ", short: "รอลูกค้าตอบ", color: "#2563eb" },
-  follow_up: { label: "ถึงเวลาติดตาม", short: "ถึงเวลาติดตาม", color: "#dc2626" },
-  revising: { label: "รอแนบใบเสนอราคาฉบับแก้ไข", short: "รอฉบับแก้ไข", color: "#7c3aed" },
-  approved: { label: "ได้งาน", short: "ได้งาน", color: "#16a34a" },
-  rejected: { label: "ไม่ได้งาน", short: "ไม่ได้งาน", color: "#dc2626" }, // ผู้ใช้: ไม่ได้งาน = แดง · ได้งาน = เขียว
+  waiting_file: { label: "รอแนบใบเสนอราคา", short: "รอแนบไฟล์", color: C.muted },
+  not_sent: { label: "กำลังเริ่มนับติดตาม", short: "เริ่มนับ", color: C.amber },
+  sent: { label: "รอลูกค้าตอบ", short: "รอลูกค้าตอบ", color: C.blue },
+  follow_up: { label: "ถึงเวลาติดตาม", short: "ถึงเวลาติดตาม", color: C.red },
+  revising: { label: "รอแนบใบเสนอราคาฉบับแก้ไข", short: "รอฉบับแก้ไข", color: C.purple },
+  approved: { label: "ได้งาน", short: "ได้งาน", color: C.green },
+  rejected: { label: "ไม่ได้งาน", short: "ไม่ได้งาน", color: C.red }, // ผู้ใช้: ไม่ได้งาน = แดง · ได้งาน = เขียว
 };
 
 /**
@@ -129,6 +130,6 @@ export const quoteFileTag = (f, files) => {
   if (!(files || []).some((x) => x?.supersededAt || Number(x?.revision) > 0)) return null;
   const r = revLabel(f?.revision);
   return isOldQuoteFile(f)
-    ? { text: `ฉบับเดิม ${r} · ส่งแล้ว`, color: "#64748b", bg: "#f1f5f9", old: true }
-    : { text: `ฉบับปัจจุบัน ${r}`, color: "#7c3aed", bg: "#f5f3ff", old: false };
+    ? { text: `ฉบับเดิม ${r} · ส่งแล้ว`, color: C.muted, bg: C.fill, old: true }
+    : { text: `ฉบับปัจจุบัน ${r}`, color: C.purple, bg: C.purpleSoft, old: false };
 };

@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import Swal from "@/shared/ui/swal";
 
 // ✅ User.imageUrl มีค่า default เป็น path สัมพัทธ์ "asset/image/userDefault-2.jpg" (ตั้งไว้ที่ backend
@@ -19,7 +20,7 @@ export const swalLogout = () => {
         showCancelButton: true,
         confirmButtonText: "ออกจากระบบ",
         cancelButtonText: "ยกเลิก",
-        confirmButtonColor: "#ef4444",
+        confirmButtonColor: C.red,
         reverseButtons: true,
       }).then((result) => {
         if (result.isConfirmed) {

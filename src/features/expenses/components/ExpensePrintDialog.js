@@ -17,6 +17,7 @@
  *     แต่ไม่มีอยู่จริงคือเอกสารที่หลอกผู้ตรวจ แสดง error แทน
  *   • variant "empty": รหัสสุ่มในเครื่อง ระบุชัดบนกระดาษว่าไม่ผูกใบ Advance
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton,
@@ -271,14 +272,14 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
         }}>
           <Box sx={{
             width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-            bgcolor: meta.color, color: "#fff",
+            bgcolor: meta.color, color: C.white,
           }}>
             {blank ? <EditNote sx={{ fontSize: 22 }} /> : <PictureAsPdf sx={{ fontSize: 21 }} />}
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
               <KindBadge kind={kind} />
-              <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", lineHeight: 1.3, color: meta.dark }} noWrap>{headTitle}</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: meta.dark }} noWrap>{headTitle}</Typography>
             </Stack>
             <Typography variant="caption" sx={{ color: TEXT_SUB }} noWrap component="div">{headSub}</Typography>
           </Box>
@@ -289,13 +290,13 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
       <DialogContent sx={{ p: 0, bgcolor: "#525659", display: "flex", flexDirection: "column" }}>
         {error && (
           <Alert severity="error" sx={{ borderRadius: 0 }}
-            action={bulk ? <Button color="inherit" size="small" onClick={() => setAttempt((n) => n + 1)} sx={{ fontWeight: 700 }}>ลองใหม่</Button> : undefined}>
+            action={bulk ? <Button color="inherit" size="small" onClick={() => setAttempt((n) => n + 1)} sx={{ fontWeight: FW.semi }}>ลองใหม่</Button> : undefined}>
             {error}
           </Alert>
         )}
-        {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{notice}</Alert>}
+        {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{notice}</Alert>}
         {rasterFailed && !notice && (
-          <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>
+          <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>
             แสดงตัวอย่างในเครื่องนี้ไม่ได้ — ไฟล์พร้อมแล้ว กดดาวน์โหลด/แชร์ หรือพิมพ์ (จะเปิดในแท็บใหม่) ได้ตามปกติ
           </Alert>
         )}
@@ -307,8 +308,8 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
           ) : !imageMode && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !error && !rasterFailed && (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: "#fff" }} spacing={1.5}>
-              <CircularProgress size={28} sx={{ color: "#fff" }} />
+            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: C.white }} spacing={1.5}>
+              <CircularProgress size={28} sx={{ color: C.white }} />
               <Typography variant="caption">
                 {bulk && progress && progress.done < progress.total
                   ? `กำลังโหลดใบ ${progress.done}/${progress.total}...`
@@ -325,24 +326,24 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
 
       <DialogActions sx={{ px: { xs: 1, sm: 2 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: { xs: 0.25, sm: 1 }, flexWrap: "wrap" }}>
         <Button onClick={openTab} disabled={!pdf} startIcon={<OpenInNew sx={{ fontSize: 18 }} />}
-          sx={{ textTransform: "none", fontWeight: 700, color: TEXT_SUB, mr: "auto", display: { xs: "none", sm: "inline-flex" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB, mr: "auto", display: { xs: "none", sm: "inline-flex" } }}>
           เปิดแท็บใหม่
         </Button>
-        <Button onClick={handleDownload} disabled={!pdf} startIcon={<Download sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>
+        <Button onClick={handleDownload} disabled={!pdf} startIcon={<Download sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>
           ดาวน์โหลด
         </Button>
-        <Button onClick={handleShare} disabled={!pdf} startIcon={<Share sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>
+        <Button onClick={handleShare} disabled={!pdf} startIcon={<Share sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>
           แชร์
         </Button>
         {email && (
-          <Button onClick={() => setMailOpen(true)} disabled={!pdf} startIcon={<MailOutline sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: 700 }}>
+          <Button onClick={() => setMailOpen(true)} disabled={!pdf} startIcon={<MailOutline sx={{ fontSize: 18 }} />} sx={{ textTransform: "none", fontWeight: FW.semi }}>
             อีเมล
           </Button>
         )}
         <Button
           variant="contained" onClick={handlePrint} disabled={!pdf || !printReady}
           startIcon={preparing ? <CircularProgress size={15} color="inherit" /> : <Print sx={{ fontSize: 18 }} />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", px: 2.25, bgcolor: meta.color, "&:hover": { bgcolor: meta.dark, boxShadow: "none" } }}
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", px: 2.25, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
         >
           {preparing ? "กำลังเตรียม..." : "พิมพ์"}
         </Button>

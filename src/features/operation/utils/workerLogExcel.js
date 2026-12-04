@@ -12,8 +12,8 @@ import { THAI_MONTHS_SHORT } from "@/shared/utils/thaiDate";
 import { buildPersonKpis, KPI_DEFS, KPI_GUIDE, ISSUE_DEFS, RATE_KPIS } from "./workerKpi";
 
 const C = {
-  headerBg: "FF1E293B", headerText: "FFFFFFFF", titleText: "FF0F172A", subtitleText: "FF64748B",
-  zebra: "FFF8FAFC", border: "FFE2E8F0", totalBg: "FFEFF6FF", warn: "FFB45309", ok: "FF059669", muted: "FF94A3B8",
+  headerBg: "FF0F172A", headerText: "FFFFFFFF", titleText: "FF0F172A", subtitleText: "FF64748B",
+  zebra: "FFF8FAFC", border: "FFE6E9EF", totalBg: "FFEFF6FF", warn: "FFB45309", ok: "FF16A34A", muted: "FF94A3B8",
 };
 const border = { top: { style: "thin", color: { argb: C.border } }, left: { style: "thin", color: { argb: C.border } }, bottom: { style: "thin", color: { argb: C.border } }, right: { style: "thin", color: { argb: C.border } } };
 const MONEY = "#,##0.00";

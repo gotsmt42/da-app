@@ -9,6 +9,7 @@
  *    • ส่งออก Excel ตามที่กรอง — สรุปรายคน/ใบ OT/รายการทุกวัน (ชุดเดียวกับหน้ารายการ)
  *    • ข้อมูลจากใบ OT จริงของรอบนั้น (ไม่นับใบยกเลิก/ตีกลับ) — เดิมใช้ /ot/report ที่นับใบตีกลับเป็น "ยังไม่อนุมัติ"
  */
+import { C, FW, FS } from "@/shared/theme";
 import { Children, useCallback, useEffect, useMemo, useState } from "react";
 import {
   Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, IconButton, MenuItem,
@@ -40,16 +41,16 @@ const WAITING = ["pending", "reviewed"];
 const monthOf = (r) => r.period || moment(r.docDate).format("YYYY-MM");
 const dayOf = (l) => moment(l.date).format("YYYY-MM-DD");
 const r2 = money;
-const MUTED = "#cbd5e1";
+const MUTED = C.lineStrong;
 
 const PRIMARY_SX = {
-  flexShrink: 0, textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
+  flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap",
   bgcolor: OT_ACTION, backgroundImage: "none", "&:hover": { bgcolor: OT_ACTION_DARK, backgroundImage: "none", boxShadow: "none" },
 };
-const CARD_SX = { bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 };
+const CARD_SX = { bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 };
 const FIELD_SX = {
-  "& .MuiOutlinedInput-root": { height: 40, borderRadius: 2, bgcolor: "#fff", fontSize: "0.88rem" },
-  "& .MuiOutlinedInput-notchedOutline": { borderColor: "#e2e8f0" },
+  "& .MuiOutlinedInput-root": { height: 40, borderRadius: 2, bgcolor: C.white, fontSize: FS.md },
+  "& .MuiOutlinedInput-notchedOutline": { borderColor: C.line },
 };
 
 /** รูปย่อพนักงาน — พื้นอ่อน ตัวอักษรสีประจำคน (ไม่ใช้พื้นทึบ ให้สบายตา) */
@@ -57,13 +58,13 @@ const PersonAvatar = ({ userId, name, size = 30 }) => <OtPersonAvatar userId={us
 
 /** ปุ่มสลับแบบแคปซูล (มุมมอง/ชุดข้อมูล) — สีเดียวกับปุ่มสลับ "รายการ/ปฏิทิน" ในหน้ารายละเอียด */
 const Seg = ({ value, onChange, options, sx }) => (
-  <Stack direction="row" sx={{ p: 0.4, bgcolor: "#f1f5f9", borderRadius: 2, flexShrink: 0, ...sx }}>
+  <Stack direction="row" sx={{ p: 0.4, bgcolor: C.fill, borderRadius: 2, flexShrink: 0, ...sx }}>
     {options.map((o) => {
       const on = o.value === value;
       return (
         <ButtonBase key={o.value} onClick={() => onChange(o.value)} aria-pressed={on} sx={{
-          flex: 1, px: 1.5, height: 32, borderRadius: 1.5, fontFamily: "inherit", fontSize: "0.82rem", whiteSpace: "nowrap",
-          fontWeight: on ? 800 : 600, color: on ? OT_ACTION : TEXT_SUB, bgcolor: on ? "#fff" : "transparent",
+          flex: 1, px: 1.5, height: 32, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.base, whiteSpace: "nowrap",
+          fontWeight: on ? FW.bold : FW.semi, color: on ? OT_ACTION : TEXT_SUB, bgcolor: on ? C.white : "transparent",
           boxShadow: on ? "0 1px 2px rgba(15,23,42,.08)" : "none",
         }}>{o.label}</ButtonBase>
       );
@@ -75,16 +76,16 @@ const Stat = ({ label, hours, value, unit, tone, hint, big = true }) => (
   <Box sx={{ minWidth: 0, px: { xs: 1.5, sm: 2 }, py: 1.3 }}>
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
       {tone && <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: tone, flexShrink: 0 }} />}
-      <Typography noWrap sx={{ fontSize: "0.76rem", color: TEXT_SUB, fontWeight: 700 }}>{label}</Typography>
+      <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi }}>{label}</Typography>
     </Stack>
     {hours != null ? (
-      <Box sx={{ mt: 0.25 }}><HoursFigure hours={hours} size={big ? "1.4rem" : "1.15rem"} muted={!hours} sx={{ fontWeight: 800 }} /></Box>
+      <Box sx={{ mt: 0.25 }}><HoursFigure hours={hours} size={big ? "1.4rem" : "1.15rem"} muted={!hours} sx={{ fontWeight: FW.bold }} /></Box>
     ) : (
-      <Typography noWrap sx={{ fontWeight: 800, fontSize: big ? "1.4rem" : "1.15rem", color: TEXT_MAIN, lineHeight: 1.25, mt: 0.25 }}>
-        {value}<Box component="span" sx={{ fontSize: "0.78rem", color: TEXT_SUB, fontWeight: 600, ml: 0.5 }}>{unit}</Box>
+      <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: big ? FS.display : FS.xl, color: TEXT_MAIN, lineHeight: 1.25, mt: 0.25 }}>
+        {value}<Box component="span" sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi, ml: 0.5 }}>{unit}</Box>
       </Typography>
     )}
-    {hint && <Typography noWrap sx={{ fontSize: "0.7rem", color: TEXT_SUB }}>{hint}</Typography>}
+    {hint && <Typography noWrap sx={{ fontSize: FS.micro, color: TEXT_SUB }}>{hint}</Typography>}
   </Box>
 );
 const StatRow = ({ children }) => {
@@ -101,22 +102,22 @@ const StatRow = ({ children }) => {
 };
 
 const Empty = ({ text }) => (
-  <Stack alignItems="center" sx={{ py: 6, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 3 }}>
+  <Stack alignItems="center" sx={{ py: 6, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 3 }}>
     <Inbox sx={{ fontSize: 40, color: MUTED }} />
-    <Typography sx={{ color: TEXT_SUB, fontWeight: 700 }}>{text}</Typography>
+    <Typography sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>{text}</Typography>
   </Stack>
 );
 
 /** ค่าในช่องตาราง — ไม่มีค่า = ขีดจาง */
 const H = ({ v, strong, color }) => (v
-  ? <Box component="span" sx={{ fontWeight: strong ? 800 : 500, color: color || TEXT_MAIN }}>{hoursText(v)}</Box>
+  ? <Box component="span" sx={{ fontWeight: strong ? FW.bold : FW.medium, color: color || TEXT_MAIN }}>{hoursText(v)}</Box>
   : <Box component="span" sx={{ color: MUTED }}>—</Box>);
 
 const TypePill = ({ type, mult }) => {
   const t = typeMeta(type);
   return (
     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 0.75, height: 22, borderRadius: 1.5,
-      bgcolor: t.bg, color: t.color, fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+      bgcolor: t.bg, color: t.color, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
       {t.label}{mult ? ` ×${mult}` : ""}
     </Box>
   );
@@ -124,7 +125,7 @@ const TypePill = ({ type, mult }) => {
 
 const JobText = ({ l, noWrap = true }) => {
   const jobs = lineJobs(l);
-  if (!jobs.length) return <Typography sx={{ fontSize: "0.8rem", color: TEXT_SUB }}>ไม่ระบุงาน</Typography>;
+  if (!jobs.length) return <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>ไม่ระบุงาน</Typography>;
   return (
     <Stack spacing={0.35} sx={{ minWidth: 0 }}>
       {jobs.map((j, i) => {
@@ -132,7 +133,7 @@ const JobText = ({ l, noWrap = true }) => {
         return (
           <Stack key={i} direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
             <JobTypeChip job={{ title: type }} soft />
-            <Typography noWrap={noWrap} sx={{ fontSize: "0.82rem", color: TEXT_MAIN, minWidth: 0 }}>{rest.join(" · ") || type}</Typography>
+            <Typography noWrap={noWrap} sx={{ fontSize: FS.base, color: TEXT_MAIN, minWidth: 0 }}>{rest.join(" · ") || type}</Typography>
           </Stack>
         );
       })}
@@ -250,9 +251,9 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
         <Seg value={mode} onChange={(v) => { setMode(v); if (v === "year") setYear(moment(`${period}-01`).year()); }}
           options={[{ value: "month", label: "รายเดือน" }, { value: "year", label: "ทั้งปี" }]} sx={{ width: { xs: "100%", sm: "auto" } }} />
         <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flex: { xs: 1, sm: "0 0 auto" } }}>
-          <IconButton size="small" onClick={() => shift(-1)} aria-label="ก่อนหน้า" sx={{ border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}><ChevronLeft /></IconButton>
-          <Typography sx={{ fontWeight: 800, fontSize: "1rem", minWidth: 96, textAlign: "center", flex: { xs: 1, sm: "0 0 auto" } }}>{titleText}</Typography>
-          <IconButton size="small" onClick={() => shift(1)} aria-label="ถัดไป" sx={{ border: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff" }}><ChevronRight /></IconButton>
+          <IconButton size="small" onClick={() => shift(-1)} aria-label="ก่อนหน้า" sx={{ border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}><ChevronLeft /></IconButton>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, minWidth: 96, textAlign: "center", flex: { xs: 1, sm: "0 0 auto" } }}>{titleText}</Typography>
+          <IconButton size="small" onClick={() => shift(1)} aria-label="ถัดไป" sx={{ border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}><ChevronRight /></IconButton>
         </Stack>
         <Box sx={{ flex: 1, display: { xs: "none", sm: "block" } }} />
         <ExportExcelButton compact={!isDesktop} disabled={!lines.length} onClick={exportExcel} />
@@ -281,10 +282,10 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
       </Stack>
       {filtered && (
         <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1, flexWrap: "wrap", rowGap: 0.5 }}>
-          <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>
+          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>
             แสดง {total.lines} รายการ{personName ? ` ของ ${personName}` : ""}{needle ? ` ที่ตรงกับ "${q.trim()}"` : ""}
           </Typography>
-          <ButtonBase onClick={() => { setPerson(""); setQ(""); }} sx={{ fontFamily: "inherit", fontSize: "0.78rem", fontWeight: 700, color: OT_ACTION, borderRadius: 1, px: 0.5 }}>ล้างตัวกรอง</ButtonBase>
+          <ButtonBase onClick={() => { setPerson(""); setQ(""); }} sx={{ fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: OT_ACTION, borderRadius: 1, px: 0.5 }}>ล้างตัวกรอง</ButtonBase>
         </Stack>
       )}
     </Box>
@@ -294,10 +295,10 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
     <StatRow>
       {isDesktop && <Stat label={person ? "พนักงาน" : "พนักงานที่มี OT"} value={person ? (personName || "-") : byPerson.length} unit={person ? "" : "คน"} tone={OT_ACTION}
         hint={`${total.days.size} วัน · ${total.docs.size} ใบ`} />}
-      <Stat big={isDesktop} label="อนุมัติแล้ว (รวม)" hours={r2(total.approved + total.paid)} tone="#16a34a" hint="นับเข้ารอบเงินเดือน" />
-      <Stat big={isDesktop} label="รอปิดรอบ" hours={total.approved} tone="#d97706" hint={mode === "month" ? (approvedDocs.length ? `${approvedDocs.length} ใบ พร้อมปิดรอบ` : "ไม่มีใบรอปิดรอบ") : "อนุมัติแล้ว ยังไม่ปิดรอบ"} />
-      <Stat big={isDesktop} label="ปิดรอบแล้ว" hours={total.paid} tone="#64748b" hint="ส่งให้ฝ่ายบุคคล/บัญชีแล้ว" />
-      <Stat big={isDesktop} label="ยังไม่อนุมัติ" hours={total.waiting} tone="#94a3b8" hint="ไม่นับจนกว่าจะอนุมัติ" />
+      <Stat big={isDesktop} label="อนุมัติแล้ว (รวม)" hours={r2(total.approved + total.paid)} tone={C.green} hint="นับเข้ารอบเงินเดือน" />
+      <Stat big={isDesktop} label="รอปิดรอบ" hours={total.approved} tone={C.amber} hint={mode === "month" ? (approvedDocs.length ? `${approvedDocs.length} ใบ พร้อมปิดรอบ` : "ไม่มีใบรอปิดรอบ") : "อนุมัติแล้ว ยังไม่ปิดรอบ"} />
+      <Stat big={isDesktop} label="ปิดรอบแล้ว" hours={total.paid} tone={C.muted} hint="ส่งให้ฝ่ายบุคคล/บัญชีแล้ว" />
+      <Stat big={isDesktop} label="ยังไม่อนุมัติ" hours={total.waiting} tone={C.faint} hint="ไม่นับจนกว่าจะอนุมัติ" />
     </StatRow>
   );
 
@@ -322,7 +323,7 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
       )}
 
       <Dialog open={confirm} onClose={() => !closing && setConfirm(false)} fullWidth maxWidth="xs">
-        <DialogTitle sx={{ fontWeight: 800 }}>ปิดรอบ OT · {periodLabel(period)}</DialogTitle>
+        <DialogTitle sx={{ fontWeight: FW.bold }}>ปิดรอบ OT · {periodLabel(period)}</DialogTitle>
         <DialogContent>
           <Typography variant="body2" sx={{ color: TEXT_SUB }}>
             ใบที่อนุมัติแล้ว {approvedDocs.length} ใบ รวม {hoursText(approvedHours)} (ทุกคนในรอบนี้ ไม่ขึ้นกับตัวกรอง) จะถูกบันทึกว่า “ปิดรอบแล้ว”
@@ -344,37 +345,37 @@ function PeopleView({ rows, total, isDesktop, onPick }) {
   if (!isDesktop) {
     return (
       <Box sx={{ ...CARD_SX, overflow: "hidden" }}>
-        <Stack direction="row" alignItems="center" sx={{ px: 1.5, py: 1, bgcolor: "#f8fafc", borderBottom: `1px solid ${BORDER_MAIN}` }}>
-          <Typography sx={{ flex: 1, fontSize: "0.78rem", fontWeight: 700, color: TEXT_SUB }}>พนักงาน {rows.length} คน · กดเพื่อดูรายวัน</Typography>
-          <Typography sx={{ fontSize: "0.78rem", fontWeight: 700, color: TEXT_SUB }}>อนุมัติแล้ว</Typography>
+        <Stack direction="row" alignItems="center" sx={{ px: 1.5, py: 1, bgcolor: C.surface, borderBottom: `1px solid ${BORDER_MAIN}` }}>
+          <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_SUB }}>พนักงาน {rows.length} คน · กดเพื่อดูรายวัน</Typography>
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_SUB }}>อนุมัติแล้ว</Typography>
         </Stack>
         {rows.map((p, i) => {
           const types = OT_TYPES.map((t) => ({ t, v: p.byType[t.value] || 0 })).filter((x) => x.v > 0);
           const extra = [
-            p.approved ? { k: "รอปิดรอบ", v: p.approved, c: "#b45309" } : null,
+            p.approved ? { k: "รอปิดรอบ", v: p.approved, c: C.amberDark } : null,
             p.paid ? { k: "ปิดรอบแล้ว", v: p.paid, c: TEXT_SUB } : null,
-            p.waiting ? { k: "ยังไม่อนุมัติ", v: p.waiting, c: "#94a3b8" } : null,
+            p.waiting ? { k: "ยังไม่อนุมัติ", v: p.waiting, c: C.faint } : null,
           ].filter(Boolean);
           return (
             <ButtonBase key={p.userId} onClick={() => onPick(p.userId)} sx={{ display: "block", width: "100%", textAlign: "left", fontFamily: "inherit",
-              px: 1.5, py: 1.25, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0, "&:active": { bgcolor: "#f8fafc" } }}>
+              px: 1.5, py: 1.25, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0, "&:active": { bgcolor: C.surface } }}>
               <Stack direction="row" spacing={1.25} alignItems="center">
                 <PersonAvatar userId={p.userId} name={p.name} size={32} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.9rem", color: TEXT_MAIN }}>{p.name}</Typography>
-                  <Typography noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{p.days.size} วัน · {p.docs.size} ใบ</Typography>
+                  <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: TEXT_MAIN }}>{p.name}</Typography>
+                  <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{p.days.size} วัน · {p.docs.size} ใบ</Typography>
                 </Box>
-                <HoursFigure hours={r2(p.approved + p.paid)} size="1.1rem" muted={!(p.approved + p.paid)} sx={{ fontWeight: 800 }} />
+                <HoursFigure hours={r2(p.approved + p.paid)} size="1.1rem" muted={!(p.approved + p.paid)} sx={{ fontWeight: FW.bold }} />
                 <ChevronRight sx={{ fontSize: 18, color: MUTED }} />
               </Stack>
               {(types.length > 0 || extra.length > 0) && (
                 <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 0.75, pl: 5.5, flexWrap: "wrap", rowGap: 0.4 }}>
                   {types.map(({ t, v }) => (
-                    <Typography key={t.value} sx={{ fontSize: "0.74rem", color: TEXT_SUB, display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                    <Typography key={t.value} sx={{ fontSize: FS.xs, color: TEXT_SUB, display: "inline-flex", alignItems: "center", gap: 0.5 }}>
                       <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: t.color }} />{t.short} <b style={{ color: TEXT_MAIN }}>{hoursText(v)}</b>
                     </Typography>
                   ))}
-                  {extra.map((x) => <Typography key={x.k} sx={{ fontSize: "0.74rem", color: x.c }}>{x.k} <b>{hoursText(x.v)}</b></Typography>)}
+                  {extra.map((x) => <Typography key={x.k} sx={{ fontSize: FS.xs, color: x.c }}>{x.k} <b>{hoursText(x.v)}</b></Typography>)}
                 </Stack>
               )}
             </ButtonBase>
@@ -386,9 +387,9 @@ function PeopleView({ rows, total, isDesktop, onPick }) {
   return (
     <Box ref={fitTable} sx={{ ...CARD_SX, overflowX: "auto" }}>
       <Table size="small" sx={{ minWidth: 980, tableLayout: "fixed",
-        "& th": { fontWeight: 700, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1 },
-        "& td": { borderColor: BORDER_MAIN, py: 1.1, whiteSpace: "nowrap", fontSize: "0.85rem" },
-        "& th.grp": { color: "#334155", borderBottom: `1px solid ${BORDER_MAIN}` } }}>
+        "& th": { fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.xs, bgcolor: C.surface, whiteSpace: "nowrap", py: 1 },
+        "& td": { borderColor: BORDER_MAIN, py: 1.1, whiteSpace: "nowrap", fontSize: FS.base },
+        "& th.grp": { color: C.text, borderBottom: `1px solid ${BORDER_MAIN}` } }}>
         <colgroup>
           <col style={{ width: 230 }} /><col style={{ width: 90 }} />{OT_TYPES.map((t) => <col key={t.value} />)}
           <col style={{ width: 120 }} /><col style={{ width: 110 }} /><col style={{ width: 110 }} /><col style={{ width: 120 }} /><col style={{ width: 40 }} />
@@ -420,13 +421,13 @@ function PeopleView({ rows, total, isDesktop, onPick }) {
               <TableCell>
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
                   <PersonAvatar userId={p.userId} name={p.name} size={28} />
-                  <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.86rem", minWidth: 0 }}>{p.name}</Typography>
+                  <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base, minWidth: 0 }}>{p.name}</Typography>
                 </Stack>
               </TableCell>
               <TableCell align="center" sx={{ color: TEXT_SUB }}>{p.days.size} วัน · {p.docs.size}</TableCell>
               {OT_TYPES.map((t) => <TableCell key={t.value} align="right"><H v={p.byType[t.value]} /></TableCell>)}
               <TableCell align="right"><H v={r2(p.approved + p.paid)} strong /></TableCell>
-              <TableCell align="right"><H v={p.approved} color="#b45309" /></TableCell>
+              <TableCell align="right"><H v={p.approved} color={C.amberDark} /></TableCell>
               <TableCell align="right"><H v={p.paid} color={TEXT_SUB} /></TableCell>
               <TableCell align="right"><H v={p.waiting} color={TEXT_SUB} /></TableCell>
               <TableCell align="right" sx={{ px: 0.5 }}><ChevronRight sx={{ fontSize: 18, color: MUTED, verticalAlign: "middle" }} /></TableCell>
@@ -435,9 +436,9 @@ function PeopleView({ rows, total, isDesktop, onPick }) {
         </TableBody>
         {rows.length > 1 && (
           <TableFooter>
-            <TableRow sx={{ "& td": { bgcolor: "#f8fafc", fontWeight: 800, color: TEXT_MAIN, fontSize: "0.85rem", borderBottom: 0 } }}>
+            <TableRow sx={{ "& td": { bgcolor: C.surface, fontWeight: FW.bold, color: TEXT_MAIN, fontSize: FS.base, borderBottom: 0 } }}>
               <TableCell>รวม {rows.length} คน</TableCell>
-              <TableCell align="center" sx={{ fontWeight: "500 !important", color: `${TEXT_SUB} !important` }}>{total.docs.size} ใบ</TableCell>
+              <TableCell align="center" sx={{ fontWeight: `${FW.medium} !important`, color: `${TEXT_SUB} !important` }}>{total.docs.size} ใบ</TableCell>
               {OT_TYPES.map((t) => <TableCell key={t.value} align="right">{total.byType[t.value] ? hoursText(total.byType[t.value]) : "—"}</TableCell>)}
               <TableCell align="right">{hoursText(r2(total.approved + total.paid))}</TableCell>
               <TableCell align="right">{hoursText(total.approved)}</TableCell>
@@ -462,7 +463,7 @@ function DaysView({ lines, showPerson, isDesktop, holidays, onOpen }) {
   }, [lines, holidays]);
   const sumHours = r2(lines.reduce((s, l) => s + (Number(l.hours) || 0), 0));
   const dayLabel = (g) => (g.kind?.kind === "public" ? g.kind.label : g.kind?.kind === "rest" ? "วันหยุดประจำสัปดาห์" : "");
-  const dayColor = (g) => (g.kind?.kind === "public" ? "#b91c1c" : g.kind?.kind === "rest" ? "#dc2626" : TEXT_MAIN);
+  const dayColor = (g) => (g.kind?.kind === "public" ? C.redDark : g.kind?.kind === "rest" ? C.red : TEXT_MAIN);
 
   if (!isDesktop) {
     return (
@@ -470,34 +471,34 @@ function DaysView({ lines, showPerson, isDesktop, holidays, onOpen }) {
         {groups.map((g) => (
           <Box key={g.d}>
             <Stack direction="row" alignItems="baseline" spacing={0.75} sx={{ px: 0.5, mb: 0.6 }}>
-              <Typography sx={{ fontWeight: 800, fontSize: "0.88rem", color: dayColor(g) }}>{DOW[moment(g.d).day()]} {thaiDate(g.d)}</Typography>
-              {dayLabel(g) && <Typography noWrap sx={{ fontSize: "0.72rem", color: TEXT_SUB, minWidth: 0, flex: 1 }}>{dayLabel(g)}</Typography>}
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: dayColor(g) }}>{DOW[moment(g.d).day()]} {thaiDate(g.d)}</Typography>
+              {dayLabel(g) && <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, minWidth: 0, flex: 1 }}>{dayLabel(g)}</Typography>}
               <Box sx={{ flex: dayLabel(g) ? "0 0 auto" : 1 }} />
-              <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, flexShrink: 0 }}>รวม {hoursText(g.hours)}</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, flexShrink: 0 }}>รวม {hoursText(g.hours)}</Typography>
             </Stack>
             <Box sx={{ ...CARD_SX, overflow: "hidden" }}>
               {g.ls.map((l, i) => (
                 <ButtonBase key={`${l.doc._id}-${l._id}`} onClick={() => onOpen?.(l.doc._id)} sx={{ display: "block", width: "100%", textAlign: "left", fontFamily: "inherit",
-                  px: 1.5, py: 1.1, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0, "&:active": { bgcolor: "#f8fafc" } }}>
+                  px: 1.5, py: 1.1, borderTop: i ? `1px solid ${BORDER_MAIN}` : 0, "&:active": { bgcolor: C.surface } }}>
                   <Stack direction="row" spacing={1} alignItems="center">
-                    <Typography sx={{ fontWeight: 700, fontSize: "0.88rem", color: TEXT_MAIN }}>{l.start} – {l.end}</Typography>
+                    <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, color: TEXT_MAIN }}>{l.start} – {l.end}</Typography>
                     <TypePill type={l.type} mult={l.multiplier} />
                     <Box sx={{ flex: 1 }} />
-                    <HoursFigure hours={l.hours} size="1rem" sx={{ fontWeight: 800 }} />
+                    <HoursFigure hours={l.hours} size="1rem" sx={{ fontWeight: FW.bold }} />
                   </Stack>
-                  {showPerson && <Typography noWrap sx={{ fontSize: "0.8rem", color: TEXT_MAIN, fontWeight: 600, mt: 0.5 }}>{l.person?.name}</Typography>}
+                  {showPerson && <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_MAIN, fontWeight: FW.semi, mt: 0.5 }}>{l.person?.name}</Typography>}
                   <Box sx={{ mt: 0.5 }}><JobText l={l} /></Box>
-                  {l.task && <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB, mt: 0.35 }}>{l.task}</Typography>}
+                  {l.task && <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, mt: 0.35 }}>{l.task}</Typography>}
                   <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.6 }}>
-                    <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>{l.doc.docNo}</Typography>
-                    <OtStatusBadge status={l.doc.status} short sx={{ height: 20, fontSize: "0.68rem" }} />
+                    <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{l.doc.docNo}</Typography>
+                    <OtStatusBadge status={l.doc.status} short sx={{ height: 20, fontSize: FS.micro }} />
                   </Stack>
                 </ButtonBase>
               ))}
             </Box>
           </Box>
         ))}
-        <Typography sx={{ textAlign: "right", fontSize: "0.78rem", color: TEXT_SUB, px: 0.5 }}>
+        <Typography sx={{ textAlign: "right", fontSize: FS.sm, color: TEXT_SUB, px: 0.5 }}>
           {groups.length} วัน · {lines.length} รายการ · รวม <b style={{ color: TEXT_MAIN }}>{hoursText(sumHours)}</b>
         </Typography>
       </Stack>
@@ -507,8 +508,8 @@ function DaysView({ lines, showPerson, isDesktop, holidays, onOpen }) {
   return (
     <Box ref={fitTable} sx={{ ...CARD_SX, overflowX: "auto" }}>
       <Table size="small" sx={{ minWidth: 1040, tableLayout: "fixed",
-        "& th": { fontWeight: 700, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1 },
-        "& td": { borderColor: BORDER_MAIN, py: 1, fontSize: "0.85rem", verticalAlign: "top" } }}>
+        "& th": { fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.xs, bgcolor: C.surface, whiteSpace: "nowrap", py: 1 },
+        "& td": { borderColor: BORDER_MAIN, py: 1, fontSize: FS.base, verticalAlign: "top" } }}>
         <colgroup>
           <col style={{ width: 138 }} />{showPerson && <col style={{ width: 150 }} />}<col style={{ width: 106 }} /><col style={{ width: 146 }} />
           <col /><col style={{ width: 150 }} /><col style={{ width: 104 }} />
@@ -531,9 +532,9 @@ function DaysView({ lines, showPerson, isDesktop, holidays, onOpen }) {
               <TableCell sx={{ borderBottomStyle: i === g.ls.length - 1 ? "solid" : "none !important" }}>
                 {i === 0 && (
                   <>
-                    <Typography sx={{ fontWeight: 700, fontSize: "0.85rem", color: dayColor(g), whiteSpace: "nowrap" }}>{DOW[moment(g.d).day()]} {thaiDate(g.d)}</Typography>
-                    {dayLabel(g) && <Typography noWrap sx={{ fontSize: "0.7rem", color: g.kind?.kind === "public" ? "#b91c1c" : TEXT_SUB }}>{dayLabel(g)}</Typography>}
-                    {g.ls.length > 1 && <Typography sx={{ fontSize: "0.7rem", color: TEXT_SUB }}>{g.ls.length} รายการ · {hoursText(g.hours)}</Typography>}
+                    <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, color: dayColor(g), whiteSpace: "nowrap" }}>{DOW[moment(g.d).day()]} {thaiDate(g.d)}</Typography>
+                    {dayLabel(g) && <Typography noWrap sx={{ fontSize: FS.micro, color: g.kind?.kind === "public" ? C.redDark : TEXT_SUB }}>{dayLabel(g)}</Typography>}
+                    {g.ls.length > 1 && <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB }}>{g.ls.length} รายการ · {hoursText(g.hours)}</Typography>}
                   </>
                 )}
               </TableCell>
@@ -541,26 +542,26 @@ function DaysView({ lines, showPerson, isDesktop, holidays, onOpen }) {
                 <TableCell>
                   <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
                     <PersonAvatar userId={l.person?.userId} name={l.person?.name} size={24} />
-                    <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 600, minWidth: 0 }}>{l.person?.name}</Typography>
+                    <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, minWidth: 0 }}>{l.person?.name}</Typography>
                   </Stack>
                 </TableCell>
               )}
-              <TableCell sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>{l.start} – {l.end}</TableCell>
+              <TableCell sx={{ fontWeight: FW.semi, whiteSpace: "nowrap" }}>{l.start} – {l.end}</TableCell>
               <TableCell><TypePill type={l.type} mult={l.multiplier} /></TableCell>
               <TableCell>
                 <JobText l={l} />
-                {l.task && <Typography noWrap sx={{ fontSize: "0.74rem", color: TEXT_SUB, mt: 0.35 }}>{l.task}</Typography>}
+                {l.task && <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, mt: 0.35 }}>{l.task}</Typography>}
               </TableCell>
               <TableCell>
-                <Typography noWrap sx={{ fontSize: "0.8rem", fontWeight: 600, color: TEXT_MAIN }}>{l.doc.docNo}</Typography>
-                <OtStatusBadge status={l.doc.status} short sx={{ mt: 0.35, height: 20, fontSize: "0.68rem" }} />
+                <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_MAIN }}>{l.doc.docNo}</Typography>
+                <OtStatusBadge status={l.doc.status} short sx={{ mt: 0.35, height: 20, fontSize: FS.micro }} />
               </TableCell>
-              <TableCell align="right" sx={{ fontWeight: 800, whiteSpace: "nowrap" }}>{hoursText(l.hours)}</TableCell>
+              <TableCell align="right" sx={{ fontWeight: FW.bold, whiteSpace: "nowrap" }}>{hoursText(l.hours)}</TableCell>
             </TableRow>
           )))}
         </TableBody>
         <TableFooter>
-          <TableRow sx={{ "& td": { bgcolor: "#f8fafc", fontWeight: 800, color: TEXT_MAIN, fontSize: "0.85rem", borderBottom: 0 } }}>
+          <TableRow sx={{ "& td": { bgcolor: C.surface, fontWeight: FW.bold, color: TEXT_MAIN, fontSize: FS.base, borderBottom: 0 } }}>
             <TableCell colSpan={showPerson ? 6 : 5}>รวม {groups.length} วัน · {lines.length} รายการ</TableCell>
             <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>{hoursText(sumHours)}</TableCell>
           </TableRow>
@@ -596,13 +597,13 @@ function YearView({ lines, year, isDesktop, onPick }) {
 
   const Cell = ({ c, strong }) => (
     <>
-      {c.ok ? <Box sx={{ fontWeight: strong ? 800 : 600, color: TEXT_MAIN, whiteSpace: "nowrap" }}>{num(c.ok)}</Box> : !c.wait ? <Box sx={{ color: MUTED }}>—</Box> : null}
-      {c.wait > 0 && <Box sx={{ fontSize: "0.7rem", color: "#94a3b8", whiteSpace: "nowrap" }} title={`ยังไม่อนุมัติ ${hoursText(c.wait)}`}>รอ {num(c.wait)}</Box>}
+      {c.ok ? <Box sx={{ fontWeight: strong ? FW.bold : FW.semi, color: TEXT_MAIN, whiteSpace: "nowrap" }}>{num(c.ok)}</Box> : !c.wait ? <Box sx={{ color: MUTED }}>—</Box> : null}
+      {c.wait > 0 && <Box sx={{ fontSize: FS.micro, color: C.faint, whiteSpace: "nowrap" }} title={`ยังไม่อนุมัติ ${hoursText(c.wait)}`}>รอ {num(c.wait)}</Box>}
     </>
   );
 
   const note = (
-    <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, mt: 0.75, px: 0.5 }}>
+    <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, mt: 0.75, px: 0.5 }}>
       หน่วย: ชั่วโมง (ทศนิยม เช่น 1.5 = 1 ชม. 30 น.) · ตัวเลข = อนุมัติแล้ว (รวมปิดรอบ) · “รอ” = ยังไม่อนุมัติ · กดช่องเดือนเพื่อดูรายละเอียดรายวันของเดือนนั้น
     </Typography>
   );
@@ -615,10 +616,10 @@ function YearView({ lines, year, isDesktop, onPick }) {
             <Box key={p.userId} sx={{ ...CARD_SX, p: 1.5 }}>
               <Stack direction="row" spacing={1.25} alignItems="center" sx={{ mb: 1 }}>
                 <PersonAvatar userId={p.userId} name={p.name} size={30} />
-                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 700, fontSize: "0.9rem" }}>{p.name}</Typography>
+                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: FW.semi, fontSize: FS.md }}>{p.name}</Typography>
                 <Box sx={{ textAlign: "right" }}>
-                  <HoursFigure hours={p.ok} size="1.1rem" muted={!p.ok} sx={{ fontWeight: 800 }} />
-                  {p.wait > 0 && <Typography sx={{ fontSize: "0.7rem", color: "#94a3b8" }}>รอ {hoursText(p.wait)}</Typography>}
+                  <HoursFigure hours={p.ok} size="1.1rem" muted={!p.ok} sx={{ fontWeight: FW.bold }} />
+                  {p.wait > 0 && <Typography sx={{ fontSize: FS.micro, color: C.faint }}>รอ {hoursText(p.wait)}</Typography>}
                 </Box>
               </Stack>
               <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", gap: 0.5 }}>
@@ -627,10 +628,10 @@ function YearView({ lines, year, isDesktop, onPick }) {
                   return (
                     <ButtonBase key={mi} disabled={!has} onClick={() => onPick(pOf(mi), p.userId)} sx={{
                       display: "block", textAlign: "center", fontFamily: "inherit", py: 0.6, borderRadius: 1.5,
-                      bgcolor: has ? "#f8fafc" : "transparent", border: `1px solid ${has ? BORDER_MAIN : "transparent"}`,
+                      bgcolor: has ? C.surface : "transparent", border: `1px solid ${has ? BORDER_MAIN : "transparent"}`,
                     }}>
-                      <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB }}>{MONTHS[mi]}</Typography>
-                      <Typography sx={{ fontSize: "0.78rem", fontWeight: c.ok ? 700 : 400, color: c.ok ? TEXT_MAIN : c.wait ? "#94a3b8" : MUTED }}>
+                      <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB }}>{MONTHS[mi]}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, fontWeight: c.ok ? FW.semi : FW.regular, color: c.ok ? TEXT_MAIN : c.wait ? C.faint : MUTED }}>
                         {c.ok ? num(c.ok) : c.wait ? `รอ ${num(c.wait)}` : "—"}
                       </Typography>
                     </ButtonBase>
@@ -649,9 +650,9 @@ function YearView({ lines, year, isDesktop, onPick }) {
     <>
       <Box ref={fitTable} sx={{ ...CARD_SX, overflowX: "auto" }}>
         <Table size="small" sx={{ minWidth: 1000, tableLayout: "fixed",
-          "& th": { fontWeight: 700, color: TEXT_SUB, fontSize: "0.74rem", bgcolor: "#f8fafc", whiteSpace: "nowrap", py: 1 },
-          "& td": { borderColor: BORDER_MAIN, py: 0.9, fontSize: "0.82rem", verticalAlign: "top" },
-          "& td.m": { cursor: "pointer", "&:hover": { bgcolor: "#eff6ff" } } }}>
+          "& th": { fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.xs, bgcolor: C.surface, whiteSpace: "nowrap", py: 1 },
+          "& td": { borderColor: BORDER_MAIN, py: 0.9, fontSize: FS.base, verticalAlign: "top" },
+          "& td.m": { cursor: "pointer", "&:hover": { bgcolor: C.blueSoft } } }}>
           <colgroup><col style={{ width: 190 }} />{MONTHS.map((m) => <col key={m} />)}<col style={{ width: 96 }} /></colgroup>
           <TableHead>
             <TableRow>
@@ -668,7 +669,7 @@ function YearView({ lines, year, isDesktop, onPick }) {
                 <TableCell>
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
                     <PersonAvatar userId={p.userId} name={p.name} size={26} />
-                    <Typography noWrap sx={{ fontWeight: 700, fontSize: "0.85rem", minWidth: 0 }}>{p.name}</Typography>
+                    <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base, minWidth: 0 }}>{p.name}</Typography>
                   </Stack>
                 </TableCell>
                 {p.months.map((c, mi) => (
@@ -683,7 +684,7 @@ function YearView({ lines, year, isDesktop, onPick }) {
           </TableBody>
           {rows.length > 1 && (
             <TableFooter>
-              <TableRow sx={{ "& td": { bgcolor: "#f8fafc", color: TEXT_MAIN, fontSize: "0.82rem", borderBottom: 0, fontWeight: 800 } }}>
+              <TableRow sx={{ "& td": { bgcolor: C.surface, color: TEXT_MAIN, fontSize: FS.base, borderBottom: 0, fontWeight: FW.bold } }}>
                 <TableCell>รวม {rows.length} คน</TableCell>
                 {monthTotals.map((c, mi) => <TableCell key={mi} align="right"><Cell c={c} strong /></TableCell>)}
                 <TableCell align="right"><Cell c={grand} strong /></TableCell>

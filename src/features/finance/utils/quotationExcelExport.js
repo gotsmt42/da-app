@@ -18,27 +18,27 @@ const MONEY_FMT = '"฿"#,##0';
  */
 
 const C = {
-  headerBg: "FF1E3A8A",      // น้ำเงินเข้ม — แถบหัวตาราง (โทนเดียวกับสถานะ "รอลูกค้าตอบ")
+  headerBg: "FF1D4ED8",      // น้ำเงินเข้ม — แถบหัวตาราง (โทนเดียวกับสถานะ "รอลูกค้าตอบ")
   headerText: "FFFFFFFF",
-  groupBg: "FF3B82F6",       // น้ำเงินหลัก — แถวหัวข้อกลุ่มคอลัมน์
-  titleText: "FF1E3A8A",
+  groupBg: "FF2563EB",       // น้ำเงินหลัก — แถวหัวข้อกลุ่มคอลัมน์
+  titleText: "FF1D4ED8",
   subtitleText: "FF64748B",
   zebra: "FFF6F9FF",
-  border: "FFE2E8F0",
+  border: "FFE6E9EF",
   muted: "FF94A3B8",
   danger: "FFDC2626",
   warn: "FFB45309",
-  ok: "FF059669",
+  ok: "FF16A34A",
 };
 
 // 🎨 สีสถานะ — ตรงกับ STATUS_META ในหน้า QuotationTracking.js
 const STATUS_COLOR = {
-  waiting_file: "FF6B7280",
-  not_sent: "FFF59E0B",
-  sent: "FF3B82F6",
-  follow_up: "FFEF4444",
-  revising: "FF8B5CF6",
-  approved: "FF10B981",
+  waiting_file: "FF64748B",
+  not_sent: "FFD97706",
+  sent: "FF2563EB",
+  follow_up: "FFDC2626",
+  revising: "FF7C3AED",
+  approved: "FF16A34A",
   rejected: "FF94A3B8",
 };
 const STATUS_LABEL = {

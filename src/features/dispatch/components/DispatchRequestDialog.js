@@ -14,6 +14,7 @@
  *
  * ✅ เพิ่ม: ลิงก์ตำแหน่งจริงบน Google Maps — ที่อยู่ที่พิมพ์เป็นตัวหนังสือพาช่างไปผิดที่ได้บ่อยมาก
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography,
@@ -65,7 +66,7 @@ const LockedField = ({ label, value }) => (
         </InputAdornment>
       ),
     }}
-    sx={{ "& .MuiOutlinedInput-root": { bgcolor: alpha("#64748b", 0.06) } }}
+    sx={{ "& .MuiOutlinedInput-root": { bgcolor: alpha(C.muted, 0.06) } }}
   />
 );
 
@@ -84,13 +85,13 @@ const Section = ({ icon, title, hint, accent, children, sx }) => (
   <Box
     sx={{
       border: "1px solid", borderColor: BORDER_MAIN, borderRadius: 2.5,
-      overflow: "hidden", bgcolor: "#fff", ...sx,
+      overflow: "hidden", bgcolor: C.white, ...sx,
     }}
   >
     <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, pt: 1.25, pb: 0.5 }}>
       <Box sx={{ color: accent, display: "flex" }}>{icon}</Box>
       <Box sx={{ minWidth: 0, flex: 1 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: "0.82rem", lineHeight: 1.3, color: "#0f172a" }}>{title}</Typography>
+        <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, lineHeight: 1.3, color: C.ink }}>{title}</Typography>
         {hint && <Typography variant="caption" sx={{ color: TEXT_SUB }}>{hint}</Typography>}
       </Box>
     </Stack>
@@ -120,7 +121,7 @@ const ComboField = ({ label, required, value, onChange, options, placeholder, he
       <TextField
         {...params} size="small" label={label} required={required}
         placeholder={placeholder} helperText={helperText}
-        FormHelperTextProps={{ sx: { fontSize: "0.68rem", mx: 0 } }}
+        FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
       />
     )}
   />
@@ -299,14 +300,14 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
     <Dialog open onClose={() => !saving && onClose?.()} fullWidth maxWidth="md" fullScreen={isMobile}>
       <DialogTitle sx={{ pb: 1.25 }}>
         <Box sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "1rem", color: "#0f172a" }}>แจ้งงานให้ฝ่ายช่าง</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: C.ink }}>แจ้งงานให้ฝ่ายช่าง</Typography>
           <Typography variant="caption" sx={{ color: TEXT_SUB }}>
             กรอกให้ครบ ช่างจะได้ไม่ต้องโทรกลับมาถาม · แอดมินจะตรวจแล้วจัดคิวให้
           </Typography>
         </Box>
       </DialogTitle>
 
-      <DialogContent dividers sx={{ bgcolor: "#f8fafc" }}>
+      <DialogContent dividers sx={{ bgcolor: C.surface }}>
         <DraftBanner draft={draft} />
         {error && <Alert severity="error" sx={{ mb: 2 }} onClose={() => setError("")}>{error}</Alert>}
         {warn && <Alert severity="warning" sx={{ mb: 2 }}>{warn}</Alert>}
@@ -321,7 +322,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
           sx={{ mb: 2, px: 0.25 }}
         >
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 700, fontSize: "0.82rem", color: urgent ? "#dc2626" : "#0f172a" }}>
+            <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, color: urgent ? C.red : C.ink }}>
               ความเร่งด่วน
             </Typography>
             <Typography variant="caption" sx={{ color: TEXT_SUB }}>
@@ -331,12 +332,12 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
           <ToggleButtonGroup
             exclusive size="small" value={form.priority}
             onChange={(_, v) => v && setForm((f) => ({ ...f, priority: v }))}
-            sx={{ flexShrink: 0, bgcolor: "#fff" }}
+            sx={{ flexShrink: 0, bgcolor: C.white }}
           >
-            <ToggleButton value="normal" sx={{ textTransform: "none", fontWeight: 700, px: 2 }}>ปกติ</ToggleButton>
+            <ToggleButton value="normal" sx={{ textTransform: "none", fontWeight: FW.semi, px: 2 }}>ปกติ</ToggleButton>
             <ToggleButton
               value="urgent"
-              sx={{ textTransform: "none", fontWeight: 800, px: 2, "&.Mui-selected": { bgcolor: "#ef4444", color: "#fff", "&:hover": { bgcolor: "#dc2626" } } }}
+              sx={{ textTransform: "none", fontWeight: FW.bold, px: 2, "&.Mui-selected": { bgcolor: C.red, color: C.white, "&:hover": { bgcolor: C.red } } }}
             >
               ด่วน
             </ToggleButton>
@@ -351,7 +352,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
               title="งานที่ต้องทำ"
               hint="ช่างอ่านจากตรงนี้เป็นหลัก"
               accent={DISPATCH_ACCENT}
-              sx={{ bgcolor: "#fff" }}
+              sx={{ bgcolor: C.white }}
             >
               <Stack spacing={1.25}>
                 {/* ── ขั้นตอนที่ 1: งานทั่วไป หรือ ครั้งถัดไปของสัญญา ──────────────────
@@ -365,25 +366,25 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                   onChange={(_, v) => changeMode(v)}
                   sx={{
                     "& .MuiToggleButton-root": {
-                      textTransform: "none", fontWeight: 700, py: 0.85, lineHeight: 1.3,
+                      textTransform: "none", fontWeight: FW.semi, py: 0.85, lineHeight: 1.3,
                       flexDirection: "column", gap: 0.15,
                     },
                     "& .Mui-selected": {
                       bgcolor: alpha(DISPATCH_ACCENT, 0.16) + " !important",
-                      color: "#b45309",
+                      color: C.amberDark,
                       borderColor: alpha(DISPATCH_ACCENT, 0.5) + " !important",
                     },
                   }}
                 >
                   <ToggleButton value="general">
                     งานทั่วไป
-                    <Typography component="span" variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600 }}>
+                    <Typography component="span" variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>
                       งานครั้งเดียว ไม่ผูกสัญญา
                     </Typography>
                   </ToggleButton>
                   <ToggleButton value="contract">
                     งานตามสัญญา
-                    <Typography component="span" variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600 }}>
+                    <Typography component="span" variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>
                       ครั้งถัดไปของสัญญาที่มีอยู่
                     </Typography>
                   </ToggleButton>
@@ -408,19 +409,19 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                         const { key, ...rest } = props;
                         return (
                           <Box component="li" key={key} {...rest} sx={{ display: "block !important", py: 1 }}>
-                            <Typography sx={{ fontWeight: 700, fontSize: "0.83rem", lineHeight: 1.35 }}>
+                            <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, lineHeight: 1.35 }}>
                               {contractLabel(c)}
                             </Typography>
                             <Stack direction="row" spacing={0.6} alignItems="center" flexWrap="wrap" useFlexGap sx={{ mt: 0.35 }}>
                               <Chip
                                 size="small" label={c.contractNo || "ไม่มีเลขที่"}
-                                sx={{ height: 17, fontSize: "0.6rem", fontWeight: 700, bgcolor: alpha(DISPATCH_ACCENT, 0.14), color: "#b45309" }}
+                                sx={{ height: 17, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(DISPATCH_ACCENT, 0.14), color: C.amberDark }}
                               />
                               {c.title && <Typography variant="caption" sx={{ color: TEXT_SUB }}>{c.title}</Typography>}
                               {c.system && <Typography variant="caption" sx={{ color: TEXT_SUB }}>· {c.system}</Typography>}
                               <Box sx={{ flex: 1 }} />
                               {/* จำนวนครั้งที่เหลือ — ตัวเลขที่ตัดสินใจได้ทันทีว่าสัญญานี้ยังใส่งานได้ไหม */}
-                              <Typography variant="caption" sx={{ fontWeight: 800, color: "#0891b2" }}>
+                              <Typography variant="caption" sx={{ fontWeight: FW.bold, color: C.cyan }}>
                                 เหลือ {(c.visitCount || 0) - (c.usedVisits || 0)}/{c.visitCount || 0} ครั้ง
                               </Typography>
                             </Stack>
@@ -436,7 +437,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                               ? "ยังไม่มีสัญญาที่เพิ่มครั้งได้ — สร้างสัญญาใหม่ได้ที่หน้า ภาพรวมงาน"
                               : "ครั้งที่จะถูกกำหนดให้อัตโนมัติตอนแอดมินอนุมัติ"
                           }
-                          FormHelperTextProps={{ sx: { fontSize: "0.68rem", mx: 0 } }}
+                          FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
                         />
                       )}
                     />
@@ -446,19 +447,19 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                       <Box
                         sx={{
                           p: 1.25, borderRadius: 2,
-                          bgcolor: alpha("#0891b2", 0.06),
-                          border: "1px solid", borderColor: alpha("#0891b2", 0.28),
+                          bgcolor: alpha(C.cyan, 0.06),
+                          border: "1px solid", borderColor: alpha(C.cyan, 0.28),
                         }}
                       >
                         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.5 }}>
-                          <DescriptionIcon sx={{ fontSize: 15, color: "#0e7490" }} />
-                          <Typography sx={{ fontWeight: 800, fontSize: "0.78rem", color: "#0e7490", flex: 1, minWidth: 0 }} noWrap>
+                          <DescriptionIcon sx={{ fontSize: 15, color: C.cyanDark }} />
+                          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.sm, color: C.cyanDark, flex: 1, minWidth: 0 }} noWrap>
                             {contractLabel(pickedContract)}
                           </Typography>
                           <Chip
                             size="small"
                             label={"จะเป็นครั้งที่ " + (pickedContract.nextRound || "-") + "/" + (pickedContract.visitCount || 0)}
-                            sx={{ height: 19, fontSize: "0.63rem", fontWeight: 800, bgcolor: "#0891b2", color: "#fff" }}
+                            sx={{ height: 19, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: C.cyan, color: C.white }}
                           />
                         </Stack>
                         <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
@@ -512,8 +513,8 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
               icon={<GoogleMapsPin size={18} />}
               title="หน้างาน"
               hint="ช่างใช้ไปให้ถูกที่และติดต่อได้"
-              accent="#0891b2"
-              sx={{ bgcolor: "#fff" }}
+              accent={C.cyan}
+              sx={{ bgcolor: C.white }}
             >
               <Stack spacing={1.25}>
                 {/* ✅ ที่แก้ (ผู้ใช้ขอ: "แก้ไขฟอร์มการแจ้งงาน ให้บังคับต้องกรอก จากบริษัท เป็นโครงการ"):
@@ -567,9 +568,9 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                     startIcon={<GoogleMapsPin size={16} />}
                     endIcon={<OpenInNew sx={{ fontSize: 13 }} />}
                     sx={{
-                      textTransform: "none", fontWeight: 600, borderRadius: 2, alignSelf: "flex-start",
-                      color: "#0e7490", borderColor: alpha("#0891b2", 0.4),
-                      "&:hover": { borderColor: "#0891b2", bgcolor: alpha("#0891b2", 0.06) },
+                      textTransform: "none", fontWeight: FW.semi, borderRadius: 2, alignSelf: "flex-start",
+                      color: C.cyanDark, borderColor: alpha(C.cyan, 0.4),
+                      "&:hover": { borderColor: C.cyan, bgcolor: alpha(C.cyan, 0.06) },
                     }}
                   >
                     ค้นหาตำแหน่งใน Google Maps
@@ -584,7 +585,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                       ? "ลิงก์ไม่ถูกต้อง — ต้องขึ้นต้นด้วย http:// หรือ https://"
                       : "กดปุ่มค้นหาด้านบน → เจอตำแหน่งแล้วกด แชร์ → คัดลอกลิงก์ → วางที่ช่องนี้"
                   }
-                  FormHelperTextProps={{ sx: { fontSize: "0.68rem", mx: 0 } }}
+                  FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
                   InputProps={{
                     startAdornment: (
                       <InputAdornment position="start">
@@ -598,7 +599,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                           <IconButton
                             size="small" component="a" href={form.mapUrl.trim()}
                             target="_blank" rel="noopener noreferrer"
-                            sx={{ color: "#059669" }}
+                            sx={{ color: C.green }}
                           >
                             <OpenInNew sx={{ fontSize: 16 }} />
                           </IconButton>
@@ -622,8 +623,8 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
               icon={<AttachFile sx={{ fontSize: 18 }} />}
               title="เอกสารประกอบ"
               hint="ใบเสนอราคา / ใบ PO เป็นหลักฐานว่างานนี้ปิดการขายแล้ว"
-              accent="#059669"
-              sx={{ bgcolor: "#fff" }}
+              accent={C.green}
+              sx={{ bgcolor: C.white }}
             >
               {/* ✅ เลือก "ชนิดเอกสาร" ก่อนแนบ แล้วไฟล์ที่เลือกถัดไปจะได้ป้ายนี้ติดไปด้วย
                   🐛 เดิมไฟล์ทุกใบเป็นก้อนเดียวกันหมด ช่างต้องเดาจากชื่อไฟล์ว่าอันไหนคือใบ PO
@@ -637,9 +638,9 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                       key={k} size="small" clickable label={m.label}
                       onClick={() => setNextDocType(k)}
                       sx={{
-                        height: 25, fontSize: "0.7rem", fontWeight: 700,
+                        height: 25, fontSize: FS.micro, fontWeight: FW.semi,
                         bgcolor: on ? m.color : alpha(m.color, 0.1),
-                        color: on ? "#fff" : m.color,
+                        color: on ? C.white : m.color,
                         "&:hover": { bgcolor: on ? m.color : alpha(m.color, 0.22) },
                       }}
                     />
@@ -651,7 +652,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                 fullWidth size="small" startIcon={<AttachFile sx={{ fontSize: 16 }} />}
                 onClick={() => document.getElementById("dispatch-files-input")?.click()}
                 sx={{
-                  textTransform: "none", fontWeight: 700, borderRadius: 2, py: 1,
+                  textTransform: "none", fontWeight: FW.semi, borderRadius: 2, py: 1,
                   color: DOC_TYPE_META[nextDocType].color,
                   border: "1.5px dashed", borderColor: alpha(DOC_TYPE_META[nextDocType].color, 0.5),
                   bgcolor: alpha(DOC_TYPE_META[nextDocType].color, 0.04),
@@ -683,9 +684,9 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                       >
                         <Chip
                           size="small" label={m.short}
-                          sx={{ height: 18, minWidth: 34, fontSize: "0.62rem", fontWeight: 800, bgcolor: m.color, color: "#fff", "& .MuiChip-label": { px: 0.6 } }}
+                          sx={{ height: 18, minWidth: 34, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: m.color, color: C.white, "& .MuiChip-label": { px: 0.6 } }}
                         />
-                        <Typography variant="body2" sx={{ flex: 1, minWidth: 0, fontSize: "0.78rem" }} noWrap>{entry.file.name}</Typography>
+                        <Typography variant="body2" sx={{ flex: 1, minWidth: 0, fontSize: FS.sm }} noWrap>{entry.file.name}</Typography>
                         <Typography variant="caption" sx={{ color: TEXT_SUB, flexShrink: 0 }}>{formatBytes(entry.file.size)}</Typography>
                         <IconButton size="small" onClick={() => setFiles((p) => p.filter((_, x) => x !== i))}>
                           <Close sx={{ fontSize: 14 }} />
@@ -708,8 +709,8 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
               icon={<NoteAlt sx={{ fontSize: 18 }} />}
               title="หมายเหตุเพิ่มเติม"
               hint="สิ่งที่ช่างควรรู้ก่อนไป (ไม่บังคับ)"
-              accent="#8b5cf6"
-              sx={{ bgcolor: "#fff" }}
+              accent={C.purple}
+              sx={{ bgcolor: C.white }}
             >
               <TextField
                 fullWidth size="small" multiline minRows={6}
@@ -729,8 +730,8 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
           variant="contained" onClick={submit} disabled={saving}
           startIcon={<Send sx={{ fontSize: 17 }} />}
           sx={{
-            textTransform: "none", fontWeight: 800, borderRadius: 2, px: 3,
-            bgcolor: DISPATCH_ACCENT, "&:hover": { bgcolor: "#d97706" },
+            textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 3,
+            bgcolor: C.blue, "&:hover": { bgcolor: C.amber },
           }}
         >
           {saving ? "กำลังส่ง..." : "ส่งให้ฝ่ายช่าง"}

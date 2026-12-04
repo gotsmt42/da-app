@@ -7,6 +7,7 @@
  *   • useDocDraft     บันทึกร่างอัตโนมัติลงเครื่อง เก็บไว้ DRAFT_TTL_DAYS วัน เปิดกล่องงานเดิมแล้วกู้คืนให้เอง
  *   • useIssuedDoc    ตรวจว่างานนี้มีใบชนิดนี้ที่ยังใช้อยู่แล้วหรือยัง (server กันซ้ำอีกชั้น — routes/docNumber.js)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
 import { Box, Stack, Typography, Button, IconButton, CircularProgress, ButtonBase } from "@mui/material";
@@ -124,12 +125,12 @@ export function useIssuedTarget({ open, eventId, docType, docOverride }) {
 export function DocDialogHeader({ icon, accent, title, subtitle, savedLabel, onClose, busy }) {
   return (
     <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 3 }, py: 1.5, borderBottom: `1px solid ${LINE}` }}>
-      <Box sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: accent, color: "#fff", "& svg": { fontSize: 21 } }}>
+      <Box sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: accent, color: C.white, "& svg": { fontSize: 21 } }}>
         {icon}
       </Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 900, fontSize: "1.02rem", color: INK, lineHeight: 1.3 }}>{title}</Typography>
-        <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>
+        <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, lineHeight: 1.3 }}>{title}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
           {subtitle}
           {savedLabel && <Box component="span" sx={{ color: FAINT }}> · {savedLabel}</Box>}
         </Typography>
@@ -142,15 +143,15 @@ export function DocDialogHeader({ icon, accent, title, subtitle, savedLabel, onC
 /** การ์ดหัวข้อมีลำดับ — action อยู่ขวาของหัวข้อเสมอ (ตำแหน่งปุ่มเดาได้ทุกก้อน) */
 export function DocSection({ step, icon, title, hint, action, children, highlight }) {
   return (
-    <Box sx={{ p: { xs: 1.5, sm: 2.25 }, mb: 1.75, bgcolor: "#fff", borderRadius: 2.5, border: `1.5px solid ${highlight ? `${highlight}55` : LINE}`, boxShadow: highlight ? `0 8px 20px -14px ${highlight}` : "none" }}>
+    <Box sx={{ p: { xs: 1.5, sm: 2.25 }, mb: 1.75, bgcolor: C.white, borderRadius: 2.5, border: `1.5px solid ${highlight ? `${highlight}55` : LINE}`, boxShadow: highlight ? `0 8px 20px -14px ${highlight}` : "none" }}>
       {/* ✅ (17 ต.ค. 2569 ผู้ใช้: "หน้ามือถือ จัดวางให้ดูง่าย ไม่ล้นขอบ") มือถือ: ปุ่มของหัวข้อลงบรรทัดใหม่เต็มความกว้าง ไม่บีบชื่อ/คำอธิบาย */}
       <Stack direction="row" alignItems="center" spacing={1.1} sx={{ mb: action ? { xs: 1, sm: 1.75 } : 1.75, minHeight: 30 }}>
-        <Box sx={{ width: icon ? 30 : 28, height: icon ? 30 : 28, borderRadius: icon ? 2 : "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: highlight || ACCENT_SOFT, color: highlight ? "#fff" : ACCENT, fontSize: "0.74rem", fontWeight: 900, "& svg": { fontSize: 17 } }}>
+        <Box sx={{ width: icon ? 30 : 28, height: icon ? 30 : 28, borderRadius: icon ? 2 : "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: highlight || ACCENT_SOFT, color: highlight ? C.white : ACCENT, fontSize: FS.xs, fontWeight: FW.bold, "& svg": { fontSize: 17 } }}>
           {icon || step}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "0.92rem", color: INK, lineHeight: 1.3 }}>{title}</Typography>
-          {hint && <Typography sx={{ fontSize: "0.76rem", color: MUTED, lineHeight: 1.45 }}>{hint}</Typography>}
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK, lineHeight: 1.3 }}>{title}</Typography>
+          {hint && <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>{hint}</Typography>}
         </Box>
         {action && <Box sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0 }}>{action}</Box>}
       </Stack>
@@ -169,24 +170,24 @@ export function FoldSection({ icon, step, title, summary, alert = false, default
   const [userOpen, setUserOpen] = useState(defaultOpen);
   const open = userOpen || alert;
   return (
-    <Box sx={{ mb: 1.25, bgcolor: "#fff", borderRadius: 2.5, border: `1px solid ${alert ? "#fca5a5" : LINE}`, overflow: "hidden" }}>
+    <Box sx={{ mb: 1.25, bgcolor: C.white, borderRadius: 2.5, border: `1px solid ${alert ? C.redLine : LINE}`, overflow: "hidden" }}>
       <Stack direction="row" alignItems="center" spacing={1.25} role="button" tabIndex={0}
         onClick={() => setUserOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "Enter") setUserOpen((o) => !o); }}
         sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, cursor: "pointer", "&:hover": { bgcolor: SURFACE } }}>
         {/* ✅ (17 ต.ค. 2569) เลขลำดับตามตำแหน่งในเอกสาร (บนลงล่าง) แทนไอคอน — เห็นลำดับทันที */}
         <Box sx={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center",
-          bgcolor: alert ? "#fee2e2" : SURFACE, color: alert ? "#dc2626" : INK_2, border: `1px solid ${alert ? "#fca5a5" : LINE}`,
-          fontSize: "0.78rem", fontWeight: 900, "& svg": { fontSize: 16 } }}>
+          bgcolor: alert ? C.redTint : SURFACE, color: alert ? C.red : INK_2, border: `1px solid ${alert ? C.redLine : LINE}`,
+          fontSize: FS.sm, fontWeight: FW.bold, "& svg": { fontSize: 16 } }}>
           {step ?? icon}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: "0.86rem", color: INK, lineHeight: 1.3 }}>{title}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK, lineHeight: 1.3 }}>{title}</Typography>
           {!open && (
-            <Typography noWrap sx={{ fontSize: "0.78rem", color: alert ? "#dc2626" : MUTED, lineHeight: 1.45 }}>{summary}</Typography>
+            <Typography noWrap sx={{ fontSize: FS.sm, color: alert ? C.red : MUTED, lineHeight: 1.45 }}>{summary}</Typography>
           )}
         </Box>
         {open && action ? <Box onClick={(e) => e.stopPropagation()}>{action}</Box> : null}
-        <Typography sx={{ fontSize: "0.78rem", fontWeight: 700, color: ACCENT, flexShrink: 0, whiteSpace: "nowrap" }}>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, flexShrink: 0, whiteSpace: "nowrap" }}>
           {open ? "ซ่อน" : "แก้ไข"}
         </Typography>
       </Stack>
@@ -204,15 +205,15 @@ export function FoldSection({ icon, step, title, summary, alert = false, default
 export function AutoTextBar({ manual, onReset, sources = "ข้อ 1–3" }) {
   // 🔁 (17 ต.ค. 2569 ผู้ใช้: "อยากให้อัปเดตข้อความอัตโนมัติไปเลย ไม่ต้องยุ่งยาก") — ไม่มีปุ่มให้กดตามอีกแล้ว
   //    ข้อความเปลี่ยนตามข้อมูลเองทันที · ถ้าผู้ใช้พิมพ์แก้เอง ระบบหยุดเขียนทับ และมีปุ่มกลับไปใช้แบบอัตโนมัติ
-  const tone = manual ? "#b45309" : "#15803d";
+  const tone = manual ? C.amberDark : C.greenDark;
   return (
     <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} gap={1}
-      sx={{ px: 1.25, py: 1, mb: 1.75, borderRadius: 2, bgcolor: manual ? "#fffbeb" : "#f0fdf4", border: `1px solid ${manual ? "#fde68a" : "#bbf7d0"}` }}>
+      sx={{ px: 1.25, py: 1, mb: 1.75, borderRadius: 2, bgcolor: manual ? C.amberSoft : C.greenSoft, border: `1px solid ${manual ? C.amberLine : C.greenLine}` }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: tone }}>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: tone }}>
           {manual ? "คุณแก้ข้อความเองแล้ว — ระบบจะไม่เขียนทับ" : "✓ ข้อความอัปเดตอัตโนมัติ"}
         </Typography>
-        <Typography sx={{ fontSize: "0.74rem", color: MUTED, lineHeight: 1.5 }}>
+        <Typography sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.5 }}>
           {manual
             ? `ถ้าแก้${sources}อีก ข้อความนี้จะไม่เปลี่ยนตาม — กดปุ่มด้านขวาเพื่อกลับไปใช้ข้อความอัตโนมัติ`
             : `เปลี่ยนตาม${sources}ให้เองทันที · พิมพ์แก้ถ้อยคำได้ (หลังแก้ ระบบจะไม่เขียนทับ)`}
@@ -229,9 +230,9 @@ export function AutoTextBar({ manual, onReset, sources = "ข้อ 1–3" }) {
 export function SubHeader({ children, count, action }) {
   return (
     <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 2.5, mb: 1.25, minHeight: 32 }}>
-      <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.86rem", color: INK }}>{children}</Typography>
+      <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK }}>{children}</Typography>
       {count != null && (
-        <Box component="span" sx={{ px: 0.9, py: 0.1, borderRadius: 999, bgcolor: SURFACE, border: `1px solid ${LINE}`, fontSize: "0.72rem", fontWeight: 800, color: INK_2, whiteSpace: "nowrap" }}>{count}</Box>
+        <Box component="span" sx={{ px: 0.9, py: 0.1, borderRadius: 999, bgcolor: SURFACE, border: `1px solid ${LINE}`, fontSize: FS.xs, fontWeight: FW.bold, color: INK_2, whiteSpace: "nowrap" }}>{count}</Box>
       )}
       <Box sx={{ flex: 1 }} />
       {action}
@@ -245,20 +246,20 @@ export function SubHeader({ children, count, action }) {
  */
 export const docFormSx = (accent) => ({
   "& .MuiOutlinedInput-root": {
-    borderRadius: "10px", bgcolor: "#fff", transition: "box-shadow .15s, border-color .15s",
-    "& fieldset": { borderColor: "#e6e9ef" },
-    "&:hover fieldset": { borderColor: "#cbd5e1" },
+    borderRadius: "10px", bgcolor: C.white, transition: "box-shadow .15s, border-color .15s",
+    "& fieldset": { borderColor: C.line },
+    "&:hover fieldset": { borderColor: C.lineStrong },
     "&.Mui-focused": { boxShadow: `0 0 0 3px ${accent}22` },
     "&.Mui-focused fieldset": { borderColor: accent, borderWidth: "1px" },
     "&.Mui-disabled": { bgcolor: SURFACE },
   },
-  "& .MuiInputLabel-root": { fontWeight: 600, color: MUTED },
+  "& .MuiInputLabel-root": { fontWeight: FW.semi, color: MUTED },
   "& .MuiInputLabel-root.Mui-focused": { color: accent },
   "& .MuiFormHelperText-root": { mx: 0.5, color: FAINT },
 });
 
-export const SMALL_BTN_SX = { textTransform: "none", fontWeight: 700, color: INK_2, borderRadius: 2, px: 1.25, minWidth: 0, whiteSpace: "nowrap" };
-export const OUTLINE_BTN_SX = { ...SMALL_BTN_SX, border: `1px solid ${LINE}`, bgcolor: "#fff", "&:hover": { bgcolor: SURFACE } };
+export const SMALL_BTN_SX = { textTransform: "none", fontWeight: FW.semi, color: INK_2, borderRadius: 2, px: 1.25, minWidth: 0, whiteSpace: "nowrap" };
+export const OUTLINE_BTN_SX = { ...SMALL_BTN_SX, border: `1px solid ${LINE}`, bgcolor: C.white, "&:hover": { bgcolor: SURFACE } };
 
 /**
  * ป้าย "กู้คืนร่างแล้ว" + ปุ่มเริ่มใหม่จากข้อมูลงาน
@@ -267,17 +268,17 @@ export const OUTLINE_BTN_SX = { ...SMALL_BTN_SX, border: `1px solid ${LINE}`, bg
 export function DraftBanner({ when, onDiscard }) {
   const [ask, setAsk] = useState(false);
   return (
-    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.75, px: 1.5, py: 1, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.75, px: 1.5, py: 1, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
       <History sx={{ fontSize: 20, color: ACCENT }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: INK }}>กู้คืนข้อความที่พิมพ์ค้างไว้แล้ว</Typography>
-        <Typography sx={{ fontSize: "0.74rem", color: MUTED }}>บันทึกล่าสุด {when} · ร่างเก็บไว้ในเครื่องนี้ {DRAFT_TTL_DAYS} วัน</Typography>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>กู้คืนข้อความที่พิมพ์ค้างไว้แล้ว</Typography>
+        <Typography sx={{ fontSize: FS.xs, color: MUTED }}>บันทึกล่าสุด {when} · ร่างเก็บไว้ในเครื่องนี้ {DRAFT_TTL_DAYS} วัน</Typography>
       </Box>
       {ask ? (
         <Stack direction="row" spacing={0.75} sx={{ flexShrink: 0 }}>
           <Button size="small" onClick={() => setAsk(false)} sx={{ ...OUTLINE_BTN_SX }}>ไม่ล้าง</Button>
           <Button size="small" variant="contained" color="error" disableElevation onClick={() => { setAsk(false); onDiscard(); }}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2 }}>ล้างข้อความที่พิมพ์ไว้</Button>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2 }}>ล้างข้อความที่พิมพ์ไว้</Button>
         </Stack>
       ) : (
         <Button size="small" onClick={() => setAsk(true)} sx={{ ...OUTLINE_BTN_SX, flexShrink: 0 }}>เริ่มใหม่</Button>
@@ -309,44 +310,44 @@ export function IssuedSummary({ doc, label, onView, viewing, onNavigate, onEdit,
     ["เรื่อง", doc.subject],
   ].filter((r) => r && r[1]);
   return (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
       <Stack direction="row" spacing={1.5} alignItems="center" sx={{ px: { xs: 2, sm: 2.5 }, py: 2, borderBottom: `1px solid ${LINE}` }}>
-        <Box sx={{ width: 40, height: 40, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: "#dcfce7", color: "#16a34a" }}>
+        <Box sx={{ width: 40, height: 40, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.greenTint, color: C.green }}>
           <TaskAlt sx={{ fontSize: 24 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1rem", color: INK, lineHeight: 1.3 }}>งานนี้ออก{label}แล้ว</Typography>
-          <Typography sx={{ fontSize: "0.78rem", color: "#15803d", fontWeight: 700 }}>{ISSUED_STATUS[doc.status] || "ออกแล้ว"}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, lineHeight: 1.3 }}>งานนี้ออก{label}แล้ว</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: C.greenDark, fontWeight: FW.semi }}>{ISSUED_STATUS[doc.status] || "ออกแล้ว"}</Typography>
         </Box>
       </Stack>
       <Box sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5 }}>
         {rows.map(([k, v]) => (
           <Stack key={k} direction="row" spacing={1.5} sx={{ py: 0.75 }}>
-            <Typography sx={{ width: 76, flexShrink: 0, fontSize: "0.82rem", color: MUTED }}>{k}</Typography>
-            <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.88rem", fontWeight: 700, color: INK, wordBreak: "break-word" }}>{v}</Typography>
+            <Typography sx={{ width: 76, flexShrink: 0, fontSize: FS.base, color: MUTED }}>{k}</Typography>
+            <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.semi, color: INK, wordBreak: "break-word" }}>{v}</Typography>
           </Stack>
         ))}
       </Box>
       {canChange ? (
         <Box sx={{ mx: { xs: 2, sm: 2.5 }, mb: 2, p: 1.5, borderRadius: 2.5, bgcolor: SURFACE, border: `1px solid ${LINE}` }}>
-          <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: INK, mb: 0.25 }}>กำหนดการหรือข้อความเปลี่ยน?</Typography>
-          <Typography sx={{ fontSize: "0.76rem", color: MUTED, mb: 1.25, lineHeight: 1.5 }}>เลือกวิธีที่ต้องการ — ทุกครั้งดูตัวอย่างก่อนยืนยัน</Typography>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK, mb: 0.25 }}>กำหนดการหรือข้อความเปลี่ยน?</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, mb: 1.25, lineHeight: 1.5 }}>เลือกวิธีที่ต้องการ — ทุกครั้งดูตัวอย่างก่อนยืนยัน</Typography>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1 }}>
             {onEdit && (
-              <ButtonBase onClick={onEdit} sx={{ display: "flex", alignItems: "flex-start", gap: 1, textAlign: "left", p: 1.25, borderRadius: 2, fontFamily: "inherit", bgcolor: "#fff", border: `1px solid ${LINE}`, "&:hover": { borderColor: ACCENT, bgcolor: `${ACCENT}08` } }}>
+              <ButtonBase onClick={onEdit} sx={{ display: "flex", alignItems: "flex-start", gap: 1, textAlign: "left", p: 1.25, borderRadius: 2, fontFamily: "inherit", bgcolor: C.white, border: `1px solid ${LINE}`, "&:hover": { borderColor: ACCENT, bgcolor: `${ACCENT}08` } }}>
                 <EditNote sx={{ fontSize: 22, color: ACCENT, mt: 0.1 }} />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: INK }}>แก้ไขใบนี้</Typography>
-                  <Typography sx={{ fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 }}>ใช้เลขที่เดิม {doc.docNumber} · ระบบเก็บฉบับก่อนแก้ไว้ในประวัติ</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>แก้ไขใบนี้</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.45 }}>ใช้เลขที่เดิม {doc.docNumber} · ระบบเก็บฉบับก่อนแก้ไว้ในประวัติ</Typography>
                 </Box>
               </ButtonBase>
             )}
             {onReissue && (
-              <ButtonBase onClick={onReissue} sx={{ display: "flex", alignItems: "flex-start", gap: 1, textAlign: "left", p: 1.25, borderRadius: 2, fontFamily: "inherit", bgcolor: "#fff", border: `1px solid ${LINE}`, "&:hover": { borderColor: ACCENT, bgcolor: `${ACCENT}08` } }}>
+              <ButtonBase onClick={onReissue} sx={{ display: "flex", alignItems: "flex-start", gap: 1, textAlign: "left", p: 1.25, borderRadius: 2, fontFamily: "inherit", bgcolor: C.white, border: `1px solid ${LINE}`, "&:hover": { borderColor: ACCENT, bgcolor: `${ACCENT}08` } }}>
                 <FiberNewRounded sx={{ fontSize: 22, color: ACCENT, mt: 0.1 }} />
                 <Box sx={{ minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.86rem", fontWeight: 800, color: INK }}>ออกใบใหม่แทน</Typography>
-                  <Typography sx={{ fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 }}>ได้เลขที่ใหม่ · ใบเดิม {doc.docNumber} ถูกยกเลิกให้อัตโนมัติ</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>ออกใบใหม่แทน</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.45 }}>ได้เลขที่ใหม่ · ใบเดิม {doc.docNumber} ถูกยกเลิกให้อัตโนมัติ</Typography>
                 </Box>
               </ButtonBase>
             )}
@@ -355,7 +356,7 @@ export function IssuedSummary({ doc, label, onView, viewing, onNavigate, onEdit,
       ) : (
         <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mx: { xs: 2, sm: 2.5 }, mb: 2, p: 1.25, borderRadius: 2, bgcolor: SURFACE }}>
           <InfoRounded sx={{ fontSize: 17, color: MUTED, mt: 0.15 }} />
-          <Typography sx={{ fontSize: "0.78rem", color: INK_2, lineHeight: 1.55 }}>
+          <Typography sx={{ fontSize: FS.sm, color: INK_2, lineHeight: 1.55 }}>
             {changeBlockedReason || `หนึ่งงานออก${label}ได้ใบเดียว — ถ้าต้องออกใหม่ ให้เปลี่ยนสถานะใบเดิมเป็น "ยกเลิก" ในทะเบียนเอกสารก่อน`}
           </Typography>
         </Stack>
@@ -383,18 +384,18 @@ export function IssuedSummary({ doc, label, onView, viewing, onNavigate, onEdit,
 export function SignerPreview({ name, position, tel, company, signatureImage, closing = "ขอแสดงความนับถือ" }) {
   return (
     <Box sx={{ border: `1px dashed ${LINE}`, borderRadius: 2, bgcolor: SURFACE, p: 1.5 }}>
-      <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: FAINT, mb: 1 }}>ตัวอย่างช่องลงนามในเอกสาร</Typography>
-      <Box sx={{ mx: "auto", maxWidth: 300, px: 2, py: 1.5, bgcolor: "#fff", borderRadius: 1.5, boxShadow: "0 1px 3px rgba(15,23,42,.08)", textAlign: "center", fontFamily: "'Sarabun', 'TH Sarabun New', sans-serif" }}>
-        <Typography sx={{ fontSize: "0.8rem", color: INK_2 }}>{closing}</Typography>
+      <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: FAINT, mb: 1 }}>ตัวอย่างช่องลงนามในเอกสาร</Typography>
+      <Box sx={{ mx: "auto", maxWidth: 300, px: 2, py: 1.5, bgcolor: C.white, borderRadius: 1.5, boxShadow: "0 1px 3px rgba(15,23,42,.08)", textAlign: "center", fontFamily: "'Sarabun', 'TH Sarabun New', sans-serif" }}>
+        <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>{closing}</Typography>
         <Box sx={{ height: 46, display: "flex", alignItems: "flex-end", justifyContent: "center", mt: 0.5 }}>
           {signatureImage
             ? <Box component="img" src={signatureImage} alt="ลายเซ็น" sx={{ maxHeight: 44, maxWidth: 160, objectFit: "contain" }} />
-            : <Typography sx={{ fontSize: "0.68rem", color: FAINT, pb: 0.25 }}>(เว้นช่องให้เซ็นด้วยมือ)</Typography>}
+            : <Typography sx={{ fontSize: FS.micro, color: FAINT, pb: 0.25 }}>(เว้นช่องให้เซ็นด้วยมือ)</Typography>}
         </Box>
         <Box sx={{ borderTop: `1px dotted ${FAINT}`, mx: 3, mb: 0.75 }} />
-        <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: name ? INK : FAINT }}>( {name || "ชื่อผู้ลงนาม"} )</Typography>
-        <Typography sx={{ fontSize: "0.76rem", color: position ? INK_2 : FAINT }}>{position || "ตำแหน่ง"}</Typography>
-        <Typography sx={{ fontSize: "0.7rem", color: MUTED }}>{[company, tel && `โทร. ${tel}`].filter(Boolean).join(" · ")}</Typography>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: name ? INK : FAINT }}>( {name || "ชื่อผู้ลงนาม"} )</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: position ? INK_2 : FAINT }}>{position || "ตำแหน่ง"}</Typography>
+        <Typography sx={{ fontSize: FS.micro, color: MUTED }}>{[company, tel && `โทร. ${tel}`].filter(Boolean).join(" · ")}</Typography>
       </Box>
     </Box>
   );

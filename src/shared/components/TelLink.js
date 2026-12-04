@@ -1,3 +1,4 @@
+import { FW, C } from "@/shared/theme";
 import React, { useState } from "react";
 import { Box, Tooltip, IconButton } from "@mui/material";
 import PhoneIphone from "@mui/icons-material/PhoneIphoneRounded";
@@ -63,7 +64,7 @@ const TelLink = ({ tel, size = "0.75rem", showIcon = true, showCopy = true }) =>
           onMouseDown={(e) => e.stopPropagation()}
           sx={{
             display: "inline-flex", alignItems: "center", gap: 0.35,
-            fontSize: size, fontWeight: 600, color: "#0ea5e9",
+            fontSize: size, fontWeight: FW.semi, color: C.cyan,
             textDecoration: "none", whiteSpace: "nowrap",
             "&:hover": { textDecoration: "underline" },
           }}
@@ -80,8 +81,8 @@ const TelLink = ({ tel, size = "0.75rem", showIcon = true, showCopy = true }) =>
             onMouseDown={(e) => e.stopPropagation()}
             aria-label="คัดลอกเบอร์โทร"
             sx={{
-              p: 0.2, color: copied ? "#16a34a" : "text.disabled",
-              "&:hover": { color: copied ? "#16a34a" : "#0ea5e9", bgcolor: "transparent" },
+              p: 0.2, color: copied ? C.green : "text.disabled",
+              "&:hover": { color: copied ? C.green : C.cyan, bgcolor: "transparent" },
             }}
           >
             {copied ? <Check sx={{ fontSize: 13 }} /> : <ContentCopy sx={{ fontSize: 13 }} />}

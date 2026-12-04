@@ -8,6 +8,8 @@
  *     จัดกลุ่มตามวัน แต่ละแถว = เวลา · ไอคอนประเภท · สถานที่ · ลูกค้า · สถานะ · จำนวนรูป
  *   ⚠️ ข้อมูลชุดเดียวกับปฏิทิน (filteredCalendarEvents) ตัวกรอง/ค้นหาด้านบนจึงมีผลกับทั้งสองมุมมอง
  */
+import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
@@ -19,9 +21,9 @@ import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, PRIMARY_BTN_SX } from 
 import { SALES_TYPE_META, salesStatusMeta, toSalesStatus } from "../salesAppointmentTypes";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 
-const AMBER = "#d97706";
-const TEAL = "#0d9488";
-const GREEN = "#16a34a";
+const AMBER = C.amber;
+const TEAL = C.teal;
+const GREEN = C.green;
 
 const isSalesRow = (e) => !e?.extendedProps?.isHoliday && String(e?.department ?? e?.extendedProps?.department) === "sales";
 
@@ -58,10 +60,10 @@ export function Kpi({ label, value, color = INK, onClick, active }) {
     <ButtonBase onClick={onClick} disabled={!onClick}
       sx={{
         flex: 1, minWidth: 0, display: "block", textAlign: "left", px: { xs: 1.1, sm: 1.5 }, py: { xs: 0.7, sm: 1.1 }, borderRadius: 2.5,
-        bgcolor: active ? alpha(color, 0.06) : "#fff", border: `1px solid ${active ? alpha(color, 0.4) : LINE}`,
+        bgcolor: active ? alpha(color, 0.06) : C.white, border: `1px solid ${active ? alpha(color, 0.4) : LINE}`,
       }}>
-      <Typography noWrap sx={{ fontSize: { xs: "0.66rem", sm: "0.7rem" }, fontWeight: 700, color: MUTED }}>{label}</Typography>
-      <Typography sx={{ fontSize: { xs: "1.1rem", sm: "1.35rem" }, fontWeight: 900, lineHeight: 1.2, color: value ? color : FAINT, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+      <Typography noWrap sx={{ fontSize: { xs: FS.micro, sm: FS.micro }, fontWeight: FW.semi, color: MUTED }}>{label}</Typography>
+      <Typography sx={{ fontSize: { xs: FS.xl, sm: FS.display }, fontWeight: FW.bold, lineHeight: 1.2, color: value ? color : FAINT, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
     </ButtonBase>
   );
 }
@@ -76,14 +78,14 @@ export function SalesTopBar({ events, onAdd, onTab, onExport, exportDisabled, ti
           <EventAvailableRounded />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: { xs: "1rem", sm: "1.15rem" }, color: INK, lineHeight: 1.25 }}>{title}</Typography>
-          <Typography noWrap sx={{ fontSize: { xs: "0.72rem", sm: "0.78rem" }, color: MUTED }}>{sub || "นัดเข้าพบลูกค้า · สำรวจหน้างาน · นำเสนอ · ติดตามผล"}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, color: INK, lineHeight: 1.25 }}>{title}</Typography>
+          <Typography noWrap sx={{ fontSize: { xs: FS.xs, sm: FS.sm }, color: MUTED }}>{sub || "นัดเข้าพบลูกค้า · สำรวจหน้างาน · นำเสนอ · ติดตามผล"}</Typography>
         </Box>
         {onExport && (
           // ✅ (24 ต.ค. 2569 ผู้ใช้: "ทำไมไม่มีปุ่ม export excel ในมือถือ") มือถือ = ปุ่มไอคอน (ไม่กินที่) · จอใหญ่ = ไอคอน + คำว่า Excel
           <ExportExcelButton onClick={onExport} disabled={exportDisabled} />
         )}
-        <Button variant="contained" startIcon={<Add />} onClick={onAdd} sx={{ ...PRIMARY_BTN_SX, px: { xs: 1.25, sm: 2 }, py: { xs: 0.5, sm: 0.75 }, fontSize: { xs: "0.82rem", sm: "0.875rem" } }}>
+        <Button variant="contained" startIcon={<Add />} onClick={onAdd} sx={{ ...PRIMARY_BTN_SX, px: { xs: 1.25, sm: 2 }, py: { xs: 0.5, sm: 0.75 }, fontSize: { xs: FS.base, sm: FS.md } }}>
           <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>เพิ่มนัดหมาย</Box>
           <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>เพิ่ม</Box>
         </Button>
@@ -126,12 +128,12 @@ export function ListPager({ page, pageCount, total, go, accent = ACCENT }) {
   const to = Math.min(total, page * PAGE_SIZE);
   return (
     <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" justifyContent="space-between" spacing={1}
-      sx={{ mt: 1.5, px: 1.5, py: 1, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3 }}>
-      <Typography sx={{ fontSize: "0.8rem", color: MUTED }}>
+      sx={{ mt: 1.5, px: 1.5, py: 1, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3 }}>
+      <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
         แสดง <b style={{ color: INK }}>{from}–{to}</b> จาก <b style={{ color: INK }}>{total}</b> รายการ
       </Typography>
       <Pagination count={pageCount} page={page} onChange={(_, p) => go(p)} shape="rounded" size="small" siblingCount={1}
-        sx={{ "& .MuiPaginationItem-root.Mui-selected": { bgcolor: alpha(accent, 0.1), color: accent, fontWeight: 800, border: `1px solid ${alpha(accent, 0.35)}` }, "& .MuiPaginationItem-root.Mui-selected:hover": { bgcolor: alpha(accent, 0.16) } }} />
+        sx={{ "& .MuiPaginationItem-root.Mui-selected": { bgcolor: alpha(accent, 0.1), color: accent, fontWeight: FW.bold, border: `1px solid ${alpha(accent, 0.35)}` }, "& .MuiPaginationItem-root.Mui-selected:hover": { bgcolor: alpha(accent, 0.16) } }} />
     </Stack>
   );
 }
@@ -140,15 +142,15 @@ export function ListPager({ page, pageCount, total, go, accent = ACCENT }) {
 /** @param options ตัวเลือกมุมมอง (ไม่ส่ง = รายการ · ปฏิทิน) — ตารางงานช่างเพิ่ม "รายวัน" (25 พ.ย. 2569) */
 export function SalesViewToggle({ view, onView, accent = ACCENT, options }) {
   return (
-    <Stack direction="row" sx={{ p: "3px", borderRadius: "10px", bgcolor: "#eef2f7", flexShrink: 0 }}>
+    <Stack direction="row" sx={{ p: "3px", borderRadius: "10px", bgcolor: C.fill, flexShrink: 0 }}>
       {(options || [
         { k: "list", label: "รายการนัด", hint: "รายการนัดเรียงตามวัน — ที่จะถึง · ต้องติดตาม · ที่ผ่านมา", icon: <ViewAgendaRounded sx={{ fontSize: 18 }} /> },
         { k: "calendar", label: "ปฏิทินทั้งเดือน", hint: "ปฏิทินทั้งเดือน — เห็นนัดทุกวันในเดือน", icon: <CalendarMonthRounded sx={{ fontSize: 18 }} /> },
       ]).map((o) => (
         <ButtonBase key={o.k} onClick={() => onView(o.k)} title={o.hint || o.label} aria-label={o.label} aria-pressed={view === o.k}
           sx={{
-            gap: 0.6, height: 32, px: { xs: 1, sm: 1.5 }, borderRadius: "8px", fontSize: "0.8rem", fontWeight: 800,
-            color: view === o.k ? accent : MUTED, bgcolor: view === o.k ? "#fff" : "transparent",
+            gap: 0.6, height: 32, px: { xs: 1, sm: 1.5 }, borderRadius: "8px", fontSize: FS.sm, fontWeight: FW.bold,
+            color: view === o.k ? accent : MUTED, bgcolor: view === o.k ? C.white : "transparent",
             boxShadow: view === o.k ? "0 1px 2px rgba(15,23,42,.12)" : "none",
           }}>
           {o.icon}
@@ -171,33 +173,33 @@ function Row({ r, onOpen, showOwner, note }) {
         opacity: cancelled ? 0.6 : 1,
       }}>
       <Box sx={{ width: 52, flexShrink: 0, pt: 0.25 }}>
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: r.time === "ทั้งวัน" ? MUTED : INK, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: r.time === "ทั้งวัน" ? MUTED : INK, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>
           {r.time === "ทั้งวัน" ? "ทั้งวัน" : r.time.split("–")[0]}
         </Typography>
-        {r.time.includes("–") && <Typography sx={{ fontSize: "0.7rem", color: MUTED }}>{r.time.split("–")[1]}</Typography>}
+        {r.time.includes("–") && <Typography sx={{ fontSize: FS.micro, color: MUTED }}>{r.time.split("–")[1]}</Typography>}
       </Box>
       <Box sx={{ width: 3, borderRadius: 2, flexShrink: 0, bgcolor: cancelled ? FAINT : r.type.color }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-          <Typography sx={{ fontSize: "0.72rem", fontWeight: 800, color: cancelled ? MUTED : r.type.color, whiteSpace: "nowrap" }}>{r.type.icon} {r.e.title}</Typography>
-          <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 20, px: 0.8, borderRadius: 99, fontSize: "0.66rem", fontWeight: 800, bgcolor: alpha(sm.color, 0.1), color: sm.color, whiteSpace: "nowrap" }}>
+          <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: cancelled ? MUTED : r.type.color, whiteSpace: "nowrap" }}>{r.type.icon} {r.e.title}</Typography>
+          <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 20, px: 0.8, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: alpha(sm.color, 0.1), color: sm.color, whiteSpace: "nowrap" }}>
             <Box component="span" sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: sm.color }} />{r.st}
           </Box>
         </Stack>
-        <Typography sx={{ fontSize: "0.92rem", fontWeight: 800, color: INK, lineHeight: 1.35, mt: 0.2, overflowWrap: "anywhere", textDecoration: cancelled ? "line-through" : "none" }}>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.35, mt: 0.2, overflowWrap: "anywhere", textDecoration: cancelled ? "line-through" : "none" }}>
           {r.e.site || "-"}
         </Typography>
-        <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>
+        <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
           {[r.e.company && r.e.company !== r.e.site ? r.e.company : "", r.e.contactName ? `คุณ${String(r.e.contactName).replace(/^คุณ\s*/, "")}` : "", showOwner && r.owner ? `ฝ่ายขาย: ${r.owner}` : ""].filter(Boolean).join(" · ") || "ไม่ระบุลูกค้า"}
         </Typography>
-        {note && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: note.color, mt: 0.3 }}>{note.text}</Typography>}
+        {note && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: note.color, mt: 0.3 }}>{note.text}</Typography>}
       </Box>
       <Stack alignItems="flex-end" justifyContent="space-between" sx={{ flexShrink: 0 }}>
         <ChevronRight sx={{ color: FAINT, fontSize: 20 }} />
         {r.photos > 0 && (
           <Stack direction="row" spacing={0.3} alignItems="center" sx={{ color: MUTED }}>
             <PhotoCameraRounded sx={{ fontSize: 14 }} />
-            <Typography sx={{ fontSize: "0.7rem", fontWeight: 700 }}>{r.photos}</Typography>
+            <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi }}>{r.photos}</Typography>
           </Stack>
         )}
       </Stack>
@@ -213,11 +215,11 @@ function DayGroup({ day, rows, onOpen, showOwner, noteOf }) {
   return (
     <Box sx={{ mb: 1.5 }}>
       <Stack direction="row" alignItems="baseline" spacing={0.75} sx={{ px: 0.5, mb: 0.6 }}>
-        {rel && <Typography sx={{ fontSize: "0.82rem", fontWeight: 900, color: rel === "วันนี้" ? ACCENT : INK }}>{rel}</Typography>}
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: rel ? 600 : 800, color: rel ? MUTED : INK }}>{formatThai(d, "dddd D MMM YY")}</Typography>
-        <Typography sx={{ fontSize: "0.72rem", color: FAINT }}>· {rows.length} นัด</Typography>
+        {rel && <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: rel === "วันนี้" ? ACCENT : INK }}>{rel}</Typography>}
+        <Typography sx={{ fontSize: FS.sm, fontWeight: rel ? FW.semi : FW.bold, color: rel ? MUTED : INK }}>{formatThai(d, "dddd D MMM YY")}</Typography>
+        <Typography sx={{ fontSize: FS.xs, color: FAINT }}>· {rows.length} นัด</Typography>
       </Stack>
-      <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
+      <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
         {rows.map((r) => <Row key={r.id} r={r} onOpen={onOpen} showOwner={showOwner} note={noteOf?.(r)} />)}
       </Box>
     </Box>
@@ -275,42 +277,26 @@ export default function SalesAgenda({ events, onOpen, onAdd, showOwner, tab, onT
 
   return (
     <Box ref={pg.topRef} sx={{ scrollMarginTop: 80 }}>
-      <Stack direction="row" spacing={0.75} sx={{ mb: 0.75, overflowX: "auto", pb: 0.25 }}>
-        {tabs.map((t) => {
-          const on = tab === t.k;
-          return (
-            <ButtonBase key={t.k} onClick={() => onTab(t.k)}
-              sx={{
-                flexShrink: 0, gap: 0.6, px: 1.5, py: 0.7, borderRadius: 99, fontSize: "0.82rem", fontWeight: 800,
-                border: `1px solid ${on ? INK : LINE}`, bgcolor: on ? INK : "#fff", color: on ? "#fff" : INK_2,
-              }}>
-              {t.label}
-              <Box component="span" sx={{ minWidth: 20, height: 20, px: 0.6, borderRadius: 99, display: "inline-flex", alignItems: "center", justifyContent: "center", fontSize: "0.7rem", bgcolor: on ? "rgba(255,255,255,.18)" : t.color && t.n ? alpha(t.color, 0.12) : SURFACE, color: on ? "#fff" : t.color && t.n ? t.color : MUTED }}>
-                {t.n}
-              </Box>
-            </ButtonBase>
-          );
-        })}
-      </Stack>
-      <Typography sx={{ px: 0.5, mb: 1.5, fontSize: "0.76rem", color: MUTED }}>
+      <MobileStatusPills value={tab} onChange={onTab} sx={{ mb: 0.75 }} items={tabs.map((t) => ({ value: t.k, label: t.label, count: t.n, alert: t.color === C.red || t.k === "follow" }))} />
+      <Typography sx={{ px: 0.5, mb: 1.5, fontSize: FS.sm, color: MUTED }}>
         {tabs.find((t) => t.k === tab)?.desc}
       </Typography>
 
       {list.length === 0 ? (
-        <Box sx={{ py: 5, px: 2, textAlign: "center", bgcolor: "#fff", border: `1px dashed ${LINE}`, borderRadius: 3 }}>
+        <Box sx={{ py: 5, px: 2, textAlign: "center", bgcolor: C.white, border: `1px dashed ${LINE}`, borderRadius: 3 }}>
           <EventAvailableRounded sx={{ fontSize: 34, color: FAINT }} />
-          <Typography sx={{ mt: 0.75, fontWeight: 800, color: INK_2 }}>
+          <Typography sx={{ mt: 0.75, fontWeight: FW.bold, color: INK_2 }}>
             {tab === "follow" ? "ไม่มีนัดที่ต้องติดตาม" : tab === "history" ? "ยังไม่มีนัดที่ปิดงานหรือยกเลิก" : "ไม่มีนัดที่จะถึง"}
           </Typography>
-          <Typography sx={{ fontSize: "0.8rem", color: MUTED }}>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
             {tab === "follow" ? "ทุกนัดบันทึกเข้าพบและปิดงานเรียบร้อย" : "กด “เพิ่มนัดหมาย” เพื่อลงนัดใหม่"}
           </Typography>
           {tab !== "follow" && (
-            <Button startIcon={<Add />} onClick={onAdd} sx={{ mt: 1.5, textTransform: "none", fontWeight: 800 }}>เพิ่มนัดหมาย</Button>
+            <Button startIcon={<Add />} onClick={onAdd} sx={{ mt: 1.5, textTransform: "none", fontWeight: FW.bold }}>เพิ่มนัดหมาย</Button>
           )}
         </Box>
       ) : tab === "follow" ? (
-        <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
+        <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
           {list.map((r) => <Row key={r.id} r={r} onOpen={onOpen} showOwner={showOwner} note={followNote(r)} />)}
         </Box>
       ) : (

@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 /**
  * billing.js (ฝั่งหน้าจอ) — สถานะ/ยอดของการวางบิลและรับเงิน
  *
@@ -32,11 +33,11 @@ export const previewAmounts = ({ amountBeforeVat, vatRate = 7, whtRate = 3 }) =>
 };
 
 export const BILLING_STATE_META = {
-  not_invoiced: { label: "ยังไม่วางบิล", color: "#64748b" },
-  unpaid: { label: "รอชำระ", color: "#3b82f6" },
-  partial: { label: "ชำระบางส่วน", color: "#f59e0b" },
-  overdue: { label: "เลยกำหนดชำระ", color: "#dc2626" },
-  paid: { label: "ชำระครบแล้ว", color: "#10b981" },
+  not_invoiced: { label: "ยังไม่วางบิล", color: C.muted },
+  unpaid: { label: "รอชำระ", color: C.blue },
+  partial: { label: "ชำระบางส่วน", color: C.amber },
+  overdue: { label: "เลยกำหนดชำระ", color: C.red },
+  paid: { label: "ชำระครบแล้ว", color: C.green },
 };
 
 /**

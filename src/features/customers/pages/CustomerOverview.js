@@ -15,6 +15,7 @@
  * ⚠️ หน้านี้ไม่เก็บข้อมูลใหม่เลย — ใช้ "ตรรกะกลาง" ชุดเดียวกับหน้าอื่นเป๊ะๆ (groupEventsByContract /
  * contractStatusInfo / getFollowUpInfo / buildDaysPastDueMap) ห้ามคำนวณเกณฑ์ซ้ำเองในไฟล์นี้
  */
+import { FW, FS, C } from "@/shared/theme";
 import { FilterArea } from "@/shared/ui/MobileFilterSheet";
 import { useEffect, useMemo, useRef, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
@@ -66,27 +67,27 @@ const norm = (s) => String(s || "").trim().replace(/\s+/g, " ");
 const nameOf = (company, site) => norm(company) || norm(site);
 
 const Num = ({ v, alert, money }) => (
-  <Typography component="span" sx={{ fontWeight: v ? 800 : 500, fontSize: "0.88rem", color: !v ? FAINT : alert ? DANGER : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+  <Typography component="span" sx={{ fontWeight: v ? FW.bold : FW.medium, fontSize: FS.md, color: !v ? FAINT : alert ? DANGER : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
     {v ? (money ? baht(v) : v) : "—"}
   </Typography>
 );
 
 /** แถว "สิ่งที่ต้องติดตาม" — จุดสี + หัวข้อ + คำอธิบาย (พื้นขาว ไม่ใช้พื้นสี) */
 const TrackRow = ({ color, title, sub, onClick }) => (
-  <Box onClick={onClick} sx={{ display: "flex", gap: 1.1, py: 1, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff", cursor: onClick ? "pointer" : "default", "&:hover": onClick ? { borderColor: FAINT } : {} }}>
+  <Box onClick={onClick} sx={{ display: "flex", gap: 1.1, py: 1, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, cursor: onClick ? "pointer" : "default", "&:hover": onClick ? { borderColor: FAINT } : {} }}>
     <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, mt: 0.75, flexShrink: 0 }} />
     <Box sx={{ minWidth: 0, flex: 1 }}>
-      <Typography sx={{ fontWeight: 800, fontSize: "0.84rem", color: INK }}>{title}</Typography>
-      {sub && <Typography sx={{ fontSize: "0.74rem", color: MUTED }}>{sub}</Typography>}
+      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK }}>{title}</Typography>
+      {sub && <Typography sx={{ fontSize: FS.xs, color: MUTED }}>{sub}</Typography>}
     </Box>
-    {onClick && <ChevronRight sx={{ color: "#cbd5e1", alignSelf: "center" }} />}
+    {onClick && <ChevronRight sx={{ color: C.lineStrong, alignSelf: "center" }} />}
   </Box>
 );
 
 const Section = ({ title, children, action }) => (
   <Box>
     <Stack direction="row" alignItems="center" sx={{ mb: 0.75 }}>
-      <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "0.84rem", color: INK }}>{title}</Typography>
+      <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.base, color: INK }}>{title}</Typography>
       {action}
     </Stack>
     {children}
@@ -252,18 +253,18 @@ export default function CustomerOverview() {
 
   const flagsOf = (c) => [
     c.expired.length && { color: DANGER, text: `สัญญาหมดอายุ ${c.expired.length}`, strong: true },
-    c.expiring.length && { color: "#d97706", text: `ใกล้หมดอายุ ${c.expiring.length}` },
+    c.expiring.length && { color: C.amber, text: `ใกล้หมดอายุ ${c.expiring.length}` },
     c.overdueJobCount && { color: DANGER, text: `งานค้าง ${c.overdueJobCount}`, strong: true },
-    c.overdueRounds.length && { color: "#2563eb", text: `รอบยังไม่วางแผน ${c.overdueRounds.length}` },
-    c.quotationPending.length && { color: "#7c3aed", text: `ใบเสนอราคารอผล ${c.quotationPending.length}` },
+    c.overdueRounds.length && { color: C.blue, text: `รอบยังไม่วางแผน ${c.overdueRounds.length}` },
+    c.quotationPending.length && { color: C.purple, text: `ใบเสนอราคารอผล ${c.quotationPending.length}` },
   ].filter(Boolean);
 
   const Who = ({ c, size = 34 }) => (
     <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
-      <Avatar variant="rounded" sx={{ width: size, height: size, borderRadius: 2, fontSize: size * 0.4, fontWeight: 800, bgcolor: personColor(c.name) }}>{personInitial(c.name)}</Avatar>
+      <Avatar variant="rounded" sx={{ width: size, height: size, borderRadius: 2, fontSize: size * 0.4, fontWeight: FW.bold, bgcolor: personColor(c.name) }}>{personInitial(c.name)}</Avatar>
       <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 800, fontSize: "0.88rem", color: INK, lineHeight: 1.3 }}>{c.name}</Typography>
-        <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED, lineHeight: 1.3 }}>
+        <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK, lineHeight: 1.3 }}>{c.name}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.3 }}>
           {c.siteList.length > 1 ? `${c.siteList.length} โครงการ` : c.siteList[0] && c.siteList[0] !== c.name ? c.siteList[0] : c.records.length ? "ในทะเบียนลูกค้า" : "จากงานในระบบ"}
         </Typography>
       </Box>
@@ -345,10 +346,10 @@ export default function CustomerOverview() {
                     <TableCell sx={{ maxWidth: 200 }}>
                       {c.contact?.cName || c.contact?.tel ? (
                         <>
-                          <Typography noWrap sx={{ fontSize: "0.84rem", color: INK }}>{c.contact?.cName || "—"}</Typography>
-                          {c.contact?.tel && <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED, fontVariantNumeric: "tabular-nums" }}>{c.contact.tel}</Typography>}
+                          <Typography noWrap sx={{ fontSize: FS.base, color: INK }}>{c.contact?.cName || "—"}</Typography>
+                          {c.contact?.tel && <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{c.contact.tel}</Typography>}
                         </>
-                      ) : <Typography sx={{ fontSize: "0.84rem", color: FAINT }}>—</Typography>}
+                      ) : <Typography sx={{ fontSize: FS.base, color: FAINT }}>—</Typography>}
                     </TableCell>
                     <TableCell align="right"><Num v={c.jobCount} /></TableCell>
                     <TableCell align="right"><Num v={c.contracts.length} /></TableCell>
@@ -357,14 +358,14 @@ export default function CustomerOverview() {
                       {flags.length ? (
                         <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap" }}>
                           {flags.slice(0, 2).map((f) => <DotLabel key={f.text} color={f.color} strong={f.strong}>{f.text}</DotLabel>)}
-                          {flags.length > 2 && <Typography sx={{ fontSize: "0.72rem", color: MUTED, alignSelf: "center" }}>+{flags.length - 2}</Typography>}
+                          {flags.length > 2 && <Typography sx={{ fontSize: FS.xs, color: MUTED, alignSelf: "center" }}>+{flags.length - 2}</Typography>}
                         </Stack>
-                      ) : <Typography sx={{ fontSize: "0.8rem", color: FAINT }}>ไม่มี</Typography>}
+                      ) : <Typography sx={{ fontSize: FS.sm, color: FAINT }}>ไม่มี</Typography>}
                     </TableCell>
                     <TableCell sx={{ whiteSpace: "nowrap" }}>
-                      <Typography sx={{ fontSize: "0.8rem", color: c.lastActivity ? INK_2 : FAINT }}>{c.lastActivity ? thaiDate(c.lastActivity) : "—"}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: c.lastActivity ? INK_2 : FAINT }}>{c.lastActivity ? thaiDate(c.lastActivity) : "—"}</Typography>
                     </TableCell>
-                    <TableCell><ChevronRight sx={{ color: "#cbd5e1" }} /></TableCell>
+                    <TableCell><ChevronRight sx={{ color: C.lineStrong }} /></TableCell>
                   </TableRow>
                 );
               })}
@@ -377,16 +378,16 @@ export default function CustomerOverview() {
             const flags = flagsOf(c);
             return (
               <Box key={c.key} role="button" onClick={() => setSelectedKey(c.key)}
-                sx={{ minWidth: 0, p: 1.5, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, cursor: "pointer", boxShadow: CARD_SHADOW, "&:active": { bgcolor: SURFACE } }}>
+                sx={{ minWidth: 0, p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, cursor: "pointer", boxShadow: CARD_SHADOW, "&:active": { bgcolor: SURFACE } }}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Box sx={{ flex: 1, minWidth: 0 }}><Who c={c} /></Box>
-                  <ChevronRight sx={{ color: "#cbd5e1" }} />
+                  <ChevronRight sx={{ color: C.lineStrong }} />
                 </Stack>
                 <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", mt: 1.25, pt: 1.25, borderTop: `1px solid ${LINE}` }}>
                   {[["งาน", c.jobCount], ["สัญญา", c.contracts.length], ["มูลค่างาน", c.totalValue, true]].map(([l, v, money], i) => (
                     <Box key={l} sx={{ textAlign: "center", borderLeft: i ? `1px solid ${LINE}` : 0, minWidth: 0 }}>
                       <Num v={v} money={money} />
-                      <Typography noWrap sx={{ fontSize: "0.66rem", color: MUTED }}>{l}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>{l}</Typography>
                     </Box>
                   ))}
                 </Box>
@@ -403,12 +404,12 @@ export default function CustomerOverview() {
 
       {!loading && filtered.length > 0 && (
         <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
-          <Typography sx={{ flex: 1, fontSize: "0.76rem", color: MUTED }}>
+          <Typography sx={{ flex: 1, fontSize: FS.sm, color: MUTED }}>
             {pageCount > 1 ? `แสดง ${(cur - 1) * PAGE_SIZE + 1}–${(cur - 1) * PAGE_SIZE + paged.length} จาก ` : ""}{filtered.length} ราย
           </Typography>
           {pageCount > 1 && (
             <Pagination count={pageCount} page={cur} onChange={(_, n) => setPage(n)} shape="rounded" size={isDesktop ? "medium" : "small"} siblingCount={isDesktop ? 1 : 0}
-              sx={{ "& .Mui-selected": { bgcolor: "#eff6ff !important", color: "#1d4ed8", borderColor: "#bfdbfe" } }} />
+              sx={{ "& .Mui-selected": { bgcolor: `${C.blueSoft} !important`, color: C.blueDark, borderColor: C.blueLine } }} />
           )}
         </Stack>
       )}
@@ -417,29 +418,29 @@ export default function CustomerOverview() {
       <Dialog open={Boolean(selected)} onClose={() => setSelectedKey("")} fullWidth maxWidth="md" fullScreen={fullScreen} PaperProps={{ sx: { borderRadius: fullScreen ? 0 : 3, bgcolor: SURFACE } }}>
         {selected && (
           <>
-            <Box sx={{ px: 2.5, py: 2, bgcolor: "#fff", borderBottom: `1px solid ${LINE}` }}>
+            <Box sx={{ px: 2.5, py: 2, bgcolor: C.white, borderBottom: `1px solid ${LINE}` }}>
               <Stack direction="row" spacing={1.5} alignItems="center">
                 <Box sx={{ flex: 1, minWidth: 0 }}><Who c={selected} size={40} /></Box>
                 <IconButton aria-label="ปิด" onClick={() => setSelectedKey("")}><Close /></IconButton>
               </Stack>
-              <Typography sx={{ fontSize: "0.74rem", color: MUTED, mt: 0.75 }}>
+              <Typography sx={{ fontSize: FS.xs, color: MUTED, mt: 0.75 }}>
                 {selected.lastActivity ? `เคลื่อนไหวล่าสุด ${formatThai(moment(selected.lastActivity).locale("th"), "D MMM YYYY")}` : "ยังไม่มีงานในระบบ"}
               </Typography>
             </Box>
             <DialogContent sx={{ px: 2.5, py: 2 }}>
               <Stack spacing={2}>
-                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 2.5, py: 1.25 }}>
+                <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 2.5, py: 1.25 }}>
                   {[["งาน", selected.jobCount], ["สัญญา", selected.contracts.length], ["มูลค่างาน", selected.totalValue, true], ["เอกสาร", selected.docs.length]].map(([l, v, money], i) => (
                     <Box key={l} sx={{ textAlign: "center", borderLeft: i ? `1px solid ${LINE}` : 0, minWidth: 0, px: 0.5 }}>
                       <Num v={v} money={money} />
-                      <Typography noWrap sx={{ fontSize: "0.68rem", color: MUTED }}>{l}</Typography>
+                      <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>{l}</Typography>
                     </Box>
                   ))}
                 </Box>
 
                 <Section title="ข้อมูลติดต่อ">
                   {selected.contact ? (
-                    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 2.5, p: 1.5, display: "grid", gap: 0.9 }}>
+                    <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 2.5, p: 1.5, display: "grid", gap: 0.9 }}>
                       {[
                         [Person, selected.contact.cName],
                         [Phone, selected.contact.tel, selected.contact.tel && `tel:${selected.contact.tel}`],
@@ -450,15 +451,15 @@ export default function CustomerOverview() {
                         <Stack key={v} direction="row" spacing={1} alignItems="flex-start">
                           <Icon sx={{ fontSize: 17, color: MUTED, mt: 0.2 }} />
                           <Typography component={href ? "a" : "span"} href={href || undefined}
-                            sx={{ fontSize: "0.86rem", color: href ? "#2563eb" : INK, textDecoration: "none", whiteSpace: "pre-line", wordBreak: "break-word" }}>{v}</Typography>
+                            sx={{ fontSize: FS.base, color: href ? C.blue : INK, textDecoration: "none", whiteSpace: "pre-line", wordBreak: "break-word" }}>{v}</Typography>
                         </Stack>
                       ))}
                       {!selected.contact.cName && !selected.contact.tel && !selected.contact.cEmail && !selected.contact.address && !selected.contact.tax && (
-                        <Typography sx={{ fontSize: "0.82rem", color: MUTED }}>ยังไม่ได้กรอกข้อมูลติดต่อในทะเบียนลูกค้า</Typography>
+                        <Typography sx={{ fontSize: FS.base, color: MUTED }}>ยังไม่ได้กรอกข้อมูลติดต่อในทะเบียนลูกค้า</Typography>
                       )}
                     </Box>
                   ) : (
-                    <Typography sx={{ fontSize: "0.82rem", color: MUTED }}>ลูกค้ารายนี้ยังไม่อยู่ในทะเบียนลูกค้า (มาจากงานในระบบ) — เพิ่มได้ที่แท็บ "ทะเบียนลูกค้า"</Typography>
+                    <Typography sx={{ fontSize: FS.base, color: MUTED }}>ลูกค้ารายนี้ยังไม่อยู่ในทะเบียนลูกค้า (มาจากงานในระบบ) — เพิ่มได้ที่แท็บ "ทะเบียนลูกค้า"</Typography>
                   )}
                 </Section>
 
@@ -473,20 +474,20 @@ export default function CustomerOverview() {
                 {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "ให้ดูมีอะไรให้ชัดเจน ละเอียดกว่านี้") สัญญา + งานทั้งหมดของลูกค้า */}
                 {selected.contracts.length > 0 && (
                   <Section title={`สัญญา (${selected.contracts.length})`}>
-                    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 2.5 }}>
+                    <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 2.5 }}>
                       {selected.contracts.slice().sort((a, b) => String(b.contractStart || "").localeCompare(String(a.contractStart || ""))).map((c, i) => {
-                        const st = selected.renewedKeys.has(c.key) ? { label: "ต่อสัญญาแล้ว", color: "#64748b" } : contractStatusInfo(c);
+                        const st = selected.renewedKeys.has(c.key) ? { label: "ต่อสัญญาแล้ว", color: C.muted } : contractStatusInfo(c);
                         return (
                           <Stack key={c.key} direction="row" alignItems="center" spacing={1.25} sx={{ px: 1.5, py: 1, borderTop: i ? `1px solid ${LINE}` : 0 }}>
                             <Box sx={{ flex: 1, minWidth: 0 }}>
-                              <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: 800, color: INK }}>{[c.contractNo || "ไม่ระบุเลขสัญญา", c.title, c.system].filter(Boolean).join(" · ")}</Typography>
-                              <Typography noWrap sx={{ fontSize: "0.72rem", color: MUTED }}>
+                              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{[c.contractNo || "ไม่ระบุเลขสัญญา", c.title, c.system].filter(Boolean).join(" · ")}</Typography>
+                              <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>
                                 {[c.site, c.contractStart || c.contractEnd ? `${c.contractStart ? thaiDate(c.contractStart) : "?"} – ${c.contractEnd ? thaiDate(c.contractEnd) : "?"}` : "", c.visitCount ? `${c.visitCount} ครั้ง` : ""].filter(Boolean).join(" · ")}
                               </Typography>
                             </Box>
                             <Box sx={{ textAlign: "right", flexShrink: 0 }}>
                               {st && <DotLabel color={st.color}>{st.label}</DotLabel>}
-                              {Number(c.jobValue) > 0 && <Typography sx={{ fontSize: "0.74rem", fontWeight: 800, color: INK, mt: 0.25 }}>{baht(c.jobValue)}</Typography>}
+                              {Number(c.jobValue) > 0 && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: INK, mt: 0.25 }}>{baht(c.jobValue)}</Typography>}
                             </Box>
                           </Stack>
                         );
@@ -504,16 +505,16 @@ export default function CustomerOverview() {
                         sub={`${c.site || "ไม่ระบุโครงการ"} · สิ้นสุด ${thaiDate(c.contractEnd)}`} />
                     ))}
                     {selected.expiring.map((c) => (
-                      <TrackRow key={`eg-${c.key}`} color="#d97706" title={`${contractStatusInfo(c)?.label || "ใกล้หมดอายุ"}${c.contractNo ? ` · ${c.contractNo}` : ""}`}
+                      <TrackRow key={`eg-${c.key}`} color={C.amber} title={`${contractStatusInfo(c)?.label || "ใกล้หมดอายุ"}${c.contractNo ? ` · ${c.contractNo}` : ""}`}
                         sub={`${c.site || "ไม่ระบุโครงการ"} · สิ้นสุด ${thaiDate(c.contractEnd)}`} />
                     ))}
                     {selected.overdueRounds.map((c) => (
-                      <TrackRow key={`or-${c.key}`} color="#2563eb" title={`ยังไม่ได้วางแผนรอบถัดไป${c.contractNo ? ` · ${c.contractNo}` : ""}`} sub={c.site || "ไม่ระบุโครงการ"} />
+                      <TrackRow key={`or-${c.key}`} color={C.blue} title={`ยังไม่ได้วางแผนรอบถัดไป${c.contractNo ? ` · ${c.contractNo}` : ""}`} sub={c.site || "ไม่ระบุโครงการ"} />
                     ))}
                     {selected.quotationPending.map((e) => {
                       const info = getFollowUpInfo(e);
                       return (
-                        <TrackRow key={`q-${e._id}`} color="#7c3aed" onClick={() => navigate(`/finance?jobId=${e._id}`)}
+                        <TrackRow key={`q-${e._id}`} color={C.purple} onClick={() => navigate(`/finance?jobId=${e._id}`)}
                           title={`ใบเสนอราคารอผล${e.quotationAmount ? ` · ${baht(e.quotationAmount)}` : ""}`}
                           sub={`${e.site || e.title || "ไม่ระบุงาน"}${info ? ` · เงียบ ${info.daysSinceLastContact} วัน` : ""}`} />
                       );
@@ -522,17 +523,17 @@ export default function CustomerOverview() {
                       <TrackRow color={DANGER} title={`งานค้างเกินกำหนด ${selected.overdueJobCount} งาน`} sub="ดูรายละเอียดที่หน้าการดำเนินงาน"
                         onClick={() => navigate("/operation?group=overdue")} />
                     )}
-                    {!selected.attention && <Typography sx={{ fontSize: "0.82rem", color: MUTED }}>ไม่มีเรื่องที่ต้องติดตามตอนนี้</Typography>}
+                    {!selected.attention && <Typography sx={{ fontSize: FS.base, color: MUTED }}>ไม่มีเรื่องที่ต้องติดตามตอนนี้</Typography>}
                   </Stack>
                 </Section>
 
                 {selected.docs.length > 0 && (
                   <Section title="เอกสารที่ออกล่าสุด">
-                    <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 2.5 }}>
+                    <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 2.5 }}>
                       {selected.docs.slice().sort((a, b) => new Date(b.issuedAt) - new Date(a.issuedAt)).slice(0, 5).map((d, i) => (
                         <Stack key={d._id} direction="row" spacing={1} sx={{ px: 1.5, py: 1, borderTop: i ? `1px solid ${LINE}` : 0 }}>
-                          <Typography sx={{ fontSize: "0.8rem", color: MUTED, minWidth: 74, fontVariantNumeric: "tabular-nums" }}>{formatThai(moment(d.issuedAt), "DD/MM/YY")}</Typography>
-                          <Typography noWrap sx={{ fontSize: "0.82rem", color: INK, flex: 1, minWidth: 0 }}>{d.docNumber} · {d.docType === "workNotice" ? "ใบแจ้งเข้างาน" : "ใบส่งมอบงาน"}</Typography>
+                          <Typography sx={{ fontSize: FS.sm, color: MUTED, minWidth: 74, fontVariantNumeric: "tabular-nums" }}>{formatThai(moment(d.issuedAt), "DD/MM/YY")}</Typography>
+                          <Typography noWrap sx={{ fontSize: FS.base, color: INK, flex: 1, minWidth: 0 }}>{d.docNumber} · {d.docType === "workNotice" ? "ใบแจ้งเข้างาน" : "ใบส่งมอบงาน"}</Typography>
                         </Stack>
                       ))}
                     </Box>
@@ -542,7 +543,7 @@ export default function CustomerOverview() {
                 {/* ⚠️ ต้องส่ง year=all ไปด้วยเสมอ — ไม่งั้นสัญญาปีก่อนๆ (กลุ่มที่หมดอายุแล้ว) จะไม่ขึ้น */}
                 <Button fullWidth endIcon={<OpenInNew sx={{ fontSize: 17 }} />}
                   onClick={() => navigate(`/contracts?view=all&year=all&q=${encodeURIComponent(selected.name)}`)}
-                  sx={{ textTransform: "none", fontWeight: 700, justifyContent: "space-between", border: `1px solid ${LINE}`, borderRadius: 2, color: INK_2, bgcolor: "#fff" }}>
+                  sx={{ textTransform: "none", fontWeight: FW.semi, justifyContent: "space-between", border: `1px solid ${LINE}`, borderRadius: 2, color: INK_2, bgcolor: C.white }}>
                   ดูงานและสัญญาทั้งหมดในหน้าภาพรวมงาน
                 </Button>
               </Stack>

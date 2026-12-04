@@ -6,6 +6,7 @@
  * ⚠️ ช่างเห็นเฉพาะของตัวเอง (server กรอง) — หัวหน้าเห็นทั้งบริษัทและกรองรายคนได้
  * ⚠️ ไม่มีเพดานงบ (ตามที่ผู้ใช้เลือก "ติดตามยอดและรายงาน") — หน้านี้รายงานอย่างเดียว ไม่บล็อกการเบิก
  */
+import { C, FW, FS } from "@/shared/theme";
 import { memo, useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
 import { Link as RouterLink } from "react-router-dom";
@@ -17,7 +18,7 @@ import {
   ButtonBase,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { CalendarMonthRounded as CalendarMonth, BarChartRounded as BarChart, DonutLargeRounded as DonutLarge, WorkRounded as Work, EngineeringRounded as Engineering, ReceiptLongRounded as ReceiptLong, InsightsRounded as Insights, WarningAmberRounded as WarningAmber, CloseRounded as Close, ExpandMoreRounded as ExpandMore, ChevronRightRounded as ChevronRight, GroupsRounded as Groups } from "@mui/icons-material";
+import { CalendarMonthRounded as CalendarMonth, BarChartRounded as BarChart, DonutLargeRounded as DonutLarge, WorkRounded as Work, ContactPageRounded as WagePage, ReceiptLongRounded as ReceiptLong, InsightsRounded as Insights, WarningAmberRounded as WarningAmber, CloseRounded as Close, ExpandMoreRounded as ExpandMore, ChevronRightRounded as ChevronRight, GroupsRounded as Groups } from "@mui/icons-material";
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import MobileSheet from "@/shared/ui/MobileSheet";
@@ -71,17 +72,16 @@ const Kpi = ({ label, value, sub, color, highlight, followup = false, active }) 
     <Box sx={{
       position: "relative", overflow: "hidden",
       p: { xs: 1.25, sm: 1.5 }, pt: { xs: 1.5, sm: 1.75 }, borderRadius: 2.5, minWidth: 0,
-      bgcolor: tint ? alpha(color, 0.06) : "#fff",
-      border: `1px solid ${tint ? alpha(color, 0.3) : BORDER_MAIN}`,
-      "&::before": on ? { content: '""', position: "absolute", top: 0, left: 0, right: 0, height: 3, bgcolor: color } : {},
+      bgcolor: tint && followup ? alpha(color, 0.06) : C.white,
+      border: `1px solid ${tint && followup ? alpha(color, 0.3) : BORDER_MAIN}`,
     }}>
       <Stack direction="row" alignItems="center" spacing={0.6} sx={{ minWidth: 0 }}>
-        <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: on ? color : "#cbd5e1", flexShrink: 0 }} />
-        <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 700, lineHeight: 1.3 }} noWrap>{label}</Typography>
+        <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: on ? color : C.lineStrong, flexShrink: 0 }} />
+        <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, lineHeight: 1.3 }} noWrap>{label}</Typography>
       </Stack>
       <Typography sx={{
-        fontWeight: 800, fontSize: { xs: "1.08rem", sm: "1.3rem" }, lineHeight: 1.25, mt: 0.4,
-        color: on ? color : "#94a3b8", fontVariantNumeric: "tabular-nums",
+        fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, lineHeight: 1.25, mt: 0.4,
+        color: !on ? C.faint : followup ? color : C.ink, fontVariantNumeric: "tabular-nums",
       }} noWrap>
         {value}
       </Typography>
@@ -100,17 +100,17 @@ const Kpi = ({ label, value, sub, color, highlight, followup = false, active }) 
  */
 const PANEL_KEY = (title) => `expReport.fold.${String(title || "").replace(/\s*\(.*\)\s*$/, "").trim()}`;
 const readFold = (title) => { try { return localStorage.getItem(PANEL_KEY(title)) === "1"; } catch { return false; } };
-const Panel = ({ title, hint, children, action, icon, color = "#475569" }) => {
+const Panel = ({ title, hint, children, action, icon, color = C.sub }) => {
   const [folded, setFolded] = useState(() => readFold(title));
   const toggle = () => setFolded((f) => {
     try { localStorage.setItem(PANEL_KEY(title), f ? "0" : "1"); } catch { /* ไม่มีที่เก็บ = ไม่จำ */ }
     return !f;
   });
   return (
-    <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, minWidth: 0, overflow: "hidden", alignSelf: folded ? "start" : "stretch" }}>
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, minWidth: 0, overflow: "hidden", alignSelf: folded ? "start" : "stretch" }}>
       <Stack direction="row" alignItems="center" useFlexGap flexWrap={{ xs: "wrap", sm: "nowrap" }} onClick={toggle} role="button" aria-expanded={!folded}
-        sx={{ columnGap: 1.25, rowGap: 1, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.4 }, borderBottom: folded ? "none" : `1px solid #f1f5f9`,
-          cursor: "pointer", userSelect: "none", transition: "background-color .15s", "&:hover": { bgcolor: "#f8fafc" } }}>
+        sx={{ columnGap: 1.25, rowGap: 1, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.4 }, borderBottom: folded ? "none" : `1px solid ${C.fill}`,
+          cursor: "pointer", userSelect: "none", transition: "background-color .15s", "&:hover": { bgcolor: C.surface } }}>
         {icon && (
           <Box sx={{
             width: 34, height: 34, borderRadius: 2, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
@@ -120,8 +120,8 @@ const Panel = ({ title, hint, children, action, icon, color = "#475569" }) => {
           </Box>
         )}
         <Box sx={{ flex: "1 1 200px", minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 800, fontSize: { xs: "0.98rem", sm: "1.05rem" }, color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
-          {hint && <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, lineHeight: 1.45 }}>{hint}</Typography>}
+          <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
+          {hint && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.45 }}>{hint}</Typography>}
         </Box>
         {/* ⚠️ มือถือ: ปุ่มด้านขวาลงบรรทัดใหม่เต็มความกว้าง — ไม่งั้นชื่อหัวข้อถูกบีบจนตัดทีละคำ · ซ่อนตอนพับ */}
         {action && !folded && (
@@ -129,7 +129,7 @@ const Panel = ({ title, hint, children, action, icon, color = "#475569" }) => {
         )}
         <Tooltip title={folded ? "กางหัวข้อนี้" : "พับหัวข้อนี้"}>
           <IconButton size="small" aria-label={folded ? "กาง" : "พับ"} onClick={(e) => { e.stopPropagation(); toggle(); }}
-            sx={{ flexShrink: 0, color: TEXT_SUB, bgcolor: folded ? "#f1f5f9" : "transparent", "& svg": { transition: "transform .2s", transform: folded ? "rotate(-90deg)" : "none" } }}>
+            sx={{ flexShrink: 0, color: TEXT_SUB, bgcolor: folded ? C.fill : "transparent", "& svg": { transition: "transform .2s", transform: folded ? "rotate(-90deg)" : "none" } }}>
             <ExpandMore />
           </IconButton>
         </Tooltip>
@@ -144,21 +144,21 @@ const Panel = ({ title, hint, children, action, icon, color = "#475569" }) => {
 const ADV = KIND_META.advance.color;
 /** 🎨 (11 พ.ย. 2569 ผู้ใช้: "สีสัน ธีมให้สอดคล้องกับแอพ") — สีชนิดเงินใช้สีชนิดใบของระบบเบิก (ตรงกับป้าย/PDF)
  *    ยอดหลัก (ค่าใช้จ่ายจริงรวม) = น้ำเงินหลักของแอป · ทุกยอด "ต้องติดตาม" = เหลืองอำพันสีเดียว · เลยกำหนด = แดง */
-const PRIMARY = "#2563eb";
+const PRIMARY = C.blue;
 /** กล่องตัวเลขแยกชนิดเงิน — พื้นอ่อน + ตัวเลขสีเข้มของชนิดนั้น (สีเดียวกับระบบเบิก) · ยอด 0 = กล่องเทาจาง */
 const TONE = {
   advance: { fg: KIND_META.advance.dark, bg: KIND_META.advance.soft, bd: alpha(KIND_META.advance.color, 0.28) },
   actual: { fg: KIND_META.claim.dark, bg: KIND_META.claim.soft, bd: alpha(KIND_META.claim.color, 0.28) },
   reimburse: { fg: KIND_META.reimburse.dark, bg: KIND_META.reimburse.soft, bd: alpha(KIND_META.reimburse.color, 0.28) },
-  total: { fg: "#1d4ed8", bg: "#eff6ff", bd: "#bfdbfe" },
+  total: { fg: C.blueDark, bg: C.blueSoft, bd: C.blueLine },
 };
 /** 🔁 (11 พ.ย. 2569 ผู้ใช้: "กรอบใหญ่ไป ไม่ทันสมัย") — ตัวเลขเรียบไม่มีกรอบ: จุดสี + ป้าย · ตัวเลขสีชนิดเงิน · ยอดรวม = เม็ดฟ้าอ่อน */
 /**
  * ✅ (11 พ.ย. 2569 ผู้ใช้: "ใช้คำให้ดูง่าย สอดคล้องกับตารางอื่น หัวข้อตารางที่เป็นประเภทเดียวกันให้เหมือนกัน")
  *    หัวตารางทุกตารางในหน้านี้ใช้รูปแบบเดียวกับ "สรุปตามงาน" · คอลัมน์เงินมีจุดสีชนิดเงินหน้าชื่อ
  */
-const TH_SX = { fontWeight: 700, color: "#475569", fontSize: "0.82rem", whiteSpace: "nowrap", bgcolor: "#f8fafc", py: 1.25, verticalAlign: "middle", borderBottom: `1px solid ${BORDER_MAIN}` };
-const TD_SX = { fontSize: "0.88rem", color: TEXT_MAIN, borderColor: "#f1f5f9", py: 1.1, verticalAlign: "top", fontVariantNumeric: "tabular-nums" };
+const TH_SX = { fontWeight: FW.semi, color: C.sub, fontSize: FS.base, whiteSpace: "nowrap", bgcolor: C.surface, py: 1.25, verticalAlign: "middle", borderBottom: `1px solid ${BORDER_MAIN}` };
+const TD_SX = { fontSize: FS.md, color: TEXT_MAIN, borderColor: C.fill, py: 1.1, verticalAlign: "top", fontVariantNumeric: "tabular-nums" };
 const HeadDot = ({ color, children }) => (
   <>
     <Box component="span" sx={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", bgcolor: color, mr: 0.6, verticalAlign: "1px" }} />
@@ -168,10 +168,10 @@ const HeadDot = ({ color, children }) => (
 /** ส่วนต่างของใบเคลม — คำเดียวกันทุกตาราง: คืน ฿ (พนักงานคืนบริษัท) · จ่ายเพิ่ม ฿ (บริษัทจ่ายเพิ่ม) · พอดี */
 const diffText = (diff) => {
   const d = Number(diff) || 0;
-  if (Math.abs(d) < 0.005) return { text: "พอดี", color: "#16a34a" };
+  if (Math.abs(d) < 0.005) return { text: "พอดี", color: C.green };
   return d < 0
     ? { text: `คืน ${baht(-d)}`, color: FOLLOW, hint: "ใช้น้อยกว่าที่เบิก — พนักงานคืนเงินบริษัท" }
-    : { text: `จ่ายเพิ่ม ${baht(d)}`, color: "#1d4ed8", hint: "ใช้เกินที่เบิก — บริษัทจ่ายเพิ่มให้พนักงาน" };
+    : { text: `จ่ายเพิ่ม ${baht(d)}`, color: C.blueDark, hint: "ใช้เกินที่เบิก — บริษัทจ่ายเพิ่มให้พนักงาน" };
 };
 
 const MoneyTile = ({ label, full, value, tone, strong = false }) => {
@@ -179,20 +179,20 @@ const MoneyTile = ({ label, full, value, tone, strong = false }) => {
   const on = Number(value) > 0;
   return (
     <Box title={full} sx={{ minWidth: 0, textAlign: "right" }}>
-      <Typography noWrap sx={{ fontSize: "0.7rem", fontWeight: 600, color: TEXT_SUB, lineHeight: 1.4 }}>
-        <Box component="span" sx={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", bgcolor: on || strong ? t.fg : "#cbd5e1", mr: 0.5, verticalAlign: "1px" }} />
+      <Typography noWrap sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB, lineHeight: 1.4 }}>
+        <Box component="span" sx={{ display: "inline-block", width: 6, height: 6, borderRadius: "50%", bgcolor: on || strong ? t.fg : C.lineStrong, mr: 0.5, verticalAlign: "1px" }} />
         {label}
       </Typography>
       {strong ? (
-        <Box component="span" sx={{ display: "inline-block", mt: 0.25, px: 1, py: 0.15, borderRadius: 999, bgcolor: t.bg, color: t.fg, fontSize: "1rem", fontWeight: 800, lineHeight: 1.4, ...NUM }}>{baht(value)}</Box>
+        <Box component="span" sx={{ display: "inline-block", mt: 0.25, px: 1, py: 0.15, borderRadius: 999, bgcolor: t.bg, color: t.fg, fontSize: FS.lg, fontWeight: FW.bold, lineHeight: 1.4, ...NUM }}>{baht(value)}</Box>
       ) : (
-        <Typography sx={{ fontSize: "0.98rem", fontWeight: 800, color: on ? t.fg : "#cbd5e1", lineHeight: 1.4, mt: 0.25, ...NUM }}>{baht(value)}</Typography>
+        <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: on ? t.fg : C.lineStrong, lineHeight: 1.4, mt: 0.25, ...NUM }}>{baht(value)}</Typography>
       )}
     </Box>
   );
 };
-const FOLLOW = "#d97706";
-const LATE = "#dc2626";
+const FOLLOW = C.amber;
+const LATE = C.red;
 const ACT = KIND_META.claim.color;
 /** ใบสำรองจ่าย — เงินที่พนักงานออกไปก่อน ยังไม่ผ่านระบบเบิกล่วงหน้าเลย */
 const RMB = KIND_META.reimburse.color;
@@ -201,12 +201,12 @@ const RMB = KIND_META.reimburse.color;
  * ✅ (11 พ.ย. 2569) แถบ "วิธีอ่านตัวเลข" — เงินมี 2 ทาง อธิบายด้วยคำชุดเดียวกับทุกตัวเลขในหน้า (MONEY_TERMS)
  */
 const FlowDot = ({ color, label }) => (
-  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, whiteSpace: "nowrap", fontWeight: 700, color: TEXT_MAIN }}>
+  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, whiteSpace: "nowrap", fontWeight: FW.semi, color: TEXT_MAIN }}>
     <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color }} />{label}
   </Box>
 );
 const HowToRead = () => (
-  <Box sx={{ mb: 1.25, px: 1.5, py: 1, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, fontSize: "0.78rem", color: TEXT_SUB }}>
+  <Box sx={{ mb: 1.25, px: 1.5, py: 1, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, fontSize: FS.sm, color: TEXT_SUB }}>
     <Stack direction={{ xs: "column", md: "row" }} useFlexGap sx={{ columnGap: 3, rowGap: 0.6 }} alignItems={{ md: "center" }} flexWrap="wrap">
       <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap">
         <b style={{ color: TEXT_SUB }}>บริษัทจ่ายก่อน:</b>
@@ -239,7 +239,7 @@ const MonthBars = ({ rows }) => {
                   <Box sx={{ width: "38%", maxWidth: 18, height: `${(r.reimburse / max) * 100}%`, minHeight: 3, bgcolor: RMB, borderRadius: "4px 4px 0 0" }} />
                 )}
               </Stack>
-              <Typography sx={{ fontSize: "0.68rem", color: TEXT_SUB, mt: 0.5, whiteSpace: "nowrap" }}>{monthLabel(r.key)}</Typography>
+              <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, mt: 0.5, whiteSpace: "nowrap" }}>{monthLabel(r.key)}</Typography>
             </Stack>
           </Tooltip>
         ))}
@@ -267,16 +267,16 @@ const CategoryBars = ({ rows }) => {
           <Box key={r.key}>
             {/* มือถือ: ชื่อหมวดบรรทัดบน ตัวเลขบรรทัดล่าง — ไม่ให้ชื่อหมวดถูกบีบจนตัดกลางคำ ("ค่าน้ำ / มัน") */}
             <Stack direction={{ xs: "column", sm: "row" }} justifyContent="space-between" spacing={{ xs: 0.15, sm: 1 }} sx={{ mb: 0.4 }}>
-              <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
                 <Box component="span" sx={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", bgcolor: cat.color, mr: 0.75 }} />
                 {cat.label}
               </Typography>
-              <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB }}>
+              <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>
                 {MT.advanced} {baht(r.planned)} · <b style={{ color: TEXT_MAIN }}>ใช้จริง {baht(r.actual)}</b>
                 {r.reimburse ? <> · <b style={{ color: RMB }}>{MT.reimburse} {baht(r.reimburse)}</b></> : null}
               </Typography>
             </Stack>
-            <Box sx={{ position: "relative", height: 10, borderRadius: 5, bgcolor: "#f1f5f9", overflow: "hidden" }}>
+            <Box sx={{ position: "relative", height: 10, borderRadius: 5, bgcolor: C.fill, overflow: "hidden" }}>
               <Box sx={{ position: "absolute", inset: 0, width: `${(r.planned / max) * 100}%`, bgcolor: alpha(cat.color, 0.25) }} />
               <Box sx={{ position: "absolute", top: 2, bottom: 2, left: 0, width: `${(r.actual / max) * 100}%`, bgcolor: cat.color, borderRadius: 5 }} />
             </Box>
@@ -333,9 +333,9 @@ const slipGroups = (lines) => {
 
 /** ส่วนต่างของแถว — สีเฉพาะที่มีความหมาย (เกิน = แดง · เหลือ = ฟ้า · พอดี = เขียว) */
 const diffOf = (r, hasClaim) => {
-  if (!hasClaim) return { text: "—", color: "#cbd5e1" };
-  if (!r.requested && r.actual) return { text: "เคลมเพิ่ม", hint: "ไม่มีในใบเบิก — บรรทัดนี้มีแค่ในใบเคลม", color: "#0284c7" };
-  if (r.requested && !r.actual) return { text: "ไม่มีในใบเคลม", color: "#94a3b8" };
+  if (!hasClaim) return { text: "—", color: C.lineStrong };
+  if (!r.requested && r.actual) return { text: "เคลมเพิ่ม", hint: "ไม่มีในใบเบิก — บรรทัดนี้มีแค่ในใบเคลม", color: C.cyan };
+  if (r.requested && !r.actual) return { text: "ไม่มีในใบเคลม", color: C.faint };
   const d = r.actual - r.requested;
   return diffText(d);
 };
@@ -347,7 +347,7 @@ const MiniStatus = ({ g }) => {
   const hasClaim = Boolean(g.claimNo);
   const st = hasClaim ? statusMeta(g.claimStatus, "claim") : statusMeta(g.status, g.kind === "reimburse" ? "reimburse" : "advance");
   return (
-    <Box component="span" sx={{ fontSize: "0.7rem", fontWeight: 700, px: 0.75, py: 0.15, borderRadius: 1, bgcolor: st.bg, color: st.color, whiteSpace: "nowrap" }}>
+    <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, px: 0.75, py: 0.15, borderRadius: 1, bgcolor: st.bg, color: st.color, whiteSpace: "nowrap" }}>
       {st.label}
     </Box>
   );
@@ -358,7 +358,7 @@ const DocLink = ({ id, no, onOpen }) => {
   const color = /^CLM/.test(no) ? ACT : /^RMB/.test(no) ? RMB : ADV;
   return (
     <ButtonBase onClick={(e) => { e.stopPropagation(); onOpen?.(id); }}
-      sx={{ fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 700, color, borderRadius: 0.5, "&:hover": { textDecoration: "underline" } }}>
+      sx={{ fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color, borderRadius: 0.5, "&:hover": { textDecoration: "underline" } }}>
       {no}
     </ButtonBase>
   );
@@ -373,7 +373,7 @@ const DocLink = ({ id, no, onOpen }) => {
 const SlipTable = ({ groups, onOpen, isDesktop }) => {
   if (!isDesktop) {
     return (
-      <Stack divider={<Box sx={{ borderTop: `1px solid ${BORDER_MAIN}` }} />} sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: "#fff" }}>
+      <Stack divider={<Box sx={{ borderTop: `1px solid ${BORDER_MAIN}` }} />} sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: C.white }}>
         {groups.map((g) => {
           const hasClaim = Boolean(g.claimNo);
           return (
@@ -381,21 +381,21 @@ const SlipTable = ({ groups, onOpen, isDesktop }) => {
               <Stack direction="row" alignItems="center" spacing={0.75}>
                 <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 0.5, flexWrap: "wrap" }}>
                   <DocLink id={g.docId} no={g.docNo} onOpen={onOpen} />
-                  {hasClaim && <><Typography component="span" sx={{ color: "#cbd5e1", fontSize: "0.8rem" }}>→</Typography><DocLink id={g.claimId} no={g.claimNo} onOpen={onOpen} /></>}
+                  {hasClaim && <><Typography component="span" sx={{ color: C.lineStrong, fontSize: FS.sm }}>→</Typography><DocLink id={g.claimId} no={g.claimNo} onOpen={onOpen} /></>}
                 </Box>
                 <MiniStatus g={g} />
               </Stack>
-              <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB, mt: 0.15 }}>
+              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, mt: 0.15 }}>
                 {thaiDate(g.date)} · {g.byOther ? `เบิกโดย ${g.requester}` : "เบิกเอง"}{g.shared.length ? ` · ใบนี้มีของ ${g.shared.join(", ")}` : ""}
               </Typography>
               {g.rows.map((r) => {
                 const df = diffOf(r, hasClaim);
                 return (
                   <Stack key={r.key} direction="row" alignItems="baseline" spacing={1} sx={{ mt: 0.5 }}>
-                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.82rem", color: TEXT_MAIN }}>{r.label}</Typography>
-                    <Typography sx={{ fontSize: "0.82rem", fontWeight: 600, color: g.kind === "reimburse" ? RMB : TEXT_MAIN, ...NUM }}>{baht(r.requested)}</Typography>
-                    <Typography sx={{ fontSize: "0.82rem", fontWeight: 600, color: hasClaim ? ACT : "#cbd5e1", ...NUM }}>→ {hasClaim ? baht(r.actual) : "—"}</Typography>
-                    <Typography sx={{ fontSize: "0.76rem", fontWeight: 600, color: df.color, minWidth: 56, textAlign: "right", ...NUM }}>{df.text}</Typography>
+                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: TEXT_MAIN }}>{r.label}</Typography>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: g.kind === "reimburse" ? RMB : TEXT_MAIN, ...NUM }}>{baht(r.requested)}</Typography>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: hasClaim ? ACT : C.lineStrong, ...NUM }}>→ {hasClaim ? baht(r.actual) : "—"}</Typography>
+                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: df.color, minWidth: 56, textAlign: "right", ...NUM }}>{df.text}</Typography>
                   </Stack>
                 );
               })}
@@ -407,7 +407,7 @@ const SlipTable = ({ groups, onOpen, isDesktop }) => {
   }
   const hasRmb = groups.some((g) => g.kind === "reimburse");
   return (
-    <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, overflow: "hidden", bgcolor: "#fff" }}>
+    <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, overflow: "hidden", bgcolor: C.white }}>
       <Table size="small" sx={{ "& th": TH_SX, "& td": TD_SX }}>
         <TableHead>
           <TableRow>
@@ -423,7 +423,7 @@ const SlipTable = ({ groups, onOpen, isDesktop }) => {
         <TableBody>
           {groups.map((g, gi) => {
             const hasClaim = Boolean(g.claimNo);
-            const shade = gi % 2 === 1 ? "#fbfcfe" : "#fff";
+            const shade = gi % 2 === 1 ? C.white : C.white;
             return g.rows.map((r, ri) => {
               const df = diffOf(r, hasClaim);
               const first = ri === 0;
@@ -434,11 +434,11 @@ const SlipTable = ({ groups, onOpen, isDesktop }) => {
                     {first && (
                       <>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
-                          {g.kind === "reimburse" && <Typography component="span" sx={{ fontSize: "0.7rem", color: TEXT_SUB }}>สำรองจ่าย</Typography>}
+                          {g.kind === "reimburse" && <Typography component="span" sx={{ fontSize: FS.micro, color: TEXT_SUB }}>สำรองจ่าย</Typography>}
                           <DocLink id={g.docId} no={g.docNo} onOpen={onOpen} />
-                          {hasClaim && <><Typography component="span" sx={{ color: "#cbd5e1" }}>→</Typography><DocLink id={g.claimId} no={g.claimNo} onOpen={onOpen} /></>}
+                          {hasClaim && <><Typography component="span" sx={{ color: C.lineStrong }}>→</Typography><DocLink id={g.claimId} no={g.claimNo} onOpen={onOpen} /></>}
                         </Box>
-                        <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB, mt: 0.15 }}>
+                        <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, mt: 0.15 }}>
                           {thaiDate(g.date)}{g.byOther ? ` · เบิกโดย ${g.requester}` : ""}{g.shared.length ? ` · ใบนี้มีของ ${g.shared.join(", ")}` : ""}
                         </Typography>
                       </>
@@ -446,10 +446,10 @@ const SlipTable = ({ groups, onOpen, isDesktop }) => {
                   </TableCell>
                   <TableCell>{r.label}</TableCell>
                   {/* ใบสำรองจ่าย: ยอดอยู่คอลัมน์สำรองจ่าย · เบิกล่วงหน้า/ใช้จริงเป็น "—" (ไม่มีใบ Advance) */}
-                  <TableCell align="right" sx={{ ...NUM, fontWeight: 600, color: g.kind === "reimburse" ? "#cbd5e1 !important" : undefined }}>{g.kind === "reimburse" ? "—" : baht(r.requested)}</TableCell>
-                  <TableCell align="right" sx={{ ...NUM, fontWeight: 600, color: hasClaim ? `${ACT} !important` : "#cbd5e1 !important" }}>{hasClaim ? baht(r.actual) : g.kind === "reimburse" ? "—" : "ยังไม่ส่งเคลม"}</TableCell>
-                  {hasRmb && <TableCell align="right" sx={{ ...NUM, fontWeight: 600, color: g.kind === "reimburse" ? `${RMB} !important` : "#cbd5e1 !important" }}>{g.kind === "reimburse" ? baht(r.requested) : "—"}</TableCell>}
-                  <TableCell align="right" sx={{ ...NUM, fontWeight: 600, color: `${df.color} !important` }} title={df.hint || ""}>{df.text}</TableCell>
+                  <TableCell align="right" sx={{ ...NUM, fontWeight: FW.semi, color: g.kind === "reimburse" ? `${C.lineStrong} !important` : undefined }}>{g.kind === "reimburse" ? "—" : baht(r.requested)}</TableCell>
+                  <TableCell align="right" sx={{ ...NUM, fontWeight: FW.semi, color: hasClaim ? `${ACT} !important` : `${C.lineStrong} !important` }}>{hasClaim ? baht(r.actual) : g.kind === "reimburse" ? "—" : "ยังไม่ส่งเคลม"}</TableCell>
+                  {hasRmb && <TableCell align="right" sx={{ ...NUM, fontWeight: FW.semi, color: g.kind === "reimburse" ? `${RMB} !important` : `${C.lineStrong} !important` }}>{g.kind === "reimburse" ? baht(r.requested) : "—"}</TableCell>}
+                  <TableCell align="right" sx={{ ...NUM, fontWeight: FW.semi, color: `${df.color} !important` }} title={df.hint || ""}>{df.text}</TableCell>
                   <TableCell>{first ? <MiniStatus g={g} /> : null}</TableCell>
                 </TableRow>
               );
@@ -466,11 +466,11 @@ const CatOption = ({ label, color, count }) => (
   <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 1, width: "100%", minWidth: 0, opacity: count ? 1 : 0.55 }}>
     {color
       ? <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, bgcolor: color }} />
-      : <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, border: "1.5px solid #94a3b8" }} />}
+      : <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", flexShrink: 0, border: `1.5px solid ${C.faint}` }} />}
     <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
     <Box component="span" sx={{
-      flexShrink: 0, minWidth: 28, textAlign: "center", fontSize: "0.74rem", fontWeight: 700, px: 0.75, py: 0.1, borderRadius: 99,
-      color: count ? "#334155" : "#94a3b8", bgcolor: count ? "#eef2f6" : "transparent", fontVariantNumeric: "tabular-nums",
+      flexShrink: 0, minWidth: 28, textAlign: "center", fontSize: FS.xs, fontWeight: FW.semi, px: 0.75, py: 0.1, borderRadius: 99,
+      color: count ? C.text : C.faint, bgcolor: count ? C.fill : "transparent", fontVariantNumeric: "tabular-nums",
     }}>{count || "–"}</Box>
   </Box>
 );
@@ -478,7 +478,7 @@ const CatOption = ({ label, color, count }) => (
 /** ป้ายเงินค้าง (แถวรายบุคคล) — จุดสี + ข้อความ บนพื้นอ่อน ขอบบาง */
 const AlertTag = ({ text, color }) => (
   <Box component="span" sx={{
-    display: "inline-flex", alignItems: "center", gap: 0.6, fontSize: "0.74rem", fontWeight: 700, whiteSpace: "nowrap",
+    display: "inline-flex", alignItems: "center", gap: 0.6, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap",
     px: 1, py: 0.35, borderRadius: 99, color, bgcolor: `${color}0f`, border: `1px solid ${color}33`,
   }}>
     <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: color }} />
@@ -512,22 +512,22 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
     {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ให้ทำเป็นเปิดการ์ดเด้งมาแทน พอข้อมูลเยอะมันเลื่อนลงกินพื้นที่ และดูได้ยาก")
         เดิมกางรายละเอียดใต้แถว (Collapse) → รายการยาวดันแถวคนอื่นลงไปไกล หาต่อยาก
         → แถวเป็นการ์ดสรุปอย่างเดียว · กดแล้วเปิดการ์ดรายละเอียด (มือถือ = แผ่นเลื่อนขึ้น · จอใหญ่ = หน้าต่างกลางจอ) */}
-    <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, overflow: "hidden", bgcolor: "#fff" }}>
+    <Box sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white }}>
       <Box
         role="button" tabIndex={0} aria-haspopup="dialog" onClick={() => setOpen(true)}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOpen(true); } }}
-        sx={{ px: 1.5, py: { xs: 1.25, md: 1 }, cursor: "pointer", transition: "background-color .15s", "&:hover": { bgcolor: "#f8fafc" } }}
+        sx={{ px: 1.5, py: { xs: 1.25, md: 1 }, cursor: "pointer", transition: "background-color .15s", "&:hover": { bgcolor: C.surface } }}
       >
         <Stack direction="row" alignItems={{ xs: "flex-start", sm: "center" }} spacing={1.25}>
           {/* ✅ (11 พ.ย. 2569 ผู้ใช้: "รูปให้แสดงตามรูป user จริง") — รูปโปรไฟล์จริง · ไม่มีรูป/โหลดไม่ได้ = ตัวอักษรย่อสีประจำคน (ขนาดคงที่ ไม่ดันแถว) */}
           <Avatar src={avatar || undefined} alt={p.label} imgProps={{ loading: "lazy", decoding: "async", referrerPolicy: "no-referrer" }}
-            sx={{ width: 34, height: 34, flexShrink: 0, bgcolor: personColor(p.label), fontWeight: 800, fontSize: "0.9rem" }}>{personInitial(p.label)}</Avatar>
+            sx={{ width: 34, height: 34, flexShrink: 0, bgcolor: personColor(p.label), fontWeight: FW.bold, fontSize: FS.md }}>{personInitial(p.label)}</Avatar>
           <Box sx={{ minWidth: 0, flex: isDesktop ? "1.6 1 0" : 1 }}>
             {/* ✅ ผู้ใช้: "ตรงนี้ให้มีแค่ชื่อกับสถานะที่ยังค้างก็พอ ข้อมูลอื่นๆ เอาไปไว้ข้างใน"
                 → แถวที่ปิดอยู่ = ชื่อ · จำนวนรายการ · ป้ายเงินค้าง · สรุปเบิก/เคลมข้ามคนย้ายไปอยู่ในส่วนที่กางออก */}
             <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ minWidth: 0, columnGap: 0.75, rowGap: 0.4 }}>
-              <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: TEXT_MAIN, lineHeight: 1.3 }} noWrap>{p.label}</Typography>
-              <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>{p.lines.length} รายการ</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.3 }} noWrap>{p.label}</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, whiteSpace: "nowrap" }}>{p.lines.length} รายการ</Typography>
               {alerts.map((al) => <AlertTag key={al.text} {...al} />)}
             </Stack>
           </Box>
@@ -542,7 +542,7 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
               <MoneyTile {...cells[3]} strong />
             </Box>
           )}
-          <ChevronRight sx={{ color: "#94a3b8", alignSelf: "center", flexShrink: 0 }} />
+          <ChevronRight sx={{ color: C.faint, alignSelf: "center", flexShrink: 0 }} />
         </Stack>
       </Box>
     </Box>
@@ -552,18 +552,18 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
       footer={
         <Stack direction="row" justifyContent="flex-end">
           <Button variant="contained" disableElevation onClick={close}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, minWidth: 96 }}>ปิด</Button>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, minWidth: 96 }}>ปิด</Button>
         </Stack>
       }>
       <Box sx={{ p: { xs: 1.25, sm: 2 }, display: "grid", gap: 1.25 }}>
           {/* หัวการ์ด: รูป · ชื่อ · เงินค้าง · ตัวเลข 4 ช่อง (สีชุดเดียวกับทั้งหน้า) */}
-          <Box sx={{ p: { xs: 1.25, sm: 1.5 }, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}` }}>
+          <Box sx={{ p: { xs: 1.25, sm: 1.5 }, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}` }}>
             <Stack direction="row" alignItems="center" spacing={1.25}>
               <Avatar src={avatar || undefined} alt={p.label} imgProps={{ loading: "lazy", decoding: "async", referrerPolicy: "no-referrer" }}
-                sx={{ width: 42, height: 42, flexShrink: 0, bgcolor: personColor(p.label), fontWeight: 800 }}>{personInitial(p.label)}</Avatar>
+                sx={{ width: 42, height: 42, flexShrink: 0, bgcolor: personColor(p.label), fontWeight: FW.bold }}>{personInitial(p.label)}</Avatar>
               <Box sx={{ minWidth: 0, flex: 1 }}>
-                <Typography noWrap sx={{ fontWeight: 800, fontSize: "1.02rem", color: TEXT_MAIN, lineHeight: 1.3 }}>{p.label}</Typography>
-                <Typography sx={{ fontSize: "0.76rem", color: TEXT_SUB }}>{p.lines.length} รายการ · {slips.length} ใบ</Typography>
+                <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.3 }}>{p.label}</Typography>
+                <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{p.lines.length} รายการ · {slips.length} ใบ</Typography>
               </Box>
             </Stack>
             {alerts.length > 0 && (
@@ -581,13 +581,13 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
                 return (
                   <Box key={c.label} title={c.full} sx={{
                     px: 1.25, py: 0.9, borderRadius: 2, minWidth: 0,
-                    bgcolor: c.total ? t.bg : "#f8fafc", border: `1px solid ${c.total ? "transparent" : BORDER_MAIN}`,
+                    bgcolor: c.total ? t.bg : C.surface, border: `1px solid ${c.total ? "transparent" : BORDER_MAIN}`,
                   }}>
-                    <Typography noWrap sx={{ fontSize: "0.74rem", fontWeight: 600, color: c.total ? t.fg : TEXT_SUB, lineHeight: 1.4 }}>
-                      <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", bgcolor: on || c.total ? t.fg : "#cbd5e1", mr: 0.6, verticalAlign: "1px" }} />
+                    <Typography noWrap sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: c.total ? t.fg : TEXT_SUB, lineHeight: 1.4 }}>
+                      <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", bgcolor: on || c.total ? t.fg : C.lineStrong, mr: 0.6, verticalAlign: "1px" }} />
                       {c.label}
                     </Typography>
-                    <Typography sx={{ fontSize: c.total ? "1.1rem" : "1rem", fontWeight: 800, color: on ? t.fg : "#cbd5e1", lineHeight: 1.35, mt: 0.2, ...NUM }}>{baht(c.value)}</Typography>
+                    <Typography sx={{ fontSize: c.total ? FS.xl : FS.lg, fontWeight: FW.bold, color: on ? t.fg : C.lineStrong, lineHeight: 1.35, mt: 0.2, ...NUM }}>{baht(c.value)}</Typography>
                   </Box>
                 );
               })}
@@ -604,13 +604,13 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
                 ["คนอื่นเคลมให้", p.claimedByOthers],
                 ["เคลมให้คนอื่น", p.claimedForOthers],
               ].filter(([, v]) => v > 0).map(([label, v]) => (
-                <Typography key={label} component="span" sx={{ fontSize: "0.78rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>
-                  {label} <Box component="span" sx={{ color: TEXT_MAIN, fontWeight: 700, ...NUM }}>{baht(v)}</Box>
+                <Typography key={label} component="span" sx={{ fontSize: FS.sm, color: TEXT_SUB, whiteSpace: "nowrap" }}>
+                  {label} <Box component="span" sx={{ color: TEXT_MAIN, fontWeight: FW.semi, ...NUM }}>{baht(v)}</Box>
                 </Typography>
               ))}
             </Stack>
           {(p.requesters.length > 0 || p.beneficiaries.length > 0) && (
-            <Typography sx={{ mt: 1, fontSize: "0.78rem", color: TEXT_SUB, lineHeight: 1.6 }}>
+            <Typography sx={{ mt: 1, fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.6 }}>
               {p.requesters.length > 0 && <>คนอื่นเบิกให้ — {p.requesters.map((r) => `${r.name} ${baht(r.amount)}`).join(", ")}</>}
               {p.requesters.length > 0 && p.beneficiaries.length > 0 && "   ·   "}
               {p.beneficiaries.length > 0 && <>เบิกให้คนอื่น — {p.beneficiaries.map((r) => `${r.name} ${baht(r.amount)}`).join(", ")}</>}
@@ -619,8 +619,8 @@ const LedgerRow = memo(({ p, holder, onOpen, isDesktop, avatar }) => {
           </Box>
 
           {/* รายการใบ (เลขที่ · วันที่ · หมวด · ขอเบิก/ใช้จริง/ส่วนต่าง · สถานะ) — กดใบเพื่อเปิดดูเต็ม */}
-          <Box sx={{ p: { xs: 1, sm: 1.25 }, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}` }}>
-            <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: TEXT_MAIN, px: 0.5, mb: 0.75 }}>รายการใบเบิก / เคลม</Typography>
+          <Box sx={{ p: { xs: 1, sm: 1.25 }, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}` }}>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: TEXT_MAIN, px: 0.5, mb: 0.75 }}>รายการใบเบิก / เคลม</Typography>
             <SlipTable groups={slipPg.rows} onOpen={onOpen} isDesktop={isDesktop} />
             <PageBar {...slipPg} unit="ใบ" />
           </Box>
@@ -652,26 +652,26 @@ const GroupTable = ({ rows, firstHeader, onPick }) => {
                       const m = String(r.label).match(/^(.*?)\s+(ครั้งที่\s.*)$/);
                       return (
                         <>
-                          <Typography sx={{ fontSize: "0.86rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4 }}>
-                            {m ? m[1] : r.label} <CalendarMonth sx={{ fontSize: 14, color: "#94a3b8", verticalAlign: "-2px" }} />
+                          <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4 }}>
+                            {m ? m[1] : r.label} <CalendarMonth sx={{ fontSize: 14, color: C.faint, verticalAlign: "-2px" }} />
                           </Typography>
-                          {m && <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, lineHeight: 1.4 }}>{m[2]}</Typography>}
+                          {m && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.4 }}>{m[2]}</Typography>}
                         </>
                       );
                     })()}
                   </Box>
                 ) : (
-                  <Typography sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4 }}>{r.label}</Typography>
+                  <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4 }}>{r.label}</Typography>
                 )}
-                <Typography sx={{ fontSize: "0.74rem", color: TEXT_SUB, whiteSpace: "nowrap" }}>{r.count} ใบ</Typography>
+                <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, whiteSpace: "nowrap" }}>{r.count} ใบ</Typography>
               </Stack>
-              <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ mt: 0.35, columnGap: 1.5, rowGap: 0.25, fontSize: "0.76rem", color: TEXT_SUB }}>
+              <Stack direction="row" useFlexGap flexWrap="wrap" sx={{ mt: 0.35, columnGap: 1.5, rowGap: 0.25, fontSize: FS.sm, color: TEXT_SUB }}>
                 <span>{MT.advanced} <b style={{ color: ADV, ...NUM }}>{baht(r.advanced)}</b></span>
                 <span>{MT.actual} <b style={{ color: ACT, ...NUM }}>{baht(r.actual)}</b></span>
                 {r.reimburse > 0 && <span>{MT.reimburse} <b style={{ color: RMB, ...NUM }}>{baht(r.reimburse)}</b></span>}
                 {r.outstanding > 0 && <span>{MT.outstanding} <b style={{ color: r.overdue ? LATE : FOLLOW, ...NUM }}>{baht(r.outstanding)}</b></span>}
               </Stack>
-              <Typography sx={{ mt: 0.35, fontSize: "0.78rem", color: TEXT_MAIN }}>
+              <Typography sx={{ mt: 0.35, fontSize: FS.sm, color: TEXT_MAIN }}>
                 {MT.totalCost} <b style={NUM}>{baht(r.actual + r.reimburse)}</b>
               </Typography>
             </Box>
@@ -689,8 +689,8 @@ const GroupTable = ({ rows, firstHeader, onPick }) => {
         ตัวเลขน้ำหนักเดียวกัน ชิดขวาแบบตัวเลขเท่ากัน · ยอด 0 เป็น "—" จาง · สีเฉพาะยอดที่ต้องติดตาม */}
     <Table size="small" sx={{
       minWidth: 640,
-      "& th": { fontWeight: 700, color: "#475569", fontSize: "0.82rem", whiteSpace: "nowrap", bgcolor: "#f8fafc", py: 1.25, verticalAlign: "middle", borderBottom: `1px solid ${BORDER_MAIN}` },
-      "& td": { fontSize: "0.9rem", color: TEXT_MAIN, borderColor: "#f1f5f9", py: 1.25, verticalAlign: "top", fontVariantNumeric: "tabular-nums" },
+      "& th": { fontWeight: FW.semi, color: C.sub, fontSize: FS.base, whiteSpace: "nowrap", bgcolor: C.surface, py: 1.25, verticalAlign: "middle", borderBottom: `1px solid ${BORDER_MAIN}` },
+      "& td": { fontSize: FS.md, color: TEXT_MAIN, borderColor: C.fill, py: 1.25, verticalAlign: "top", fontVariantNumeric: "tabular-nums" },
     }}>
       <TableHead>
         {/* 🔁 (11 พ.ย. 2569 ผู้ใช้: "หัวตารางไม่สวย ไม่ตรง text เล็กไป") — หัวแถวเดียว ป้ายอยู่ระดับเดียวกันทุกคอลัมน์
@@ -702,7 +702,7 @@ const GroupTable = ({ rows, firstHeader, onPick }) => {
           <TableCell align="right" title={MT.actualHint}><Box component="span" sx={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", bgcolor: ACT, mr: 0.6, verticalAlign: "1px" }} />{MT.actual}</TableCell>
           <TableCell align="right" title={MT.outstandingHint}>{MT.outstanding}</TableCell>
           <TableCell align="right" title={MT.reimburseHint}><Box component="span" sx={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", bgcolor: RMB, mr: 0.6, verticalAlign: "1px" }} />{MT.reimburse}</TableCell>
-          <TableCell align="right" title={MT.totalCostHint} sx={{ color: `${TEXT_MAIN} !important`, fontWeight: "800 !important", borderLeft: `1px solid ${BORDER_MAIN}` }}>{MT.totalCost}</TableCell>
+          <TableCell align="right" title={MT.totalCostHint} sx={{ color: `${TEXT_MAIN} !important`, fontWeight: `${FW.bold} !important`, borderLeft: `1px solid ${BORDER_MAIN}` }}>{MT.totalCost}</TableCell>
           <TableCell align="right">รอปิดยอด</TableCell>
         </TableRow>
       </TableHead>
@@ -719,38 +719,38 @@ const GroupTable = ({ rows, firstHeader, onPick }) => {
                     {to ? (
                       // ✅ กดชื่องานเพื่อไปดูงานนั้นบนปฏิทิน (ผู้ใช้ขอ) — เปิดเดือน/วันของงานแล้วไฮไลต์การ์ดให้
                       <Typography component={RouterLink} to={to} title="ดูงานนี้ในปฏิทิน"
-                        sx={{ fontSize: "0.9rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5, "&:hover": { color: "#2563eb", textDecoration: "underline" } }}>
+                        sx={{ fontSize: FS.md, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5, "&:hover": { color: C.blue, textDecoration: "underline" } }}>
                         {m ? m[1] : r.label}
-                        <CalendarMonth sx={{ fontSize: 15, color: "#94a3b8" }} />
+                        <CalendarMonth sx={{ fontSize: 15, color: C.faint }} />
                       </Typography>
                     ) : (
-                      <Typography sx={{ fontSize: "0.9rem", fontWeight: 600, color: TEXT_MAIN, lineHeight: 1.4 }}>{m ? m[1] : r.label}</Typography>
+                      <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4 }}>{m ? m[1] : r.label}</Typography>
                     )}
-                    {m && <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, lineHeight: 1.4 }}>{m[2]}</Typography>}
+                    {m && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.4 }}>{m[2]}</Typography>}
                   </>
                 );
               })()}
             </TableCell>
             <TableCell align="right" sx={{ color: `${TEXT_SUB} !important` }}>{r.count}</TableCell>
-            <TableCell align="right">{r.advanced ? baht(r.advanced) : <span style={{ color: "#cbd5e1" }}>—</span>}</TableCell>
-            <TableCell align="right">{r.actual ? baht(r.actual) : <span style={{ color: "#cbd5e1" }}>—</span>}</TableCell>
-            <TableCell align="right" sx={{ color: r.outstanding ? `${r.overdue ? LATE : FOLLOW} !important` : "#cbd5e1 !important", fontWeight: r.outstanding ? 700 : 400 }}>
-              {r.outstanding ? baht(r.outstanding) : "—"}{r.overdue ? <WarningAmber sx={{ fontSize: 14, color: "#dc2626", ml: 0.5, verticalAlign: "-2px" }} /> : null}
+            <TableCell align="right">{r.advanced ? baht(r.advanced) : <span style={{ color: C.lineStrong }}>—</span>}</TableCell>
+            <TableCell align="right">{r.actual ? baht(r.actual) : <span style={{ color: C.lineStrong }}>—</span>}</TableCell>
+            <TableCell align="right" sx={{ color: r.outstanding ? `${r.overdue ? LATE : FOLLOW} !important` : `${C.lineStrong} !important`, fontWeight: r.outstanding ? FW.semi : FW.regular }}>
+              {r.outstanding ? baht(r.outstanding) : "—"}{r.overdue ? <WarningAmber sx={{ fontSize: 14, color: C.red, ml: 0.5, verticalAlign: "-2px" }} /> : null}
             </TableCell>
-            <TableCell align="right" sx={{ color: r.reimburse ? `${RMB} !important` : "#cbd5e1 !important", fontWeight: r.reimburse ? 700 : 400, whiteSpace: "nowrap" }}>
+            <TableCell align="right" sx={{ color: r.reimburse ? `${RMB} !important` : `${C.lineStrong} !important`, fontWeight: r.reimburse ? FW.semi : FW.regular, whiteSpace: "nowrap" }}>
               {r.reimburse ? baht(r.reimburse) : "—"}
             </TableCell>
-            <TableCell align="right" sx={{ fontWeight: "800 !important", whiteSpace: "nowrap", borderLeft: `1px solid ${BORDER_MAIN}`, color: r.actual + r.reimburse ? undefined : "#cbd5e1 !important" }}>
+            <TableCell align="right" sx={{ fontWeight: `${FW.bold} !important`, whiteSpace: "nowrap", borderLeft: `1px solid ${BORDER_MAIN}`, color: r.actual + r.reimburse ? undefined : `${C.lineStrong} !important` }}>
               {r.actual + r.reimburse ? baht(r.actual + r.reimburse) : "—"}
             </TableCell>
-            <TableCell align="right" sx={{ whiteSpace: "nowrap", fontSize: "0.84rem !important" }}>
+            <TableCell align="right" sx={{ whiteSpace: "nowrap", fontSize: `${FS.base} !important` }}>
               {/* ⚠️ ต้องบอกทิศทางเงินเสมอ — "คืน ฿3,000" ลอยๆ อ่านไม่ออกว่าใครคืนให้ใคร */}
               {[
-                r.refundDue ? <span key="r" style={{ color: FOLLOW, fontWeight: 600 }}>{MT.refundDue} {baht(r.refundDue)}</span> : null,
-                r.extraDue ? <span key="e" style={{ color: FOLLOW, fontWeight: 600 }}>{MT.extraDue} {baht(r.extraDue)}</span> : null,
-                r.reimburseDue ? <span key="d" style={{ color: FOLLOW, fontWeight: 600 }}>{MT.reimburseDue} {baht(r.reimburseDue)}</span> : null,
+                r.refundDue ? <span key="r" style={{ color: FOLLOW, fontWeight: FW.semi }}>{MT.refundDue} {baht(r.refundDue)}</span> : null,
+                r.extraDue ? <span key="e" style={{ color: FOLLOW, fontWeight: FW.semi }}>{MT.extraDue} {baht(r.extraDue)}</span> : null,
+                r.reimburseDue ? <span key="d" style={{ color: FOLLOW, fontWeight: FW.semi }}>{MT.reimburseDue} {baht(r.reimburseDue)}</span> : null,
               ].filter(Boolean).reduce((acc, el, i) => (i ? [...acc, <br key={`b${i}`} />, el] : [el]), [])}
-              {!r.refundDue && !r.extraDue && !r.reimburseDue ? <span style={{ color: "#cbd5e1" }}>—</span> : null}
+              {!r.refundDue && !r.extraDue && !r.reimburseDue ? <span style={{ color: C.lineStrong }}>—</span> : null}
             </TableCell>
           </TableRow>
         ))}
@@ -950,7 +950,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
     <Stack
       direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
       sx={isDesktop
-        ? { mb: 1.5, p: 1, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none" }
+        ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none", flexWrap: "wrap", rowGap: 1, "& > *": { flexShrink: 0 } }
         : { "& > *": { width: "100%" } }}
     >
       <SelectField label="ช่วงเวลา" value={preset} onChange={(e) => applyPreset(e.target.value)} sx={{ minWidth: 170 }}>
@@ -1015,7 +1015,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
         <option value="claim">วันที่ใบเคลม</option>
       </SelectField>
       <Box sx={{ flex: 1, display: { xs: "none", md: "block" } }} />
-      <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600 }}>{periodLabel}</Typography>
+      <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.medium, whiteSpace: "nowrap" }}>{periodLabel}</Typography>
       {bulkButton}
       <ExportExcelButton onClick={doExport} loading={exporting} disabled={loading || !hasData} />
     </Stack>
@@ -1028,21 +1028,20 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
         <>
           {/* ── มือถือ: บอกช่วงเวลา/ผู้เบิกที่กำลังดูเป็นบรรทัดเล็ก (แผงเต็มอยู่ในแผ่นล่าง เปิดจากปุ่มบนหัวเพจ) ── */}
           <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ mb: 1.25, flexWrap: "wrap" }}>
-            <Chip size="small" label={PRESETS.find((p) => p.value === preset)?.label || periodLabel} sx={{ fontWeight: 700, bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}` }} />
-            {person !== "all" && <Chip size="small" label={`ผู้เบิก: ${selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: 700 }} />}
-            {categoryLabel && <Chip size="small" label={`หมวด: ${categoryLabel}`} onDelete={() => setCategory("all")} sx={{ fontWeight: 700 }} />}
-            <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: 600 }}>{periodLabel}</Typography>
+            <Chip size="small" label={PRESETS.find((p) => p.value === preset)?.label || periodLabel} sx={{ fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}` }} />
+            {person !== "all" && <Chip size="small" label={`ผู้เบิก: ${selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: FW.semi }} />}
+            {categoryLabel && <Chip size="small" label={`หมวด: ${categoryLabel}`} onDelete={() => setCategory("all")} sx={{ fontWeight: FW.semi }} />}
+            <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.medium, whiteSpace: "nowrap" }}>{periodLabel}</Typography>
             <Box sx={{ ml: "auto" }}>{bulkButton}</Box>
           </Stack>
           <Drawer
             anchor="bottom" open={mobileFiltersOpen} onClose={() => onMobileFiltersClose?.()}
             PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "85vh" } }}
           >
-            <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: "#cbd5e1", mx: "auto", mb: 1.25 }} />
             <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-              <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "1rem", color: TEXT_MAIN }}>ตัวกรองรายงาน</Typography>
+              <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ตัวกรองรายงาน</Typography>
               {activeFilterCount > 0 && (
-                <Button size="small" onClick={() => { applyPreset("year"); setPerson("all"); setCategory("all"); }} sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626" }}>
+                <Button size="small" onClick={() => { applyPreset("year"); setPerson("all"); setCategory("all"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>
                   ล้างทั้งหมด
                 </Button>
               )}
@@ -1051,7 +1050,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
             {filterBox}
             <Button
               fullWidth variant="contained" onClick={() => onMobileFiltersClose?.()}
-              sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: 800, borderRadius: 2.5, boxShadow: "none", bgcolor: "#2563eb", "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}
+              sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
             >
               ดูรายงาน
             </Button>
@@ -1086,8 +1085,8 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
               sub={`${t.reimburseCount} ใบ · จ่ายคืนพนักงานแล้ว ${baht(t.reimbursePaid)}`} color={RMB} />
           </Box>
           <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.75, mb: 0.75 }}>
-            <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: TEXT_MAIN }}>ยอดที่ต้องติดตาม</Typography>
-            <Typography sx={{ fontSize: "0.72rem", color: TEXT_SUB }}>มีตัวเลข = ยังมีคนต้องลงมือ</Typography>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: TEXT_MAIN }}>ยอดที่ต้องติดตาม</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>มีตัวเลข = ยังมีคนต้องลงมือ</Typography>
           </Stack>
           <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1 }}>
             <Kpi label={MT.outstanding} value={baht(t.outstanding)}
@@ -1101,9 +1100,9 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
           </Box>
           {/* ✅ ใบข้ามเดือน — บอกให้ชัดว่ากำลังนับแบบไหน และมีใบข้ามช่วงเท่าไร (ตัวเลขด้านบนตรวจย้อนได้) */}
           {(t.carriedInCount > 0 || t.claimedLaterCount > 0 || basis === "advance") && (
-            <Stack direction="row" alignItems="flex-start" gap={0.75} sx={{ mt: 1, px: 1.25, py: 0.85, borderRadius: 2, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
+            <Stack direction="row" alignItems="flex-start" gap={0.75} sx={{ mt: 1, px: 1.25, py: 0.85, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER_MAIN}` }}>
               <CalendarMonth sx={{ fontSize: 17, color: TEXT_SUB, mt: 0.1 }} />
-              <Typography sx={{ fontSize: "0.78rem", color: TEXT_SUB, lineHeight: 1.55 }}>
+              <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.55 }}>
                 {basis === "claim" ? (
                   <>
                     <b style={{ color: TEXT_MAIN }}>นับยอดใช้จริงตามวันที่ใบเคลม</b>
@@ -1117,7 +1116,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
             </Stack>
           )}
           {(t.pending > 0 || t.reimbursePending > 0) && (
-            <Typography sx={{ mt: 1, fontSize: "0.76rem", color: TEXT_SUB }}>
+            <Typography sx={{ mt: 1, fontSize: FS.sm, color: TEXT_SUB }}>
               ยังไม่ผ่านอนุมัติ (ไม่นับในตัวเลขด้านบน): เบิกล่วงหน้า {baht(t.pending)}{t.reimbursePending ? ` · สำรองจ่าย ${baht(t.reimbursePending)}` : ""}
             </Typography>
           )}
@@ -1126,16 +1125,16 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
           {/* ✅ เลือกดูคนเดียว: บอกให้ชัดว่ากล่องตัวเลขด้านบนนับ "ใบที่คนนี้เป็นผู้เบิก" (เงินอยู่กับใคร) ส่วนแผงด้านล่างนับตามชื่อในรายการ */}
           {/* ✅ กำลังกรองหมวด — บอกชัดๆ ว่าทุกตัวเลขในหน้านี้เป็นของหมวดเดียว (กันอ่านผิดว่าเป็นยอดทั้งหมด) */}
           {categoryLabel && (
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: "#f0f9ff", border: "1px solid #bae6fd" }}>
+            <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}` }}>
               <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: categoryMeta(category).color, flexShrink: 0 }} />
-              <Typography sx={{ flex: 1, fontSize: "0.82rem", color: "#0c4a6e" }}>
+              <Typography sx={{ flex: 1, fontSize: FS.base, color: C.cyanDark }}>
                 ตัวเลขทั้งหน้านี้เป็น <b>เฉพาะหมวด {categoryLabel}</b> — ยอดใบคิดจากรายการหมวดนี้เท่านั้น
               </Typography>
-              <Button size="small" onClick={() => setCategory("all")} sx={{ textTransform: "none", fontWeight: 700 }}>ดูทุกหมวด</Button>
+              <Button size="small" onClick={() => setCategory("all")} sx={{ textTransform: "none", fontWeight: FW.semi }}>ดูทุกหมวด</Button>
             </Stack>
           )}
           {personView && ledger[0] && (ledger[0].byOthers > 0 || ledger[0].forOthers > 0) && (
-            <Box sx={{ mb: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: "#f0f9ff", border: "1px solid #bae6fd", fontSize: "0.8rem", color: "#075985", lineHeight: 1.5 }}>
+            <Box sx={{ mb: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, fontSize: FS.sm, color: C.cyanDark, lineHeight: 1.5 }}>
               ตัวเลขด้านบนนับเฉพาะใบที่ <b>{ledger[0].label}</b> เป็นผู้เบิก ·
               ยอดของ {ledger[0].label} ตามชื่อในรายการ <b>{baht(ledger[0].requested)}</b>
               {ledger[0].byOthers > 0 && <> (รวมที่คนอื่นเบิกให้ {baht(ledger[0].byOthers)})</>}
@@ -1144,16 +1143,16 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
             </Box>
           )}
           {!hasData ? (
-            <Stack alignItems="center" spacing={1} sx={{ py: 6, bgcolor: "#fff", border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
-              <Insights sx={{ fontSize: 44, color: "#cbd5e1" }} />
-              <Typography sx={{ fontWeight: 700, color: TEXT_SUB }}>ไม่มีใบเบิกในช่วงเวลานี้</Typography>
+            <Stack alignItems="center" spacing={1} sx={{ py: 6, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5 }}>
+              <Insights sx={{ fontSize: 44, color: C.lineStrong }} />
+              <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>ไม่มีใบเบิกในช่วงเวลานี้</Typography>
             </Stack>
           ) : (
             <Stack spacing={1.5}>
               {/* 🧹 (11 พ.ย. 2569 ผู้ใช้: "ไม่น่าต้องแสดงถ้าไม่จำเป็นกับรายงาน แสดงยอด") ตัดแผงสถานะตามขั้นอนุมัติ — ใบที่ยังไม่ผ่านอนุมัติบอกเป็นบรรทัดใต้ยอดแล้ว */}
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "3fr 2fr" }, gap: 1.5 }}>
                 <Panel icon={<BarChart />} color={ADV} title="รายเดือน" hint={personView ? "เบิกล่วงหน้า เทียบ ใช้จริง และสำรองจ่าย · ตามชื่อในรายการ (รวมที่คนอื่นเบิกให้)" : "เบิกล่วงหน้า เทียบ ใช้จริง และสำรองจ่าย"}><MonthBars rows={viewByMonth} /></Panel>
-                <Panel icon={<DonutLarge />} color="#ea580c" title="ตามหมวดค่าใช้จ่าย" hint={personView ? "แถบจาง = เบิกล่วงหน้า · แถบเข้ม = ใช้จริง · ตามชื่อในรายการ (รวมที่คนอื่นเบิกให้)" : "แถบจาง = เบิกล่วงหน้า · แถบเข้ม = ใช้จริง"}><CategoryBars rows={viewByCategory} /></Panel>
+                <Panel icon={<DonutLarge />} color={C.orange} title="ตามหมวดค่าใช้จ่าย" hint={personView ? "แถบจาง = เบิกล่วงหน้า · แถบเข้ม = ใช้จริง · ตามชื่อในรายการ (รวมที่คนอื่นเบิกให้)" : "แถบจาง = เบิกล่วงหน้า · แถบเข้ม = ใช้จริง"}><CategoryBars rows={viewByCategory} /></Panel>
               </Box>
 
               {/* 🔁 (11 พ.ย. 2569 ผู้ใช้: "เอาสรุปรายบุคคลขึ้นมาก่อน สรุปตามงาน") */}
@@ -1172,7 +1171,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
 
               {/* 🧹 เดิมสลับ "ผู้เบิก / งาน" — ส่วนผู้เบิกซ้ำกับแผงรายบุคคล (ตัวเลขเงินค้าง/ส่วนต่างย้ายไปเป็นป้ายในแถวรายบุคคลแล้ว)
                   เหลือมุมมองตามงานอย่างเดียว */}
-              <Panel icon={<Work />} color="#2563eb" title="สรุปตามงาน" hint={`แต่ละงานใช้เงินไปเท่าไร · ${MT.totalCost} = ${MT.totalCostHint} · กดชื่องานเพื่อดูในปฏิทิน`}>
+              <Panel icon={<Work />} color={C.blue} title="สรุปตามงาน" hint={`แต่ละงานใช้เงินไปเท่าไร · ${MT.totalCost} = ${MT.totalCostHint} · กดชื่องานเพื่อดูในปฏิทิน`}>
                 <GroupTable rows={report.byJob} firstHeader="งาน" />
               </Panel>
 
@@ -1184,20 +1183,20 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
                 const CTR = KIND_META.contractor;
                 return (
                   <Panel
-                    icon={<Engineering />} color={KIND_META.contractor.color}
-                    title={`ใบค่าจ้างผู้รับเหมา (${ctrRows.length})`}
+                    icon={<WagePage />} color={KIND_META.contractor.color}
+                    title={`ใบเบิกค่าจ้าง (${ctrRows.length})`}
                     hint="ค่าจ้างเหมา/ค่าแรงที่จ่ายให้ผู้รับเหมา · ยอดหัก ณ ที่จ่ายใช้ประกอบการยื่นภาษี"
                   >
                     <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, gap: 1, mb: 1.5 }}>
                       <Kpi label="ค่าจ้าง (อนุมัติแล้ว)" value={baht(sumOf(done, (r) => r.total))} sub={`${done.length} ใบ`} color={CTR.color} />
-                      <Kpi label="หัก ณ ที่จ่ายรวม" value={baht(sumOf(done, (r) => r.deductions?.wht))} sub="นำส่งสรรพากร · ออก 50 ทวิ" color="#b45309" />
-                      <Kpi label="จ่ายผู้รับเหมาแล้ว (สุทธิ)" value={baht(sumOf(done.filter((r) => r.status === "settled"), (r) => r.difference))} sub=" " color="#059669" />
+                      <Kpi label="หัก ณ ที่จ่ายรวม" value={baht(sumOf(done, (r) => r.deductions?.wht))} sub="นำส่งสรรพากร · ออก 50 ทวิ" color={C.amberDark} />
+                      <Kpi label="จ่ายผู้รับเหมาแล้ว (สุทธิ)" value={baht(sumOf(done.filter((r) => r.status === "settled"), (r) => r.difference))} sub=" " color={C.green} />
                       <Kpi label="รออนุมัติเบิกจ่าย (สุทธิ)" value={baht(sumOf(done.filter((r) => r.status === "approved"), (r) => r.difference))}
                         sub={`ยังไม่ผ่านอนุมัติ ${baht(sumOf(live.filter((r) => ["pending", "reviewed", "rejected"].includes(r.status)), (r) => r.difference))}`}
                         color={CTR.dark} highlight={done.some((r) => r.status === "approved")} />
                     </Box>
                     <Box sx={{ overflowX: "auto" }}>
-                      <Table size="small" sx={{ minWidth: 820, "& th": { fontWeight: 800, color: TEXT_SUB, fontSize: "0.74rem", whiteSpace: "nowrap", bgcolor: "#f8fafc" }, "& td": { fontSize: "0.82rem", borderColor: BORDER_MAIN } }}>
+                      <Table size="small" sx={{ minWidth: 820, "& th": { fontWeight: FW.bold, color: TEXT_SUB, fontSize: FS.xs, whiteSpace: "nowrap", bgcolor: C.surface }, "& td": { fontSize: FS.base, borderColor: BORDER_MAIN } }}>
                         <TableHead>
                           <TableRow>
                             <TableCell>เลขที่ / วันที่</TableCell>
@@ -1219,15 +1218,15 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
                                   <span style={{ color: TEXT_SUB }}>{thaiDate(r.docDate)}</span>
                                 </TableCell>
                                 <TableCell sx={{ maxWidth: 220 }}>
-                                  <Typography noWrap sx={{ fontSize: "inherit", fontWeight: 700 }}>{r.contractor?.name || "-"}</Typography>
+                                  <Typography noWrap sx={{ fontSize: "inherit", fontWeight: FW.semi }}>{r.contractor?.name || "-"}</Typography>
                                   <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{installmentText(r.installment) || "ไม่ระบุงวด"} · ผู้จัดทำ {personFullName(r.requester)}</Typography>
                                 </TableCell>
                                 <TableCell sx={{ maxWidth: 260 }}>
                                   <Typography noWrap sx={{ fontSize: "inherit" }}>{r.job?.title ? `${r.job.title}${r.job.site ? ` · ${r.job.site}` : ""}` : "ไม่ผูกงาน"}</Typography>
                                 </TableCell>
                                 <TableCell align="right">{baht(r.total)}</TableCell>
-                                <TableCell align="right" sx={{ color: "#b45309" }}>{r.deductions?.wht ? baht(r.deductions.wht) : "—"}</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 800, color: CTR.dark }}>{baht(r.difference)}</TableCell>
+                                <TableCell align="right" sx={{ color: C.amberDark }}>{r.deductions?.wht ? baht(r.deductions.wht) : "—"}</TableCell>
+                                <TableCell align="right" sx={{ fontWeight: FW.bold, color: CTR.dark }}>{baht(r.difference)}</TableCell>
                                 <TableCell><StatusBadge status={st.status} kind={st.kind} /></TableCell>
                               </TableRow>
                             );
@@ -1243,11 +1242,11 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
               {/* ✅ รวมรายใบ Advance + ใบสำรองจ่าย เป็นแผงเดียว สลับด้วยปุ่ม (เดิมเป็น 2 แผงคนละที่ หน้าตาเดียวกัน) */}
               {docTab === "reimburse" && (
                 <Panel
-                  icon={<ReceiptLong />} color="#475569"
+                  icon={<ReceiptLong />} color={C.sub}
                   title="รายใบทั้งหมด"
                   hint="ใบสำรองจ่าย — พนักงานจ่ายเงินตัวเองไปก่อน แล้วเบิกคืนจากบริษัท · กดที่แถวเพื่อเปิดใบ"
                   action={<Stack direction="row" spacing={1} alignItems="center"><ToggleButtonGroup size="small" exclusive value={docTab} onChange={(_, v) => v && setDocTab(v)}
-                    sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 700, px: 1.25, py: 0.35 } }}>
+                    sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.semi, px: 1.25, py: 0.35 } }}>
                     <ToggleButton value="advance">เบิกล่วงหน้า + เคลม ({report.rows.length})</ToggleButton>
                     <ToggleButton value="reimburse">สำรองจ่าย ({report.reimburseRows.length})</ToggleButton>
                   </ToggleButtonGroup></Stack>}
@@ -1277,10 +1276,10 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
                               </TableCell>
                               <TableCell sx={{ whiteSpace: "nowrap" }}>{personFullName(r.requester)}</TableCell>
                               <TableCell sx={{ maxWidth: 320 }}>
-                                <Typography noWrap sx={{ fontSize: "inherit", fontWeight: 600 }}>{r.subject}</Typography>
+                                <Typography noWrap sx={{ fontSize: "inherit", fontWeight: FW.semi }}>{r.subject}</Typography>
                                 <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{r.job?.title ? `${r.job.title}${r.job.site ? ` · ${r.job.site}` : ""}` : "ไม่ผูกงาน"}</Typography>
                               </TableCell>
-                              <TableCell align="right" sx={{ fontWeight: 800, color: RMB }}>{baht(r.total)}</TableCell>
+                              <TableCell align="right" sx={{ fontWeight: FW.bold, color: RMB }}>{baht(r.total)}</TableCell>
                               <TableCell><StatusBadge status={st.status} kind={st.kind} /></TableCell>
                             </TableRow>
                           );
@@ -1293,9 +1292,9 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
               )}
 
               {docTab === "advance" && (
-              <Panel icon={<ReceiptLong />} color="#475569" title="รายใบทั้งหมด" hint="1 แถว = ใบเบิกล่วงหน้า 1 ใบ คู่กับใบเคลมของใบนั้น · กดเลขที่เพื่อเปิดใบ"
+              <Panel icon={<ReceiptLong />} color={C.sub} title="รายใบทั้งหมด" hint="1 แถว = ใบเบิกล่วงหน้า 1 ใบ คู่กับใบเคลมของใบนั้น · กดเลขที่เพื่อเปิดใบ"
                 action={<Stack direction="row" spacing={1} alignItems="center">{report.reimburseRows.length > 0 ? <ToggleButtonGroup size="small" exclusive value={docTab} onChange={(_, v) => v && setDocTab(v)}
-                    sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 700, px: 1.25, py: 0.35 } }}>
+                    sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.semi, px: 1.25, py: 0.35 } }}>
                     <ToggleButton value="advance">เบิกล่วงหน้า + เคลม ({report.rows.length})</ToggleButton>
                     <ToggleButton value="reimburse">สำรองจ่าย ({report.reimburseRows.length})</ToggleButton>
                   </ToggleButtonGroup> : null}</Stack>}>
@@ -1321,26 +1320,26 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
                             <TableRow key={a._id} hover onClick={() => onOpen?.(a._id)} sx={{ cursor: "pointer" }}>
                               <TableCell sx={{ whiteSpace: "nowrap" }}>
                                 <b>{a.docNo}</b><br /><span style={{ color: TEXT_SUB }}>{thaiDate(a.docDate)}</span>
-                                {a._advEarlier && <Box component="span" sx={{ display: "block", mt: 0.25, fontSize: "0.68rem", fontWeight: 700, color: "#0369a1" }}>Advance ก่อนช่วง · นับเฉพาะใบเคลม</Box>}
-                                {a._claimLater && <Box component="span" sx={{ display: "block", mt: 0.25, fontSize: "0.68rem", fontWeight: 700, color: TEXT_SUB }}>เคลมหลังช่วง ({thaiDate(a.claim?.docDate)})</Box>}
+                                {a._advEarlier && <Box component="span" sx={{ display: "block", mt: 0.25, fontSize: FS.micro, fontWeight: FW.semi, color: C.cyanDark }}>Advance ก่อนช่วง · นับเฉพาะใบเคลม</Box>}
+                                {a._claimLater && <Box component="span" sx={{ display: "block", mt: 0.25, fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB }}>เคลมหลังช่วง ({thaiDate(a.claim?.docDate)})</Box>}
                               </TableCell>
                               <TableCell sx={{ whiteSpace: "nowrap" }}>{a.requester?.name}</TableCell>
                               <TableCell sx={{ maxWidth: 320 }}>
-                                <Typography noWrap sx={{ fontSize: "inherit", fontWeight: 600 }}>{a.subject}</Typography>
+                                <Typography noWrap sx={{ fontSize: "inherit", fontWeight: FW.semi }}>{a.subject}</Typography>
                                 <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{a.job?.title ? `${a.job.title}${a.job.site ? ` · ${a.job.site}` : ""}` : "ไม่ผูกงาน"}</Typography>
                               </TableCell>
-                              <TableCell align="right" sx={{ fontWeight: 700 }}>{baht(a.total)}</TableCell>
+                              <TableCell align="right" sx={{ fontWeight: FW.semi }}>{baht(a.total)}</TableCell>
                               <TableCell align="right" sx={{ whiteSpace: "nowrap" }}>
                                 {a.claim ? (
                                   <>
-                                    <ButtonBase onClick={(e) => { e.stopPropagation(); onOpen?.(a.claim._id); }} sx={{ fontFamily: "inherit", fontSize: "0.72rem", fontWeight: 800, color: ACT, borderRadius: 1, "&:hover": { textDecoration: "underline" } }}>
+                                    <ButtonBase onClick={(e) => { e.stopPropagation(); onOpen?.(a.claim._id); }} sx={{ fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.bold, color: ACT, borderRadius: 1, "&:hover": { textDecoration: "underline" } }}>
                                       {a.claim.docNo}
                                     </ButtonBase>
-                                    <Box sx={{ fontWeight: 700 }}>{baht(a.claim.total)}</Box>
+                                    <Box sx={{ fontWeight: FW.semi }}>{baht(a.claim.total)}</Box>
                                   </>
                                 ) : <span style={{ color: TEXT_SUB }}>ยังไม่ส่งเคลม</span>}
                               </TableCell>
-                              <TableCell align="right" title={d?.hint || ""} sx={{ color: d ? `${d.color} !important` : "#cbd5e1 !important", fontWeight: 700, whiteSpace: "nowrap" }}>{d ? d.text : "—"}</TableCell>
+                              <TableCell align="right" title={d?.hint || ""} sx={{ color: d ? `${d.color} !important` : `${C.lineStrong} !important`, fontWeight: FW.semi, whiteSpace: "nowrap" }}>{d ? d.text : "—"}</TableCell>
                               <TableCell><StatusBadge status={st.status} kind={st.kind} /></TableCell>
                             </TableRow>
                           );
@@ -1356,16 +1355,16 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
                       return (
                         <Box key={a._id} onClick={() => onOpen?.(a._id)} sx={{ p: 1.25, border: `1px solid ${BORDER_MAIN}`, borderLeft: `4px solid ${st.color}`, borderRadius: 2, cursor: "pointer" }}>
                           <Stack direction="row" justifyContent="space-between" spacing={1}>
-                            <Typography sx={{ fontWeight: 800, fontSize: "0.82rem" }}>{a.docNo}</Typography>
-                            <Typography sx={{ fontWeight: 800, fontSize: "0.9rem" }}>{baht(a.total)}</Typography>
+                            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base }}>{a.docNo}</Typography>
+                            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{baht(a.total)}</Typography>
                           </Stack>
-                          <Typography sx={{ fontWeight: 600, fontSize: "0.86rem" }} noWrap>{a.subject}</Typography>
+                          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }} noWrap>{a.subject}</Typography>
                           <Stack direction="row" justifyContent="space-between" alignItems="center" sx={{ mt: 0.5 }}>
                             <Typography variant="caption" sx={{ color: TEXT_SUB }} noWrap>
                               {thaiDate(a.docDate)} · {a.requester?.name}
-                              {a.claim && <Box component="span" sx={{ color: ACT, fontWeight: 800 }}> · {a.claim.docNo} ใช้จริง {baht(a.claim.total)}</Box>}
+                              {a.claim && <Box component="span" sx={{ color: ACT, fontWeight: FW.bold }}> · {a.claim.docNo} ใช้จริง {baht(a.claim.total)}</Box>}
                             </Typography>
-                            <Typography variant="caption" sx={{ color: d ? d.color : st.color, fontWeight: 800, whiteSpace: "nowrap" }}>
+                            <Typography variant="caption" sx={{ color: d ? d.color : st.color, fontWeight: FW.bold, whiteSpace: "nowrap" }}>
                               {d ? d.text : st.label}
                             </Typography>
                           </Stack>

@@ -11,6 +11,7 @@
  * 🎨 (25 พ.ย. 2569 ผู้ใช้: "ให้แยกสีแสดงตามข้อมูลสีของงานที่ลงด้วยให้สวยงาม") จุดในปฏิทิน + แถบข้างการ์ด + ป้ายประเภท
  *    ใช้สีของงานเอง (backgroundColor ชุดเดียวกับแท่งงานบนปฏิทินเดิม)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useMemo, useRef, useState } from "react";
 import moment from "moment";
 import { Box, Stack, Typography, IconButton, Button, ButtonBase, Tooltip, useMediaQuery } from "@mui/material";
@@ -23,13 +24,13 @@ import { thaiDate } from "@/shared/utils/thaiDate";
 import { useAuth } from "@/features/auth/AuthContext";
 import { TECH_STATUS_COLOR } from "./TechAgenda";
 
-const ACCENT = "#2563eb"; // ✅ น้ำเงินหลักของแอป (การเลือก/ปุ่ม)
-const ACCENT_DARK = "#1d4ed8";
-const INK = "#0f172a";
-const SUB = "#64748b";
-const LINE = "#e6e9ef";
-const SOFT = "#f8fafc";
-const HOLIDAY = "#dc2626";
+const ACCENT = C.blue; // ✅ น้ำเงินหลักของแอป (การเลือก/ปุ่ม)
+const ACCENT_DARK = C.blueDark;
+const INK = C.ink;
+const SUB = C.muted;
+const LINE = C.line;
+const SOFT = C.surface;
+const HOLIDAY = C.red;
 const DOW = ["อา", "จ", "อ", "พ", "พฤ", "ศ", "ส"];
 const DAY_TH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 const MONTH_TH = ["มกราคม", "กุมภาพันธ์", "มีนาคม", "เมษายน", "พฤษภาคม", "มิถุนายน", "กรกฎาคม", "สิงหาคม", "กันยายน", "ตุลาคม", "พฤศจิกายน", "ธันวาคม"];
@@ -108,16 +109,16 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
       <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mb: 1.25 }}>
         <IconButton size="small" onClick={() => setMonth((m) => m.clone().subtract(1, "month"))} aria-label="เดือนก่อน"><ChevronLeftRounded /></IconButton>
         <Box sx={{ flex: 1, textAlign: "center" }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1.02rem", color: INK, lineHeight: 1.2 }}>{MONTH_TH[month.month()]} {month.year() + 543}</Typography>
-          <Typography sx={{ fontSize: "0.7rem", color: SUB }}>{monthCount} งานในเดือนนี้</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, lineHeight: 1.2 }}>{MONTH_TH[month.month()]} {month.year() + 543}</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: SUB }}>{monthCount} งานในเดือนนี้</Typography>
         </Box>
         <IconButton size="small" onClick={() => setMonth((m) => m.clone().add(1, "month"))} aria-label="เดือนถัดไป"><ChevronRightRounded /></IconButton>
         <Button size="small" onClick={() => pickDay(today)}
-          sx={{ textTransform: "none", fontWeight: 800, color: ACCENT_DARK, minWidth: 0, px: 1, borderRadius: 2, bgcolor: alpha(ACCENT, 0.08) }}>วันนี้</Button>
+          sx={{ textTransform: "none", fontWeight: FW.bold, color: ACCENT_DARK, minWidth: 0, px: 1, borderRadius: 2, bgcolor: alpha(ACCENT, 0.08) }}>วันนี้</Button>
       </Stack>
       <Box sx={{ display: "grid", gridTemplateColumns: "repeat(7, minmax(0, 1fr))", gap: 0.5 }}>
         {DOW.map((d, i) => (
-          <Typography key={d} sx={{ textAlign: "center", fontSize: "0.7rem", fontWeight: 800, color: i === 0 || i === 6 ? SUB : SUB, pb: 0.25 }}>{d}</Typography>
+          <Typography key={d} sx={{ textAlign: "center", fontSize: FS.micro, fontWeight: FW.bold, color: i === 0 || i === 6 ? SUB : SUB, pb: 0.25 }}>{d}</Typography>
         ))}
         {cells.map((m) => {
           const d = m.format("YYYY-MM-DD");
@@ -131,18 +132,18 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
               <ButtonBase onClick={() => pickDay(d)} aria-label={`${thaiDate(d)}${jobs.length ? ` มี ${jobs.length} งาน` : ""}`} aria-pressed={sel}
                 sx={{
                   flexDirection: "column", justifyContent: "flex-start", gap: 0.4, height: { xs: 50, sm: 60 }, pt: 0.6, borderRadius: 2, fontFamily: "inherit",
-                  opacity: inMonth ? 1 : 0.38, bgcolor: sel ? ACCENT : jobs.length ? "#fff" : "transparent",
+                  opacity: inMonth ? 1 : 0.38, bgcolor: sel ? ACCENT : jobs.length ? C.white : "transparent",
                   border: `1px solid ${sel ? ACCENT : isToday ? alpha(ACCENT, 0.6) : jobs.length ? LINE : "transparent"}`,
                   boxShadow: sel ? `0 4px 12px ${alpha(ACCENT, 0.3)}` : "none", transition: "background-color .12s, box-shadow .12s",
                   "&:hover": { bgcolor: sel ? ACCENT_DARK : alpha(ACCENT, 0.06) },
                 }}>
-                <Typography component="span" sx={{ fontSize: "0.88rem", fontWeight: isToday || sel ? 900 : 700, lineHeight: 1, color: sel ? "#fff" : hol ? HOLIDAY : INK }}>{m.date()}</Typography>
+                <Typography component="span" sx={{ fontSize: FS.md, fontWeight: isToday || sel ? FW.bold : FW.semi, lineHeight: 1, color: sel ? C.white : hol ? HOLIDAY : INK }}>{m.date()}</Typography>
                 {jobs.length > 0 && (
                   <Stack direction="row" spacing={0.3} alignItems="center">
                     {jobs.slice(0, 3).map((j) => (
-                      <Box key={j._id} sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: j.backgroundColor || ACCENT, boxShadow: sel ? "0 0 0 1.5px #fff" : "none" }} />
+                      <Box key={j._id} sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: j.backgroundColor || ACCENT, boxShadow: sel ? `0 0 0 1.5px ${C.white}` : "none" }} />
                     ))}
-                    {jobs.length > 3 && <Typography component="span" sx={{ fontSize: "0.6rem", fontWeight: 800, lineHeight: 1, color: sel ? "#fff" : SUB }}>+{jobs.length - 3}</Typography>}
+                    {jobs.length > 3 && <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, lineHeight: 1, color: sel ? C.white : SUB }}>+{jobs.length - 3}</Typography>}
                   </Stack>
                 )}
               </ButtonBase>
@@ -152,12 +153,12 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
       </Box>
       <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.25, flexWrap: "wrap", rowGap: 0.5 }}>
         <Stack direction="row" spacing={0.6} alignItems="center">
-          <Stack direction="row" spacing={0.3}>{["#7c3aed", "#0891b2", "#e11d48"].map((c) => <Box key={c} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: c }} />)}</Stack>
-          <Typography sx={{ fontSize: "0.68rem", color: SUB }}>จุด = งานในวันนั้น (สีตามงาน)</Typography>
+          <Stack direction="row" spacing={0.3}>{[C.purple, C.cyan, C.red].map((c) => <Box key={c} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: c }} />)}</Stack>
+          <Typography sx={{ fontSize: FS.micro, color: SUB }}>จุด = งานในวันนั้น (สีตามงาน)</Typography>
         </Stack>
         <Stack direction="row" spacing={0.6} alignItems="center">
           <Box sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: HOLIDAY }} />
-          <Typography sx={{ fontSize: "0.68rem", color: SUB }}>วันหยุดนักขัตฤกษ์</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: SUB }}>วันหยุดนักขัตฤกษ์</Typography>
         </Stack>
       </Stack>
     </Box>
@@ -166,16 +167,16 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
   const hol = holidays.get(day);
   const list = (
     <Box ref={listRef} sx={{ display: "flex", flexDirection: "column", minWidth: 0, minHeight: 0, bgcolor: SOFT, scrollMarginTop: 72 }}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ p: { xs: 1.5, sm: 2 }, pb: 1.25, bgcolor: "#fff", borderBottom: `1px solid ${LINE}` }}>
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ p: { xs: 1.5, sm: 2 }, pb: 1.25, bgcolor: C.white, borderBottom: `1px solid ${LINE}` }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: 900, fontSize: "1rem", color: INK }}>วัน{DAY_TH[moment(day).day()]}ที่ {thaiDate(day)}</Typography>
-          <Typography sx={{ fontSize: "0.76rem", color: hol ? HOLIDAY : SUB, fontWeight: hol ? 700 : 400 }}>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>วัน{DAY_TH[moment(day).day()]}ที่ {thaiDate(day)}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: hol ? HOLIDAY : SUB, fontWeight: hol ? FW.semi : FW.regular }}>
             {hol ? `${hol} · ` : ""}{dayJobs.length ? `${dayJobs.length} งาน — กดงานเพื่อเปิดดู/แก้ไข` : "ไม่มีงานในวันนี้"}
           </Typography>
         </Box>
         {canAdd && (
           <Button size="small" variant="contained" disableElevation startIcon={<AddRounded />} onClick={() => onAdd?.(day)}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, flexShrink: 0, bgcolor: ACCENT, "&:hover": { bgcolor: ACCENT_DARK } }}>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, flexShrink: 0, bgcolor: ACCENT, "&:hover": { bgcolor: ACCENT_DARK } }}>
             {addLabel}วันนี้
           </Button>
         )}
@@ -183,9 +184,9 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
       <Box sx={{ flex: 1, overflowY: { md: "auto" }, p: { xs: 1.25, sm: 1.5 } }}>
         {dayJobs.length === 0 ? (
           <Stack alignItems="center" spacing={1} sx={{ py: 6, px: 2, textAlign: "center" }}>
-            <EventBusyRounded sx={{ fontSize: 38, color: "#cbd5e1" }} />
-            <Typography sx={{ fontSize: "0.86rem", fontWeight: 700, color: SUB }}>วันนี้ยังไม่มีงาน</Typography>
-            <Typography sx={{ fontSize: "0.76rem", color: "#94a3b8" }}>เลือกวันที่มีจุดในปฏิทิน{canAdd ? ` หรือกด “${addLabel}วันนี้”` : ""}</Typography>
+            <EventBusyRounded sx={{ fontSize: 38, color: C.lineStrong }} />
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: SUB }}>วันนี้ยังไม่มีงาน</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: C.faint }}>เลือกวันที่มีจุดในปฏิทิน{canAdd ? ` หรือกด “${addLabel}วันนี้”` : ""}</Typography>
           </Stack>
         ) : (
           <Stack spacing={1}>
@@ -195,7 +196,7 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
               return (
                 <ButtonBase key={j._id} onClick={() => onOpen?.(j._id, day)} sx={{
                   position: "relative", overflow: "hidden", display: "block", textAlign: "left", width: "100%", pl: 2.25, pr: 1.5, py: 1.25, borderRadius: 2.5, fontFamily: "inherit",
-                  bgcolor: j.backgroundColor ? alpha(j.backgroundColor, 0.035) : "#fff", border: `1px solid ${j.backgroundColor ? alpha(j.backgroundColor, 0.28) : LINE}`,
+                  bgcolor: j.backgroundColor ? alpha(j.backgroundColor, 0.035) : C.white, border: `1px solid ${j.backgroundColor ? alpha(j.backgroundColor, 0.28) : LINE}`,
                   boxShadow: "0 1px 2px rgba(15,23,42,.04)", transition: "border-color .12s, box-shadow .12s",
                   "&::before": { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 5, bgcolor: j.backgroundColor || ACCENT },
                   "&:hover": { borderColor: j.backgroundColor || ACCENT, boxShadow: `0 4px 14px ${alpha(j.backgroundColor || ACCENT, 0.18)}` },
@@ -204,19 +205,19 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
                     <JobTypeChip job={j} />
                     <Stack direction="row" spacing={0.4} alignItems="center" sx={{ color: SUB }}>
                       <AccessTimeRounded sx={{ fontSize: 14 }} />
-                      <Typography component="span" sx={{ fontSize: "0.74rem", fontWeight: 700 }}>{time}</Typography>
+                      <Typography component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi }}>{time}</Typography>
                     </Stack>
-                    {dayOfJobText(j, day) && <Typography component="span" sx={{ fontSize: "0.72rem", color: SUB }}>· {dayOfJobText(j, day)}</Typography>}
+                    {dayOfJobText(j, day) && <Typography component="span" sx={{ fontSize: FS.xs, color: SUB }}>· {dayOfJobText(j, day)}</Typography>}
                     <Box sx={{ flex: 1 }} />
                     {j.approvalStatus === "pending" && (
-                      <Box component="span" sx={{ px: 0.75, borderRadius: 99, fontSize: "0.66rem", fontWeight: 800, lineHeight: "20px", bgcolor: "#fffbeb", color: "#b45309", border: "1px solid #fde68a" }}>รออนุมัติ</Box>
+                      <Box component="span" sx={{ px: 0.75, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: "20px", bgcolor: C.amberSoft, color: C.amberDark, border: `1px solid ${C.amberLine}` }}>รออนุมัติ</Box>
                     )}
-                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 0.85, borderRadius: 99, fontSize: "0.68rem", fontWeight: 800, lineHeight: "20px", bgcolor: alpha(stColor, 0.08), color: stColor }}>
+                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 0.85, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: "20px", bgcolor: alpha(stColor, 0.08), color: stColor }}>
                       <Box sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: stColor }} />{j.status}
                     </Box>
                   </Stack>
-                  <Typography sx={{ fontSize: "0.92rem", fontWeight: 800, color: INK, lineHeight: 1.4 }}>{withoutType(j)}</Typography>
-                  {j.company && j.company !== j.site && <Typography noWrap sx={{ fontSize: "0.74rem", color: SUB, mt: 0.2 }}>{j.company}</Typography>}
+                  <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.4 }}>{withoutType(j)}</Typography>
+                  {j.company && j.company !== j.site && <Typography noWrap sx={{ fontSize: FS.xs, color: SUB, mt: 0.2 }}>{j.company}</Typography>}
                   <WorkersRow job={j} users={users} myId={myId} myName={myName} accentDark={ACCENT_DARK} sx={{ mt: 0.9, pt: 0.9, borderTop: `1px dashed ${LINE}` }} />
                 </ButtonBase>
               );
@@ -229,7 +230,7 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
 
   return (
     <Box sx={{
-      mb: 2, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden",
+      mb: 2, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden",
       display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0, 1.05fr) minmax(0, 1fr)" },
       height: { md: "calc(100vh - 230px)" }, minHeight: { md: 560 },
     }}>

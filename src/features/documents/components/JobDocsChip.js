@@ -8,6 +8,7 @@
  * ⚠️ ใช้ไอคอน/สีชุดเดียวกับหน้า "การดำเนินงาน" เป๊ะๆ (shared/utils/jobDocTypes.js) — คนที่แนบไฟล์เห็น
  * ไอคอนพวกนี้ทุกวันอยู่แล้ว จำได้ทันทีโดยไม่ต้องอ่านชื่อ ถ้าใช้คนละชุดจะต้องเรียนรู้ใหม่ 2 รอบ
  */
+import { C, FS, FW } from "@/shared/theme";
 import { memo } from "react";
 import { Box, Stack, Tooltip } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -41,7 +42,7 @@ function JobDocsChip({ roundVisits = [], rowKey, round, title, onOpen, compact =
             cursor: "pointer", lineHeight: 1, display: "inline-flex", alignItems: "center",
             color: "text.disabled", opacity: 0.45,
             transition: "opacity .15s, background-color .15s",
-            "&:hover": { opacity: 1, bgcolor: alpha("#0f172a", 0.06) },
+            "&:hover": { opacity: 1, bgcolor: alpha(C.ink, 0.06) },
           }}
         >
           <AttachFile sx={{ fontSize: compact ? 13 : 15 }} />
@@ -67,7 +68,7 @@ function JobDocsChip({ roundVisits = [], rowKey, round, title, onOpen, compact =
           border: "none", bgcolor: "transparent", p: 0.15, m: 0, borderRadius: 1,
           cursor: "pointer", fontFamily: "inherit", lineHeight: 1,
           transition: "background-color .15s",
-          "&:hover": { bgcolor: alpha("#0f172a", 0.06) },
+          "&:hover": { bgcolor: alpha(C.ink, 0.06) },
         }}
       >
         {groups.map(({ key, color, Icon, files }) => (
@@ -76,7 +77,7 @@ function JobDocsChip({ roundVisits = [], rowKey, round, title, onOpen, compact =
             {/* ⚠️ บอกจำนวนเฉพาะตอนมีมากกว่า 1 ไฟล์ — เลข "1" ต่อท้ายทุกไอคอนคือเสียงรบกวนล้วนๆ
                 เพราะการมีไอคอนอยู่ก็แปลว่ามีอย่างน้อย 1 ไฟล์อยู่แล้ว */}
             {files.length > 1 && (
-              <Box component="span" sx={{ fontSize: compact ? "0.55rem" : "0.62rem", fontWeight: 800, color, ml: "1px" }}>
+              <Box component="span" sx={{ fontSize: compact ? "0.55rem" : FS.micro, fontWeight: FW.bold, color, ml: "1px" }}>
                 {files.length}
               </Box>
             )}
@@ -84,7 +85,7 @@ function JobDocsChip({ roundVisits = [], rowKey, round, title, onOpen, compact =
         ))}
         {/* ตัวเลขรวมท้ายแถบ เฉพาะตอนมีหลายชนิด — สรุปได้ในสายตาเดียวว่าครั้งนี้มีเอกสารกี่ไฟล์ */}
         {groups.length > 1 && (
-          <Box component="span" sx={{ fontSize: compact ? "0.55rem" : "0.62rem", fontWeight: 700, color: "text.disabled", ml: 0.15 }}>
+          <Box component="span" sx={{ fontSize: compact ? "0.55rem" : FS.micro, fontWeight: FW.semi, color: "text.disabled", ml: 0.15 }}>
             ({total})
           </Box>
         )}

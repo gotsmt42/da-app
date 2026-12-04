@@ -12,6 +12,8 @@
  *    • แถบเครื่องมือ 2 แถวเสมอ: ค้นหา + มุมมอง + รีเฟรช (แถวเดียวกัน) · ตัวกรองด่วนแถวเดียวเลื่อนข้างได้ (ไม่ตกบรรทัด)
  *    • หัวหมวด/กล่องว่าง/การ์ด เล็กลง · น้ำหนักตัวอักษร 600–700 (เดิม 800–900 ทุกที่)
  */
+import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { C, FS, FW } from "@/shared/theme";
 import { useState } from "react";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
@@ -22,7 +24,7 @@ import ViewToggle from "@/shared/ui/ViewToggle";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT } from "@/shared/ui/PageKit";import DateCell from "@/shared/ui/DateCell";
 
 
-export const AMBER = "#d97706";
+export const AMBER = C.amber;
 export const BLUE = ACCENT;
 
 /** กล่องวันที่ — เดือนบน · วันที่ตัวใหญ่ · ไม่มีวัน = "ยังไม่ลงวัน" สีส้ม */
@@ -32,16 +34,16 @@ export function DateBlock({ date, label, tone = "blue", size = 54 }) {
   return (
     <Box sx={{
       width: size, flexShrink: 0, alignSelf: "flex-start", borderRadius: 2, overflow: "hidden", textAlign: "center",
-      border: `1px solid ${alpha(c, 0.25)}`, bgcolor: "#fff",
+      border: `1px solid ${alpha(c, 0.25)}`, bgcolor: C.white,
     }}>
-      <Box sx={{ bgcolor: alpha(c, 0.12), color: c, fontSize: "0.62rem", fontWeight: 700, py: 0.15, lineHeight: 1.5 }}>
+      <Box sx={{ bgcolor: alpha(c, 0.12), color: c, fontSize: FS.micro, fontWeight: FW.semi, py: 0.15, lineHeight: 1.5 }}>
         {m ? m.format("MMM") : "ยังไม่"}
       </Box>
       <Box sx={{ py: 0.35, lineHeight: 1.1 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: m ? "1.1rem" : "0.7rem", color: m ? INK : c, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>
+        <Typography sx={{ fontWeight: FW.semi, fontSize: m ? FS.xl : FS.micro, color: m ? INK : c, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>
           {m ? m.format("D") : (label || "ลงวัน")}
         </Typography>
-        {m && <Typography sx={{ fontSize: "0.6rem", color: MUTED, fontWeight: 500 }}>{m.format("ddd")}</Typography>}
+        {m && <Typography sx={{ fontSize: FS.micro, color: MUTED, fontWeight: FW.medium }}>{m.format("ddd")}</Typography>}
       </Box>
     </Box>
   );
@@ -52,7 +54,7 @@ export function SoftPill({ color = MUTED, children, icon }) {
   return (
     <Box component="span" sx={{
       display: "inline-flex", alignItems: "center", gap: 0.5, height: 22, px: 0.9, borderRadius: 99, whiteSpace: "nowrap",
-      bgcolor: alpha(color, 0.1), color, fontSize: "0.7rem", fontWeight: 600, flexShrink: 0,
+      bgcolor: alpha(color, 0.1), color, fontSize: FS.micro, fontWeight: FW.semi, flexShrink: 0,
       "& svg": { fontSize: 13 },
     }}>
       {icon || <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: color }} />}
@@ -67,7 +69,7 @@ export function SoftPill({ color = MUTED, children, icon }) {
  */
 export function QueueToolbar({ search, onSearch, placeholder, filters = [], filter, onFilter, view, onView, onRefresh, loading, note }) {
   return (
-    <Box sx={{ mb: 1.5, p: 1, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: "14px" }}>
+    <Box sx={{ mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: "14px" }}>
       {/* แถว 1: ค้นหา (ยืดเต็ม) · มุมมอง · รีเฟรช */}
       <Stack direction="row" spacing={0.75} alignItems="center">
         <TextField
@@ -78,7 +80,7 @@ export function QueueToolbar({ search, onSearch, placeholder, filters = [], filt
           }}
           sx={{
             flex: 1, minWidth: 0,
-            "& .MuiOutlinedInput-root": { borderRadius: "10px", bgcolor: SURFACE, height: 36, fontSize: "0.84rem", "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: "#fff" } },
+            "& .MuiOutlinedInput-root": { borderRadius: "10px", bgcolor: SURFACE, height: 36, fontSize: FS.base, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: C.white } },
           }}
         />
         {onView && <ViewToggle value={view} onChange={onView} />}
@@ -93,22 +95,8 @@ export function QueueToolbar({ search, onSearch, placeholder, filters = [], filt
       {filters.length > 0 && (
         <Stack direction="row" spacing={0.5} alignItems="center"
           sx={{ mt: 0.85, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-          {filters.map((f) => {
-            const on = f.key === filter;
-            const c = f.color || INK_2;
-            return (
-              <ButtonBase key={f.key} onClick={() => onFilter(f.key)} sx={{
-                flexShrink: 0, height: 28, px: 1.1, borderRadius: 99, gap: 0.5, fontFamily: "inherit", whiteSpace: "nowrap",
-                border: "1px solid", borderColor: on ? c : LINE, bgcolor: on ? alpha(c, 0.08) : "#fff",
-                color: on ? c : INK_2, fontSize: "0.76rem", fontWeight: on ? 600 : 500,
-                "&:hover": { borderColor: c },
-              }}>
-                {f.label}
-                <Box component="span" sx={{ fontSize: "0.72rem", fontWeight: 600, fontVariantNumeric: "tabular-nums", color: f.count ? c : FAINT }}>{f.count}</Box>
-              </ButtonBase>
-            );
-          })}
-          {note && <Typography sx={{ fontSize: "0.72rem", color: FAINT, ml: 0.5, whiteSpace: "nowrap" }}>{note}</Typography>}
+          <MobileStatusPills value={filter} onChange={onFilter} sx={{ mb: 0 }} items={filters.map((f) => ({ value: f.key, label: f.label, count: f.count }))} />
+          {note && <Typography sx={{ fontSize: FS.xs, color: FAINT, ml: 0.5, whiteSpace: "nowrap" }}>{note}</Typography>}
         </Stack>
       )}
     </Box>
@@ -120,9 +108,9 @@ export function SectionHead({ color, title, hint, count, right }) {
   return (
     <Stack direction="row" alignItems="center" spacing={0.85} sx={{ mb: 1, px: 0.25 }}>
       <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, flexShrink: 0 }} />
-      <Typography sx={{ fontWeight: 600, fontSize: "0.92rem", color: INK }}>{title}</Typography>
-      <Typography component="span" sx={{ fontWeight: 600, fontSize: "0.82rem", color: count ? color : FAINT, fontVariantNumeric: "tabular-nums" }}>{count}</Typography>
-      {hint && <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: "0.76rem", color: MUTED, minWidth: 0 }}>{hint}</Typography>}
+      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK }}>{title}</Typography>
+      <Typography component="span" sx={{ fontWeight: FW.semi, fontSize: FS.base, color: count ? color : FAINT, fontVariantNumeric: "tabular-nums" }}>{count}</Typography>
+      {hint && <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, color: MUTED, minWidth: 0 }}>{hint}</Typography>}
       <Box sx={{ flex: 1 }} />
       {right}
     </Stack>
@@ -132,9 +120,9 @@ export function SectionHead({ color, title, hint, count, right }) {
 /** กล่อง "เคลียร์หมดแล้ว" แถวเดียว — ไม่กินที่เท่าคอลัมน์ว่างทั้งคอลัมน์ */
 export function AllClear({ text }) {
   return (
-    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2, px: 1.5, py: 1, borderRadius: "12px", bgcolor: "#fff", border: `1px solid ${LINE}` }}>
-      <TaskAlt sx={{ color: "#16a34a", fontSize: 18 }} />
-      <Typography sx={{ fontWeight: 500, fontSize: "0.82rem", color: INK_2 }}>{text}</Typography>
+    <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 2, px: 1.5, py: 1, borderRadius: "12px", bgcolor: C.white, border: `1px solid ${LINE}` }}>
+      <TaskAlt sx={{ color: C.green, fontSize: 18 }} />
+      <Typography sx={{ fontWeight: FW.medium, fontSize: FS.base, color: INK_2 }}>{text}</Typography>
     </Stack>
   );
 }
@@ -144,10 +132,10 @@ export function AllClear({ text }) {
  * แถบซ้ายสีส้ม = รอคุณตัดสินใจ
  */
 export function ActionCard({ date, dateEnd, dateTone, dateLabel, top, title, sub, detail, note, people, actions, extra, onOpen, urgent }) {
-  const edge = urgent ? "#dc2626" : AMBER;
+  const edge = urgent ? C.red : AMBER;
   return (
     <Box sx={{
-      position: "relative", bgcolor: "#fff", borderRadius: "14px", border: `1px solid ${LINE}`, overflow: "hidden",
+      position: "relative", bgcolor: C.white, borderRadius: "14px", border: `1px solid ${LINE}`, overflow: "hidden",
       boxShadow: "0 1px 2px rgba(15,23,42,.05)", transition: "box-shadow .15s, border-color .15s",
       "&:hover": { borderColor: alpha(edge, 0.45), boxShadow: `0 6px 18px -10px ${alpha(edge, 0.5)}` },
     }}>
@@ -158,16 +146,16 @@ export function ActionCard({ date, dateEnd, dateTone, dateLabel, top, title, sub
           <Box sx={{ flexShrink: 0 }}><DateCell start={date} end={dateEnd} label={dateLabel || "ยังไม่กำหนด"} /></Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             {top && <Stack direction="row" spacing={0.6} useFlexGap alignItems="center" sx={{ flexWrap: "wrap", mb: 0.5 }}>{top}</Stack>}
-            <Typography sx={{ fontWeight: 600, fontSize: "0.94rem", color: INK, lineHeight: 1.35 }}>{title}</Typography>
-            {sub && <Typography sx={{ fontSize: "0.78rem", color: INK_2, mt: 0.1 }}>{sub}</Typography>}
+            <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: INK, lineHeight: 1.35 }}>{title}</Typography>
+            {sub && <Typography sx={{ fontSize: FS.sm, color: INK_2, mt: 0.1 }}>{sub}</Typography>}
             {detail && (
-              <Typography sx={{ fontSize: "0.78rem", color: MUTED, mt: 0.5, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+              <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.5, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                 {detail}
               </Typography>
             )}
             {/* ✅ (19 พ.ย. 2569) รายละเอียดงานที่คนขอกรอกมา — ผู้อนุมัติเห็นก่อนตัดสินใจ (ไม่เกิน 3 บรรทัด · กดดูงานเพื่ออ่านเต็ม) */}
             {note && (
-              <Typography sx={{ mt: 0.75, px: 1, py: 0.75, borderRadius: 1.5, bgcolor: "#f8fafc", border: `1px solid ${LINE}`, fontSize: "0.8rem", color: INK_2, lineHeight: 1.5,
+              <Typography sx={{ mt: 0.75, px: 1, py: 0.75, borderRadius: 1.5, bgcolor: C.surface, border: `1px solid ${LINE}`, fontSize: FS.sm, color: INK_2, lineHeight: 1.5,
                 whiteSpace: "pre-line", overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                 {note}
               </Typography>
@@ -190,7 +178,7 @@ export function ActionCard({ date, dateEnd, dateTone, dateLabel, top, title, sub
 export function PeopleField({ label, children }) {
   return (
     <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-      <Typography sx={{ fontSize: "0.7rem", fontWeight: 500, color: MUTED, whiteSpace: "nowrap" }}>{label}</Typography>
+      <Typography sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: MUTED, whiteSpace: "nowrap" }}>{label}</Typography>
       <Box sx={{ minWidth: 0, display: "flex" }}>{children}</Box>
     </Stack>
   );
@@ -206,8 +194,8 @@ export function QueueRow({ date, dateEnd, dateLabel, title, sub, right, onOpen, 
     }}>
       <Box sx={{ flexShrink: 0 }}><DateCell start={date} end={dateEnd} label={dateLabel || "ยังไม่กำหนด"} /></Box>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: 600, fontSize: "0.86rem", color: INK }}>{title}</Typography>
-        {sub && <Typography noWrap sx={{ fontSize: "0.76rem", color: MUTED }}>{sub}</Typography>}
+        <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base, color: INK }}>{title}</Typography>
+        {sub && <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{sub}</Typography>}
         {/* มือถือ: ผู้รับผิดชอบ/สถานะลงบรรทัดใต้ชื่อ (จอใหญ่อยู่ขวา) */}
         {right && <Stack direction="row" spacing={0.75} alignItems="center" useFlexGap sx={{ mt: 0.5, flexWrap: "wrap", display: { xs: "flex", sm: "none" } }}>{right}</Stack>}
       </Box>
@@ -224,18 +212,18 @@ export function RowGroup({ title, count, color = MUTED, children, defaultOpen = 
   const items = Array.isArray(children) ? children : [children];
   const shown = all ? items : items.slice(0, limit);
   return (
-    <Box sx={{ mb: 1.25, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: "14px", overflow: "hidden" }}>
+    <Box sx={{ mb: 1.25, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: "14px", overflow: "hidden" }}>
       <ButtonBase onClick={() => setOpen((v) => !v)} sx={{ width: "100%", justifyContent: "flex-start", gap: 1, px: 1.5, py: 1, bgcolor: SURFACE, fontFamily: "inherit", borderBottom: open ? `1px solid ${LINE}` : 0 }}>
         <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: color }} />
-        <Typography sx={{ fontWeight: 600, fontSize: "0.82rem", color: INK_2 }}>{title}</Typography>
-        <Typography sx={{ fontWeight: 600, fontSize: "0.8rem", color: MUTED }}>{count}</Typography>
+        <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, color: INK_2 }}>{title}</Typography>
+        <Typography sx={{ fontWeight: FW.semi, fontSize: FS.sm, color: MUTED }}>{count}</Typography>
         <Box sx={{ flex: 1 }} />
         <ExpandMore sx={{ color: MUTED, fontSize: 20, transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
       </ButtonBase>
       <Collapse in={open}>
         <Box>{shown}</Box>
         {items.length > limit && (
-          <Button fullWidth onClick={() => setAll((v) => !v)} sx={{ textTransform: "none", fontWeight: 700, color: ACCENT, borderTop: `1px solid ${LINE}`, borderRadius: 0, py: 0.75 }}>
+          <Button fullWidth onClick={() => setAll((v) => !v)} sx={{ textTransform: "none", fontWeight: FW.semi, color: ACCENT, borderTop: `1px solid ${LINE}`, borderRadius: 0, py: 0.75 }}>
             {all ? "แสดงน้อยลง" : `ดูทั้งหมด (${items.length})`}
           </Button>
         )}

@@ -2,7 +2,7 @@
 /* ปรับแต่ง Event ใน FullCalendar ให้รองรับภาษาไทย */
 .modern-calendar-container {
   padding: 20px;
-  background: #ffffff;
+  background: var(--c-white);
   border-radius: 12px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
 }
@@ -24,16 +24,16 @@
   align-items: center;
   gap: 8px;
   padding: 0 12px;
-  background: #f8fafc;
-  border: 1px solid #e6e9ef;
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
   border-radius: 10px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .event-search-input:focus-within {
-  border-color: #dc2626;
+  border-color: var(--c-red);
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
-  background: #ffffff;
+  background: var(--c-white);
 }
 
 .event-search-icon {
@@ -63,9 +63,9 @@
   align-items: center;
   justify-content: center;
   border-radius: 10px;
-  border: 1px solid #e6e9ef;
-  background-color: #ffffff;
-  color: #475569;
+  border: 1px solid var(--c-line);
+  background-color: var(--c-white);
+  color: var(--c-sub);
   font-size: 15px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -84,16 +84,16 @@
   align-items: stretch;
   height: 40px;
   flex-shrink: 0;
-  border: 1px solid #e6e9ef;
+  border: 1px solid var(--c-line);
   border-radius: 10px;
   overflow: hidden;
-  background-color: #ffffff;
+  background-color: var(--c-white);
 }
 .ec-zoom-btn,
 .ec-zoom-level {
   border: none;
   background: transparent;
-  color: #475569;
+  color: var(--c-sub);
   cursor: pointer;
   transition: background-color 0.15s ease, color 0.15s ease;
   touch-action: manipulation;
@@ -102,7 +102,7 @@
 .ec-zoom-btn {
   width: 34px;
   font-size: 19px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 /* ✅ ตัวเลข % คั่นกลาง กดเพื่อรีเซ็ตกลับ 100% — เส้นคั่นบางๆ ให้แยกออกจากปุ่ม +/− ได้ด้วยตา */
@@ -110,14 +110,14 @@
   min-width: 52px;
   padding: 0 4px;
   font-size: 12px;
-  font-weight: 700;
-  border-left: 1px solid #e6e9ef;
-  border-right: 1px solid #e6e9ef;
+  font-weight: 600;
+  border-left: 1px solid var(--c-line);
+  border-right: 1px solid var(--c-line);
 }
 .ec-zoom-btn:hover:not(:disabled),
 .ec-zoom-level:hover {
   background-color: rgba(220, 38, 38, 0.08);
-  color: #dc2626;
+  color: var(--c-red);
 }
 .ec-zoom-btn:active:not(:disabled),
 .ec-zoom-level:active {
@@ -130,7 +130,7 @@
 }
 
 .toolbar-icon-btn--pdf {
-  color: #dc2626;
+  color: var(--c-red);
   border-color: rgba(220, 38, 38, 0.25);
 }
 .toolbar-icon-btn--pdf:hover {
@@ -138,11 +138,11 @@
 }
 
 .toolbar-icon-btn--excel {
-  color: #047857;
-  border-color: rgba(4, 120, 87, 0.25);
+  color: var(--c-green-dark);
+  border-color: rgba(21,128,61, 0.25);
 }
 .toolbar-icon-btn--excel:hover {
-  background-color: rgba(4, 120, 87, 0.08);
+  background-color: rgba(21,128,61, 0.08);
 }
 
 /* ✅ โหมดคนตาบอด — ปฏิทิน + แผงแผนล่วงหน้าเป็นขาวดำ (ตัวหนังสือ/ป้ายยังอ่านได้ครบ)
@@ -154,20 +154,20 @@
 /* ปุ่ม "โหมดคนตาบอด" (ข้างซ้ายปุ่ม Excel) — เปิดอยู่ = พื้นฟ้าอ่อนตัวน้ำเงิน (ผู้ใช้ไม่เอาพื้นดำ) */
 .toolbar-icon-btn--gray-on,
 .toolbar-icon-btn--gray-on:hover {
-  background-color: #eff6ff;
-  border-color: #93c5fd;
-  color: #1d4ed8;
+  background-color: var(--c-blue-soft);
+  border-color: var(--c-blue-mid);
+  color: var(--c-blue-dark);
 }
 
 .filter-toggle-btn--open {
-  border-color: #dc2626;
-  color: #dc2626;
+  border-color: var(--c-red);
+  color: var(--c-red);
 }
 
 .filter-toggle-btn--active {
-  background: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
+  background: linear-gradient(135deg, var(--c-red) 0%, var(--c-red-dark) 100%);
   border-color: transparent;
-  color: #fff;
+  color: var(--c-white);
 }
 
 .filter-badge {
@@ -178,27 +178,27 @@
   height: 16px;
   padding: 0 3px;
   border-radius: 8px;
-  background-color: #f59e0b;
-  color: #fff;
+  background-color: var(--c-amber);
+  color: var(--c-white);
   font-size: 9.5px;
-  font-weight: 800;
+  font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 2px solid #ffffff;
+  border: 2px solid var(--c-white);
 }
 
 /* ── ปุ่ม "N ต้องอนุมัติ" — เด่นตลอดเวลา (ไม่ต้องรอ hover/active เหมือนปุ่มอื่น) เพราะเป็นเรื่องที่
    ต้องรีบดู ไม่ใช่แค่ตัวกรองทั่วไป — สีอำพัน (amber) ตรงกับป้าย "⏳ รออนุมัติ" บนการ์ดปฏิทิน/legend ── */
 .filter-toggle-btn--approval-pending {
-  background: linear-gradient(135deg, #f59e0b 0%, #b45309 100%);
+  background: linear-gradient(135deg, var(--c-amber) 0%, var(--c-amber-dark) 100%);
   border-color: transparent;
-  color: #fff;
+  color: var(--c-white);
   font-size: 17px;
 }
 .filter-badge--approval-pending {
-  background-color: #ffffff;
-  color: #b45309;
+  background-color: var(--c-white);
+  color: var(--c-amber-dark);
 }
 
 /* ── แถบ "กำลังคัดลอกงาน" — โทนฟ้า (info) แยกจากอำพัน (warning) ด้านบนให้ชัดว่าไม่ใช่เรื่องต้องระวัง
@@ -209,9 +209,9 @@
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  background: #eff6ff;
-  border: 1.5px solid #bfdbfe;
-  color: #1e3a8a;
+  background: var(--c-blue-soft);
+  border: 1.5px solid var(--c-blue-line);
+  color: var(--c-blue-dark);
   border-radius: 10px;
   padding: 8px 14px;
   font-size: 12.5px;
@@ -223,13 +223,13 @@
   min-width: 200px;
 }
 .ec-clipboard-banner-cancel {
-  background: rgba(30, 58, 138, 0.1);
-  border: 1px solid rgba(30, 58, 138, 0.25);
-  color: #1e3a8a;
+  background: rgba(29,78,216, 0.1);
+  border: 1px solid rgba(29,78,216, 0.25);
+  color: var(--c-blue-dark);
   border-radius: 8px;
   padding: 4px 10px;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   flex-shrink: 0;
 }
@@ -240,8 +240,8 @@
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
   padding: 12px;
-  background-color: #f8fafc;
-  border: 1px solid #e6e9ef;
+  background-color: var(--c-surface);
+  border: 1px solid var(--c-line);
   border-radius: 12px;
   animation: filterPanelIn 0.15s ease;
 }
@@ -256,9 +256,9 @@
   padding: 9px 10px;
   font-size: 13px;
   font-weight: 500;
-  color: #334155;
-  background-color: #ffffff;
-  border: 1px solid #e6e9ef;
+  color: var(--c-text);
+  background-color: var(--c-white);
+  border: 1px solid var(--c-line);
   border-radius: 8px;
   cursor: pointer;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -266,7 +266,7 @@
 
 .event-filter-select:focus {
   outline: none;
-  border-color: #dc2626;
+  border-color: var(--c-red);
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
 }
 
@@ -278,8 +278,8 @@
   gap: 6px;
   padding: 9px 14px;
   font-size: 12.5px;
-  font-weight: 700;
-  color: #dc2626;
+  font-weight: 600;
+  color: var(--c-red);
   background-color: rgba(220, 38, 38, 0.08);
   border: 1px solid rgba(220, 38, 38, 0.2);
   border-radius: 8px;
@@ -307,9 +307,9 @@
    ลากการ์ดไปวางบนปฏิทิน หรือกดปุ่ม "ลงตาราง" เลือกวันที่เองก็ได้
    ========================================================================== */
 .unscheduled-panel {
-  border: 1px solid #e6e9ef;
+  border: 1px solid var(--c-line);
   border-radius: 12px;
-  background: #f8fafc;
+  background: var(--c-surface);
   padding: 12px;
   animation: filterPanelIn 0.15s ease;
   transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
@@ -317,8 +317,8 @@
 
 /* ✅ ไฮไลต์ให้เห็นชัดว่าเป็น drop-zone ได้ ระหว่างกำลังลากงานออกจากปฏิทินจริง (eventDragStart) */
 .unscheduled-panel--drop-target {
-  border: 2px dashed #dc2626;
-  background: #fef2f2;
+  border: 2px dashed var(--c-red);
+  background: var(--c-red-soft);
   box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.08);
 }
 
@@ -333,10 +333,10 @@
   flex: 1;
   min-width: 0;
   font-size: 13.5px;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 600;
+  color: var(--c-ink);
 }
-.unscheduled-month-label span { color: #64748b; font-weight: 600; }
+.unscheduled-month-label span { color: var(--c-muted); font-weight: 600; }
 
 .unscheduled-month-nav {
   flex-shrink: 0;
@@ -346,13 +346,13 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  border: 1px solid #e6e9ef;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid var(--c-line);
+  background: var(--c-white);
+  color: var(--c-sub);
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.unscheduled-month-nav:hover { border-color: #dc2626; color: #dc2626; }
+.unscheduled-month-nav:hover { border-color: var(--c-red); color: var(--c-red); }
 .unscheduled-month-nav:active { transform: scale(0.94); }
 
 .unscheduled-add-btn {
@@ -363,10 +363,10 @@
   padding: 8px 14px;
   border-radius: 8px;
   border: none;
-  background: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
-  color: #fff;
+  background: linear-gradient(135deg, var(--c-red) 0%, var(--c-red-dark) 100%);
+  color: var(--c-white);
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
   touch-action: manipulation;
@@ -402,7 +402,7 @@
   padding: 18px 8px;
   text-align: center;
   font-size: 13px;
-  color: #94a3b8;
+  color: var(--c-faint);
 }
 
 .unscheduled-list {
@@ -443,20 +443,20 @@
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  border: 1px solid #e6e9ef;
-  background: #ffffff;
-  color: #475569;
+  border: 1px solid var(--c-line);
+  background: var(--c-white);
+  color: var(--c-sub);
   cursor: pointer;
   transition: all 0.15s ease;
 }
-.unscheduled-page-nav:hover:not(:disabled) { border-color: #dc2626; color: #dc2626; }
+.unscheduled-page-nav:hover:not(:disabled) { border-color: var(--c-red); color: var(--c-red); }
 .unscheduled-page-nav:active:not(:disabled) { transform: scale(0.94); }
 .unscheduled-page-nav:disabled { opacity: 0.35; cursor: default; }
 
 .unscheduled-page-label {
   font-size: 12px;
   font-weight: 600;
-  color: #475569;
+  color: var(--c-sub);
 }
 
 .draft-card {
@@ -464,30 +464,30 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  background: #ffffff;
-  border: 1px solid #e6e9ef;
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
   border-radius: 8px;
   cursor: grab;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
-.draft-card:hover { border-color: #fca5a5; box-shadow: 0 2px 8px rgba(220, 38, 38, 0.08); }
+.draft-card:hover { border-color: var(--c-red-line); box-shadow: 0 2px 8px rgba(220, 38, 38, 0.08); }
 .draft-card:active { cursor: grabbing; }
 
 /* ✅ ไฮไลต์ชั่วคราว (3 วิ) — ใช้ตอนกดลิงก์ "📌 รอวางแผน" จากตาราง ภาพรวมสัญญา พาเจาะจงมาที่การ์ดนี้ */
 .draft-card--highlighted {
-  border-color: #f59e0b !important;
+  border-color: var(--c-amber) !important;
   border-width: 2px;
-  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22) !important;
+  box-shadow: 0 0 0 4px rgba(217,119,6, 0.22) !important;
   animation: draftCardHighlightPulse 0.9s ease-in-out 3;
 }
 @keyframes draftCardHighlightPulse {
-  0%, 100% { box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.22); }
-  50% { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.08); }
+  0%, 100% { box-shadow: 0 0 0 4px rgba(217,119,6, 0.22); }
+  50% { box-shadow: 0 0 0 8px rgba(217,119,6, 0.08); }
 }
 
 .draft-card-grip {
   flex-shrink: 0;
-  color: #cbd5e1;
+  color: var(--c-line-strong);
   font-size: 12px;
 }
 
@@ -498,8 +498,8 @@
 
 .draft-card-title {
   font-size: 13px;
-  font-weight: 700;
-  color: #0f172a;
+  font-weight: 600;
+  color: var(--c-ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -507,7 +507,7 @@
 
 .draft-card-sub {
   font-size: 11.5px;
-  color: #64748b;
+  color: var(--c-muted);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -515,36 +515,36 @@
 
 .draft-card-time {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--c-faint);
 }
 
 .draft-card-team {
   font-size: 11px;
-  color: #94a3b8;
+  color: var(--c-faint);
 }
 
 /* ✅ ป้ายสถานะอนุมัติบนการ์ด — ธีมสีตรงกับปฏิทินหลัก (amber=รออนุมัติ, red=ไม่อนุมัติ) */
 .draft-card-approval {
   display: inline-block;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 1px 6px;
   border-radius: 4px;
   margin-bottom: 3px;
-  color: #fff;
+  color: var(--c-white);
 }
-.draft-card-approval--pending { background: #f59e0b; }
-.draft-card-approval--rejected { background: #ef4444; }
+.draft-card-approval--pending { background: var(--c-amber); }
+.draft-card-approval--rejected { background: var(--c-red); }
 .draft-card-reject-reason {
   font-size: 11px;
-  color: #b91c1c;
+  color: var(--c-red-dark);
   margin-top: 2px;
   white-space: normal;
   overflow-wrap: break-word;
 }
 /* ✅ ขอบซ้ายสีเข้มขึ้นเล็กน้อยให้เห็นชัดตั้งแต่ระยะไกล ไม่ต้องอ่านป้ายข้อความก่อน */
-.draft-card--pending { border-left: 3px solid #f59e0b; }
-.draft-card--rejected { border-left: 3px solid #ef4444; }
+.draft-card--pending { border-left: 3px solid var(--c-amber); }
+.draft-card--rejected { border-left: 3px solid var(--c-red); }
 
 .draft-card-actions {
   flex-shrink: 0;
@@ -560,8 +560,8 @@
   align-items: center;
   justify-content: center;
   border-radius: 7px;
-  border: 1px solid #e6e9ef;
-  background: #ffffff;
+  border: 1px solid var(--c-line);
+  background: var(--c-white);
   cursor: pointer;
   font-size: 12px;
   transition: all 0.15s ease;
@@ -577,9 +577,9 @@
   padding: 0 10px;
   gap: 5px;
   font-size: 11.5px;
-  font-weight: 700;
-  color: #fff;
-  background: linear-gradient(135deg, #0891b2, #0e7490);
+  font-weight: 600;
+  color: var(--c-white);
+  background: linear-gradient(135deg, var(--c-cyan), var(--c-cyan-dark));
   border-color: transparent;
 }
 .draft-card-btn--schedule-full:hover { opacity: 0.9; }
@@ -588,7 +588,7 @@
   position: relative;
 }
 
-.draft-card-btn--more { color: #64748b; }
+.draft-card-btn--more { color: var(--c-muted); }
 .draft-card-btn--more:hover { background: rgba(100, 116, 139, 0.1); border-color: rgba(100, 116, 139, 0.3); }
 
 /* ✅ position:fixed (คำนวณ top/right เป็น inline style จาก bounding rect ตอนกด ดู
@@ -598,8 +598,8 @@
   position: fixed;
   z-index: 1000;
   min-width: 110px;
-  background: #ffffff;
-  border: 1px solid #e6e9ef;
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
   border-radius: 8px;
   box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
   padding: 4px;
@@ -619,16 +619,16 @@
   border-radius: 6px;
   font-size: 12.5px;
   font-weight: 600;
-  color: #334155;
+  color: var(--c-text);
   cursor: pointer;
   text-align: left;
   touch-action: manipulation;
 }
-.draft-card-menu-item:hover { background: #f1f5f9; }
-.draft-card-menu-item--danger { color: #dc2626; }
+.draft-card-menu-item:hover { background: var(--c-fill); }
+.draft-card-menu-item--danger { color: var(--c-red); }
 .draft-card-menu-item--danger:hover { background: rgba(220, 38, 38, 0.08); }
-.draft-card-menu-item--approve { color: #059669; }
-.draft-card-menu-item--approve:hover { background: rgba(5, 150, 105, 0.08); }
+.draft-card-menu-item--approve { color: var(--c-green); }
+.draft-card-menu-item--approve:hover { background: rgba(22,163,74, 0.08); }
 
 /* ==========================================================================
    CALENDAR LAYOUT — ปฏิทิน + คอลัมน์งานวางแผนล่วงหน้า (เปิด/ปิดได้จากปุ่ม layer-group)
@@ -722,9 +722,9 @@
    FullCalendar เอง ปรับให้เข้าธีมแดงของแบรนด์เดียวกับส่วนอื่นของแอป
    ========================================================================== */
 .fc .fc-button-primary {
-  background-color: #ffffff;
-  border: 1px solid #e6e9ef;
-  color: #334155;
+  background-color: var(--c-white);
+  border: 1px solid var(--c-line);
+  color: var(--c-text);
   font-weight: 600;
   text-transform: none;
   box-shadow: none !important;
@@ -732,16 +732,16 @@
 }
 
 .fc .fc-button-primary:hover {
-  background-color: #fef2f2;
-  border-color: #fecaca;
-  color: #dc2626;
+  background-color: var(--c-red-soft);
+  border-color: var(--c-red-line);
+  color: var(--c-red);
 }
 
 .fc .fc-button-primary:not(:disabled).fc-button-active,
 .fc .fc-button-primary:not(:disabled):active {
-  background: linear-gradient(135deg, #dc2626 0%, #7f1d1d 100%);
+  background: linear-gradient(135deg, var(--c-red) 0%, var(--c-red-dark) 100%);
   border-color: transparent;
-  color: #fff;
+  color: var(--c-white);
 }
 
 .fc .fc-button-primary:disabled {
@@ -765,7 +765,7 @@
 .fc .fc-today-button {
   background-color: rgba(220, 38, 38, 0.08);
   border-color: rgba(220, 38, 38, 0.2);
-  color: #dc2626;
+  color: var(--c-red);
 }
 .fc .fc-today-button:hover:not(:disabled) {
   background-color: rgba(220, 38, 38, 0.14);
@@ -775,14 +775,14 @@
    ของตัวเองแทน สีเทากลางๆ ที่ยังอ่านออกชัดเจน */
 .fc .fc-today-button:disabled {
   opacity: 1;
-  background-color: #f1f5f9;
-  border-color: #e6e9ef;
-  color: #94a3b8;
+  background-color: var(--c-fill);
+  border-color: var(--c-line);
+  color: var(--c-faint);
 }
 
 .fc .fc-toolbar-title {
-  font-weight: 800;
-  color: #0f172a;
+  font-weight: 700;
+  color: var(--c-ink);
   /* ✅ เดิมไม่ได้กำหนด font-size เลย จึงใช้ค่า default ของ FullCalendar (h2 ขนาดใหญ่มาก)
      ทำให้ "มกราคม 2570" ดูใหญ่เทอะทะทุกขนาดจอ ไม่ใช่แค่บนมือถือ */
   font-size: 1.5rem;
@@ -861,55 +861,55 @@
    ค่าเริ่มต้นเป็นแดงเพื่อไม่ให้หน้าเดิมทั้งหมดเปลี่ยนไปโดยไม่ตั้งใจ */
 .fc-col-header-cell,
 .fc-day-header {
-  background: linear-gradient(135deg, var(--ec-head-from, #dc2626) 0%, var(--ec-head-to, #7f1d1d) 100%);
+  background: linear-gradient(135deg, var(--ec-head-from, var(--c-red)) 0%, var(--ec-head-to, var(--c-red-dark)) 100%);
   border-color: rgba(255, 255, 255, 0.15);
   text-decoration: none;
 }
 
 /* ปฏิทินฝ่ายขาย — น้ำเงิน (สีหลักของแอป) · (7 ต.ค. 2569) เลิกใช้ม่วง ให้สอดคล้องกับหน้าอื่นๆ */
 .ec-sales {
-  --ec-head-from: #2563eb;
-  --ec-head-to: #1e3a8a;
+  --ec-head-from: var(--c-blue);
+  --ec-head-to: var(--c-blue-dark);
   /* วันเสาร์-อาทิตย์ และ "วันนี้" ใช้โทนน้ำเงินชุดเดียวกับหัวตาราง (ตารางช่างยังเป็นแดงอ่อนตามเดิม) */
-  --ec-weekend: #f7f9fe; /* (2 พ.ย. 2569) อ่อนลง — ผู้ใช้: "สีวันหยุดของเซลมันเข้มเกินไป ไม่สวย" */
+  --ec-weekend: var(--c-surface); /* (2 พ.ย. 2569) อ่อนลง — ผู้ใช้: "สีวันหยุดของเซลมันเข้มเกินไป ไม่สวย" */
 }
 .calendar-wrapper.ec-sales .fc-day-today {
-  background-color: #e6efff !important;
-  box-shadow: inset 3px 0 0 #2563eb;
+  background-color: var(--c-blue-tint) !important;
+  box-shadow: inset 3px 0 0 var(--c-blue);
 }
 /* ป้ายสถานะนัดเซลบนการ์ด — พื้นขาวโปร่ง อ่านออกบนการ์ดทุกสี */
 .ec-sales-pill {
   display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
   margin: 1px 0 2px; padding: 0 6px; border-radius: 999px;
-  background: rgba(255, 255, 255, .92); color: #0f172a;
-  font-size: .72em; font-weight: 800; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  background: rgba(255, 255, 255, .92); color: var(--c-ink);
+  font-size: .72em; font-weight: 700; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ec-sales-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 
 /* ป้ายอธิบายสีของตารางเซล — 2 แถวกะทัดรัด */
-.ec-sales-legend { margin-top: 12px; padding: 10px 12px; background: #fff; border: 1px solid #e6e9ef; border-radius: 12px; }
-.ec-sales-legend > summary { cursor: pointer; font-size: 12.5px; font-weight: 700; color: #475569; list-style: none; }
-.ec-sales-legend > summary::before { content: "▸ "; color: #94a3b8; }
+.ec-sales-legend { margin-top: 12px; padding: 10px 12px; background: var(--c-white); border: 1px solid var(--c-line); border-radius: 12px; }
+.ec-sales-legend > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--c-sub); list-style: none; }
+.ec-sales-legend > summary::before { content: "▸ "; color: var(--c-faint); }
 .ec-sales-legend[open] > summary::before { content: "▾ "; }
 .ec-sales-legend[open] > summary { margin-bottom: 8px; }
 .ec-sales-legend-row + .ec-sales-legend-row { margin-top: 6px; }
 .ec-sales-legend-row { display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.ec-sales-legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #475569; white-space: nowrap; }
+.ec-sales-legend-item { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--c-sub); white-space: nowrap; }
 .ec-sales-legend-sw { width: 12px; height: 12px; border-radius: 4px; }
 .ec-sales-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
 
 .fc-col-header-cell-cushion {
   display: inline-block;
-  color: #fff;
+  color: var(--c-white);
   text-decoration: none;
   padding: 5px 4px !important;
   font-size: 11.5px;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.02em;
 }
 
 .fc-daygrid-day-number {
-  color: #1a2530;
+  color: var(--c-ink);
   text-decoration: none; /* ลบขีดเส้นใต้ของข้อความ */
 }
 
@@ -923,7 +923,7 @@
   cursor: grab;
   padding: 8px;
   margin: 5px;
-  background-color: #f0f0f0;
+  background-color: var(--c-fill);
   border-radius: 4px;
   text-align: center;
   user-select: none;
@@ -936,8 +936,8 @@
 /* ✅ เดิมเหลืองอ่อน (#f7f1cf) ไม่ตรงกับธีมสีแดง — เปลี่ยนเป็นแดงอ่อนแทน พร้อมเส้นขอบซ้ายสีแดง
    เข้มเป็นจุดสังเกตชัดเจนว่า "วันนี้" โดยไม่ต้องใช้สีอื่นนอกธีม */
 .fc-day-today {
-  background-color: #fef2f2 !important;
-  box-shadow: inset 3px 0 0 #dc2626;
+  background-color: var(--c-red-soft) !important;
+  box-shadow: inset 3px 0 0 var(--c-red);
 }
 
 .fc-day-other {
@@ -1202,7 +1202,7 @@
   flex: 1;
   min-width: 0;
   font-size: var(--ec-fs-title);
-  font-weight: 700;
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1218,7 +1218,7 @@
   max-width: 100%;
   padding: 0 4px;
   border-radius: 4px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: .01em;
   /* ป้ายต้องไม่ดันบรรทัดให้สูงเกินจำเป็นบนคอลัมน์แคบ */
   line-height: 1.45;
@@ -1281,7 +1281,7 @@
 /* ชื่อโครงการคือตัวที่ใช้ระบุงานมากที่สุดรองจากชื่องาน — ให้หนักกว่าแถวรายละเอียดอื่นอีกขั้น
    จะได้เป็น "จุดเกาะที่สอง" ของสายตาหลังชื่องาน */
 .ec-card-site .ec-card-v {
-  font-weight: 700;
+  font-weight: 600;
 }
 /* 3 ชั้นให้ตาไล่: ชื่องาน (ใหญ่+หนา) → ชื่อโครงการ (เต็มความเข้ม) → รายละเอียดที่เหลือ (จางลงหน่อย)
    ⚠️ ทับค่า .95 ที่ประกาศรวมกันไว้ด้านบน — ต้องอยู่หลังกฎนั้นเสมอ */
@@ -1457,7 +1457,7 @@
 }
 .fc .ec-reorder-dragging .fc-event {
   box-shadow:
-    0 0 0 2.5px #2563eb,
+    0 0 0 2.5px var(--c-blue),
     0 10px 26px rgba(15, 23, 42, .4);
 }
 
@@ -1573,9 +1573,9 @@
     margin: 3px auto -7px;
     padding: 1px 5px;
     border-radius: 999px;
-    background: var(--ec-badge-bg, #fff);
+    background: var(--ec-badge-bg, var(--c-white));
     color: var(--ec-badge-fg, inherit);
-    font-weight: 700;
+    font-weight: 600;
     line-height: 1.4;
     text-align: center;
     /* ✅ แสดงชื่อครบทุกคน ห่อบรรทัดได้ ไม่ตัดด้วย … (ผู้ใช้ขอ) */
@@ -1624,7 +1624,7 @@
        ⚠️ ขนาดป้ายกับค่านี้ผูกกันเป็นชุด ถ้าเปลี่ยน padding/ขนาดปุ่ม ต้องคำนวณ 3 ค่าล่างใหม่ด้วย:
        padding-top ของการ์ด (≥ ส่วนที่จม) · margin ของ day-events และระหว่าง harness (≥ ส่วนที่โผล่) */
     transform: translateY(-52%);
-    background: var(--ec-badge-bg, #fff);
+    background: var(--ec-badge-bg, var(--c-white));
     /* ขยายให้กดง่ายขึ้น — ป้ายนี้คือเป้ากดของปุ่มพับ/กาง ถ้าเล็กเกินนิ้วจะพลาดไปโดนการ์ด
        (= เปิดหน้าแก้ไขงานแทน) ซึ่งเป็นอาการที่ผู้ใช้เจอจริง */
     padding: 1px 4px;
@@ -1699,7 +1699,7 @@
     word-break: normal !important;
   }
   .fc-daygrid .ec-card-title {
-    font-weight: 700;
+    font-weight: 600;
     /* เว้นที่ให้ไอคอนสถานะที่ลอย absolute อยู่มุมขวาบน "พอดีตัวไอคอน" ไม่เผื่อเกิน
        🐛 BUG ที่แก้: เดิมตรึงไว้ 12px ทั้งที่ไอคอนบนมือถือเหลือ 6px — กินความกว้างของชื่องานไปฟรีๆ
        6px ซึ่งคิดเป็น ~23% ของที่ทั้งหมดที่ชื่องานมี (25.6px) */
@@ -1906,7 +1906,7 @@
     height: 34px;
     padding: 0 !important;
     font-size: 17px !important;
-    font-weight: 800 !important;
+    font-weight: 700 !important;
     line-height: 1 !important;
   }
 }
@@ -1920,7 +1920,7 @@
   border: 1px solid currentColor;
   border-radius: 4px;
   font-size: 0.82em;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.35;
   opacity: 0.85;
   vertical-align: 1px;
@@ -1931,7 +1931,7 @@
 .ec-wide-toolbar .tb-label {
   display: inline;
   font-size: 12.5px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .ec-wide-toolbar .event-toolbar-row .filter-toggle-btn,
@@ -1944,7 +1944,7 @@
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
   align-items: center;
   padding: 10px;
-  background-color: #ffffff;
+  background-color: var(--c-white);
   animation: none;
 }
 .ec-wide-toolbar .event-filter-clear {
@@ -1971,29 +1971,29 @@
   padding: 0 34px 0 12px;
   font-size: 13px;
   font-weight: 600;
-  color: #0f172a;
-  background-color: #ffffff;
+  color: var(--c-ink);
+  background-color: var(--c-white);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 12px center;
-  border: 1px solid #e6e9ef;
+  border: 1px solid var(--c-line);
   border-radius: 10px;
   text-overflow: ellipsis;
   white-space: nowrap;
   overflow: hidden;
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
 }
-.event-filter-select:hover { border-color: #cbd5e1; }
+.event-filter-select:hover { border-color: var(--c-line-strong); }
 .event-filter-select:focus {
   outline: none;
-  border-color: #dc2626;
+  border-color: var(--c-red);
   box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
 }
 /* ช่องที่เลือกค่าแล้ว (ไม่ใช่ "ทั้งหมด") — เน้นสีให้รู้ว่ากำลังกรองอยู่ */
 .event-filter-select:has(option:checked:not([value=""])) {
   border-color: rgba(220, 38, 38, 0.45);
-  background-color: #fff7f7;
-  color: #b91c1c;
+  background-color: var(--c-red-soft);
+  color: var(--c-red-dark);
 }
 
 /* ระยะห่างระหว่างแถวเครื่องมือกับหัวเดือนด้านล่าง (ผู้ใช้: ชิดเกินไป) */
@@ -2012,29 +2012,29 @@
 .ec-month-float {
   position: fixed; left: 50%; bottom: 24px; z-index: 1100;
   display: flex; align-items: center; gap: 2px; padding: 4px;
-  background: #ffffff; border: 1px solid #e6e9ef; border-radius: 999px;
+  background: var(--c-white); border: 1px solid var(--c-line); border-radius: 999px;
   box-shadow: 0 10px 30px rgba(15, 23, 42, .18);
   transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
   transition: opacity .18s ease, transform .18s ease;
 }
 .ec-month-float.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
 .ec-month-float button {
-  border: 0; background: transparent; cursor: pointer; font: inherit; color: #0f172a;
-  height: 40px; min-width: 40px; border-radius: 999px; font-size: 22px; line-height: 1; font-weight: 700;
+  border: 0; background: transparent; cursor: pointer; font: inherit; color: var(--c-ink);
+  height: 40px; min-width: 40px; border-radius: 999px; font-size: 22px; line-height: 1; font-weight: 600;
 }
-.ec-month-float button:hover { background: #f1f5f9; }
-.ec-month-float .ec-month-float-title { font-size: 15px; font-weight: 800; padding: 0 10px; white-space: nowrap; }
+.ec-month-float button:hover { background: var(--c-fill); }
+.ec-month-float .ec-month-float-title { font-size: 15px; font-weight: 700; padding: 0 10px; white-space: nowrap; }
 .ec-month-float .ec-month-float-today {
-  font-size: 13px; font-weight: 800; color: #1d4ed8; background: #eff6ff; padding: 0 12px; margin-left: 4px; white-space: nowrap;
+  font-size: 13px; font-weight: 700; color: var(--c-blue-dark); background: var(--c-blue-soft); padding: 0 12px; margin-left: 4px; white-space: nowrap;
 }
 /* ตัวเลือกช่างในแถบลอย (FloatPersonPicker) — แคปซูลต่อท้ายปุ่มวันนี้ · เลือกแล้วเป็นสีน้ำเงินอ่อน */
 .ec-month-float .ec-month-float-person {
   display: flex; align-items: center; gap: 6px; height: 40px; margin-left: 4px; padding: 0 10px 0 12px;
-  border-left: 1px solid #e6e9ef; border-radius: 0 999px 999px 0; color: #334155; font: inherit;
+  border-left: 1px solid var(--c-line); border-radius: 0 999px 999px 0; color: var(--c-text); font: inherit;
 }
-.ec-month-float .ec-month-float-person:hover { background: #f8fafc; }
-.ec-month-float .ec-month-float-person.is-set { color: #1d4ed8; background: #eff6ff; border-left-color: #bfdbfe; }
-.ec-month-float .ec-month-float-person-label { font-size: 14px; font-weight: 700; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ec-month-float .ec-month-float-person:hover { background: var(--c-surface); }
+.ec-month-float .ec-month-float-person.is-set { color: var(--c-blue-dark); background: var(--c-blue-soft); border-left-color: var(--c-blue-line); }
+.ec-month-float .ec-month-float-person-label { font-size: 14px; font-weight: 600; max-width: 150px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 767.98px) {
   /* เหนือแถบเมนูล่างของมือถือ (สูง 58px + safe area) */
   .ec-month-float { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); max-width: calc(100vw - 16px); }
@@ -2069,15 +2069,15 @@
 }
 .modern-calendar-container .calendar-wrapper.ec-sales .fc-daygrid-event .fc-event-main { padding: 0; }
 
-.ec-sc { display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; padding: 5px 7px 6px; text-align: left; color: #fff; }
+.ec-sc { display: flex; flex-direction: column; gap: 2px; width: 100%; min-width: 0; padding: 5px 7px 6px; text-align: left; color: var(--c-white); }
 /* 1) ประเภทนัด — ป้ายขาว ตัวหนังสือสีประจำประเภท (เด่นสุด) */
-.ec-sc-type { align-self: flex-start; max-width: 100%; padding: 0 6px; border-radius: 5px; background: #fff; font-size: .74em; font-weight: 800; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ec-sc-type { align-self: flex-start; max-width: 100%; padding: 0 6px; border-radius: 5px; background: var(--c-white); font-size: .74em; font-weight: 700; line-height: 1.6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 2) สถานที่/โครงการ — ตัวหนา (เนื้อหาหลัก) */
-.ec-sc-site { font-size: .92em; font-weight: 800; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ec-sc-site { font-size: .92em; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 /* 3) เวลา · สถานะ — ตัวเล็ก (รอง) */
 .ec-sc-meta { font-size: .78em; font-weight: 600; opacity: .9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
 /* 4) สถานะ — แคปซูลสีของสถานะ ขอบขาว ตัวหนังสือขาว (แยกจากป้ายประเภทพื้นขาว และจากชื่อโครงการ) */
-.ec-sc-status { align-self: flex-start; max-width: 100%; margin-top: 2px; padding: 0 7px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.9); color: #fff; font-size: .7em; font-weight: 800; line-height: 1.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(15,23,42,.25); }
+.ec-sc-status { align-self: flex-start; max-width: 100%; margin-top: 2px; padding: 0 7px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.9); color: var(--c-white); font-size: .7em; font-weight: 700; line-height: 1.55; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 1px 2px rgba(15,23,42,.25); }
 .ec-sc--off .ec-sc-site { text-decoration: line-through; }
 
 @media (min-width: 769px) and (max-width: 1200px) {

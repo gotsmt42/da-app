@@ -1,3 +1,4 @@
+import { C } from "@/shared/theme";
 import { useState, useEffect } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { Link, useLocation } from "react-router-dom";
@@ -77,14 +78,14 @@ const ScheduleDropdownMenu = ({ options, isSecondaryActive }) => {
         <DropdownItem className="dropdown-item-icon">
           <PrimaryIcon size={14} />
           <span>{options.primary.label}</span>
-          {!isSecondaryActive && <FaCheck size={11} style={{ marginLeft: "auto", color: "#16a34a" }} />}
+          {!isSecondaryActive && <FaCheck size={11} style={{ marginLeft: "auto", color: C.green }} />}
         </DropdownItem>
       </Link>
       <Link to={options.secondary.href} style={{ textDecoration: "none" }}>
         <DropdownItem className="dropdown-item-icon">
           <SecondaryIcon size={14} />
           <span>{options.secondary.label}</span>
-          {isSecondaryActive && <FaCheck size={11} style={{ marginLeft: "auto", color: "#16a34a" }} />}
+          {isSecondaryActive && <FaCheck size={11} style={{ marginLeft: "auto", color: C.green }} />}
         </DropdownItem>
       </Link>
     </DropdownMenu>
@@ -117,7 +118,7 @@ const ExpenseDropdownMenu = ({ items, activeHref }) => (
             <Icon size={14} />
             <span>{it.label}</span>
             {Number(it.badge) > 0 && <span className="header-nav-count" style={{ marginLeft: 6 }}>{it.badge > 99 ? "99+" : it.badge}</span>}
-            {activeHref === it.href && <FaCheck size={11} style={{ marginLeft: "auto", color: "#16a34a" }} />}
+            {activeHref === it.href && <FaCheck size={11} style={{ marginLeft: "auto", color: C.green }} />}
           </DropdownItem>
         </Link>
       );
@@ -170,7 +171,7 @@ const Header = ({ toggleMobileSidebar }) => {
   const expenseItems = [
     { href: "/expenses/advances", label: "ใบ Advance", icon: AppIcon.Advance, badge: badges.advance },
     { href: "/expenses/claims", label: "ใบเคลม (Claim)", icon: AppIcon.Claim, badge: badges.claim },
-    { href: "/expenses/contractors", label: "ค่าจ้างผู้รับเหมา", icon: AppIcon.Contractor, badge: badges.contractorPay },
+    { href: "/expenses/contractors", label: "ใบเบิกค่าจ้าง", icon: AppIcon.Contractor, badge: badges.contractorPay },
     ...(canExpenseInbox ? [{ href: "/expenses/approvals", label: "รออนุมัติเบิก-เคลม", icon: AppIcon.Approve, badge: badges.expenseInbox }] : []),
     { href: "/expenses/report", label: "รายงานเบิก-เคลม", icon: AppIcon.Report, badge: 0 },
   ];
@@ -401,7 +402,7 @@ const Header = ({ toggleMobileSidebar }) => {
                     className="rounded-circle"
                     width="38"
                     height="38"
-                    style={{ objectFit: 'cover', border: '2px solid #dc2626' }} // ✅ (4 พ.ย. 2569) วงแดงเหมือนรูปในเมนูข้าง
+                    style={{ objectFit: 'cover', border: `2px solid ${C.red}` }} // ✅ (4 พ.ย. 2569) วงแดงเหมือนรูปในเมนูข้าง
                   />
                 ) : (
                   <div className="header-avatar-fallback">{initials}</div>
@@ -436,7 +437,7 @@ const Header = ({ toggleMobileSidebar }) => {
             className="d-lg-none toggle-sidebar-btn"
             onClick={toggleMobileSidebar}
           >
-            <AppIcon.Menu style={{ fontSize: "24px", color: "#374151" }} />
+            <AppIcon.Menu style={{ fontSize: "24px", color: C.text }} />
           </Button>
         </div>
 

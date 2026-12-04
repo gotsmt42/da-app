@@ -7,6 +7,7 @@
  *   • ข้อมูลครบ: ติดต่อ · ตำแหน่งและแผนก · สิ่งที่ทำได้ในระบบ · ลายเซ็น/การแจ้งเตือน · วันที่สร้างบัญชี
  *   • ธีมเดียวกับทั้งแอป (ขาว · เทา · น้ำเงิน) — เดิมเป็นโทนเขียวทองคนละชุดกับหน้าอื่น
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
@@ -47,10 +48,10 @@ const CAPS = [
 ];
 
 const Card = ({ title, icon, right, children, sx }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none", ...sx }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none", ...sx }}>
     <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1.4, borderBottom: `1px solid ${LINE}` }}>
       <Box sx={{ color: ACCENT, display: "flex", "& svg": { fontSize: 19 } }}>{icon}</Box>
-      <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "0.95rem", color: INK }}>{title}</Typography>
+      <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>{title}</Typography>
       {right}
     </Stack>
     <Box>{children}</Box>
@@ -64,8 +65,8 @@ const Field = ({ icon, label, value, action, muted }) => (
       {icon}
     </Box>
     <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography sx={{ fontSize: "0.72rem", color: MUTED, fontWeight: 600 }}>{label}</Typography>
-      <Typography sx={{ fontSize: "0.92rem", fontWeight: 700, color: muted ? FAINT : INK, overflowWrap: "anywhere" }}>{value}</Typography>
+      <Typography sx={{ fontSize: FS.xs, color: MUTED, fontWeight: FW.semi }}>{label}</Typography>
+      <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: muted ? FAINT : INK, overflowWrap: "anywhere" }}>{value}</Typography>
     </Box>
     {action}
   </Stack>
@@ -175,7 +176,7 @@ export default function Account() {
 
   const copyBtn = (key, value) => value ? (
     <Tooltip title={copied === key ? "คัดลอกแล้ว" : "คัดลอก"}>
-      <IconButton size="small" onClick={() => copy(key, value)} sx={{ color: copied === key ? "#16a34a" : MUTED }}>
+      <IconButton size="small" onClick={() => copy(key, value)} sx={{ color: copied === key ? C.green : MUTED }}>
         {copied === key ? <Check sx={{ fontSize: 18 }} /> : <ContentCopy sx={{ fontSize: 16 }} />}
       </IconButton>
     </Tooltip>
@@ -184,25 +185,25 @@ export default function Account() {
   return (
     <Box sx={PAGE_NARROW_SX}>
       {/* ── การ์ดตัวตน ── */}
-      <Box sx={{ mb: 2, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
-        <Box sx={{ height: { xs: 84, sm: 104 }, background: `linear-gradient(120deg, ${ACCENT_SOFT} 0%, #e0e7ff 55%, #f1f5f9 100%)`, borderBottom: `1px solid ${LINE}` }} />
+      <Box sx={{ mb: 2, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
+        <Box sx={{ height: { xs: 84, sm: 104 }, background: `linear-gradient(120deg, ${ACCENT_SOFT} 0%, ${C.blueTint} 55%, ${C.fill} 100%)`, borderBottom: `1px solid ${LINE}` }} />
         <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "center", sm: "flex-start" }} spacing={{ xs: 1.5, sm: 2.5 }}
           sx={{ px: { xs: 2, sm: 3 }, pb: 2.5, mt: { xs: "-52px", sm: "-56px" } }}>
           {/* รูปโปรไฟล์ — กดเพื่อเปลี่ยนได้ทันที */}
           <Box sx={{ position: "relative", flexShrink: 0 }}>
             <Avatar src={avatarSrc} alt={fullName}
-              sx={{ width: 112, height: 112, fontSize: 40, fontWeight: 800, bgcolor: personColor(nameKey), border: "4px solid #fff", boxShadow: "0 6px 18px rgba(15,23,42,.15)" }}>
+              sx={{ width: 112, height: 112, fontSize: 40, fontWeight: FW.bold, bgcolor: personColor(nameKey), border: `4px solid ${C.white}`, boxShadow: "0 6px 18px rgba(15,23,42,.15)" }}>
               {personInitial(nameKey)}
             </Avatar>
             {uploading && (
               <Box sx={{ position: "absolute", inset: 4, borderRadius: "50%", bgcolor: "rgba(15,23,42,.45)", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                <CircularProgress size={34} sx={{ color: "#fff" }} />
+                <CircularProgress size={34} sx={{ color: C.white }} />
               </Box>
             )}
             <Tooltip title="เปลี่ยนรูปโปรไฟล์">
               <span>
                 <IconButton onClick={() => fileRef.current?.click()} disabled={uploading} aria-label="เปลี่ยนรูปโปรไฟล์"
-                  sx={{ position: "absolute", right: 0, bottom: 2, width: 34, height: 34, bgcolor: ACCENT, color: "#fff", border: "3px solid #fff", "&:hover": { bgcolor: "#1d4ed8" }, "&.Mui-disabled": { bgcolor: FAINT, color: "#fff" } }}>
+                  sx={{ position: "absolute", right: 0, bottom: 2, width: 34, height: 34, bgcolor: ACCENT, color: C.white, border: `3px solid ${C.white}`, "&:hover": { bgcolor: C.blueDark }, "&.Mui-disabled": { bgcolor: FAINT, color: C.white } }}>
                   <PhotoCamera sx={{ fontSize: 17 }} />
                 </IconButton>
               </span>
@@ -211,22 +212,22 @@ export default function Account() {
           </Box>
 
           <Box sx={{ flex: 1, minWidth: 0, textAlign: { xs: "center", sm: "left" }, pt: { sm: "68px" } }}>
-            <Typography sx={{ fontWeight: 900, fontSize: { xs: "1.35rem", sm: "1.55rem" }, color: INK, lineHeight: 1.25 }}>{fullName}</Typography>
-            <Typography sx={{ fontSize: "0.86rem", color: MUTED, mt: 0.25 }}>@{user.username}{title && title !== rank ? ` · ${title}` : ""}</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.display, sm: "1.55rem" }, color: INK, lineHeight: 1.25 }}>{fullName}</Typography>
+            <Typography sx={{ fontSize: FS.base, color: MUTED, mt: 0.25 }}>@{user.username}{title && title !== rank ? ` · ${title}` : ""}</Typography>
             <Stack direction="row" spacing={0.75} useFlexGap sx={{ mt: 1, flexWrap: "wrap", justifyContent: { xs: "center", sm: "flex-start" } }}>
-              {rank && <Box component="span" sx={{ px: 1.1, py: 0.35, borderRadius: 99, fontSize: "0.74rem", fontWeight: 800, bgcolor: ACCENT_SOFT, color: "#1d4ed8", border: `1px solid ${ACCENT_LINE}` }}>{rank}</Box>}
-              {dept && <Box component="span" sx={{ px: 1.1, py: 0.35, borderRadius: 99, fontSize: "0.74rem", fontWeight: 700, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{DEPARTMENT_LABEL[dept]}</Box>}
-              <Box component="span" sx={{ px: 1.1, py: 0.35, borderRadius: 99, fontSize: "0.74rem", fontWeight: 700, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{systemRoleLabel(user)}</Box>
+              {rank && <Box component="span" sx={{ px: 1.1, py: 0.35, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold, bgcolor: ACCENT_SOFT, color: C.blueDark, border: `1px solid ${ACCENT_LINE}` }}>{rank}</Box>}
+              {dept && <Box component="span" sx={{ px: 1.1, py: 0.35, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.semi, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{DEPARTMENT_LABEL[dept]}</Box>}
+              <Box component="span" sx={{ px: 1.1, py: 0.35, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.semi, bgcolor: SURFACE, color: INK_2, border: `1px solid ${LINE}` }}>{systemRoleLabel(user)}</Box>
             </Stack>
           </Box>
 
           <Stack direction="row" spacing={1} sx={{ flexShrink: 0, pt: { sm: "72px" } }}>
             <Button variant="outlined" startIcon={<PhotoCamera />} onClick={() => fileRef.current?.click()} disabled={uploading}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, borderColor: LINE, color: INK_2, "&:hover": { borderColor: ACCENT, bgcolor: ACCENT_SOFT } }}>
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: LINE, color: INK_2, "&:hover": { borderColor: ACCENT, bgcolor: ACCENT_SOFT } }}>
               {uploading ? "กำลังอัปโหลด..." : "เปลี่ยนรูป"}
             </Button>
             <Button variant="contained" startIcon={<Edit />} onClick={openEdit}
-              sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}>
+              sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
               แก้ไขข้อมูล
             </Button>
           </Stack>
@@ -265,8 +266,8 @@ export default function Account() {
                 sx={{ px: 2, py: 1.25, cursor: "pointer", borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 }, "&:hover": { bgcolor: SURFACE } }}>
                 <Box sx={{ width: 34, height: 34, borderRadius: 2, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: SURFACE, color: MUTED, "& svg": { fontSize: 18 } }}>{r.icon}</Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.72rem", color: MUTED, fontWeight: 600 }}>{r.label}</Typography>
-                  <Typography noWrap sx={{ fontSize: "0.88rem", fontWeight: 700, color: r.ok ? "#15803d" : r.ok === false ? "#b45309" : INK_2 }}>{r.value}</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: MUTED, fontWeight: FW.semi }}>{r.label}</Typography>
+                  <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.semi, color: r.ok ? C.greenDark : r.ok === false ? C.amberDark : INK_2 }}>{r.value}</Typography>
                 </Box>
                 <ChevronRight sx={{ color: FAINT }} />
               </Stack>
@@ -276,24 +277,24 @@ export default function Account() {
 
         <Stack spacing={2} sx={{ minWidth: 0 }}>
           <Card title="สิ่งที่คุณทำได้ในระบบ" icon={<AdminPanelSettingsRounded />}
-            right={<Typography sx={{ fontSize: "0.72rem", color: MUTED, fontWeight: 700 }}>ตามตำแหน่งของคุณ</Typography>}>
+            right={<Typography sx={{ fontSize: FS.xs, color: MUTED, fontWeight: FW.semi }}>ตามตำแหน่งของคุณ</Typography>}>
             {CAPS.map(([group, items]) => (
               <Box key={group} sx={{ px: 2, py: 1.25, borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 } }}>
-                <Typography sx={{ fontSize: "0.72rem", fontWeight: 800, color: MUTED, mb: 0.75 }}>{group}</Typography>
+                <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: MUTED, mb: 0.75 }}>{group}</Typography>
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, rowGap: 0.6, columnGap: 1.5 }}>
                   {items.filter(([cap]) => !capNotApplicable(userData, cap)).map(([cap, label]) => {
                     const ok = can(cap);
                     return (
                       <Stack key={cap} direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-                        {ok ? <CheckCircle sx={{ fontSize: 17, color: "#16a34a" }} /> : <RemoveCircleOutline sx={{ fontSize: 17, color: "#cbd5e1" }} />}
-                        <Typography noWrap sx={{ fontSize: "0.84rem", fontWeight: ok ? 700 : 500, color: ok ? INK : FAINT }}>{label}</Typography>
+                        {ok ? <CheckCircle sx={{ fontSize: 17, color: C.green }} /> : <RemoveCircleOutline sx={{ fontSize: 17, color: C.lineStrong }} />}
+                        <Typography noWrap sx={{ fontSize: FS.base, fontWeight: ok ? FW.semi : FW.medium, color: ok ? INK : FAINT }}>{label}</Typography>
                       </Stack>
                     );
                   })}
                 </Box>
               </Box>
             ))}
-            <Typography sx={{ px: 2, py: 1.1, fontSize: "0.72rem", color: MUTED, bgcolor: SURFACE, borderTop: `1px solid ${LINE}` }}>
+            <Typography sx={{ px: 2, py: 1.1, fontSize: FS.xs, color: MUTED, bgcolor: SURFACE, borderTop: `1px solid ${LINE}` }}>
               ต้องการสิทธิ์เพิ่ม ติดต่อผู้ดูแลระบบ (Super Admin)
             </Typography>
           </Card>
@@ -307,7 +308,7 @@ export default function Account() {
 
       {/* ── แก้ไขข้อมูล ── */}
       <Dialog open={editOpen} onClose={() => !saving && setEditOpen(false)} fullWidth maxWidth="sm" PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ display: "flex", alignItems: "center", fontWeight: 800, borderBottom: `1px solid ${LINE}` }}>
+        <DialogTitle sx={{ display: "flex", alignItems: "center", fontWeight: FW.bold, borderBottom: `1px solid ${LINE}` }}>
           <Box sx={{ flex: 1 }}>แก้ไขข้อมูลส่วนตัว</Box>
           <IconButton size="small" onClick={() => setEditOpen(false)} disabled={saving}><Close fontSize="small" /></IconButton>
         </DialogTitle>
@@ -319,14 +320,14 @@ export default function Account() {
             <TextField label="ตำแหน่งที่พิมพ์ในเอกสาร" value={form.jobTitle} onChange={(e) => setForm({ ...form, jobTitle: e.target.value })}
               size="small" fullWidth placeholder={rank} helperText="เว้นว่าง = ใช้ชื่อตำแหน่งในองค์กร" />
           </Box>
-          <Typography sx={{ mt: 2, fontSize: "0.76rem", color: MUTED }}>
+          <Typography sx={{ mt: 2, fontSize: FS.sm, color: MUTED }}>
             อีเมล ชื่อผู้ใช้ ตำแหน่งในองค์กร และสิทธิ์ในระบบ แก้ไขได้โดยผู้ดูแลระบบเท่านั้น
           </Typography>
         </DialogContent>
         <DialogActions sx={{ px: 3, pb: 2.5 }}>
-          <Button onClick={() => setEditOpen(false)} disabled={saving} sx={{ textTransform: "none", color: MUTED, fontWeight: 700 }}>ยกเลิก</Button>
+          <Button onClick={() => setEditOpen(false)} disabled={saving} sx={{ textTransform: "none", color: MUTED, fontWeight: FW.semi }}>ยกเลิก</Button>
           <Button variant="contained" onClick={saveEdit} disabled={saving || !form.fname.trim()}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: "#1d4ed8", boxShadow: "none" } }}>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
             {saving ? "กำลังบันทึก..." : "บันทึก"}
           </Button>
         </DialogActions>

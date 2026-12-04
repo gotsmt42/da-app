@@ -14,8 +14,8 @@ import { ISSUE_STATUS, issueStats, splitQty, sectionsOf, workLines, groupIssues,
  * ⚠️ ExcelJS ไม่ปรับความสูงแถวตามข้อความที่ตัดบรรทัดให้ — ประมาณความสูงเองจากจำนวนบรรทัด ไม่งั้นเห็นแค่บรรทัดแรก
  */
 
-const C = { headerBg: "FF1E293B", headerText: "FFFFFFFF", title: "FF0F172A", sub: "FF64748B", zebra: "FFF8FAFC", border: "FFE2E8F0",
-  warn: "FFB45309", quote: "FFC2410C", ok: "FF059669", muted: "FF94A3B8" };
+const C = { headerBg: "FF0F172A", headerText: "FFFFFFFF", title: "FF0F172A", sub: "FF64748B", zebra: "FFF8FAFC", border: "FFE6E9EF",
+  warn: "FFB45309", quote: "FFC2410C", ok: "FF16A34A", muted: "FF94A3B8" };
 const thin = { style: "thin", color: { argb: C.border } };
 const border = { top: thin, left: thin, bottom: thin, right: thin };
 const FONT = "Tahoma";
@@ -175,7 +175,7 @@ async function addReportSheet(wb, { info, summary }, meta = {}) {
   ws.columns = W.map((width) => ({ width }));
   let r = 0;
   /** แถวข้อความ: from = คอลัมน์เริ่ม (ผสานถึงคอลัมน์สุดท้าย) · mark = เลขข้อ/จุดในคอลัมน์ก่อนหน้า */
-  const line = (text, { from = 1, mark = "", markCol = from - 1, size = 11, bold = false, color = "FF1E293B", markColor = "FF2563EB", markBold = true, align = "left", fill, indentLines = 0 } = {}) => {
+  const line = (text, { from = 1, mark = "", markCol = from - 1, size = 11, bold = false, color = "FF0F172A", markColor = "FF2563EB", markBold = true, align = "left", fill, indentLines = 0 } = {}) => {
     r += 1;
     if (from < W.length) ws.mergeCells(r, from, r, W.length);
     const cell = ws.getCell(r, from);
@@ -241,7 +241,7 @@ async function addReportSheet(wb, { info, summary }, meta = {}) {
   });
 
   gap(6);
-  rule("FFE2E8F0", "thin");
+  rule("FFE6E9EF", "thin");
   const left = unclearList(d).length;
   line([
     meta.fileCount ? `สรุปจาก Service Report ${meta.fileCount} ไฟล์` : "สรุปจาก Service Report",

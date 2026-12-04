@@ -10,6 +10,7 @@
  * งวดงาน และยอดหักที่ใบอื่นไม่มี ถ้ายัดรวมกันฟอร์มเดิม (1,100+ บรรทัด) จะมีเงื่อนไขซ้อนกันจนแก้ไม่ได้
  * ⚠️ ตัวเลขบนหน้าจอเป็นพรีวิว — server คำนวณใหม่ทั้งหมดเสมอ (contractorMoney ใน routes/expenses.js)
  */
+import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
 import {
@@ -18,7 +19,7 @@ import {
   Checkbox, FormControlLabel, InputAdornment, LinearProgress,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { CloseRounded as Close, AddRounded as Add, DeleteOutlineRounded as DeleteOutline, AttachFileRounded as AttachFile, SendRounded as Send, SaveRounded as Save, EngineeringRounded as Engineering, AccountBalanceRounded as AccountBalance, PaymentsRounded as Payments, HistoryEduRounded as HistoryEdu, BusinessRounded as Business, PersonRounded as Person, ReceiptRounded as Receipt, WorkRounded as Work, DescriptionRounded as DescriptionIcon, NotesRounded as NotesIcon } from "@mui/icons-material";
+import { CloseRounded as Close, AddRounded as Add, DeleteOutlineRounded as DeleteOutline, AttachFileRounded as AttachFile, SendRounded as Send, SaveRounded as Save, ContactPageRounded as WagePage, AccountBalanceRounded as AccountBalance, PaymentsRounded as Payments, HistoryEduRounded as HistoryEdu, BusinessRounded as Business, PersonRounded as Person, ReceiptRounded as Receipt, WorkRounded as Work, DescriptionRounded as DescriptionIcon, NotesRounded as NotesIcon } from "@mui/icons-material";
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import { ACCEPT_ALL, formatBytes, MAX_UPLOAD_MB } from "@/shared/utils/fileUpload";
@@ -94,15 +95,15 @@ const rangeChip = (o) => [Number(o.part) > 0 ? `ช่วง ${o.part}${o.partCo
 // 🔁 (13 พ.ย. 2569 ผู้ใช้: "ปรับแก้การแสดงผลหน้าฟอร์มให้สวยงาม ดูง่าย จัดการได้ง่าย แบบธีมอื่นๆ")
 //    การ์ดหัวข้อแบบเดียวกับฟอร์มลงงาน/แก้ไขงาน: ช่องไอคอนพื้นอ่อน · ชื่อหัวข้อ · คำอธิบายบรรทัดเล็ก · เส้นคั่นใต้หัว
 const Section = ({ icon, title, hint, children, action }) => (
-  <Box sx={{ bgcolor: "#fff", border: `1px solid ${BORDER_MAIN}`, borderRadius: "14px", mb: 1.5, overflow: "hidden" }}>
-    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderBottom: `1px solid #eef2f7` }}>
+  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: "14px", mb: 1.5, overflow: "hidden" }}>
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderBottom: `1px solid ${C.fill}` }}>
       {icon && (
         <Box sx={{ width: 34, height: 34, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(ACCENT, 0.1),
           "& svg": { fontSize: "19px !important", color: `${ACCENT} !important` } }}>{icon}</Box>
       )}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
-        {hint && <Typography sx={{ color: TEXT_SUB, fontSize: "0.74rem", lineHeight: 1.4, mt: 0.15 }}>{hint}</Typography>}
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
+        {hint && <Typography sx={{ color: TEXT_SUB, fontSize: FS.xs, lineHeight: 1.4, mt: 0.15 }}>{hint}</Typography>}
       </Box>
       {action}
     </Stack>
@@ -112,8 +113,8 @@ const Section = ({ icon, title, hint, children, action }) => (
 
 const SumLine = ({ label, value, strong, minus, color }) => (
   <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ py: 0.35 }}>
-    <Typography sx={{ fontSize: strong ? "0.95rem" : "0.86rem", fontWeight: strong ? 900 : 600, color: color || (strong ? TEXT_MAIN : TEXT_SUB) }}>{label}</Typography>
-    <Typography sx={{ fontSize: strong ? "1.35rem" : "0.92rem", fontWeight: strong ? 900 : 700, color: color || TEXT_MAIN, whiteSpace: "nowrap" }}>
+    <Typography sx={{ fontSize: strong ? FS.lg : FS.base, fontWeight: strong ? FW.bold : FW.semi, color: color || (strong ? TEXT_MAIN : TEXT_SUB) }}>{label}</Typography>
+    <Typography sx={{ fontSize: strong ? FS.display : FS.md, fontWeight: strong ? FW.bold : FW.semi, color: color || TEXT_MAIN, whiteSpace: "nowrap" }}>
       {minus && value ? "− " : ""}{fmtMoney(value)}
     </Typography>
   </Stack>
@@ -473,16 +474,16 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
       <DialogTitle sx={{ p: 0 }}>
         {/* 🔁 (13 พ.ย. 2569) หัวฟอร์มพื้นขาวแบบฟอร์มอื่น — ชื่อเต็มไม่ถูกตัด (เดิมแถบสีหนา + ป้ายเบียดชื่อจนตัดคำ) */}
         <Stack direction="row" alignItems="center" spacing={1.25} sx={{
-          px: { xs: 1.75, sm: 2.5 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: "#fff",
+          px: { xs: 1.75, sm: 2.5 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: C.white,
         }}>
           <Box sx={{ width: 40, height: 40, borderRadius: "12px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(ACCENT, 0.1), color: ACCENT }}>
-            <Engineering sx={{ fontSize: 22 }} />
+            <WagePage sx={{ fontSize: 22 }} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: 800, fontSize: { xs: "1rem", sm: "1.06rem" }, lineHeight: 1.3, color: TEXT_MAIN }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, lineHeight: 1.3, color: TEXT_MAIN }}>
               {editing ? `แก้ไข ${expense.docNo || ""}` : `ออก${META.label}`}
             </Typography>
-            <Typography sx={{ color: TEXT_SUB, fontSize: "0.74rem", lineHeight: 1.35 }} component="div">
+            <Typography sx={{ color: TEXT_SUB, fontSize: FS.xs, lineHeight: 1.35 }} component="div">
               เบิกค่าแรง/ค่าจ้างเหมาตามงวดงาน · หัก ณ ที่จ่ายและมัดจำให้อัตโนมัติ
             </Typography>
           </Box>
@@ -492,7 +493,7 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
 
       {/* 🔁 (13 พ.ย. 2569 ผู้ใช้: "ux ui ยังเหมือนเดิม · การจัดวาง สีสัน ยังดูยาก") ช่องกรอกทุกช่องแบบเดียวกับฟอร์มลงงาน:
           ป้ายชื่ออยู่เหนือช่อง (ไม่ลอยทับขอบ) · ช่องขาวขอบเทา 1.5px มุมมน 10 · สูง 44 · โฟกัสขอบน้ำเงิน */}
-      <DialogContent sx={{ bgcolor: "#f5f7fa", px: { xs: 1, sm: 2.5 }, pt: "12px !important", pb: 1, ...FORM_FIELD_SX }}>
+      <DialogContent sx={{ bgcolor: C.page, px: { xs: 1, sm: 2.5 }, pt: "12px !important", pb: 1, ...FORM_FIELD_SX }}>
         <DraftBanner draft={draft} />
         {resubmit && expense.rejectReason && (
           <Alert severity="warning" sx={{ mb: 1.75, borderRadius: 2 }}>
@@ -501,7 +502,7 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
         )}
 
         {/* ── ผู้รับเหมา ─────────────────────────────────────────────── */}
-        <Section icon={<Engineering sx={{ fontSize: 18, color: ACCENT }} />} title="ผู้รับเหมา (ผู้รับเงิน)"
+        <Section icon={<WagePage sx={{ fontSize: 18, color: ACCENT }} />} title="ผู้รับเหมา (ผู้รับเงิน)"
           hint="เลือกผู้รับเหมาที่เคยเบิกแล้ว ระบบเติมข้อมูลและบัญชีให้ · หรือพิมพ์ชื่อใหม่">
           <Box sx={{ display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
             {/* 🔁 (13 พ.ย. 2569) เลือกผู้รับเหมาจากแผ่นรายการ (ค้นหา · เรียง ก-ฮ) หรือพิมพ์ชื่อใหม่ในช่องค้นหา */}
@@ -515,7 +516,7 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
               onChange={(v, isNew) => { const k = !isNew && known.find((o) => o.name === v); if (k) pickKnown(k); else setCName(String(v).slice(0, 150)); }} />
             <ToggleButtonGroup exclusive size="small" value={cIsCompany ? "company" : "person"}
               onChange={(_, v) => v && setCIsCompany(v === "company")}
-              sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 700, flex: 1, gap: 0.5 }, "& .Mui-selected": { color: `${ACCENT} !important`, bgcolor: `${alpha(ACCENT, 0.1)} !important` } }}>
+              sx={{ "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.semi, flex: 1, gap: 0.5 }, "& .Mui-selected": { color: `${ACCENT} !important`, bgcolor: `${alpha(ACCENT, 0.1)} !important` } }}>
               <ToggleButton value="person"><Person sx={{ fontSize: 17 }} />บุคคลธรรมดา</ToggleButton>
               <ToggleButton value="company"><Business sx={{ fontSize: 17 }} />นิติบุคคล</ToggleButton>
             </ToggleButtonGroup>
@@ -565,36 +566,36 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
               {historyLoading && <LinearProgress sx={{ mb: 1, height: 2 }} />}
               {history.length > 0 && (
                 <Stack spacing={0.5} sx={{ mb: 1 }}>
-                  <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: META.dark }}>งวดที่เบิกไปแล้วในงานนี้ ({history.length})</Typography>
+                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: META.dark }}>งวดที่เบิกไปแล้วในงานนี้ ({history.length})</Typography>
                   {history.map((h) => {
                     return (
-                      <Stack key={h._id} direction="row" spacing={1} alignItems="center" sx={{ fontSize: "0.8rem" }}>
-                        <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, minWidth: 64 }}>{installmentText(h.installment) || "ไม่ระบุงวด"}</Typography>
-                        <Typography sx={{ fontSize: "0.8rem", color: TEXT_SUB, flex: 1, minWidth: 0 }} noWrap>{h.docNo} · {thaiDate(h.docDate)}</Typography>
+                      <Stack key={h._id} direction="row" spacing={1} alignItems="center" sx={{ fontSize: FS.sm }}>
+                        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, minWidth: 64 }}>{installmentText(h.installment) || "ไม่ระบุงวด"}</Typography>
+                        <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, flex: 1, minWidth: 0 }} noWrap>{h.docNo} · {thaiDate(h.docDate)}</Typography>
                         <StatusBadge status={h.status} kind="contractor" sx={{ display: { xs: "none", sm: "inline-flex" } }} />
-                        <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, whiteSpace: "nowrap" }}>{fmtMoney(h.total)}</Typography>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, whiteSpace: "nowrap" }}>{fmtMoney(h.total)}</Typography>
                       </Stack>
                     );
                   })}
                 </Stack>
               )}
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, 1fr)" }, gap: 1 }}>
-                <Box><Typography variant="caption" sx={{ color: TEXT_SUB }}>เบิกแล้ว (งวดก่อน)</Typography><Typography sx={{ fontWeight: 800 }}>{baht(prevGross)}</Typography></Box>
-                <Box><Typography variant="caption" sx={{ color: TEXT_SUB }}>งวดนี้</Typography><Typography sx={{ fontWeight: 800, color: ACCENT }}>{baht(gross)}</Typography></Box>
-                <Box><Typography variant="caption" sx={{ color: TEXT_SUB }}>รวมสะสม</Typography><Typography sx={{ fontWeight: 800 }}>{baht(cumulative)}</Typography></Box>
+                <Box><Typography variant="caption" sx={{ color: TEXT_SUB }}>เบิกแล้ว (งวดก่อน)</Typography><Typography sx={{ fontWeight: FW.bold }}>{baht(prevGross)}</Typography></Box>
+                <Box><Typography variant="caption" sx={{ color: TEXT_SUB }}>งวดนี้</Typography><Typography sx={{ fontWeight: FW.bold, color: ACCENT }}>{baht(gross)}</Typography></Box>
+                <Box><Typography variant="caption" sx={{ color: TEXT_SUB }}>รวมสะสม</Typography><Typography sx={{ fontWeight: FW.bold }}>{baht(cumulative)}</Typography></Box>
                 {cv > 0 && (
                   <Box>
                     <Typography variant="caption" sx={{ color: TEXT_SUB }}>คงเหลือตามสัญญา</Typography>
-                    <Typography sx={{ fontWeight: 900, color: remaining < 0 ? "#dc2626" : "#059669" }}>{remaining < 0 ? `เกิน ${baht(-remaining)}` : baht(remaining)}</Typography>
+                    <Typography sx={{ fontWeight: FW.bold, color: remaining < 0 ? C.red : C.green }}>{remaining < 0 ? `เกิน ${baht(-remaining)}` : baht(remaining)}</Typography>
                   </Box>
                 )}
               </Box>
               {cv > 0 && (
                 <LinearProgress variant="determinate" value={Math.min(100, (cumulative / cv) * 100)}
-                  sx={{ mt: 1, height: 6, borderRadius: 3, bgcolor: alpha(ACCENT, 0.12), "& .MuiLinearProgress-bar": { bgcolor: remaining < 0 ? "#dc2626" : ACCENT } }} />
+                  sx={{ mt: 1, height: 6, borderRadius: 3, bgcolor: alpha(ACCENT, 0.12), "& .MuiLinearProgress-bar": { bgcolor: remaining < 0 ? C.red : ACCENT } }} />
               )}
               {cv > 0 && remaining < 0 && (
-                <Typography variant="caption" sx={{ color: "#dc2626", fontWeight: 700, display: "block", mt: 0.5 }}>
+                <Typography variant="caption" sx={{ color: C.red, fontWeight: FW.semi, display: "block", mt: 0.5 }}>
                   ยอดสะสมเกินมูลค่าสัญญา — ตรวจสอบงานเพิ่ม (VO) หรือแก้มูลค่าสัญญาก่อนส่ง
                 </Typography>
               )}
@@ -627,26 +628,26 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
         {/* ── รายการค่าจ้าง ────────────────────────────────────────── */}
         <Section icon={<Receipt sx={{ fontSize: 18, color: ACCENT }} />} title="รายการค่าจ้างงวดนี้"
           hint={rateMode === "daily" ? "ค่าแรงรายวัน — 1 แถว = 1 วัน · วันเดียวกันเพิ่มเข้างานกลางคืนได้ (ไม่รวม VAT)" : "เนื้องานที่ส่งมอบในงวดนี้ · จำนวน × ราคาต่อหน่วย (ไม่รวม VAT)"}
-          action={<Typography sx={{ fontWeight: 800, color: ACCENT, whiteSpace: "nowrap" }}>{baht(gross)}</Typography>}>
+          action={<Typography sx={{ fontWeight: FW.bold, color: ACCENT, whiteSpace: "nowrap" }}>{baht(gross)}</Typography>}>
           <ToggleButtonGroup exclusive size="small" value={rateMode} onChange={(_, v) => v && setRateMode(v)}
-            sx={{ mb: 1.5, "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 700, px: 2 }, "& .Mui-selected": { color: `${ACCENT} !important`, bgcolor: `${alpha(ACCENT, 0.1)} !important` } }}>
+            sx={{ mb: 1.5, "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.semi, px: 2 }, "& .Mui-selected": { color: `${ACCENT} !important`, bgcolor: `${alpha(ACCENT, 0.1)} !important` } }}>
             <ToggleButton value="daily">คิดรายวัน (ใส่วันที่)</ToggleButton>
             <ToggleButton value="lump">เหมางาน</ToggleButton>
           </ToggleButtonGroup>
           {/* 🔁 (24 ต.ค. 2569 ผู้ใช้: "จัดวางฟอร์มใหม่ ให้เข้าใจง่าย สวยงาม ใช้งานง่าย")
               ค่าเริ่มต้นทุกวัน (กล่องเทา) → การ์ดวันละใบ (หัว: วันที่ + ลบ · เวลา/คน/ค่าแรงรวม · งานที่ทำ · บันทึกเข้างานจริง) → สรุปท้าย */}
           {rateMode === "daily" && (
-            <Box sx={{ mb: 1.5, p: 1.25, borderRadius: 2.5, bgcolor: "#f8fafc", border: `1px solid ${BORDER_MAIN}` }}>
-              <Typography sx={{ fontSize: "0.84rem", fontWeight: 800, color: "#0f172a", mb: 1 }}>ค่าเริ่มต้นทุกวัน <Box component="span" sx={{ fontWeight: 500, fontSize: "0.76rem", color: TEXT_SUB }}>· ใช้กับทุกการ์ดด้านล่าง แก้รายวันได้</Box></Typography>
+            <Box sx={{ mb: 1.5, p: 1.25, borderRadius: 2.5, bgcolor: C.surface, border: `1px solid ${BORDER_MAIN}` }}>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, mb: 1 }}>ค่าเริ่มต้นทุกวัน <Box component="span" sx={{ fontWeight: FW.medium, fontSize: FS.sm, color: TEXT_SUB }}>· ใช้กับทุกการ์ดด้านล่าง แก้รายวันได้</Box></Typography>
               <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", sm: "160px 220px" } }}>
                 <TextField size="small" label="จำนวนคน/วัน" type="number" value={dailyPeople}
                   onChange={(e) => applyDailyPeople(e.target.value)} inputProps={{ min: 1, step: 1, ...numberField }}
-                  InputProps={{ endAdornment: <InputAdornment position="end">คน</InputAdornment> }} sx={{ bgcolor: "#fff" }} />
+                  InputProps={{ endAdornment: <InputAdornment position="end">คน</InputAdornment> }} sx={{ bgcolor: C.white }} />
                 <TextField size="small" label="ค่าแรงรวม/วัน" type="number" value={dailyRate} placeholder="0"
                   onChange={(e) => applyDailyRate(e.target.value)} inputProps={{ min: 0, step: "any", ...numberField }}
-                  InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: 900, color: ACCENT }}>฿</Box></InputAdornment>,
+                  InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: FW.bold, color: ACCENT }}>฿</Box></InputAdornment>,
                     endAdornment: <InputAdornment position="end">บาท</InputAdornment> }}
-                  sx={{ "& .MuiOutlinedInput-notchedOutline": { borderColor: `${alpha(ACCENT, 0.5)} !important` }, "& .MuiInputBase-input": { fontSize: "1.05rem", fontWeight: 800 } }} />
+                  sx={{ "& .MuiOutlinedInput-notchedOutline": { borderColor: `${alpha(ACCENT, 0.5)} !important` }, "& .MuiInputBase-input": { fontSize: FS.xl, fontWeight: FW.bold } }} />
               </Box>
               <Typography variant="caption" sx={{ display: "block", mt: 0.75, color: TEXT_SUB }}>
                 {jobs.length
@@ -667,20 +668,20 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
                 ตัดปุ่ม ✕ ในช่องเวลา (ซ้อนกับไอคอนนาฬิกา รก) → ลิงก์ "ไม่ระบุเวลา" ลิงก์เดียว */}
             {rateMode === "daily" && items.map((row, idx) => {
               const night = row.shift === "night";
-              const tone = night ? "#334155" : ACCENT;
+              const tone = night ? C.text : ACCENT;
               return (
               <Box key={row.key} sx={{
-                bgcolor: "#fff", borderRadius: "14px", overflow: "hidden",
-                border: `1.5px solid ${isDupRow(row) ? "#f59e0b" : night ? "#cbd5e1" : BORDER_MAIN}`,
+                bgcolor: C.white, borderRadius: "14px", overflow: "hidden",
+                border: `1.5px solid ${isDupRow(row) ? C.amber : night ? C.lineStrong : BORDER_MAIN}`,
               }}>
                 {/* หัวการ์ด */}
-                <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.75, bgcolor: night ? "#f1f5f9" : alpha(ACCENT, 0.05), borderBottom: `1px solid ${BORDER_MAIN}` }}>
-                  <Box sx={{ minWidth: 24, height: 24, px: 0.6, borderRadius: 99, display: "grid", placeItems: "center", bgcolor: tone, color: "#fff", fontSize: "0.72rem", fontWeight: 900 }}>{idx + 1}</Box>
-                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.86rem", fontWeight: 800, color: "#0f172a" }}>
+                <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.75, bgcolor: night ? C.fill : alpha(ACCENT, 0.05), borderBottom: `1px solid ${BORDER_MAIN}` }}>
+                  <Box sx={{ minWidth: 24, height: 24, px: 0.6, borderRadius: 99, display: "grid", placeItems: "center", bgcolor: tone, color: C.white, fontSize: FS.xs, fontWeight: FW.bold }}>{idx + 1}</Box>
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>
                     {row.workDate ? thaiDate(row.workDate) : "ยังไม่เลือกวันที่"}
-                    <Box component="span" sx={{ ml: 0.75, fontSize: "0.74rem", fontWeight: 800, color: tone }}>{night ? "เข้างานกลางคืน" : "เข้างานกลางวัน"}</Box>
+                    <Box component="span" sx={{ ml: 0.75, fontSize: FS.xs, fontWeight: FW.bold, color: tone }}>{night ? "เข้างานกลางคืน" : "เข้างานกลางวัน"}</Box>
                   </Typography>
-                  <Typography sx={{ fontWeight: 900, fontSize: "0.92rem", color: "#0f172a", whiteSpace: "nowrap" }}>{baht(itemAmount(row))}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.ink, whiteSpace: "nowrap" }}>{baht(itemAmount(row))}</Typography>
                   <IconButton size="small" aria-label="ลบวันนี้" disabled={items.length === 1} sx={{ mr: -0.5 }}
                     onClick={() => setItems((rows) => rows.filter((r) => r.key !== row.key))}><DeleteOutline fontSize="small" /></IconButton>
                 </Stack>
@@ -691,10 +692,10 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
                   </Box>
                   {/* กะ: กลางวัน / กลางคืน — วันเดียวกันมีได้กะละแถว */}
                   <Box sx={{ gridColumn: { xs: "1 / -1", md: "span 2" } }}>
-                    <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: "#334155", mb: 0.5 }}>ช่วงเวลาเข้างาน</Typography>
+                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text, mb: 0.5 }}>ช่วงเวลาเข้างาน</Typography>
                     <ToggleButtonGroup exclusive fullWidth value={night ? "night" : "day"} aria-label="ช่วงเวลาเข้างาน"
                       onChange={(_, v) => v && setShift(row, v === "night" ? "night" : "")}
-                      sx={{ height: 44, "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 800, fontSize: "0.86rem", borderColor: "#cbd5e1", color: "#475569" },
+                      sx={{ height: 44, "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.bold, fontSize: FS.base, borderColor: C.lineStrong, color: C.sub },
                         "& .Mui-selected": { color: "#fff !important", bgcolor: `${tone} !important` } }}>
                       <ToggleButton value="day">☀ กลางวัน</ToggleButton>
                       <ToggleButton value="night">☾ กลางคืน</ToggleButton>
@@ -713,13 +714,13 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
                     <TextField size="small" label="ค่าแรงรวม" type="number" value={row.unitPrice} placeholder="0"
                       onChange={(e) => setItem(row.key, { unitPrice: e.target.value, qty: 1, unit: "วัน", auto: false })}
                       inputProps={{ min: 0, step: "any", ...numberField }}
-                      InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: 900, color: tone }}>฿</Box></InputAdornment>,
+                      InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: FW.bold, color: tone }}>฿</Box></InputAdornment>,
                         endAdornment: <InputAdornment position="end">บาท</InputAdornment> }}
                       sx={{
                         "& > .MuiInputLabel-root": { color: `${tone} !important` },
                         "& .MuiOutlinedInput-root": { bgcolor: alpha(tone, 0.05), minHeight: 50 },
                         "& .MuiOutlinedInput-notchedOutline": { borderColor: `${alpha(tone, 0.55)} !important`, borderWidth: "2px !important" },
-                        "& .MuiInputBase-input": { fontSize: "1.2rem", fontWeight: 900, color: "#0f172a", fontVariantNumeric: "tabular-nums" },
+                        "& .MuiInputBase-input": { fontSize: FS.xxl, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" },
                       }} />
                   </Box>
                   <TextField size="small" label="งานที่ทำ" value={row.description} onChange={(e) => setItem(row.key, { description: e.target.value })}
@@ -729,12 +730,12 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
                   <Stack direction="row" alignItems="center" gap={1} sx={{ gridColumn: "1 / -1", mt: -0.5, flexWrap: "wrap" }}>
                     {(row.timeFrom || row.timeTo) && (
                       <Button size="small" onClick={() => setItem(row.key, { timeFrom: "", timeTo: "", auto: false })}
-                        sx={{ textTransform: "none", fontWeight: 700, fontSize: "0.76rem", color: TEXT_SUB, px: 0.75, minWidth: 0 }}>ไม่ระบุเวลา</Button>
+                        sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, color: TEXT_SUB, px: 0.75, minWidth: 0 }}>ไม่ระบุเวลา</Button>
                     )}
                     {/* วันนี้ยังไม่มีกะกลางคืน → ปุ่มเพิ่ม (คน/ค่าแรงแยกจากกะกลางวัน) */}
                     {row.workDate && !night && !items.some((r) => r.workDate === row.workDate && r.shift === "night") && items.length < MAX_ITEMS && (
                       <Button size="small" startIcon={<Add />} onClick={() => addNightShift(row)}
-                        sx={{ ml: "auto", textTransform: "none", fontWeight: 800, fontSize: "0.78rem", color: "#334155", borderRadius: 99, px: 1.25, border: "1px solid #cbd5e1" }}>
+                        sx={{ ml: "auto", textTransform: "none", fontWeight: FW.bold, fontSize: FS.sm, color: C.text, borderRadius: 99, px: 1.25, border: `1px solid ${C.lineStrong}` }}>
                         เพิ่มเข้างานกลางคืนวันนี้
                       </Button>
                     )}
@@ -746,7 +747,7 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
               );
             })}
             {rateMode === "lump" && items.map((row, idx) => (
-              <Box key={row.key} sx={{ border: `1px solid ${BORDER_MAIN}`, borderLeft: `3px solid ${ACCENT}`, borderRadius: 2, p: 1.25, bgcolor: "#fff" }}>
+              <Box key={row.key} sx={{ border: `1px solid ${BORDER_MAIN}`, borderLeft: `3px solid ${ACCENT}`, borderRadius: 2, p: 1.25, bgcolor: C.white }}>
                 <Box sx={{ display: "grid", gap: 1, alignItems: "start", gridTemplateColumns: { xs: "1fr 1fr", md: "1fr 72px 90px 130px" } }}>
                   <TextField size="small" label={`#${idx + 1} รายการ / เนื้องาน *`} value={row.description}
                     onChange={(e) => setItem(row.key, { description: e.target.value })}
@@ -761,8 +762,8 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1 }}>
                   <TextField size="small" variant="standard" placeholder="รายละเอียดเพิ่มเติม เช่น พื้นที่ / จำนวนจุด (ไม่บังคับ)"
                     value={row.detail} onChange={(e) => setItem(row.key, { detail: e.target.value })}
-                    sx={{ flex: 1, minWidth: 0, "& input": { fontSize: "0.82rem" } }} inputProps={{ maxLength: 300 }} />
-                  <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", minWidth: 90, textAlign: "right" }}>{fmtMoney(itemAmount(row))}</Typography>
+                    sx={{ flex: 1, minWidth: 0, "& input": { fontSize: FS.base } }} inputProps={{ maxLength: 300 }} />
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, minWidth: 90, textAlign: "right" }}>{fmtMoney(itemAmount(row))}</Typography>
                   <Tooltip title="ลบรายการ">
                     <span>
                       <IconButton size="small" aria-label="ลบรายการ" disabled={items.length === 1}
@@ -778,11 +779,11 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
           <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1} alignItems="center" sx={{ mt: 1.25 }}>
             <Button size="small" variant="outlined" startIcon={<Add />} disabled={items.length >= MAX_ITEMS}
               onClick={() => (rateMode === "daily" ? addNextDay() : setItems((rows) => [...rows, blankItem()]))}
-              sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, borderColor: alpha(ACCENT, 0.5), color: ACCENT }}>
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: alpha(ACCENT, 0.5), color: ACCENT }}>
               {rateMode === "daily" ? "เพิ่มวัน" : "เพิ่มรายการ"}
             </Button>
             {rateMode === "daily" && dayCount > 0 && (
-              <Typography variant="caption" sx={{ color: TEXT_SUB, ml: "auto", fontWeight: 700 }}>รวม {dayCount} วัน{nightCount ? ` (เข้างานกลางคืน ${nightCount})` : ""} · {manDays.toLocaleString()} แรง · {baht(gross)}</Typography>
+              <Typography variant="caption" sx={{ color: TEXT_SUB, ml: "auto", fontWeight: FW.semi }}>รวม {dayCount} วัน{nightCount ? ` (เข้างานกลางคืน ${nightCount})` : ""} · {manDays.toLocaleString()} แรง · {baht(gross)}</Typography>
             )}
           </Stack>
         </Section>
@@ -813,10 +814,10 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
           <Box sx={{ mt: 1.75, p: 1.5, borderRadius: 2, bgcolor: alpha(ACCENT, 0.05), border: `1px dashed ${alpha(ACCENT, 0.4)}` }}>
             <SumLine label="ค่าจ้างงวดนี้ (ก่อน VAT)" value={calc.gross} />
             {calc.vat > 0 && <SumLine label={`บวก VAT ${calc.vatRate}%`} value={calc.vat} />}
-            {calc.wht > 0 && <SumLine label={`หัก ณ ที่จ่าย ${calc.whtRate}%`} value={calc.wht} minus color="#b45309" />}
-            {calc.deposit > 0 && <SumLine label="หักเงินมัดจำ / เบิกล่วงหน้า" value={calc.deposit} minus color="#b45309" />}
+            {calc.wht > 0 && <SumLine label={`หัก ณ ที่จ่าย ${calc.whtRate}%`} value={calc.wht} minus color={C.amberDark} />}
+            {calc.deposit > 0 && <SumLine label="หักเงินมัดจำ / เบิกล่วงหน้า" value={calc.deposit} minus color={C.amberDark} />}
             <Box sx={{ borderTop: `1px solid ${alpha(ACCENT, 0.3)}`, mt: 0.75, pt: 0.75 }}>
-              <SumLine label="ยอดจ่ายสุทธิให้ผู้รับเหมา" value={calc.net} strong color={calc.net < 0 ? "#dc2626" : META.dark} />
+              <SumLine label="ยอดจ่ายสุทธิให้ผู้รับเหมา" value={calc.net} strong color={calc.net < 0 ? C.red : META.dark} />
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", textAlign: "right" }}>
                 ( {bahtText(Math.max(calc.net, 0))} )
               </Typography>
@@ -827,14 +828,14 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
         {/* ── บัญชีรับเงินของผู้รับเหมา ─────────────────────────────── */}
         <Section icon={<AccountBalance sx={{ fontSize: 18, color: ACCENT }} />} title="การรับเงินของผู้รับเหมา"
           hint="ตรวจเลขบัญชีให้ตรงสมุดบัญชี — ผู้อนุมัติเบิกจ่ายโอนตามข้อมูลนี้">
-          <ToggleButtonGroup exclusive size="small" value={payMode} onChange={(_, v) => v && setPayMode(v)} sx={{ mb: 1.5, "& .MuiToggleButton-root": { textTransform: "none", fontWeight: 700, px: 2 }, "& .Mui-selected": { color: `${ACCENT} !important`, bgcolor: `${alpha(ACCENT, 0.1)} !important` } }}>
+          <ToggleButtonGroup exclusive size="small" value={payMode} onChange={(_, v) => v && setPayMode(v)} sx={{ mb: 1.5, "& .MuiToggleButton-root": { textTransform: "none", fontWeight: FW.semi, px: 2 }, "& .Mui-selected": { color: `${ACCENT} !important`, bgcolor: `${alpha(ACCENT, 0.1)} !important` } }}>
             <ToggleButton value="transfer">โอนเข้าบัญชี</ToggleButton>
             <ToggleButton value="cash">เงินสด / เช็ค</ToggleButton>
           </ToggleButtonGroup>
           {payMode === "transfer" && (
             <Box sx={{ display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
               <SheetSelectField label="ธนาคาร" required value={bankCode} title="เลือกธนาคาร" error={touched && !bankCode}
-                options={BANKS.map((b) => ({ value: b.code, label: b.name, icon: bankLogoUrl(b.code) ? `<img src="${bankLogoUrl(b.code)}" alt="" style="width:30px;height:30px;border-radius:50%;flex-shrink:0;object-fit:contain;background:#fff">` : "" }))}
+                options={BANKS.map((b) => ({ value: b.code, label: b.name, icon: bankLogoUrl(b.code) ? `<img src="${bankLogoUrl(b.code)}" alt="" style="width:30px;height:30px;border-radius:50%;flex-shrink:0;object-fit:contain;background:${C.white}">` : "" }))}
                 renderValue={(o, v) => <Stack direction="row" spacing={1} alignItems="center"><BankLogo code={v} size={22} /><span>{bankMeta(v).name}</span></Stack>}
                 onChange={(v) => setBankCode(v)} />
               <TextField size="small" label="เลขที่บัญชี *" value={accountNo} onChange={(e) => setAccountNo(digitsOnly(e.target.value).slice(0, 15))}
@@ -844,7 +845,7 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
                 sx={{ gridColumn: { sm: "1 / -1" } }} inputProps={{ maxLength: 120 }} error={touched && bankCode && !String(accountName).trim()}
                 InputProps={{ endAdornment: !accountName && cName ? (
                   <InputAdornment position="end">
-                    <Button size="small" onClick={() => setAccountName(cName)} sx={{ textTransform: "none", fontWeight: 700 }}>ใช้ชื่อผู้รับเหมา</Button>
+                    <Button size="small" onClick={() => setAccountName(cName)} sx={{ textTransform: "none", fontWeight: FW.semi }}>ใช้ชื่อผู้รับเหมา</Button>
                   </InputAdornment>
                 ) : null }} />
             </Box>
@@ -858,7 +859,7 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
           <Section icon={<HistoryEdu sx={{ fontSize: 18, color: ACCENT }} />} title="ลายเซ็นอิเล็กทรอนิกส์" hint="พิมพ์ลงช่องผู้เบิกของใบ PDF">
             <FormControlLabel sx={{ mr: 0 }}
               control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: ACCENT } }} />}
-              label={<Typography sx={{ fontSize: "0.85rem", fontWeight: 700 }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในใบนี้</Typography>} />
+              label={<Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในใบนี้</Typography>} />
             <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 34, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
           </Section>
         )}
@@ -878,18 +879,18 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
             textAlign: "center", cursor: "pointer", "&:hover": { bgcolor: alpha(ACCENT, 0.07) },
           }}>
             <AttachFile sx={{ fontSize: 20, color: ACCENT }} />
-            <Typography sx={{ fontSize: "0.85rem", fontWeight: 700, color: ACCENT }}>แนบใบแจ้งหนี้ / รูปผลงาน</Typography>
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: ACCENT }}>แนบใบแจ้งหนี้ / รูปผลงาน</Typography>
             <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
               ระบบย่อรูปให้อัตโนมัติ · รองรับ JPG PNG HEIC PDF Word Excel · ไฟล์ละไม่เกิน {MAX_UPLOAD_MB} MB
             </Typography>
           </Box>
           <Stack spacing={0.75} sx={{ mt: 1 }}>
             {files.map((f) => (
-              <Stack key={f.key} direction="row" alignItems="center" spacing={1} sx={{ p: 0.75, pl: 1, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: "#fff" }}>
+              <Stack key={f.key} direction="row" alignItems="center" spacing={1} sx={{ p: 0.75, pl: 1, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: C.white }}>
                 {/* 🔁 (10 พ.ย. 2569) ป้ายชนิดไฟล์ชุดกลางของแอป (PDF/XLS/DOC/รูป) */}
                 <FileKindThumb name={f.file.name} size={34} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: "0.82rem", fontWeight: 600 }} noWrap>{f.file.name}</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{f.file.name}</Typography>
                   <Typography variant="caption" sx={{ color: TEXT_SUB }}>{formatBytes(f.file.size)}</Typography>
                 </Box>
                 <SheetSelectField dense value={f.kind} title="ชนิดไฟล์" sort={false} sx={{ width: 140, flexShrink: 0 }}
@@ -907,19 +908,19 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
         </Section>
       </DialogContent>
 
-      <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: 1, bgcolor: "#fff" }}>
+      <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: 1, bgcolor: C.white }}>
         {error ? (
-          <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>{error}</Alert>
+          <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{error}</Alert>
         ) : (
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ color: TEXT_SUB, fontSize: "0.72rem", fontWeight: 700, whiteSpace: "nowrap" }}>ยอดจ่ายสุทธิ</Typography>
-            <Typography sx={{ fontWeight: 900, fontSize: "1.15rem", color: TEXT_MAIN, lineHeight: 1.15, whiteSpace: "nowrap" }}>{baht(Math.max(calc.net, 0))}</Typography>
+            <Typography sx={{ color: TEXT_SUB, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap" }}>ยอดจ่ายสุทธิ</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: TEXT_MAIN, lineHeight: 1.15, whiteSpace: "nowrap" }}>{baht(Math.max(calc.net, 0))}</Typography>
           </Box>
         )}
         <Button onClick={onClose} disabled={saving} sx={{ textTransform: "none", color: TEXT_SUB, display: { xs: error ? "none" : "inline-flex", sm: "inline-flex" } }}>ยกเลิก</Button>
         <Button variant="contained" onClick={submit} disabled={saving}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : editing && !resubmit ? <Save sx={{ fontSize: 18 }} /> : <Send sx={{ fontSize: 17 }} />}
-          sx={{ textTransform: "none", fontWeight: 800, borderRadius: "12px", px: 2.5, minHeight: 46, fontSize: "0.92rem", boxShadow: "none", whiteSpace: "nowrap", bgcolor: ACCENT, "&:hover": { bgcolor: META.dark, boxShadow: "none" } }}>
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: "12px", px: 2.5, minHeight: 46, fontSize: FS.md, boxShadow: "none", whiteSpace: "nowrap", bgcolor: ACCENT, "&:hover": { bgcolor: META.dark, boxShadow: "none" } }}>
           {saving ? "กำลังบันทึก..." : resubmit ? "ส่งใหม่" : editing ? "บันทึก" : "ส่งขออนุมัติ"}
         </Button>
       </DialogActions>

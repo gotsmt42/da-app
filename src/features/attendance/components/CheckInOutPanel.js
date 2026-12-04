@@ -19,6 +19,7 @@
  * @param user      ผู้ใช้ปัจจุบัน — ส่งมาเองเมื่อ mount นอก AuthProvider (เช่นในฟอร์ม EditEvent ที่เป็น SweetAlert)
  * @param embedded  อยู่ในฟอร์ม SweetAlert — ห้ามเรียก Swal ซ้อน (จะปิดฟอร์มที่เปิดอยู่ทิ้ง) ใช้ข้อความในกล่องแทน
  */
+import { FS, C, FW } from "@/shared/theme";
 import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import moment from "moment";
 import Swal from "@/shared/ui/swal";
@@ -59,7 +60,7 @@ const EMBEDDED_THEME = createTheme(appTheme, { zIndex: { modal: 20050, snackbar:
 const Note = ({ icon, tone = MUTED, children }) => (
   <Stack direction="row" gap={1.25} alignItems="center" sx={{ p: 1.5, borderRadius: "14px", bgcolor: SURFACE }}>
     <Box sx={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(tone, 0.12), color: tone, "& svg": { fontSize: 19 } }}>{icon}</Box>
-    <Typography sx={{ fontSize: "0.88rem", color: INK, lineHeight: 1.5 }}>{children}</Typography>
+    <Typography sx={{ fontSize: FS.md, color: INK, lineHeight: 1.5 }}>{children}</Typography>
   </Stack>
 );
 
@@ -69,7 +70,7 @@ const Note = ({ icon, tone = MUTED, children }) => (
  *    แถบขั้นตอนแบบย่อ — วงกลม 4 จุดเชื่อมด้วยเส้น ป้ายชื่ออยู่ใต้ แยก 3 สถานะด้วยสีคนละโทนชัด ๆ:
  *    ผ่านแล้ว = วงเขียวทึบ ✓ + เส้นเขียว · ขั้นปัจจุบัน = วงน้ำเงินทึบมีเลข + วงแหวน + ป้ายตัวหนาน้ำเงิน · ยังไม่ถึง = วงขาวขอบเทา มีเลข
  */
-const DONE_C = "#16a34a";
+const DONE_C = C.green;
 /**
  * ✅ (11 พ.ย. 2569 ผู้ใช้: "หน้า event ให้รูปแบบเหมือนกัน ... ใช้ฟอนต์ให้เหมาะสม ดูง่าย สวยงาม")
  * ขนาดใหญ่สำหรับกล่องในฟอร์มแก้ไขงาน (embedded) — ตัวหนังสือ/จุดขั้นตอน/ป้ายวันใหญ่ขึ้นให้เท่ากับการ์ดอื่นในฟอร์ม
@@ -85,8 +86,8 @@ export function MiniSteps({ current, labels = STEPS, dates }) {
       {labels.map((label, i) => {
         const done = i < current;
         const on = i === current;
-        const lineL = i > 0 ? (i <= current ? DONE_C : "#e6e9ef") : "transparent";
-        const lineR = i < labels.length - 1 ? (i < current ? DONE_C : "#e6e9ef") : "transparent";
+        const lineL = i > 0 ? (i <= current ? DONE_C : C.line) : "transparent";
+        const lineR = i < labels.length - 1 ? (i < current ? DONE_C : C.line) : "transparent";
         return (
           <Stack key={label} alignItems="center" sx={{ minWidth: 0 }}>
             <Box sx={{ position: "relative", width: "100%", height: dot, display: "grid", placeItems: "center" }}>
@@ -94,18 +95,18 @@ export function MiniSteps({ current, labels = STEPS, dates }) {
               <Box sx={{ position: "absolute", top: dot / 2 - 1, right: 0, width: "50%", height: 2, bgcolor: lineR }} />
               <Box sx={{
                 position: "relative", width: dot, height: dot, borderRadius: "50%", display: "grid", placeItems: "center",
-                fontSize: big ? "0.74rem" : "0.6rem", fontWeight: 700, fontVariantNumeric: "tabular-nums",
-                bgcolor: done ? DONE_C : on ? ACCENT : "#fff",
-                color: done || on ? "#fff" : "#94a3b8",
-                border: done || on ? "none" : "1.5px solid #cbd5e1",
+                fontSize: big ? FS.xs : FS.micro, fontWeight: FW.semi, fontVariantNumeric: "tabular-nums",
+                bgcolor: done ? DONE_C : on ? ACCENT : C.white,
+                color: done || on ? C.white : C.faint,
+                border: done || on ? "none" : `1.5px solid ${C.lineStrong}`,
                 boxShadow: on ? `0 0 0 3px ${alpha(ACCENT, 0.16)}` : "none",
               }}>
                 {done ? <CheckRounded sx={{ fontSize: big ? 15 : 12 }} /> : i + 1}
               </Box>
             </Box>
-            <Typography noWrap sx={{ mt: big ? 0.5 : 0.25, fontSize: big ? "0.8rem" : labels.length > 5 ? "0.62rem" : "0.68rem", lineHeight: 1.25, maxWidth: "100%",
-              fontWeight: on ? 700 : 500, color: on ? ACCENT : done ? "#15803d" : "#94a3b8" }}>{label}</Typography>
-            {dates && <Typography noWrap sx={{ fontSize: big ? "0.72rem" : "0.62rem", color: MUTED, lineHeight: 1.3, minHeight: "0.8rem" }}>{dates[i] || ""}</Typography>}
+            <Typography noWrap sx={{ mt: big ? 0.5 : 0.25, fontSize: big ? FS.sm : labels.length > 5 ? FS.micro : FS.micro, lineHeight: 1.25, maxWidth: "100%",
+              fontWeight: on ? FW.semi : FW.medium, color: on ? ACCENT : done ? C.greenDark : C.faint }}>{label}</Typography>
+            {dates && <Typography noWrap sx={{ fontSize: big ? FS.xs : FS.micro, color: MUTED, lineHeight: 1.3, minHeight: "0.8rem" }}>{dates[i] || ""}</Typography>}
           </Stack>
         );
       })}
@@ -197,14 +198,14 @@ function MultiDayAttendanceProgress({ event, rows }) {
   const visibleDays = days.length > 10 ? days.slice(0, 9) : days;
 
   return (
-    <Box sx={{ mt: big ? 1.25 : 0.75, px: big ? 1.5 : 1, py: big ? 1.25 : 0.8, borderRadius: big ? "12px" : 1.5, bgcolor: "#f8fafc", border: `1px solid ${LINE}` }}>
+    <Box sx={{ mt: big ? 1.25 : 0.75, px: big ? 1.5 : 1, py: big ? 1.25 : 0.8, borderRadius: big ? "12px" : 1.5, bgcolor: C.surface, border: `1px solid ${LINE}` }}>
       <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
-        <Typography sx={{ fontSize: big ? "0.9rem" : "0.72rem", fontWeight: 700, color: INK }}>บันทึกเข้างานรายวัน</Typography>
-        <Typography sx={{ fontSize: big ? "0.86rem" : "0.72rem", fontWeight: 700, color: checked.size ? "#15803d" : ACCENT, whiteSpace: "nowrap" }}>
+        <Typography sx={{ fontSize: big ? FS.md : FS.xs, fontWeight: FW.semi, color: INK }}>บันทึกเข้างานรายวัน</Typography>
+        <Typography sx={{ fontSize: big ? FS.base : FS.xs, fontWeight: FW.semi, color: checked.size ? C.greenDark : ACCENT, whiteSpace: "nowrap" }}>
           บันทึกแล้ว {checked.size} วัน
         </Typography>
       </Stack>
-      <Typography sx={{ mt: 0.2, fontSize: big ? "0.8rem" : "0.66rem", color: MUTED }}>
+      <Typography sx={{ mt: 0.2, fontSize: big ? FS.sm : FS.micro, color: MUTED }}>
         ตรงตามแผน {completedByPlan} / {days.length} วัน
       </Typography>
       <Stack direction="row" gap={big ? 0.75 : 0.5} flexWrap="wrap" sx={{ mt: big ? 1 : 0.65 }}>
@@ -213,24 +214,24 @@ function MultiDayAttendanceProgress({ event, rows }) {
           return (
             <Box key={day.format("YYYY-MM-DD")} title={done ? `บันทึกแล้ว ${formatThai(day, "D MMM YYYY")}` : `ยังไม่ได้บันทึก ${formatThai(day, "D MMM YYYY")}`}
               sx={{ display: "inline-flex", alignItems: "center", gap: big ? 0.5 : 0.35, px: big ? 1.1 : 0.7, py: big ? 0.45 : 0.25, borderRadius: 99,
-                bgcolor: done ? "#ecfdf5" : "#fff", border: `1px solid ${done ? "#bbf7d0" : LINE}`,
-                color: done ? "#15803d" : INK_2, fontSize: big ? "0.8rem" : "0.67rem", fontWeight: 600, whiteSpace: "nowrap" }}>
-              {done ? <CheckRounded sx={{ fontSize: 13 }} /> : <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: "#cbd5e1" }} />}
+                bgcolor: done ? C.greenSoft : C.white, border: `1px solid ${done ? C.greenLine : LINE}`,
+                color: done ? C.greenDark : INK_2, fontSize: big ? FS.sm : FS.micro, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
+              {done ? <CheckRounded sx={{ fontSize: 13 }} /> : <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: C.lineStrong }} />}
               {formatThai(day, "D MMM")}
             </Box>
           );
         })}
         {days.length > visibleDays.length && (
-          <Typography sx={{ alignSelf: "center", fontSize: "0.67rem", color: MUTED }}>และอีก {days.length - visibleDays.length} วัน</Typography>
+          <Typography sx={{ alignSelf: "center", fontSize: FS.micro, color: MUTED }}>และอีก {days.length - visibleDays.length} วัน</Typography>
         )}
       </Stack>
       {offPlanDays.length > 0 && (
         <Stack direction="row" alignItems="center" gap={0.5} flexWrap="wrap" sx={{ mt: 0.65 }}>
-          <Typography sx={{ fontSize: "0.66rem", color: "#b45309", fontWeight: 700 }}>บันทึกนอกแผน</Typography>
+          <Typography sx={{ fontSize: FS.micro, color: C.amberDark, fontWeight: FW.semi }}>บันทึกนอกแผน</Typography>
           {offPlanDays.map((day) => (
             <Box key={day} title={`บันทึกเข้างาน ${formatThai(moment(day), "D MMM YYYY")} ซึ่งอยู่นอกช่วงวันที่ตามแผน`}
-              sx={{ px: 0.7, py: 0.25, borderRadius: 99, bgcolor: "#fff7ed", border: "1px solid #fed7aa",
-                color: "#b45309", fontSize: "0.67rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+              sx={{ px: 0.7, py: 0.25, borderRadius: 99, bgcolor: C.orangeSoft, border: `1px solid ${C.orangeLine}`,
+                color: C.amberDark, fontSize: FS.micro, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
               {formatThai(moment(day), "D MMM")}
             </Box>
           ))}
@@ -250,13 +251,13 @@ function DeclineDialog({ open, onClose, onSubmit, busy }) {
   return (
     <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="xs" PaperProps={{ sx: { borderRadius: "16px" } }}>
       <DialogContent sx={{ p: 2.25 }}>
-        <Typography sx={{ fontWeight: 700, fontSize: "1rem", color: INK }}>ปฏิเสธงานนี้</Typography>
-        <Typography sx={{ fontSize: "0.8rem", color: MUTED, mt: 0.25 }}>แอดมินจะได้รับแจ้งพร้อมเหตุผล เพื่อมอบหมายคนอื่นแทน</Typography>
+        <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: INK }}>ปฏิเสธงานนี้</Typography>
+        <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.25 }}>แอดมินจะได้รับแจ้งพร้อมเหตุผล เพื่อมอบหมายคนอื่นแทน</Typography>
         <Stack direction="row" gap={0.75} flexWrap="wrap" sx={{ mt: 1.5 }}>
           {DECLINE_PRESETS.map((t) => (
             <ButtonBase key={t} onClick={() => setReason(t)}
-              sx={{ px: 1.25, height: 32, borderRadius: 99, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 500,
-                border: `1px solid ${reason === t ? "#dc2626" : LINE}`, color: reason === t ? "#dc2626" : INK_2, bgcolor: reason === t ? "#fef2f2" : "#fff" }}>
+              sx={{ px: 1.25, height: 32, borderRadius: 99, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.medium,
+                border: `1px solid ${reason === t ? C.red : LINE}`, color: reason === t ? C.red : INK_2, bgcolor: reason === t ? C.redSoft : C.white }}>
               {t}
             </ButtonBase>
           ))}
@@ -264,9 +265,9 @@ function DeclineDialog({ open, onClose, onSubmit, busy }) {
         <TextField fullWidth multiline minRows={2} size="small" value={reason} onChange={(e) => setReason(e.target.value)}
           placeholder="เหตุผล (จำเป็น)" sx={{ mt: 1.25 }} inputProps={{ maxLength: 500 }} />
         <Stack direction="row" gap={1} sx={{ mt: 1.75 }}>
-          <Button fullWidth variant="outlined" onClick={onClose} disabled={busy} sx={{ ...MBTN.outline("#64748b"), minHeight: 40 }}>ยกเลิก</Button>
+          <Button fullWidth variant="outlined" onClick={onClose} disabled={busy} sx={{ ...MBTN.outline(C.muted), minHeight: 40 }}>ยกเลิก</Button>
           <Button fullWidth variant="contained" disableElevation disabled={busy || !reason.trim()} onClick={() => onSubmit(reason.trim())}
-            sx={{ ...MBTN.primary, minHeight: 40, bgcolor: "#dc2626", "&:hover": { bgcolor: "#b91c1c" } }}>
+            sx={{ ...MBTN.primary, minHeight: 40, bgcolor: C.red, "&:hover": { bgcolor: C.redDark } }}>
             {busy ? "กำลังส่ง…" : "ยืนยันปฏิเสธ"}
           </Button>
         </Stack>
@@ -281,14 +282,14 @@ const Line = ({ icon, tone = MUTED, children, right }) => {
   return (
     <Stack direction="row" alignItems="center" gap={big ? 1 : 0.75}>
       <Box sx={{ color: tone, display: "grid", flexShrink: 0, "& svg": { fontSize: big ? 20 : 17 } }}>{icon}</Box>
-      <Typography sx={{ flex: 1, minWidth: 0, fontSize: big ? "0.9rem" : "0.8rem", color: INK_2, lineHeight: 1.5 }}>{children}</Typography>
+      <Typography sx={{ flex: 1, minWidth: 0, fontSize: big ? FS.md : FS.sm, color: INK_2, lineHeight: 1.5 }}>{children}</Typography>
       {right}
     </Stack>
   );
 };
 
 const Hint = ({ children }) => (
-  <Typography sx={{ mt: 0.85, textAlign: "center", fontSize: "0.76rem", color: MUTED }}>{children}</Typography>
+  <Typography sx={{ mt: 0.85, textAlign: "center", fontSize: FS.sm, color: MUTED }}>{children}</Typography>
 );
 
 /**
@@ -429,10 +430,10 @@ ${text}`);
     : "";
   /** รายชื่อผู้ปฏิบัติงานวันนี้ — ใครเข้างานแล้ว (เวลา) · ใครยังไม่เข้า */
   const roster = workers.length > 0 && (
-    <Box sx={{ mt: 1.25, p: 1.25, borderRadius: "12px", border: `1px solid ${LINE}`, bgcolor: "#fff" }}>
+    <Box sx={{ mt: 1.25, p: 1.25, borderRadius: "12px", border: `1px solid ${LINE}`, bgcolor: C.white }}>
       <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ mb: 0.75 }}>
-        <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: INK }}>ผู้ปฏิบัติงานวันนี้</Typography>
-        <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: teamIn === workers.length ? "#15803d" : MUTED }}>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>ผู้ปฏิบัติงานวันนี้</Typography>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: teamIn === workers.length ? C.greenDark : MUTED }}>
           เข้างานแล้ว {teamIn}/{workers.length} คน
         </Typography>
       </Stack>
@@ -442,18 +443,18 @@ ${text}`);
           const b = r ? locationBadge(r.checkIn) : null;
           return (
             <Stack key={n} direction="row" alignItems="center" gap={1}>
-              <Box sx={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: "0.7rem", fontWeight: 800,
-                bgcolor: i === 0 ? "#2563eb" : "#eef2ff", color: i === 0 ? "#fff" : "#3730a3" }}>{i + 1}</Box>
-              <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.84rem", fontWeight: 700, color: INK }}>
-                {n}{i === 0 && <Box component="span" sx={{ ml: 0.75, fontSize: "0.68rem", fontWeight: 800, color: "#1d4ed8" }}>หัวหน้าทีม</Box>}
+              <Box sx={{ width: 22, height: 22, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", fontSize: FS.micro, fontWeight: FW.bold,
+                bgcolor: i === 0 ? C.blue : C.blueSoft, color: i === 0 ? C.white : C.purpleDark }}>{i + 1}</Box>
+              <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>
+                {n}{i === 0 && <Box component="span" sx={{ ml: 0.75, fontSize: FS.micro, fontWeight: FW.bold, color: C.blueDark }}>หัวหน้าทีม</Box>}
               </Typography>
               {r ? (
-                <Box component="span" sx={{ flexShrink: 0, px: 0.9, py: 0.2, borderRadius: "6px", fontSize: "0.72rem", fontWeight: 800,
-                  color: b?.tone === "warn" ? "#b45309" : "#15803d", bgcolor: b?.tone === "warn" ? "#fffbeb" : "#f0fdf4" }}>
+                <Box component="span" sx={{ flexShrink: 0, px: 0.9, py: 0.2, borderRadius: "6px", fontSize: FS.xs, fontWeight: FW.bold,
+                  color: b?.tone === "warn" ? C.amberDark : C.greenDark, bgcolor: b?.tone === "warn" ? C.amberSoft : C.greenSoft }}>
                   ✓ {fmtTime(r.checkIn?.at)}{b?.tone === "warn" ? ` · ${b.text}` : ""}
                 </Box>
               ) : (
-                <Box component="span" sx={{ flexShrink: 0, px: 0.9, py: 0.2, borderRadius: "6px", fontSize: "0.72rem", fontWeight: 700, color: MUTED, bgcolor: "#f1f5f9" }}>
+                <Box component="span" sx={{ flexShrink: 0, px: 0.9, py: 0.2, borderRadius: "6px", fontSize: FS.xs, fontWeight: FW.semi, color: MUTED, bgcolor: C.fill }}>
                   ยังไม่เข้างาน
                 </Box>
               )}
@@ -511,7 +512,7 @@ ${text}`);
         reason = v.trim();
       } else {
         const r = await Swal.fire({ title: "ไม่อนุมัติงานนี้", input: "text", inputPlaceholder: "เหตุผล (ถ้ามี)", showCancelButton: true,
-          confirmButtonText: "ไม่อนุมัติ", cancelButtonText: "ยกเลิก", confirmButtonColor: "#dc2626" });
+          confirmButtonText: "ไม่อนุมัติ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.red });
         if (!r.isConfirmed) return;
         reason = (r.value || "").trim();
       }
@@ -567,9 +568,9 @@ ${text}`);
   const dayText = formatThai(moment(event.start), "D MMM YYYY");
   let action;
   if (pendingApproval) {
-    action = <Note icon={<HourglassTopRounded />} tone="#d97706">งานนี้รอแอดมินอนุมัติ — อนุมัติแล้วจึงเริ่มงานได้</Note>;
+    action = <Note icon={<HourglassTopRounded />} tone={C.amber}>งานนี้รอแอดมินอนุมัติ — อนุมัติแล้วจึงเริ่มงานได้</Note>;
   } else if (event.closeRequested) {
-    action = <Note icon={<HourglassTopRounded />} tone="#d97706">ส่งขอปิดงานแล้ว — รอแอดมินตรวจเอกสารและอนุมัติ</Note>;
+    action = <Note icon={<HourglassTopRounded />} tone={C.amber}>ส่งขอปิดงานแล้ว — รอแอดมินตรวจเอกสารและอนุมัติ</Note>;
   } else if (canMeCheckIn && hasHead && acked && confirmed && !beforeDay && !declined) {
     // ✅ แต่ละคนกดของตัวเอง — มีคนในทีมเข้างานแล้วก็ยังต้องกดของตัวเอง
     action = (
@@ -588,19 +589,19 @@ ${text}`);
     action = (
       <Box sx={{ p: 1.5, borderRadius: "14px", bgcolor: SURFACE }}>
         <Stack direction="row" gap={1.25} alignItems="center">
-          <Box sx={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha("#16a34a", 0.12), color: "#16a34a" }}>
+          <Box sx={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(C.green, 0.12), color: C.green }}>
             <TaskAltRounded sx={{ fontSize: 19 }} />
           </Box>
           <Box sx={{ minWidth: 0 }}>
-            <Typography sx={{ fontSize: "0.92rem", fontWeight: 600, color: INK, lineHeight: 1.35 }}>
+            <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK, lineHeight: 1.35 }}>
               {myCheckin ? `คุณเข้างานแล้ว ${fmtTime(myCheckin.checkIn?.at)} น.` : `${checkin.userName} เข้างานแล้ว ${fmtTime(checkin.checkIn?.at)} น.`}
             </Typography>
-            <Typography sx={{ fontSize: "0.78rem", color: MUTED, lineHeight: 1.45 }}>
+            <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>
               {[locationBadge((myCheckin || checkin).checkIn)?.text, teamText].filter(Boolean).join(" · ") || inBadge?.text}
             </Typography>
           </Box>
         </Stack>
-        <Typography sx={{ mt: 1.25, pt: 1.1, borderTop: "1px dashed #d8dee6", fontSize: "0.8rem", color: INK_2, lineHeight: 1.5 }}>
+        <Typography sx={{ mt: 1.25, pt: 1.1, borderTop: `1px dashed ${C.line}`, fontSize: FS.sm, color: INK_2, lineHeight: 1.5 }}>
           {teamIn >= workers.length ? "ทุกคนในทีมบันทึกเข้างานวันนี้แล้ว" : "รอผู้ปฏิบัติงานที่เหลือกดเข้างานของตัวเอง"}
         </Typography>
         {roster}
@@ -609,11 +610,11 @@ ${text}`);
   } else if (attendanceDone) {
     action = (
       <Box>
-        <Note icon={<TaskAltRounded />} tone="#16a34a">
+        <Note icon={<TaskAltRounded />} tone={C.green}>
           {allPlannedDaysRecorded ? `บันทึกเข้างานครบตามวันที่กำหนดแล้ว · ${plannedDays.length}/${plannedDays.length} วัน` : `บันทึกเข้างานแล้ว ${recordedDays.size} วัน · ขั้นถัดไป: แนบเอกสารแล้วขอปิดงาน`}
         </Note>
         {isWorker && !myCheckin && (
-          <ButtonBase onClick={() => setDialog(true)} sx={{ mt: 0.5, fontFamily: "inherit", fontSize: "0.76rem", fontWeight: 700, color: ACCENT }}>+ บันทึกเข้างานของฉันวันนี้ (ถ้ากลับไปทำต่อ)</ButtonBase>
+          <ButtonBase onClick={() => setDialog(true)} sx={{ mt: 0.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT }}>+ บันทึกเข้างานของฉันวันนี้ (ถ้ากลับไปทำต่อ)</ButtonBase>
         )}
       </Box>
     );
@@ -627,7 +628,7 @@ ${text}`);
       </Box>
     );
   } else if (!hasHead) {
-    action = <Note icon={<InfoRounded />} tone="#d97706">ยังไม่มีหัวหน้าทีมเข้างาน — รอแอดมินมอบหมายก่อนจึงกดเข้างานได้</Note>;
+    action = <Note icon={<InfoRounded />} tone={C.amber}>ยังไม่มีหัวหน้าทีมเข้างาน — รอแอดมินมอบหมายก่อนจึงกดเข้างานได้</Note>;
   } else if (beforeDay) {
     action = <Note icon={<HourglassTopRounded />} tone={ACCENT}>รับทราบแล้ว · ผู้ปฏิบัติงานทุกคนกดเข้างานของตัวเองได้ในวันที่ <b>{dayText}</b></Note>;
   } else if (!isWorker) {
@@ -651,71 +652,71 @@ ${text}`);
   if (compact) {
     const logLink = (rows || []).length > 0 && (
       <ButtonBase onClick={() => setLogOpen((v) => !v)} aria-expanded={showLog}
-        sx={{ flexShrink: 0, gap: 0.25, px: 0.5, py: 0.25, borderRadius: "8px", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 600, color: pendingFix ? "#b45309" : ACCENT }}>
+        sx={{ flexShrink: 0, gap: 0.25, px: 0.5, py: 0.25, borderRadius: "8px", fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: pendingFix ? C.amberDark : ACCENT }}>
         {pendingFix ? "ขอแก้เวลา" : "บันทึก"}
         <ExpandMoreRounded sx={{ fontSize: 17, transition: "transform .2s", transform: showLog ? "rotate(180deg)" : "none" }} />
       </ButtonBase>
     );
     let line;
     const day = formatThai(moment(event.start), "D MMM");
-    if (closed) line = <Line icon={<TaskAltRounded />} tone="#16a34a" right={logLink}>ปิดงานแล้ว{event.closeApprovedBy ? ` · อนุมัติโดย ${event.closeApprovedBy}` : ""}</Line>;
-    else if (event.approvalStatus === "rejected") line = <Line icon={<InfoRounded />} tone="#dc2626">ไม่อนุมัติงาน{event.approvalRejectReason ? ` — ${event.approvalRejectReason}` : ""}</Line>;
+    if (closed) line = <Line icon={<TaskAltRounded />} tone={C.green} right={logLink}>ปิดงานแล้ว{event.closeApprovedBy ? ` · อนุมัติโดย ${event.closeApprovedBy}` : ""}</Line>;
+    else if (event.approvalStatus === "rejected") line = <Line icon={<InfoRounded />} tone={C.red}>ไม่อนุมัติงาน{event.approvalRejectReason ? ` — ${event.approvalRejectReason}` : ""}</Line>;
     else if (pendingApproval) {
       line = isApprover ? (
         <Box>
-          <Typography sx={{ fontSize: "0.78rem", color: MUTED, mb: 0.75 }}>
+          <Typography sx={{ fontSize: FS.sm, color: MUTED, mb: 0.75 }}>
             {event.approvalRequestedBy ? `${event.approvalRequestedBy} ส่งงานนี้เข้าระบบ · ` : ""}รออนุมัติงาน
           </Typography>
           <Stack direction="row" gap={0.75}>
             <Button variant="contained" disableElevation disabled={acking} onClick={() => decideApproval(true)} startIcon={<TaskAltRounded />}
               sx={{ ...MBTN.success, minHeight: 40, flex: 2 }}>{acking ? "กำลังบันทึก…" : "อนุมัติงาน"}</Button>
             <Button variant="outlined" disabled={acking} onClick={() => decideApproval(false)}
-              sx={{ ...MBTN.outline("#dc2626"), minHeight: 40, flex: 1 }}>ไม่อนุมัติ</Button>
+              sx={{ ...MBTN.outline(C.red), minHeight: 40, flex: 1 }}>ไม่อนุมัติ</Button>
           </Stack>
         </Box>
-      ) : <Line icon={<HourglassTopRounded />} tone="#d97706">รอแอดมินอนุมัติงาน</Line>;
+      ) : <Line icon={<HourglassTopRounded />} tone={C.amber}>รอแอดมินอนุมัติงาน</Line>;
     }
-    else if (event.closeRequested) line = <Line icon={<HourglassTopRounded />} tone="#d97706" right={logLink}>ส่งขอปิดงานแล้ว · รอแอดมินตรวจและอนุมัติปิดงาน</Line>;
+    else if (event.closeRequested) line = <Line icon={<HourglassTopRounded />} tone={C.amber} right={logLink}>ส่งขอปิดงานแล้ว · รอแอดมินตรวจและอนุมัติปิดงาน</Line>;
     else if (canMeCheckIn && hasHead && acked && confirmed && !beforeDay && !declined && !viewOnly) {
       // ✅ แต่ละคนกดของตัวเอง — ปุ่มของฉัน + ความคืบหน้าของทีมวันนี้
       line = (
         <Box>
-          <Button fullWidth variant="contained" disableElevation startIcon={<LoginRounded />} onClick={() => setDialog(true)} sx={{ ...MBTN.primary, minHeight: embedded ? 46 : 42, fontSize: embedded ? "0.95rem" : undefined }}>
+          <Button fullWidth variant="contained" disableElevation startIcon={<LoginRounded />} onClick={() => setDialog(true)} sx={{ ...MBTN.primary, minHeight: embedded ? 46 : 42, fontSize: embedded ? FS.lg : undefined }}>
             บันทึกเข้างานของฉัน{plannedDays.length > 1 ? ` · วันที่ ${todayDayNo || Math.min(myRecordedDays.size + 1, plannedDays.length)}/${plannedDays.length}` : ""}
           </Button>
-          {teamText && <Typography sx={{ mt: 0.5, textAlign: "center", fontSize: "0.72rem", color: MUTED }}>{teamText} · ทุกคนกดของตัวเอง</Typography>}
+          {teamText && <Typography sx={{ mt: 0.5, textAlign: "center", fontSize: FS.xs, color: MUTED }}>{teamText} · ทุกคนกดของตัวเอง</Typography>}
         </Box>
       );
     } else if (checkin) {
       const b = locationBadge(checkin.checkIn);
       line = (
-        <Line icon={<TaskAltRounded />} tone="#16a34a" right={logLink}>
-          <b style={{ fontWeight: 600, color: INK }}>{myCheckin ? `คุณเข้างานแล้ว · ${fmtTime(myCheckin.checkIn?.at)}` : `${checkin.userName} เข้างานแล้ว · ${fmtTime(checkin.checkIn?.at)}`}</b>
-          {teamText && <Box component="span" sx={{ color: teamIn >= workers.length ? "#15803d" : "#b45309" }}> · {teamText}</Box>}
-          {plannedDays.length > 1 && <Box component="span" sx={{ color: allPlannedDaysRecorded ? "#15803d" : MUTED }}> · {Math.min(recordedDays.size, plannedDays.length)}/{plannedDays.length} วัน{allPlannedDaysRecorded ? " ครบแล้ว" : ""}</Box>}
-          {b?.tone === "warn" && <Box component="span" sx={{ color: "#b45309" }}> · {b.text}</Box>}
+        <Line icon={<TaskAltRounded />} tone={C.green} right={logLink}>
+          <b style={{ fontWeight: FW.semi, color: INK }}>{myCheckin ? `คุณเข้างานแล้ว · ${fmtTime(myCheckin.checkIn?.at)}` : `${checkin.userName} เข้างานแล้ว · ${fmtTime(checkin.checkIn?.at)}`}</b>
+          {teamText && <Box component="span" sx={{ color: teamIn >= workers.length ? C.greenDark : C.amberDark }}> · {teamText}</Box>}
+          {plannedDays.length > 1 && <Box component="span" sx={{ color: allPlannedDaysRecorded ? C.greenDark : MUTED }}> · {Math.min(recordedDays.size, plannedDays.length)}/{plannedDays.length} วัน{allPlannedDaysRecorded ? " ครบแล้ว" : ""}</Box>}
+          {b?.tone === "warn" && <Box component="span" sx={{ color: C.amberDark }}> · {b.text}</Box>}
         </Line>
       );
     } else if (attendanceDone) {
       line = (
         <Box>
-          <Line icon={<TaskAltRounded />} tone="#16a34a" right={logLink}>
-            {allPlannedDaysRecorded ? `บันทึกเข้างานครบตามวันที่กำหนดแล้ว · ${plannedDays.length}/${plannedDays.length} วัน` : `บันทึกเข้างานแล้ว ${recordedDays.size} วัน · ขั้นถัดไป: แนบเอกสารแล้วขอปิดงาน`}
+          <Line icon={<TaskAltRounded />} tone={C.green} right={logLink}>
+            {allPlannedDaysRecorded ? lineOnly ? `เข้างานครบแล้ว ${plannedDays.length}/${plannedDays.length} วัน` : `บันทึกเข้างานครบตามวันที่กำหนดแล้ว · ${plannedDays.length}/${plannedDays.length} วัน` : lineOnly ? `เข้างานแล้ว ${recordedDays.size} วัน · ต่อไปแนบเอกสาร` : `บันทึกเข้างานแล้ว ${recordedDays.size} วัน · ขั้นถัดไป: แนบเอกสารแล้วขอปิดงาน`}
           </Line>
           {isWorker && !myCheckin && (
-            <ButtonBase onClick={() => setDialog(true)} sx={{ mt: 0.25, ml: 3, fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 700, color: ACCENT }}>+ บันทึกเข้างานของฉันวันนี้ (ถ้ากลับไปทำต่อ)</ButtonBase>
+            <ButtonBase onClick={() => setDialog(true)} sx={{ mt: 0.25, ml: 3, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: ACCENT }}>+ บันทึกเข้างานของฉันวันนี้ (ถ้ากลับไปทำต่อ)</ButtonBase>
           )}
         </Box>
       );
     } else if (legacyStarted) {
-      line = <Line icon={<TaskAltRounded />} tone="#16a34a" right={logLink}>กำลังดำเนินการ · {docsComplete ? "เอกสารครบ กดขอปิดงานได้" : "แนบเอกสารประจำงานให้ครบ แล้วขอปิดงาน"}</Line>;
+      line = <Line icon={<TaskAltRounded />} tone={C.green} right={logLink}>{lineOnly ? "" : "กำลังดำเนินการ · "}{docsComplete ? "เอกสารครบ กดขอปิดงานได้" : lineOnly ? "แนบเอกสารให้ครบ แล้วขอปิดงาน" : "แนบเอกสารประจำงานให้ครบ แล้วขอปิดงาน"}</Line>;
     } else if (declined && !declinedByMe) {
-      line = <Line icon={<BlockRounded />} tone="#dc2626"><b style={{ fontWeight: 600 }}>{declined.name} ปฏิเสธงาน</b> — {declined.reason} · รอมอบหมายใหม่</Line>;
+      line = <Line icon={<BlockRounded />} tone={C.red}><b style={{ fontWeight: FW.semi }}>{declined.name} ปฏิเสธงาน</b> — {declined.reason} · รอมอบหมายใหม่</Line>;
     } else if (declinedByMe) {
       line = (
-        <Line icon={<BlockRounded />} tone="#dc2626"
-          right={<ButtonBase onClick={ack} disabled={acking} sx={{ flexShrink: 0, px: 0.75, py: 0.25, borderRadius: "8px", fontFamily: "inherit", fontSize: "0.74rem", fontWeight: 600, color: ACCENT }}>เปลี่ยนใจ · รับทราบ</ButtonBase>}>
-          <b style={{ fontWeight: 600 }}>คุณปฏิเสธงานนี้</b> — {declined.reason} · รอแอดมินมอบหมายใหม่
+        <Line icon={<BlockRounded />} tone={C.red}
+          right={<ButtonBase onClick={ack} disabled={acking} sx={{ flexShrink: 0, px: 0.75, py: 0.25, borderRadius: "8px", fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: ACCENT }}>เปลี่ยนใจ · รับทราบ</ButtonBase>}>
+          <b style={{ fontWeight: FW.semi }}>คุณปฏิเสธงานนี้</b> — {declined.reason} · รอแอดมินมอบหมายใหม่
         </Line>
       );
     } else if (viewOnly) {
@@ -723,9 +724,9 @@ ${text}`);
       const lastDay = moment(event.end || event.start).subtract(event.allDay && event.end ? 1 : 0, "days").startOf("day");
       const pastDay = moment().startOf("day").isAfter(lastDay);
       const who = teamAcks.length ? `รับทราบแล้ว: ${teamAcks.map((x) => x.name).join(", ")}` : "";
-      line = !hasHead ? <Line icon={<InfoRounded />} tone="#d97706">ยังไม่มีหัวหน้าทีม — รอแอดมินมอบหมาย</Line>
-        : !acked ? <Line icon={<InfoRounded />} tone={pastDay ? "#d97706" : MUTED}>{pastDay ? `เลยวันเข้างาน (${day}) · ยังไม่รับทราบ/บันทึกเข้างาน` : `รอผู้รับผิดชอบ${respName ? ` ${respName}` : ""} กดรับทราบงาน · เข้างาน ${day}`}</Line>
-        : pastDay ? <Line icon={<InfoRounded />} tone="#d97706">{[who, `เลยวันเข้างาน (${day}) · ${confirmed ? "ยังไม่บันทึกเข้างาน" : "ยังไม่ยืนยันนัดหมาย"}`].filter(Boolean).join(" · ")}</Line>
+      line = !hasHead ? <Line icon={<InfoRounded />} tone={C.amber}>ยังไม่มีหัวหน้าทีม — รอแอดมินมอบหมาย</Line>
+        : !acked ? <Line icon={<InfoRounded />} tone={pastDay ? C.amber : MUTED}>{pastDay ? `เลยวันเข้างาน (${day}) · ยังไม่รับทราบ/บันทึกเข้างาน` : `รอผู้รับผิดชอบ${respName ? ` ${respName}` : ""} กดรับทราบงาน · เข้างาน ${day}`}</Line>
+        : pastDay ? <Line icon={<InfoRounded />} tone={C.amber}>{[who, `เลยวันเข้างาน (${day}) · ${confirmed ? "ยังไม่บันทึกเข้างาน" : "ยังไม่ยืนยันนัดหมาย"}`].filter(Boolean).join(" · ")}</Line>
         : (
           <Line icon={<HourglassTopRounded />} tone={MUTED}>
             {[who, !confirmed ? "รอผู้รับผิดชอบยืนยันนัดหมาย" : beforeDay ? `ยืนยันนัดหมายแล้ว · เข้างาน ${day}`
@@ -744,7 +745,7 @@ ${text}`);
           <Button variant="contained" disableElevation startIcon={<ThumbUpAltRounded />} disabled={acking} onClick={ack} sx={{ ...MBTN.primary, minHeight: 40, flex: 2.2 }}>
             {acking ? "กำลังบันทึก…" : `รับทราบงาน · ${day}`}
           </Button>
-          <Button variant="outlined" disabled={acking} onClick={() => setDeclineOpen(true)} sx={{ ...MBTN.outline("#dc2626"), minHeight: 40, flex: 1 }}>
+          <Button variant="outlined" disabled={acking} onClick={() => setDeclineOpen(true)} sx={{ ...MBTN.outline(C.red), minHeight: 40, flex: 1 }}>
             ปฏิเสธ
           </Button>
         </Stack>
@@ -757,15 +758,15 @@ ${text}`);
           <Button fullWidth variant="contained" disableElevation startIcon={<TaskAltRounded />} disabled={acking} onClick={confirmJob} sx={{ ...MBTN.primary, minHeight: 40 }}>
             {acking ? "กำลังบันทึก…" : `ยืนยันนัดหมาย · เข้างาน ${day}`}
           </Button>
-          <Typography sx={{ mt: 0.5, textAlign: "center", fontSize: "0.72rem", color: MUTED }}>ยืนยันวันเข้างานกับลูกค้าแล้ว จึงกด · หัวหน้าทีมจะได้รับแจ้ง</Typography>
+          <Typography sx={{ mt: 0.5, textAlign: "center", fontSize: FS.xs, color: MUTED }}>ยืนยันวันเข้างานกับลูกค้าแล้ว จึงกด · หัวหน้าทีมจะได้รับแจ้ง</Typography>
         </Box>
       ) : <Line icon={<HourglassTopRounded />} tone={MUTED}>รับทราบแล้ว · รอผู้รับผิดชอบ{respName ? ` ${respName}` : ""} ยืนยันนัดหมาย</Line>;
-    } else if (!hasHead) line = <Line icon={<InfoRounded />} tone="#d97706">ยืนยันนัดหมายแล้ว · ยังไม่มีหัวหน้าทีม — มอบหมายหัวหน้าทีมเข้างาน</Line>;
+    } else if (!hasHead) line = <Line icon={<InfoRounded />} tone={C.amber}>ยืนยันนัดหมายแล้ว · ยังไม่มีหัวหน้าทีม — มอบหมายหัวหน้าทีมเข้างาน</Line>;
     else if (beforeDay) {
-      line = <Line icon={<TaskAltRounded />} tone="#16a34a">ยืนยันนัดหมายแล้ว · {isWorker ? `กดบันทึกเข้างานของคุณได้วันที่ ${day}` : `ผู้ปฏิบัติงานกดเข้างานของตัวเองวันที่ ${day}`}</Line>;
+      line = <Line icon={<TaskAltRounded />} tone={C.green}>ยืนยันนัดหมายแล้ว · {isWorker ? `กดบันทึกเข้างานของคุณได้วันที่ ${day}` : `ผู้ปฏิบัติงานกดเข้างานของตัวเองวันที่ ${day}`}</Line>;
     } else if (!isWorker) line = <Line icon={<InfoRounded />} tone={MUTED}>ยืนยันนัดหมายแล้ว · {teamText || "รอผู้ปฏิบัติงานบันทึกเข้างาน"} · ทุกคนกดของตัวเอง</Line>;
     else {
-      line = <Line icon={<TaskAltRounded />} tone="#16a34a">คุณบันทึกเข้างานครบแล้ว{teamText ? ` · ${teamText}` : ""}</Line>;
+      line = <Line icon={<TaskAltRounded />} tone={C.green}>คุณบันทึกเข้างานครบแล้ว{teamText ? ` · ${teamText}` : ""}</Line>;
     }
     // ✅ (20 ต.ค. 2569 ผู้ใช้: "การ์ดย่อยังกินพื้นที่ ยาวไป") lineOnly = เฉพาะแถวปุ่ม/สถานะบรรทัดเดียว (ไม่มีแถบขั้นตอน/บันทึกรายวัน)
     //    ใช้บนการ์ดย่อมือถือ — รายละเอียดเต็มอยู่ในแผ่นรายละเอียด
@@ -773,8 +774,8 @@ ${text}`);
       const slim = (
         <Box sx={{ ...sx }} onClick={(e) => e.stopPropagation()}>
           {flash && (
-            <Box sx={{ mb: 0.75, px: 1.25, py: 0.75, borderRadius: "12px", bgcolor: flash.ok ? "#f0fdf4" : "#fef2f2" }}>
-              <Typography sx={{ fontSize: "0.8rem", fontWeight: 600, color: flash.ok ? "#15803d" : "#b91c1c" }}>{flash.ok ? "✓ " : ""}{flash.title}</Typography>
+            <Box sx={{ mb: 0.75, px: 1.25, py: 0.75, borderRadius: "12px", bgcolor: flash.ok ? C.greenSoft : C.redSoft }}>
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: flash.ok ? C.greenDark : C.redDark }}>{flash.ok ? "✓ " : ""}{flash.title}</Typography>
             </Box>
           )}
           {line}
@@ -796,14 +797,14 @@ ${text}`);
       <Box sx={{ mt: 1.25, ...sx }} onClick={(e) => e.stopPropagation()}>
         {/* ในฟอร์ม SweetAlert (embedded) แจ้งผลในกล่องแทน Swal */}
         {flash && (
-          <Box sx={{ mb: 1, px: 1.25, py: 0.85, borderRadius: "12px", bgcolor: flash.ok ? "#f0fdf4" : "#fef2f2" }}>
-            <Typography sx={{ fontSize: "0.84rem", fontWeight: 600, color: flash.ok ? "#15803d" : "#b91c1c" }}>{flash.ok ? "✓ " : ""}{flash.title}</Typography>
-            {flash.text && <Typography sx={{ fontSize: "0.76rem", color: INK_2 }}>{flash.text}</Typography>}
+          <Box sx={{ mb: 1, px: 1.25, py: 0.85, borderRadius: "12px", bgcolor: flash.ok ? C.greenSoft : C.redSoft }}>
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: flash.ok ? C.greenDark : C.redDark }}>{flash.ok ? "✓ " : ""}{flash.title}</Typography>
+            {flash.text && <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>{flash.text}</Typography>}
           </Box>
         )}
         {showSteps ? (
           <Box sx={embedded
-            ? { px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 1.75 }, borderRadius: "14px", border: "1px solid #e6e9ef", bgcolor: "#fff", boxShadow: "0 1px 2px rgba(15,23,42,.04)" }
+            ? { px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 1.75 }, borderRadius: "14px", border: `1px solid ${C.line}`, bgcolor: C.white, boxShadow: "0 1px 2px rgba(15,23,42,.04)" }
             : { px: 1, py: 0.75, borderRadius: "12px", border: `1px solid ${LINE}` }}>
             {statusSteps ? <MiniSteps {...statusStepsOf(event)} /> : <MiniSteps current={pendingApproval ? 0 : current} />}
             {/* งานปิดแล้วที่ไม่มีบันทึกเข้างาน (งานก่อนเริ่มใช้ระบบ) — ไม่แสดง "บันทึกแล้ว 0 วัน" ให้ดูเหมือนตกหล่น */}
@@ -832,24 +833,24 @@ ${text}`);
         <Box sx={{ ...CARD, p: { xs: 1.75, sm: 2 } }}>
           <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mb: 1 }}>
             <Typography sx={EYEBROW}>ขั้นตอนของฉัน</Typography>
-            <Typography sx={{ fontSize: "0.74rem", color: FAINT, fontWeight: 600 }}>{formatThai(moment(event.start), "ddd D MMM")}</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: FAINT, fontWeight: FW.semi }}>{formatThai(moment(event.start), "ddd D MMM")}</Typography>
           </Stack>
           {/* ทีมของวันนี้ — หัวหน้าทีมเป็นหลัก + ลูกทีม */}
           <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap" sx={{ mb: 1.5 }}>
-            <Typography sx={{ fontSize: "0.76rem", color: MUTED, fontWeight: 700 }}>ผู้ปฏิบัติงาน</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: MUTED, fontWeight: FW.semi }}>ผู้ปฏิบัติงาน</Typography>
             {head ? (
               <PersonChip name={head} strong badge="หัวหน้า" title={`หัวหน้าทีมเข้างาน: ${head}`} />
             ) : (
-              <Typography sx={{ fontSize: "0.78rem", color: "#b45309", fontWeight: 700 }}>ยังไม่มีหัวหน้าทีม</Typography>
+              <Typography sx={{ fontSize: FS.sm, color: C.amberDark, fontWeight: FW.semi }}>ยังไม่มีหัวหน้าทีม</Typography>
             )}
             {members.map((n) => <PersonChip key={n} name={n} title={`ลูกทีม: ${n}`} />)}
           </Stack>
           <Box sx={{ mb: 1.5 }}><MiniSteps current={pendingApproval ? 0 : current} /></Box>
           <MultiDayAttendanceProgress event={event} rows={rows} />
           {flash && (
-            <Box sx={{ mb: 1.25, px: 1.5, py: 1, borderRadius: "12px", bgcolor: flash.ok ? "#f0fdf4" : "#fef2f2" }}>
-              <Typography sx={{ fontSize: "0.86rem", fontWeight: 600, color: flash.ok ? "#15803d" : "#b91c1c" }}>{flash.ok ? "✓ " : ""}{flash.title}</Typography>
-              {flash.text && <Typography sx={{ fontSize: "0.78rem", color: INK_2 }}>{flash.text}</Typography>}
+            <Box sx={{ mb: 1.25, px: 1.5, py: 1, borderRadius: "12px", bgcolor: flash.ok ? C.greenSoft : C.redSoft }}>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: flash.ok ? C.greenDark : C.redDark }}>{flash.ok ? "✓ " : ""}{flash.title}</Typography>
+              {flash.text && <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>{flash.text}</Typography>}
             </Box>
           )}
           {action}
@@ -861,13 +862,13 @@ ${text}`);
         <Box sx={{ mt: showFlow ? 1 : 0 }}>
           <ButtonBase onClick={() => setLogOpen((v) => !v)} aria-expanded={showLog}
             sx={{ width: "100%", justifyContent: "flex-start", gap: 1, px: 1.5, py: 1.1, borderRadius: "12px", fontFamily: "inherit",
-              bgcolor: SURFACE, "&:hover": { bgcolor: "#eef2f6" } }}>
+              bgcolor: SURFACE, "&:hover": { bgcolor: C.fill } }}>
             <HistoryRounded sx={{ fontSize: 19, color: MUTED }} />
-            <Typography sx={{ flex: 1, textAlign: "left", fontSize: "0.84rem", fontWeight: 700, color: INK_2 }}>
+            <Typography sx={{ flex: 1, textAlign: "left", fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>
               บันทึกแล้ว {rows.length} วัน
             </Typography>
             {pendingFix && (
-              <Box component="span" sx={{ px: 0.9, py: 0.15, borderRadius: 99, fontSize: "0.68rem", fontWeight: 600, color: "#b45309", bgcolor: "#fef3c7" }}>ขอแก้เวลา</Box>
+              <Box component="span" sx={{ px: 0.9, py: 0.15, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.semi, color: C.amberDark, bgcolor: C.amberTint }}>ขอแก้เวลา</Box>
             )}
             <ExpandMoreRounded sx={{ fontSize: 22, color: FAINT, transition: "transform .2s", transform: showLog ? "rotate(180deg)" : "none" }} />
           </ButtonBase>

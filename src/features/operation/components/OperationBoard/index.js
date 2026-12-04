@@ -11,6 +11,9 @@
  *      เพื่อให้ผลอนุมัติ/ไม่อนุมัติ render กลับไปหาช่างแบบ realtime โดยไม่ต้องรีเฟรชเอง
  */
 
+import { JobSortSelect, SortHead, useJobSort } from "@/shared/ui/JobSort";
+import { sortJobGroups } from "@/shared/utils/jobSort";
+import { FS, C, FW } from "@/shared/theme";
 import MultiDayGroupHeader, { multiDayCardSx, useGroupAttendance, SessionList } from "@/shared/ui/MultiDayGroup";
 import React, { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from "react";
 import SectionTabs from "@/shared/ui/SectionTabs";
@@ -100,6 +103,7 @@ import ViewTiles from "@/shared/ui/ViewTiles";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import AppsIcon from "@mui/icons-material/AppsRounded";
 import SelectField, { SELECT_FIELD_SX, SELECT_MENU_PROPS } from "@/shared/ui/SelectField";
+import { MobileSearch, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import WorkValueField from "@/shared/ui/WorkValueField";
 import { personValueOf, workersOfRows, jobTotalNet, jobWorkValueHit, jobWorkValueNet, vatLabel, visitValueKey, isWholeJobValue, sameWorkerName } from "@/shared/utils/workValue";
@@ -125,7 +129,7 @@ const RefQuotesCell = ({ event }) => {
 
 // ✅ (11 ต.ค. 2569 ผู้ใช้: "ปุ่มต่างๆ ที่เป็นของเดิมปรับแก้สีสันให้สอดคล้อง สวยงาม")
 //    ปุ่มหลัก = น้ำเงินทึบ (อนุมัติปิดงาน = เขียวทึบ) · ไม่อนุมัติ = เส้นขอบแดง · ปุ่มรอง = เส้นขอบน้ำเงิน — สูง 36 เท่ากันทั้งหน้า
-const SBTN = { minHeight: 36, py: 0.5, px: 1.5, fontSize: "0.84rem", borderRadius: "10px" };
+const SBTN = { minHeight: 36, py: 0.5, px: 1.5, fontSize: FS.base, borderRadius: "10px" };
 
 // ✅ ใช้ตัดสินใจลำดับปุ่มแชร์ในเมนู "⋮" ต่อไฟล์ (ดูเหตุผลใน fileActions.js)
 const IS_MOBILE = isMobileDevice();
@@ -152,8 +156,8 @@ export const GlassCard = styled(Card)(({ theme }) => ({
   // มือถือ: blur ใต้การ์ดหลายสิบใบทำให้เลื่อน/เปิดแผงกระตุก — ใช้พื้นทึบแทน
   [theme.breakpoints.down("sm")]: { backdropFilter: "none", background: theme.palette.background.paper },
   borderRadius: 16,
-  border: `1px solid ${alpha(theme.palette.divider, 0.08)}`,
-  boxShadow: `0 4px 24px ${alpha(theme.palette.common.black, 0.06)}`,
+  border: `1px solid ${C.line}`,
+  boxShadow: "none",
   transition: "transform 0.2s ease, box-shadow 0.2s ease",
   // มือถือ (ไม่มีเมาส์) ไม่ยกการ์ด — แตะแล้ว hover ค้างทำให้การ์ดเด้ง
   "@media (hover: hover) and (pointer: fine)": {
@@ -172,7 +176,7 @@ export const StatCard = styled(GlassCard)(({ color }) => ({
     position: "absolute",
     top: 0, left: 0, right: 0,
     height: 4,
-    background: color || "linear-gradient(90deg, #667eea, #764ba2)",
+    background: color || C.blue,
     borderRadius: "16px 16px 0 0",
   },
 }));
@@ -193,25 +197,25 @@ export const StatCard = styled(GlassCard)(({ color }) => ({
 // ✅ (10 ต.ค. 2569 ผู้ใช้: "สีสถานะจืดชืดไป ไม่ชัดเจน") — ป้ายสถานะพื้นอ่อน + ขอบ + ตัวหนังสือโทนเข้มของสีสถานะ
 //    (เดิมพื้นเทาเหมือนกันทุกสถานะ ต่างกันแค่จุดเล็ก — ในตารางไม่มีจุดเลย แยกสถานะไม่ออก)
 //    ⚠️ สถานะเป็นสีเดียวในการ์ด/แถวที่ "ต้องเด่น" — ส่วนอื่นยังเป็นโทนเทาตามรอบก่อน
-const STATUS_INK = { "#f59e0b": "#b45309", "#3b82f6": "#1d4ed8", "#8b5cf6": "#6d28d9", "#10b981": "#047857" };
+const STATUS_INK = { [C.amber]: C.amberDark, [C.blue]: C.blueDark, [C.purple]: C.purpleDark, [C.green]: C.greenDark };
 const StatusBadge = styled(Box, { shouldForwardProp: (p) => p !== "color" })(({ color }) => ({
   display: "inline-flex",
   alignItems: "center",
   gap: 6,
   padding: "2px 10px",
   borderRadius: 20,
-  fontSize: "0.74rem",
-  fontWeight: 600,
+  fontSize: FS.xs,
+  fontWeight: FW.semi,
   whiteSpace: "nowrap",
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "ปรับรูปแบบให้คล้ายงานของฉัน") — พื้นเทาอ่อน + จุดสีสถานะ (เดิมพื้น/ขอบ/ตัวหนังสือสีตามสถานะ)
-  background: "#f8fafc",
-  border: "1px solid #e6e9ef",
-  color: "#334155",
-  "& .MuiSvgIcon-root": { color: color || "#94a3b8", fontSize: 8 },
+  background: C.surface,
+  border: `1px solid ${C.line}`,
+  color: C.text,
+  "& .MuiSvgIcon-root": { color: color || C.faint, fontSize: 8 },
 }));
 
 // ── Pulse dot (แสดงว่า online / กำลังทำงาน) ──
-const PulseDot = styled(Box)(({ color = "#10b981" }) => ({
+const PulseDot = styled(Box)(({ color = C.green }) => ({
   width: 8,
   height: 8,
   borderRadius: "50%",
@@ -233,10 +237,10 @@ const STATUS_BILLING = ["วางบิลแล้ว", "เก็บเงิ
 const OP_LIST      = ["กำลังรอยืนยัน", "ยืนยันแล้ว", "กำลังดำเนินการ", "ดำเนินการเสร็จสิ้น"];
 
 const OP_COLOR = {
-  "กำลังรอยืนยัน":     "#f59e0b",
-  "ยืนยันแล้ว":         "#3b82f6",
-  "กำลังดำเนินการ":     "#8b5cf6",
-  "ดำเนินการเสร็จสิ้น": "#10b981",
+  "กำลังรอยืนยัน":     C.amber,
+  "ยืนยันแล้ว":         C.blue,
+  "กำลังดำเนินการ":     C.purple,
+  "ดำเนินการเสร็จสิ้น": C.green,
 };
 
 const TYPE_ICON = {
@@ -248,38 +252,38 @@ const TYPE_ICON = {
 };
 
 const ACTION_META = {
-  check_in:       { label: "เข้างาน",          icon: <Login sx={{ fontSize: 13 }} />,       color: "#8b5cf6" },
-  check_out:      { label: "เช็คเอาท์",         icon: <Logout sx={{ fontSize: 13 }} />,      color: "#10b981" },
-  time_corrected: { label: "แก้เวลาเข้างาน", icon: <History sx={{ fontSize: 13 }} />, color: "#d97706" },
-  note_saved:     { label: "บันทึกรายละเอียดงานที่ทำ",     icon: <Edit sx={{ fontSize: 13 }} />,        color: "#3b82f6" },
-  value_saved:    { label: "บันทึกมูลค่างาน",   icon: <Edit sx={{ fontSize: 13 }} />,        color: "#059669" },
-  worker_value_saved: { label: "บันทึกมูลค่างานรายคน", icon: <Edit sx={{ fontSize: 13 }} />, color: "#059669" },
-  report_saved:   { label: "บันทึก Report",     icon: <NoteAdd sx={{ fontSize: 13 }} />,     color: "#10b981" },
-  file_uploaded:  { label: "อัปโหลดไฟล์",       icon: <CloudUpload sx={{ fontSize: 13 }} />, color: "#f59e0b" },
-  status_changed: { label: "เปลี่ยนสถานะ",      icon: <Circle sx={{ fontSize: 7 }} />,       color: "#6b7280" },
-  close_requested:{ label: "ขอปิดงาน",          icon: <TaskAlt sx={{ fontSize: 13 }} />,     color: "#f59e0b" },
-  close_approved: { label: "อนุมัติปิดงาน",      icon: <CheckCircle sx={{ fontSize: 13 }} />, color: "#10b981" },
-  close_rejected: { label: "ไม่อนุมัติปิดงาน",    icon: <Cancel sx={{ fontSize: 13 }} />,      color: "#ef4444" },
-  document_checked:        { label: "ทำเครื่องหมายเอกสาร", icon: <CheckCircle sx={{ fontSize: 13 }} />, color: "#3b82f6" },
-  document_applicable_set: { label: "ระบุมี/ไม่มีเอกสาร",   icon: <TaskAlt sx={{ fontSize: 13 }} />,     color: "#8b5cf6" },
+  check_in:       { label: "เข้างาน",          icon: <Login sx={{ fontSize: 13 }} />,       color: C.purple },
+  check_out:      { label: "เช็คเอาท์",         icon: <Logout sx={{ fontSize: 13 }} />,      color: C.green },
+  time_corrected: { label: "แก้เวลาเข้างาน", icon: <History sx={{ fontSize: 13 }} />, color: C.amber },
+  note_saved:     { label: "บันทึกรายละเอียดงานที่ทำ",     icon: <Edit sx={{ fontSize: 13 }} />,        color: C.blue },
+  value_saved:    { label: "บันทึกมูลค่างาน",   icon: <Edit sx={{ fontSize: 13 }} />,        color: C.green },
+  worker_value_saved: { label: "บันทึกมูลค่างานรายคน", icon: <Edit sx={{ fontSize: 13 }} />, color: C.green },
+  report_saved:   { label: "บันทึก Report",     icon: <NoteAdd sx={{ fontSize: 13 }} />,     color: C.green },
+  file_uploaded:  { label: "อัปโหลดไฟล์",       icon: <CloudUpload sx={{ fontSize: 13 }} />, color: C.amber },
+  status_changed: { label: "เปลี่ยนสถานะ",      icon: <Circle sx={{ fontSize: 7 }} />,       color: C.muted },
+  close_requested:{ label: "ขอปิดงาน",          icon: <TaskAlt sx={{ fontSize: 13 }} />,     color: C.amber },
+  close_approved: { label: "อนุมัติปิดงาน",      icon: <CheckCircle sx={{ fontSize: 13 }} />, color: C.green },
+  close_rejected: { label: "ไม่อนุมัติปิดงาน",    icon: <Cancel sx={{ fontSize: 13 }} />,      color: C.red },
+  document_checked:        { label: "ทำเครื่องหมายเอกสาร", icon: <CheckCircle sx={{ fontSize: 13 }} />, color: C.blue },
+  document_applicable_set: { label: "ระบุมี/ไม่มีเอกสาร",   icon: <TaskAlt sx={{ fontSize: 13 }} />,     color: C.purple },
   // ✅ เดิมไม่มี entry นี้ ทำให้ log การลบไฟล์ (ถ้ามี) โชว์เป็น "file_deleted" ดิบๆ แทนป้ายภาษาไทย
-  file_deleted:   { label: "ลบไฟล์",            icon: <Delete sx={{ fontSize: 13 }} />,      color: "#ef4444" },
+  file_deleted:   { label: "ลบไฟล์",            icon: <Delete sx={{ fontSize: 13 }} />,      color: C.red },
   // ✅ ระบบติดตามใบเสนอราคา (หน้า /quotations) — บันทึกลง activityLog เดียวกับที่ใช้อยู่แล้ว
-  quotation_sent:     { label: "ส่งใบเสนอราคาให้ลูกค้า",   icon: <RequestQuote sx={{ fontSize: 13 }} />, color: "#3b82f6" },
-  quotation_approved: { label: "ลูกค้าอนุมัติใบเสนอราคา",  icon: <CheckCircle sx={{ fontSize: 13 }} />,  color: "#10b981" },
-  quotation_rejected: { label: "ลูกค้าปฏิเสธใบเสนอราคา",   icon: <Cancel sx={{ fontSize: 13 }} />,       color: "#ef4444" },
-  quotation_revising: { label: "ออกใบเสนอราคาฉบับแก้ไข",   icon: <Edit sx={{ fontSize: 13 }} />,         color: "#7c3aed" },
-  quotation_followup: { label: "บันทึกการติดตามลูกค้า",    icon: <History sx={{ fontSize: 13 }} />,      color: "#3b82f6" },
+  quotation_sent:     { label: "ส่งใบเสนอราคาให้ลูกค้า",   icon: <RequestQuote sx={{ fontSize: 13 }} />, color: C.blue },
+  quotation_approved: { label: "ลูกค้าอนุมัติใบเสนอราคา",  icon: <CheckCircle sx={{ fontSize: 13 }} />,  color: C.green },
+  quotation_rejected: { label: "ลูกค้าปฏิเสธใบเสนอราคา",   icon: <Cancel sx={{ fontSize: 13 }} />,       color: C.red },
+  quotation_revising: { label: "ออกใบเสนอราคาฉบับแก้ไข",   icon: <Edit sx={{ fontSize: 13 }} />,         color: C.purple },
+  quotation_followup: { label: "บันทึกการติดตามลูกค้า",    icon: <History sx={{ fontSize: 13 }} />,      color: C.blue },
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "ทุกๆ ขั้นตอนให้มีบันทึกประวัติของผู้ดำเนินการด้วย")
-  intake_created:       { label: "รับงานใหม่",          icon: <NoteAdd sx={{ fontSize: 13 }} />,       color: "#2563eb" },
-  scheduled:            { label: "ส่งลงตาราง",          icon: <CalendarMonth sx={{ fontSize: 13 }} />, color: "#2563eb" },
-  job_ack:              { label: "รับทราบงาน",          icon: <CheckCircle sx={{ fontSize: 13 }} />,   color: "#2563eb" },
-  job_declined:         { label: "ปฏิเสธงาน",           icon: <Cancel sx={{ fontSize: 13 }} />,        color: "#dc2626" },
-  job_confirmed:        { label: "ยืนยันนัดแล้ว",        icon: <TaskAlt sx={{ fontSize: 13 }} />,       color: "#16a34a" },
-  responsible_assigned: { label: "มอบหมายผู้รับผิดชอบ",   icon: <Edit sx={{ fontSize: 13 }} />,          color: "#8b5cf6" },
-  team_changed:         { label: "เปลี่ยนหัวหน้าทีม",     icon: <Edit sx={{ fontSize: 13 }} />,          color: "#8b5cf6" },
-  schedule_changed:     { label: "เปลี่ยนวันเข้างาน",     icon: <CalendarMonth sx={{ fontSize: 13 }} />, color: "#f59e0b" },
-  follow_up:            { label: "แจ้งงานไม่เสร็จ",      icon: <History sx={{ fontSize: 13 }} />,       color: "#d97706" },
+  intake_created:       { label: "รับงานใหม่",          icon: <NoteAdd sx={{ fontSize: 13 }} />,       color: C.blue },
+  scheduled:            { label: "ส่งลงตาราง",          icon: <CalendarMonth sx={{ fontSize: 13 }} />, color: C.blue },
+  job_ack:              { label: "รับทราบงาน",          icon: <CheckCircle sx={{ fontSize: 13 }} />,   color: C.blue },
+  job_declined:         { label: "ปฏิเสธงาน",           icon: <Cancel sx={{ fontSize: 13 }} />,        color: C.red },
+  job_confirmed:        { label: "ยืนยันนัดแล้ว",        icon: <TaskAlt sx={{ fontSize: 13 }} />,       color: C.green },
+  responsible_assigned: { label: "มอบหมายผู้รับผิดชอบ",   icon: <Edit sx={{ fontSize: 13 }} />,          color: C.purple },
+  team_changed:         { label: "เปลี่ยนหัวหน้าทีม",     icon: <Edit sx={{ fontSize: 13 }} />,          color: C.purple },
+  schedule_changed:     { label: "เปลี่ยนวันเข้างาน",     icon: <CalendarMonth sx={{ fontSize: 13 }} />, color: C.amber },
+  follow_up:            { label: "แจ้งงานไม่เสร็จ",      icon: <History sx={{ fontSize: 13 }} />,       color: C.amber },
 };
 
 // ✅ ใช้แปะป้ายชนิดเอกสารในประวัติกิจกรรม (อัปโหลด/ลบไฟล์) ให้อ่านง่าย ตรงกับ label ที่ใช้ในฟอร์มจริง
@@ -289,10 +293,10 @@ const ACTION_META = {
  * แถบแทนกล่องเอกสาร ตอนยังไม่ครบขั้น — บอกว่าทำไมยังไม่เห็น (ไม่ให้ดูเหมือนข้อมูลหาย)
  */
 const DocsLockedRow = ({ event }) => (
-  <Stack direction="row" alignItems="center" gap={0.85} sx={{ mt: 1.5, px: 1.5, py: 1.1, borderRadius: "12px", border: "1px dashed #cbd5e1", bgcolor: "#f8fafc" }}>
-    <Lock sx={{ fontSize: 17, color: "#94a3b8", flexShrink: 0 }} />
-    <Typography sx={{ fontSize: "0.8rem", color: "#475569", lineHeight: 1.45 }}>
-      <b style={{ fontWeight: 600 }}>เอกสารประจำงาน</b> · แสดงหลังผู้รับผิดชอบ{(event?.acks || []).length ? "" : "กดรับทราบงานและ"}ยืนยันนัดหมาย
+  <Stack direction="row" alignItems="center" gap={0.85} sx={{ mt: 1.5, px: 1.5, py: 1.1, borderRadius: "12px", border: `1px dashed ${C.lineStrong}`, bgcolor: C.surface }}>
+    <Lock sx={{ fontSize: 17, color: C.faint, flexShrink: 0 }} />
+    <Typography sx={{ fontSize: FS.sm, color: C.sub, lineHeight: 1.45 }}>
+      <b style={{ fontWeight: FW.semi }}>เอกสารประจำงาน</b> · แสดงหลังผู้รับผิดชอบ{(event?.acks || []).length ? "" : "กดรับทราบงานและ"}ยืนยันนัดหมาย
     </Typography>
   </Stack>
 );
@@ -331,21 +335,21 @@ function AiCloseCheckBox({ event, inline = false }) {
     setBusy(false);
   };
   const neutral = !chk || chk.error || chk.skipped;
-  const tone = neutral ? "#64748b" : chk.ok ? "#15803d" : "#b91c1c";
+  const tone = neutral ? C.muted : chk.ok ? C.greenDark : C.redDark;
   if (inline) {
     const canRun = (!chk || chk.error || !chk.ok) && !chk?.skipped;
     return (
       <Box>
         <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ columnGap: 0.75 }}>
-          {chk && <Typography sx={{ fontSize: "0.8rem", fontWeight: 600, color: tone }}>{chk.error ? chk.error : chk.skipped ? "ยังไม่เปิดใช้ AI ตรวจเอกสาร" : chk.ok ? "AI ตรวจเอกสารแล้ว · ผ่าน" : `AI ตรวจเอกสาร · ไม่ผ่าน ${chk.problems?.length || 0} ข้อ`}</Typography>}
+          {chk && <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: tone }}>{chk.error ? chk.error : chk.skipped ? "ยังไม่เปิดใช้ AI ตรวจเอกสาร" : chk.ok ? "AI ตรวจเอกสารแล้ว · ผ่าน" : `AI ตรวจเอกสาร · ไม่ผ่าน ${chk.problems?.length || 0} ข้อ`}</Typography>}
           {canRun && (
-            <ButtonBase onClick={run} disabled={busy} sx={{ minHeight: 28, gap: 0.5, fontFamily: "inherit", fontSize: "0.8rem", fontWeight: 700, color: ACCENT, "&:hover": { textDecoration: "underline" } }}>
+            <ButtonBase onClick={run} disabled={busy} sx={{ minHeight: 28, gap: 0.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, "&:hover": { textDecoration: "underline" } }}>
               {busy ? <><CircularProgress size={13} /> AI กำลังตรวจเอกสาร…</> : chk ? "ตรวจอีกครั้ง" : "ให้ AI ตรวจเอกสารก่อน"}
             </ButtonBase>
           )}
         </Stack>
         {chk && !chk.ok && (chk.problems || []).length > 0 && (
-          <Box component="ul" sx={{ m: 0, mt: 0.25, pl: 2.25, "& li": { fontSize: "0.8rem", color: "#7f1d1d", mb: 0.25 } }}>
+          <Box component="ul" sx={{ m: 0, mt: 0.25, pl: 2.25, "& li": { fontSize: FS.sm, color: C.redDark, mb: 0.25 } }}>
             {chk.problems.map((p, i) => <li key={i}>{p.slotLabel ? `${p.slotLabel}: ` : ""}{p.text}</li>)}
           </Box>
         )}
@@ -353,20 +357,20 @@ function AiCloseCheckBox({ event, inline = false }) {
     );
   }
   return (
-    <Box sx={{ mb: 1, px: 1.25, py: 1, borderRadius: 2, bgcolor: neutral ? "#f8fafc" : chk.ok ? "#f0fdf4" : "#fef2f2", border: `1px solid ${neutral ? "#e6e9ef" : chk.ok ? "#bbf7d0" : "#fecaca"}` }}>
+    <Box sx={{ mb: 1, px: 1.25, py: 1, borderRadius: 2, bgcolor: neutral ? C.surface : chk.ok ? C.greenSoft : C.redSoft, border: `1px solid ${neutral ? C.line : chk.ok ? C.greenLine : C.redLine}` }}>
       <Stack direction="row" alignItems="center" gap={1}>
-        <Typography sx={{ flex: 1, fontSize: "0.8rem", fontWeight: 900, color: tone }}>
+        <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.bold, color: tone }}>
           {busy ? "AI กำลังตรวจเอกสาร…" : !chk ? "ยังไม่ได้ให้ AI ตรวจเอกสาร" : chk.error ? chk.error : chk.skipped ? "ไม่ได้ตรวจด้วย AI (ยังไม่เปิดใช้งาน AI)" : chk.ok ? "AI ตรวจเอกสารแล้ว · ผ่าน" : `AI ตรวจเอกสารแล้ว · ไม่ผ่าน ${chk.problems?.length || 0} ข้อ`}
         </Typography>
         {(!chk || chk.error || !chk.ok) && !chk?.skipped && (
           <Button size="small" onClick={run} disabled={busy} startIcon={busy ? <CircularProgress size={14} /> : null}
-            sx={{ textTransform: "none", fontWeight: 800, borderRadius: 2, flexShrink: 0 }}>
+            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, flexShrink: 0 }}>
             {chk ? "ตรวจอีกครั้ง" : "ให้ AI ตรวจเอกสาร"}
           </Button>
         )}
       </Stack>
       {chk && !chk.ok && (chk.problems || []).length > 0 && (
-        <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, "& li": { fontSize: "0.78rem", color: "#7f1d1d", mb: 0.25 } }}>
+        <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.25, "& li": { fontSize: FS.sm, color: C.redDark, mb: 0.25 } }}>
           {chk.problems.map((p, i) => <li key={i}>{p.slotLabel ? `${p.slotLabel}: ` : ""}{p.text}</li>)}
         </Box>
       )}
@@ -378,11 +382,11 @@ const companySite = (company, site) => site || company || "ไม่ระบุ
 
 const fileTypeIcon = (fileName) => {
   const t = getFileType(fileName);
-  if (t === "image") return <Image sx={{ color: "#10b981" }} />;
-  if (t === "pdf")   return <PictureAsPdf sx={{ color: "#ef4444" }} />;
-  if (t === "word")  return <Article sx={{ color: "#3b82f6" }} />;
-  if (t === "excel") return <InsertDriveFile sx={{ color: "#10b981" }} />;
-  return <AttachFile sx={{ color: "#6b7280" }} />;
+  if (t === "image") return <Image sx={{ color: C.green }} />;
+  if (t === "pdf")   return <PictureAsPdf sx={{ color: C.red }} />;
+  if (t === "word")  return <Article sx={{ color: C.blue }} />;
+  if (t === "excel") return <InsertDriveFile sx={{ color: C.green }} />;
+  return <AttachFile sx={{ color: C.muted }} />;
 };
 
 // ไฟล์เก็บบน Cloudinary (คนละโดเมน) และบาง URL เก่าอาจไม่มีนามสกุลติดมาด้วย
@@ -608,29 +612,29 @@ const LiveTrackingPanel = ({ events, onRefresh, lastRefreshed }) => {
  *       เปิดการ์ดดูเอกสารแล้วอนุมัติ/ไม่อนุมัติได้ในการ์ดเลย (ไม่ต้องกด "ตรวจสอบ" แล้วถูกพาไปอีกที่)
  */
 // สีของ "รออนุมัติปิดงาน" ทั้งหน้า — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "รออนุมัติปิดควรใช้สีให้เตะตา เห็นได้ง่าย") ส้มสด (ไม่ซ้ำสีสถานะอื่น)
-const CLOSE_REQ = "#ea580c";
+const CLOSE_REQ = C.orange;
 const JOB_SECTIONS = {
   pending:   { label: "คำขอปิดงาน", hint: "รอคุณตรวจสอบ · เปิดการ์ดดูเอกสารแล้วอนุมัติหรือไม่อนุมัติ", color: CLOSE_REQ },
-  overdue:   { label: "ค้างงาน", hint: "เลยกำหนดแล้วยังไม่ปิด · เรียงจากค้างนานสุด", color: "#dc2626" },
-  waiting:   { label: "รอยืนยัน", hint: "ยังไม่ยืนยันนัดหมาย", color: "#d97706" },
-  working:   { label: "กำลังดำเนินการ", hint: "ช่างกำลังเข้างาน", color: "#7c3aed" },
-  confirmed: { label: "ยืนยันแล้ว", hint: "รอถึงวันเข้างาน", color: "#2563eb" },
-  other:     { label: "อื่นๆ", hint: "", color: "#64748b" },
+  overdue:   { label: "ค้างงาน", hint: "เลยกำหนดแล้วยังไม่ปิด · เรียงจากค้างนานสุด", color: C.red },
+  waiting:   { label: "รอยืนยัน", hint: "ยังไม่ยืนยันนัดหมาย", color: C.amber },
+  working:   { label: "กำลังดำเนินการ", hint: "ช่างกำลังเข้างาน", color: C.purple },
+  confirmed: { label: "ยืนยันแล้ว", hint: "รอถึงวันเข้างาน", color: C.blue },
+  other:     { label: "อื่นๆ", hint: "", color: C.muted },
 };
 const JOB_SECTION_ORDER = ["pending", "overdue", "waiting", "working", "confirmed", "other"];
 
 const SectionHeader = ({ section, count }) => {
   const m = JOB_SECTIONS[section] || JOB_SECTIONS.other;
   return (
-    <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 2.5, mb: 1.25, px: 0.5, "&:first-of-type": { mt: 0.5 } }}>
-      <Box sx={{ width: 10, height: 10, borderRadius: "50%", bgcolor: m.color, flexShrink: 0 }} />
-      <Typography sx={{ fontSize: "0.95rem", fontWeight: 800, color: "#0f172a", whiteSpace: "nowrap", flexShrink: 0 }}>{m.label}</Typography>
-      <Box component="span" sx={{ minWidth: 24, height: 22, px: 0.75, borderRadius: 99, display: "inline-grid", placeItems: "center",
-        fontSize: "0.75rem", fontWeight: 800, bgcolor: alpha(m.color, 0.12), color: m.color, flexShrink: 0 }}>{count}</Box>
+    <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 2.5, mb: { xs: 1, sm: 1.25 }, px: { xs: 0.75, sm: 0.5 }, "&:first-of-type": { mt: 0.5 } }}>
+      <Box sx={{ display: { xs: "none", sm: "block" }, width: 10, height: 10, borderRadius: "50%", bgcolor: m.color, flexShrink: 0 }} />
+      <Typography sx={{ fontSize: { xs: FS.xl, sm: FS.lg }, fontWeight: { xs: FW.semi, sm: FW.bold }, color: C.ink, whiteSpace: "nowrap", flexShrink: 0 }}>{m.label}</Typography>
+      <Box component="span" sx={{ minWidth: { xs: 0, sm: 24 }, height: 22, px: { xs: 0, sm: 0.75 }, borderRadius: 99, display: "inline-grid", placeItems: "center",
+        fontSize: { xs: FS.lg, sm: FS.xs }, fontWeight: { xs: FW.semi, sm: FW.bold }, bgcolor: { xs: "transparent", sm: alpha(m.color, 0.12) }, color: m.color, flexShrink: 0 }}>{count}</Box>
       {m.hint && (
-        <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: "0.78rem", color: "#64748b", minWidth: 0 }}>{m.hint}</Typography>
+        <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, color: C.muted, minWidth: 0 }}>{m.hint}</Typography>
       )}
-      <Box sx={{ flex: 1, height: "1px", bgcolor: "#e6e9ef", ml: 0.5, minWidth: 16 }} />
+      <Box sx={{ display: { xs: "none", sm: "block" }, flex: 1, height: "1px", bgcolor: C.line, ml: 0.5, minWidth: 16 }} />
     </Stack>
   );
 };
@@ -652,13 +656,13 @@ const ActivityLogMini = ({ logs = [], defaultOpen = false }) => {
         startIcon={<History sx={{ fontSize: 15 }} />}
         onClick={() => setOpen(p => !p)}
         endIcon={open ? <ExpandLess sx={{ fontSize: 15 }} /> : <ExpandMore sx={{ fontSize: 15 }} />}
-        sx={{ color: "text.secondary", fontWeight: 600, fontSize: "0.73rem", px: 0, py: 0.25 }}>
+        sx={{ color: "text.secondary", fontWeight: FW.semi, fontSize: FS.xs, px: 0, py: 0.25 }}>
         ประวัติการอัปเดต ({logs.length})
       </Button>
       <Collapse in={open}>
         <Stack spacing={1} sx={{ mt: 1, pl: 1.5, borderLeft: "2px solid", borderColor: "divider" }}>
           {sorted.map((log, i) => {
-            const meta = ACTION_META[log.action] || { label: log.action, color: "#6b7280", icon: <Circle sx={{ fontSize: 7 }} /> };
+            const meta = ACTION_META[log.action] || { label: log.action, color: C.muted, icon: <Circle sx={{ fontSize: 7 }} /> };
             return (
               <Box key={i} sx={{ position: "relative" }}>
                 <Box sx={{
@@ -668,7 +672,7 @@ const ActivityLogMini = ({ logs = [], defaultOpen = false }) => {
                 }} />
                 <Stack direction="row" gap={0.5} alignItems="center" flexWrap="wrap">
                   <Box sx={{ color: meta.color, display: "flex" }}>{meta.icon}</Box>
-                  <Typography variant="caption" fontWeight={700} color={meta.color}>{meta.label}</Typography>
+                  <Typography variant="caption" fontWeight={FW.semi} color={meta.color}>{meta.label}</Typography>
                   {log.userName && <Typography variant="caption" color="text.secondary">· {log.userName}</Typography>}
                   <Typography variant="caption" color="text.disabled">
                     · {moment(log.timestamp).locale("th").format("DD MMM HH:mm")}
@@ -714,14 +718,14 @@ const FileRow = React.memo(
     }}>
       {fileTypeIcon(f.fileName)}
       <Box flex={1} minWidth={0} onClick={() => onPreview(f.fileUrl, f.fileName)} sx={{ cursor: "pointer" }}>
-        <Typography noWrap title={f.fileName} sx={{ fontSize: "0.82rem", fontWeight: 600, color: INK_2 }}>{f.fileName}</Typography>
+        <Typography noWrap title={f.fileName} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2 }}>{f.fileName}</Typography>
         {(f.uploadedBy || f.uploadedAt) && (
-          <Typography noWrap sx={{ fontSize: "0.68rem", color: FAINT }}>
+          <Typography noWrap sx={{ fontSize: FS.micro, color: FAINT }}>
             {[f.uploadedBy, f.uploadedAt ? moment(f.uploadedAt).locale("th").format("D MMM HH:mm") : ""].filter(Boolean).join(" · ")}
           </Typography>
         )}
         {tag && (
-          <Box component="span" sx={{ display: "inline-block", mt: 0.25, px: 0.75, borderRadius: 99, fontSize: "0.66rem", fontWeight: 800, color: tag.color, bgcolor: tag.bg, lineHeight: 1.6 }}>
+          <Box component="span" sx={{ display: "inline-block", mt: 0.25, px: 0.75, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, color: tag.color, bgcolor: tag.bg, lineHeight: 1.6 }}>
             {tag.old ? "🔒 " : ""}{tag.text}
           </Box>
         )}
@@ -754,8 +758,8 @@ const FileRow = React.memo(
 const ValueRow = ({ label, hint, divider = false, children }) => (
   <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1, rowGap: 0.5, py: 0.9, borderTop: divider ? `1px solid ${LINE}` : 0 }}>
     <Box sx={{ flex: "1 1 auto", minWidth: 0 }}>
-      <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: INK_2, lineHeight: 1.35 }}>{label}</Typography>
-      {hint && <Typography sx={{ fontSize: "0.7rem", color: "#94a3b8", lineHeight: 1.35 }}>{hint}</Typography>}
+      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK_2, lineHeight: 1.35 }}>{label}</Typography>
+      {hint && <Typography sx={{ fontSize: FS.micro, color: C.faint, lineHeight: 1.35 }}>{hint}</Typography>}
     </Box>
     <Box sx={{ flex: "0 1 auto", display: "flex", justifyContent: "flex-end", minWidth: 0, "&:has(.MuiTextField-root)": { flex: "1 1 100%" } }}>{children}</Box>
   </Box>
@@ -788,25 +792,25 @@ const JobValueEdit = ({ event, canEdit }) => {
       <Stack spacing={0.75} sx={{ width: "100%" }}>
         <TextField size="small" autoFocus fullWidth value={text} disabled={saving} placeholder="ยังไม่ระบุ"
           onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") setEditing(false); }}
-          inputProps={{ inputMode: "decimal", style: { fontSize: "1rem", fontWeight: 700 } }}
+          inputProps={{ inputMode: "decimal", style: { fontSize: FS.lg, fontWeight: FW.semi } }}
           InputProps={{ startAdornment: <InputAdornment position="start">฿</InputAdornment>, endAdornment: <InputAdornment position="end">{event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน"}</InputAdornment> }}
-          sx={{ "& .MuiOutlinedInput-root": { bgcolor: "#fff", borderRadius: "10px" } }} />
+          sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: "10px" } }} />
         <Stack direction="row" spacing={1}>
           <Button variant="contained" disableElevation size="small" onClick={save} disabled={saving}
-            sx={{ textTransform: "none", fontWeight: 700, borderRadius: "10px", minHeight: 36, px: 2 }}>{saving ? "กำลังบันทึก…" : "บันทึก"}</Button>
-          <Button size="small" onClick={() => setEditing(false)} disabled={saving} sx={{ textTransform: "none", fontWeight: 700, color: MUTED }}>ยกเลิก</Button>
+            sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: "10px", minHeight: 36, px: 2 }}>{saving ? "กำลังบันทึก…" : "บันทึก"}</Button>
+          <Button size="small" onClick={() => setEditing(false)} disabled={saving} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
         </Stack>
-        {err && <Typography sx={{ fontSize: "0.76rem", color: "#dc2626", fontWeight: 700 }}>{err}</Typography>}
+        {err && <Typography sx={{ fontSize: FS.sm, color: C.red, fontWeight: FW.semi }}>{err}</Typography>}
       </Stack>
     );
   }
   return (
     <Stack direction="row" alignItems="center" spacing={0.5}>
       {has
-        ? <Typography component="span" sx={{ fontSize: "0.86rem", fontWeight: 700, color: "#1e293b", fontVariantNumeric: "tabular-nums" }}>฿{Number(val).toLocaleString("th-TH")}</Typography>
-        : <Typography component="span" sx={{ fontSize: "0.8rem", fontWeight: 600, color: "#94a3b8" }}>ยังไม่ระบุ</Typography>}
+        ? <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>฿{Number(val).toLocaleString("th-TH")}</Typography>
+        : <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.faint }}>ยังไม่ระบุ</Typography>}
       {canEdit && (
-        <IconButton size="small" onClick={start} aria-label="แก้มูลค่างานรวม" sx={{ p: 0.4, color: "#64748b" }}><Edit sx={{ fontSize: 15 }} /></IconButton>
+        <IconButton size="small" onClick={start} aria-label="แก้มูลค่างานรวม" sx={{ p: 0.4, color: C.muted }}><Edit sx={{ fontSize: 15 }} /></IconButton>
       )}
     </Stack>
   );
@@ -872,7 +876,7 @@ export const FileUploadSection = ({
   // ✅ เดิมหัวข้อเป็นตัวหนังสือพิมพ์ใหญ่เรียบๆ สีเดียวกันหมดทุกประเภท แยกด้วยตายาก โดยเฉพาะเวลามอง
   // เร็วๆ — เพิ่มไอคอนวงกลมสีเฉพาะตัว + ตัวหนังสือหัวข้อเด่นขึ้น + ชิปนับจำนวนไฟล์สีเดียวกับไอคอน
   // ให้แต่ละประเภทเอกสารจำได้ทันทีด้วยสี ไม่ต้องอ่านชื่อ
-  const meta = DOC_TYPE_META[type] || { icon: Description, color: "#6b7280" };
+  const meta = DOC_TYPE_META[type] || { icon: Description, color: C.muted };
   const TypeIcon = meta.icon;
 
   // ✅ ป้ายสถานะ 1 ป้าย — แอดมินเห็นทันทีว่าช่องนี้ช่างทำแล้ว/ยังขาด/ระบุว่าไม่มี
@@ -880,13 +884,13 @@ export const FileUploadSection = ({
   const reportUnconfirmed = type === "report" && event && hasFiles && !event.documentSentReport;
   const pill = hasFiles
     ? (reportUnconfirmed
-        ? { text: "ช่างยังไม่ยืนยัน", fg: "#b45309", bg: "#fffbeb", dot: "#f59e0b" }
-        : { text: `แนบแล้ว ${fileList.length} ไฟล์`, fg: "#15803d", bg: "#f0fdf4", icon: true })
+        ? { text: "ช่างยังไม่ยืนยัน", fg: C.amberDark, bg: C.amberSoft, dot: C.amber }
+        : { text: `แนบแล้ว ${fileList.length} ไฟล์`, fg: C.greenDark, bg: C.greenSoft, icon: true })
     : applicable === false && !required
-      ? { text: "ไม่มี", fg: MUTED, bg: "#f1f5f9", dot: FAINT }
+      ? { text: "ไม่มี", fg: MUTED, bg: C.fill, dot: FAINT }
       : required || applicable === true
-        ? { text: "ยังไม่แนบ", fg: "#b45309", bg: "#fffbeb", dot: "#f59e0b" }
-        : { text: "รอช่างตอบ", fg: MUTED, bg: "#f1f5f9", dot: FAINT };
+        ? { text: "ยังไม่แนบ", fg: C.amberDark, bg: C.amberSoft, dot: C.amber }
+        : { text: "รอช่างตอบ", fg: MUTED, bg: C.fill, dot: FAINT };
 
   return (
     // ✅ (10 ต.ค. 2569 ผู้ใช้: "หน้านี้ยังไม่ค่อยสวย การจัดวางยังดูมั่วๆ รกๆ")
@@ -898,9 +902,9 @@ export const FileUploadSection = ({
       onDrop={card && canEdit ? handleDrop : undefined}
       className={card ? "tt-doc-card" : undefined}
       sx={flat ? { py: 1.5, bgcolor: dragging ? ACCENT_SOFT : "transparent" } : card ? {
-        borderRadius: "14px", bgcolor: dragging ? ACCENT_SOFT : "#fff",
+        borderRadius: "14px", bgcolor: dragging ? ACCENT_SOFT : C.white,
         // 🔁 (12 พ.ย. 2569 ผู้ใช้: "ยังดูรกนิดหน่อย สีสันยังไม่ลงตัว") ขอบเทาเดียวกันทุกการ์ด — สถานะ (แนบแล้ว/ยังไม่แนบ) บอกด้วยบรรทัดสถานะ
-        border: `1px solid ${dragging ? ACCENT : "#e6e9ef"}`,
+        border: `1px solid ${dragging ? ACCENT : C.line}`,
         boxShadow: "none", px: roomy ? { xs: 1.5, sm: 2 } : 1.5, py: roomy ? { xs: 1.25, sm: 1.6 } : 1.15,
         ...(roomy ? { height: "100%", boxSizing: "border-box" } : {}),
       } : undefined}>
@@ -916,18 +920,18 @@ export const FileUploadSection = ({
           <TypeIcon sx={{ fontSize: roomy ? 23 : card ? 19 : 17 }} />
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: 800, fontSize: roomy ? "1.02rem" : "0.92rem", color: INK, lineHeight: 1.3 }}>{label}</Typography>
+          <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: roomy ? FS.lg : FS.md, color: INK, lineHeight: 1.3 }}>{label}</Typography>
           {/* ✅ (4 พ.ย. 2569) เอกสารการเงิน: บอกว่าแนบอะไรได้บ้าง */}
           {type === "invoice" && !flat && (
-            <Typography sx={{ fontSize: roomy ? "0.8rem" : "0.74rem", color: MUTED, lineHeight: 1.35 }}>ใบวางบิล / ใบกำกับภาษี / ใบเสร็จ</Typography>
+            <Typography sx={{ fontSize: roomy ? FS.sm : FS.xs, color: MUTED, lineHeight: 1.35 }}>ใบวางบิล / ใบกำกับภาษี / ใบเสร็จ</Typography>
           )}
           <Stack direction="row" alignItems="center" gap={0.5} sx={{ mt: roomy ? 0.35 : 0.15 }}>
             {pill.icon
               ? <CheckCircle sx={{ fontSize: roomy ? 15 : 13, color: pill.fg }} />
               : <Box component="span" sx={{ width: roomy ? 8 : 6, height: roomy ? 8 : 6, borderRadius: "50%", bgcolor: pill.dot, flexShrink: 0 }} />}
-            <Typography noWrap sx={{ fontSize: roomy ? "0.84rem" : "0.74rem", fontWeight: 700, color: pill.fg }}>{pill.text}</Typography>
+            <Typography noWrap sx={{ fontSize: roomy ? FS.base : FS.xs, fontWeight: FW.semi, color: pill.fg }}>{pill.text}</Typography>
             {card && (
-              <Typography noWrap sx={{ fontSize: roomy ? "0.82rem" : "0.74rem", color: FAINT }}>
+              <Typography noWrap sx={{ fontSize: roomy ? FS.base : FS.xs, color: FAINT }}>
                 · {required ? (type === "report" ? "บังคับ" : "บังคับงาน PM") : "ถ้ามี"}
               </Typography>
             )}
@@ -938,8 +942,8 @@ export const FileUploadSection = ({
             <input ref={inputRef} type="file" hidden multiple
               onChange={e => { if (e.target.files?.length) onUpload(e.target.files, eventId, type); }} />
             <Button size="small" startIcon={<Add sx={{ fontSize: roomy ? "19px !important" : "17px !important" }} />} onClick={() => inputRef.current?.click()}
-              sx={{ flexShrink: 0, minHeight: roomy ? 40 : 32, px: roomy ? 1.75 : 1.25, borderRadius: "10px", textTransform: "none", fontWeight: 800, fontSize: roomy ? "0.9rem" : "0.8rem",
-                color: ACCENT, bgcolor: dragging ? "#dbeafe" : ACCENT_SOFT, "&:hover": { bgcolor: "#dbeafe" },
+              sx={{ flexShrink: 0, minHeight: roomy ? 40 : 32, px: roomy ? 1.75 : 1.25, borderRadius: "10px", textTransform: "none", fontWeight: FW.bold, fontSize: roomy ? FS.md : FS.sm,
+                color: ACCENT, bgcolor: dragging ? C.blueTint : ACCENT_SOFT, "&:hover": { bgcolor: C.blueTint },
                 "& .MuiButton-startIcon": { mr: 0.4 } }}>
               {dragging ? "วางไฟล์" : hasFiles ? "เพิ่ม" : "แนบ"}
             </Button>
@@ -1026,7 +1030,7 @@ export const FileUploadSection = ({
       ) : notApplicable ? (
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}
           sx={flat ? { pl: { md: "44px" }, mt: 0.25 } : { px: 1.25, py: 0.75, borderRadius: 2, bgcolor: SURFACE }}>
-          <Typography sx={{ fontSize: "0.8rem", color: INK_2, display: "inline-flex", alignItems: "center", gap: 0.6 }}>
+          <Typography sx={{ fontSize: FS.sm, color: INK_2, display: "inline-flex", alignItems: "center", gap: 0.6 }}>
             <RemoveCircleOutline sx={{ fontSize: 16, color: FAINT }} />
             ช่างระบุว่างานนี้ไม่มี{label}
           </Typography>
@@ -1035,7 +1039,7 @@ export const FileUploadSection = ({
               <input ref={overrideInputRef} type="file" hidden multiple
                 onChange={e => { if (e.target.files?.length) onUpload(e.target.files, eventId, type); }} />
               <Button size="small" onClick={() => overrideInputRef.current?.click()}
-                sx={{ textTransform: "none", fontSize: "0.76rem", fontWeight: 700, color: ACCENT, flexShrink: 0, minWidth: "auto" }}>
+                sx={{ textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, flexShrink: 0, minWidth: "auto" }}>
                 แนบไฟล์แทน
               </Button>
             </>
@@ -1046,10 +1050,10 @@ export const FileUploadSection = ({
           <input ref={inputRef} type="file" hidden multiple
             onChange={e => { if (e.target.files?.length) onUpload(e.target.files, eventId, type); }} />
           <Button variant="outlined" onClick={() => inputRef.current?.click()} startIcon={<CloudUpload />}
-            sx={{ ...MBTN.outline(ACCENT), minHeight: 36, px: 1.5, fontSize: "0.84rem" }}>
+            sx={{ ...MBTN.outline(ACCENT), minHeight: 36, px: 1.5, fontSize: FS.base }}>
             {dragging ? "ปล่อยไฟล์ที่นี่" : hasFiles ? "เพิ่มไฟล์" : "แนบไฟล์"}
           </Button>
-          <Typography component="span" noWrap sx={{ fontSize: "0.7rem", color: FAINT, minWidth: 0 }}>
+          <Typography component="span" noWrap sx={{ fontSize: FS.micro, color: FAINT, minWidth: 0 }}>
             PDF · รูป · Word · Excel
           </Typography>
         </Stack>
@@ -1125,12 +1129,12 @@ export const CommentThread = ({ comments = [], onSend, myRole }) => {
               <Box key={i} sx={{ display: "flex", justifyContent: mine ? "flex-end" : "flex-start" }}>
                 <Box sx={{
                   maxWidth: "82%", p: 1.25, borderRadius: 2,
-                  bgcolor: mine ? alpha("#3b82f6", 0.12) : alpha("#6b7280", 0.1),
+                  bgcolor: mine ? alpha(C.blue, 0.12) : alpha(C.muted, 0.1),
                   borderTopRightRadius: mine ? 4 : 2,
                   borderTopLeftRadius: mine ? 2 : 4,
                 }}>
                   <Stack direction="row" gap={0.75} alignItems="center" sx={{ mb: 0.25 }}>
-                    <Typography variant="caption" fontWeight={700} color={mine ? "#3b82f6" : "text.secondary"}>
+                    <Typography variant="caption" fontWeight={FW.semi} color={mine ? C.blue : "text.secondary"}>
                       {c.userName || (isRole(c.role, ...TECHNICIAN_ROLES) ? "ช่าง" : "แอดมิน")}
                     </Typography>
                     <Typography variant="caption" color="text.disabled">
@@ -1153,7 +1157,7 @@ export const CommentThread = ({ comments = [], onSend, myRole }) => {
           value={message}
           onChange={e => setMessage(e.target.value)}
           onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: "0.85rem" } }}
+          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: FS.base } }}
         />
         <IconButton
           onClick={handleSend}
@@ -1180,9 +1184,9 @@ export const CommentThread = ({ comments = [], onSend, myRole }) => {
 const DocIndicator = ({ title, icon: Icon, count, showCount }) => (
   <Tooltip title={title}>
     <Stack direction="row" alignItems="center" gap={0.2}>
-      <Icon sx={{ fontSize: 16, color: "#94a3b8" }} />
+      <Icon sx={{ fontSize: 16, color: C.faint }} />
       {showCount && count > 1 && (
-        <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 800, color: "#64748b", lineHeight: 1 }}>
+        <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: C.muted, lineHeight: 1 }}>
           {count}
         </Typography>
       )}
@@ -1195,6 +1199,7 @@ const EventRowCard = ({
   onFileUpload, onDeleteFile, onPreview, onDelete, onApproveClose, onRejectClose,
   uploadingState, isUploadingState, uploadProgressState, uploadingFileSizeState,
   currentUser, onAssignResponsible,
+  alert = null, // { text, color } เตือนค้างงานในการ์ดย่อมือถือ
   onMore, groupSessions, // เมนู ⋮ ชุดเดียวกับตาราง (JobRowActions)
   // ✅ เปิดกางรายละเอียดไว้ตั้งแต่แรก — ใช้ในแผงรายละเอียด (กดจากตาราง) ซึ่งเปิดมาเพื่อดูรายละเอียดอยู่แล้ว
   defaultExpanded = false,
@@ -1337,7 +1342,7 @@ const EventRowCard = ({
       showCancelButton: true,
       confirmButtonText: "อนุมัติปิดงาน",
       cancelButtonText: "ยกเลิก",
-      confirmButtonColor: "#10b981",
+      confirmButtonColor: C.green,
     });
     if (!confirm.isConfirmed) return;
 
@@ -1365,7 +1370,7 @@ const EventRowCard = ({
   const sectionLabel = (icon, text, extra) => (
     <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 1 }}>
       {icon}
-      <Typography sx={{ fontSize: "0.8rem", fontWeight: 800, color: INK_2, flex: 1 }}>{text}</Typography>
+      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK_2, flex: 1 }}>{text}</Typography>
       {extra}
     </Stack>
   );
@@ -1390,12 +1395,12 @@ const EventRowCard = ({
       {(event.description || event.workNote) && (
         <Grid item xs={12} sx={{ mb: 0.75 }}>
           {sectionLabel(<NoteAlt sx={{ fontSize: 17, color: MUTED }} />, "รายละเอียดงานที่ทำ")}
-          <Box sx={{ px: 1.75, py: 1.25, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}` }}>
+          <Box sx={{ px: 1.75, py: 1.25, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
             {event.description && (
-              <Typography sx={{ fontSize: "0.84rem", color: INK_2, whiteSpace: "pre-line", lineHeight: 1.65 }}>{event.description}</Typography>
+              <Typography sx={{ fontSize: FS.base, color: INK_2, whiteSpace: "pre-line", lineHeight: 1.65 }}>{event.description}</Typography>
             )}
             {event.workNote && (
-              <Typography sx={{ fontSize: "0.8rem", color: MUTED, whiteSpace: "pre-line", lineHeight: 1.6, mt: event.description ? 0.75 : 0 }}>
+              <Typography sx={{ fontSize: FS.sm, color: MUTED, whiteSpace: "pre-line", lineHeight: 1.6, mt: event.description ? 0.75 : 0 }}>
                 <b>บันทึกเดิมจากช่าง:</b> {event.workNote}
               </Typography>
             )}
@@ -1406,7 +1411,7 @@ const EventRowCard = ({
       {hideDocuments && !showDocsOverride && (
         <Grid item xs={12}>
           <Button size="small" onClick={() => { setShowDocsOverride(true); setDocsOpen(true); }}
-            sx={{ textTransform: "none", fontSize: "0.75rem", color: "text.secondary" }}>
+            sx={{ textTransform: "none", fontSize: FS.xs, color: "text.secondary" }}>
             <Description sx={{ fontSize: 13, mr: 0.5, verticalAlign: "-2px" }} />
             เอกสารหลักอยู่ที่การ์ดวันล่าสุด — กดเพื่อแนบ/แก้ไฟล์แยกเฉพาะวันนี้
           </Button>
@@ -1417,7 +1422,7 @@ const EventRowCard = ({
       <LazyMount delay={SHEET_DURATION.enter + 450} minHeight={0}>
       <Grid item xs={12} sx={{ mt: 1 }}>
         {sectionLabel(<Chat sx={{ fontSize: 17, color: MUTED }} />, `คุยกับช่าง${(event.comments || []).length > 0 ? ` (${event.comments.length})` : ""}`)}
-        <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}` }}>
+        <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
           <CommentThread comments={event.comments} onSend={handleSendComment} myRole={currentUser} />
         </Box>
       </Grid>
@@ -1426,7 +1431,7 @@ const EventRowCard = ({
       {event.activityLog?.length > 0 && (
         <LazyMount delay={SHEET_DURATION.enter + 800} minHeight={0}>
         <Grid item xs={12}>
-          <Box sx={{ px: 1.5, py: 0.75, borderRadius: 2.5, bgcolor: "#fff", border: `1px solid ${LINE}` }}>
+          <Box sx={{ px: 1.5, py: 0.75, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
             <ActivityLogMini logs={event.activityLog} />
           </Box>
         </Grid>
@@ -1442,17 +1447,17 @@ const EventRowCard = ({
    */
   const docsAll = docDone === JOB_DOC_TYPES.length;
   const closeRequestBox = !hideDocuments && event.closeRequested && localStatus !== "ดำเนินการเสร็จสิ้น" ? (
-    <Box id={`close-req-${event._id}`} sx={{ borderRadius: 3, bgcolor: "#fff7ed", border: "1px solid #fed7aa", px: { xs: 1.5, sm: 1.75 }, py: 1.1, scrollMarginTop: 80 }}>
+    <Box id={`close-req-${event._id}`} sx={{ borderRadius: 3, bgcolor: C.orangeSoft, border: `1px solid ${C.orangeLine}`, px: { xs: 1.5, sm: 1.75 }, py: 1.1, scrollMarginTop: 80 }}>
       <Stack direction={{ xs: "column", md: "row" }} alignItems={{ md: "center" }} sx={{ columnGap: 2, rowGap: 1 }}>
         <Stack direction="row" alignItems="center" gap={1.1} sx={{ flex: 1, minWidth: 0 }}>
           <AssignmentTurnedIn sx={{ fontSize: 24, color: CLOSE_REQ, flexShrink: 0 }} />
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: "0.92rem", fontWeight: 700, color: CLOSE_REQ, lineHeight: 1.4 }}>
+            <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: CLOSE_REQ, lineHeight: 1.4 }}>
               รออนุมัติปิดงาน
-              <Box component="span" sx={{ fontWeight: 600, color: docsAll ? "#047857" : "#b91c1c" }}> · เอกสาร {docDone}/{JOB_DOC_TYPES.length} {docsAll ? "ครบ" : "ยังไม่ครบ"}</Box>
+              <Box component="span" sx={{ fontWeight: FW.semi, color: docsAll ? C.greenDark : C.redDark }}> · เอกสาร {docDone}/{JOB_DOC_TYPES.length} {docsAll ? "ครบ" : "ยังไม่ครบ"}</Box>
             </Typography>
             <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ columnGap: 1 }}>
-              <Typography sx={{ fontSize: "0.8rem", color: "#57534e", lineHeight: 1.45 }}>
+              <Typography sx={{ fontSize: FS.sm, color: C.sub, lineHeight: 1.45 }}>
                 {event.closeRequestedBy || "ช่าง"}{event.closeRequestedAt ? ` · ${formatThai(moment(event.closeRequestedAt), "D MMM YY HH:mm")} น.` : ""}
               </Typography>
               {!event.closeOverride?.reason && <AiCloseCheckBox inline event={event} />}
@@ -1460,9 +1465,9 @@ const EventRowCard = ({
           </Box>
         </Stack>
         {isAdminOrManager && (
-          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "auto auto" }, gap: 1, flexShrink: 0, "& .MuiButton-root": { height: 38, minHeight: 38, borderRadius: 2.5, fontWeight: 700, fontSize: "0.86rem", m: 0, px: 2, whiteSpace: "nowrap", boxShadow: "none", backgroundImage: "none" } }}>
-            <Button variant="outlined" onClick={() => setRejectDialogOpen(true)} disabled={approving || rejecting} sx={{ color: "#dc2626", borderColor: "#fca5a5", bgcolor: "#fff", textTransform: "none", "&:hover": { borderColor: "#dc2626", bgcolor: "#fef2f2" } }}>ไม่อนุมัติ</Button>
-            <Button variant="contained" disableElevation onClick={handleApprove} disabled={approving || rejecting} sx={{ bgcolor: "#16a34a", color: "#fff", textTransform: "none", "&:hover": { bgcolor: "#15803d" } }}>
+          <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", md: "auto auto" }, gap: 1, flexShrink: 0, "& .MuiButton-root": { height: 38, minHeight: 38, borderRadius: 2.5, fontWeight: FW.semi, fontSize: FS.base, m: 0, px: 2, whiteSpace: "nowrap", boxShadow: "none", backgroundImage: "none" } }}>
+            <Button variant="outlined" onClick={() => setRejectDialogOpen(true)} disabled={approving || rejecting} sx={{ color: C.red, borderColor: C.redLine, bgcolor: C.white, textTransform: "none", "&:hover": { borderColor: C.red, bgcolor: C.redSoft } }}>ไม่อนุมัติ</Button>
+            <Button variant="contained" disableElevation onClick={handleApprove} disabled={approving || rejecting} sx={{ bgcolor: C.green, color: C.white, textTransform: "none", "&:hover": { bgcolor: C.greenDark } }}>
               {approving ? "กำลังอนุมัติ..." : "อนุมัติปิดงาน"}
             </Button>
           </Box>
@@ -1470,11 +1475,11 @@ const EventRowCard = ({
       </Stack>
       {/* ⚠️ (26 ต.ค. 2569) ขอปิดแม้เอกสารไม่ผ่านการตรวจด้วย AI — ผู้อนุมัติต้องเห็นเหตุผลและปัญหาก่อน */}
       {event.closeOverride?.reason && (
-        <Box sx={{ mt: 1, pt: 1, borderTop: "1px solid #fed7aa" }}>
-          <Typography sx={{ fontSize: "0.82rem", fontWeight: 700, color: "#b91c1c" }}>เอกสารไม่ผ่านการตรวจ — ช่างขอให้พิจารณาปิดงาน</Typography>
-          <Typography sx={{ fontSize: "0.84rem", color: INK }}>เหตุผล: {event.closeOverride.reason}</Typography>
+        <Box sx={{ mt: 1, pt: 1, borderTop: `1px solid ${C.orangeLine}` }}>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.redDark }}>เอกสารไม่ผ่านการตรวจ — ช่างขอให้พิจารณาปิดงาน</Typography>
+          <Typography sx={{ fontSize: FS.base, color: INK }}>เหตุผล: {event.closeOverride.reason}</Typography>
           {(event.closeOverride.problems || []).length > 0 && (
-            <Box component="ul" sx={{ m: 0, mt: 0.25, pl: 2.25, "& li": { fontSize: "0.8rem", color: "#7f1d1d", mb: 0.25 } }}>
+            <Box component="ul" sx={{ m: 0, mt: 0.25, pl: 2.25, "& li": { fontSize: FS.sm, color: C.redDark, mb: 0.25 } }}>
               {event.closeOverride.problems.map((p, i) => <li key={i}>{p.slotLabel ? `${p.slotLabel}: ` : ""}{p.text}</li>)}
             </Box>
           )}
@@ -1502,47 +1507,47 @@ const EventRowCard = ({
       {!hideDocuments && !docsUnlocked(event) && <DocsLockedRow event={event} />}
       {(!hideDocuments || showDocsOverride) && docsUnlocked(event) && <LazyMount delay={SHEET_DURATION.enter + 120} minHeight={260}>{docsSheetContent}</LazyMount>}
       {hideDocuments && !showDocsOverride && (
-        <Button size="small" onClick={() => setShowDocsOverride(true)} sx={{ textTransform: "none", fontSize: "0.8rem", color: "text.secondary" }}>
+        <Button size="small" onClick={() => setShowDocsOverride(true)} sx={{ textTransform: "none", fontSize: FS.sm, color: "text.secondary" }}>
           <Description sx={{ fontSize: 15, mr: 0.5 }} />เอกสารหลักอยู่ที่การ์ดวันล่าสุด — กดเพื่อแนบ/แก้ไฟล์เฉพาะวันนี้
         </Button>
       )}
     </>
   );
   const detailMain = (
-    <Box sx={{ minWidth: 0, bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
+    <Box sx={{ minWidth: 0, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden" }}>
       <Box role="tablist" sx={{ display: "flex", gap: 0.25, px: 1, borderBottom: `1px solid ${LINE}`, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
         {detailTabs.map((t) => {
           const on = detailTab === t.key;
           return (
             <ButtonBase key={t.key} role="tab" aria-selected={on} onClick={() => setDetailTab(t.key)}
-              sx={{ flexShrink: 0, height: 48, px: 1.25, gap: 0.75, fontFamily: "inherit", fontSize: "0.9rem", fontWeight: on ? 700 : 500, color: on ? ACCENT : INK_2, boxShadow: on ? `inset 0 -2.5px 0 ${ACCENT}` : "none", whiteSpace: "nowrap" }}>
+              sx={{ flexShrink: 0, height: 48, px: 1.25, gap: 0.75, fontFamily: "inherit", fontSize: FS.md, fontWeight: on ? FW.semi : FW.medium, color: on ? ACCENT : INK_2, boxShadow: on ? `inset 0 -2.5px 0 ${ACCENT}` : "none", whiteSpace: "nowrap" }}>
               {t.label}
-              {t.count !== "" && <Box component="span" sx={{ minWidth: 22, px: 0.75, borderRadius: 99, fontSize: "0.76rem", fontWeight: 700, lineHeight: "20px", bgcolor: t.ok ? "#dcfce7" : "#eef2f6", color: t.ok ? "#15803d" : "#475569" }}>{t.count}</Box>}
+              {t.count !== "" && <Box component="span" sx={{ minWidth: 22, px: 0.75, borderRadius: 99, fontSize: FS.sm, fontWeight: FW.semi, lineHeight: "20px", bgcolor: t.ok ? C.greenTint : C.fill, color: t.ok ? C.greenDark : C.sub }}>{t.count}</Box>}
             </ButtonBase>
           );
         })}
       </Box>
       <Box sx={{ px: { xs: 1.5, sm: 2 }, py: detailTab === "docs" ? 0.5 : 1.5, display: detailTab === "info" ? "none" : "block" }}>
         {detailTab === "docs" && docsPane}
-        {detailTab === "files" && <SitePhotos event={event} canEdit={canEdit} onPreview={onPreview} sx={{ mt: 0, bgcolor: "#f8fafc" }} />}
+        {detailTab === "files" && <SitePhotos event={event} canEdit={canEdit} onPreview={onPreview} sx={{ mt: 0, bgcolor: C.surface }} />}
         {detailTab === "chat" && <CommentThread comments={event.comments} onSend={handleSendComment} myRole={currentUser} />}
         {detailTab === "log" && <ActivityLogMini logs={event.activityLog} defaultOpen />}
       </Box>
     </Box>
   );
   const rejectNote = !hideDocuments && !event.closeRequested && event.closeRejectReason && localStatus !== "ดำเนินการเสร็จสิ้น" ? (
-    <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 2.5, bgcolor: "#fef2f2", border: "1px solid #fecaca" }}>
-      <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: "#b91c1c" }}>
-        ไม่อนุมัติคำขอปิดงาน{event.closeRejectedAt ? <Box component="span" sx={{ fontWeight: 500, color: MUTED }}> · {moment(event.closeRejectedAt).locale("th").format("DD MMM HH:mm")}</Box> : null}
+    <Box sx={{ mt: 1.5, p: 1.5, borderRadius: 2.5, bgcolor: C.redSoft, border: `1px solid ${C.redLine}` }}>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.redDark }}>
+        ไม่อนุมัติคำขอปิดงาน{event.closeRejectedAt ? <Box component="span" sx={{ fontWeight: FW.medium, color: MUTED }}> · {moment(event.closeRejectedAt).locale("th").format("DD MMM HH:mm")}</Box> : null}
       </Typography>
-      <Typography sx={{ fontSize: "0.86rem", color: INK, mt: 0.25, wordBreak: "break-word" }}>{event.closeRejectReason}</Typography>
+      <Typography sx={{ fontSize: FS.base, color: INK, mt: 0.25, wordBreak: "break-word" }}>{event.closeRejectReason}</Typography>
     </Box>
   ) : null;
   const workNote = (event.description || event.workNote) ? (
-    <Box sx={{ mt: 1.5, px: 1.5, py: 1.25, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }}>
-      <Typography sx={{ fontSize: "0.82rem", fontWeight: 800, color: INK_2, mb: 0.5 }}>รายละเอียดงานที่ทำ</Typography>
-      <Typography sx={{ fontSize: "0.88rem", color: INK, whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.6 }}>{event.description}</Typography>
-      {event.workNote && <Typography sx={{ fontSize: "0.82rem", color: MUTED, whiteSpace: "pre-line", mt: event.description ? 0.75 : 0 }}><b>บันทึกเดิมจากช่าง:</b> {event.workNote}</Typography>}
+    <Box sx={{ mt: 1.5, px: 1.5, py: 1.25, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }}>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK_2, mb: 0.5 }}>รายละเอียดงานที่ทำ</Typography>
+      <Typography sx={{ fontSize: FS.md, color: INK, whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.6 }}>{event.description}</Typography>
+      {event.workNote && <Typography sx={{ fontSize: FS.base, color: MUTED, whiteSpace: "pre-line", mt: event.description ? 0.75 : 0 }}><b>บันทึกเดิมจากช่าง:</b> {event.workNote}</Typography>}
     </Box>
   ) : null;
 
@@ -1555,6 +1560,8 @@ const EventRowCard = ({
     ? {}
     : inlineDetails ? {} : { sx: {
         mb: 1.5,
+        // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ให้มองดูคลีนแบบแอพมืออาชีพ") มือถือ: การ์ดขาวเงานุ่ม ไม่มีขอบ
+        [theme.breakpoints.down("sm")]: SOFT_CARD_XS,
         transition: "transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease",
         // 🐛 (20 ต.ค. 2569 ผู้ใช้: "กดดูรายละเอียดมันเด้งๆ กระพริบ ไม่สมูท") มือถือแตะแล้วค้างสถานะ hover → การ์ดยกขึ้น/ลง
         //    ทุกครั้งที่แตะ — ยกการ์ดเฉพาะอุปกรณ์ที่มีเมาส์จริง · ในแผงรายละเอียดไม่ยก
@@ -1569,8 +1576,8 @@ const EventRowCard = ({
   // ✅ (20 ต.ค. 2569 ผู้ใช้: "รายละเอียดกดแล้วให้เด้งมาทับแทนเลื่อนลง ดูใช้งานยาก")
   //    มือถือ: กดการ์ดย่อ = เปิดรายละเอียดเต็มจอทับขึ้นมา (ปิดกลับมาที่เดิมในรายการ) · จอใหญ่กางในการ์ดเหมือนเดิม
   const mobileSummary = (
-    <MobileJobSummary event={event} statusLabel={localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || "#64748b"}
-                  next={nextStep ? { title: nextStep.title, tone: nextStep.tone } : null}
+    <MobileJobSummary event={event} statusLabel={localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || C.muted}
+                  alert={alert} next={nextStep && !event.closeRequested ? { title: nextStep.title, tone: nextStep.tone } : null}
                   person={event.responsiblePerson} personSrc={avatarMap.get(event.responsiblePerson)}
                   personSub={event.team ? `หัวหน้าทีม ${event.team}` : "ผู้รับผิดชอบงาน"}
                   right={canEdit ? (
@@ -1579,7 +1586,7 @@ const EventRowCard = ({
                     </IconButton>
                   ) : null}
                   step={jobStepOf(event, docDone === JOB_DOC_TYPES.length)} inGroup={noOuterCard}
-      actions={<CheckInOutPanel compact lineOnly event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />}
+      actions={event.closeRequested ? null : <CheckInOutPanel compact lineOnly event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />}
       onToggle={() => setOpen(true)} />
   );
   // 🔁 (21 ต.ค. 2569) เนื้อการ์ดเป็นฟังก์ชัน — ในหน้า = แบบพับ · ในหน้าต่างรายละเอียด = แบบกาง (o = กางรายละเอียด)
@@ -1600,13 +1607,13 @@ const EventRowCard = ({
         <Box sx={o ? { display: "grid", gap: { xs: 1.25, md: 2 }, alignItems: "start", gridTemplateColumns: isDesktop ? "minmax(0,1fr) 380px" : "minmax(0,1fr)" } : undefined}>
         <Box sx={o ? { minWidth: 0, order: 1, display: isDesktop || detailTab === "info" ? "block" : "none" } : undefined}>
         <Box onClick={() => { if (!o) setOpen(true); }} sx={{ cursor: o ? "default" : "pointer", display: { xs: o ? "block" : "none", sm: "block" },
-          ...(o ? { p: 1.5, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` } : {}) }} role={o ? undefined : "button"} aria-expanded={o ? undefined : false}>
+          ...(o ? { p: 1.5, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` } : {}) }} role={o ? undefined : "button"} aria-expanded={o ? undefined : false}>
           {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ทำให้พอดีการ์ด เหมือนส่วนอื่นๆ") ปุ่ม ⋮/ย่อ ลอยมุมขวาบน — เนื้อหาหัวการ์ด (กล่องข้อมูล) กว้างเต็มการ์ด */}
           <Stack direction="row" alignItems="flex-start" gap={1.5} sx={{ position: "relative" }}>
             <Avatar sx={{
               // ในหน้ารายละเอียด (กางแล้ว) ไม่มีวงกลม — ทุกกล่องชิดขอบซ้ายแนวเดียวกัน (3 ธ.ค. 2569 "ดูแหว่งๆ ไม่ตรง")
               display: { xs: "none", sm: o ? "none" : "flex" },
-              width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 }, flexShrink: 0, fontSize: "0.8rem", fontWeight: 700,
+              width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 }, flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi,
               background: OP_COLOR[localStatus] ? alpha(OP_COLOR[localStatus], 0.15) : alpha(theme.palette.grey[500], 0.15),
               color: OP_COLOR[localStatus] || theme.palette.text.secondary,
             }}>
@@ -1629,8 +1636,8 @@ const EventRowCard = ({
                 {isPendingApproval(event) && (
                   <Tooltip title="รอแอดมิน/manager อนุมัติ (อนุมัติ/ไม่อนุมัติได้ที่ปฏิทิน)">
                     <Chip size="small" label="⏳ รออนุมัติ" sx={{
-                      height: 22, fontSize: "0.7rem", fontWeight: 700,
-                      bgcolor: alpha("#f59e0b", 0.15), color: "#92400e",
+                      height: 22, fontSize: FS.micro, fontWeight: FW.semi,
+                      bgcolor: alpha(C.amber, 0.15), color: C.amberDark,
                     }} />
                   </Tooltip>
                 )}
@@ -1645,14 +1652,14 @@ const EventRowCard = ({
                   return (
                     <Chip size="small" label={meta.label}
                       icon={<Circle sx={{ fontSize: "8px !important", color: `${meta.color} !important` }} />}
-                      sx={{ height: 22, fontSize: "0.7rem", fontWeight: 700, bgcolor: "#f8fafc", border: "1px solid #e6e9ef", color: "#334155" }} />
+                      sx={{ height: 22, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: C.surface, border: `1px solid ${C.line}`, color: C.text }} />
                   );
                 })()}
                 {isRejected(event) && (
                   <Tooltip title={event.approvalRejectReason ? `เหตุผล: ${event.approvalRejectReason}` : "ไม่ได้รับการอนุมัติ"}>
                     <Chip size="small" label="❌ ไม่อนุมัติ" sx={{
-                      height: 22, fontSize: "0.7rem", fontWeight: 700,
-                      bgcolor: alpha("#ef4444", 0.15), color: "#991b1b",
+                      height: 22, fontSize: FS.micro, fontWeight: FW.semi,
+                      bgcolor: alpha(C.red, 0.15), color: C.redDark,
                     }} />
                   </Tooltip>
                 )}
@@ -1665,13 +1672,13 @@ const EventRowCard = ({
                     sx={{
                       // 🔁 (12 พ.ย. 2569 ผู้ใช้: "จัดวางส่วนบนใหม่ให้ดูดีกว่านี้") วันที่เป็นป้ายทรงเดียวกับป้ายสถานะ — แถวบนเรียงเสมอกัน
                       display: "flex", alignItems: "center", gap: 0.5,
-                      px: 1, height: 26, borderRadius: 999, bgcolor: "#f8fafc", border: "1px solid #e6e9ef",
+                      px: 1, height: 26, borderRadius: 999, bgcolor: C.surface, border: `1px solid ${C.line}`,
                       cursor: canEdit ? "pointer" : "default",
                       transition: "background-color 0.15s ease",
                       "&:hover": canEdit ? { bgcolor: alpha(theme.palette.primary.main, 0.08) } : {},
                     }}
                   >
-                    <Typography variant="caption" color="text.secondary" fontWeight={600} noWrap>
+                    <Typography variant="caption" color="text.secondary" fontWeight={FW.semi} noWrap>
                       <CalendarMonth sx={{ fontSize: 13, mr: 0.5, verticalAlign: "-2px" }} />
                       {formatEventDateRange(event)}
                     </Typography>
@@ -1692,7 +1699,7 @@ const EventRowCard = ({
                 {/* ✅ ไม่ต้องมี LocalizationProvider ห่อแล้ว — ThaiDatePicker ห่อ provider (พร้อม adapter
                     พ.ศ. และข้อความไทย) มาให้ในตัวอยู่แล้วทุกช่อง */}
                 <Stack spacing={1.5} sx={{ p: 2, width: 260 }}>
-                    <Typography variant="subtitle2" fontWeight={700}>แก้ไขวันที่เข้างาน</Typography>
+                    <Typography variant="subtitle2" fontWeight={FW.semi}>แก้ไขวันที่เข้างาน</Typography>
                     {/* 🐛 BUG ที่แก้: 2 ช่องนี้เคยเป็น DatePicker ดิบของ MUI + AdapterMoment ธรรมดา —
                         ปฏิทินจึงขึ้นเป็น ค.ศ. ต่างจากทั้งแอปที่เป็น พ.ศ. หมด และไม่มีหน้าจอเลือกเดือนด้วย
                         (ต้องกดลูกศรทีละเดือน) ✅ เปลี่ยนมาใช้ ThaiDatePicker ตัวกลางเหมือนที่อื่นทั้งแอป
@@ -1709,7 +1716,7 @@ const EventRowCard = ({
                       onChange={(v) => setEditEnd(v ? moment(v, "YYYY-MM-DD") : null)}
                       minDate={editStart && editStart.isValid() ? editStart.format("YYYY-MM-DD") : undefined}
                     />
-                    {dateError && <Alert severity="error" sx={{ py: 0, fontSize: "0.75rem" }}>{dateError}</Alert>}
+                    {dateError && <Alert severity="error" sx={{ py: 0, fontSize: FS.xs }}>{dateError}</Alert>}
                     <Stack direction="row" justifyContent="flex-end" gap={1}>
                       <Button size="small" onClick={closeDateEdit} disabled={dateSaving}>ยกเลิก</Button>
                       <Button size="small" variant="contained" onClick={handleDateSave} disabled={dateSaving}>
@@ -1721,10 +1728,10 @@ const EventRowCard = ({
 
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ครั้งที่ให้เข้ามาต่อตรง Fire Alarm") ชื่องาน · ระบบ · ครั้งที่ อยู่บรรทัดเดียว (ยาวเกินตัดบรรทัดได้) */}
               {/* 🧹 (12 พ.ย. 2569 ผู้ใช้: "ตรงนี้ควรตัดไปแสดงด้านบนสุดเลย ดูซ้ำซ้อน") ในแผ่นรายละเอียด ชื่องาน/ครั้งที่/เลข Job อยู่หัวแผ่นแล้ว */}
-              {!o && <Typography fontWeight={800} fontSize="1.05rem" sx={{ letterSpacing: "-0.01em", mt: 0.75, color: INK, lineHeight: 1.4 }}>
+              {!o && <Typography fontWeight={FW.bold} fontSize={FS.xl} sx={{ letterSpacing: "-0.01em", mt: 0.75, color: INK, lineHeight: 1.4 }}>
                 {event.title || "ไม่ระบุประเภทงาน"}
-                {event.system && <Box component="span" sx={{ fontWeight: 600, color: INK_2 }}>{` · ${event.system}`}</Box>}
-                {event.time && <Box component="span" sx={{ fontWeight: 600, color: MUTED, fontSize: "0.92rem" }}>{` · ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}`}</Box>}
+                {event.system && <Box component="span" sx={{ fontWeight: FW.semi, color: INK_2 }}>{` · ${event.system}`}</Box>}
+                {event.time && <Box component="span" sx={{ fontWeight: FW.semi, color: MUTED, fontSize: FS.md }}>{` · ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}`}</Box>}
               </Typography>}
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "โครงการก็ใส่คำว่าโครงการก่อน · เลข Job หาที่จัดวางให้ดูดีกว่านี้")
                   โครงการ/ครั้งที่ และเลข Job ย้ายเข้าแถวข้อมูลในกล่องด้านล่าง (มีป้ายกำกับ) · ชิปเหลือเฉพาะสถานะ (ด่วน/ครบกำหนด/รับทราบ) */}
@@ -1772,7 +1779,7 @@ const EventRowCard = ({
                     return (
                       // 🔁 (18 พ.ย. 2569 ผู้ใช้: "มูลค่าตรงนี้ด้วย · จัดวางให้ดูง่าย สวยงาม") กล่องขาวเดียว · แถวละช่อง: ชื่อ + หน้าที่ (ซ้าย) · ยอด + ดินสอ (ขวา)
                       //    แก้ยอด = ช่องกรอกลงบรรทัดใหม่เต็มความกว้าง (ไม่บีบชื่อ) · ตัดหมายเหตุยาวท้ายกล่อง เหลือคำอธิบายสั้นใต้ชื่อแต่ละช่อง
-                      <Box className="tt-value-box" sx={{ mt: 1, mb: 0.5, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: "#fff", }}>
+                      <Box className="tt-value-box" sx={{ mt: 1, mb: 0.5, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, }}>
                         <ValueRow label="มูลค่างานรวม" hint={event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน"}>
                           <JobValueEdit event={event} canEdit={can(currentUser, "editContracts") || responsible} />
                         </ValueRow>
@@ -1782,8 +1789,8 @@ const EventRowCard = ({
                         </ValueRow>
                         {hasWorkers && (
                           <Box sx={{ borderTop: `1px solid ${LINE}`, pt: 0.9, pb: 0.5 }}>
-                            <Typography sx={{ fontSize: "0.8rem", fontWeight: 700, color: INK_2 }}>
-                              ผลงานรายคน <Box component="span" sx={{ fontSize: "0.7rem", fontWeight: 500, color: "#94a3b8" }}>· ช่างแต่ละคนลงเอง ไม่รวมกัน</Box>
+                            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>
+                              ผลงานรายคน <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: C.faint }}>· ช่างแต่ละคนลงเอง ไม่รวมกัน</Box>
                             </Typography>
                             <Box sx={{ mt: 0.25 }}>
                               <WorkerValuesPanel variant="inline" event={event} me={currentUser} canManage={isAdminOrManager}
@@ -1865,9 +1872,9 @@ const EventRowCard = ({
                         <TextField size="small" variant="standard" value={docNo}
                           onChange={e => setDocNo(e.target.value)}
                           onKeyDown={e => e.key === "Enter" && handleDocSave()}
-                          inputProps={{ style: { fontSize: "0.75rem" } }} sx={{ width: 120 }} autoFocus />
-                        <Button size="small" onClick={handleDocSave} sx={{ minWidth: "auto", p: 0.5, fontSize: "0.7rem" }}>บันทึก</Button>
-                        <Button size="small" color="inherit" onClick={() => setEditingDoc(false)} sx={{ minWidth: "auto", p: 0.5, fontSize: "0.7rem" }}>ยกเลิก</Button>
+                          inputProps={{ style: { fontSize: FS.xs } }} sx={{ width: 120 }} autoFocus />
+                        <Button size="small" onClick={handleDocSave} sx={{ minWidth: "auto", p: 0.5, fontSize: FS.micro }}>บันทึก</Button>
+                        <Button size="small" color="inherit" onClick={() => setEditingDoc(false)} sx={{ minWidth: "auto", p: 0.5, fontSize: FS.micro }}>ยกเลิก</Button>
                       </Stack>
                     ) : (
                       <Stack direction="row" spacing={0.5}
@@ -1903,7 +1910,7 @@ const EventRowCard = ({
           {!o && (event.department !== "sales" || nextStep || event.reportFiles?.length > 0 || event.quotationFiles?.length > 0 || event.invoiceFiles?.length > 0 || event.completionFiles?.length > 0 || event.comments?.length > 0 || (isDesktop && (event.activityLog?.length > 0 || event.jobGroupId))) && (
             <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, pt: 1.1, borderTop: `1px dashed ${LINE}`, minWidth: 0, flexWrap: { xs: "wrap", md: "nowrap" }, rowGap: 1 }}>
               {nextStep && (
-                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: "0.76rem", color: INK_2, fontWeight: 700 }}>
+                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: INK_2, fontWeight: FW.semi }}>
                   {/* สีสถานะเหลือแค่จุดเล็ก ตัวหนังสือโทนเดียวกับการ์ด (ไม่ใช้ตัวหนังสือสีเขียว/ส้ม/แดงปนกัน)
                       ✅ (10 ต.ค. 2569 ผู้ใช้: "คำว่าต่อไปให้ใช้คำใหม่ ดูแล้วงง" → เลือก "ไม่ต้องมีคำนำหน้า") */}
                   <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, borderRadius: "50%", bgcolor: nextStep.tone || ACCENT, mr: 0.75, verticalAlign: "1px" }} />
@@ -1917,10 +1924,10 @@ const EventRowCard = ({
                     sx={{ flexShrink: 0 }}>
                     {(event.reportFiles?.length > 0 || event.quotationFiles?.length > 0 || event.invoiceFiles?.length > 0 || event.completionFiles?.length > 0) && (
                       <Stack direction="row" alignItems="center" gap={0.5}>
-                        {event.reportFiles?.length > 0     && <DocIndicator title={`Service Report: ${event.reportFiles.length} ไฟล์`}  icon={Description}         color="#3b82f6" count={event.reportFiles.length}     showCount={isDesktop} />}
-                        {event.quotationFiles?.length > 0  && <DocIndicator title={`ใบเสนอราคา: ${event.quotationFiles.length} ไฟล์`} icon={RequestQuote}        color="#ef4444" count={event.quotationFiles.length}  showCount={isDesktop} />}
-                        {event.invoiceFiles?.length > 0    && <DocIndicator title={`ใบวางบิล: ${event.invoiceFiles.length} ไฟล์`}    icon={ReceiptLong}         color="#f59e0b" count={event.invoiceFiles.length}    showCount={isDesktop} />}
-                        {event.completionFiles?.length > 0 && <DocIndicator title={`ใบส่งมอบงาน: ${event.completionFiles.length} ไฟล์`} icon={AssignmentTurnedIn} color="#07941a" count={event.completionFiles.length} showCount={isDesktop} />}
+                        {event.reportFiles?.length > 0     && <DocIndicator title={`Service Report: ${event.reportFiles.length} ไฟล์`}  icon={Description}         color={C.blue} count={event.reportFiles.length}     showCount={isDesktop} />}
+                        {event.quotationFiles?.length > 0  && <DocIndicator title={`ใบเสนอราคา: ${event.quotationFiles.length} ไฟล์`} icon={RequestQuote}        color={C.red} count={event.quotationFiles.length}  showCount={isDesktop} />}
+                        {event.invoiceFiles?.length > 0    && <DocIndicator title={`ใบวางบิล: ${event.invoiceFiles.length} ไฟล์`}    icon={ReceiptLong}         color={C.amber} count={event.invoiceFiles.length}    showCount={isDesktop} />}
+                        {event.completionFiles?.length > 0 && <DocIndicator title={`ใบส่งมอบงาน: ${event.completionFiles.length} ไฟล์`} icon={AssignmentTurnedIn} color={C.green} count={event.completionFiles.length} showCount={isDesktop} />}
                       </Stack>
                     )}
                     {(event.comments?.length > 0 || (isDesktop && (event.activityLog?.length > 0 || event.jobGroupId))) && (
@@ -1971,11 +1978,11 @@ const EventRowCard = ({
         {!inlineDetails && !o && (
           <ButtonBase onClick={(e) => { e.stopPropagation(); setExpanded(true); }}
             sx={{ width: "100%", mt: 1.25, px: 1.25, py: 0.85, gap: 1, justifyContent: "flex-start", borderRadius: "10px", display: { xs: "none", sm: "flex" },
-              fontFamily: "inherit", bgcolor: SURFACE, "&:hover": { bgcolor: "#eef2f6" } }}>
-            <Typography noWrap sx={{ flex: 1, minWidth: 0, textAlign: "left", fontSize: "0.78rem", color: INK_2 }}>
+              fontFamily: "inherit", bgcolor: SURFACE, "&:hover": { bgcolor: C.fill } }}>
+            <Typography noWrap sx={{ flex: 1, minWidth: 0, textAlign: "left", fontSize: FS.sm, color: INK_2 }}>
               {[(event.description || event.workNote) ? "รายละเอียดงานที่ทำ ✓" : "รายละเอียดงานที่ทำ", `คุยกับช่าง${(event.comments || []).length ? ` ${event.comments.length}` : ""}`, "ประวัติ"].join(" · ")}
             </Typography>
-            <Typography sx={{ fontSize: "0.76rem", fontWeight: 600, color: ACCENT, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
               เปิด<ChevronRight sx={{ fontSize: 18 }} />
             </Typography>
           </ButtonBase>
@@ -2006,7 +2013,7 @@ const EventRowCard = ({
         {/* Status Menu */}
         <Menu {...FAST_MENU_PROPS} anchorEl={anchorEl} open={Boolean(anchorEl)} onClose={() => setAnchorEl(null)}
           PaperProps={{ sx: { borderRadius: 2, boxShadow: "0 8px 32px rgba(0,0,0,0.12)" } }}>
-          <Typography variant="caption" sx={{ px: 2, py: 0.5, display: "block", color: "text.secondary", fontWeight: 700 }}>
+          <Typography variant="caption" sx={{ px: 2, py: 0.5, display: "block", color: "text.secondary", fontWeight: FW.semi }}>
             เปลี่ยนสถานะ
           </Typography>
           <Divider />
@@ -2020,7 +2027,7 @@ const EventRowCard = ({
                 disabled={blockedByApproval}
                 sx={{ gap: 1.5, py: 1.25, minHeight: 44 }}>
                 <Circle sx={{ fontSize: 8, color: OP_COLOR[s] }} />
-                <Typography variant="body2" fontWeight={localStatus === s ? 700 : 400}>{s}</Typography>
+                <Typography variant="body2" fontWeight={localStatus === s ? FW.semi : FW.regular}>{s}</Typography>
               </MenuItem>
             );
             return blockedByApproval ? (
@@ -2053,7 +2060,7 @@ const EventRowCard = ({
         title={companySite(event.company, event.site) || event.title || "งาน"}
         subtitle={[[event.title, event.system].filter(Boolean).join(" · "), event.time ? `ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}` : "", event.jobNo].filter(Boolean).join(" · ")}>
         {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ลดระยะห่างขอบ ขยายการ์ดกว้างขึ้นอีก") มือถือ: ขอบนอก 6px · ขอบใน 10px (เดิม 10 + 16) */}
-        <Box sx={{ m: { xs: 0.75, sm: 2 }, p: { xs: 1.25, sm: 2 }, borderRadius: 3, bgcolor: "#fff", border: `1px solid ${LINE}` }}>{sheetShown ? renderBody(true) : null}</Box>
+        <Box sx={{ m: { xs: 0.75, sm: 2 }, p: { xs: 1.25, sm: 2 }, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }}>{sheetShown ? renderBody(true) : null}</Box>
       </MobileSheet>
 
       {!inlineDetails && (
@@ -2062,29 +2069,29 @@ const EventRowCard = ({
           {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "รายละเอียดการจัดวางตรง header ยังไม่สวย")
               หัวใหม่ 3 ชั้นชัดเจน: ① ชื่องาน · ระบบ (ตัวใหญ่) + ปุ่มปิด ② โครงการ · ครั้งที่ (สีเทา)
               ③ ชิปความสูงเท่ากันแถวเดียว: สถานะ (สีตามสถานะ) · วันที่ · ผู้ติดต่อ (กดโทรได้) — ตัดหัวเล็ก "รายละเอียดงาน" ที่ซ้ำออก */}
-          <Box sx={{ px: { xs: 2, sm: 2.5 }, pt: 1.75, pb: 1.5, borderBottom: `1px solid ${LINE}`, bgcolor: "#fff" }}>
+          <Box sx={{ px: { xs: 2, sm: 2.5 }, pt: 1.75, pb: 1.5, borderBottom: `1px solid ${LINE}`, bgcolor: C.white }}>
             <Stack direction="row" alignItems="center" gap={1}>
-              <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: 900, fontSize: "1.12rem", color: INK, letterSpacing: "-0.01em" }}>
+              <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.xl, color: INK, letterSpacing: "-0.01em" }}>
                 {event.title || "ไม่ระบุประเภทงาน"}
-                {event.system && <Box component="span" sx={{ fontWeight: 600, color: INK_2 }}>{` · ${event.system}`}</Box>}
+                {event.system && <Box component="span" sx={{ fontWeight: FW.semi, color: INK_2 }}>{` · ${event.system}`}</Box>}
               </Typography>
               <IconButton onClick={() => setExpanded(false)} aria-label="ปิด"
-                sx={{ width: 36, height: 36, mr: -0.75, color: MUTED, bgcolor: SURFACE, "&:hover": { bgcolor: "#eef2f6" } }}>
+                sx={{ width: 36, height: 36, mr: -0.75, color: MUTED, bgcolor: SURFACE, "&:hover": { bgcolor: C.fill } }}>
                 <Close sx={{ fontSize: 19 }} />
               </IconButton>
             </Stack>
-            <Typography noWrap sx={{ fontSize: "0.84rem", color: MUTED, fontWeight: 600, mt: 0.15 }}>
+            <Typography noWrap sx={{ fontSize: FS.base, color: MUTED, fontWeight: FW.semi, mt: 0.15 }}>
               {[companySite(event.company, event.site), event.time ? `ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}` : ""].filter(Boolean).join(" · ")}
             </Typography>
             <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap" sx={{ mt: 1.1 }}>
               <StatusBadge color={OP_COLOR[event.status]} sx={{ height: 28 }}><Circle sx={{ fontSize: 6 }} />{event.status || "ไม่ระบุสถานะ"}</StatusBadge>
               <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 28, px: 1.1, borderRadius: 99,
-                bgcolor: SURFACE, color: INK_2, fontSize: "0.76rem", fontWeight: 700, whiteSpace: "nowrap" }}>
+                bgcolor: SURFACE, color: INK_2, fontSize: FS.sm, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
                 <CalendarMonth sx={{ fontSize: 15, color: MUTED }} />{formatEventDateRange(event)}
               </Box>
               {(event.contactName || event.contactTel) && (
                 <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 28, px: 1.1, borderRadius: 99,
-                  bgcolor: SURFACE, color: INK_2, fontSize: "0.76rem", fontWeight: 700, whiteSpace: "nowrap", maxWidth: "100%" }}>
+                  bgcolor: SURFACE, color: INK_2, fontSize: FS.sm, fontWeight: FW.semi, whiteSpace: "nowrap", maxWidth: "100%" }}>
                   <Person sx={{ fontSize: 15, color: MUTED }} />
                   {event.contactName && <span>{event.contactName}</span>}
                   {event.contactTel && <TelLink tel={event.contactTel} />}
@@ -2104,37 +2111,7 @@ const EventRowCard = ({
 // ─── StatusStrip ─────────────────────────────────────────────────────
 /** แถบสถานะแถวเดียว: จุดสี + ชื่อ + ตัวเลข · แถบที่เลือกพื้นสีอ่อน · ตัวเลขแดงเมื่อเป็นเรื่องที่ต้องรีบจัดการ */
 // ✅ (17 ต.ค. 2569) เส้นคั่นกลุ่ม: ทั้งหมด | ลำดับงาน (รอยืนยัน → … → คำขอปิดงาน) | ค้างงาน (ข้อยกเว้น) | เสร็จสิ้น (คลัง)
-const STRIP_SEP_BEFORE = new Set(["waiting", "today", "closed"]);
-const StatusStrip = ({ items, value, onChange }) => (
-  // จอกว้าง = แถวเดียว · จอแคบลง = 2 แถว แถวละ 4 (แถวบน = สถานะงาน · แถวล่าง = งานที่ต้องจัดการ) ไม่ต้องเลื่อนซ้าย-ขวา
-  <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", alignItems: "center", gap: 0.5, p: 0.5, mb: 1.5, bgcolor: "#fff", border: "1px solid #e6e9ef", borderRadius: 3,
-    "& > .strip-sep": { display: "none" }, "@media (min-width: 1600px)": { display: "flex", "& > .strip-sep": { display: "block" } } }}>
-    {items.map((it) => {
-      const on = value === it.value;
-      const hot = it.alert && it.count > 0;
-      return (
-        <React.Fragment key={it.value}>
-        {STRIP_SEP_BEFORE.has(it.value) && <Box className="strip-sep" sx={{ width: "1px", alignSelf: "stretch", my: 1, bgcolor: "#e6e9ef", flexShrink: 0 }} />}
-        <ButtonBase onClick={() => onChange(it.value)}
-          sx={{
-            flex: "1 0 auto", minWidth: 0, height: 42, px: 1.25, gap: 0.75, borderRadius: 2.5, fontFamily: "inherit", whiteSpace: "nowrap",
-            bgcolor: on ? alpha(it.color, 0.1) : "transparent",
-            boxShadow: on ? `inset 0 0 0 1.5px ${alpha(it.color, 0.55)}` : "none",
-            transition: "background-color .15s", "&:hover": { bgcolor: on ? alpha(it.color, 0.12) : "#f8fafc" },
-          }}>
-          <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: it.color, flexShrink: 0 }} />
-          <Typography component="span" sx={{ fontSize: "0.84rem", fontWeight: on ? 800 : 600, color: on ? it.color : "#334155" }}>{it.label}</Typography>
-          <Box component="span" sx={{
-            minWidth: 24, height: 22, px: 0.75, borderRadius: 99, display: "inline-grid", placeItems: "center", fontSize: "0.76rem", fontWeight: 800,
-            bgcolor: hot ? "#dc2626" : on ? it.color : "#f1f5f9", color: hot || on ? "#fff" : "#475569",
-          }}>{it.count}</Box>
-          {it.sub && <Typography component="span" sx={{ fontSize: "0.68rem", fontWeight: 700, color: "#dc2626", "@media (max-width: 1099.98px)": { display: "none" } }}>{it.sub}</Typography>}
-        </ButtonBase>
-        </React.Fragment>
-      );
-    })}
-  </Box>
-);
+const StatusStrip = ({ items, value, onChange }) => <MobileStatusPills wrap items={items} value={value} onChange={onChange} />;
 
 /** วันแรกของงานที่ใส่มูลค่าไว้ (ทุกวันในกลุ่มเก็บค่าเดียวกัน) */
 
@@ -2156,6 +2133,7 @@ const FilterPanel = ({
   showAll, onToggleShowAll, selectedDate, onDateChange, onClearAll, activeCount,
   typeOptions, systemOptions, inSheet = false,
   peopleSelect = null, // 🔁 (26 ต.ค. 2569) ช่องเลือกผู้รับผิดชอบ (รูป + จำนวนงาน) แทนปุ่มกางแผง — จอคอม · แอดมิน
+  sortSelect = null, // ✅ (4 ธ.ค. 2569) เรียงลำดับ
   memberSelect = null, // ✅ (2 พ.ย. 2569) ช่องเลือกผู้เข้างานทีละคน
 }) => {
   const [open, setOpen] = useState(false);
@@ -2209,18 +2187,18 @@ const FilterPanel = ({
             endAdornment: search ? (
               <InputAdornment position="end"><IconButton size="small" onClick={() => onSearch("")}><Clear fontSize="small" /></IconButton></InputAdornment>
             ) : null,
-            sx: { borderRadius: 2.5, bgcolor: "#f8fafc" },
+            sx: { borderRadius: 2.5, bgcolor: C.surface },
           }}
         />
         <Stack direction="row" gap={1} alignItems="center">
           <Button size="small" variant={showAll ? "contained" : "outlined"} onClick={() => onToggleShowAll(true)}
-            sx={{ flex: 1, borderRadius: 2.5, textTransform: "none", fontWeight: 700, height: 40, boxShadow: "none" }}>
+            sx={{ flex: 1, borderRadius: 2.5, textTransform: "none", fontWeight: FW.semi, height: 40, boxShadow: "none" }}>
             ทุกเดือน
           </Button>
           {showAll ? (
             <Button size="small" variant="outlined"
               onClick={() => { onToggleShowAll(false); onDateChange(moment().format("YYYY-MM")); }}
-              sx={{ flex: 1, borderRadius: 2.5, textTransform: "none", fontWeight: 700, height: 40, boxShadow: "none" }}>
+              sx={{ flex: 1, borderRadius: 2.5, textTransform: "none", fontWeight: FW.semi, height: 40, boxShadow: "none" }}>
               เลือกเดือน
             </Button>
           ) : (
@@ -2264,10 +2242,10 @@ const FilterPanel = ({
               {filterSelects}
             </Stack>
           )}
-          <Stack direction="row" gap={1} alignItems="center">
+          <Stack direction="row" gap={1} alignItems="center" useFlexGap flexWrap="wrap">
             <Button size="small" variant={showAll ? "contained" : "outlined"}
               onClick={() => onToggleShowAll(true)}
-              sx={{ borderRadius: 2.5, textTransform: "none", fontSize: "0.82rem", fontWeight: 700, height: 40, px: 1.75, boxShadow: "none" }}>
+              sx={{ borderRadius: 2.5, textTransform: "none", fontSize: FS.base, fontWeight: FW.semi, height: 40, px: 1.75, boxShadow: "none" }}>
               ทุกเดือน
             </Button>
             {/* ✅ ตัวเลือกเดือน — ใช้ ThaiDatePicker เหมือนกันทั้งแอป ปีจึงเป็น พ.ศ. ตรงกับที่อื่น
@@ -2287,13 +2265,14 @@ const FilterPanel = ({
             {showAll && (
               <Button size="small" variant="outlined"
                 onClick={() => { onToggleShowAll(false); onDateChange(moment().format("YYYY-MM")); }}
-                sx={{ borderRadius: 2.5, textTransform: "none", fontSize: "0.82rem", fontWeight: 700, height: 40, px: 1.75, boxShadow: "none" }}>
+                sx={{ borderRadius: 2.5, textTransform: "none", fontSize: FS.base, fontWeight: FW.semi, height: 40, px: 1.75, boxShadow: "none" }}>
                 เลือกเดือน
               </Button>
             )}
             {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "เลือกผู้รับผิดชอบ ให้ทำเป็น Select ... หน้าการดำเนินงาน และหน้าอื่นๆด้วยทำเหมือนกัน") */}
             {peopleSelect && <Box sx={{ flexShrink: 0, width: 220 }}>{peopleSelect}</Box>}
             {memberSelect && <Box sx={{ flexShrink: 0, width: 220 }}>{memberSelect}</Box>}
+            {sortSelect}
           </Stack>
           {!isWide && (
           <Badge badgeContent={activeCount} color="error" invisible={activeCount === 0}>
@@ -2334,21 +2313,21 @@ const FilterPanel = ({
             ทำให้เจอบ่อยว่า "ทำไมงานหาย" ทั้งที่จริงมีตัวกรองค้างอยู่จากครั้งก่อน */}
         {activeFilters.length > 0 && (
           <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap" sx={{ mt: 1.5 }}>
-            <Typography variant="caption" fontWeight={700} color="text.secondary" sx={{ flexShrink: 0 }}>
+            <Typography variant="caption" fontWeight={FW.semi} color="text.secondary" sx={{ flexShrink: 0 }}>
               กรองอยู่:
             </Typography>
             {activeFilters.map((f) => (
               <Chip
                 key={f.key} size="small" label={`${f.label}: ${f.value}`} onDelete={f.clear}
                 sx={{
-                  height: 24, fontWeight: 700, fontSize: "0.72rem",
-                  bgcolor: alpha(f.color || "#0f172a", 0.1), color: f.color || "#334155",
+                  height: 24, fontWeight: FW.semi, fontSize: FS.xs,
+                  bgcolor: alpha(f.color || C.ink, 0.1), color: f.color || C.text,
                   "& .MuiChip-deleteIcon": { fontSize: 15, color: "inherit", opacity: 0.7, "&:hover": { opacity: 1 } },
                 }}
               />
             ))}
             <Button size="small" onClick={onClearAll}
-              sx={{ textTransform: "none", fontWeight: 700, fontSize: "0.72rem", minWidth: 0, px: 1 }}>
+              sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.xs, minWidth: 0, px: 1 }}>
               ล้างทั้งหมด
             </Button>
           </Stack>
@@ -2375,11 +2354,11 @@ export const FilePreviewDialog = (props) => <FileGalleryDialog {...props} />;
 
 // ✅ (25 ต.ค. 2569 ผู้ใช้: "เปิดฟอร์มหน่วง กระตุก") memo — กดแถวเพื่อเปิดรายละเอียดไม่ต้องวาดตารางทั้งตารางใหม่
 //    (เดิมกดแถวแล้วรอ ~0.5 วินาทีก่อนหน้าต่างเริ่มเลื่อนขึ้น เพราะวาดทุกแถวใหม่หมด)
-const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMore, employee, canAssign, onAssignResponsible, showValue = false, onSaveValue }) => {
+const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMore, employee, canAssign, onAssignResponsible, showValue = false, onSaveValue, sort = "smart", onSort }) => {
   const avatarMap = useAvatarMap(employee);
   const [assign, setAssign] = useState(null); // { anchor, job } | null
-  const th = { fontWeight: 800, fontSize: "0.74rem", bgcolor: SURFACE, color: MUTED, whiteSpace: "nowrap", borderColor: LINE, py: 1.1 };
-  const sub = { fontSize: "0.74rem", color: MUTED, lineHeight: 1.45 };
+  const th = { fontWeight: FW.medium, fontSize: FS.sm, bgcolor: SURFACE, color: MUTED, whiteSpace: "nowrap", borderColor: LINE, py: 1.1 };
+  const sub = { fontSize: FS.xs, color: MUTED, lineHeight: 1.45 };
   /**
    * 🔁 (3 ธ.ค. 2569 ผู้ใช้: "แก้ให้การแสดงผลไม่ล้นขอบทุกขนาดหน้าจอ") เดิมตารางกว้างตายตัว 1500 — คอลัมน์สถานะถูกตัดขอบขวา
    *    ผู้ติดต่อ/เอกสารอ้างอิง (ส่วนใหญ่ว่าง) ย้ายไปใต้โครงการ แสดงเมื่อมีข้อมูล · พื้นที่แคบลงรวมคอลัมน์ให้เอง:
@@ -2396,12 +2375,12 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
     return () => ro.disconnect();
   }, []);
   const setWrap = useCallback((node) => { wrapRef.current = node; fitTable(node); }, []);
-  const level = !wrapW || wrapW >= 1240 ? "wide" : wrapW >= 940 ? "mid" : "slim";
+  const level = !wrapW || wrapW >= 1340 ? "wide" : wrapW >= 960 ? "mid" : "slim";
   const wide = level === "wide";
   const slim = level === "slim";
   const projectInfo = (a) => (
     <>
-      <Typography sx={{ fontSize: "0.84rem", fontWeight: 700, color: INK_2, lineHeight: 1.35, overflowWrap: "anywhere" }}>{a.site || "—"}</Typography>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2, lineHeight: 1.35, overflowWrap: "anywhere" }}>{a.site || "—"}</Typography>
       {a.company && a.company !== a.site && <Typography sx={{ ...sub, overflowWrap: "anywhere" }}>{a.company}</Typography>}
       {(a.contactName || a.contactTel) && (
         <Box sx={{ mt: 0.5 }} onClick={a.contactTel ? (e) => e.stopPropagation() : undefined}>
@@ -2412,24 +2391,25 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
       {hasRefDoc(a) && <Box sx={{ mt: 0.5 }}><RefDoc event={a} /></Box>}
     </>
   );
+  const head = (field, label) => (onSort ? <SortHead field={field} sort={sort} onSort={onSort}>{label}</SortHead> : label);
   const jobInfo = (a) => (
     <>
       {/* ประเภทงาน (สัญญา/โปรเจค/ทั่วไป + ครั้งที่) บรรทัดแรก → ชื่องาน → เลขที่งาน */}
       <JobKindTag event={a} />
-      <Typography sx={{ mt: 0.5, fontSize: "0.86rem", fontWeight: 800, color: INK, lineHeight: 1.35 }}>
+      <Typography sx={{ mt: 0.25, fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.45 }}>
         {a.title || "งาน"}{a.system ? ` · ${a.system}` : ""}
       </Typography>
-      {a.jobNo && <Typography sx={{ fontSize: "0.72rem", fontWeight: 700, color: "#94a3b8" }}>{a.jobNo}</Typography>}
+      {a.jobNo && <Typography sx={{ fontSize: FS.xs, color: C.faint }}>{a.jobNo}</Typography>}
     </>
   );
   return (
-  <TableContainer ref={setWrap} sx={{ bgcolor: "#fff", border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-    <Table size="small" sx={{ minWidth: wide ? 1180 : slim ? 740 : 930, width: "100%", "& td": { borderColor: LINE, verticalAlign: "top", py: 1.25, px: 1.25 }, "& th": { px: 1.25 } }}>
+  <TableContainer ref={setWrap} sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
+    <Table size="small" sx={{ minWidth: wide ? 1180 : slim ? 740 : 930, width: "100%", "& td": { borderColor: C.fill, verticalAlign: "top", py: 1.5, px: 1.25 }, "& th": { px: 1.25 } }}>
       <TableHead>
         <TableRow sx={{ "& th": th }}>
-          <TableCell>วันที่เข้างาน</TableCell>
-          <TableCell>{slim ? "งาน / โครงการ" : "งาน"}</TableCell>
-          {!slim && <TableCell>โครงการ / บริษัท</TableCell>}
+          <TableCell>{head("date", "วันที่เข้างาน")}</TableCell>
+          <TableCell>{slim ? head("site", "งาน / โครงการ") : head("title", "งาน")}</TableCell>
+          {!slim && <TableCell>{head("site", "โครงการ / บริษัท")}</TableCell>}
           {wide && <TableCell>ผู้รับผิดชอบ</TableCell>}
           <TableCell>{wide ? "ผู้ปฏิบัติงาน" : "ผู้รับผิดชอบ / ผู้ปฏิบัติงาน"}</TableCell>
           <TableCell>เอกสารที่แนบ</TableCell>
@@ -2460,18 +2440,18 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
             <>
               <WorkValueField compact value={hit ? hit.workValue : null} vatIncluded={hit?.workValueVatIncluded} event={job.sessions[0]} source={hit?.workValueSource}
                 disabled={!onSaveValue} onSave={(v, meta) => onSaveValue?.(job, v, meta)} />
-              {total !== null && <Typography sx={{ fontSize: "0.7rem", color: MUTED }}>จากมูลค่างานรวม {baht(total)}</Typography>}
+              {total !== null && <Typography sx={{ fontSize: FS.micro, color: MUTED }}>จากมูลค่างานรวม {baht(total)}</Typography>}
             </>
           );
           return (
             <TableRow key={a._id} hover onClick={() => onOpenJob(job)}
-              sx={{ cursor: "pointer", "&:last-child td": { borderBottom: 0 }, ...(closeReq ? { bgcolor: "#fff7ed", boxShadow: `inset 5px 0 0 ${CLOSE_REQ}`, "&:hover": { bgcolor: "#ffedd5 !important" } } : isOverdue ? { boxShadow: "inset 3px 0 0 #dc2626" } : {}) }}>
+              sx={{ cursor: "pointer", "&:last-child td": { borderBottom: 0 }, ...(closeReq ? { bgcolor: alpha(CLOSE_REQ, 0.025), boxShadow: `inset 3px 0 0 ${CLOSE_REQ}`, "&:hover": { bgcolor: `${alpha(CLOSE_REQ, 0.05)} !important` } } : {}) }}>
               {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "เอาช่องวันที่ไปไว้หน้าสุด ชัดเจน สวยงาม") กล่องวันที่แบบปฏิทิน + ช่วงวันอื่น + ค้าง */}
               <TableCell sx={{ width: 84 }}>
                 <DateCell start={a.start} end={a.end} allDay={a.allDay}>
-                  {job.sessions.length > 1 && <Typography sx={{ ...sub, color: ACCENT, fontWeight: 700, mt: 0.4, whiteSpace: "nowrap" }}>+ อีก {job.sessions.length - 1} ช่วง</Typography>}
+                  {job.sessions.length > 1 && <Typography sx={{ ...sub, color: ACCENT, fontWeight: FW.semi, mt: 0.4, whiteSpace: "nowrap" }}>+ อีก {job.sessions.length - 1} ช่วง</Typography>}
                   {isOverdue && (
-                    <Box component="span" sx={{ mt: 0.5, px: 0.75, height: 20, display: "inline-flex", alignItems: "center", borderRadius: 99, bgcolor: alpha("#dc2626", 0.08), fontSize: "0.68rem", fontWeight: 800, color: "#dc2626", whiteSpace: "nowrap" }}>
+                    <Box component="span" sx={{ mt: 0.5, display: "block", width: 66, textAlign: "center", fontSize: FS.xs, fontWeight: FW.semi, color: C.red, whiteSpace: "nowrap" }}>
                       ค้าง {overdueDays} วัน
                     </Box>
                   )}
@@ -2500,29 +2480,28 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
                       <PersonChip key={n} name={n} avatar={avatarMap.get(n)} size={20} badge={i === 0 && teamNames.length > 1 ? "หัวหน้า" : undefined} />
                     ))}
                   </Stack>
-                ) : <Typography sx={{ fontSize: "0.76rem", fontWeight: 700, color: "#d97706" }}>ยังไม่มอบหมาย</Typography>}
+                ) : <Typography sx={{ fontSize: FS.sm, color: C.amberDark }}>ยังไม่มอบหมาย</Typography>}
               </TableCell>
               {/* เอกสารที่แนบ — ตรรกะเดียวกับการ์ดงาน (x/4 · ครบ/ต้องมี/ไม่มี) · ใบเสนอราคากดติดตามได้ทันที */}
               <TableCell sx={{ minWidth: 200 }}><JobDocsCell event={a} /></TableCell>
-              {showValue && wide && <TableCell align="right" sx={{ minWidth: 130, whiteSpace: "nowrap" }} onClick={(e) => e.stopPropagation()}>{valueCell}</TableCell>}
+              {showValue && wide && <TableCell align="right" sx={{ minWidth: 130, maxWidth: 170 }} onClick={(e) => e.stopPropagation()}>{valueCell}</TableCell>}
               {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "สถานะงานให้เอาไว้หลังสุด และทำให้ชัดเจน") — ป้ายทึบสีตามสถานะ ตัวหนา อ่านได้จากระยะไกล */}
               <TableCell sx={{ minWidth: 150 }}>
                 {(() => {
                   const status = jobStatusOf(job.sessions);
-                  const tone = OP_COLOR[status] || "#64748b";
+                  const tone = OP_COLOR[status] || C.muted;
                   return (
-                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 28, px: 1.25, borderRadius: 99, whiteSpace: "nowrap",
-                      bgcolor: alpha(tone, 0.12), color: tone, border: `1px solid ${alpha(tone, 0.35)}`, fontSize: "0.8rem", fontWeight: 800 }}>
+                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, whiteSpace: "nowrap", color: INK, fontSize: FS.base, fontWeight: FW.medium }}>
                       <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: tone }} />{status || "—"}
                     </Box>
                   );
                 })()}
                 {closeReq && (
                   <Box sx={{ mt: 0.6 }}>
-                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 26, px: 1, borderRadius: 99, whiteSpace: "nowrap", bgcolor: CLOSE_REQ, color: "#fff", fontSize: "0.78rem", fontWeight: 700 }}>
+                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 26, px: 1, borderRadius: 99, whiteSpace: "nowrap", bgcolor: alpha(CLOSE_REQ, 0.1), color: CLOSE_REQ, fontSize: FS.sm, fontWeight: FW.semi }}>
                       <AssignmentTurnedIn sx={{ fontSize: 15 }} />รออนุมัติปิด
                     </Box>
-                    <Typography sx={{ fontSize: "0.7rem", color: "#9a3412", mt: 0.25, lineHeight: 1.4 }}>
+                    <Typography sx={{ fontSize: FS.xs, color: MUTED, mt: 0.25, lineHeight: 1.4 }}>
                       {closeReq.closeRequestedBy || "ช่าง"}{closeReq.closeRequestedAt ? ` · ${formatThai(moment(closeReq.closeRequestedAt), "D MMM HH:mm")}` : ""}
                     </Typography>
                   </Box>
@@ -2531,7 +2510,7 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
                 {showValue && !wide && <Box sx={{ mt: 0.75, display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={(e) => e.stopPropagation()}>{valueCell}</Box>}
               </TableCell>
               <TableCell align="center" sx={{ verticalAlign: "middle !important", px: "4px !important" }} onClick={(e) => e.stopPropagation()}>
-                <IconButton aria-label="เมนูของงานนี้" title="เมนูของงานนี้" onClick={(e) => onMore(e.currentTarget, job)} sx={{ width: 38, height: 38, color: "#64748b", "&:hover": { bgcolor: "#eef2f6", color: "#2563eb" } }}>
+                <IconButton aria-label="เมนูของงานนี้" title="เมนูของงานนี้" onClick={(e) => onMore(e.currentTarget, job)} sx={{ width: 38, height: 38, color: C.muted, "&:hover": { bgcolor: C.fill, color: C.blue } }}>
                   <MoreVert sx={{ fontSize: 20 }} />
                 </IconButton>
               </TableCell>
@@ -2564,7 +2543,7 @@ const DetailShell = ({ isMobile, wide, children, ...drawer }) => (isMobile
   ? <SwipeableDrawer {...drawer}>{children}</SwipeableDrawer>
   : (
     <Dialog open={drawer.open} onClose={drawer.onClose} fullWidth maxWidth={false}
-      PaperProps={{ sx: { width: "100%", maxWidth: wide ? 1160 : 760, maxHeight: "92vh", m: 2, borderRadius: 4, bgcolor: "#f8fafc", overflow: "hidden", display: "flex", flexDirection: "column" } }}>
+      PaperProps={{ sx: { width: "100%", maxWidth: wide ? 1160 : 760, maxHeight: "92vh", m: 2, borderRadius: 4, bgcolor: C.surface, overflow: "hidden", display: "flex", flexDirection: "column" } }}>
       {children}
     </Dialog>
   ));
@@ -2611,21 +2590,21 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
         // เต็มจอบนมือถือ (24 ต.ค. 2569 "เลื่อนขึ้นจนเต็ม")
         height: "100dvh", pt: "env(safe-area-inset-top)",
         borderTopLeftRadius: 16, borderTopRightRadius: 16,
-        bgcolor: "#f8fafc", overflow: "hidden",
+        bgcolor: C.surface, overflow: "hidden",
       } }}
     >
       {shownDetail && (() => {
         const head = shownDetail[0];
         return (
           <>
-            {isMobile && <Box sx={{ bgcolor: "background.paper", pt: 1 }}><Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: "#cbd5e1", mx: "auto" }} /></Box>}
+            {isMobile && <Box sx={{ bgcolor: "background.paper", pt: 1 }}><Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: C.lineStrong, mx: "auto" }} /></Box>}
             <Stack direction="row" alignItems="center" gap={1.25}
-              sx={{ px: 2, py: isMobile ? 1 : 1.5, bgcolor: "background.paper", borderBottom: "1px solid #e6e9ef", position: "sticky", top: 0, zIndex: 2 }}>
+              sx={{ px: 2, py: isMobile ? 1 : 1.5, bgcolor: "background.paper", borderBottom: `1px solid ${C.line}`, position: "sticky", top: 0, zIndex: 2 }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ fontWeight: 800, fontSize: "1rem", lineHeight: 1.3 }}>
+                <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3 }}>
                   {head.site || head.company || "รายละเอียดงาน"}
                 </Typography>
-                <Typography noWrap sx={{ fontSize: "0.76rem", color: "text.secondary" }}>
+                <Typography noWrap sx={{ fontSize: FS.sm, color: "text.secondary" }}>
                   {[head.title, head.system, head.time ? `ครั้งที่ ${formatRoundLabel(head.time, head.visitCount, head)}` : "", head.jobNo, head.company && head.site && head.company !== head.site ? head.company : ""].filter(Boolean).join(" · ")}
                 </Typography>
               </Box>
@@ -2636,7 +2615,7 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
                   if (head.unscheduled) { navigate("/jobs/intake"); return; }
                   navigate(`/event?event=${head._id}&date=${moment(head.start).format("YYYY-MM-DD")}&t=${Date.now()}`);
                 }}
-                sx={{ textTransform: "none", fontWeight: 700, borderRadius: 2, flexShrink: 0 }}
+                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, flexShrink: 0 }}
               >
                 ดูในปฏิทิน
               </Button>
@@ -2658,7 +2637,7 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
 // โชว์ช่วงวันที่รวมทั้งหมด (เริ่ม–สิ้นสุด) ในหัวการ์ดเดียว + ยุบ/ขยายเพื่อซ่อนการ์ดรายวัน
 // ลดความรกเวลามีหลายวัน แต่ยังกดขยายดู/จัดการแต่ละวันแยกกันได้ตามเดิม
 // ═══════════════════════════════════════════════════════════════════════
-const JobGroupBlock = ({ sessions, currentUser, ...cardProps }) => {
+const JobGroupBlock = ({ sessions, currentUser, alert, ...cardProps }) => {
   const [expanded, setExpanded] = useState(Boolean(cardProps.defaultExpanded));
   useEffect(() => { if (cardProps.defaultExpanded) setExpanded(true); }, [cardProps.defaultExpanded]);
   const isGrouped = sessions.length > 1;
@@ -2674,7 +2653,7 @@ const JobGroupBlock = ({ sessions, currentUser, ...cardProps }) => {
     return isRole(currentUser, ...TECHNICIAN_ROLES) ? (
       <TechnicianJobCard key={event._id} event={event} {...cardProps} isTechnicianView={true} hideDocuments={hideDocuments} noOuterCard={isGrouped} />
     ) : (
-      <EventRowCard key={event._id} event={event} {...cardProps} groupSessions={sessions} currentUser={currentUser} hideDocuments={hideDocuments} noOuterCard={isGrouped} />
+      <EventRowCard key={event._id} event={event} {...cardProps} alert={isGrouped ? null : alert} groupSessions={sessions} currentUser={currentUser} hideDocuments={hideDocuments} noOuterCard={isGrouped} />
     );
   };
 
@@ -2705,8 +2684,8 @@ const JobGroupBlock = ({ sessions, currentUser, ...cardProps }) => {
   // แต่ละวันคั่นด้วย Divider แทน — เพื่อให้เห็นชัดว่าเป็น "งานเดียวกัน" จริงๆ ไม่ใช่แค่จัดกลุ่มแยกกันไว้
   // ✅ หัวการ์ดงานหลายช่วงวัน — ตัวกลางชุดเดียวกับหน้างานของฉัน (shared/ui/MultiDayGroup)
   return (
-    <GlassCard sx={multiDayCardSx(OP_COLOR[head.status] || "#94a3b8")}>
-      <MultiDayGroupHeader sessions={sessions} anchorId={anchorId} expanded={expanded} onToggle={() => setExpanded((p) => !p)} att={groupAtt}
+    <GlassCard sx={multiDayCardSx(OP_COLOR[head.status] || C.faint)}>
+      <MultiDayGroupHeader sessions={sessions} anchorId={anchorId} expanded={expanded} onToggle={() => setExpanded((p) => !p)} att={groupAtt} alert={alert}
         title={`${companySite(head.company, head.site)} — ${head.title || ""}${head.system ? ` · ${head.system}` : ""}${head.time ? ` ครั้งที่ ${formatRoundLabel(head.time, head.visitCount, head)}` : ""}`} />
 
       {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "ทำกรอบแบ่งงานกันให้ชัดเจนกว่านี้หน่อย มองแยกยาก")
@@ -3237,7 +3216,9 @@ const Operation = () => {
    *    มุมมอง "ทั้งหมด" แสดงเฉพาะงานที่ยังไม่ปิด · งานที่ปิดแล้วรวมเป็นแถบเดียวท้ายรายการ กดไปดูที่แท็บ "เสร็จสิ้น"
    *    (แท็บอื่น/เลือกสถานะเอง/เปิดงานเจาะจง ไม่แยก — ผลตรงตามที่เลือก)
    */
+  const [sort, setSort] = useJobSort("tt-op-sort");
   const splitClosed = effectiveGroup === "all" && !filterStatus && !id;
+  const sectioned = splitClosed && sort === "smart"; // เรียงเอง = รายการเดียวต่อเนื่อง ไม่แบ่งหัวข้อ
   const isClosedGroup = useCallback((sessions) => statusOfJob(sessions[0]) === "ดำเนินการเสร็จสิ้น", [statusOfJob]);
   /**
    * ✅ (17 ต.ค. 2569 ผู้ใช้: "วางลำดับให้เข้าใจง่าย ทำงานมีประสิทธิภาพสูงสุด") — มุมมอง "ทั้งหมด" เรียงตาม "ต้องทำอะไรก่อน"
@@ -3253,7 +3234,8 @@ const Operation = () => {
     return "other";
   }, [daysPastDueMap]);
   const jobGroups = useMemo(() => {
-    if (!splitClosed) return allJobGroups;
+    if (!splitClosed) return sortJobGroups(allJobGroups, sort);
+    if (sort !== "smart") return sortJobGroups(allJobGroups.filter((g) => !isClosedGroup(g)), sort);
     const maxDays = (g) => Math.max(0, ...g.map((e) => daysPastDueMap.get(e._id)?.days ?? 0));
     const reqAt = (g) => Math.min(...g.map((e) => (e.closeRequestedAt ? new Date(e.closeRequestedAt).getTime() : Infinity)));
     return allJobGroups
@@ -3264,7 +3246,7 @@ const Operation = () => {
         || (a.sec === "pending" ? reqAt(a.g) - reqAt(b.g) : 0)
         || a.i - b.i)
       .map((x) => x.g);
-  }, [allJobGroups, splitClosed, sectionOfGroup, daysPastDueMap, isClosedGroup]);
+  }, [allJobGroups, splitClosed, sectionOfGroup, daysPastDueMap, isClosedGroup, sort]);
   const sectionCounts = useMemo(() => {
     const c = {};
     if (splitClosed) jobGroups.forEach((g) => { const k = sectionOfGroup(g); c[k] = (c[k] || 0) + 1; });
@@ -3331,7 +3313,7 @@ const Operation = () => {
   // รีเซ็ตกลับหน้า 1 ทุกครั้งที่ตัวกรอง/คำค้นหา/แท็บ/กลุ่มสถานะเปลี่ยน
   useEffect(() => {
     setPage(1);
-  }, [dateSearch, filterType, filterSystem, filterStatus, filterOP, filterTeam, search, activeTab, statusGroup, filterResponsible, filterMember]);
+  }, [dateSearch, filterType, filterSystem, filterStatus, filterOP, filterTeam, search, activeTab, statusGroup, filterResponsible, filterMember, sort]);
 
   // ✅ เพจจิ้งอิงตาม "งาน" (jobGroups) ไม่ใช่ raw event — กันงานเดียวกันถูกตัดกระจายไปคนละหน้า
   const totalPages = Math.max(1, Math.ceil(jobGroups.length / pageSize));
@@ -3544,7 +3526,7 @@ const Operation = () => {
   const handleDeleteRow = (customerId) => {
     Swal.fire({
       title: "ยืนยันการลบ", text: "เมื่อลบแล้วจะไม่สามารถกู้คืนได้", icon: "warning",
-      showCancelButton: true, confirmButtonColor: "#ef4444", cancelButtonColor: "#6b7280",
+      showCancelButton: true, confirmButtonColor: C.red, cancelButtonColor: C.muted,
       confirmButtonText: "ลบเลย", cancelButtonText: "ยกเลิก",
     }).then(async result => {
       if (result.isConfirmed) {
@@ -3728,25 +3710,27 @@ const Operation = () => {
   const statusTileGroups = [{
     title: "",
     items: [
-      { value: "all", label: "ทั้งหมด", count: Math.max(0, allJobsCount - closedCount), unit: "งาน", icon: <AppsIcon />, color: "#475569" },
+      { value: "all", label: "ทั้งหมด", count: Math.max(0, allJobsCount - closedCount), unit: "งาน", icon: <AppsIcon />, color: C.sub },
       // ✅ (15 ต.ค. 2569 ผู้ใช้: "แถบสถานะงานของช่างแสดงให้ครบแบบแอดมิน แค่เห็นแค่งานของตัวเอง")
       //    ทุกคนเห็นแถบครบเหมือนกัน — ช่างนับจากงานที่ตัวเองเกี่ยวข้อง (server กรองให้แล้ว) · ช่าง: "ขอปิดงานแล้ว" ไม่ใช่เรื่องเร่งด่วนของตัวเอง
       // 🔁 (3 ธ.ค. 2569) ชุดสถานะ: รอยืนยัน + ยืนยันแล้ว + กำลังดำเนินการ = ทั้งหมด (เสมอ)
-      { value: "waiting", label: "รอยืนยัน", count: waitingCount, unit: "งาน", icon: <HourglassTop />, color: "#d97706" },
-      { value: "confirmed", label: "ยืนยันแล้ว", count: confirmedCount, unit: "งาน", icon: <EventAvailable />, color: "#2563eb", sub: lateConfirmed ? `ค้าง ${lateConfirmed}` : undefined },
-      { value: "working", label: "กำลังดำเนินการ", count: workingCount, unit: "งาน", icon: <PendingActions />, color: "#7c3aed", sub: lateWorking ? `ค้าง ${lateWorking}` : undefined },
+      { value: "waiting", label: "รอยืนยัน", count: waitingCount, unit: "งาน", icon: <HourglassTop />, color: C.amber },
+      { value: "confirmed", label: "ยืนยันแล้ว", count: confirmedCount, unit: "งาน", icon: <EventAvailable />, color: C.blue, sub: lateConfirmed ? `ค้าง ${lateConfirmed}` : undefined },
+      { value: "working", label: "กำลังดำเนินการ", count: workingCount, unit: "งาน", icon: <PendingActions />, color: C.purple, sub: lateWorking ? `ค้าง ${lateWorking}` : undefined },
       // ชุดที่ต้องจัดการ — งานชุดเดียวกับด้านบน มองอีกมุม (นับซ้ำกับสถานะได้)
       // ✅ (17 ต.ค. 2569 ผู้ใช้: "ขอแทปงานวันนี้ ดูว่าช่างทำงานไหนบ้าง กดบันทึกเข้างานหรือยัง")
-      { value: "today", label: "งานวันนี้", count: todayCount, unit: "งาน", icon: <Today />, color: "#0f766e" },
+      { value: "today", label: "งานวันนี้", count: todayCount, unit: "งาน", icon: <Today />, color: C.tealDark },
       isAdminOrManager
         ? { value: "pending", label: "คำขอปิดงาน", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ, alert: true }
         : { value: "pending", label: "ขอปิดงานแล้ว", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ },
-      { value: "overdue", label: "ค้างงาน", count: overdueCount, unit: "งาน", icon: <Warning />, color: "#dc2626", alert: true,
+      { value: "overdue", label: "ค้างงาน", count: overdueCount, unit: "งาน", icon: <Warning />, color: C.red, alert: true,
         sub: severeOverdueCount > 0 ? `เกิน 2 สัปดาห์ ${severeOverdueCount}` : undefined },
-      { value: "closed", label: "เสร็จสิ้น", count: closedCount, unit: "งาน", icon: <CheckCircle />, color: "#059669" },
+      { value: "closed", label: "เสร็จสิ้น", count: closedCount, unit: "งาน", icon: <CheckCircle />, color: C.green },
     ],
   }];
   const statusItem = statusTileGroups[0].items.find((i) => i.value === effectiveGroup);
+  // ตัวกรองที่อยู่ในแผ่นเท่านั้น (สถานะ/คน/ค้นหา เห็นบนหน้าอยู่แล้ว)
+  const sheetFilterCount = Math.max(0, activeFilterCount - (search.trim() ? 1 : 0));
   const mobileActiveCount = activeFilterCount + (filterResponsible !== "all" ? 1 : 0) + (filterMember !== "all" ? 1 : 0) + (effectiveGroup && effectiveGroup !== "all" ? 1 : 0);
   const responsibleOptions = (() => {
     const m = new Map();
@@ -3759,14 +3743,14 @@ const Operation = () => {
   })();
   // ✅ ช่องเลือกผู้รับผิดชอบ (รูป/อักษรย่อ + จำนวนงาน) — ชุดเดียวทั้งจอคอม (แถบตัวกรอง) และมือถือ (บนหน้า ไม่ซ่อน)
   const personSelect = (
-    <PersonSelectField
+    <PersonSelectField dense={isMobile}
       label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={filterResponsible} onChange={(v) => { setFilterResponsible(v); setPage(1); }}
       allLabel="ทุกคน" allCount={responsibleOptions.total} unit="งาน"
       options={[
         ...(responsibleOptions.unassigned > 0 ? [{ id: "unassigned", name: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
         ...responsibleOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
       ]}
-      sx={{ width: "100%" }}
+      sx={isMobile ? undefined : { width: "100%" }}
     />
   );
   // ✅ ช่องเลือกผู้เข้างาน — นับทุกคนที่อยู่ในทีม (หัวหน้า + ลูกทีม) แยกรายคน · งานเดียวมีหลายคนนับให้ทุกคน
@@ -3781,14 +3765,14 @@ const Operation = () => {
     return { list: [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th")), noTeam, total: responsibleRows.length };
   })();
   const memberSelect = (
-    <PersonSelectField
+    <PersonSelectField dense={isMobile}
       label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={filterMember} onChange={(v) => { setFilterMember(v); setPage(1); }}
       allLabel="ทุกคน" allCount={memberOptions.total} unit="งาน"
       options={[
         ...(memberOptions.noTeam > 0 ? [{ id: "noteam", name: "ยังไม่มีผู้ปฏิบัติงาน", count: memberOptions.noTeam, unassigned: true }] : []),
         ...memberOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
       ]}
-      sx={{ width: "100%" }}
+      sx={isMobile ? undefined : { width: "100%" }}
     />
   );
   const clearAllOpFilters = () => {
@@ -3806,6 +3790,7 @@ const Operation = () => {
     selectedDate, onDateChange: (d) => { setSelectedDate(d); setShowAll(false); },
     onClearAll: clearAllOpFilters,
     activeCount: activeFilterCount,
+    sortSelect: !id ? <JobSortSelect value={sort} onChange={setSort} /> : null,
     peopleSelect: isAdminOrManager && activeTab !== 1 && !id && responsibleOptions.total > 0 ? personSelect : null,
     memberSelect: isAdminOrManager && activeTab !== 1 && !id && memberOptions.total > 0 ? memberSelect : null,
   };
@@ -3816,13 +3801,13 @@ const Operation = () => {
   const closedBar = hiddenClosedCount > 0 ? (
     <ButtonBase onClick={() => { setStatusGroup("closed"); setPage(1); window.scrollTo({ top: 0, behavior: "smooth" }); }}
       sx={{ width: "100%", mt: 1.5, mb: 1, px: 2, py: 1.5, gap: 1.25, justifyContent: "flex-start", borderRadius: 3, fontFamily: "inherit",
-        border: "1px dashed #a7f3d0", bgcolor: "#f0fdf4", "&:hover": { bgcolor: "#dcfce7" } }}>
-      <CheckCircle sx={{ fontSize: 20, color: "#059669" }} />
+        border: `1px dashed ${C.greenLine}`, bgcolor: C.greenSoft, "&:hover": { bgcolor: C.greenTint } }}>
+      <CheckCircle sx={{ fontSize: 20, color: C.green }} />
       <Box sx={{ flex: 1, minWidth: 0, textAlign: "left" }}>
-        <Typography sx={{ fontSize: "0.88rem", fontWeight: 800, color: "#065f46" }}>งานที่ปิดแล้ว {hiddenClosedCount} งาน</Typography>
-        <Typography sx={{ fontSize: "0.74rem", color: "#047857" }}>แยกไว้ไม่ให้ปนกับงานที่กำลังทำ — กดเพื่อดูในแท็บ “เสร็จสิ้น”</Typography>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.greenDark }}>งานที่ปิดแล้ว {hiddenClosedCount} งาน</Typography>
+        <Typography sx={{ fontSize: FS.xs, color: C.greenDark }}>แยกไว้ไม่ให้ปนกับงานที่กำลังทำ — กดเพื่อดูในแท็บ “เสร็จสิ้น”</Typography>
       </Box>
-      <ChevronRight sx={{ color: "#059669" }} />
+      <ChevronRight sx={{ color: C.green }} />
     </ButtonBase>
   ) : null;
   const pageFrom = jobGroups.length ? (page - 1) * pageSize + 1 : 0;
@@ -3830,7 +3815,7 @@ const Operation = () => {
   const paginationBar = (
     <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" justifyContent="space-between" gap={1.25} sx={{ mt: 2, mb: 1 }}>
       <Stack direction="row" alignItems="center" gap={1.5}>
-        <Typography sx={{ fontSize: "0.78rem", color: "#64748b", fontVariantNumeric: "tabular-nums" }}>
+        <Typography sx={{ fontSize: FS.sm, color: C.muted, fontVariantNumeric: "tabular-nums" }}>
           {totalPages > 1 ? `แสดง ${pageFrom}–${pageTo} จาก ${jobGroups.length} งาน` : `${jobGroups.length} งาน`}
         </Typography>
         {!isMobile && (
@@ -3855,42 +3840,14 @@ const Operation = () => {
           🐛 เดิมบนมือถือ ชื่อหน้ากับแถวปุ่มตกคนละบรรทัด (flexWrap ทำให้ปุ่ม 5 ตัวห่อลงมาเป็นแถบของ
           ตัวเอง) กินความสูงเกือบ 150px ก่อนถึงเนื้อหา
           ✅ บังคับบรรทัดเดียวบนจอแคบ + ย่อปุ่มกลมเหลือ 34px ให้พอดีจอ 393px */}
-      {/* ✅ (19 ต.ค. 2569 "ขนาด กรอบ ระยะให้เท่ากันทุกหน้า") หัวเพจกล่องขาวชุดเดียวกับหน้าอื่นในกลุ่ม (PageKit.PageHeader) */}
-      <PageHeader
-        icon={<AssignmentTurnedInRounded />}
-        title="การดำเนินงาน"
-        subtitle={loading
-                ? "กำลังโหลด..."
-                // 🔁 (17 ต.ค. 2569) เดิม "611 รายการ" (นับวันเข้างาน) ขัดกับแถบสถานะ "ทั้งหมด 61" (นับงาน) — ใช้หน่วย "งาน" ให้ตรงกัน
-                : `${Math.max(0, allJobsCount - closedCount)} งานที่ยังไม่ปิด · ปิดแล้ว ${closedCount}${activeFilterCount > 0 ? ` · กรอง ${activeFilterCount} เงื่อนไข` : ""}`}
-        actions={
-        <Stack direction="row" gap={{ xs: 0.5, sm: 1 }} flexShrink={0}>
-          {/* ✅ มือถือ: ปุ่มสถานะ/ค้นหา/ตัวกรอง — เปิดแผ่นล่าง */}
-          {/* ✅ มือถือ (ผู้ใช้: "ปุ่มไม่ชัดเจน มองยาก"): เดิมเป็นไอคอนกลม 5 ปุ่มคนละแบบเรียงกัน เดาไม่ออกว่าอันไหนคืออะไร
-              → เหลือ 2 ปุ่ม: "ตัวกรอง" มีป้ายข้อความ + เมนู ⋮ (รีเฟรช · มุมมองการ์ด/ตาราง · ส่งออก Excel) */}
-          {isMobile && activeTab !== 1 && (
-            <Badge badgeContent={mobileActiveCount} color="error" sx={{ "& .MuiBadge-badge": { fontSize: "0.6rem", height: 16, minWidth: 16 } }}>
-              <Button
-                aria-label="สถานะ ค้นหา และตัวกรอง" onClick={() => setMobileSheetOpen(true)}
-                startIcon={<Tune sx={{ fontSize: "18px !important" }} />}
-                sx={{
-                  height: 38, px: 1.5, borderRadius: 2.5, textTransform: "none", fontWeight: 800, fontSize: "0.85rem",
-                  border: "1px solid", borderColor: mobileActiveCount ? "#334155" : "divider",
-                  color: "#334155", bgcolor: mobileActiveCount ? "#f1f5f9" : "background.paper",
-                }}
-              >
-                ตัวกรอง
-              </Button>
-            </Badge>
-          )}
-          {isMobile && (
-            <>
-              <IconButton
-                aria-label="เมนูเพิ่มเติม" onClick={(e) => setHeaderMenuAnchor(e.currentTarget)}
-                sx={{ width: 38, height: 38, borderRadius: 2.5, border: "1px solid", borderColor: "divider" }}
-              >
-                <MoreVert sx={{ fontSize: 20 }} />
-              </IconButton>
+      {/* 🔁 (4 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือดูไม่ค่อยคลีน ดูยาก การจัดวางยังไม่ลงตัว")
+          มือถือ: ตัดชื่อหน้า (ซ้ำกับแท็บด้านบน) → แถวเดียว ค้นหา · ตัวกรอง · ⋮ */}
+      {isMobile ? (
+        <Box sx={MOBILE_GUTTER}>
+        <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหางาน โครงการ เลข Job">
+          <IconButton aria-label="เมนูเพิ่มเติม" onClick={(e) => setHeaderMenuAnchor(e.currentTarget)} sx={{ width: 40, height: 40, flexShrink: 0, mr: -1 }}>
+            <MoreVert sx={{ fontSize: 21 }} />
+          </IconButton>
               <Menu
                 anchorEl={headerMenuAnchor} open={Boolean(headerMenuAnchor)} onClose={() => setHeaderMenuAnchor(null)}
                 anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
@@ -3910,9 +3867,18 @@ const Operation = () => {
                   </MenuItem>
                 )}
               </Menu>
-            </>
-          )}
-          {!isMobile && (<>
+        </MobileSearch>
+        </Box>
+      ) : (
+      <PageHeader
+        icon={<AssignmentTurnedInRounded />}
+        title="การดำเนินงาน"
+        subtitle={loading
+                ? "กำลังโหลด..."
+                // 🔁 (17 ต.ค. 2569) เดิม "611 รายการ" (นับวันเข้างาน) ขัดกับแถบสถานะ "ทั้งหมด 61" (นับงาน) — ใช้หน่วย "งาน" ให้ตรงกัน
+                : `${Math.max(0, allJobsCount - closedCount)} งานที่ยังไม่ปิด · ปิดแล้ว ${closedCount}${activeFilterCount > 0 ? ` · กรอง ${activeFilterCount} เงื่อนไข` : ""}`}
+        actions={
+        <Stack direction="row" gap={1} flexShrink={0}>
           <Tooltip title="รีเฟรช">
             <IconButton onClick={() => fetchEventsFromDB()}
               sx={ICON_BTN_SX}>
@@ -3933,10 +3899,10 @@ const Operation = () => {
           {isAdminOrManager && (
             <ExportExcelButton onClick={handleExportExcel} loading={exporting} disabled={jobGroups.length === 0} count={jobGroups.length} unit="งาน" />
           )}
-          </>)}
         </Stack>
         }
       />
+      )}
 
       {/* ✅ เดิมเป็นแถบ Alert สีฟ้าเต็มความกว้างเขียนว่า "กรองเฉพาะงาน: ..." ซึ่งกินที่และอ่านแล้วเหมือน
           คำเตือนว่ามีอะไรผิด ทั้งที่เป็นเรื่องปกติ (กดมาจากลิงก์เจาะจงงาน) — ย่อเหลือแถบเล็กๆ บรรทัดเดียว
@@ -3948,12 +3914,12 @@ const Operation = () => {
           ⚠️ ยังกรองเหลืองานเดียวเหมือนเดิม — ลิงก์ /operation/:id มาจากหลายที่ ถ้าไม่กรองงานอาจไม่อยู่ในหน้านี้ */}
       {selectedEvent && (
         <Stack direction="row" alignItems="center" gap={1.25}
-          sx={{ mb: 2, px: 1.5, py: 1.1, borderRadius: 2.5, bgcolor: "#fff", border: "1px solid #e6e9ef", borderLeft: "4px solid #2563eb" }}>
+          sx={{ mb: 2, px: 1.5, py: 1.1, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}`, borderLeft: `4px solid ${C.blue}` }}>
           <Box flex={1} minWidth={0}>
-            <Typography sx={{ fontSize: "0.7rem", fontWeight: 800, color: "#64748b" }}>กำลังดูเฉพาะงานนี้</Typography>
-            <Typography title={focusedJob.name} noWrap sx={{ fontSize: "0.9rem", fontWeight: 800, color: "#0f172a" }}>{focusedJob.name}</Typography>
+            <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: C.muted }}>กำลังดูเฉพาะงานนี้</Typography>
+            <Typography title={focusedJob.name} noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>{focusedJob.name}</Typography>
             {focusedJob.tags.length > 0 && (
-              <Typography noWrap sx={{ fontSize: "0.74rem", color: "#64748b" }}>{focusedJob.tags.join(" · ")}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{focusedJob.tags.join(" · ")}</Typography>
             )}
           </Box>
           <Tooltip title="ดูงานนี้ในปฏิทิน">
@@ -3961,12 +3927,12 @@ const Operation = () => {
               // งานที่ยังไม่ลงตาราง → หน้า "งานใหม่" (ตารางงานไม่มีแผงแผนล่วงหน้าแล้ว 10 ต.ค. 2569)
               if (selectedEvent.unscheduled) { navigate("/jobs/intake"); return; }
               navigate(`/event?event=${selectedEvent._id}&date=${moment(selectedEvent.start).format("YYYY-MM-DD")}&t=${Date.now()}`);
-            }} sx={{ width: 38, height: 38, border: "1px solid #e6e9ef", borderRadius: 2, color: "#334155" }}>
+            }} sx={{ width: 38, height: 38, border: `1px solid ${C.line}`, borderRadius: 2, color: C.text }}>
               <CalendarMonth sx={{ fontSize: 19 }} />
             </IconButton>
           </Tooltip>
           <Button size="small" variant="outlined" onClick={() => navigate("/operation")}
-            sx={{ ...MBTN.outline("#2563eb"), ...SBTN, flexShrink: 0, height: 38, whiteSpace: "nowrap" }}>
+            sx={{ ...MBTN.outline(C.blue), ...SBTN, flexShrink: 0, height: 38, whiteSpace: "nowrap" }}>
             ดูทั้งหมด
           </Button>
         </Stack>
@@ -4015,68 +3981,41 @@ const Operation = () => {
               {/* ✅ แถบสถานะกดสลับได้ทันที (ผู้ใช้: "ยังดูงานที่ค้างยาก") — ค้างงานเป็นแดงเห็นชัดตั้งแต่เปิดหน้า
                   ไม่ต้องเปิดแผ่นตัวกรองก่อน · เลื่อนแนวนอนได้ถ้ามีหลายสถานะ */}
               {!id && (
-                <Box sx={{ display: "flex", gap: 0.75, overflowX: "auto", mx: -1.5, px: 1.5, pb: 0.5, mb: 1, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-                  {/* 🔁 (10 พ.ย. 2569 ผู้ใช้: "หน้าดำเนินงานในมือถือยังดูรก") เดือนที่ดูอยู่ = ชิปแรกของแถบ (แตะเปิดตัวกรอง) · ไม่ต้องมีแถวแยก */}
-                  <Box component="button" type="button" onClick={() => setMobileSheetOpen(true)}
-                    sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.5, height: 36, pl: 1.1, pr: 0.75, borderRadius: 999, cursor: "pointer",
-                      font: "inherit", fontSize: "0.84rem", fontWeight: 800, whiteSpace: "nowrap", border: "1px solid #e6e9ef", bgcolor: "#f8fafc", color: "#334155" }}>
-                    <CalendarMonth sx={{ fontSize: 17, color: "#64748b" }} />
-                    {showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")}
-                    <ExpandMore sx={{ fontSize: 18, color: "#94a3b8" }} />
-                  </Box>
-                  <Box sx={{ width: "1px", flexShrink: 0, my: 0.75, bgcolor: "#e6e9ef" }} />
+                <Box sx={MOBILE_GUTTER}>
                   {/* ⚠️ ค้างงานอยู่ถัดจาก "ทั้งหมด" เสมอ — เห็นได้โดยไม่ต้องเลื่อนแถบ */}
-                  {[...statusTileGroups[0].items].sort((x, y) => ({ all: -3, today: -2, overdue: -1 }[x.value] || 0) - ({ all: -3, today: -2, overdue: -1 }[y.value] || 0)).map((it) => {
-                    const on = effectiveGroup === it.value;
-                    const hot = it.alert && it.count > 0;
-                    return (
-                      <Box key={it.value} component="button" type="button" onClick={() => { setStatusGroup(it.value); setPage(1); }}
-                        sx={{
-                          flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.75, height: 36, px: 1.5, borderRadius: 999, cursor: "pointer",
-                          font: "inherit", fontSize: "0.84rem", fontWeight: 800, whiteSpace: "nowrap",
-                          border: `1px solid ${on ? (hot ? "#fecaca" : "#bfdbfe") : "#e6e9ef"}`,
-                          bgcolor: on ? (hot ? "#fef2f2" : "#eff6ff") : "#fff",
-                          color: on ? (hot ? "#b91c1c" : "#1d4ed8") : "#334155",
-                        }}>
-                        {it.shortLabel || it.label}
-                        <Box component="span" sx={{
-                          minWidth: 22, height: 22, px: 0.6, borderRadius: 999, display: "inline-flex", alignItems: "center", justifyContent: "center",
-                          fontSize: "0.74rem", fontWeight: 900,
-                          bgcolor: hot ? "#dc2626" : on ? "#2563eb" : "#f1f5f9", color: hot || on ? "#fff" : "#64748b",
-                        }}>{it.count}</Box>
-                      </Box>
-                    );
-                  })}
+                  <MobileStatusPills value={effectiveGroup} onChange={(v) => { setStatusGroup(v); setPage(1); }}
+                    items={[...statusTileGroups[0].items].sort((x, y) => ({ all: -3, overdue: -2, today: -1 }[x.value] || 0) - ({ all: -3, overdue: -2, today: -1 }[y.value] || 0))} />
+                  {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "หน้ามือถือให้เลือกดูผู้รับผิดชอบง่ายๆด้วย ไม่ซ่อนไว้") */}
+                  <MobileFilterRow count={sheetFilterCount} onOpen={() => setMobileSheetOpen(true)}>
+                    <MobileFilterPill label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} on={!showAll && !!selectedDate} onClick={() => setMobileSheetOpen(true)} />
+                    {isAdminOrManager && activeTab !== 1 && responsibleOptions.total > 0 && <>{personSelect}{memberSelect}</>}
+                    <JobSortSelect dense value={sort} onChange={setSort} />
+                  </MobileFilterRow>
                 </Box>
               )}
-              {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "หน้ามือถือให้เลือกดูผู้รับผิดชอบง่ายๆด้วย ไม่ซ่อนไว้") */}
-              {isAdminOrManager && !id && activeTab !== 1 && responsibleOptions.total > 0 && (
-                <Box sx={{ mb: 1, display: "flex", gap: 1, "& > *": { flex: 1, minWidth: 0 } }}>{personSelect}{memberSelect}</Box>
-              )}
               <Stack direction="row" gap={0.75} flexWrap="wrap" alignItems="center" sx={{ mb: 1.5, "&:empty": { display: "none" } }}>
-                {id && <Chip size="small" onClick={() => setMobileSheetOpen(true)} label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} sx={{ fontWeight: 700, bgcolor: "#fff", border: "1px solid #e6e9ef", color: "#334155" }} />}
-                {search.trim() && <Chip size="small" label={`ค้นหา: ${search.trim()}`} onDelete={() => setSearch("")} sx={{ fontWeight: 700 }} />}
-                {filterOP && <Chip size="small" label={`สถานะ: ${filterOP}`} onDelete={() => setFilterOP("")} sx={{ fontWeight: 700 }} />}
-                {filterType && <Chip size="small" label={`ประเภท: ${filterType}`} onDelete={() => setFilterType("")} sx={{ fontWeight: 700 }} />}
-                {filterSystem && <Chip size="small" label={`ระบบ: ${filterSystem}`} onDelete={() => setFilterSystem("")} sx={{ fontWeight: 700 }} />}
-                {filterTeam && <Chip size="small" label={`ทีม: ${filterTeam}`} onDelete={() => setFilterTeam("")} sx={{ fontWeight: 700 }} />}
+                {id && <Chip size="small" onClick={() => setMobileSheetOpen(true)} label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} sx={{ fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${C.line}`, color: C.text }} />}
+                {filterOP && <Chip size="small" label={`สถานะ: ${filterOP}`} onDelete={() => setFilterOP("")} sx={{ fontWeight: FW.semi }} />}
+                {filterType && <Chip size="small" label={`ประเภท: ${filterType}`} onDelete={() => setFilterType("")} sx={{ fontWeight: FW.semi }} />}
+                {filterSystem && <Chip size="small" label={`ระบบ: ${filterSystem}`} onDelete={() => setFilterSystem("")} sx={{ fontWeight: FW.semi }} />}
+                {filterTeam && <Chip size="small" label={`ทีม: ${filterTeam}`} onDelete={() => setFilterTeam("")} sx={{ fontWeight: FW.semi }} />}
               </Stack>
               <SwipeableDrawer onOpen={() => {}} disableSwipeToOpen transitionDuration={{ enter: 260, exit: 200 }}
                 anchor="bottom" open={mobileSheetOpen} onClose={() => setMobileSheetOpen(false)}
                 PaperProps={{ className: "tt-swipe-native", sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "88vh" } }}
               >
-                <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: "#cbd5e1", mx: "auto", mb: 1.25, flexShrink: 0 }} />
+                <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: C.lineStrong, mx: "auto", mb: 1.25, flexShrink: 0 }} />
                 <Stack direction="row" alignItems="center" sx={{ mb: 1.5, flexShrink: 0 }}>
-                  <Typography sx={{ flex: 1, fontWeight: 800, fontSize: "1rem" }}>สถานะและตัวกรอง</Typography>
+                  <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg }}>สถานะและตัวกรอง</Typography>
                   {mobileActiveCount > 0 && (
-                    <Button size="small" onClick={() => { clearAllOpFilters(); setStatusGroup("all"); }} sx={{ textTransform: "none", fontWeight: 700, color: "#dc2626" }}>
+                    <Button size="small" onClick={() => { clearAllOpFilters(); setStatusGroup("all"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>
                       ล้างทั้งหมด
                     </Button>
                   )}
                   <IconButton size="small" aria-label="ปิด" onClick={() => setMobileSheetOpen(false)}><Close /></IconButton>
                 </Stack>
                 <Box sx={{ overflowY: "auto", mx: -2, px: 2, pb: 1 }}>
-                  <Typography sx={{ fontSize: "0.78rem", fontWeight: 800, color: "text.secondary", mb: 0.75 }}>สถานะ</Typography>
+                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: "text.secondary", mb: 0.75 }}>สถานะ</Typography>
                   <Box sx={{ "& > div": { mb: 1.75 } }}>
                     <ViewTiles value={effectiveGroup} onChange={setStatusGroup} isMobile groups={statusTileGroups} />
                   </Box>
@@ -4084,7 +4023,7 @@ const Operation = () => {
                 </Box>
                 <Button
                   fullWidth variant="contained" onClick={() => setMobileSheetOpen(false)}
-                  sx={{ mt: 1.5, flexShrink: 0, py: 1.1, textTransform: "none", fontWeight: 800, borderRadius: 2.5, boxShadow: "none", bgcolor: "#334155", "&:hover": { bgcolor: "#1e293b", boxShadow: "none" } }}
+                  sx={{ mt: 1.5, flexShrink: 0, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
                 >
                   ดูผลลัพธ์ {sortedEvents.length} รายการ
                 </Button>
@@ -4109,14 +4048,14 @@ const Operation = () => {
           ) : sortedEvents.length === 0 ? (
             <Box sx={{ textAlign: "center", py: 10, color: "text.secondary" }}>
               <FolderOpen sx={{ fontSize: 56, opacity: 0.25, mb: 1 }} />
-              <Typography fontWeight={600}>ไม่พบรายการ</Typography>
+              <Typography fontWeight={FW.semi}>ไม่พบรายการ</Typography>
               <Typography variant="body2" color="text.disabled">ลองเปลี่ยนเงื่อนไขการค้นหา</Typography>
             </Box>
           ) : tableView ? (
             /* ✅ มุมมองตาราง — กดแถวแล้วสลับกลับไปมุมมองการ์ดพร้อมไฮไลต์งานนั้น (การ์ดคือที่เดียวที่
                จัดการงานได้จริง: แนบเอกสาร/เช็คอิน/คอมเมนต์) จึงไม่ทำ dialog ซ้อนอีกชั้นให้ซับซ้อน */
             <>
-            <OperationTable
+            <OperationTable sort={sort} onSort={setSort}
               showValue={isAdminOrManager}
               onSaveValue={async (job, v, meta = {}) => {
                 if (!(await handleStatusUpdate(job.sessions[0]._id, { workValue: v, ...meta }))) return;
@@ -4140,7 +4079,7 @@ const Operation = () => {
                   สูงกว่าการ์ดงานวันเดียวเสมอ วางคู่กันแล้วดูไม่เท่ากัน/ไม่สวย คอลัมน์เดียวเรียงยาวลงมา
                   แทนจะเนียนตากว่า ไม่มีปัญหาความสูงไม่เท่ากันให้กวนตาอีก */}
               {pagedGroups.map((sessions, idx) => {
-                const section = splitClosed ? sectionOfGroup(sessions) : null;
+                const section = sectioned ? sectionOfGroup(sessions) : null;
                 const showSection = section && (idx === 0 || sectionOfGroup(pagedGroups[idx - 1]) !== section);
                 // ✅ ในมุมมอง "ค้างงาน" ให้เห็นความรุนแรงต่างกันชัดๆ ก่อนเปิดการ์ด — เลย 1 สัปดาห์
                 // = แจ้งเตือนสีเหลือง (ให้ทันเห็นก่อน), เลย 2 สัปดาห์ = ค้างงานเต็มตัวสีแดง
@@ -4158,15 +4097,15 @@ const Operation = () => {
                   <Box
                     id={isHighlighted ? `job-card-${highlightJobId}` : undefined}
                     sx={{
-                      mb: 2, minWidth: 0,
+                      mb: { xs: 1.25, sm: 2 }, mx: { xs: 0.5, sm: 0 }, minWidth: 0,
                       ...(isHighlighted && {
                         borderRadius: 3,
-                        outline: "3px solid #f59e0b",
+                        outline: `3px solid ${C.amber}`,
                         outlineOffset: 2,
                         animation: "highlightPulse 0.9s ease-in-out 3",
                         "@keyframes highlightPulse": {
-                          "0%, 100%": { outlineColor: alpha("#f59e0b", 1) },
-                          "50%": { outlineColor: alpha("#f59e0b", 0.15) },
+                          "0%, 100%": { outlineColor: alpha(C.amber, 1) },
+                          "50%": { outlineColor: alpha(C.amber, 0.15) },
                         },
                       }),
                     }}>
@@ -4181,17 +4120,17 @@ const Operation = () => {
                           sx={{
                             // 🔁 (12 พ.ย. 2569 ผู้ใช้: "คำขอปิดงานให้ห่างจากการ์ดงานให้ดูดีไม่สับสน · ยังดูรก ตาลาย")
                             //    แถบแยกจากการ์ด (มีช่องไฟ) บรรทัดเดียว · ปุ่ม "ตรวจสอบ" เล็กชิดขวา (เดิมปุ่มน้ำเงินเต็มแถว)
-                            mb: 1, py: 1, px: 1.25, borderRadius: "12px",
+                            mb: { xs: 0.75, sm: 1 }, py: 1, px: 1.25, borderRadius: "14px",
                             // 🔁 (12 พ.ย. 2569 ผู้ใช้: "หน้าแรก ... สีสัน ... ตาลาย") โทนน้ำเงินของแอป (เดิมฟ้าอมเขียว) ไม่เพิ่มสีใหม่ในหน้า
-                            bgcolor: "#fff7ed", border: `1px solid ${alpha(CLOSE_REQ, 0.45)}`,
+                            bgcolor: alpha(CLOSE_REQ, 0.05), border: { xs: 0, sm: `1px solid ${alpha(CLOSE_REQ, 0.18)}` },
                           }}>
                           <Stack direction="row" alignItems="center" gap={1} sx={{ flex: 1, minWidth: 0 }}>
-                            <Box sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: CLOSE_REQ, color: "#fff", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                            <Box sx={{ width: 30, height: 30, borderRadius: "50%", bgcolor: alpha(CLOSE_REQ, 0.12), color: CLOSE_REQ, display: "grid", placeItems: "center", flexShrink: 0 }}>
                               <AssignmentTurnedIn sx={{ fontSize: 17 }} />
                             </Box>
                             <Box sx={{ minWidth: 0 }}>
-                              <Typography noWrap sx={{ fontSize: "0.86rem", fontWeight: 800, color: "#9a3412", lineHeight: 1.3 }}>รออนุมัติปิดงาน</Typography>
-                              <Typography noWrap sx={{ fontSize: "0.74rem", color: "#475569" }}>
+                              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.orangeDark, lineHeight: 1.3 }}>รออนุมัติปิดงาน</Typography>
+                              <Typography noWrap sx={{ fontSize: FS.xs, color: C.sub }}>
                                 {req.closeRequestedBy || "ช่าง"}{req.closeRequestedAt ? ` · ขอเมื่อ ${moment(req.closeRequestedAt).locale("th").fromNow()}` : ""}
                               </Typography>
                             </Box>
@@ -4202,8 +4141,8 @@ const Operation = () => {
                               // เลื่อนแผงไปที่กล่องคำขอปิดงาน (อยู่ในการ์ดหลักของกลุ่ม = sessions[0])
                               setTimeout(() => document.getElementById(`close-req-${sessions[0]._id}`)?.scrollIntoView({ behavior: "smooth", block: "start" }), 450);
                             }}
-                            sx={{ flexShrink: 0, height: 36, px: 1.75, borderRadius: "10px", textTransform: "none", fontWeight: 800, fontSize: "0.84rem",
-                              bgcolor: CLOSE_REQ, backgroundImage: "none", "&:hover": { bgcolor: "#c2410c" } }}>
+                            sx={{ flexShrink: 0, height: 36, px: 1.75, borderRadius: "10px", textTransform: "none", fontWeight: FW.bold, fontSize: FS.base,
+                              bgcolor: CLOSE_REQ, backgroundImage: "none", "&:hover": { bgcolor: C.orangeDark } }}>
                             ตรวจสอบ
                           </Button>
                         </Stack>
@@ -4212,19 +4151,21 @@ const Operation = () => {
                     {daysPastDue !== null && daysPastDue !== undefined && (
                       <Stack direction="row" alignItems="center" gap={0.75}
                         sx={{
+                          display: { xs: "none", sm: "flex" }, // มือถืออยู่ในการ์ด (alert)
                           mb: 0.75, py: 0.6, px: 1.25, borderRadius: "10px", width: "fit-content",
                           // 🔁 (12 พ.ย. 2569) แถบค้างงานเบาลง: พื้นขาว ขอบ/ตัวหนังสือสีเตือน (เดิมพื้นชมพูทั้งแถบ ตาลาย)
-                          bgcolor: severeOverdue ? "#fef2f2" : "#fffbeb", border: 0,
+                          bgcolor: severeOverdue ? C.redSoft : C.amberSoft, border: 0,
                         }}>
-                        <Warning sx={{ fontSize: 16, color: severeOverdue ? "#dc2626" : "#d97706" }} />
-                        <Typography sx={{ fontSize: "0.8rem", fontWeight: 900, color: severeOverdue ? "#b91c1c" : "#92400e" }}>
+                        <Warning sx={{ fontSize: 16, color: severeOverdue ? C.red : C.amber }} />
+                        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: severeOverdue ? C.redDark : C.amberDark }}>
                           {severeOverdue ? `ค้างงาน ${daysPastDue} วัน` : `เลยกำหนด ${daysPastDue} วัน`}
                         </Typography>
-                        <Typography sx={{ fontSize: "0.74rem", color: severeOverdue ? "#b91c1c" : "#92400e", opacity: 0.8 }}>· ยังไม่ปิดงาน</Typography>
+                        <Typography sx={{ fontSize: FS.xs, color: severeOverdue ? C.redDark : C.amberDark, opacity: 0.8 }}>· ยังไม่ปิดงาน</Typography>
                       </Stack>
                     )}
                     <JobGroupBlock
                       sessions={sessions}
+                      alert={daysPastDue != null ? { text: severeOverdue ? `ค้างงาน ${daysPastDue} วัน` : `เลยกำหนด ${daysPastDue} วัน`, color: severeOverdue ? C.red : C.amberDark } : null}
                       onMore={openRowMenu}
                       currentUser={currentUser}
                       onAssignResponsible={handleAssignResponsible}
@@ -4312,7 +4253,7 @@ const Operation = () => {
 
       {/* Confirm Delete File */}
       <Dialog open={confirmOpen} onClose={() => setConfirmOpen(false)} PaperProps={{ sx: { borderRadius: 3 } }}>
-        <DialogTitle sx={{ fontWeight: 700 }}>ยืนยันการลบไฟล์</DialogTitle>
+        <DialogTitle sx={{ fontWeight: FW.semi }}>ยืนยันการลบไฟล์</DialogTitle>
         <DialogContent>
           <DialogContentText>ต้องการลบไฟล์นี้หรือไม่? การลบไม่สามารถย้อนกลับได้</DialogContentText>
         </DialogContent>
@@ -4333,7 +4274,7 @@ const Operation = () => {
         onClose={() => setSnackbar(p => ({ ...p, open: false }))}
         anchorOrigin={{ vertical: "bottom", horizontal: "center" }}>
         <Alert severity={snackbar.severity} onClose={() => setSnackbar(p => ({ ...p, open: false }))}
-          sx={{ borderRadius: 2, fontWeight: 600 }}>
+          sx={{ borderRadius: 2, fontWeight: FW.semi }}>
           {snackbar.msg}
         </Alert>
       </Snackbar>

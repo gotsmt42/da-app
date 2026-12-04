@@ -44,7 +44,7 @@ export async function exportAttendance(rows, byPerson, { periodLabel, filterLabe
       { key: "site", header: "โครงการ", width: 28, wrap: true },
       { key: "job", header: "งาน", width: 24, wrap: true },
       { key: "team", header: "ทีม", width: 24, wrap: true },
-      { key: "place", header: "ตำแหน่ง", width: 22, color: (v) => (String(v).startsWith("ตรง") ? "FF059669" : String(v).startsWith("มี GPS") ? "FF0F172A" : "FFB45309") },
+      { key: "place", header: "ตำแหน่ง", width: 22, color: (v) => (String(v).startsWith("ตรง") ? "FF16A34A" : String(v).startsWith("มี GPS") ? "FF0F172A" : "FFB45309") },
       { key: "note", header: "หมายเหตุ", width: 24, wrap: true },
     ],
     rows: sorted.map((r) => ({
