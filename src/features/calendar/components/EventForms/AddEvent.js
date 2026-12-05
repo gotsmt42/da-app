@@ -5,6 +5,7 @@ import { createRoot } from "react-dom/client";
 import SitePhotos from "@/shared/ui/SitePhotos";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 import { attachSheetPicker, bindSheetDrag, SORTER } from "@/shared/utils/sheetPicker";
+import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 import { personTsRender, PERSON_TS_CSS } from "@/shared/utils/personTsRender";
 import { showTeamOverlapWarning } from "@/shared/utils/teamOverlapWarning";
 import { mountThaiDatePickers } from "@/shared/components/mountThaiDatePickers";
@@ -1547,7 +1548,7 @@ export const getAddEvent = async ({
             <div class="ae-sheet-list"></div>
           </div>`;
         const list = ov.querySelector(".ae-sheet-list");
-        const input = ov.querySelector("input");
+        const input = tapToType(ov.querySelector("input"));
         const cur = pickSelect?.value || "";
         const draw = () => {
           const q = input.value.trim().toLowerCase();
@@ -1584,7 +1585,8 @@ export const getAddEvent = async ({
         });
         popup.appendChild(ov);
         // มือถือ: ไม่เด้งคีย์บอร์ดทันที (บังรายการ) · คอม: โฟกัสช่องค้นหาเลย
-        if (window.matchMedia("(min-width: 601px)").matches) setTimeout(() => input.focus(), 50);
+        // แท็บเล็ต/มือถือ (จอสัมผัส) ไม่โฟกัสเอง — จอกว้างแต่ก็มีคีย์บอร์ดบนจอมาบังรายการเหมือนกัน
+        if (window.matchMedia("(min-width: 601px)").matches && !isTouchUi()) setTimeout(() => input.focus(), 50);
       };
       document.getElementById("ae-contractPickBtn")?.addEventListener("click", openContractSheet);
       pickSelect?.addEventListener("change", () => {

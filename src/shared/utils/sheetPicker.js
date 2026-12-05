@@ -9,6 +9,7 @@
  */
 import { FS, FW, C } from "@/shared/theme";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
+import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 
 const CSS = `
 .tt-sheet { position: absolute; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15,23,42,.45); animation: tt-sheet-fade .15s ease; }
@@ -151,7 +152,7 @@ export function openSheetPicker({ host, title, items, current = "", allowCreate 
       <div class="tt-sheet-list"></div>
     </div>`;
   const list = ov.querySelector(".tt-sheet-list");
-  const input = ov.querySelector("input");
+  const input = tapToType(ov.querySelector("input"));
   const draw = () => {
     const q = input.value.trim();
     const ql = q.toLowerCase();
@@ -178,7 +179,8 @@ export function openSheetPicker({ host, title, items, current = "", allowCreate 
   });
   host.appendChild(ov);
   // คอม: โฟกัสช่องค้นหาเลย · มือถือ: ไม่เด้งคีย์บอร์ดทันที (จะบังรายการ)
-  if (window.matchMedia("(min-width: 601px)").matches) setTimeout(() => input.focus(), 50);
+  // แท็บเล็ต/มือถือ (จอสัมผัส) ไม่โฟกัสเอง — จอกว้างแต่ก็มีคีย์บอร์ดบนจอมาบังรายการเหมือนกัน
+  if (window.matchMedia("(min-width: 601px)").matches && !isTouchUi()) setTimeout(() => input.focus(), 50);
 }
 
 /**

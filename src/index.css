@@ -76,3 +76,12 @@ table, .fc, input[type="number"] {
 .swal2-container {
   z-index: 20000 !important;
 }
+
+/* ✅ (5 ธ.ค. 2569 ผู้ใช้: "มันบังช่องกรอกซะเยอะ") คีย์บอร์ดมือถือเปิดอยู่ → หน้าต่างทุกชนิดใช้แค่พื้นที่ที่มองเห็น
+   --tt-kb / .tt-kb-open ตั้งจาก shared/utils/keyboardInset.js (= 0 เมื่อเบราว์เซอร์ย่อหน้าเว็บให้เองแล้ว)
+   - Dialog ของ MUI: ย่อกล่องที่จัดกึ่งกลาง → หน้าต่างขึ้นมาอยู่กลางส่วนที่เหลือ · หน้าต่างเต็มจอ ปุ่มท้ายโผล่พ้นคีย์บอร์ด
+   - แผ่นเลื่อนจากล่าง (Drawer) / กล่อง Swal / แผ่นเลือกในฟอร์มงาน: ยกขอบล่างขึ้นเท่าคีย์บอร์ด */
+.tt-kb-open .MuiDialog-container { height: calc(100% - var(--tt-kb, 0px)); }
+.tt-kb-open .MuiDrawer-paperAnchorBottom { bottom: var(--tt-kb, 0px); max-height: calc(100% - var(--tt-kb, 0px) - 24px); }
+.tt-kb-open .swal2-container { bottom: var(--tt-kb, 0px) !important; }
+.tt-kb-open .ee-pick-layer--sheet .ee-pick-menu { bottom: var(--tt-kb, 0px); max-height: calc(100% - var(--tt-kb, 0px) - 24px); }

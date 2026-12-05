@@ -22,6 +22,8 @@ import { StyleSheetManager } from "styled-components";
 // ทั้งหมดที่ src/shared/utils/tomSelectFixes.js — เรียกที่นี่เพราะ TomSelect ถูกสร้างจากหลายไฟล์/หลายจังหวะ
 import { installTomSelectFixes } from "./shared/utils/tomSelectFixes";
 import { installSwipeToClose } from "./shared/utils/swipeToClose";
+import { installTapToType } from "./shared/utils/tapToType";
+import { installKeyboardInset } from "./shared/utils/keyboardInset";
 import { installNativeBridge, hideSplash } from "./native/nativeBridge";
 
 import "bootstrap/dist/css/bootstrap.min.css"; // import Bootstrap CSS
@@ -48,6 +50,10 @@ window.addEventListener("error", (e) => {
 });
 
 installTomSelectFixes();
+// ✅ (5 ธ.ค. 2569) มือถือ: เปิดช่องเลือกแล้วเห็นรายการก่อน คีย์บอร์ดขึ้นเมื่อแตะช่องค้นหาเอง (shared/utils/tapToType.js)
+installTapToType();
+// ✅ (5 ธ.ค. 2569) มือถือ: หน้าต่าง/แผ่นเลื่อนยกขึ้นพ้นคีย์บอร์ด ไม่บังช่องกรอกกับปุ่ม (shared/utils/keyboardInset.js)
+installKeyboardInset();
 // ✅ (21 ต.ค. 2569) มือถือ: ลากหน้าต่าง/ลิ้นชัก/กล่องฟอร์มลงเพื่อปิด ได้ทุกหน้า (shared/utils/swipeToClose.js)
 installSwipeToClose();
 

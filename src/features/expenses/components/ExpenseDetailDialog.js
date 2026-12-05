@@ -44,6 +44,7 @@ import { bankMeta, formatAccountNo } from "../bankMeta";
 import BankLogo from "./BankLogo";
 import { confirmDelete } from "@/shared/ui/swal";
 import AttachmentList from "@/shared/ui/AttachmentList";
+import { isTouchUi } from "@/shared/utils/tapToType";
 
 /**
  * บัญชีรับเงินของผู้เบิกที่ระบุไว้ในใบ
@@ -606,7 +607,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
           {(needReason || action === "cancel") && (
             <TextField
               size="small" label={action === "revert" ? "เหตุผลที่ย้อนขั้น *" : needReason ? "เหตุผลที่ตีกลับ *" : "เหตุผล (ไม่บังคับ)"} value={form.reason || ""} onChange={set("reason")}
-              multiline minRows={2} autoFocus inputProps={{ maxLength: 500 }}
+              multiline minRows={2} autoFocus={action !== "cancel" || !isTouchUi()} inputProps={{ maxLength: 500 }}
               placeholder={action === "revert" ? "เช่น กดอนุมัติเบิกจ่ายผิดใบ" : needReason ? "เช่น ใบเสร็จค่าน้ำมันไม่ชัด กรุณาแนบใหม่" : ""}
             />
           )}

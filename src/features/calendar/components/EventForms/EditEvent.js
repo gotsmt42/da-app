@@ -7,6 +7,7 @@ import ExpenseService from "@/features/expenses/services/ExpenseService";
 import { countUsedRounds, formatRoundLabel, totalRoundsOf } from "@/shared/utils/contractRounds";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 import { attachSheetPicker } from "@/shared/utils/sheetPicker";
+import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 import { getApprovalState } from "@/shared/utils/approvalStatus";
 import { getActivityLogMeta } from "@/shared/utils/activityLogMeta";
 import { classifyJob, getJobClassMeta } from "@/shared/utils/jobClassification";
@@ -1485,7 +1486,8 @@ function enhanceSelect(sel, { host, title, renderItem, btnClass = "", search = f
     layer.querySelector(".ee-pick-x")?.addEventListener("click", close);
     layer.querySelector(".ee-pick-clear")?.addEventListener("click", () => pick(""));
     layer.querySelectorAll(".ee-pick-item").forEach((b) => b.addEventListener("click", () => pick(opts[Number(b.dataset.i)].value)));
-    const q = layer.querySelector(".ee-pick-search input");
+    // มือถือ: คีย์บอร์ดขึ้นเมื่อแตะช่องค้นหาเองเท่านั้น (ไม่บังรายชื่อตอนเปิด)
+    const q = tapToType(layer.querySelector(".ee-pick-search input"));
     q?.addEventListener("input", () => {
       const t = q.value.trim().toLowerCase();
       let shown = 0;
@@ -1496,7 +1498,8 @@ function enhanceSelect(sel, { host, title, renderItem, btnClass = "", search = f
       });
       layer.querySelector(".ee-pick-none").hidden = shown > 0;
     });
-    if (q && !mobile) q.focus();
+    // แท็บเล็ตได้เมนูแบบจอคอม (จอกว้าง) แต่มีคีย์บอร์ดบนจอ → ไม่โฟกัสเองบนจอสัมผัส
+    if (q && !mobile && !isTouchUi()) q.focus();
     // ⚠️ ไม่ใช้ scrollIntoView — มันเลื่อน "ทุกชั้น" (ฟอร์ม/หน้าด้านหลัง) ด้วย หน้าจอจึงเด้ง · เลื่อนเฉพาะรายการในแผ่นนี้
     {
       const list = layer.querySelector(".ee-pick-list");

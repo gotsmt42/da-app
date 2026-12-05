@@ -12,6 +12,7 @@
 import { C, FW, FS } from "@/shared/theme";
 import { Box, ButtonBase, CircularProgress, Dialog, Drawer, IconButton, InputBase, Stack, Typography, useMediaQuery } from "@mui/material";
 import { CheckRounded, CloseRounded, ExpandMoreRounded, SearchRounded } from "@mui/icons-material";
+import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 
 const ACCENT = C.blue;
 
@@ -30,7 +31,7 @@ export function SheetPicker({ open, onClose, title, subtitle, query, onQuery, pl
       {onQuery && (
         <Stack direction="row" alignItems="center" gap={1} sx={{ mx: 2, mb: 1.25, px: 1.5, height: 44, borderRadius: "12px", border: `1px solid ${C.line}`, bgcolor: C.surface }}>
           <SearchRounded sx={{ fontSize: 20, color: C.faint }} />
-          <InputBase value={query} onChange={(e) => onQuery(e.target.value)} placeholder={placeholder} autoFocus={!mobile}
+          <InputBase value={query} onChange={(e) => onQuery(e.target.value)} placeholder={placeholder} autoFocus={!mobile && !isTouchUi()} inputRef={tapToType}
             inputProps={{ type: "search", autoComplete: "off" }} sx={{ flex: 1, fontSize: FS.md, fontFamily: "inherit" }} />
           {loading && <CircularProgress size={16} />}
         </Stack>

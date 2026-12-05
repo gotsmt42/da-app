@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { Avatar, Box, ButtonBase, Drawer, IconButton, InputAdornment, Menu, MenuItem, Stack, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import { CloseRounded, SearchRounded } from "@mui/icons-material";
 import { SORTER } from "@/shared/utils/sheetPicker";
+import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
 
@@ -171,7 +172,7 @@ export function AssignResponsibleMenu({ anchorEl, onClose, employees = [], value
         </Stack>
         {confirmBar}
         <Box sx={{ px: 1.75, pb: 1.25 }} onKeyDown={(e) => e.stopPropagation()}>
-          <TextField fullWidth placeholder="ค้นหาชื่อ" value={q} onChange={(e) => setQ(e.target.value)}
+          <TextField fullWidth placeholder="ค้นหาชื่อ" value={q} onChange={(e) => setQ(e.target.value)} inputRef={tapToType}
             InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ color: C.faint }} /></InputAdornment> }}
             sx={{ "& .MuiOutlinedInput-root": { height: 48, borderRadius: "12px", bgcolor: C.surface, fontSize: FS.lg } }} />
         </Box>
@@ -207,7 +208,7 @@ export function AssignResponsibleMenu({ anchorEl, onClose, employees = [], value
       <Box sx={{ px: 1.5, pt: 0.75, pb: 0.5 }} onKeyDown={(e) => e.stopPropagation()}>
         <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: C.muted, mb: 0.75 }}>{title}</Typography>
         <TextField
-          size="small" fullWidth autoFocus placeholder="ค้นหาชื่อ" value={q} onChange={(e) => setQ(e.target.value)}
+          size="small" fullWidth autoFocus={!isTouchUi()} inputRef={tapToType} placeholder="ค้นหาชื่อ" value={q} onChange={(e) => setQ(e.target.value)}
           sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: FS.base } }}
         />
       </Box>
