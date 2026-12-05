@@ -73,14 +73,14 @@ export default function WorkerValuesPanel({ event, sessions, me, canManage = fal
   const filled = workers.filter((n) => personValueOf(rows, n)).length;
 
   const list = (
-    <Stack spacing={variant === "inline" ? 0.25 : 0}>
+    <Stack>
       {workers.map((name, i) => {
         const v = personValueOf(rows, name);
         const isMe = name === myName;
         const editable = !disabled && (canManage || isMe);
         return (
           <Stack key={name} direction="row" alignItems="center" gap={1}
-            sx={variant === "inline" ? { minHeight: 32, flexWrap: "wrap", rowGap: 0.5, py: 0.25, "& > :last-child:has(.MuiTextField-root)": { flex: "1 1 100%" } } : { px: 1.25, py: 0.75, borderTop: i ? `1px solid ${LINE}` : 0 }}>
+            sx={variant === "inline" ? { minHeight: 44, borderTop: i ? `1px solid ${LINE}` : 0 } : { px: 1.25, py: 0.75, borderTop: i ? `1px solid ${LINE}` : 0 }}>
             <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>
               {name}
               {i === 0 && <Box component="span" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.muted }}>หัวหน้าทีม</Box>}
@@ -88,7 +88,7 @@ export default function WorkerValuesPanel({ event, sessions, me, canManage = fal
               {v?.legacy && <Box component="span" title="ยอดที่ลงไว้ก่อนแยกรายคน" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.faint }}>ยอดเดิม</Box>}
             </Typography>
             <WorkValueField compact value={v ? v.amount : null} vatIncluded={v?.vatIncluded} event={event} noSuggest
-              disabled={!editable} onSave={(amount, meta) => save(name, amount, meta)} />
+              label={`ผลงานของ ${name}`} emptyText="ยังไม่ลง" disabled={!editable} onSave={(amount, meta) => save(name, amount, meta)} />
           </Stack>
         );
       })}

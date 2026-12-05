@@ -18,11 +18,11 @@
 import { C, FS, FW } from "@/shared/theme";
 import React, { useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Button, IconButton, Popover, Stack, TextField, Typography, InputAdornment, ToggleButton, ToggleButtonGroup } from "@mui/material";
+import { Box, Button, Stack, Typography, ToggleButton, ToggleButtonGroup } from "@mui/material";
 import { EditRounded as Edit, PaymentsRounded as Payments, AutoAwesomeRounded as AutoAwesome } from "@mui/icons-material";
+import { AmountInput, EditorActions, EditorHead, EditPopSheet, ValueTrigger } from "./ValueEditKit";
 import { suggestWorkValue, vatParts, vatLabel, hasWorkValue, contractVatInfo } from "@/shared/utils/workValue";
 
-const INK = C.ink;
 const MUTED = C.muted;
 const LINE = C.line;
 const ACCENT = C.blue;
@@ -96,34 +96,9 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
   const site = event && [event.site && event.site !== "-" ? event.site : "", event.title].filter(Boolean).join(" · ");
   const editor = (
     <Box sx={{ width: "100%" }} onClick={(e) => e.stopPropagation()}>
-      {compact && (
-        <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.25 }}>
-          <Box sx={{ width: 32, height: 32, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: ACCENT }}>
-            <Payments sx={{ fontSize: 18 }} />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.3 }}>{label}</Typography>
-            {site && <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{site}</Typography>}
-          </Box>
-        </Stack>
-      )}
-      <TextField
-        fullWidth size="small" autoFocus value={text}
-        onChange={(e) => { setText(e.target.value); setSource("manual"); setHint(""); }}
-        onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") close(); }}
-        placeholder="0" error={invalid}
-        helperText={invalid ? "ใส่เป็นตัวเลข 0 ขึ้นไป" : "งานที่ไม่คิดเงินใส่ 0 · ลบให้ว่าง = ล้างค่า"}
-        inputProps={{ inputMode: "decimal", autoComplete: "off", "aria-label": label, style: { textAlign: "right" } }}
-        InputProps={{
-          startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: FW.bold, color: C.faint }}>฿</Box></InputAdornment>,
-          endAdornment: <InputAdornment position="end"><Box component="span" sx={{ fontSize: FS.sm, color: MUTED }}>บาท</Box></InputAdornment>,
-        }}
-        FormHelperTextProps={{ sx: { mx: 0.25, mt: 0.5, fontSize: FS.micro, color: invalid ? C.red : C.faint } }}
-        sx={{
-          "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.white, height: 46 },
-          "& .MuiOutlinedInput-input": { fontSize: FS.xl, fontWeight: FW.bold, color: INK, fontVariantNumeric: "tabular-nums" },
-        }}
-      />
+      {compact && <EditorHead title={label} subtitle={site} />}
+      <AmountInput value={text} label={label} invalid={invalid} helper="งานที่ไม่คิดเงินใส่ 0 · ลบให้ว่าง = ล้างค่า"
+        onChange={(v) => { setText(v); setSource("manual"); setHint(""); }} onEnter={save} onEscape={close} />
 
       {/* VAT (งานสัญญาใช้ VAT ของมูลค่าสัญญา) */}
       {ct ? (
@@ -180,41 +155,23 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
         </Stack>
       )}
 
-      <Stack direction="row" justifyContent="flex-end" gap={1} sx={{ mt: 1.5 }}>
-        <Button size="small" onClick={close} disabled={saving} sx={{ height: 36, px: 1.75, borderRadius: 2, textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
-        <Button size="small" variant="contained" disableElevation disabled={invalid || saving} onClick={save}
-          sx={{ height: 36, px: 2.25, borderRadius: 2, textTransform: "none", fontWeight: FW.bold, bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark } }}>
-          {saving ? "กำลังบันทึก…" : "บันทึก"}
-        </Button>
-      </Stack>
+      <EditorActions onCancel={close} onSave={save} saving={saving} disabled={invalid} />
     </Box>
   );
 
   if (compact) {
     return (
       <>
-        <Box component="span" ref={anchorRef} sx={{ display: "inline-flex", alignItems: "center", gap: 0.5 }} onClick={(e) => e.stopPropagation()}>
-          {has
-            ? <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
-                ฿{fmt(value)} <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: MUTED }}>{vatLabel(vatIncluded)}</Box>
-                {SOURCE_TEXT[savedSource] && <Box component="span" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: savedSource === "job" ? C.amberDark : C.faint }}>· {SOURCE_TEXT[savedSource]}</Box>}
-              </Typography>
-            : <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.faint }}>ยังไม่ใส่</Typography>}
-          {!disabled && (
-            <IconButton size="small" onClick={start} title={has ? "แก้มูลค่างาน" : "ใส่มูลค่างาน"} aria-label={has ? "แก้มูลค่างาน" : "ใส่มูลค่างาน"}
-              sx={{ p: 0.4, color: editing ? ACCENT : MUTED, bgcolor: editing ? C.blueSoft : "transparent" }}>
-              <Edit sx={{ fontSize: 15 }} />
-            </IconButton>
-          )}
-        </Box>
-        <Popover
-          open={editing} anchorEl={anchorRef.current} onClose={close}
-          anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-          onClick={(e) => e.stopPropagation()}
-          slotProps={{ paper: { sx: { mt: 0.75, width: 360, maxWidth: "calc(100vw - 24px)", p: 1.75, borderRadius: 3, border: `1px solid ${LINE}`, boxShadow: "0 18px 44px -12px rgba(15,23,42,.28)", whiteSpace: "normal", textAlign: "left" } } }}
-        >
-          {editor}
-        </Popover>
+        <ValueTrigger ref={anchorRef} disabled={disabled} active={editing} onClick={start} label={has ? `แก้${label}` : `ใส่${label}`} emptyText={emptyText || "ยังไม่ใส่"}>
+          {has ? (
+            <>
+              ฿{fmt(value)} <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: MUTED }}>{vatLabel(vatIncluded)}</Box>
+              {/* ที่มาของยอด = บรรทัดเล็กใต้ยอด (ไม่ต่อท้ายจนตัดคำกลางประโยค) */}
+              {SOURCE_TEXT[savedSource] && <Box component="span" sx={{ display: "block", fontSize: FS.micro, fontWeight: FW.semi, color: savedSource === "job" ? C.amberDark : C.faint }}>{SOURCE_TEXT[savedSource]}</Box>}
+            </>
+          ) : null}
+        </ValueTrigger>
+        <EditPopSheet open={editing} anchorEl={anchorRef.current} onClose={close}>{editor}</EditPopSheet>
       </>
     );
   }

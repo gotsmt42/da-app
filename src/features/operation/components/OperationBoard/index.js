@@ -58,6 +58,7 @@ import { SearchRounded as Search, FilterListRounded as FilterList, ClearRounded 
 // MUI Date Picker
 // ✅ ปฏิทิน พ.ศ. ของแอป — มีหน้าจอเลือกปี→เดือน→วัน ครบ (ดู ThaiDatePickerInner)
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
+import { AmountInput, EditorActions, EditorHead, EditPopSheet, ValueTrigger } from "@/shared/ui/ValueEditKit";
 import TelLink from "@/shared/components/TelLink";
 
 // Router
@@ -754,18 +755,21 @@ const FileRow = React.memo(
  * ✅ (12 พ.ย. 2569 ผู้ใช้: "มูลค่ารวมให้แก้ตรงนี้ได้ด้วย ให้สอดคล้อง · งานของผู้รับผิดชอบนั้นๆ")
  *    แอดมิน/manager หรือผู้รับผิดชอบงานนั้น · บันทึกแล้วอัปเดตทุกวัน/ทุกครั้งในกลุ่มเดียวกัน (PUT /events/basic-info)
  */
-/** แถวมูลค่าในรายละเอียดงาน — ชื่อ + หน้าที่ (ซ้าย) · ยอด (ขวา) · ตอนแก้ ช่องกรอกตกบรรทัดใหม่เต็มความกว้าง */
+/** แถวมูลค่าในรายละเอียดงาน — ชื่อ + หน้าที่ (ซ้าย) · ยอด/ปุ่มแก้ (ขวา) · แก้ในแผ่น/กล่องลอย การ์ดไม่ยืด
+ *  🔁 (5 ธ.ค. 2569 ผู้ใช้: "ปรับรูปแบบ การแสดง การจัดวางให้มันดูง่ายๆ") แถวสูงเท่ากัน · ยอดชิดขวาแนวเดียวกันทุกแถว */
 const ValueRow = ({ label, hint, divider = false, children }) => (
-  <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 1, rowGap: 0.5, py: 0.9, borderTop: divider ? `1px solid ${LINE}` : 0 }}>
-    <Box sx={{ flex: "1 1 auto", minWidth: 0 }}>
-      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK_2, lineHeight: 1.35 }}>{label}</Typography>
-      {hint && <Typography sx={{ fontSize: FS.micro, color: C.faint, lineHeight: 1.35 }}>{hint}</Typography>}
+  <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 48, py: 0.5, borderTop: divider ? `1px solid ${LINE}` : 0 }}>
+    {/* ชื่อช่องไม่ถูกบีบ (ยอดยาว เช่น "฿89,500 ก่อน VAT · จากมูลค่างานรวม" ตัดบรรทัดฝั่งยอดแทน) */}
+    <Box sx={{ flex: "0 0 auto", minWidth: 104, maxWidth: "50%" }}>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.35, whiteSpace: "nowrap" }}>{label}</Typography>
+      {hint && <Typography sx={{ fontSize: FS.xs, color: C.faint, lineHeight: 1.35 }}>{hint}</Typography>}
     </Box>
-    <Box sx={{ flex: "0 1 auto", display: "flex", justifyContent: "flex-end", minWidth: 0, "&:has(.MuiTextField-root)": { flex: "1 1 100%" } }}>{children}</Box>
+    <Box sx={{ flex: "1 1 0", minWidth: 0, display: "flex", justifyContent: "flex-end" }}>{children}</Box>
   </Box>
 );
 
 const JobValueEdit = ({ event, canEdit }) => {
+  const anchorRef = useRef(null);
   const [val, setVal] = useState(event.jobValue);
   const [editing, setEditing] = useState(false);
   const [text, setText] = useState("");
@@ -773,11 +777,14 @@ const JobValueEdit = ({ event, canEdit }) => {
   const [err, setErr] = useState("");
   useEffect(() => { setVal(event.jobValue); }, [event.jobValue]);
   const has = Number(val) > 0;
+  const unit = event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน";
+  const raw = text.replace(/[,\s฿]/g, "");
+  const invalid = raw !== "" && !(Number.isFinite(Number(raw)) && Number(raw) >= 0);
   const start = () => { setText(has ? Number(val).toLocaleString("en-US") : ""); setErr(""); setEditing(true); };
+  const close = () => { if (!saving) setEditing(false); };
   const save = async () => {
-    const raw = text.replace(/[^\d.]/g, "");
+    if (invalid) return;
     const n = raw === "" ? null : Number(raw);
-    if (n !== null && (!Number.isFinite(n) || n < 0)) { setErr("ตัวเลขไม่ถูกต้อง"); return; }
     setSaving(true); setErr("");
     try {
       await EventService.UpdateBasicInfo([event._id], { jobValue: n === null ? "" : n });
@@ -787,32 +794,21 @@ const JobValueEdit = ({ event, canEdit }) => {
     }
     setSaving(false);
   };
-  if (editing) {
-    return (
-      <Stack spacing={0.75} sx={{ width: "100%" }}>
-        <TextField size="small" autoFocus fullWidth value={text} disabled={saving} placeholder="ยังไม่ระบุ"
-          onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") save(); if (e.key === "Escape") setEditing(false); }}
-          inputProps={{ inputMode: "decimal", style: { fontSize: FS.lg, fontWeight: FW.semi } }}
-          InputProps={{ startAdornment: <InputAdornment position="start">฿</InputAdornment>, endAdornment: <InputAdornment position="end">{event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน"}</InputAdornment> }}
-          sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: "10px" } }} />
-        <Stack direction="row" spacing={1}>
-          <Button variant="contained" disableElevation size="small" onClick={save} disabled={saving}
-            sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: "10px", minHeight: 36, px: 2 }}>{saving ? "กำลังบันทึก…" : "บันทึก"}</Button>
-          <Button size="small" onClick={() => setEditing(false)} disabled={saving} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
-        </Stack>
-        {err && <Typography sx={{ fontSize: FS.sm, color: C.red, fontWeight: FW.semi }}>{err}</Typography>}
-      </Stack>
-    );
-  }
+  const site = [event.site && event.site !== "-" ? event.site : "", event.title].filter(Boolean).join(" · ");
   return (
-    <Stack direction="row" alignItems="center" spacing={0.5}>
-      {has
-        ? <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>฿{Number(val).toLocaleString("th-TH")}</Typography>
-        : <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.faint }}>ยังไม่ระบุ</Typography>}
-      {canEdit && (
-        <IconButton size="small" onClick={start} aria-label="แก้มูลค่างานรวม" sx={{ p: 0.4, color: C.muted }}><Edit sx={{ fontSize: 15 }} /></IconButton>
-      )}
-    </Stack>
+    <>
+      <ValueTrigger ref={anchorRef} disabled={!canEdit} active={editing} onClick={start} label="แก้มูลค่างานรวม" emptyText="ยังไม่ระบุ">
+        {has ? `฿${Number(val).toLocaleString("th-TH")}` : null}
+      </ValueTrigger>
+      <EditPopSheet open={editing} anchorEl={anchorRef.current} onClose={close}>
+        <Box onClick={(e) => e.stopPropagation()}>
+          <EditorHead title={`มูลค่างานรวม (${unit})`} subtitle={site} />
+          <AmountInput value={text} onChange={setText} onEnter={save} onEscape={close} invalid={invalid} disabled={saving}
+            label="มูลค่างานรวม" helper={`ยอด${unit} · อัปเดตทุกวัน/ทุกครั้งของงานนี้ · ลบให้ว่าง = ล้างค่า`} />
+          <EditorActions onCancel={close} onSave={save} saving={saving} disabled={invalid} error={err} />
+        </Box>
+      </EditPopSheet>
+    </>
   );
 };
 
@@ -1779,25 +1775,31 @@ const EventRowCard = ({
                     return (
                       // 🔁 (18 พ.ย. 2569 ผู้ใช้: "มูลค่าตรงนี้ด้วย · จัดวางให้ดูง่าย สวยงาม") กล่องขาวเดียว · แถวละช่อง: ชื่อ + หน้าที่ (ซ้าย) · ยอด + ดินสอ (ขวา)
                       //    แก้ยอด = ช่องกรอกลงบรรทัดใหม่เต็มความกว้าง (ไม่บีบชื่อ) · ตัดหมายเหตุยาวท้ายกล่อง เหลือคำอธิบายสั้นใต้ชื่อแต่ละช่อง
-                      <Box className="tt-value-box" sx={{ mt: 1, mb: 0.5, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, }}>
+                      <Box className="tt-value-box" sx={{ mt: 1, mb: 0.5, px: 1.5, borderRadius: "12px", border: `1px solid ${LINE}`, bgcolor: C.white }}>
                         <ValueRow label="มูลค่างานรวม" hint={event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน"}>
                           <JobValueEdit event={event} canEdit={can(currentUser, "editContracts") || responsible} />
                         </ValueRow>
-                        <ValueRow label="มูลค่าครั้งนี้" hint="1 ค่าต่องาน · ใช้สรุปงาน/วางบิล" divider>
+                        <ValueRow label="มูลค่าครั้งนี้" hint="ใช้สรุปงาน · วางบิล" divider>
                           <WorkValueField compact value={event.workValue} vatIncluded={event.workValueVatIncluded} event={event} source={event.workValueSource}
-                            disabled={!canVisit} onSave={(v, meta) => onStatusUpdate?.(event._id, { workValue: v, ...meta })} />
+                            label="มูลค่าครั้งนี้" disabled={!canVisit} onSave={(v, meta) => onStatusUpdate?.(event._id, { workValue: v, ...meta })} />
                         </ValueRow>
-                        {hasWorkers && (
-                          <Box sx={{ borderTop: `1px solid ${LINE}`, pt: 0.9, pb: 0.5 }}>
-                            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>
-                              ผลงานรายคน <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: C.faint }}>· ช่างแต่ละคนลงเอง ไม่รวมกัน</Box>
-                            </Typography>
-                            <Box sx={{ mt: 0.25 }}>
-                              <WorkerValuesPanel variant="inline" event={event} me={currentUser} canManage={isAdminOrManager}
-                                disabled={!isAdminOrManager && event.status === "ดำเนินการเสร็จสิ้น"} onPatched={onPatched} />
+                        {hasWorkers && (() => {
+                          const ws = workersOfRows([event]);
+                          const filled = ws.filter((n) => personValueOf([event], n)).length;
+                          return (
+                            <Box sx={{ borderTop: `1px solid ${LINE}`, pt: 1, pb: 0.75 }}>
+                              <Stack direction="row" alignItems="baseline" gap={1}>
+                                <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>ผลงานรายคน</Typography>
+                                <Typography sx={{ fontSize: FS.xs, fontWeight: FW.medium, color: C.faint }}>ลงแล้ว {filled}/{ws.length} คน</Typography>
+                              </Stack>
+                              <Typography sx={{ fontSize: FS.xs, color: C.faint, lineHeight: 1.35 }}>ช่างแต่ละคนลงเอง · ไม่รวมกัน</Typography>
+                              <Box sx={{ mt: 0.5, px: 1.25, borderRadius: "10px", bgcolor: C.surface }}>
+                                <WorkerValuesPanel variant="inline" event={event} me={currentUser} canManage={isAdminOrManager}
+                                  disabled={!isAdminOrManager && event.status === "ดำเนินการเสร็จสิ้น"} onPatched={onPatched} />
+                              </Box>
                             </Box>
-                          </Box>
-                        )}
+                          );
+                        })()}
                       </Box>
                     );
                   })()}
