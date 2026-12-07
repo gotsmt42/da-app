@@ -31,10 +31,11 @@ import { useAuth } from "@/features/auth/AuthContext";
 import EventService from "@/shared/services/EventService";
 import CustomerService from "@/shared/services/CustomerService";
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
-import { groupEventsByContract, isRoundOverdue, contractStatusInfo, renewalMap } from "@/shared/utils/contractOverdue";
+import { groupEventsByContract, isRoundOverdue, contractStatusInfo, renewalMap, contractLifecycle } from "@/shared/utils/contractOverdue";
 import { getFollowUpInfo } from "@/shared/utils/quotationTracking";
 import { buildAllJobs, jobsByCustomer } from "../utils/customerJobs";
 import CustomerJobsSection from "../components/CustomerJobsSection";
+import JobQuickView from "@/shared/ui/JobQuickView";
 import { formatThai, thaiDate } from "@/shared/utils/thaiDate";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { can } from "@/shared/utils/roles";
@@ -73,14 +74,16 @@ const Num = ({ v, alert, money }) => (
 );
 
 /** แถว "สิ่งที่ต้องติดตาม" — จุดสี + หัวข้อ + คำอธิบาย (พื้นขาว ไม่ใช้พื้นสี) */
-const TrackRow = ({ color, title, sub, onClick }) => (
+const TrackRow = ({ color, title, sub, onClick, external = false }) => (
   <Box onClick={onClick} sx={{ display: "flex", gap: 1.1, py: 1, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, cursor: onClick ? "pointer" : "default", "&:hover": onClick ? { borderColor: FAINT } : {} }}>
     <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, mt: 0.75, flexShrink: 0 }} />
     <Box sx={{ minWidth: 0, flex: 1 }}>
       <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK }}>{title}</Typography>
       {sub && <Typography sx={{ fontSize: FS.xs, color: MUTED }}>{sub}</Typography>}
     </Box>
-    {onClick && <ChevronRight sx={{ color: C.lineStrong, alignSelf: "center" }} />}
+    {onClick && (external
+      ? <OpenInNew sx={{ fontSize: 17, color: C.faint, alignSelf: "center" }} />
+      : <ChevronRight sx={{ color: C.lineStrong, alignSelf: "center" }} />)}
   </Box>
 );
 
@@ -96,6 +99,12 @@ const Section = ({ title, children, action }) => (
 
 export default function CustomerOverview() {
   const { userData, loading: authLoading } = useAuth();
+  // ✅ (7 ธ.ค. 2569 ผู้ใช้: "พยายามกดให้เปิดการ์ดขึ้นมาแทน การกดลิงก์ไปหน้าใหม่ ... ไม่กลับไปมา ไม่สับสน")
+  //    สิ่งที่ต้องติดตาม (ใบเสนอราคา · สัญญา) กดแล้วเปิดการ์ดงานทับ (JobQuickView) อยู่หน้าเดิม
+  const [quickId, setQuickId] = useState(null);
+  const jobsRef = useRef(null);
+  const latestVisitId = (c) => (c.visits || []).filter((v) => !v.unscheduled)
+    .sort((a, b) => new Date(b.start || b.date) - new Date(a.start || a.date))[0]?._id || null;
   const isAdminOrManager = can(userData, "manageMasterData");
   const isDesktop = useMediaQuery("(min-width:900px)");
   const fullScreen = useMediaQuery("(max-width:600px)");
@@ -173,8 +182,9 @@ export default function CustomerOverview() {
         b.totalValue += Number(c.jobValue) || 0;
         if (c.isRealContract) {
           b.contracts.push(c);
-          if (renewed.has(c.key)) b.renewedKeys.add(c.key);
-          const st = renewed.has(c.key) ? null : contractStatusInfo(c);
+          if (renewed.has(c.key)) { b.renewedKeys.add(c.key); (b.nextOf ||= new Map()).set(c.key, renewed.get(c.key)); }
+          // 🔁 (7 ธ.ค. 2569) ลูกค้าไม่ต่อสัญญา = ปิดเรื่องแล้ว ไม่นับเป็นหมดอายุ/ใกล้หมดที่ต้องตาม (ตรงกับหน้าภาพรวมงาน)
+          const st = renewed.has(c.key) || c.renewDeclined ? null : contractStatusInfo(c);
           if (st?.state === "expired") b.expired.push(c);
           else if (st?.state === "expiring") b.expiring.push(c);
           if (isRoundOverdue(c)) b.overdueRounds.push(c);
@@ -184,7 +194,11 @@ export default function CustomerOverview() {
         const b = bucket(nameOf(e.company, e.site));
         if (!b) return;
         if (norm(e.site)) b.sites.add(norm(e.site));
-        if (e.quotationStatus === "sent") b.quotationPending.push(e);
+        // 🐛 (7 ธ.ค. 2569) งานหลายวัน/หลายช่วง = ใบเสนอราคาใบเดียว — เดิมนับซ้ำทุกช่วง (JOB เดียวกันขึ้น 4 แถว)
+        if (e.quotationStatus === "sent") {
+          const qk = e.jobGroupId || e.jobNo || e._id;
+          if (!b.quotationPending.some((x) => (x.jobGroupId || x.jobNo || x._id) === qk)) b.quotationPending.push(e);
+        }
         const stamp = e.updatedAt || e.end || e.start || e.date;
         if (stamp && moment(stamp).isValid() && (!b.lastActivity || moment(stamp).isAfter(b.lastActivity))) b.lastActivity = moment(stamp);
       });
@@ -206,7 +220,9 @@ export default function CustomerOverview() {
       return {
         ...b,
         contact,
-        siteList: [...b.sites],
+        // 🔁 (7 ธ.ค. 2569 "ลดความกำกวม") ชื่อโครงการที่ต่างกันแค่ตัวพิมพ์เล็ก-ใหญ่/ช่องว่าง นับเป็นโครงการเดียว
+        //    (เช่น "Holiday Inn Pattaya Ex Tower" กับ "Holiday inn pattaya Ex Tower") — ไม่ให้ดูเหมือนคนละที่
+        siteList: [...new Map([...b.sites].map((x) => [x.toLowerCase().replace(/\s+/g, " "), x])).values()],
         jobCount: b.jobs.length,
         overdueJobCount: b.jobs.filter((j) => j.group === "overdue").length,
         // ✅ "คะแนนต้องดูก่อน" ถ่วงตามความเสียหายถ้าปล่อยไว้: สัญญาหมดอายุ > ใกล้หมด > งานค้าง > รอบยังไม่วางแผน > ใบเสนอราคาค้าง
@@ -476,7 +492,8 @@ export default function CustomerOverview() {
                   <Section title={`สัญญา (${selected.contracts.length})`}>
                     <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 2.5 }}>
                       {selected.contracts.slice().sort((a, b) => String(b.contractStart || "").localeCompare(String(a.contractStart || ""))).map((c, i) => {
-                        const st = selected.renewedKeys.has(c.key) ? { label: "ต่อสัญญาแล้ว", color: C.muted } : contractStatusInfo(c);
+                        // 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ลดการกำกวมของข้อมูล") ป้ายขั้นสัญญาชุดเดียวกับหน้าภาพรวมงาน (contractLifecycle)
+                        const st = contractLifecycle(c, selected.nextOf?.get(c.key) || null) || contractStatusInfo(c);
                         return (
                           <Stack key={c.key} direction="row" alignItems="center" spacing={1.25} sx={{ px: 1.5, py: 1, borderTop: i ? `1px solid ${LINE}` : 0 }}>
                             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -496,32 +513,40 @@ export default function CustomerOverview() {
                   </Section>
                 )}
 
-                <CustomerJobsSection jobs={selected.jobs} showValue={can(userData, "approveJobs") || can(userData, "viewAllJobs")} />
+                <Box ref={jobsRef} sx={{ scrollMarginTop: 12 }}>
+                  <CustomerJobsSection jobs={selected.jobs} showValue={can(userData, "approveJobs") || can(userData, "viewAllJobs")} />
+                </Box>
 
                 <Section title="สิ่งที่ต้องติดตาม">
                   <Stack spacing={0.75}>
                     {selected.expired.map((c) => (
-                      <TrackRow key={`ex-${c.key}`} color={DANGER} title={`สัญญาหมดอายุแล้ว${c.contractNo ? ` · ${c.contractNo}` : ""}`}
-                        sub={`${c.site || "ไม่ระบุโครงการ"} · สิ้นสุด ${thaiDate(c.contractEnd)}`} />
+                      <TrackRow key={`ex-${c.key}`} color={DANGER} title={`สัญญาหมดอายุ · ยังไม่ต่อ${c.contractNo ? ` · ${c.contractNo}` : ""}`}
+                        sub={`${[c.site || "ไม่ระบุโครงการ", [c.title, c.system].filter(Boolean).join(" ")].filter(Boolean).join(" · ")} · สิ้นสุด ${thaiDate(c.contractEnd)}`}
+                        onClick={latestVisitId(c) ? () => setQuickId(latestVisitId(c)) : undefined} />
                     ))}
                     {selected.expiring.map((c) => (
                       <TrackRow key={`eg-${c.key}`} color={C.amber} title={`${contractStatusInfo(c)?.label || "ใกล้หมดอายุ"}${c.contractNo ? ` · ${c.contractNo}` : ""}`}
-                        sub={`${c.site || "ไม่ระบุโครงการ"} · สิ้นสุด ${thaiDate(c.contractEnd)}`} />
+                        sub={`${[c.site || "ไม่ระบุโครงการ", [c.title, c.system].filter(Boolean).join(" ")].filter(Boolean).join(" · ")} · สิ้นสุด ${thaiDate(c.contractEnd)}`}
+                        onClick={latestVisitId(c) ? () => setQuickId(latestVisitId(c)) : undefined} />
                     ))}
                     {selected.overdueRounds.map((c) => (
-                      <TrackRow key={`or-${c.key}`} color={C.blue} title={`ยังไม่ได้วางแผนรอบถัดไป${c.contractNo ? ` · ${c.contractNo}` : ""}`} sub={c.site || "ไม่ระบุโครงการ"} />
+                      <TrackRow key={`or-${c.key}`} color={C.blue} title={`ยังไม่ได้วางแผนรอบถัดไป${c.contractNo ? ` · ${c.contractNo}` : ""}`}
+                        sub={[c.site || "ไม่ระบุโครงการ", [c.title, c.system].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+                        onClick={latestVisitId(c) ? () => setQuickId(latestVisitId(c)) : undefined} />
                     ))}
                     {selected.quotationPending.map((e) => {
                       const info = getFollowUpInfo(e);
                       return (
-                        <TrackRow key={`q-${e._id}`} color={C.purple} onClick={() => navigate(`/finance?jobId=${e._id}`)}
-                          title={`ใบเสนอราคารอผล${e.quotationAmount ? ` · ${baht(e.quotationAmount)}` : ""}`}
-                          sub={`${e.site || e.title || "ไม่ระบุงาน"}${info ? ` · เงียบ ${info.daysSinceLastContact} วัน` : ""}`} />
+                        // 🔁 (7 ธ.ค. 2569 ผู้ใช้: "สิ่งที่ต้องติดตามคือใบเสนอราคา ก็ต้องเปิดหน้าใบเสนอราคาขึ้นมาสิ")
+                        //    → หน้าติดตามใบเสนอราคา เปิดรายละเอียดใบนั้นให้เลย (?jobId= — ติดตาม/บันทึกผลได้ทันที)
+                        <TrackRow key={`q-${e._id}`} color={C.purple} external onClick={() => navigate(`/finance?tab=quotations&jobId=${e._id}`)}
+                          title={`ใบเสนอราคารอผล${e.quotationNo ? ` · ${e.quotationNo}` : ""}${e.quotationAmount ? ` · ${baht(e.quotationAmount)}` : ""}`}
+                          sub={[[e.title, e.system].filter(Boolean).join(" · "), e.jobNo, e.start ? thaiDate(e.start) : "", info ? `เงียบ ${info.daysSinceLastContact} วัน` : ""].filter(Boolean).join(" · ") || "ไม่ระบุงาน"} />
                       );
                     })}
                     {selected.overdueJobCount > 0 && (
-                      <TrackRow color={DANGER} title={`งานค้างเกินกำหนด ${selected.overdueJobCount} งาน`} sub="ดูรายละเอียดที่หน้าการดำเนินงาน"
-                        onClick={() => navigate("/operation?group=overdue")} />
+                      <TrackRow color={DANGER} title={`งานค้างเกินกำหนด ${selected.overdueJobCount} งาน`} sub="อยู่ในรายการงานด้านบน (ป้ายแดง “ค้างงาน”) · แตะเพื่อเลื่อนไปดู"
+                        onClick={() => jobsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })} />
                     )}
                     {!selected.attention && <Typography sx={{ fontSize: FS.base, color: MUTED }}>ไม่มีเรื่องที่ต้องติดตามตอนนี้</Typography>}
                   </Stack>
@@ -551,6 +576,7 @@ export default function CustomerOverview() {
           </>
         )}
       </Dialog>
+      <JobQuickView eventId={quickId} onClose={() => setQuickId(null)} showValue={can(userData, "approveJobs") || can(userData, "viewAllJobs")} zIndex={1400} />
     </Box>
   );
 }

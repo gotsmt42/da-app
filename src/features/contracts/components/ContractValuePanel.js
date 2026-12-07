@@ -9,7 +9,7 @@
  */
 import { FW, FS, C } from "@/shared/theme";
 import React, { useEffect, useRef, useState } from "react";
-import { Box, Button, CircularProgress, InputAdornment, Stack, TextField, Typography } from "@mui/material";
+import { Box, Button, ButtonBase, CircularProgress, InputAdornment, Stack, TextField, Typography } from "@mui/material";
 import {
   AddRounded as Add, UploadFileRounded as UploadFile,
   AutoAwesomeRounded as AutoAwesome,
@@ -180,15 +180,34 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
             sx={{ fontSize: hasValue ? "1.6rem" : FS.xl, fontWeight: FW.bold, lineHeight: 1.25, color: hasValue ? C.ink : canEdit ? C.blue : C.amberDark, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em", cursor: canEdit && !hasValue ? "pointer" : "default" }}>
             {hasValue ? `฿${fmt(jobValue)}` : canEdit ? "+ ใส่มูลค่าสัญญา" : "ยังไม่ระบุมูลค่า"}
           </Typography>
-          {hasValue && (
-            <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: 999, fontSize: FS.micro, fontWeight: FW.semi,
-              ...(vatSet ? { bgcolor: C.blueSoft, color: C.blueDark } : { bgcolor: C.amberTint, color: C.amberDark }) }}>
-              {vatSet ? (vat ? "รวม VAT แล้ว" : "ยังไม่รวม VAT") : "ยังไม่ระบุ VAT"}
+          {hasValue && !vatSet && (
+            <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: 999, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: C.amberTint, color: C.amberDark }}>
+              ยังไม่ระบุ VAT
             </Box>
           )}
         </Stack>
         )}
 
+        {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "การจัดวางยังดูรกๆ ไม่สวย") เลือก VAT แล้ว = สวิตช์เล็ก 2 ปุ่มบรรทัดเดียว (เปลี่ยนได้)
+            ยังไม่เลือก = การ์ดตัวเลือกใหญ่ + คำเตือน (ต้องตัดสินใจ) — ไม่ให้การ์ดใหญ่กินที่ทุกครั้งที่เปิดดู */}
+        {vatSet ? (
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.25 }}>
+            <Typography sx={{ fontSize: FS.sm, color: C.muted, flexShrink: 0 }}>ยอดนี้</Typography>
+            <Stack direction="row" sx={{ p: "3px", borderRadius: "10px", bgcolor: C.fill, flex: 1, minWidth: 0 }}>
+              {[[false, "ยังไม่รวม VAT", "0"], [true, "รวม VAT 7% แล้ว", "1"]].map(([v, t, code]) => {
+                const on = vat === v;
+                return (
+                  <ButtonBase key={code} disabled={!canEdit || Boolean(busy) || on} onClick={() => onPickVat(null, code)}
+                    sx={{ flex: 1, minWidth: 0, height: 32, borderRadius: "8px", fontFamily: "inherit", fontSize: FS.sm, fontWeight: on ? FW.bold : FW.medium,
+                      color: on ? C.blueDark : C.muted, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.12)" : "none", whiteSpace: "nowrap" }}>
+                    {busy === "vat" && !on ? <CircularProgress size={14} /> : t}
+                  </ButtonBase>
+                );
+              })}
+            </Stack>
+          </Stack>
+        ) : (
+        <>
         <Typography sx={{ mt: 1.75, mb: 0.75, fontSize: FS.sm, fontWeight: FW.semi, color: C.text }}>ยอดนี้รวม VAT แล้วหรือยัง?</Typography>
         <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
           <VatOption selected={vat === false} busy={busy === "vat" && vat !== false} disabled={!canEdit || Boolean(busy)}
@@ -198,10 +217,10 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
             title="รวม VAT 7% แล้ว" sub={hasValue && jobValue > 0 ? `ก่อน VAT ฿${fmt2(vatParts(jobValue, true).net)}` : "ยอดรวมภาษี"}
             onClick={() => onPickVat(null, "1")} />
         </Box>
-        {!vatSet && (
-          <Typography sx={{ mt: 0.9, px: 1.25, py: 0.75, borderRadius: 2, bgcolor: C.amberSoft, borderLeft: `3px solid ${C.amber}`, fontSize: FS.xs, color: C.amberDark, lineHeight: 1.45 }}>
-            {canEdit ? "กรุณาเลือก — ระหว่างนี้งานแต่ละครั้งคิดเป็นยอดก่อน VAT" : "ยังไม่ได้ระบุ — งานแต่ละครั้งคิดเป็นยอดก่อน VAT"}
-          </Typography>
+        <Typography sx={{ mt: 0.9, px: 1.25, py: 0.75, borderRadius: 2, bgcolor: C.amberSoft, borderLeft: `3px solid ${C.amber}`, fontSize: FS.xs, color: C.amberDark, lineHeight: 1.45 }}>
+          {canEdit ? "กรุณาเลือก — ระหว่างนี้งานแต่ละครั้งคิดเป็นยอดก่อน VAT" : "ยังไม่ได้ระบุ — งานแต่ละครั้งคิดเป็นยอดก่อน VAT"}
+        </Typography>
+        </>
         )}
 
         {parts && vatSet && (
@@ -220,7 +239,7 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
             </Typography>
           </Stack>
         )}
-        <Typography sx={{ mt: 1, fontSize: FS.micro, color: C.faint }}>งานทุกครั้งของสัญญานี้ใช้ VAT ตามที่เลือกตรงนี้</Typography>
+        <Typography sx={{ mt: 1, fontSize: FS.micro, color: C.faint }}>งานทุกครั้งของสัญญานี้คิด VAT ตามที่เลือกนี้</Typography>
       </Box>
 
       {/* ── ใบเสนอราคา ── */}

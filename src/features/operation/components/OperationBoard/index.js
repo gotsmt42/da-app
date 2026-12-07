@@ -3347,6 +3347,15 @@ const Operation = () => {
   const setDetailJobId = useCallback((id) => { if (id) detailCtl.current?.open(id); else detailCtl.current?.close(); }, []);
   const openJobFromRow = useCallback((job) => setDetailJobId(job.sessions[0]._id), [setDetailJobId]);
   const openJobById = useCallback((jid) => setDetailJobId(jid), [setDetailJobId]);
+  // ✅ (7 ธ.ค. 2569 ผู้ใช้: "ให้เปิดหน้าให้ถูกต้องด้วย") มาจากปุ่ม "เปิดหน้าการดำเนินงาน" ในการ์ดงาน (/operation/<id>)
+  //    = เปิดรายละเอียดงานนั้นให้เลย (เดิมเห็นแค่รายการที่กรองเหลืองานเดียว ต้องกดการ์ดซ้ำอีกที)
+  //    เปิดครั้งเดียวต่อ id — ปิดแล้วไม่เด้งกลับ
+  const autoOpenedRef = useRef("");
+  useEffect(() => {
+    if (!id || !selectedEvent || autoOpenedRef.current === id) return;
+    autoOpenedRef.current = id;
+    setDetailJobId(id);
+  }, [id, selectedEvent, setDetailJobId]);
   const rowActions = useRef(null);
   const openRowMenu = useCallback((anchor, job, opts) => rowActions.current?.open(anchor, job, opts), []);
   // ฟังก์ชันที่ส่งให้ตารางต้อง "ตัวเดิม" ทุกครั้ง ไม่งั้น memo ไม่ได้ผล (ดู OperationTable)

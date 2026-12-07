@@ -37,6 +37,8 @@ const C = {
   expired: "FFDC2626",
   nearExpiry: "FFD97706",
   active: "FF16A34A",
+  done: "FF0F766E",          // เข้าครบแล้ว (เขียวอมฟ้า — ตรงกับป้ายบนจอ)
+  ongoing: "FF1D4ED8",       // กำลังดำเนินการ (น้ำเงิน)
   muted: "FF94A3B8",
   visitDone: "FF16A34A",    // ครั้งที่ลงตารางแล้ว
   visitPending: "FFB45309",  // รอวางแผน
@@ -65,7 +67,20 @@ const thinBorder = {
  * @param {Function} formatEventDateRange
  * @param {Function} visitsPerYear
  * @param {Function} progressLabel  คืนข้อความคอลัมน์ "คืบหน้า" ของแถวนั้น — ใช้ฟังก์ชันเดียวกับบนจอ
+ * @param {Function} lifeOf  (7 ธ.ค. 2569) ขั้นของสัญญา {k,label,sub,next} — ตัวเดียวกับป้ายบนจอ
+ *                           (กำลังดำเนินการ · ใกล้หมดอายุ · หมดอายุ·ยังไม่ต่อ · เข้าครบแล้ว · ต่อล่วงหน้าแล้ว · ต่อสัญญาแล้ว · ลูกค้าไม่ต่อสัญญา)
  */
+/** สีตัวหนังสือของขั้นสัญญา (ชุดเดียวกับป้ายบนจอ) */
+const LIFE_COLOR = { active: "FF1D4ED8", expiring: "FFD97706", expired: "FFDC2626", done: "FF0F766E", renewed: "FF16A34A", declined: "FF64748B" };
+/** กลุ่มในชีตสรุป — ลำดับตายตัวตามเส้นทางของสัญญา (ไม่เรียงตามจำนวน ให้อ่านเป็นขั้นตอน) */
+const LIFE_GROUPS = ["กำลังดำเนินการ", "ใกล้หมดอายุ · ยังไม่ต่อ", "หมดอายุ · ยังไม่ต่อ", "เข้าครบแล้ว", "ต่อล่วงหน้าแล้ว", "ต่อสัญญาแล้ว", "ลูกค้าไม่ต่อสัญญา"];
+const lifeGroupOf = (life) => {
+  if (!life) return null;
+  if (life.k === "expiring") return "ใกล้หมดอายุ · ยังไม่ต่อ";
+  if (life.k === "done") return "เข้าครบแล้ว";
+  if (life.k === "renewed") return life.label; // ต่อล่วงหน้าแล้ว / ต่อสัญญาแล้ว
+  return life.label;
+};
 export async function exportContractsToExcel({
   rows,
   visitColumns,
@@ -78,6 +93,7 @@ export async function exportContractsToExcel({
   missingFields,
   durationYears,
   columnOrder,
+  lifeOf,
 }) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "DA-APP";
@@ -86,7 +102,7 @@ export async function exportContractsToExcel({
   // ✅ ชีต "สรุปสำหรับผู้บริหาร" ถูกสร้างก่อนชีตข้อมูลดิบโดยตั้งใจ — Excel เรียงแท็บตามลำดับที่สร้าง
   // และเปิดไฟล์มาที่แท็บแรกเสมอ คนที่เปิดไฟล์จึงเจอ "สรุป" ก่อน ไม่ใช่เจอตาราง 20+ คอลัมน์แล้วต้อง
   // ไปหาเองว่าสรุปอยู่ไหน (ตามที่ผู้ใช้ขอให้ "ดูสรุปข้อมูลง่ายที่สุด")
-  buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, durationYears });
+  buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, durationYears, lifeOf });
 
   // ✅ ไม่ตรึง (freeze) แถว/คอลัมน์ใดๆ ตามที่ผู้ใช้ขอ — เดิมตรึงหัวตาราง 5 แถวแรก + 4 คอลัมน์แรกไว้เสมอ
   // ซึ่งทำให้เลื่อนดูข้อมูลแล้วรู้สึกติดขัด/แบ่งจอเป็นสองส่วน ตอนนี้เลื่อนได้อิสระทั้งแผ่นเหมือนตารางปกติ
@@ -127,7 +143,11 @@ export async function exportContractsToExcel({
     // (บนจอโชว์เป็นบรรทัดเล็กใต้ตัวเลข ซึ่งดีเวลาไล่ดูทีละแถว แต่ในไฟล์ต้องเป็นคอลัมน์ถึงจะใช้งานต่อได้)
     { key: "commission", header: "ค่าคอม (฿)", width: 15, group: "มูลค่า", align: "right", numFmt: MONEY_FMT },
     { key: "commissionPct", header: "ค่าคอม (% ของมูลค่างาน)", width: 20, group: "มูลค่า", align: "center", numFmt: "0.00%" },
-    { key: "contractStatus", header: "สถานะสัญญา", width: 22, group: "สถานะ", align: "center", wrap: true },
+    // 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ตรวจสอบการ export excel ให้ข้อมูลสอดคล้อง และครบถ้วน เข้าใจง่าย")
+    //    สถานะสัญญา = ป้ายเดียวกับบนจอ (ขั้นของสัญญา) · + ต่อเป็นฉบับไหน · + เหตุผลที่ลูกค้าไม่ต่อ
+    { key: "contractStatus", header: "สถานะสัญญา", width: 24, group: "สถานะ", align: "center", wrap: true },
+    { key: "renewedTo", header: "ต่อเป็นฉบับ (เลขที่สัญญาใหม่)", width: 20, group: "สถานะ", align: "center" },
+    { key: "statusNote", header: "หมายเหตุสถานะ / เหตุผลที่ไม่ต่อ", width: 26, group: "สถานะ", wrap: true },
     // ✅ ช่องที่ยังไม่ได้กรอกของแถวนั้น — ตามที่ผู้ใช้ขอให้ "สถานะสัญญาถ้ายังไม่สมบูรณ์ ให้มีข้อความบอก"
     // ⚠️ ต้องเป็นคอลัมน์แยก ไม่ใช่ต่อท้ายในช่องสถานะ — เจ้านายกรองคอลัมน์นี้ด้วย AutoFilter เพื่อดึงเฉพาะ
     // งานที่ข้อมูลยังไม่ครบออกมาสั่งงานต่อได้ทันที ถ้าปนอยู่ในช่องเดียวกับสถานะจะกรองแยกไม่ได้เลย
@@ -193,7 +213,7 @@ export async function exportContractsToExcel({
     company: "customer", site: "customer", system: "work", title: "work",
     contractStart: "period", contractEnd: "period", durationYears: "period", intervalMonths: "period", estimatedDaysPerVisit: "period", perYear: "period", visitCount: "period",
     jobValue: "jobValue", workValueSum: "jobValue", commission: "commission", commissionPct: "commission",
-    contractStatus: "statusProgress", missingFields: "statusProgress", progress: "statusProgress",
+    contractStatus: "statusProgress", renewedTo: "statusProgress", statusNote: "statusProgress", missingFields: "statusProgress", progress: "statusProgress",
     billingStatus: "statusProgress", billingInvoiced: "statusProgress", billingPaid: "statusProgress", billingOutstanding: "statusProgress",
     responsiblePerson: "responsiblePerson", contactName: "customer", contactTel: "customer",
     teamMembers: "visits", remark: "remark",
@@ -268,6 +288,7 @@ export async function exportContractsToExcel({
   // ── แถวข้อมูล ────────────────────────────────────────────────────────────
   rows.forEach((c, rIdx) => {
     const st = contractStatusInfo(c);
+    const life = lifeOf ? lifeOf(c) : null;
     const values = {
       departmentTag: deptLabel(c.departmentTag),
       contractNo: c.contractNo || "",
@@ -301,7 +322,9 @@ export async function exportContractsToExcel({
       })(),
       // ✅ ข้อความเดียวกับที่เห็นบนหน้าจอเป๊ะๆ (หมายเหตุที่พิมพ์เอง > สถานะอัตโนมัติ > "ข้อมูลไม่ครบ")
       // — ส่งฟังก์ชันกลางจากหน้าจอเข้ามา ไม่คำนวณซ้ำที่นี่ กันไฟล์กับจอพูดไม่ตรงกัน
-      contractStatus: statusLabel ? statusLabel(c) : (st?.label || ""),
+      contractStatus: life ? life.label : (statusLabel ? statusLabel(c) : (st?.label || "")),
+      renewedTo: life?.next?.contractNo || "",
+      statusNote: [String(c.statusNote || "").trim(), c.renewDeclined ? `ลูกค้าไม่ต่อ${c.renewDeclinedReason ? `: ${c.renewDeclinedReason}` : ""}` : ""].filter(Boolean).join(" · "),
       missingFields: missingFields ? missingFields(c) : "",
       // ⚠️ ใช้ contractBillingSummary ตัวเดียวกับที่ตารางบนจอใช้ — ห้ามคำนวณซ้ำที่นี่ ไม่งั้นยอดในไฟล์
       // กับยอดบนจอจะไม่ตรงกัน ซึ่งเป็นเรื่องเงินและตรวจสอบย้อนหลังได้ยากมากเมื่อไฟล์ถูกส่งต่อไปแล้ว
@@ -426,7 +449,9 @@ export async function exportContractsToExcel({
       // 🎨 ระบายสีตามความหมายของข้อมูล — จุดที่ CSV ทำไม่ได้เลย และเป็นเหตุผลหลักที่ต้องเปลี่ยนรูปแบบไฟล์
       // 🎨 สีของช่องสถานะ — ⚠️ ตัดสินจาก st (ค่าคำนวณ) ไม่ใช่จากข้อความในเซลล์ เพราะข้อความอาจเป็น
       // หมายเหตุที่คนพิมพ์เองซึ่งจะมีคำว่าอะไรก็ได้ · ไม่มี st = ข้อมูลไม่ครบ ใช้สีเตือนสีเดียวกับบนจอ
-      if (colDef.key === "contractStatus") {
+      if (colDef.key === "contractStatus" && life) {
+        cell.font = { name: "Tahoma", size: 10, bold: true, color: { argb: LIFE_COLOR[life.k] || C.muted } };
+      } else if (colDef.key === "contractStatus") {
         const argb = st
           ? (st.label === "หมดอายุแล้ว" ? C.expired : st.label.startsWith("ใกล้หมดอายุ") ? C.nearExpiry : C.active)
           : (values.missingFields ? C.nearExpiry : C.muted);
@@ -519,7 +544,7 @@ export async function exportContractsToExcel({
  * ⚠️ ทุกตัวเลขที่นี่คำนวณจาก rows ชุดเดียวกับชีตข้อมูลดิบ (ที่ผ่านตัวกรองเดียวกับหน้าจอมาแล้ว) จึงตรง
  * กันเสมอทั้ง 2 ชีตและตรงกับหน้าจอด้วย — ห้ามดึงข้อมูลจากที่อื่นมาคำนวณเด็ดขาด
  */
-function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, durationYears }) {
+function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, durationYears, lifeOf }) {
   const ws = wb.addWorksheet("สรุปสำหรับผู้บริหาร", {
     pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
@@ -550,6 +575,8 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
   let noJobValue = 0;
   let overdueBilling = 0;
   let incompleteRows = 0;
+  let expiredNotRenewed = 0;
+  let expiringNotRenewed = 0;
 
   rows.forEach((r) => {
     add(total, r);
@@ -559,10 +586,14 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     //   1) ป้าย "ใกล้หมดอายุ · 12 วัน" มีจำนวนวันต่อท้าย ถ้าจัดกลุ่มตามข้อความจะแตกเป็นคนละกลุ่มทุกสัญญา
     //   2) หมายเหตุที่คนพิมพ์เองเป็นข้อความอิสระ จะกลายเป็นกลุ่มละ 1 รายการเต็มไปหมดจนอ่านไม่รู้เรื่อง
     // (หมายเหตุยังอ่านได้ครบรายรายการที่ชีตข้อมูลดิบ — ที่นี่คือ "สรุป" จึงต้องยุบเป็นกลุ่มที่นับได้)
+    // 🔁 (7 ธ.ค. 2569) จัดกลุ่มตาม "ขั้นของสัญญา" ชุดเดียวกับแถบ/ป้ายบนจอ
     const rst = contractStatusInfo(r);
-    const sk = rst
-      ? (rst.state === "expiring" ? "ใกล้หมดอายุ" : rst.label)
-      : (missingFields && missingFields(r) ? "ข้อมูลไม่ครบ" : "— ไม่มีสถานะสัญญา —");
+    const life = lifeOf ? lifeOf(r) : null;
+    if (life?.k === "expired") expiredNotRenewed += 1;
+    if (life?.k === "expiring") expiringNotRenewed += 1;
+    const sk = lifeGroupOf(life) || (r.isRealContract
+      ? (missingFields && missingFields(r) ? "ข้อมูลไม่ครบ (ยังไม่มีวันสิ้นสุดสัญญา)" : (rst ? rst.label : "— ไม่มีสถานะสัญญา —"))
+      : "— งานทั่วไป / งานโปรเจค —");
     byStatus[sk] = add(byStatus[sk] || blank(), r);
     const tk = r.title || "— ไม่ระบุประเภทงาน —";
     byTitle[tk] = add(byTitle[tk] || blank(), r);
@@ -690,14 +721,16 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
   // ── แยกตามสถานะสัญญา ───────────────────────────────────────────────────
   sectionHead("แยกตามสถานะสัญญา");
   headRow("สถานะ");
+  const rankOf = (k) => { const i = LIFE_GROUPS.indexOf(k); return i >= 0 ? i : k.startsWith("—") ? 99 : 50; };
   Object.entries(byStatus)
-    .sort((a, b) => b[1].count - a[1].count)
+    .sort((a, b) => rankOf(a[0]) - rankOf(b[0]) || b[1].count - a[1].count)
     .forEach(([k, v], i) => {
-      const color = k === "หมดอายุแล้ว" ? C.expired
-        : k.startsWith("ใกล้หมดอายุ") ? C.nearExpiry
-        : k === "ข้อมูลไม่ครบ" ? C.nearExpiry
-        : k.startsWith("—") ? C.muted
-        : C.active;
+      const color = k === "กำลังดำเนินการ" ? C.ongoing
+        : k.startsWith("หมดอายุ") ? C.expired
+        : k.startsWith("ใกล้หมดอายุ") || k.startsWith("ข้อมูลไม่ครบ") ? C.nearExpiry
+        : k === "เข้าครบแล้ว" ? C.done
+        : k.startsWith("ต่อ") ? C.active
+        : C.muted;
       dataRow(k, v, { labelColor: color, zebra: i % 2 === 1 });
     });
   spacer();
@@ -724,6 +757,8 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
   // ทั้งที่ส่วนใหญ่ปกติดี แต่ถ้าไม่ใส่เลยก็เท่ากับซ่อนของที่ต้องรีบทำ
   sectionHead("สิ่งที่ต้องติดตาม");
   const alerts = [
+    ["สัญญาหมดอายุ · ยังไม่ต่อ", expiredNotRenewed, "สัญญา", expiredNotRenewed > 0 ? C.expired : C.muted],
+    ["ใกล้หมดอายุ (ภายใน 90 วัน) · ยังไม่ต่อ", expiringNotRenewed, "สัญญา", expiringNotRenewed > 0 ? C.nearExpiry : C.muted],
     ["ข้อมูลสัญญายังไม่ครบ", incompleteRows, "รายการ", incompleteRows > 0 ? C.nearExpiry : C.muted],
     ["ยังไม่ได้กรอกมูลค่างาน", noJobValue, "รายการ", noJobValue > 0 ? C.nearExpiry : C.muted],
     ["วางบิลแล้วเลยกำหนดชำระ", overdueBilling, "รายการ", overdueBilling > 0 ? C.expired : C.muted],

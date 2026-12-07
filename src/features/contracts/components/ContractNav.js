@@ -9,12 +9,18 @@
  *     2) หมวดงาน  : งานสัญญา · งานทั่วไป · งานโปรเจค · ยังไม่จัดหมวด · ทั้งหมด
  *     3) สถานะย่อย : หน้าแรก = ทั้งหมด / เลยกำหนด · หน้าปิดแล้ว = หมดอายุ·รอต่อสัญญา / เข้างานครบแล้ว
  *   ตัวเลขบนแถบหมวด นับตามหน้า+สถานะที่เลือก · ตัวเลขบนสถานะ นับตามหมวดที่เลือก — อ่านตรงกันเสมอ
+ *
+ * 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ดูยากและสับสน งานที่ไหนเข้าครบแล้ว หมดสัญญา รวมถึงงานไหนที่ยังไม่หมดสัญญา แต่ต่อสัญญาแล้ว")
+ *    4 แถบ ไม่ทับกัน: กำลังดำเนินการ · หมดอายุ รอต่อสัญญา · เข้าครบแล้ว · ต่อสัญญาแล้ว
+ *    (เดิม "เข้าครบ · ประวัติ" รวมทั้งที่เข้าครบและที่ต่อสัญญาแล้วไว้ด้วยกัน)
+ *    กำลังดำเนินการ มีตัวกรองย่อย: เลยกำหนดเข้ารอบ · ใกล้หมดอายุ (ยังไม่ต่อ) · ต่อแล้ว (ฉบับเดิมยังเข้างานไม่ครบ)
+ *    สีชุดเดียวกับป้ายในแถว: น้ำเงิน = กำลังทำ · แดง = หมดอายุ · เขียวอมฟ้า = เข้าครบ · เขียว = ต่อแล้ว
  */
 import { pillSx, pillCountSx, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER } from "@/shared/ui/MobileListKit";
 import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
-import { Box, Stack, Typography, ButtonBase, Menu, MenuItem } from "@mui/material";
-import { CheckRounded as Check, DescriptionRounded as Description, BuildRounded as Build, EngineeringRounded as Engineering, HourglassEmptyRounded as HourglassEmpty, AppsRounded as Apps, PlayCircleOutlineRounded as PlayCircleOutline, Inventory2Rounded as Inventory2, EventBusyRounded as EventBusy } from "@mui/icons-material";
+import { Box, Stack, Typography, ButtonBase, Menu, MenuItem, useMediaQuery } from "@mui/material";
+import { CheckRounded as Check, DescriptionRounded as Description, BuildRounded as Build, EngineeringRounded as Engineering, HourglassEmptyRounded as HourglassEmpty, AppsRounded as Apps, PlayCircleOutlineRounded as PlayCircleOutline, Inventory2Rounded as Inventory2, EventBusyRounded as EventBusy, TaskAltRounded as TaskAlt, DoNotDisturbAltRounded as DoNotDisturb } from "@mui/icons-material";
 
 const INK = C.ink;
 const MUTED = C.muted;
@@ -31,20 +37,34 @@ export const CATEGORY_META = {
 export const STAGE_META = {
   open: { label: "ทั้งหมด", color: BLUE },
   overdue: { label: "เลยกำหนดเข้ารอบ", short: "เลยกำหนด", color: C.red },
-  expired: { label: "หมดอายุ · รอต่อสัญญา", short: "หมดอายุ", color: C.orange },
-  completed: { label: "เข้าครบ · ประวัติ", short: "เข้าครบ", color: C.green },
+  // 🔁 (7 ธ.ค. 2569 ผู้ใช้: "อย่าให้ข้อมูลมันดูซ้ำซ้อน ให้สับสน") ชื่อไม่ซ้ำแถบปิดแล้ว — "ต่อล่วงหน้าแล้ว" ≠ "ต่อสัญญาแล้ว"
+  expiring: { label: "ใกล้หมดอายุ", short: "ใกล้หมดอายุ", color: C.amber },
+  renewing: { label: "ต่อล่วงหน้าแล้ว", short: "ต่อล่วงหน้า", color: C.green },
+  expired: { label: "หมดอายุ · รอต่อสัญญา", short: "หมดอายุ", color: C.red },
+  completed: { label: "เข้าครบแล้ว", short: "เข้าครบ", color: C.teal },
+  renewed: { label: "ต่อสัญญาแล้ว", short: "ต่อแล้ว", color: C.green },
+  declined: { label: "ลูกค้าไม่ต่อสัญญา", short: "ไม่ต่อ", color: C.sub },
 };
 export const isContractish = (category) => category === "contracts" || category === "all";
+/** คำอธิบายสั้นข้างตัวกรองย่อยของ "กำลังดำเนินการ" (จอคอม) */
+const STAGE_HINT = {
+  overdue: "ถึงรอบแล้วแต่ยังไม่ลงแผนงาน",
+  expiring: "หมดภายใน 90 วัน · ยังไม่มีฉบับใหม่",
+  renewing: "มีฉบับใหม่แล้ว · ฉบับนี้ยังเหลือครั้งที่ต้องเข้า",
+};
 
 /** สถานะย่อยที่เลือกได้ของแต่ละหน้า — "เลยกำหนด/หมดอายุ" มีความหมายเฉพาะงานสัญญา */
 export const stagesFor = (scope, category) => (scope === "closed"
-  ? [...(isContractish(category) ? ["expired"] : []), "completed"]
-  : ["open", ...(isContractish(category) ? ["overdue"] : [])]);
+  ? [...(isContractish(category) ? ["expired"] : []), "completed", ...(isContractish(category) ? ["renewed", "declined"] : [])]
+  : ["open", ...(isContractish(category) ? ["overdue", "expiring", "renewing"] : [])]);
 
 export default function ContractNav({ scope, category, stage, onScope, onCategory, onStage, counts, showUngrouped = true, isMobile = false, yearText = "", searchBox = null, mobileFilters = null, filterCount = 0, onOpenFilter }) {
   const cats = ["contracts", "general", "project", ...(showUngrouped ? ["ungrouped"] : []), "all"];
   const stages = stagesFor(scope, category);
   const closed = scope === "closed";
+  // 🐛 (7 ธ.ค. 2569 ผู้ใช้: "ดูง่ายสวยงามทุกขนาดหน้าจอ และไม่กำกวม") แท็บเล็ต/จอแคบ (< 1280): ชื่อแถบแบบสั้น ไม่โดนตัด "…"
+  //    และ < 900 วางแถบหมวดงานกับสวิตช์คนละแถว — เดิมสวิตช์กว้าง 100% เบียดแถบหมวดงานจนหายไปทั้งแถว
+  const narrow = useMediaQuery("(max-width:1279px)");
 
   /**
    * 🔁 (24 ต.ค. 2569 ผู้ใช้: "ชื่อหัวข้อให้ชัดเจน ไม่กำกวม หรือแยกออกมาให้ชัด ไม่งง")
@@ -54,13 +74,22 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
   const scopes = [
     { k: "active", label: "กำลังดำเนินการ", short: "กำลังทำ", icon: <PlayCircleOutline />, n: counts.scope.active, on: !closed, color: BLUE, go: () => onScope("active") },
     ...(isContractish(category) || (counts.scope.expired ?? 0) > 0 ? [{
-      k: "expired", label: "หมดอายุ · รอต่อสัญญา", short: "รอต่อสัญญา", icon: <EventBusy />, n: counts.scope.expired ?? 0, on: closed && stage === "expired", color: C.orange,
+      k: "expired", label: "หมดอายุ · รอต่อสัญญา", short: "รอต่อสัญญา", icon: <EventBusy />, n: counts.scope.expired ?? 0, on: closed && stage === "expired", color: C.red,
       go: () => { onScope("closed"); onStage("expired"); },
     }] : []),
     // 🔁 (26 ต.ค. 2569 ผู้ใช้: "แถบจบแล้ว อธิบายให้ชัดเจน และทำให้ไม่สับสน มันคืองานปีไหน และอะไรจบ")
     //    "จบแล้ว · ประวัติ" → "เข้าครบ · ประวัติ" (ผู้ใช้เลือกชื่อ) + แถบล่างบอกปีที่แสดง และแยกจำนวนตามเหตุที่เสร็จ (ทุกจอ รวมมือถือ)
-    { k: "done", label: "เข้าครบ · ประวัติ", short: "เข้าครบ", icon: <Inventory2 />, n: counts.scope.completed ?? counts.scope.closed, on: closed && stage !== "expired", color: C.green,
+    { k: "done", label: "เข้าครบแล้ว", short: "เข้าครบ", icon: <TaskAlt />, n: counts.scope.completed ?? counts.scope.closed, on: closed && stage === "completed", color: C.teal,
       go: () => { onScope("closed"); onStage("completed"); } },
+    ...(isContractish(category) || (counts.scope.renewed ?? 0) > 0 ? [{
+      k: "renewed", label: "ต่อสัญญาแล้ว", short: "ต่อแล้ว", icon: <Inventory2 />, n: counts.scope.renewed ?? 0, on: closed && stage === "renewed", color: C.green,
+      go: () => { onScope("closed"); onStage("renewed"); },
+    }] : []),
+    // ลูกค้าไม่ต่อ — โผล่เฉพาะตอนมีสัญญาที่กด "ลูกค้าไม่ต่อสัญญา" ไว้ (ไม่ให้แถบยาวโดยไม่จำเป็น)
+    ...((counts.scope.declined ?? 0) > 0 || (closed && stage === "declined") ? [{
+      k: "declined", label: "ลูกค้าไม่ต่อ", short: "ไม่ต่อ", icon: <DoNotDisturb />, n: counts.scope.declined ?? 0, on: closed && stage === "declined", color: C.sub,
+      go: () => { onScope("closed"); onStage("declined"); },
+    }] : []),
   ];
 
   /**
@@ -83,8 +112,8 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
               color: on ? INK : MUTED, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.14)" : "none",
               "& svg": { fontSize: 16, color: on ? o.color : C.faint },
             }}>
-            {!isMobile && o.icon}
-            <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{isMobile && o.short ? o.short : o.label}</Box>
+            {!isMobile && !narrow && o.icon}
+            <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{(isMobile || narrow) && o.short ? o.short : o.label}</Box>
             <Box component="span" sx={{ flexShrink: 0, fontSize: FS.xs, fontWeight: FW.bold, color: on ? o.color : C.faint, fontVariantNumeric: "tabular-nums" }}>
               {o.n.toLocaleString()}
             </Box>
@@ -126,7 +155,7 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
     return (
       <ButtonBase key={k} onClick={() => onStage(k)} aria-pressed={on} sx={{ ...pillSx(on), height: 34, px: 1.5 }}>
         {isMobile && m.short ? m.short : m.label}
-        <Box component="span" sx={pillCountSx(on, k === "overdue" && counts.byStage[k] > 0)}>{(counts.byStage[k] ?? 0).toLocaleString()}</Box>
+        <Box component="span" sx={pillCountSx(on, (k === "overdue" || k === "expiring") && counts.byStage[k] > 0)}>{(counts.byStage[k] ?? 0).toLocaleString()}</Box>
       </ButtonBase>
     );
   };
@@ -142,16 +171,20 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
       {isMobile && (
         <Box sx={MOBILE_GUTTER}>
           {searchBox}
-          <MobileStatusPills value={closed ? (stage === "expired" ? "expired" : "done") : stage === "overdue" ? "overdue" : "active"}
+          <MobileStatusPills value={closed ? (stage === "expired" ? "expired" : stage === "renewed" || stage === "declined" ? stage : "done") : ["overdue", "expiring"].includes(stage) ? stage : "active"}
             onChange={(v) => {
-              if (v === "overdue") { if (closed) onScope("active"); onStage("overdue"); return; }
+              if (["overdue", "expiring", "renewing"].includes(v)) { if (closed) onScope("active"); onStage(v); return; }
               if (v === "active") { if (closed) onScope("active"); onStage("open"); return; }
               scopes.find((o) => o.k === v)?.go();
             }}
             items={[
               ...scopes.slice(0, 1).map((o) => ({ value: o.k, label: o.short, count: o.n })),
-              ...(stages.includes("overdue") || (!closed && isContractish(category)) ? [{ value: "overdue", label: "เลยกำหนด", count: counts.byStage.overdue ?? 0, alert: true }] : []),
-              ...scopes.slice(1).map((o) => ({ value: o.k, label: o.short, count: o.n })),
+              // ซ่อนเม็ดที่เป็น 0 (ยกเว้นที่เลือกอยู่) — ไม่ให้แถวยาวด้วยตัวเลือกที่ไม่มีอะไร
+              ...(isContractish(category) ? [
+                { value: "overdue", label: "เลยกำหนด", count: counts.byStage.overdue ?? 0, alert: true },
+                { value: "expiring", label: "ใกล้หมดอายุ", count: counts.byStage.expiring ?? 0, alert: true },
+              ].filter((x) => x.count > 0 || stage === x.value) : []),
+              ...scopes.slice(1).filter((o) => o.n > 0 || o.on).map((o) => ({ value: o.k, label: o.short, count: o.n })),
             ]} />
         </Box>
       )}
@@ -178,7 +211,8 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
         </Box>
       )}
       {!isMobile && (
-      <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 0, md: 1.25 }, borderBottom: showStageRow ? `1px solid ${LINE}` : 0 }}>
+      <Stack direction={{ xs: "column-reverse", md: "row" }} alignItems={{ xs: "stretch", md: "center" }} gap={{ xs: 0.75, md: 1.5 }}
+        sx={{ px: { xs: 1, md: 1.25 }, pt: { xs: 1, md: 0 }, borderBottom: showStageRow ? `1px solid ${LINE}` : 0 }}>
         {/* หมวดงาน */}
         <Stack ref={catRef} direction="row" sx={{ flex: 1, minWidth: 0, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, maskImage: fadeMask, WebkitMaskImage: fadeMask }}>
           {cats.map((k) => {
@@ -212,30 +246,46 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
           sx={isMobile
             ? { pt: 0.9, flexWrap: closed ? "wrap" : "nowrap", overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }
             : { px: { xs: 1, md: 1.5 }, py: 0.9, bgcolor: C.surface, flexWrap: "wrap", rowGap: 0.75 }}>
-          {!closed && stages.length > 1 && stages.map((k) => stageChip(k))}
+          {!closed && stages.length > 1 && stages.filter((k) => k === "open" || k === stage || (counts.byStage[k] ?? 0) > 0).map((k) => stageChip(k))}
           {closed && stage === "expired" && !isMobile && (
             <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
               สัญญาที่เลยวันสิ้นสุดแล้วแต่ยังไม่ได้ต่อ — ต้องติดตามลูกค้า · กด “ต่อสัญญาปีถัดไป” เพื่อสร้างสัญญาใหม่จากข้อมูลเดิม
             </Typography>
           )}
-          {closed && stage !== "expired" && (() => {
+          {!closed && stage !== "open" && STAGE_HINT[stage] && !isMobile && (
+            <Typography sx={{ fontSize: FS.sm, color: MUTED, ml: 0.5 }}>{STAGE_HINT[stage]}</Typography>
+          )}
+          {closed && stage === "declined" && (
+            <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
+              สัญญาที่บันทึกว่าลูกค้าไม่ต่อ และฉบับนี้จบแล้ว — ไม่มีแจ้งเตือนต่อสัญญาอีก · ยกเลิกได้จากเมนู ⋮ ท้ายแถว
+            </Typography>
+          )}
+          {closed && stage === "renewed" && (
+            <Box sx={{ width: "100%" }}>
+              <Typography sx={{ fontSize: FS.sm, color: INK, fontWeight: FW.bold }}>
+                สัญญาที่ทำฉบับใหม่ต่อแล้ว และฉบับนี้จบแล้ว · แสดง{yearText ? ` ${yearText}` : "ทุกปี"}
+                <Box component="span" sx={{ fontWeight: FW.semi, color: MUTED }}> (เปลี่ยนปีได้ที่ตัวกรอง)</Box>
+              </Typography>
+              <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.25 }}>เก็บไว้เป็นประวัติ · เลขที่ฉบับใหม่อยู่ใต้ป้าย “ต่อสัญญาแล้ว” ในแต่ละแถว</Typography>
+            </Box>
+          )}
+          {closed && stage === "completed" && (() => {
             const d = counts.done || {};
             const parts = [
-              d.rounds ? { n: d.rounds, t: "สัญญาที่เข้างานครบทุกครั้งตามสัญญา" } : null,
-              d.renewed ? { n: d.renewed, t: "สัญญาที่หมดอายุและต่อฉบับใหม่แล้ว" } : null,
+              d.rounds ? { n: d.rounds, t: "สัญญาที่เข้างานครบทุกครั้งแล้ว (สัญญายังไม่หมดอายุ · ยังไม่ต่อ)" } : null,
               d.jobs ? { n: d.jobs, t: "งานทั่วไป/โปรเจคที่ปิดงานครบทุกวัน" } : null,
             ].filter(Boolean);
             return (
               <Box sx={{ width: "100%" }}>
                 <Typography sx={{ fontSize: FS.sm, color: INK, fontWeight: FW.bold }}>
-                  งานที่ไม่ต้องทำอะไรต่อแล้ว · แสดง{yearText ? ` ${yearText}` : "ทุกปี"}
+                  เข้างานครบแล้ว ไม่มีครั้งที่ต้องเข้าอีก · แสดง{yearText ? ` ${yearText}` : "ทุกปี"}
                   <Box component="span" sx={{ fontWeight: FW.semi, color: MUTED }}> (เปลี่ยนปีได้ที่ตัวกรอง)</Box>
                 </Typography>
                 {parts.length > 0 && (
                   <Stack direction="row" useFlexGap flexWrap="wrap" columnGap={1.5} rowGap={0.25} sx={{ mt: 0.25 }}>
                     {parts.map((x) => (
                       <Typography key={x.t} sx={{ fontSize: FS.sm, color: MUTED }}>
-                        <Box component="span" sx={{ color: C.green, fontWeight: FW.bold }}>✓ {x.n.toLocaleString()}</Box> {x.t}
+                        <Box component="span" sx={{ color: C.teal, fontWeight: FW.bold }}>✓ {x.n.toLocaleString()}</Box> {x.t}
                       </Typography>
                     ))}
                   </Stack>

@@ -13,7 +13,7 @@ import { Box, Stack, Typography } from "@mui/material";
 import CustomerService from "@/shared/services/CustomerService";
 import SiteMapLink, { useSiteMapUrl, mapEmbedSrc, GoogleMapsPin } from "./SiteMapLink";
 
-export default function SiteMapCard({ company, site, canEdit = false, height = 200 }) {
+export default function SiteMapCard({ company, site, canEdit = false, height = 200, onSaved }) {
   const { url, saved } = useSiteMapUrl(company, site);
   const [src, setSrc] = useState("");
   const [exact, setExact] = useState(false);
@@ -57,7 +57,7 @@ export default function SiteMapCard({ company, site, canEdit = false, height = 2
                 : "ตำแหน่งโดยประมาณจากชื่อโครงการ — ยังไม่ได้บันทึกพิกัด"}
           </Typography>
         </Box>
-        <SiteMapLink company={company} site={site} canEdit={canEdit} />
+        <SiteMapLink company={company} site={site} canEdit={canEdit} onSaved={onSaved} />
       </Stack>
     </Box>
   );

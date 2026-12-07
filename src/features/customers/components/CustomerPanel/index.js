@@ -27,16 +27,19 @@ import {
   TextField, Button, Snackbar, Alert, Box, Stack, Typography, Avatar, IconButton, Tooltip, Skeleton, useMediaQuery,
   Pagination, Dialog, DialogContent, DialogActions, Table, TableHead, TableBody, TableRow, TableCell,
 } from "@mui/material";
-import { ApartmentRounded as Apartment, AddRounded as Add, EditRounded as Edit, DeleteOutlineRounded as DeleteOutline, CloseRounded as Close, DownloadRounded as Download, ContentCopyRounded as ContentCopy, PhoneRounded as Phone, EmailRounded as Email, PersonRounded as Person, PlaceRounded as Place, ReceiptRounded as Receipt, FilterAltRounded as FilterAlt } from "@mui/icons-material";
-import { formatThai } from "@/shared/utils/thaiDate";
+import { ApartmentRounded as Apartment, AddRounded as Add, EditRounded as Edit, DeleteOutlineRounded as DeleteOutline, CloseRounded as Close, ContentCopyRounded as ContentCopy, PhoneRounded as Phone, EmailRounded as Email, PersonRounded as Person, PlaceRounded as Place, ReceiptRounded as Receipt, FilterAltRounded as FilterAlt } from "@mui/icons-material";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import SelectField from "@/shared/ui/SelectField";
 import {
   PageHeader, Kpi, KpiRow, FilterBar, Panel, EmptyState, INK, INK_2, MUTED, FAINT, LINE, SURFACE, DANGER,
-  CARD_SHADOW, TABLE_HEAD_SX, TABLE_ROW_SX, PRIMARY_BTN_SX, ICON_BTN_SX,
+  CARD_SHADOW, TABLE_HEAD_SX, TABLE_ROW_SX, PRIMARY_BTN_SX,
   PAGE_SX,
 } from "@/shared/ui/PageKit";
 import fitTable from "@/shared/utils/fitTable";
+import SiteMapLink, { writeCache as writeSiteMapCache } from "@/shared/ui/SiteMapLink";
+import { FORM_FIELD_SX } from "@/shared/ui/SheetSelectField";
+import SiteMapCard from "@/shared/ui/SiteMapCard";
+import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 
 const EMPTY_FORM = { cCompany: "", cSite: "", cEmail: "", cName: "", address: "", tel: "", tax: "" };
 const PAGE_SIZE = 15;
@@ -52,6 +55,11 @@ const FIELDS = [
   { name: "tel", label: "เบอร์โทรศัพท์", group: "contact", maxLength: 10, inputMode: "tel" },
   { name: "cEmail", label: "อีเมล", group: "contact", wide: true, inputMode: "email" },
   { name: "address", label: "ที่อยู่ (สำหรับออกเอกสาร)", group: "contact", wide: true, multiline: true },
+  // ✅ (7 ธ.ค. 2569 ผู้ใช้: "ต้องบันทึกพิกัดของ map ในการใช้งานลงเข้างาน หรือนำทางด้วย ให้สอดคล้อง") กรอกได้ในฟอร์มเดียวกัน
+  //    บันทึกผ่านเส้นทางเดียวกับปุ่มหมุดทุกหน้า (PATCH /customer/map — ตรวจลิงก์ให้) ไม่ใช่ช่องอิสระของทะเบียน
+  { name: "mapUrl", label: "ลิงก์ Google Maps ของหน้างาน", group: "map", wide: true, inputMode: "url",
+    placeholder: "เช่น https://maps.app.goo.gl/…",
+    helper: "เปิด Google Maps → ปักหมุดหน้างาน → แชร์ → คัดลอกลิงก์ มาวาง · ใช้นำทาง และตรวจว่าช่างลงเข้างานอยู่ที่หน้างานจริง" },
 ];
 const FIELD_SX = { "& .MuiOutlinedInput-root": { borderRadius: 2 } };
 const titleOfRow = (r) => r.cSite || r.cCompany || "ไม่ระบุชื่อ";
@@ -64,8 +72,8 @@ const CustomerFormDialog = ({ open, mode, data, errors, onChange, onClose, onSub
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
         {FIELDS.filter((f) => f.group === key).map((f) => (
           <TextField key={f.name} label={f.label} name={f.name} size="small" value={data[f.name] || ""} onChange={onChange}
-            multiline={f.multiline} minRows={f.multiline ? 2 : undefined}
-            error={Boolean(errors[f.name])} helperText={errors[f.name] || undefined}
+            multiline={f.multiline} minRows={f.multiline ? 2 : undefined} placeholder={f.placeholder}
+            error={Boolean(errors[f.name])} helperText={errors[f.name] || f.helper || undefined}
             inputProps={{ ...(f.maxLength ? { maxLength: f.maxLength } : {}), ...(f.inputMode ? { inputMode: f.inputMode } : {}) }}
             sx={{ ...FIELD_SX, gridColumn: f.wide ? { sm: "1 / -1" } : undefined }} />
         ))}
@@ -84,9 +92,11 @@ const CustomerFormDialog = ({ open, mode, data, errors, onChange, onClose, onSub
         </Box>
         <IconButton size="small" aria-label="ปิด" onClick={onClose}><Close /></IconButton>
       </Stack>
-      <DialogContent sx={{ px: 2.5, py: 2.25 }}>
+      {/* 🔁 (7 ธ.ค. 2569) ป้ายชื่ออยู่เหนือช่องเสมอ (ชุดเดียวกับฟอร์มอื่น) — เดิมป้ายอยู่ในช่องแล้วหายตอนพิมพ์ */}
+      <DialogContent sx={{ px: 2.5, py: 2.25, ...FORM_FIELD_SX }}>
         {group("org", "ข้อมูลโครงการ / บริษัท")}
         {group("contact", "ข้อมูลผู้ติดต่อ")}
+        {group("map", "ตำแหน่งหน้างาน")}
       </DialogContent>
       <DialogActions sx={{ px: 2.5, py: 1.75, borderTop: `1px solid ${LINE}` }}>
         <Button onClick={onClose} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ยกเลิก</Button>
@@ -101,7 +111,7 @@ const CustomerFormDialog = ({ open, mode, data, errors, onChange, onClose, onSub
  * 🔁 (17 พ.ย. 2569 ผู้ใช้: "ให้ดูมีอะไรให้ชัดเจน ละเอียดกว่านี้ · ข้อมูลสอดคล้อง") งานมาจาก utils/customerJobs
  *    (1 งาน = 1 กลุ่มงาน · ไม่นับนัดฝ่ายขาย — ตัวเลขตรงกับภาพรวมลูกค้า/หน้าแรก/หน้าการดำเนินงาน)
  */
-const CustomerDetailDialog = ({ row, jobs = [], duplicate = 0, showValue, onClose, onEdit, onDelete, fullScreen }) => {
+const CustomerDetailDialog = ({ row, jobs = [], duplicate = 0, showValue, onClose, onEdit, onDelete, fullScreen, onMapSaved }) => {
   if (!row) return null;
   const name = titleOfRow(row);
   const info = [
@@ -138,6 +148,23 @@ const CustomerDetailDialog = ({ row, jobs = [], duplicate = 0, showValue, onClos
             </Box>
           </Box>
 
+          {/* ✅ (7 ธ.ค. 2569 ผู้ใช้: "ที่ว่าต้องบันทึกพิกัดของ map ในการใช้งานลงเข้างาน หรือนำทางด้วย ให้สอดคล้อง และสมบูรณ์")
+              พิกัดหน้างานของโครงการนี้ — ที่เดียวที่ใช้ทั้ง "นำทาง" ทุกหน้า และ "ตรวจระยะตอนลงเข้างาน" (ดู routes/attendance.js) */}
+          {(row.cSite || row.cCompany) && (
+            <Box>
+              <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ mb: 0.75, gap: 1, flexWrap: "wrap" }}>
+                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK }}>ตำแหน่งหน้างาน</Typography>
+                <Typography sx={{ fontSize: FS.xs, color: MUTED }}>ใช้นำทาง และตรวจว่าช่างลงเข้างานอยู่ที่หน้างานจริง</Typography>
+              </Stack>
+              <SiteMapCard company={row.cCompany} site={row.cSite} canEdit height={fullScreen ? 180 : 220} onSaved={onMapSaved} />
+              {!row.mapUrl && (
+                <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: C.amberDark }}>
+                  ยังไม่ได้บันทึกพิกัด — ลงเข้างานจะยังไม่บอกว่าอยู่หน้างานหรือไม่ · กดแก้ไขที่การ์ดแผนที่แล้ววางลิงก์ Google Maps ของหน้างาน
+                </Typography>
+              )}
+            </Box>
+          )}
+
           {duplicate > 1 && (
             <Box sx={{ px: 1.5, py: 1, borderRadius: 2.5, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
               <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.amberDark }}>มีชื่อนี้ในทะเบียน {duplicate} รายการ</Typography>
@@ -171,6 +198,18 @@ const CopyBtn = ({ text, label, onCopy }) => (
   </Tooltip>
 );
 
+/** สถานะพิกัดหน้างาน + ปุ่มนำทาง/แก้ (SiteMapLink ตัวเดียวกับทุกหน้า) */
+const MapStatus = ({ row, onSaved }) => (
+  <Stack direction="row" spacing={0.5} alignItems="center" onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0 }}>
+    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 22, px: 0.9, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap",
+      ...(row.mapUrl ? { color: C.greenDark, bgcolor: C.greenSoft } : { color: C.amberDark, bgcolor: C.amberSoft }) }}>
+      <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: row.mapUrl ? C.green : C.amber }} />
+      {row.mapUrl ? "บันทึกแล้ว" : "ยังไม่มีพิกัด"}
+    </Box>
+    <SiteMapLink compact company={row.cCompany} site={row.cSite} canEdit onSaved={onSaved} />
+  </Stack>
+);
+
 const Who = ({ row, size = 34, duplicate = false }) => {
   const name = titleOfRow(row);
   return (
@@ -181,7 +220,10 @@ const Who = ({ row, size = 34, duplicate = false }) => {
           {name}
           {duplicate && <Box component="span" title="มีชื่อนี้ในทะเบียนมากกว่า 1 รายการ" sx={{ ml: 0.75, px: 0.6, py: 0.1, borderRadius: "5px", fontSize: FS.micro, fontWeight: FW.bold, color: C.amberDark, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>ชื่อซ้ำ</Box>}
         </Typography>
-        <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.3 }}>{row.cCompany && row.cSite ? row.cCompany : row.tax ? `ภาษี ${row.tax}` : "ไม่ระบุบริษัท"}</Typography>
+        {/* 🔁 (7 ธ.ค. 2569 "ลดความกำกวม") ไม่มีบริษัท = ไม่ขึ้นบรรทัด "ไม่ระบุบริษัท" ทุกแถว */}
+        {(row.cCompany && row.cSite) || row.tax ? (
+          <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.3 }}>{row.cCompany && row.cSite ? row.cCompany : `ภาษี ${row.tax}`}</Typography>
+        ) : null}
       </Box>
     </Stack>
   );
@@ -193,6 +235,8 @@ const Customer = () => {
   const useCards = useMediaQuery("(max-width:899px)");
   const [detailId, setDetailId] = useState("");
   const [sortBy, setSortBy] = useState("site");
+  // ✅ (7 ธ.ค. 2569) แสดงเฉพาะ: ยังไม่มีพิกัด / ยังไม่มีข้อมูลติดต่อ / ชื่อซ้ำ — ไล่เติมข้อมูลได้ทีละกลุ่ม
+  const [showOnly, setShowOnly] = useState("all");
   moment.locale("th");
 
   // ✅ มาจากการ์ด "โครงการที่มีงานมากที่สุด" ในหน้า Dashboard (/customer?company=X&site=Y) —
@@ -276,15 +320,29 @@ const Customer = () => {
       ? (error.response.data || "มีบริษัทและโครงการนี้อยู่แล้ว ห้ามซ้ำกัน")
       : "กรุณาลองใหม่อีกครั้ง";
 
+  /** บันทึกพิกัดผ่านเส้นทางกลาง (ตรวจลิงก์ให้) — คืนข้อความผิดพลาดถ้าลิงก์ใช้ไม่ได้ */
+  const saveMapUrl = async (data, before = "") => {
+    const url = String(data.mapUrl || "").trim();
+    if (url === String(before || "").trim()) return "";
+    try {
+      await CustomerService.setSiteMapUrl({ company: data.cCompany || "", site: data.cSite || "", mapUrl: url });
+      writeSiteMapCache(data.cCompany || "", data.cSite || "", url);
+      return "";
+    } catch (e) { return e?.response?.data?.message || "บันทึกพิกัดไม่สำเร็จ"; }
+  };
   const handleAddCustomer = async () => {
     if (!validateForm(newCustomerData)) return;
     try {
-      const res = await CustomerService.AddCustomer(newCustomerData);
+      const { mapUrl: _m, ...payload } = newCustomerData; // eslint-disable-line no-unused-vars
+      const res = await CustomerService.AddCustomer(payload);
+      const mapErr = await saveMapUrl(newCustomerData);
       setCustomers(prev => [...prev, res.data]);
       setModalOpenInsert(false);
       setNewCustomerData(EMPTY_FORM);
       setFormErrors({});
-      Swal.fire({ title: "สำเร็จ!", text: "เพิ่มลูกค้าเรียบร้อย", icon: "success" });
+      Swal.fire(mapErr
+        ? { title: "เพิ่มลูกค้าแล้ว แต่พิกัดยังไม่บันทึก", text: mapErr, icon: "warning" }
+        : { title: "สำเร็จ!", text: "เพิ่มลูกค้าเรียบร้อย", icon: "success" });
       await fetchCustomers();
     } catch (error) {
       console.error("Error adding customer:", error);
@@ -295,10 +353,14 @@ const Customer = () => {
   const handleUpdateCustomer = async () => {
     if (!validateForm(editedData)) return;
     try {
-      await CustomerService.UpdateCustomer(selectedRow?._id, editedData);
+      const { mapUrl: _m, ...payload } = editedData; // eslint-disable-line no-unused-vars
+      await CustomerService.UpdateCustomer(selectedRow?._id, payload);
+      const mapErr = await saveMapUrl(editedData, selectedRow?.mapUrl);
       setModalOpenEdit(false);
       setFormErrors({});
-      Swal.fire({ title: "สำเร็จ!", text: "แก้ไขข้อมูลลูกค้าเรียบร้อย", icon: "success" });
+      Swal.fire(mapErr
+        ? { title: "บันทึกข้อมูลแล้ว แต่พิกัดยังไม่บันทึก", text: mapErr, icon: "warning" }
+        : { title: "สำเร็จ!", text: "แก้ไขข้อมูลลูกค้าเรียบร้อย", icon: "success" });
       await fetchCustomers();
     } catch (error) {
       console.error("Error updating customer:", error);
@@ -344,20 +406,25 @@ const Customer = () => {
       .catch(() => setAlert({ open: true, message: "คัดลอกไม่สำเร็จ", severity: "error" }));
   };
 
-  const handleExportCSV = () => {
-    const headers = ["บริษัท", "โครงการ", "อีเมล", "ผู้ติดต่อ", "ที่อยู่", "เบอร์โทร", "เลขผู้เสียภาษี"];
-    const rows = filteredCustomers.map(c => [c.cCompany, c.cSite, c.cEmail, c.cName, c.address, c.tel, c.tax]);
-    const csv = [headers, ...rows]
-      .map(r => r.map(c => `"${(c || "").toString().replace(/"/g, '""')}"`).join(","))
-      .join("\n");
-    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = `customers_${moment().format("YYYYMMDD")}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
-    setAlert({ open: true, message: "Export CSV เรียบร้อย", severity: "success" });
+  // 🔁 (7 ธ.ค. 2569 ผู้ใช้: "การส่งออกข้อมูล ให้เป็น excel และให้ดูสวยงามครบถ้วน รวมถึง icon ปุ่มให้สอดคล้องกับจุดอื่นๆ")
+  //    CSV → Excel (utils/customerExcel) · ปุ่มกลาง ExportExcelButton · รายการ = ที่เห็นบนจอ (ค้นหา/แสดง/เรียง)
+  const [exporting, setExporting] = useState(false);
+  const handleExportExcel = async () => {
+    setExporting(true);
+    try {
+      const { exportCustomersExcel } = await import("../../utils/customerExcel");
+      const showLabel = { nomap: "เฉพาะที่ยังไม่มีพิกัดหน้างาน", nocontact: "เฉพาะที่ยังไม่มีข้อมูลติดต่อ", dup: "เฉพาะชื่อซ้ำ" }[showOnly] || "";
+      await exportCustomersExcel({
+        rows: sortedCustomers, jobCountOf, isDuplicate: (c) => dupKeys.has(projectKey(c.cCompany, c.cSite)),
+        filterLabel: [showLabel, searchTerm.trim() ? `ค้นหา "${searchTerm.trim()}"` : ""].filter(Boolean).join(" · ") || "ทุกรายการ",
+        exportedAt: moment().format("DD/MM/") + (moment().year() + 543) + moment().format(" HH:mm"),
+        fileName: `ทะเบียนลูกค้า-${moment().format("YYYYMMDD")}.xlsx`,
+      });
+      setAlert({ open: true, message: "ส่งออก Excel เรียบร้อย", severity: "success" });
+    } catch (e) {
+      console.error(e);
+      setAlert({ open: true, message: "ส่งออก Excel ไม่สำเร็จ", severity: "error" });
+    } finally { setExporting(false); }
   };
 
   // ─── Derived data ──────────────────────────────────────────────────
@@ -387,14 +454,16 @@ const Customer = () => {
 
   const sortedCustomers = useMemo(() => {
     const by = (f) => (a, b) => String(a[f] || "~").localeCompare(String(b[f] || "~"), "th");
-    const list = filteredCustomers.slice();
+    const list = filteredCustomers.filter((c) => (showOnly === "nomap" ? !c.mapUrl
+      : showOnly === "nocontact" ? !c.tel && !c.cEmail
+        : showOnly === "dup" ? dupKeys.has(projectKey(c.cCompany, c.cSite)) : true));
     if (sortBy === "company") return list.sort((a, b) => by("cCompany")(a, b) || by("cSite")(a, b));
     if (sortBy === "jobs") return list.sort((a, b) => jobCountOf(b) - jobCountOf(a) || by("cSite")(a, b));
     if (sortBy === "newest") return list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
     return list.sort(by("cSite"));
-  }, [filteredCustomers, sortBy, jobCounts]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [filteredCustomers, sortBy, jobCounts, showOnly, dupKeys]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { setPage(0); }, [searchTerm, sortBy, projectFilter]);
+  useEffect(() => { setPage(0); }, [searchTerm, sortBy, projectFilter, showOnly]);
 
   // ✅ ตัด "ข้อมูลไม่ครบ" ออก — เดิมนับลูกค้าที่ขาดอีเมล/เบอร์/ที่อยู่ แต่ตอนนี้สามอย่างนี้ไม่บังคับ
   // กรอกแล้ว ทำให้ทุกรายการ (แทบ 100%) ขึ้นเป็น "ไม่ครบ" เสมอ กลายเป็นค่าที่ไม่สื่อความหมายอะไร
@@ -408,7 +477,9 @@ const Customer = () => {
     // งานรวม — นับโครงการละครั้ง (ทะเบียนชื่อซ้ำไม่นับงานซ้ำ)
     const jobs = [...new Set(customers.map((c) => projectKey(c.cCompany, c.cSite)))].reduce((n, k) => n + (jobCounts.get(k) || []).length, 0);
     const noContact = customers.filter((c) => !c.tel && !c.cEmail).length;
-    return { total, thisMonth, companies, withJobs, jobs, noContact };
+    const noMap = customers.filter((c) => !c.mapUrl).length;
+    const noMapWithJobs = customers.filter((c) => !c.mapUrl && jobCountOf(c) > 0).length;
+    return { total, thisMonth, companies, withJobs, jobs, noContact, noMap, noMapWithJobs };
   }, [customers, jobCounts]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pageCount = Math.max(1, Math.ceil(sortedCustomers.length / PAGE_SIZE));
@@ -426,9 +497,7 @@ const Customer = () => {
           subtitle="โครงการ / บริษัท · ผู้ติดต่อ · ที่อยู่และเลขผู้เสียภาษีสำหรับออกเอกสาร"
           actions={(
             <>
-              <Tooltip title="ส่งออกรายชื่อเป็นไฟล์ CSV (เปิดด้วย Excel ได้)">
-                <span><IconButton onClick={handleExportCSV} disabled={!filteredCustomers.length} sx={ICON_BTN_SX} aria-label="ส่งออก CSV"><Download sx={{ fontSize: 20 }} /></IconButton></span>
-              </Tooltip>
+              <ExportExcelButton onClick={handleExportExcel} loading={exporting} disabled={!sortedCustomers.length} count={sortedCustomers.length} />
               <Button variant="contained" startIcon={<Add />} onClick={openAdd} sx={{ ...PRIMARY_BTN_SX, height: 40, px: { xs: 1.5, sm: 2 } }}>
                 <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>เพิ่มลูกค้า</Box>
                 <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>เพิ่ม</Box>
@@ -459,13 +528,19 @@ const Customer = () => {
             <KpiRow columns={4}>
               <Kpi label="โครงการทั้งหมด" value={`${stats.total} รายการ`} sub={`${stats.companies} บริษัท`} />
               <Kpi label="มีงานในระบบ" value={`${stats.withJobs} รายการ`} sub={`งานรวม ${stats.jobs} งาน${dupKeys.size ? ` · ชื่อซ้ำ ${dupKeys.size} ชื่อ` : ""}`} />
-              <Kpi label="ไม่มีข้อมูลติดต่อ" value={`${stats.noContact} รายการ`} sub="ไม่มีทั้งเบอร์และอีเมล" />
-              <Kpi label="เพิ่มเดือนนี้" value={`${stats.thisMonth} รายการ`} sub={formatThai(moment(), "MMMM YYYY")} />
+              <Kpi label="ยังไม่มีพิกัดหน้างาน" value={`${stats.noMap} รายการ`} sub={`มีงานอยู่ ${stats.noMapWithJobs} รายการ · ใช้นำทาง/ตรวจลงเข้างาน`} />
+              <Kpi label="ไม่มีข้อมูลติดต่อ" value={`${stats.noContact} รายการ`} sub={`ไม่มีทั้งเบอร์และอีเมล · เพิ่มเดือนนี้ ${stats.thisMonth}`} />
             </KpiRow>
           )}
   
           
           <FilterBar search={searchTerm} onSearch={(v) => { if (projectFilter) clearProjectFilter(); setSearchTerm(v); }} placeholder="ค้นหาโครงการ / บริษัท / ผู้ติดต่อ / เบอร์ / อีเมล">
+            <SelectField label="แสดง" value={showOnly} onChange={(e) => setShowOnly(e.target.value)} sx={{ minWidth: { xs: 0, sm: 190 }, flex: { xs: 1, sm: "none" } }}>
+              <option value="all">ทุกรายการ</option>
+              <option value="nomap">ยังไม่มีพิกัดหน้างาน ({stats.noMap})</option>
+              <option value="nocontact">ยังไม่มีข้อมูลติดต่อ ({stats.noContact})</option>
+              {dupKeys.size > 0 && <option value="dup">ชื่อซ้ำ ({dupKeys.size} ชื่อ)</option>}
+            </SelectField>
             <SelectField label="เรียงตาม" value={sortBy} onChange={(e) => setSortBy(e.target.value)} sx={{ minWidth: { xs: 0, sm: 190 }, flex: { xs: 1, sm: "none" } }}>
               <option value="site">ชื่อโครงการ ก-ฮ</option>
               <option value="company">ชื่อบริษัท ก-ฮ</option>
@@ -506,51 +581,66 @@ const Customer = () => {
                     </Typography>
                   )}
                   {!row.cName && !row.tel && !row.cEmail && <Typography sx={{ fontSize: FS.sm, color: FAINT }}>ยังไม่มีข้อมูลติดต่อ</Typography>}
-                  <Typography sx={{ fontSize: FS.xs, color: MUTED }}>งานในระบบ {jobCountOf(row)} งาน</Typography>
+                  <Stack direction="row" alignItems="center" justifyContent="space-between" spacing={1}>
+                    <Typography sx={{ fontSize: FS.xs, color: MUTED }}>งานในระบบ {jobCountOf(row)} งาน</Typography>
+                    <MapStatus row={row} onSaved={() => fetchCustomers(true)} />
+                  </Stack>
                 </Box>
               </Box>
             ))}
           </Box>
         ) : (
+          /* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ตาราง และการแสดงผล ให้ดูง่าย สวยงามกว่านี้") ผู้ติดต่อ · เบอร์ · อีเมล รวมช่องเดียว
+             (เดิม 3 คอลัมน์ที่ส่วนใหญ่เป็น "—" เต็มตาราง) · พิกัดเป็นป้ายสถานะ · ปุ่มแก้/ลบจางจนชี้ที่แถว */
           <Panel ref={fitTable} sx={{ overflowX: "auto" }}>
-            <Table size="small" sx={{ minWidth: 960, ...TABLE_HEAD_SX }}>
+            <Table size="small" sx={{ minWidth: 860, ...TABLE_HEAD_SX }}>
               <TableHead>
                 <TableRow>
                   <TableCell>โครงการ / บริษัท</TableCell>
                   <TableCell>ผู้ติดต่อ</TableCell>
-                  <TableCell>เบอร์โทร</TableCell>
-                  <TableCell>อีเมล</TableCell>
-                  <TableCell align="right">งาน</TableCell>
-                  <TableCell sx={{ width: 96 }} />
+                  <TableCell sx={{ width: 190 }}>พิกัดหน้างาน</TableCell>
+                  <TableCell align="right" sx={{ width: 70 }}>งาน</TableCell>
+                  <TableCell sx={{ width: 88 }} />
                 </TableRow>
               </TableHead>
               <TableBody>
-                {pageRows.map((row) => (
-                  <TableRow key={row._id} hover onClick={() => setDetailId(row._id)} sx={{ cursor: "pointer", ...TABLE_ROW_SX }}>
-                    <TableCell sx={{ maxWidth: 300 }}><Who row={row} duplicate={dupKeys.has(projectKey(row.cCompany, row.cSite))} /></TableCell>
-                    <TableCell sx={{ maxWidth: 180 }}><Typography noWrap sx={{ fontSize: FS.base, color: row.cName ? INK : FAINT }}>{row.cName || "—"}</Typography></TableCell>
-                    <TableCell sx={{ whiteSpace: "nowrap" }}>
-                      {row.tel ? (
-                        <Stack direction="row" spacing={0.5} alignItems="center">
-                          <Typography sx={{ fontSize: FS.base, color: INK, fontVariantNumeric: "tabular-nums" }}>{row.tel}</Typography>
-                          <CopyBtn text={row.tel} label="เบอร์โทร" onCopy={handleCopy} />
-                        </Stack>
-                      ) : <Typography sx={{ fontSize: FS.base, color: FAINT }}>—</Typography>}
-                    </TableCell>
-                    <TableCell sx={{ maxWidth: 240 }}>
-                      {row.cEmail ? (
-                        <Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
-                          <Typography noWrap sx={{ fontSize: FS.base, color: INK, minWidth: 0 }}>{row.cEmail}</Typography>
-                          <CopyBtn text={row.cEmail} label="อีเมล" onCopy={handleCopy} />
-                        </Stack>
-                      ) : <Typography sx={{ fontSize: FS.base, color: FAINT }}>—</Typography>}
-                    </TableCell>
-                    <TableCell align="right">
-                      <Typography sx={{ fontSize: FS.md, fontWeight: jobCountOf(row) ? FW.bold : FW.medium, color: jobCountOf(row) ? INK : FAINT, fontVariantNumeric: "tabular-nums" }}>{jobCountOf(row) || "—"}</Typography>
-                    </TableCell>
-                    <TableCell align="right"><RowActions row={row} onEdit={handleEditOpen} onDelete={handleDeleteRow} /></TableCell>
-                  </TableRow>
-                ))}
+                {pageRows.map((row) => {
+                  const n = jobCountOf(row);
+                  return (
+                    <TableRow key={row._id} hover onClick={() => setDetailId(row._id)}
+                      sx={{ cursor: "pointer", ...TABLE_ROW_SX, "& .cust-act": { opacity: 0.35, transition: "opacity .15s" }, "&:hover .cust-act": { opacity: 1 } }}>
+                      <TableCell sx={{ maxWidth: 340 }}><Who row={row} duplicate={dupKeys.has(projectKey(row.cCompany, row.cSite))} /></TableCell>
+                      <TableCell sx={{ maxWidth: 320 }}>
+                        {row.cName || row.tel || row.cEmail ? (
+                          <Box sx={{ minWidth: 0 }}>
+                            {row.cName && <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{row.cName}</Typography>}
+                            <Stack direction="row" spacing={1.25} alignItems="center" sx={{ minWidth: 0, flexWrap: "wrap", rowGap: 0.25 }}>
+                              {row.tel && (
+                                <Stack direction="row" spacing={0.25} alignItems="center">
+                                  <Phone sx={{ fontSize: 13, color: FAINT }} />
+                                  <Typography sx={{ fontSize: FS.sm, color: INK_2, fontVariantNumeric: "tabular-nums" }}>{row.tel}</Typography>
+                                  <CopyBtn text={row.tel} label="เบอร์โทร" onCopy={handleCopy} />
+                                </Stack>
+                              )}
+                              {row.cEmail && (
+                                <Stack direction="row" spacing={0.25} alignItems="center" sx={{ minWidth: 0 }}>
+                                  <Email sx={{ fontSize: 13, color: FAINT }} />
+                                  <Typography noWrap sx={{ fontSize: FS.sm, color: INK_2, minWidth: 0, maxWidth: 200 }}>{row.cEmail}</Typography>
+                                  <CopyBtn text={row.cEmail} label="อีเมล" onCopy={handleCopy} />
+                                </Stack>
+                              )}
+                            </Stack>
+                          </Box>
+                        ) : <Typography sx={{ fontSize: FS.sm, color: FAINT }}>ยังไม่มีข้อมูลติดต่อ</Typography>}
+                      </TableCell>
+                      <TableCell><MapStatus row={row} onSaved={() => fetchCustomers(true)} /></TableCell>
+                      <TableCell align="right">
+                        <Typography sx={{ fontSize: FS.md, fontWeight: n ? FW.bold : FW.medium, color: n ? INK : FAINT, fontVariantNumeric: "tabular-nums" }}>{n || "—"}</Typography>
+                      </TableCell>
+                      <TableCell align="right"><Box className="cust-act"><RowActions row={row} onEdit={handleEditOpen} onDelete={handleDeleteRow} /></Box></TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </Panel>
@@ -559,7 +649,7 @@ const Customer = () => {
         {!loading && filteredCustomers.length > 0 && (
           <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
             <Typography sx={{ flex: 1, fontSize: FS.sm, color: MUTED }}>
-              {pageCount > 1 ? `แสดง ${cur * PAGE_SIZE + 1}–${cur * PAGE_SIZE + pageRows.length} จาก ` : ""}{filteredCustomers.length} รายการ
+              {pageCount > 1 ? `แสดง ${cur * PAGE_SIZE + 1}–${cur * PAGE_SIZE + pageRows.length} จาก ` : ""}{sortedCustomers.length} รายการ
             </Typography>
             {pageCount > 1 && (
               <Pagination count={pageCount} page={cur + 1} onChange={(_, n) => setPage(n - 1)} shape="rounded" size={useCards ? "small" : "medium"} siblingCount={useCards ? 0 : 1}
@@ -571,6 +661,7 @@ const Customer = () => {
 
       {detailRow && (
         <CustomerDetailDialog row={detailRow} jobs={jobsOfRow(detailRow)} duplicate={dupCount(detailRow)} showValue={showValue} fullScreen={isSmallScreen} onClose={() => setDetailId("")}
+          onMapSaved={() => fetchCustomers(true)}
           onEdit={(r) => { setDetailId(""); handleEditOpen(r); }} onDelete={(id) => { setDetailId(""); handleDeleteRow(id); }} />
       )}
       <CustomerFormDialog open={modalOpenInsert} mode="add" data={newCustomerData} errors={formErrors} onChange={handleChange}

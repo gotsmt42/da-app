@@ -135,7 +135,8 @@ const SEARCH_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden
  * @param {(value:string, isNew:boolean) => void} o.onPick
  * @param {() => void} [o.onClear] มีค่าแล้ว = แสดงปุ่ม "ล้าง"
  */
-export function openSheetPicker({ host, title, items, current = "", allowCreate = false, onPick, onClear }) {
+// onDismiss — ปิดแผ่นโดยไม่ได้เลือกอะไร (กากบาท/แตะนอกแผ่น/ปัดลง) · ใช้กับช่องแก้ในตารางที่ต้องออกจากโหมดแก้
+export function openSheetPicker({ host, title, items, current = "", allowCreate = false, onPick, onClear, onDismiss }) {
   if (!host || host.querySelector(".tt-sheet")) return;
   ensureCss();
   const ov = document.createElement("div");
@@ -165,16 +166,25 @@ export function openSheetPicker({ host, title, items, current = "", allowCreate 
         : (allowCreate && q ? "" : `<div class="tt-sheet-empty">ไม่พบรายการ${q ? ` “${escapeHtml(q)}”` : ""}</div>`));
   };
   draw();
-  const close = () => ov.remove();
+  let done = false;
+  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  const close = (picked) => {
+    if (done) return;
+    done = true;
+    document.removeEventListener("keydown", onKey, true);
+    ov.remove();
+    if (picked !== true) onDismiss?.();
+  };
+  document.addEventListener("keydown", onKey, true); // Esc = ปิดแผ่น (คอม)
   input.addEventListener("input", draw);
   ov.addEventListener("click", (e) => { if (e.target === ov) close(); });
   ov.querySelector(".tt-sheet-x").addEventListener("click", close);
   bindSheetDrag(ov, ov.querySelector(".tt-sheet-panel"), list, close);
-  ov.querySelector(".tt-sheet-clear")?.addEventListener("click", () => { onClear?.(); close(); });
+  ov.querySelector(".tt-sheet-clear")?.addEventListener("click", () => { close(true); onClear?.(); });
   list.addEventListener("click", (e) => {
     const b = e.target.closest(".tt-sheet-item");
     if (!b) return;
-    close();
+    close(true);
     onPick(b.dataset.v, b.dataset.new === "1");
   });
   host.appendChild(ov);

@@ -268,7 +268,8 @@ export default function YearPlanDialog({ open, onClose, contracts = [], renewalO
 
   const filterChips = (
     <Stack direction="row" spacing={0.75} sx={{ overflowX: "auto", pb: 0.25, "&::-webkit-scrollbar": { display: "none" } }}>
-      {FILTERS.map((f) => {
+      {/* 🔁 (7 ธ.ค. 2569) ซ่อนตัวกรองที่เป็น 0 (ยกเว้น "ทั้งหมด" และที่เลือกอยู่) — แถวสั้นลง ไม่ต้องเลื่อน */}
+      {FILTERS.filter((f) => f.key === "all" || filter === f.key || filterCounts[f.key] > 0).map((f) => {
         const on = filter === f.key;
         return (
           <Box key={f.key} component="button" type="button" onClick={() => setFilter(f.key)} aria-pressed={on}

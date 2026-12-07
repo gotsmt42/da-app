@@ -108,6 +108,10 @@ export const groupEventsByContract = (events) => {
       // ✅ หมายเหตุทั่วไปของสัญญา — บันทึกอิสระที่คนทำงานจดไว้เอง คนละตัวกับ statusNote ที่ไปแทนที่
       // ข้อความสถานะในคอลัมน์สถานะ (ดูคอมเมนต์ที่ models/Events.js ฝั่ง server)
       remark: head.remark || "",
+      // ✅ (7 ธ.ค. 2569) ลูกค้าไม่ต่อสัญญา — ปิดเรื่องต่อสัญญาของฉบับนี้ (ดู models/Events.js ฝั่ง server)
+      renewDeclined: Boolean(head.renewDeclined),
+      renewDeclinedReason: head.renewDeclinedReason || "",
+      renewDeclinedAt: head.renewDeclinedAt || null,
       // ✅ ผู้ติดต่อหน้างาน — ชื่อ + เบอร์ของคนที่ช่างต้องโทรหาเมื่อไปถึง (ดู models/Events.js ฝั่ง server)
       // ⚠️ อ่านจาก head (ครั้งแรกสุดของสัญญา) เหมือนฟิลด์ระดับสัญญาอื่น — ทุกครั้งของสัญญาเดียวกัน
       // ติดต่อคนเดียวกันเป็นปกติ และการแก้จากหน้าภาพรวมงานก็อัปเดตทุกครั้งพร้อมกันอยู่แล้ว
@@ -359,4 +363,42 @@ export const contractCompleteness = (c) => {
   const rules = c.isRealContract ? REQUIRED_CONTRACT : REQUIRED_GENERAL;
   const missing = rules.filter((f) => f.missing(c)).map((f) => f.label);
   return { complete: missing.length === 0, missing, summary: missing.join(" · ") };
+};
+
+/**
+ * ✅ (7 ธ.ค. 2569 ผู้ใช้: "ลดการกำกวมของข้อมูล และไม่ให้เกิดการสับสน") "สัญญานี้อยู่ขั้นไหน" — ของกลางชุดเดียว
+ *    หน้าภาพรวมงาน (ป้ายในแถว · แถบ · Excel) และหน้าภาพรวมลูกค้า ใช้ป้ายเดียวกันทุกตัวอักษร
+ *    ลำดับ: ต่อแล้ว > ลูกค้าไม่ต่อ > หมดอายุ(ยังไม่ต่อ) > เข้าครบแล้ว > ใกล้หมดอายุ > กำลังดำเนินการ
+ * @param c       สัญญา (จาก groupEventsByContract)
+ * @param next    สัญญาฉบับถัดไป (จาก renewalMap) หรือ null
+ * @param closed  ฉบับนี้จบแล้วหรือยัง (หมดอายุ หรือเข้าครบ) — ใช้แยก "ต่อล่วงหน้าแล้ว" กับ "ต่อสัญญาแล้ว"
+ * @returns {{k,label,color,soft,dark,sub,next}|null}  null = ไม่ใช่สัญญา หรือยังไม่มีวันสิ้นสุด
+ */
+export const isCompletedContractWork = (c) => {
+  const visits = (c.visits || []).filter((v) => !v.unscheduled);
+  if (!visits.length) return false;
+  if (!c.isRealContract) return visits.every((v) => v.status === "ดำเนินการเสร็จสิ้น");
+  const byRound = new Map();
+  visits.forEach((v) => { const k = String(v.time); if (!byRound.has(k)) byRound.set(k, []); byRound.get(k).push(v); });
+  let done = 0;
+  byRound.forEach((docs) => { if (docs.every((d) => d.status === "ดำเนินการเสร็จสิ้น")) done += 1; });
+  const total = totalRoundsOf(c) || countUsedRounds(c.visits);
+  return total > 0 && done >= total;
+};
+export const contractLifecycle = (c, next = null) => {
+  if (!c?.isRealContract) return null;
+  const st = contractStatusInfo(c);
+  const done = isCompletedContractWork(c);
+  if (next) {
+    const early = !(st?.state === "expired" || done);
+    return { k: "renewed", label: early ? "ต่อล่วงหน้าแล้ว" : "ต่อสัญญาแล้ว", color: C.green, soft: C.greenSoft, dark: C.greenDark, next, sub: `ฉบับใหม่ ${next.contractNo || "—"}` };
+  }
+  if (c.renewDeclined) {
+    return { k: "declined", label: "ลูกค้าไม่ต่อสัญญา", color: C.sub, soft: C.fill, dark: C.text, sub: c.renewDeclinedReason || "" };
+  }
+  if (!st) return null;
+  if (st.state === "expired") return { k: "expired", label: "หมดอายุ · ยังไม่ต่อ", color: C.red, soft: C.redSoft, dark: C.redDark, sub: "" };
+  if (done) return { k: "done", label: st.state === "expiring" ? `เข้าครบแล้ว · หมดใน ${st.daysLeft} วัน` : "เข้าครบแล้ว", color: C.teal, soft: C.tealSoft, dark: C.tealDark, sub: "" };
+  if (st.state === "expiring") return { k: "expiring", label: `ใกล้หมดอายุ · ${st.daysLeft} วัน`, color: C.amber, soft: C.amberSoft, dark: C.amberDark, sub: "" };
+  return { k: "active", label: "กำลังดำเนินการ", color: C.blue, soft: C.blueSoft, dark: C.blueDark, sub: "" };
 };

@@ -216,7 +216,9 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
     if (r.manual) return { text: "เลือกเอง", color: MANUAL, reset: true };
     return { text: "คำนวณให้", color: FAINT };
   };
-  const gridCols = { xs: "minmax(0,1fr)", sm: "112px minmax(0,230px) minmax(0,1fr)" };
+  // 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ให้ดูไม่รก สบายตา แต่ยังเข้าใจง่าย และครบถ้วน" · "ดูง่ายทุกขนาดหน้าจอ")
+  //    มือถือ: แถวละครั้ง = "ครั้งที่ x/y" (ซ้าย) | ช่องเดือน (ขวา) · สถานะ/วันที่ลงจริงบรรทัดล่างเต็มกว้าง — เตี้ยลงครึ่งหนึ่ง
+  const gridCols = { xs: "76px minmax(0,1fr)", sm: "112px minmax(0,230px) minmax(0,1fr)" };
 
   return (
     <Dialog open={open} onClose={close} fullWidth maxWidth="md" fullScreen={isMobile} PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3 } }}>
@@ -240,7 +242,7 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
         {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "แก้ไขสีสัน และการจัดวางให้ดูสวยงาม และใช้ง่ายขึ้น") คำแนะนำ + คำเตือนรอบเข้า รวมกล่องเดียว */}
         <Box sx={{ mt: 0.5, mb: 1.5, px: 1.5, py: 1, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
           <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.6 }}>
-            <Box component="span" sx={{ fontWeight: FW.semi, color: INK_2 }}>วิธีใช้</Box> · เลือกเดือนของครั้งที่ 1 → ครั้งต่อไประบบเติมให้{plan ? `ทุก ${plan.interval} เดือน` : ""} → เดือนไหนไม่ตรง เลือกใหม่ได้เลย
+            เลือกเดือนของ<b style={{ color: INK_2 }}>ครั้งที่ 1</b> แล้วระบบเติมครั้งถัดไปให้{plan ? `ทุก ${plan.interval} เดือน` : ""} · เดือนไหนไม่ตรง เลือกใหม่ได้
           </Typography>
           {plan?.intervalAssumed && (
             <Stack direction="row" spacing={0.6} alignItems="center" sx={{ mt: 0.4, color: MANUAL }}>
@@ -326,11 +328,11 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
                       "&:hover": { bgcolor: C.white },
                     }}>
                       <Stack direction="row" spacing={1} alignItems="center">
-                        <Box sx={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, display: "grid", placeItems: "center", fontSize: FS.sm, fontWeight: FW.semi,
+                        <Box sx={{ width: 26, height: 26, borderRadius: 99, flexShrink: 0, display: { xs: "none", sm: "grid" }, placeItems: "center", fontSize: FS.sm, fontWeight: FW.semi,
                           color: r.projected ? MUTED : INK_2, bgcolor: C.fill, border: `1px solid ${LINE}` }}>
                           {r.inYear}
                         </Box>
-                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK, whiteSpace: "nowrap" }}>ครั้งที่ {r.inYear}/{plan.per}</Typography>
+                        <Typography sx={{ fontSize: { xs: FS.sm, sm: FS.base }, fontWeight: FW.semi, color: INK, whiteSpace: "nowrap" }}>ครั้งที่ {r.inYear}/{plan.per}</Typography>
                       </Stack>
                       <Box sx={{ minWidth: 0 }}>
                         {r.projected ? (
@@ -350,7 +352,7 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
                         </Stack>
                         )}
                       </Box>
-                      <Box sx={{ minWidth: 0 }}>
+                      <Box sx={{ minWidth: 0, gridColumn: { xs: "1 / -1", sm: "auto" } }}>
                         <Stack direction="row" spacing={1} alignItems="center" sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
                           <StateChip state={r.state} />
                           {r.visits.length > 0 && (

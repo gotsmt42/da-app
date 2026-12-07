@@ -123,7 +123,7 @@ function useSiteMapIndex() {
 }
 
 /** อัปเดตแคชหลังบันทึก — ไม่งั้นการ์ดใบอื่นของโครงการเดียวกันยังโชว์ค่าเก่าจนกว่าจะรีเฟรชหน้า */
-function writeCache(company, site, mapUrl) {
+export function writeCache(company, site, mapUrl) {
   if (!cache) cache = new Map();
   cache.set(keyOf(company, site), mapUrl);
   cache.set(keyOf("", site), mapUrl);
