@@ -9,11 +9,10 @@
 import { FS, FW, C as C_ } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import moment from "moment";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Chip,
   Alert, CircularProgress, useMediaQuery, TextField, Tooltip, Divider, Skeleton, Collapse,
-  Checkbox, FormControlLabel, Avatar,
+  Checkbox, FormControlLabel,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import SheetSelectField, { FORM_FIELD_SX } from "@/shared/ui/SheetSelectField";
@@ -44,6 +43,7 @@ import { bankMeta, formatAccountNo } from "../bankMeta";
 import BankLogo from "./BankLogo";
 import { confirmDelete } from "@/shared/ui/swal";
 import AttachmentList from "@/shared/ui/AttachmentList";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import { isTouchUi } from "@/shared/utils/tapToType";
 
 /**
@@ -129,9 +129,10 @@ const InfoCell = ({ label, children, span }) => (
 );
 
 /** ผู้เบิก — แถวเด่น: วงกลมอักษรย่อสีประจำคน + ชื่อตัวหนา + ตำแหน่ง (ผู้ใช้ขอ "เน้นดูชื่อผู้เบิก") */
-const RequesterRow = ({ label, name, position, extra }) => (
+// 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ให้เอารูป user มาแสดงจริงด้วย") รูปโปรไฟล์จริงจาก userId (ไม่มีรูป = อักษรย่อสีเดิม)
+const RequesterRow = ({ label, name, position, extra, userId }) => (
   <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2, bgcolor: C_.surface, border: `1px solid ${BORDER_MAIN}` }}>
-    <Avatar sx={{ width: 40, height: 40, bgcolor: personColor(name), fontWeight: FW.bold, fontSize: FS.lg }}>{personInitial(name)}</Avatar>
+    <UserAvatar name={name} userId={userId} size={40} />
     <Box sx={{ minWidth: 0, flex: 1 }}>
       <Typography sx={{ fontSize: FS.xs, color: C_.faint, fontWeight: FW.semi, lineHeight: 1.3 }}>{label}</Typography>
       <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C_.ink, lineHeight: 1.35 }} noWrap>{name || "-"}</Typography>
@@ -162,7 +163,7 @@ const SubTitle = ({ icon, children, color }) => (
 );
 
 /** สายอนุมัติ — เส้นเวลา: วงกลมเช็คเขียว + เส้นเชื่อม · ชื่อขั้น (จาง) · ชื่อคน (หนา) · วันที่ (ชิปเทา ชิดขวา) */
-const ApprovalRow = ({ label, name, date, detail, last }) => (
+const ApprovalRow = ({ label, name, date, detail, last, userId }) => (
   <Box sx={{ display: "flex", gap: 1.25 }}>
     <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center", flexShrink: 0 }}>
       <Box sx={{ width: 24, height: 24, borderRadius: "50%", bgcolor: C_.greenTint, color: C_.green, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -177,7 +178,11 @@ const ApprovalRow = ({ label, name, date, detail, last }) => (
           <Box component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C_.sub, bgcolor: C_.fill, px: 0.85, py: 0.2, borderRadius: 1, whiteSpace: "nowrap" }}>{date}</Box>
         )}
       </Stack>
-      <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C_.ink, lineHeight: 1.35 }}>{name || "-"}</Typography>
+      {/* 🔁 (7 ธ.ค. 2569) รูปโปรไฟล์จริงข้างชื่อผู้ตรวจ/ผู้อนุมัติ */}
+      <Stack direction="row" alignItems="center" spacing={0.9} sx={{ mt: 0.25 }}>
+        {name && <UserAvatar name={name} userId={userId} size={26} />}
+        <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C_.ink, lineHeight: 1.35, minWidth: 0 }}>{name || "-"}</Typography>
+      </Stack>
       {detail && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.4, mt: 0.15 }}>{detail}</Typography>}
     </Box>
   </Box>
@@ -1144,6 +1149,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                   <RequesterRow
                     label={isCtr ? "พนักงานผู้เบิก (กรอกแทน)" : "ผู้เบิกเงิน"}
                     name={personFullName(e.requester)}
+                    userId={isCtr ? "" : e.requester?.userId}
                     position={e.requester?.position}
                     extra={e.createdBy?.userId && e.createdBy.userId !== e.requester?.userId ? `ออกใบแทนโดย ${e.createdBy.name}` : ""}
                   />
@@ -1211,10 +1217,11 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                     const showApprove = e.approvedAt && !["pending", "reviewed", "rejected"].includes(e.status);
                     const showPay = e.payment?.at && ((kind === "advance" && ["paid", "clearing", "cleared"].includes(e.status)) || (kind === "claim" && e.status === "settled" && money(e.difference) !== 0));
                     const steps = [
-                      showReview && { key: "r", label: "ผู้ตรวจสอบ", name: personFullName(e.reviewedBy), date: thaiDate(e.reviewedAt) },
-                      showApprove && { key: "a", label: "ผู้อนุมัติ", name: personFullName(e.approvedBy), date: thaiDate(e.approvedAt) },
+                      showReview && { key: "r", label: "ผู้ตรวจสอบ", name: personFullName(e.reviewedBy), userId: e.reviewedBy?.userId, date: thaiDate(e.reviewedAt) },
+                      showApprove && { key: "a", label: "ผู้อนุมัติ", name: personFullName(e.approvedBy), userId: e.approvedBy?.userId, date: thaiDate(e.approvedAt) },
                       showPay && {
                         key: "p",
+                        userId: e.payment.by?.userId,
                         label: mustReturn ? "ผู้อนุมัติเบิกจ่าย (ยืนยันรับเงินคืน)" : "ผู้อนุมัติเบิกจ่าย",
                         name: personFullName(e.payment.by) || "-",
                         date: thaiDate(e.payment.at),

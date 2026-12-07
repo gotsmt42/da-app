@@ -1,6 +1,6 @@
-import { C, FW } from "@/shared/theme";
+import { C, FW, FS } from "@/shared/theme";
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from "react";
-import { Snackbar, Alert, Button as MuiButton } from "@mui/material";
+import { Snackbar, Alert, Button as MuiButton, Menu, MenuItem, ListItemIcon, ListItemText, Divider, ListSubheader } from "@mui/material";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import SelectField from "@/shared/ui/SelectField";
 import useQuietRefresh from "@/shared/hooks/useQuietRefresh";
@@ -80,7 +80,8 @@ import WorkNoticeDialog from "@/features/documents/components/WorkNoticeDialog";
 import SalesAppointmentDialog from "../SalesAppointmentDialog";
 import SalesAgenda, { SalesTopBar, SalesViewToggle } from "../SalesAgenda";
 import EventSplitView from "../EventSplitView";
-import { ViewAgendaRounded, CalendarMonthRounded, ViewSidebarRounded } from "@mui/icons-material";
+import { ViewAgendaRounded, CalendarMonthRounded, ViewSidebarRounded, OpenInNewRounded, VisibilityRounded, UnfoldMoreRounded, UnfoldLessRounded, ContentCopyRounded, AddCircleOutlineRounded, DeleteOutlineRounded, EditRounded, TagRounded, ContentPasteRounded } from "@mui/icons-material";
+import JobQuickView from "@/shared/ui/JobQuickView";
 import TechAgenda, { TechTopBar } from "../TechAgenda";
 import { getSaveEventToDB } from "../EventForms/SaveEvent";
 import { getEventDrop } from "../EventForms/EventDrop";
@@ -502,6 +503,7 @@ function EventCalendar() {
   // ตัวช่วย "เปลี่ยนสถานะการ์ดแล้วจัดแถวใหม่พร้อมอนิเมชัน" — ถูกเซ็ตค่าจริงใน useEffect ของปุ่มพับ/กาง
   // (ต้องอยู่ใน ref เพราะ toggleAllCards อยู่คนละ scope กับตัวช่วยที่ประกาศไว้ใน useEffect นั้น)
   const ecReflowRef = useRef((fn) => fn());
+  const ecToggleOneRef = useRef(() => {});
   // ✅ กล่องครอบปฏิทิน — ใช้เป็นพื้นที่รับการปัดซ้าย-ขวาเปลี่ยนเดือนบนมือถือ ต้องเป็น element ของ React
   // เอง (ไม่ใช่ element ข้างในที่ FullCalendar สร้าง/ทิ้งใหม่เองตอนสลับมุมมอง) ดูเหตุผลเต็มที่ useEffect
   // ที่ผูก touch event ด้านล่าง
@@ -2081,6 +2083,11 @@ function EventCalendar() {
     };
     // ให้ปุ่ม "กาง/ย่อทั้งหมด" (อยู่นอก useEffect นี้) เรียกตัวเดียวกันได้ โดยไม่ต้องก๊อปตรรกะไปไว้ 2 ที่
     ecReflowRef.current = reflowWithAnimation;
+    // ✅ (7 ธ.ค. 2569) ให้เมนูคลิกขวากาง/ย่อการ์ดใบเดียวได้ — ใช้ตัวเดียวกับปุ่ม ▾ ในการ์ด
+    ecToggleOneRef.current = (id) => {
+      const card = document.querySelector(`[data-ec-card="${CSS.escape(String(id))}"]`);
+      if (card && card.querySelector('[data-ec-toggle="1"]')) setExpanded(card, !card.classList.contains("is-expanded"));
+    };
 
     const setExpanded = (card, next) => {
       const id = card.getAttribute("data-ec-card");
@@ -2615,6 +2622,46 @@ function EventCalendar() {
     });
   };
 
+  /**
+   * ✅ (7 ธ.ค. 2569 ผู้ใช้: "อยากให้เวลากดคลิกขวาแล้วให้สามารถมีการดำเนินการต่างๆได้ เช่น เปิด ปิด กางรายละเอียดงาน
+   *    หรืออื่นๆที่คิดว่าสามารถทำได้ ให้ระบบใช้งานได้ง่าย")
+   *    คลิกขวาที่การ์ดงาน = เมนูคำสั่งของงานนั้น · คลิกขวาที่ช่องวันว่าง = ลงงาน/วางงานที่คัดลอก วันนั้น
+   *    ⚠️ เฉพาะจอที่มีเมาส์ (pointer: fine) — มือถือ/แท็บเล็ตกดค้าง = สลับลำดับ/ลากงาน (ห้ามแย่ง)
+   *    ⚠️ ทุกคำสั่งเรียกตัวเดิมที่ปุ่ม/การแตะใช้อยู่ (handleEditEvent · ปุ่ม ▾ · คัดลอก · ลบ) สิทธิ์จึงเหมือนเดิมทุกอย่าง
+   */
+  const [ctxMenu, setCtxMenu] = useState(null); // { x, y, id?, date }
+  const [quickJobId, setQuickJobId] = useState(null);
+  useEffect(() => {
+    const onCtx = (e) => {
+      if (e.defaultPrevented) return;
+      if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+      const t = e.target;
+      if (!t?.closest || !t.closest(".fc")) return;
+      if (t.closest("a[href^='tel:'], input, textarea")) return;
+      let date = "";
+      for (const el of document.elementsFromPoint?.(e.clientX, e.clientY) || []) {
+        if (el.closest?.(".fc-daygrid-event-harness, .fc-timegrid-event-harness")) continue;
+        const d = el.closest?.("[data-date]")?.getAttribute("data-date");
+        if (d) { date = d.slice(0, 10); break; }
+      }
+      const card = t.closest("[data-ec-card]") || t.closest(".fc-event")?.querySelector("[data-ec-card]");
+      const id = card?.getAttribute("data-ec-card") || "";
+      if (!id && !date) return;
+      e.preventDefault();
+      setCtxMenu({ x: e.clientX, y: e.clientY, id, date });
+    };
+    document.addEventListener("contextmenu", onCtx);
+    return () => document.removeEventListener("contextmenu", onCtx);
+  }, []);
+  const ctxEvent = ctxMenu?.id ? calendarRef.current?.getApi()?.getEventById(ctxMenu.id) || null : null;
+  const ctxSrc = ctxMenu?.id ? events.find((e) => String(e._id || e.id) === String(ctxMenu.id)) || null : null;
+  const closeCtx = () => setCtxMenu(null);
+  const runCtx = (fn) => () => { const m = ctxMenu; closeCtx(); setTimeout(() => fn(m), 0); };
+  const copyText = async (text, label) => {
+    try { await navigator.clipboard.writeText(text); Swal.fire({ toast: true, position: "top", icon: "success", title: `คัดลอก${label}แล้ว`, showConfirmButton: false, timer: 1400 }); }
+    catch { Swal.fire({ icon: "info", title: text }); }
+  };
+
   // ✅ ช่องตัวกรองชุดเดียว ใช้ทั้งในแผงพับ (มือถือ) และในแถวเครื่องมือแถวเดียว (จอใหญ่ — ผู้ใช้ขอ "ให้มีแถวเดียวพอ")
   const filterFields = (
     <>
@@ -2849,6 +2896,53 @@ function EventCalendar() {
       {/* ✅ แถบแจ้ง "กำลังคัดลอกงาน" — โชว์ตราบใดที่ clipboardEvent ยังมีค่าอยู่ (ค้างได้จนกว่าจะกด
           ยกเลิกเอง หรือคัดลอกทับ เพื่อวางซ้ำได้หลายวันโดยไม่ต้องคัดลอกใหม่ทุกครั้ง) กดวันที่บนปฏิทิน
           เพื่อวาง (ดู handleAddEvent → sourceEvent) */}
+      {/* ── เมนูคลิกขวา (จอคอม) ── */}
+      <Menu open={Boolean(ctxMenu)} onClose={closeCtx} anchorReference="anchorPosition"
+        anchorPosition={ctxMenu ? { top: ctxMenu.y, left: ctxMenu.x } : undefined}
+        onContextMenu={(e) => { e.preventDefault(); closeCtx(); }}
+        slotProps={{ paper: { sx: { borderRadius: 2.5, minWidth: 240, boxShadow: "0 12px 32px rgba(15,23,42,.16)" } } }}>
+        {ctxMenu && (() => {
+          const ep = ctxEvent?.extendedProps || {};
+          const holiday = Boolean(ep.isHoliday);
+          const sales = isSalesEvent(ctxSrc) || isSalesEvent(ctxEvent);
+          const canView = Boolean(ctxEvent) && !holiday && canViewEvent(ep);
+          const canEdit = Boolean(ctxEvent) && !holiday && canEditEvent(ep);
+          const card = ctxMenu.id ? document.querySelector(`[data-ec-card="${CSS.escape(ctxMenu.id)}"]`) : null;
+          const hasToggle = Boolean(card?.querySelector('[data-ec-toggle="1"]'));
+          const expanded = Boolean(card?.classList.contains("is-expanded"));
+          const dateTh = ctxMenu.date ? moment(ctxMenu.date).add(543, "year").format("D MMM YYYY") : "";
+          const item = (k, icon, primary, secondary, onClick, extra = {}) => (
+            <MenuItem key={k} onClick={onClick} dense {...extra}>
+              <ListItemIcon sx={{ minWidth: 34, "& svg": { fontSize: 19 } }}>{icon}</ListItemIcon>
+              <ListItemText primary={primary} secondary={secondary} primaryTypographyProps={{ fontSize: FS.base, fontWeight: FW.medium }} secondaryTypographyProps={{ fontSize: FS.micro }} />
+            </MenuItem>
+          );
+          const head = ctxEvent && !holiday ? [ctxEvent.title, ep.site || ep.company].filter(Boolean).join(" · ") : dateTh ? `วันที่ ${dateTh}` : "";
+          const addNew = (m) => handleAddEvent({ dateStr: m.date, date: moment(m.date).toDate(), allDay: true });
+          return [
+            head && <ListSubheader key="h" disableSticky sx={{ lineHeight: "30px", fontSize: FS.xs, fontWeight: FW.bold, color: C.muted, maxWidth: 320, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{head}</ListSubheader>,
+            canView && item("open", canEdit ? <EditRounded /> : <VisibilityRounded />, canEdit ? "เปิดงาน / แก้ไข" : "เปิดดูงาน", "ฟอร์มงานเต็ม", runCtx((m) => {
+              clickedDateRef.current = m.date || "";
+              const fc = calendarRef.current?.getApi()?.getEventById(m.id);
+              if (fc) handleEditEvent({ event: fc });
+            })),
+            canView && !sales && item("peek", <VisibilityRounded />, "ดูรายละเอียดแบบย่อ", "การ์ดงาน · ไม่ออกจากปฏิทิน", runCtx((m) => setQuickJobId(m.id))),
+            hasToggle && item("toggle", expanded ? <UnfoldLessRounded /> : <UnfoldMoreRounded />, expanded ? "ย่อรายละเอียดการ์ดนี้" : "กางรายละเอียดการ์ดนี้", null, runCtx((m) => ecToggleOneRef.current(m.id))),
+            item("toggleAll", <UnfoldMoreRounded />, "กาง/ย่อทุกการ์ด", "ทุกงานที่เห็นในหน้านี้", runCtx(() => toggleAllCards())),
+            canView && !sales && <Divider key="d1" sx={{ my: 0.5 }} />,
+            canView && !sales && item("op", <OpenInNewRounded />, "เปิดในหน้าการดำเนินงาน", "เอกสาร · ปิดงาน · มูลค่า", runCtx((m) => navigate(`/operation/${m.id}`))),
+            ctxSrc && !holiday && !isServiceObserver && item("copy", <ContentCopyRounded />, "คัดลอกงานนี้", "แล้วคลิกวันที่ต้องการวาง", runCtx(() => handleCopyEvent(ctxSrc))),
+            ep.jobNo && item("copyNo", <TagRounded />, "คัดลอกเลขที่งาน", ep.jobNo, runCtx(() => copyText(ep.jobNo, "เลขที่งาน"))),
+            ctxMenu.date && !isServiceObserver && <Divider key="d2" sx={{ my: 0.5 }} />,
+            ctxMenu.date && !isServiceObserver && clipboardEvent && item("paste", <ContentPasteRounded />, "วางงานที่คัดลอก", `${clipboardEvent.title || "งาน"}${clipboardEvent.site ? ` · ${clipboardEvent.site}` : ""} → ${dateTh}`, runCtx(addNew)),
+            ctxMenu.date && !isServiceObserver && !clipboardEvent && item("add", <AddCircleOutlineRounded />, isSalesView ? "ลงนัดหมายวันนี้" : `${addLabel}วันนี้`, dateTh, runCtx(addNew)),
+            canEdit && !sales && <Divider key="d3" sx={{ my: 0.5 }} />,
+            canEdit && !sales && item("del", <DeleteOutlineRounded sx={{ color: C.red }} />, "ลบงานนี้", "ถามยืนยันก่อนลบ", runCtx((m) => handleDeleteEvent(m.id)), { sx: { color: C.red } }),
+          ].filter(Boolean);
+        })()}
+      </Menu>
+      <JobQuickView eventId={quickJobId} onClose={() => setQuickJobId(null)} showValue={can(userData, "approveJobs")} zIndex={1400} />
+
       {clipboardEvent && (
         <div className="ec-clipboard-banner">
           <span className="ec-clipboard-banner-text">

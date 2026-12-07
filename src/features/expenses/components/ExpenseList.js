@@ -29,6 +29,7 @@ import ExportPdfButton from "@/shared/ui/ExportPdfButton";
 import ResponsibleSummary from "@/shared/ui/ResponsibleSummary";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import {
   KIND_META, statusMeta, STATUS_FILTERS, CLAIM_TYPE_FILTERS, baht, differenceMeta, isOverdueClear, slipKind, TEXT_SUB, TEXT_MAIN, BORDER_MAIN, personFullName, installmentText, money,
   jobsShortText,
@@ -121,10 +122,8 @@ const Requester = ({ e, avatars, size = 34 }) => {
   const name = personFullName(e.requester) || "-";
   return (
     <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
-      <Avatar src={avatars?.get(String(e.requester?.userId || "")) || undefined}
-        sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: FW.semi, bgcolor: personColor(name), flexShrink: 0 }}>
-        {personInitial(name)}
-      </Avatar>
+      {/* 🔁 (7 ธ.ค. 2569 "ให้เอารูป user มาแสดงจริง") ไม่มีรูปในชุดที่หน้าส่งมา → หาเองจากรายชื่อกลาง (UserAvatar) */}
+      <UserAvatar name={name} userId={e.requester?.userId} src={avatars?.get(String(e.requester?.userId || "")) || undefined} size={size} />
       <Box sx={{ minWidth: 0 }}>
         <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.35 }}>{name}</Typography>
         {e.requester?.position && (

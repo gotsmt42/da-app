@@ -43,7 +43,7 @@
 import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "@/features/auth/AuthContext";
-import AuthService from "@/shared/services/authService";
+import { loadUsers, useUserDirectory } from "@/shared/utils/userDirectory";
 import { isRole, TECHNICIAN_ROLES } from "@/shared/utils/roles";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import moment from "moment";
@@ -105,12 +105,7 @@ const workersOf = (j) => {
   (j.teamMembers || []).forEach((m) => add(m?.userId, m?.name, false));
   return out;
 };
-/** รายชื่อผู้ใช้ (รูปโปรไฟล์) — โหลดครั้งเดียวต่อการเปิดแอป */
-let usersPromise = null;
-const loadUsers = () => {
-  if (!usersPromise) usersPromise = AuthService.getAllUserData().then((r) => r?.allUser || []).catch(() => { usersPromise = null; return []; });
-  return usersPromise;
-};
+/** รายชื่อผู้ใช้ (รูปโปรไฟล์) — โหลดครั้งเดียวต่อการเปิดแอป (ของกลาง shared/utils/userDirectory) */
 /** งานนี้มีในวันนั้นไหม (งานที่ไม่รู้ช่วงวัน = ถือว่ามี) */
 const covers = (j, d) => { const ds = jobDays(j); return !ds.length || ds.includes(d); };
 /** "วันที่ 2 จาก 4 ของงาน" — เฉพาะงานหลายวัน */
@@ -599,11 +594,7 @@ export function JobPickCard({ jobs = [], onClick, label = "ผูกกับง
 }
 
 /** รายชื่อผู้ใช้ (รูปโปรไฟล์) สำหรับแถวผู้ปฏิบัติงาน — แคชครั้งเดียวต่อการเปิดแอป */
-export function useUserDirectory(active = true) {
-  const [users, setUsers] = useState([]);
-  useEffect(() => { if (active) loadUsers().then(setUsers); }, [active]);
-  return users;
-}
+export { useUserDirectory };
 
 /**
  * แถวผู้ปฏิบัติงานของงาน — รูป (ซ้อนกัน) + ชื่อทุกคน · หัวหน้าทีมตัวเข้ม · ตัวเอง = "(คุณ)"
