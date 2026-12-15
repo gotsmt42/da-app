@@ -68,6 +68,31 @@ export default function TodayCheckInCard({ events = [], userData, sx }) {
   const shown = sorted.slice(0, 3);
   const allDone = mine && doneCount === jobs.length;
 
+  // 📏 (15 ธ.ค. 2569 ผู้ใช้: "เวลาบันทึกเข้างานเสร็จแล้ว ให้ดูไม่กินพื้นที่") ครบทุกงานแล้ว = เหลือแถวเดียวบาง ๆ
+  //    ✓ บันทึกเข้างานครบแล้ว · งาน (1 งาน = ชื่องาน / หลายงาน = จำนวน) · เวลา → แตะเปิดงาน (หลายงาน = งานของฉัน)
+  if (allDone) {
+    const last = jobs.map(doneAt).sort().pop();
+    const one = jobs.length === 1 ? jobs[0] : null;
+    const what = one ? [one.title, one.system].filter(Boolean).join(" · ") || "งาน" : `${jobs.length} งาน`;
+    return (
+      <ButtonBase component={Link} to={one ? `/operation/${one._id}` : "/technician/jobs"}
+        aria-label={`บันทึกเข้างานวันนี้ครบแล้ว · ${what} · ${moment(last).utcOffset(7).format("HH:mm")} น.`}
+        sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, px: 1.5, py: 1, bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3,
+          textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface }, ...sx }}>
+        <CheckCircleRounded sx={{ fontSize: 22, color: C.green, flexShrink: 0 }} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography noWrap sx={{ fontSize: FS.base, color: C.ink, lineHeight: 1.35 }}>
+            <Box component="span" sx={{ fontWeight: FW.semi }}>บันทึกเข้างานแล้ว</Box>
+            <Box component="span" sx={{ color: C.muted }}> · {what}</Box>
+          </Typography>
+        </Box>
+        <Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: C.greenDark, fontVariantNumeric: "tabular-nums" }}>
+          {moment(last).utcOffset(7).format("HH:mm")} น.
+        </Typography>
+        <ChevronRightRounded sx={{ fontSize: 18, color: C.faint, flexShrink: 0, mr: -0.5 }} />
+      </ButtonBase>
+    );
+  }
   // 🎨 (15 ธ.ค. 2569 ผู้ใช้: "ตรงบันทึกเข้างานยังไม่เข้าธีม แก้ให้ดูง่าย ใช้ง่าย สวยงามขึ้น")
   //    หัวการ์ดแบบเดียวกับการ์ด "ต้องดำเนินการ" (ไอคอนวงกลมสีอ่อน + ชื่อ + คำอธิบายบรรทัดเดียว) · ตัวนับเป็นเม็ดเทา (ครบ = เขียว)
   //    แต่ละงานอยู่ในกล่องพื้นเทาอ่อน · ปุ่มน้ำเงินกะทัดรัด · บันทึกแล้วขึ้น ✓ เวลา สีเขียว

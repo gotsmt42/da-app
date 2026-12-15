@@ -15,7 +15,8 @@
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useLocation, useNavigate, useParams } from "react-router-dom";
+import { navIconForPath } from "@/layouts/navConfig";
 import { Box, Button, ButtonBase, Divider, Drawer, IconButton, LinearProgress, ListItemIcon, Menu, MenuItem, Stack, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import {
@@ -37,7 +38,7 @@ import SalesDocService from "@/shared/services/SalesDocService";
 import CollectDialog from "../components/CollectDialog";
 import SplitDialog from "../components/SplitDialog";
 import SalesDocPdfDialog from "../components/SalesDocPdfDialog";
-import { SALES_DOC_TYPES, STATUS_META, STATUS_TABS, EDITABLE_ISSUED, typeFromSlug, statusLabel, statusTabLabel, statusColor, statusTabColor, statusBadgeSx, statusTone, money, docPath, listPath, chainDone, canSplit, SPLIT_TARGETS, canTaxInvoice } from "../salesDocMeta";
+import { SALES_DOC_TYPES, STATUS_META, STATUS_TABS, EDITABLE_ISSUED, typeFromSlug, statusLabel, statusTabLabel, statusColor, statusTabColor, statusBadgeSx, statusTone, money, docPath, listPath, chainDone, canSplit, SPLIT_TARGETS, canTaxInvoice, TYPE_COLOR } from "../salesDocMeta";
 import { askDelivered } from "../components/deliveryPrompt";
 import { docErrorAlert } from "../components/docErrorAlert";
 import ExternalDocDialog from "../components/ExternalDocDialog";
@@ -104,6 +105,7 @@ const SplitLine = ({ doc, sx }) => (doc.docType === "quotation" && doc.split?.co
 
 export default function SalesDocList() {
   const { type: slug } = useParams();
+  const NavIcon = navIconForPath(useLocation().pathname) || ReceiptLongRounded; // ไอคอนเดียวกับเมนู (หัวหน้ามือถือ)
   const type = typeFromSlug(slug);
   const meta = SALES_DOC_TYPES[type];
   const navigate = useNavigate();
@@ -394,15 +396,26 @@ export default function SalesDocList() {
               "&::placeholder": { color: C.faint }, "&::-webkit-search-cancel-button": { display: "none" } }} />
           {q && <IconButton aria-label="ล้างคำค้น" onClick={() => { setQ(""); setPage(1); }} sx={{ width: 44, height: 44, color: C.muted }}><CloseRounded /></IconButton>}
         </Stack>
+      ) : isMobile ? (
+        /* 🎨 (15 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวปรับให้ดูไม่รก และใช้งานง่าย") มือถือ: ชื่อเอกสาร (แตะสลับชนิด) + ค้นหา + ⋯ · ปุ่มไอคอนไม่มีกรอบ (เดิมกล่องขอบ 2 ใบ ดูเป็นก้อน)
+           🔁 ("ตรงเลือก ให้ดูโล่ง ๆ แบบเดิม และชัดเจน") ปุ่มเลือกกลับเป็นแบบเดิม: ไอคอนเอกสารสีน้ำเงิน + ชื่อ + ลูกศรน้ำเงิน ไม่มีบรรทัดรอง */
+        <Stack direction="row" alignItems="center" gap={0.5} sx={{ minHeight: 52, mb: 1, pl: 0.25 }}>
+          <Stack direction="row" alignItems="center" gap={1} sx={{ flex: 1, minWidth: 0 }}>
+            {/* 🎨 ("สีไอคอนปรับให้ตรงตามเมนู") สีประจำชนิดเอกสาร + กล่องสีอ่อน แบบเดียวกับแผ่นเลือกเอกสาร (SalesDocSwitcher) */}
+            <Box sx={{ width: 32, height: 32, borderRadius: 2, display: "grid", placeItems: "center", flexShrink: 0, bgcolor: alpha(TYPE_COLOR[type] || C.blue, 0.1), color: TYPE_COLOR[type] || C.blue, "& svg": { fontSize: 19 } }}>
+              <NavIcon />
+            </Box>
+            <Box sx={{ minWidth: 0, fontSize: FS.xxl, fontWeight: FW.bold, color: C.ink, lineHeight: 1.25 }}>
+              {switcherTitle(true, meta.label)}
+            </Box>
+          </Stack>
+          <IconButton onClick={() => { setStatus(""); setPage(1); setSearchOpen(true); }} aria-label="ค้นหา" sx={{ width: 42, height: 42, color: C.text }}><SearchRounded sx={{ fontSize: 24 }} /></IconButton>
+          <IconButton onClick={(e) => setHeadMenu(e.currentTarget)} aria-label="เมนูเพิ่มเติม" sx={{ width: 42, height: 42, mr: -0.75, color: C.text }}><MoreHorizRounded sx={{ fontSize: 24 }} /></IconButton>
+        </Stack>
       ) : (
       <PageHeader icon={<ReceiptLongRounded />} title={switcherTitle(isMobile, meta.label)}
         subtitle={data ? `${data.totalAll || 0} ใบ · ยอดรวม (ไม่นับร่าง/ยกเลิก) ฿${money(data.sumNet)}` : "เอกสารขาย"}
-        actions={isMobile ? (
-          <>
-            <IconButton onClick={() => { setStatus(""); setPage(1); setSearchOpen(true); }} aria-label="ค้นหา" sx={ICON_BTN_SX}><SearchRounded /></IconButton>
-            <IconButton onClick={(e) => setHeadMenu(e.currentTarget)} sx={ICON_BTN_SX} aria-label="เมนูเพิ่มเติม"><MoreHorizRounded /></IconButton>
-          </>
-        ) : (
+        actions={(
           <>
             {/* 🔁 (11 ธ.ค. 2569 "จัดวางให้ดูง่าย") เดิมไอคอนตั้งค่า 4 ปุ่มเรียงกัน (เลขที่/บริษัท/สี/โหลดใหม่) ดูรก ต้องเดาความหมาย
                 → ปุ่มข้อความ "บันทึกเอกสารภายนอก" · ⋯ (ตั้งค่าทั้งหมด มีชื่อกำกับ) · ปุ่มสร้าง */}

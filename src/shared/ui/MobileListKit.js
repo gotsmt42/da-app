@@ -35,12 +35,15 @@ export function MobileSearch({ value, onChange, placeholder, children }) {
   );
 }
 
-/** สไตล์เม็ดสถานะ/ตัวเลขในเม็ด (ใช้เมื่อหน้านั้นต้องวาดปุ่มเอง) */
+/** สไตล์เม็ดสถานะ/ตัวเลขในเม็ด (ใช้เมื่อหน้านั้นต้องวาดปุ่มเอง)
+ *  🎨 (15 ธ.ค. 2569 ผู้ใช้: "ดูใหญ่กินพื้นที่ และเด่นเกินไป ปรับให้พอดีและสวยงาม") เม็ดเล็กลง (38 → 32px ตัวหนังสือเล็กลงขั้นหนึ่ง)
+ *     ที่เลือก = พื้นฟ้าอ่อน ตัวน้ำเงินเข้ม (เดิมน้ำเงินทึบ ตัวขาว เด่นกว่ารายการ) · ไม่เลือก = ขาว ขอบเส้นบาง */
 export const pillSx = (on) => ({
-  flexShrink: 0, height: 38, px: 1.75, gap: 0.75, borderRadius: 99, fontFamily: "inherit", fontSize: FS.base, fontWeight: on ? FW.semi : FW.medium, whiteSpace: "nowrap",
-  bgcolor: on ? C.blue : C.white, color: on ? C.white : C.text, border: { xs: "1px solid transparent", sm: `1px solid ${on ? C.blue : C.line}` }, "&:hover": on ? {} : { bgcolor: C.surface },
+  flexShrink: 0, height: 32, px: 1.25, gap: 0.6, borderRadius: 99, fontFamily: "inherit", fontSize: FS.sm, fontWeight: on ? FW.semi : FW.medium, whiteSpace: "nowrap",
+  bgcolor: on ? C.blueTint : C.white, color: on ? C.blueDark : C.text, border: "1px solid", borderColor: on ? C.blueTint : { xs: "transparent", sm: C.line },
+  transition: "background-color .12s, border-color .12s", "&:hover": on ? {} : { bgcolor: C.surface },
 });
-export const pillCountSx = (on, hot) => ({ fontVariantNumeric: "tabular-nums", fontWeight: FW.semi, color: on ? "rgba(255,255,255,.85)" : hot ? C.red : C.faint });
+export const pillCountSx = (on, hot) => ({ fontVariantNumeric: "tabular-nums", fontWeight: FW.semi, color: on ? C.blueDark : hot ? C.red : C.faint, opacity: on ? 0.75 : 1 });
 
 /**
  * เม็ดสถานะ — แบบเดียวทั้งแอป (มือถือเลื่อนแนวนอน · จอคอม wrap ขึ้นบรรทัดใหม่)
@@ -49,13 +52,13 @@ export const pillCountSx = (on, hot) => ({ fontVariantNumeric: "tabular-nums", f
  */
 export function MobileStatusPills({ items, value, onChange, wrap = false, sx }) {
   return (
-    <Box sx={{ display: "flex", gap: { xs: 1, sm: 0.75 }, mb: { xs: 1.25, sm: 1.5 }, ...(wrap ? { flexWrap: "wrap" } : { overflowX: "auto", mx: -1.75, px: 1.75, ...NO_BAR }), ...sx }}>
+    <Box sx={{ display: "flex", gap: 0.75, mb: { xs: 1.25, sm: 1.5 }, ...(wrap ? { flexWrap: "wrap" } : { overflowX: "auto", mx: -1.75, px: 1.75, ...NO_BAR }), ...sx }}>
       {items.map((it) => {
         const on = value === it.value;
         const hot = it.alert && it.count > 0;
         return (
           <ButtonBase key={it.value} aria-pressed={on} title={it.label} onClick={() => onChange(it.value)} sx={pillSx(on)}>
-            {it.color && <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, bgcolor: on ? C.white : it.color }} />}
+            {it.color && <Box component="span" aria-hidden sx={{ width: 6, height: 6, borderRadius: "50%", flexShrink: 0, bgcolor: it.color }} />}
             {it.shortLabel || it.label}
             <Box component="span" sx={pillCountSx(on, hot)}>{Number(it.count || 0).toLocaleString()}</Box>
             {it.sub && !on && <Box component="span" sx={{ display: { xs: "none", lg: "inline" }, fontSize: FS.micro, color: C.red }}>{it.sub}</Box>}
