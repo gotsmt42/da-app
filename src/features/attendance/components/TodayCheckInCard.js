@@ -5,6 +5,7 @@
  *    จัดวางให้ดูมืออาชีพและไม่รก")
  *    • แสดงเฉพาะเมื่อวันนี้มีงานที่ฉันอยู่ในทีม (หัวหน้าทีม/ลูกทีม) — ไม่มีงาน = ไม่แสดงอะไรเลย
  *    • หัว: "บันทึกเข้างานวันนี้" + บันทึกแล้ว x/y · แถวละงาน: ชื่องาน · โครงการ · ✓ เวลา หรือปุ่ม "บันทึกเข้างาน"
+ *    • 🎨 (15 ธ.ค. 2569) ปรับให้เข้าธีมหน้าแรก: หัวแบบการ์ดต้องดำเนินการ · แต่ละงานเป็นกล่องพื้นเทาอ่อน
  *    • แสดงไม่เกิน 3 งาน (ที่ยังไม่บันทึกขึ้นก่อน) · มากกว่านั้นมีลิงก์ "ดูทั้งหมด"
  */
 import { C, FS, FW } from "@/shared/theme";
@@ -67,44 +68,51 @@ export default function TodayCheckInCard({ events = [], userData, sx }) {
   const shown = sorted.slice(0, 3);
   const allDone = mine && doneCount === jobs.length;
 
+  // 🎨 (15 ธ.ค. 2569 ผู้ใช้: "ตรงบันทึกเข้างานยังไม่เข้าธีม แก้ให้ดูง่าย ใช้ง่าย สวยงามขึ้น")
+  //    หัวการ์ดแบบเดียวกับการ์ด "ต้องดำเนินการ" (ไอคอนวงกลมสีอ่อน + ชื่อ + คำอธิบายบรรทัดเดียว) · ตัวนับเป็นเม็ดเทา (ครบ = เขียว)
+  //    แต่ละงานอยู่ในกล่องพื้นเทาอ่อน · ปุ่มน้ำเงินกะทัดรัด · บันทึกแล้วขึ้น ✓ เวลา สีเขียว
   return (
-    <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden", ...sx }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.75, py: 1.1, borderBottom: `1px solid ${C.fill}` }}>
-        <Box sx={{ width: 30, height: 30, borderRadius: "9px", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: allDone ? C.greenSoft : C.blueSoft, color: allDone ? C.green : C.blue }}>
-          <PlaceRounded sx={{ fontSize: 18 }} />
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden", p: 1.5, display: "flex", flexDirection: "column", gap: 1.25, ...sx }}>
+      <Stack direction="row" alignItems="center" gap={1.25}>
+        <Box sx={{ width: 40, height: 40, flexShrink: 0, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center",
+          bgcolor: allDone ? C.greenSoft : C.blueSoft, color: allDone ? C.green : C.blue }}>
+          {allDone ? <CheckCircleRounded sx={{ fontSize: 22 }} /> : <PlaceRounded sx={{ fontSize: 22 }} />}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>บันทึกเข้างานวันนี้</Typography>
-          <Typography sx={{ fontSize: FS.xs, color: C.muted }}>ทุกคนในทีมกดบันทึกของตัวเอง · ถ่ายรูป + ตำแหน่ง</Typography>
+          <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>บันทึกเข้างานวันนี้</Typography>
+          <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.4 }}>
+            {allDone ? "บันทึกครบทุกงานแล้ว" : "ถึงหน้างานแล้วกดบันทึก · ถ่ายรูป + ตำแหน่ง"}
+          </Typography>
         </Box>
         {mine && (
-          <Box component="span" sx={{ flexShrink: 0, px: 1, py: 0.3, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold,
-            color: allDone ? C.greenDark : C.amberDark, bgcolor: allDone ? C.greenSoft : C.amberSoft, border: `1px solid ${allDone ? C.greenLine : C.amberLine}` }}>
-            บันทึกแล้ว {doneCount}/{jobs.length}
+          <Box component="span" sx={{ flexShrink: 0, px: 1, height: 24, display: "inline-flex", alignItems: "center", borderRadius: 99,
+            fontSize: FS.xs, fontWeight: FW.semi, fontVariantNumeric: "tabular-nums",
+            color: allDone ? C.greenDark : C.text, bgcolor: allDone ? C.greenSoft : C.fill }}>
+            {doneCount}/{jobs.length}
           </Box>
         )}
       </Stack>
-      {shown.map((e, i) => {
+      {shown.map((e) => {
         const at = doneAt(e);
         return (
           <ButtonBase key={e._id} component={Link} to={`/operation/${e._id}`}
-            sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1.25, px: 1.75, py: 1, textAlign: "left", fontFamily: "inherit",
-              borderTop: i ? `1px solid ${C.fill}` : 0, "&:hover": { bgcolor: C.surface } }}>
+            sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, pl: 1.5, pr: 1, py: 1, borderRadius: 2.5, textAlign: "left", fontFamily: "inherit",
+              bgcolor: C.surface, "&:hover": { bgcolor: C.fill } }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{[e.title, e.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
-              <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{[e.site || e.company, e.startTime ? `${e.startTime} น.` : ""].filter(Boolean).join(" · ")}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, lineHeight: 1.35 }}>{[e.title, e.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.4 }}>{[e.site || e.company, e.startTime ? `${e.startTime} น.` : ""].filter(Boolean).join(" · ")}</Typography>
             </Box>
             {at ? (
-              <Stack direction="row" alignItems="center" gap={0.4} sx={{ flexShrink: 0, color: C.green }}>
-                <CheckCircleRounded sx={{ fontSize: 17 }} />
-                <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>{moment(at).utcOffset(7).format("HH:mm")}</Typography>
+              <Stack direction="row" alignItems="center" gap={0.4} sx={{ flexShrink: 0, color: C.greenDark, pr: 0.5 }}>
+                <CheckCircleRounded sx={{ fontSize: 17, color: C.green }} />
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>{moment(at).utcOffset(7).format("HH:mm")} น.</Typography>
               </Stack>
             ) : (
               <Box component="span" role="button" tabIndex={0}
                 onClick={(ev) => { ev.preventDefault(); ev.stopPropagation(); setCheckFor(e); }}
                 onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); setCheckFor(e); } }}
-                sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.5, height: 34, px: 1.4, borderRadius: 2, cursor: "pointer",
-                  bgcolor: C.blue, color: C.white, fontSize: FS.sm, fontWeight: FW.bold, "&:hover": { bgcolor: C.blueDark } }}>
+                sx={{ flexShrink: 0, display: "inline-flex", alignItems: "center", gap: 0.5, height: 34, px: 1.25, borderRadius: 2, cursor: "pointer",
+                  bgcolor: C.blue, color: C.white, fontSize: FS.sm, fontWeight: FW.semi, "&:hover": { bgcolor: C.blueDark } }}>
                 <LoginRounded sx={{ fontSize: 16 }} />บันทึกเข้างาน
               </Box>
             )}
@@ -113,7 +121,7 @@ export default function TodayCheckInCard({ events = [], userData, sx }) {
       })}
       {jobs.length > shown.length && (
         <ButtonBase component={Link} to="/technician/jobs"
-          sx={{ width: "100%", justifyContent: "center", gap: 0.25, py: 0.9, borderTop: `1px solid ${C.fill}`, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>
+          sx={{ alignSelf: "center", gap: 0.25, py: 0.25, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>
           ดูทั้งหมด {jobs.length} งาน <ChevronRightRounded sx={{ fontSize: 17 }} />
         </ButtonBase>
       )}
