@@ -1,6 +1,8 @@
 /**
  * PrDetailDialog — รายละเอียดใบขอซื้อ + ปุ่มตามขั้น
  *   ตรวจสอบ → อนุมัติ → (ฝ่ายจัดซื้อ) บันทึกสั่งซื้อ → รับของ (ทีละส่วนได้) → ปิดใบ
+ * 📦 (15 ธ.ค. 2569 ผู้ใช้เลือก "เลือกของในคลังตอนรับของ") รับของแต่ละรายการเลือกได้: เข้าของในคลังที่มีอยู่ · เพิ่มเป็นของใหม่ในคลัง · ไม่เข้าคลัง
+ *    ระบบจำของที่เลือกไว้ต่อรายการ (รับรอบถัดไปเลือกให้เอง) · ชื่อตรงกับของในคลังพอดี = เลือกให้ก่อน (เปลี่ยนได้)
  * ⚠️ ซ่อนปุ่มตามสิทธิ์เหมือนระบบเบิก — ตัวตัดสินจริงอยู่ที่ server (routes/purchase.js)
  */
 import { C, FW, FS } from "@/shared/theme";
@@ -8,7 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import moment from "moment";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Alert, Skeleton,
-  useMediaQuery, TextField, CircularProgress, Tooltip, Divider, LinearProgress, MenuItem, Chip, Checkbox, FormControlLabel, Avatar,
+  useMediaQuery, TextField, CircularProgress, Tooltip, Divider, LinearProgress, MenuItem, Chip, Checkbox, FormControlLabel, Avatar, Autocomplete,
 } from "@mui/material";
 import { CloseRounded as Close, EditRounded as Edit, UndoRounded as Undo, BlockRounded as Block, FactCheckRounded as FactCheck, CheckCircleRounded as CheckCircle, DoneAllRounded as DoneAll, HistoryRounded as History, ShoppingCartRounded as ShoppingCart, Inventory2Rounded as Inventory2, PrintRounded as Print, AttachFileRounded as AttachFile, DeleteOutlineRounded as DeleteOutline, DescriptionRounded as Description, ImageRounded as ImageIcon, TaskAltRounded as TaskAlt, HistoryEduRounded as HistoryEdu, CheckRounded as Check, CalendarMonthRounded as CalendarMonth, BuildRounded as Build, StorefrontRounded as Storefront } from "@mui/icons-material";
 import { alpha } from "@mui/material/styles";
@@ -134,6 +136,8 @@ const STEPS = [
   { label: "รับของ", wait: (r) => (r.status === "partial" ? "รับของส่วนที่เหลือ" : "รับของ"), done: (r) => r.status === "received" },
 ];
 
+/** ตัวเลือกพิเศษตอนรับของ: สร้างของใหม่ในคลังจากรายการนี้ */
+const NEW_STOCK = { _id: "new", name: "เพิ่มเป็นของใหม่ในคลัง" };
 /** ขั้นที่ลงลายเซ็นได้ และช่องลงนามบน PDF ของแต่ละขั้น */
 const SIGN_ACTIONS = ["review", "reviewApprove", "approve", "order"];
 const SIGN_BOX = { review: "ผู้ตรวจสอบ", reviewApprove: "ผู้ตรวจสอบและผู้อนุมัติ", approve: "ผู้อนุมัติ", order: "ฝ่ายจัดซื้อ" };
@@ -159,6 +163,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
   const [toast, setToast] = useState("");
   const [order, setOrder] = useState({});
   const [recv, setRecv] = useState({});
+  const [stockOpts, setStockOpts] = useState(null); // { items, depts } ของในคลังให้เลือกตอนรับของ
   const [actionFiles, setActionFiles] = useState([]);
   const [printOpen, setPrintOpen] = useState(false);
   /** ✅ ลายเซ็นอิเล็กทรอนิกส์ของผู้กด — ติ๊กเลือกได้ว่าจะลงนามในช่องของขั้นนี้ไหม (เหมือนใบเบิก) */
@@ -205,7 +210,17 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
       });
     }
     if (a === "receive") {
-      setRecv({ receivedAt: moment().format("YYYY-MM-DD"), qty: Object.fromEntries(r.items.map((it) => [it._id, Math.max(it.qty - it.receivedQty, 0)])) });
+      setRecv({ receivedAt: moment().format("YYYY-MM-DD"), qty: Object.fromEntries(r.items.map((it) => [it._id, Math.max(it.qty - it.receivedQty, 0)])), stock: {}, dept: {} });
+      PurchaseService.stockOptions().then((o) => {
+        setStockOpts(o);
+        // ของที่เคยรับเข้า (จำไว้ที่รายการ) หรือชื่อตรงกับของในคลังพอดี → เลือกให้ก่อน
+        const norm = (s) => String(s || "").trim().toLowerCase();
+        const pre = Object.fromEntries(r.items.map((it) => {
+          const hit = o.items.find((s) => s._id === it.stockItemId) || o.items.find((s) => norm(s.name) === norm(it.description));
+          return [it._id, hit?._id || ""];
+        }));
+        setRecv((x) => ({ ...x, stock: { ...pre, ...x.stock } }));
+      }).catch(() => setStockOpts({ items: [], depts: [] }));
     }
   };
 
@@ -221,7 +236,9 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
       if (action === "cancel") out = await PurchaseService.cancel(r._id, text);
       if (action === "order") out = (await PurchaseService.order(r._id, { ...order, useSignature }, files)).request;
       if (action === "receive") {
-        const lines = Object.entries(recv.qty || {}).map(([itemId, qty]) => ({ itemId, qty: Number(qty) || 0 })).filter((l) => l.qty > 0);
+        const lines = Object.entries(recv.qty || {}).map(([itemId, qty]) => ({
+          itemId, qty: Number(qty) || 0, stock: recv.stock?.[itemId] || "", stockDept: recv.stock?.[itemId] === "new" ? (recv.dept?.[itemId] || "office") : "",
+        })).filter((l) => l.qty > 0);
         out = (await PurchaseService.receive(r._id, { lines, receivedAt: recv.receivedAt, note: text }, files)).request;
       }
       setR(out);
@@ -453,7 +470,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                     {r.receipts.map((rc, i) => (
                       <Box key={rc._id || i}>
                         <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{thaiDate(rc.at)} · รับโดย {rc.by?.name}</Typography>
-                        <Typography variant="caption" sx={{ color: TEXT_SUB }}>{rc.lines.map((l) => `${l.description} ${fmtQty(l.qty)}`).join(" · ")}{rc.note ? ` · ${rc.note}` : ""}</Typography>
+                        <Typography variant="caption" sx={{ color: TEXT_SUB }}>{rc.lines.map((l) => `${l.description} ${fmtQty(l.qty)}${l.stockName ? ` → คลัง` : ""}`).join(" · ")}{rc.note ? ` · ${rc.note}` : ""}</Typography>
                       </Box>
                     ))}
                   </Stack>
@@ -661,15 +678,50 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
               <ThaiDatePicker label="วันที่รับของ" value={recv.receivedAt} onChange={(v) => setRecv((x) => ({ ...x, receivedAt: v || x.receivedAt }))} />
               {r.items.map((it) => {
                 const left = Math.max(it.qty - (it.receivedQty || 0), 0);
+                const target = recv.stock?.[it._id] || "";
+                const opts = stockOpts?.items || [];
+                const picked = target === "new" ? NEW_STOCK : opts.find((s) => s._id === target) || null;
                 return (
-                  <Stack key={it._id} direction="row" spacing={1} alignItems="center" sx={{ opacity: left ? 1 : 0.5 }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{it.description}</Typography>
-                      <Typography variant="caption" sx={{ color: TEXT_SUB }}>สั่ง {fmtQty(it.qty)} · รับแล้ว {fmtQty(it.receivedQty || 0)} · เหลือ {fmtQty(left)} {it.unit}</Typography>
-                    </Box>
-                    <TextField size="small" type="number" disabled={!left} value={recv.qty?.[it._id] ?? 0} sx={{ width: 110 }} inputProps={{ min: 0, max: left, step: "any" }}
-                      onChange={(e) => setRecv((x) => ({ ...x, qty: { ...x.qty, [it._id]: e.target.value } }))} />
-                  </Stack>
+                  <Box key={it._id} sx={{ opacity: left ? 1 : 0.5, pb: 1.25, borderBottom: `1px solid ${C.fill}` }}>
+                    <Stack direction="row" spacing={1} alignItems="center">
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{it.description}</Typography>
+                        <Typography variant="caption" sx={{ color: TEXT_SUB }}>สั่ง {fmtQty(it.qty)} · รับแล้ว {fmtQty(it.receivedQty || 0)} · เหลือ {fmtQty(left)} {it.unit}</Typography>
+                      </Box>
+                      <TextField size="small" type="number" disabled={!left} value={recv.qty?.[it._id] ?? 0} sx={{ width: 110 }} inputProps={{ min: 0, max: left, step: "any" }}
+                        onChange={(e) => setRecv((x) => ({ ...x, qty: { ...x.qty, [it._id]: e.target.value } }))} />
+                    </Stack>
+                    {left > 0 && (
+                      <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mt: 0.75 }}>
+                        <Autocomplete size="small" sx={{ flex: 1, minWidth: 0 }} loading={!stockOpts} options={[NEW_STOCK, ...opts]} value={picked}
+                          isOptionEqualToValue={(o, v) => o._id === v._id}
+                          getOptionLabel={(o) => (o._id === "new" ? "เพิ่มเป็นของใหม่ในคลัง" : [o.code, o.name].filter(Boolean).join(" "))}
+                          onChange={(_, v) => setRecv((x) => ({ ...x, stock: { ...x.stock, [it._id]: v?._id || "" } }))}
+                          renderOption={(props, o) => (
+                            <Box component="li" {...props} key={o._id} sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
+                              <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: o._id === "new" ? C.blue : C.ink, fontWeight: o._id === "new" ? FW.semi : FW.regular }}>
+                                {o._id === "new" ? "+ เพิ่มเป็นของใหม่ในคลัง" : [o.code, o.name].filter(Boolean).join(" ")}
+                              </Typography>
+                              {o._id !== "new" && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, whiteSpace: "nowrap" }}>คลัง{o.deptLabel} · มี {fmtQty(o.qty)} {o.unit}</Typography>}
+                            </Box>
+                          )}
+                          renderInput={(p) => <TextField {...p} label="เข้าคลัง" placeholder="ไม่เข้าคลัง" InputLabelProps={{ ...p.InputLabelProps, shrink: true }} />} />
+                        {target === "new" && (
+                          <TextField select size="small" label="คลัง" value={recv.dept?.[it._id] || "office"} sx={{ width: { xs: "100%", sm: 150 } }}
+                            onChange={(e) => setRecv((x) => ({ ...x, dept: { ...x.dept, [it._id]: e.target.value } }))}>
+                            {(stockOpts?.depts || []).map((d) => <MenuItem key={d.value} value={d.value}>{d.label}</MenuItem>)}
+                          </TextField>
+                        )}
+                      </Stack>
+                    )}
+                    {left > 0 && (
+                      <Typography sx={{ mt: 0.4, fontSize: FS.xs, color: TEXT_SUB }}>
+                        {target === "new" ? `สร้าง “${it.description}” ในคลังแล้วรับเข้า ${fmtQty(Number(recv.qty?.[it._id]) || 0)} ${it.unit || "ชิ้น"}`
+                          : picked ? `รับเข้าคลัง${picked.deptLabel} +${fmtQty(Number(recv.qty?.[it._id]) || 0)} ${picked.unit || it.unit}`
+                            : "ไม่เข้าคลัง (ของใช้หน้างาน / ไม่นับสต๊อก)"}
+                      </Typography>
+                    )}
+                  </Box>
                 );
               })}
               <TextField size="small" label="หมายเหตุ" value={text} onChange={(e) => setText(e.target.value)} placeholder="เช่น ของชำรุด 1 ชิ้น รอเปลี่ยน" />

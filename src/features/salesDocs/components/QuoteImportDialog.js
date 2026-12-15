@@ -31,6 +31,7 @@ import { money, vatRegistered } from "../salesDocMeta";
 import { setDupSeed } from "../salesDocCache";
 import { ADJUST_BLANK, adjustItems, adjustLabel, scaleBillDiscount, vatModeOf, ownCompanyOf, sameCompany } from "../quoteImport";
 import { ACCEPT, prepareImportFiles } from "../quoteImportFiles";
+import { formatBytes } from "@/shared/utils/fileUpload"; // ไฟล์เล็ก (ไม่ถึง 0.1 MB) เดิมขึ้น "0.0 MB" → แสดงเป็น KB
 
 const QUICK = [5, 10, 15, 20];
 const ROUNDS = [{ v: 0, label: "ไม่ปัด" }, { v: 1, label: "เป็นบาท" }, { v: 10, label: "หลักสิบ" }, { v: 100, label: "หลักร้อย" }];
@@ -279,7 +280,7 @@ export default function QuoteImportDialog({ open, onClose }) {
             <Stack key={`${f.name}-${i}`} direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.75, borderRadius: 2, bgcolor: C.surface }}>
               <DescriptionRounded sx={{ fontSize: 20, color: C.muted }} />
               <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.ink }}>{f.name}</Typography>
-              <Typography sx={{ fontSize: FS.xs, color: C.faint, flexShrink: 0 }}>{(f.size / 1024 / 1024).toFixed(1)} MB</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: C.faint, flexShrink: 0 }}>{formatBytes(f.size)}</Typography>
               <IconButton size="small" disabled={busy} aria-label={`เอา ${f.name} ออก`} onClick={() => setPicked((p) => p.filter((_, j) => j !== i))}><CloseRounded sx={{ fontSize: 18 }} /></IconButton>
             </Stack>
           ))}

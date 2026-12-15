@@ -22,7 +22,7 @@ import {
   ChevronRightRounded, PeopleAltRounded, StickyNote2Rounded, CheckRounded, PaymentsRounded,
   GavelRounded, AccountBalanceRounded, LockRounded, CallSplitRounded, LocalShippingRounded, UndoRounded, LinkRounded, EditRounded,
   RequestQuoteRounded, ReceiptLongRounded, DescriptionRounded, ReceiptRounded, PointOfSaleRounded, RemoveCircleOutlineRounded, AddCircleOutlineRounded,
-  ListAltRounded, CalculateRounded,
+  ListAltRounded, CalculateRounded, Inventory2Rounded,
 } from "@mui/icons-material";
 import { PageShell } from "@/shared/ui/PageKit";
 import { PageEnter, PRESS_SX, staggerSx } from "@/shared/ui/motion";
@@ -729,7 +729,9 @@ export default function SalesDocEditor() {
       if (isNew) { primeDoc(saved._id, { doc: saved }); skipNavRef.current = true; navigate(docPath(type, saved._id), { replace: true }); }
       else applySaved(saved);
       clearLists();
-      if (issue && pair) Swal.fire({ icon: "success", title: "ออกเอกสารแล้ว 2 ใบ", text: `ใบวางบิล ${saved.docNumber} · ใบกำกับภาษี ${pair.docNumber}`, timer: 2400, showConfirmButton: false });
+      // 📦 ใบวางบิลออกแล้ว แต่ใบกำกับคู่ติดสต๊อก (ยอดเพิ่งถูกตัดโดยใบอื่น) → ใบกำกับเหลือเป็นร่าง
+      if (issue && pair?.error) Swal.fire({ icon: "warning", title: `ออกใบวางบิล ${saved.docNumber} แล้ว · ใบกำกับภาษียังเป็นร่าง`, text: pair.error });
+      else if (issue && pair) Swal.fire({ icon: "success", title: "ออกเอกสารแล้ว 2 ใบ", text: `ใบวางบิล ${saved.docNumber} · ใบกำกับภาษี ${pair.docNumber}`, timer: 2400, showConfirmButton: false });
       else if (issue) Swal.fire({ icon: "success", title: `ออกเอกสารแล้ว ${saved.docNumber}`, timer: 1600, showConfirmButton: false });
       else toastOk("บันทึกแล้ว");
     } catch (e) {
@@ -1303,6 +1305,20 @@ export default function SalesDocEditor() {
           <TextField fullWidth size="small" hiddenLabel value={form.internalNote} onChange={(e) => set({ internalNote: e.target.value })} multiline minRows={1}
             sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2 } }} />
         </L>
+        {/* 📦 (15 ธ.ค. 2569) ใบกำกับภาษี / ขายเงินสด ที่ตัดสต๊อกไปแล้ว — ให้เห็นว่าตัดอะไร เท่าไร (ยกเลิก = คืนยอด) */}
+        {doc?.stockPosted?.length > 0 && (
+          <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: C.white, border: `1px solid ${C.line}` }}>
+            <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 0.5 }}>
+              <Inventory2Rounded sx={{ fontSize: 16, color: doc.stockReturnedAt ? C.muted : C.blue }} />
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink }}>{doc.stockReturnedAt ? "คืนสต๊อกเข้าคลังแล้ว (ยกเลิกเอกสาร)" : "ตัดสต๊อกแล้ว"}</Typography>
+            </Stack>
+            {doc.stockPosted.map((p) => (
+              <Typography key={p.stockItemId} sx={{ fontSize: FS.sm, color: C.text }}>
+                {p.name} · {Number(p.qty).toLocaleString("th-TH", { maximumFractionDigits: 3 })} {p.unit}
+              </Typography>
+            ))}
+          </Box>
+        )}
       </Stack>
   );
   const summaryBox = (

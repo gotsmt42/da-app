@@ -35,6 +35,8 @@ const send = async (method, url, fields, files) => {
 const PurchaseService = {
   async summary() { return (await API.get("/purchase/summary")).data; },
   async suggest() { return (await API.get("/purchase/suggest")).data; },
+  /** 📦 ของในคลัง (ทุกคลัง) + รายชื่อคลัง — เลือกตอนรับของ { items, depts } */
+  async stockOptions() { return (await API.get("/purchase/stock-options")).data; },
   async list(params = {}) { return (await API.get("/purchase", { params })).data.requests || []; },
   async get(id) { return (await API.get(`/purchase/${id}`)).data.request; },
   create: (fields, files) => send("post", "/purchase", fields, files),

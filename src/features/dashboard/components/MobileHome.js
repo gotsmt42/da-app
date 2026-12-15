@@ -83,7 +83,7 @@ export const HOME_HIDDEN_CATS = ["website"];
  *    กลับมาแยกสีตามหมวด — แต่ "1 หมวด = 1 สี" ทุกปุ่มในหมวดสีเดียวกัน (ไม่มีปุ่มสีโดดในแถว)
  *    ชุดสีนุ่ม 5 สี ไม่ใช้แดง (แดง = ตัวเลขค้างเท่านั้น จะได้เด่นไม่ปนกับไอคอน) · พื้นวงกลมจางมาก · ชื่อหมวดสีเทาไม่มีจุดสี
  */
-const GROUP_TONE = { do: C.blue, sales: C.purple, expense: C.teal, supply: C.amber, people: C.cyan };
+const GROUP_TONE = { do: C.blue, sales: C.purple, expense: C.teal, money: C.green, supply: C.amber, stock: C.orange, people: C.cyan };
 const MENU_TONE = C.blue;
 const toneOf = (catKey) => GROUP_TONE[catKey] || MENU_TONE;
 

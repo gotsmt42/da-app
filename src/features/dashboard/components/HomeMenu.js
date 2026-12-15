@@ -44,7 +44,9 @@ const TONE = {
   work: C.red,
   sales: C.purple,
   expense: C.teal,
+  money: C.green,
   supply: C.amberDark,
+  stock: C.orange,
   people: C.cyan,
   website: C.ink,
 };
@@ -56,8 +58,8 @@ const TONE = {
  * @param {boolean} [opts.hideSalesJobs] เซลมีการ์ด "งานขายของฉัน" (/sales) อยู่แล้วด้านบน
  * @returns {Array<{key, title, icon, tone, items: Array<{key, title, short?, sub, href, icon, tone?, badgeKey?}>}>}
  */
-const HOME_KEY = { service: "do", sales: "sales", money: "expense", supply: "supply", people: "people", website: "website" };
-const HOME_TONE = { service: TONE.work, sales: TONE.sales, money: TONE.expense, supply: TONE.supply, people: TONE.people, website: TONE.website };
+const HOME_KEY = { service: "do", sales: "sales", expense: "expense", money: "money", supply: "supply", stock: "stock", people: "people", website: "website" };
+const HOME_TONE = { service: TONE.work, sales: TONE.sales, expense: TONE.expense, money: TONE.money, supply: TONE.supply, stock: TONE.stock, people: TONE.people, website: TONE.website };
 // 🔁 (15 ธ.ค. 2569 ผู้ใช้: "แยกหมวด … ให้สอดคล้อง … หน้ามือถือ ดูได้ง่าย ไม่กำกวม ไม่ทับซ้อน")
 //    หมวด/ลำดับ/ชื่อ มาจาก buildNav (navMenu.js) ชุดเดียวกับเมนูข้างเป๊ะ — ที่นี่แค่ปรับให้เหมาะกับหน้าแรก:
 //    • เอกสารขายรายชนิด → ปุ่มเดียว "เอกสารขาย" (ข้างในแตะชื่อหน้าเลือกชนิด)
@@ -68,7 +70,8 @@ export const buildHomeMenu = (userData, { hideMyJobs = false, hideSalesJobs = fa
     const items = [];
     c.sections.forEach((sc) => sc.items.forEach((it) => {
       if (it.key === "contracts" || (hideMyJobs && it.key === "myJobs") || (hideSalesJobs && it.key === "sales")) return;
-      if (SALES_DOC_KEYS.includes(it.key)) { if (!items.some((x) => x.key === "salesDocs")) items.push(dest("salesDocs")); return; }
+      // ยุบเฉพาะในหมวดการขาย — ใบเสร็จรับเงินในหมวดการเงินคงเป็นปุ่มของตัวเอง
+      if (c.key === "sales" && SALES_DOC_KEYS.includes(it.key)) { if (!items.some((x) => x.key === "salesDocs")) items.push(dest("salesDocs")); return; }
       items.push(it);
     }));
     return { key: HOME_KEY[c.key], title: c.label, short: c.short, icon: c.icon, tone: HOME_TONE[c.key], items };

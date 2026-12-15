@@ -91,6 +91,8 @@ export const DEST = {
   taxWht: { title: "หนังสือ 50 ทวิ", short: "50 ทวิ", sub: "ออก 50 ทวิ ให้ผู้รับเหมา/ผู้ให้บริการ", href: "/tax/wht", icon: AppIcon.TaxWht, badgeKey: "whtToIssue", newIn: "2.89" },
   taxPurchaseVat: { title: "ภาษีซื้อ", sub: "ทะเบียนใบกำกับภาษีซื้อ", href: "/tax/purchase-vat", icon: AppIcon.TaxIn, newIn: "2.89" },
   taxReports: { title: "รายงานภาษี", sub: "ใบแนบ ภ.ง.ด.3/53 · รายงานภาษีซื้อ · สรุป ภ.พ.30", href: "/tax/reports", icon: AppIcon.TaxReport, newIn: "2.89" },
+  // ✅ (15 ธ.ค. 2569) หมวดการเงิน — ลูกหนี้ค้างชำระ (แท็บในหน้าติดตามการขาย) มีทางเข้าของตัวเอง
+  arAging: { title: "ลูกหนี้ค้างชำระ", short: "ลูกหนี้", sub: "อายุหนี้ · ติดตามรับเงิน", href: "/finance?tab=ar", icon: AppIcon.Wallet },
   expenseReport: { title: "รายงานค่าใช้จ่าย", short: "รายงานเบิก", sub: "ค่าใช้จ่ายจริง · ค้างเคลม · สำรองจ่าย", href: "/expenses/report", icon: AppIcon.Report },
 
   // 🔁 (21 ต.ค. 2569 ผู้ใช้: "ชื่อเมนูให้สื่อความหมาย สอดคล้อง · เอกสารไม่ควรรวมกับใบเสนอราคา · ใบเสนอราคาแก้เป็นติดตามใบเสนอราคา")
@@ -146,7 +148,7 @@ export { NAV_CATS } from "./navCats";
 export const CATEGORY_PATHS = [
   ["/sales-docs", "sales"], ["/sales", "sales"], ["/finance", "sales"], ["/customers", "sales"], ["/customer-overview", "sales"], ["/website/leads", "sales"],
   ["/event", "service"], ["/jobs", "service"], ["/operation", "service"], ["/attendance", "service"], ["/dispatch", "service"], ["/technician", "service"], ["/documents", "service"], ["/issued-documents", "service"],
-  ["/expenses", "money"], ["/tax", "money"], ["/purchase", "supply"], ["/stock", "supply"],
+  ["/expenses", "expense"], ["/tax", "money"], ["/purchase", "supply"], ["/stock", "stock"],
   ["/leave", "people"], ["/ot", "people"], ["/staff", "people"], ["/team-workload", "people"],
   ["/website", "website"], ["/contracts", "service"], ["/tasks", "home"], ["/dashboard", "home"],
 ];

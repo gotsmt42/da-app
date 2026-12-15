@@ -8,6 +8,8 @@
  *    • คอลัมน์ ต้นทุน + กำไรขั้นต้น (%) · ยอดขาย 12 เดือน (จากรายงานยอดขายตามสินค้า) · ใช้ล่าสุด — เฉพาะผู้ดูแลข้อมูลการเงิน
  *    • กล่องเพิ่ม/แก้: แบ่งส่วน ข้อมูลหลัก · ราคา · จัดกลุ่ม · ตัวอย่างบนเอกสาร · เตือนชื่อ/รหัสซ้ำ · ออกรหัสอัตโนมัติได้ · ทำสำเนา
  *    • ส่งออก Excel ทั้งทะเบียน
+ * 📦 (15 ธ.ค. 2569 ผู้ใช้: "คลังนี้อิงทั้งจัดซื้อรับเข้า และตัดสต๊อกเวลาขาย" · เลือก "ผูกในทะเบียนสินค้า/บริการ")
+ *    สินค้านับสต๊อก ผูกกับของในคลังได้ 1 ชิ้น → ออกใบกำกับภาษี / ขายเงินสด แล้วตัดยอดคลังนั้นให้เอง · ยกเลิกเอกสาร = คืนยอด
  * ⚠️ ปิดใช้งาน ไม่ลบจริง — เอกสารเก่ายังอ้างถึงได้ (เปิดใช้ใหม่ได้จากแท็บ "ปิดใช้งาน")
  */
 import { C, FW, FS } from "@/shared/theme";
@@ -19,7 +21,7 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import {
-  AddRounded, StorefrontRounded, MoreHorizRounded, EditRounded, BlockRounded, RestoreRounded, RefreshRounded, ContentCopyRounded, FileDownloadRounded,
+  AddRounded, StorefrontRounded, Inventory2Rounded, MoreHorizRounded, EditRounded, BlockRounded, RestoreRounded, RefreshRounded, ContentCopyRounded, FileDownloadRounded,
 } from "@mui/icons-material";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
@@ -43,7 +45,9 @@ const UNITS = ["งาน", "ครั้ง", "ชุด", "เครื่อ�
 const SORTS = { usage: "ใช้บ่อย", name: "ชื่อ ก–ฮ", price: "ราคาสูง–ต่ำ", sales: "ยอดขายสูง–ต่ำ", recent: "ใช้ล่าสุด" };
 const STALE_DAYS = 90;
 const errText = (e) => e?.response?.data?.message || "ทำรายการไม่สำเร็จ";
-const EMPTY = { kind: "service", code: "", name: "", detail: "", unit: "", price: "", category: "", cost: "", note: "" };
+const EMPTY = { kind: "service", code: "", name: "", detail: "", unit: "", price: "", category: "", cost: "", note: "", stockItemId: "" };
+const fmtQty = (n) => (Number(n) || 0).toLocaleString("th-TH", { maximumFractionDigits: 3 });
+const stockLabel = (s) => [s.code, s.name].filter(Boolean).join(" ");
 const pct = (n) => `${(Math.round(n * 10) / 10).toLocaleString("th-TH")}%`;
 const marginOf = (r) => (Number(r.price) > 0 && Number(r.cost) > 0 ? ((Number(r.price) - Number(r.cost)) / Number(r.price)) * 100 : null);
 const daysAgo = (d) => (d ? Math.floor((Date.now() - new Date(d).getTime()) / 86400000) : null);
@@ -57,6 +61,21 @@ const SEC_SX = { fontSize: FS.xs, fontWeight: FW.bold, color: C.muted, letterSpa
 function KindTag({ kind }) {
   const color = KIND_COLOR[kind] || C.blue;
   return <Box component="span" sx={{ display: "inline-flex", alignItems: "center", height: 20, px: 0.85, borderRadius: 99, bgcolor: alpha(color, 0.1), color, fontSize: FS.micro, fontWeight: FW.semi, whiteSpace: "nowrap" }}>{KIND[kind] || KIND.service}</Box>;
+}
+
+/** ยอดคลังที่ผูกไว้ (แถวในทะเบียน) — สินค้านับสต๊อกที่ยังไม่ผูก = เตือนว่าขายแล้วไม่ตัดยอด */
+function StockLine({ r }) {
+  if (r.kind !== "product") return null;
+  if (!r.stock) return <Typography noWrap sx={{ fontSize: FS.micro, color: C.amberDark }}>ยังไม่ผูกของในคลัง — ขายแล้วไม่ตัดสต๊อก</Typography>;
+  const low = r.stock.available <= 0;
+  return (
+    <Stack direction="row" alignItems="center" gap={0.5} sx={{ minWidth: 0 }}>
+      <Inventory2Rounded sx={{ fontSize: 13, color: low ? C.red : C.muted }} />
+      <Typography noWrap sx={{ fontSize: FS.micro, color: low ? C.red : C.muted }}>
+        คลัง{r.stock.deptLabel} · เหลือเบิกได้ {fmtQty(r.stock.available)} {r.stock.unit}{r.stock.active ? "" : " · ของในคลังถูกปิดใช้งาน"}
+      </Typography>
+    </Stack>
+  );
 }
 
 function Stat({ label, value, sub, tone }) {
@@ -73,12 +92,19 @@ function ItemDialog({ open, item, items, categories, canAll, onClose, onSaved })
   const [f, setF] = useState(EMPTY);
   const [autoCode, setAutoCode] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [stockOpts, setStockOpts] = useState(null); // null = ยังไม่โหลด
   const isMobile = useMediaQuery("(max-width:599px)");
   useEffect(() => {
     if (!open) return;
-    setF(item ? { ...EMPTY, ...item, price: item.price ?? "", cost: item.cost || "", note: item.note || "", category: item.category || "" } : EMPTY);
+    setF(item ? { ...EMPTY, ...item, price: item.price ?? "", cost: item.cost || "", note: item.note || "", category: item.category || "", stockItemId: item.stockItemId || "" } : EMPTY);
     setAutoCode(false);
   }, [open, item]);
+  // 📦 โหลดของในคลังเมื่อเลือก "สินค้านับสต๊อก"
+  useEffect(() => {
+    if (!open || f.kind !== "product" || stockOpts) return;
+    SalesItemService.stockOptions().then(setStockOpts).catch(() => setStockOpts([]));
+  }, [open, f.kind, stockOpts]);
+  const linked = (stockOpts || []).find((s) => s._id === f.stockItemId) || (item?.stock && item.stock._id === f.stockItemId ? item.stock : null);
   const set = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
   const editing = Boolean(item?._id);
   const others = items.filter((x) => x._id !== item?._id && x.active !== false);
@@ -119,6 +145,29 @@ function ItemDialog({ open, item, items, categories, canAll, onClose, onSaved })
                 </ButtonBase>
               ))}
             </Box>
+            {f.kind === "product" && (
+              <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
+                <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 1 }}>
+                  <Inventory2Rounded sx={{ fontSize: 18, color: C.blue }} />
+                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink }}>ผูกกับของในคลัง</Typography>
+                </Stack>
+                <Autocomplete size="small" options={stockOpts || []} loading={!stockOpts} value={linked} isOptionEqualToValue={(o, v) => o._id === v._id}
+                  getOptionLabel={(o) => stockLabel(o)} onChange={(_, v) => setF((p) => ({ ...p, stockItemId: v?._id || "", unit: p.unit || v?.unit || "" }))}
+                  noOptionsText="ไม่พบของในคลัง — เพิ่มที่เมนูคลังสินค้าก่อน"
+                  renderOption={(props, o) => (
+                    <Box component="li" {...props} key={o._id} sx={{ display: "flex", gap: 1, alignItems: "baseline" }}>
+                      <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.ink }}>{stockLabel(o)}</Typography>
+                      <Typography sx={{ fontSize: FS.xs, color: o.available > 0 ? C.muted : C.red, whiteSpace: "nowrap" }}>คลัง{o.deptLabel} · {fmtQty(o.available)} {o.unit}</Typography>
+                    </Box>
+                  )}
+                  renderInput={(p) => <TextField {...p} placeholder="ค้นหาชื่อ / รหัสของในคลัง" sx={FIELD_SX} />} />
+                <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: f.stockItemId ? C.muted : C.amberDark }}>
+                  {f.stockItemId
+                    ? `ออกใบกำกับภาษี / ขายเงินสด แล้วตัดยอดคลัง${linked?.deptLabel || ""} ให้เอง${linked ? ` · ตอนนี้เบิกได้ ${fmtQty(linked.available)} ${linked.unit}` : ""} · ยกเลิกเอกสาร = คืนยอด`
+                    : "ยังไม่ผูก — ขายแล้วจะไม่ตัดสต๊อก"}
+                </Typography>
+              </Box>
+            )}
             <TextField label="ชื่อสินค้า / บริการ" value={f.name} onChange={set("name")} size="small" required autoFocus sx={FIELD_SX}
               error={Boolean(dupName)} helperText={dupName ? `มีชื่อนี้อยู่แล้ว${dupName.code ? ` (${dupName.code})` : ""} — บันทึกได้ แต่จะเลือกผิดตัวได้ง่าย` : " "} />
             <Box>
@@ -349,6 +398,7 @@ export default function SalesItemsPage() {
                   <KindTag kind={r.kind} />
                   <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{[r.code, r.unit && `ต่อ${r.unit}`, r.category, r.usageCount ? `ใช้ ${r.usageCount} ครั้ง` : ""].filter(Boolean).join(" · ")}</Typography>
                 </Stack>
+                <Box sx={{ mt: 0.25 }}><StockLine r={r} /></Box>
               </Box>
               <Box sx={{ pt: 0.25 }}>{moreBtn(r)}</Box>
             </ButtonBase>
@@ -376,6 +426,7 @@ export default function SalesItemsPage() {
                     {r.category && <Typography noWrap sx={{ fontSize: FS.micro, color: C.muted, border: `1px solid ${C.line}`, borderRadius: 99, px: 0.75 }}>{r.category}</Typography>}
                   </Stack>
                   {r.detail && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{r.detail}</Typography>}
+                  <StockLine r={r} />
                 </Box>
                 <Typography noWrap sx={{ fontSize: FS.sm, color: C.text }}>{r.unit || "—"}</Typography>
                 <Typography sx={{ textAlign: "right", fontSize: FS.base, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{money(r.price)}</Typography>

@@ -16,15 +16,15 @@ import { typeLabel, rangeText } from "@/features/leave/leaveMeta";
 
 /** ฝ่าย/หมวดของแถว — ลำดับนี้คือลำดับที่แสดง (ตรงกับหมวดบนเมนูข้าง) */
 // 🔁 (10 ธ.ค. 2569) ชื่อหมวดจาก NAV_CATS — ชุดเดียวกับเมนูข้าง/หน้าแรก
-export const TASK_DEPTS = ["service", "sales", "money", "supply", "people"].map((key) => ({ key, label: NAV_CATS[key].label }));
+export const TASK_DEPTS = ["service", "expense", "sales", "money", "supply", "stock", "people"].map((key) => ({ key, label: NAV_CATS[key].label }));
 
 const n = (v) => Number(v) || 0;
 const money = (v) => n(v).toLocaleString("th-TH", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 const EXPENSE_KIND = {
-  advance: { label: "ใบ Advance", href: "/expenses/advances", icon: "Advance", dept: "money" },
-  claim: { label: "ใบเคลม", href: "/expenses/claims", icon: "Claim", dept: "money" },
-  contractor: { label: "ใบเบิกค่าจ้าง", href: "/expenses/contractors", icon: "Contractor", dept: "money" },
+  advance: { label: "ใบ Advance", href: "/expenses/advances", icon: "Advance", dept: "expense" },
+  claim: { label: "ใบเคลม", href: "/expenses/claims", icon: "Claim", dept: "expense" },
+  contractor: { label: "ใบเบิกค่าจ้าง", href: "/expenses/contractors", icon: "Contractor", dept: "expense" },
 };
 /** ขั้นที่ใบค้างอยู่ → คำบอกสถานะ + "รอใคร" */
 const EXPENSE_STAGE = {
@@ -124,13 +124,13 @@ export function buildTaskCenter({ userData, badges = {}, data = {}, now = Date.n
   push(todo, { id: "dispatchMine", dept: "sales", title: "ใบแจ้งงานถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: badges.dispatchMine, href: "/sales", icon: "Send" });
   push(todo, { id: "webLeads", dept: "sales", title: "คำขอใหม่จากลูกค้า (เว็บไซต์)", hint: "ติดต่อกลับ แล้วรับเรื่อง", count: badges.webLeads, href: "/website/leads", icon: "Leads" });
   // เบิกจ่าย — แยกตามขั้นที่ "ฉัน" ต้องทำ (ป้ายบนเมนูรวมเป็นเลขเดียว)
-  push(todo, { id: "exReview", dept: "money", title: "ใบเบิกรอคุณตรวจสอบ", hint: "Advance · เคลม · ค่าจ้าง", count: ex.inboxPending, href: "/expenses/approvals", icon: "Approve" });
-  push(todo, { id: "exApprove", dept: "money", title: "ใบเบิกรอคุณอนุมัติ", hint: "ผ่านการตรวจสอบแล้ว", count: ex.inboxReviewing, href: "/expenses/approvals", icon: "Approve" });
-  push(todo, { id: "exDisburse", dept: "money", title: "รอคุณอนุมัติเบิกจ่าย", hint: "จ่ายเงิน Advance · ปิดยอดใบเคลม", count: ex.inboxDisburse, href: "/expenses/approvals", icon: "Wallet" });
-  push(todo, { id: "advanceRejected", dept: "money", title: "ใบ Advance ของคุณถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: ex.advanceRejectedMine, href: "/expenses/advances", icon: "Advance" });
-  push(todo, { id: "awaitingClaim", dept: "money", title: "Advance รอออกใบเคลม", hint: "รับเงินแล้ว · เคลียร์ภายในกำหนด", count: ex.awaitingClaimMine ?? ex.awaitingClaim, href: "/expenses/claims", icon: "Claim" });
-  push(todo, { id: "claimRejected", dept: "money", title: "ใบเคลมของคุณถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: ex.claimRejectedMine, href: "/expenses/claims", icon: "Claim" });
-  push(todo, { id: "contractorRejected", dept: "money", title: "ใบเบิกค่าจ้างถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: ex.contractor?.rejectedMine, href: "/expenses/contractors", icon: "Contractor" });
+  push(todo, { id: "exReview", dept: "expense", title: "ใบเบิกรอคุณตรวจสอบ", hint: "Advance · เคลม · ค่าจ้าง", count: ex.inboxPending, href: "/expenses/approvals", icon: "Approve" });
+  push(todo, { id: "exApprove", dept: "expense", title: "ใบเบิกรอคุณอนุมัติ", hint: "ผ่านการตรวจสอบแล้ว", count: ex.inboxReviewing, href: "/expenses/approvals", icon: "Approve" });
+  push(todo, { id: "exDisburse", dept: "expense", title: "รอคุณอนุมัติเบิกจ่าย", hint: "จ่ายเงิน Advance · ปิดยอดใบเคลม", count: ex.inboxDisburse, href: "/expenses/approvals", icon: "Wallet" });
+  push(todo, { id: "advanceRejected", dept: "expense", title: "ใบ Advance ของคุณถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: ex.advanceRejectedMine, href: "/expenses/advances", icon: "Advance" });
+  push(todo, { id: "awaitingClaim", dept: "expense", title: "Advance รอออกใบเคลม", hint: "รับเงินแล้ว · เคลียร์ภายในกำหนด", count: ex.awaitingClaimMine ?? ex.awaitingClaim, href: "/expenses/claims", icon: "Claim" });
+  push(todo, { id: "claimRejected", dept: "expense", title: "ใบเคลมของคุณถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: ex.claimRejectedMine, href: "/expenses/claims", icon: "Claim" });
+  push(todo, { id: "contractorRejected", dept: "expense", title: "ใบเบิกค่าจ้างถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: ex.contractor?.rejectedMine, href: "/expenses/contractors", icon: "Contractor" });
   // 🔔 (14 ธ.ค. 2569) เอกสารขาย — บิลเลยกำหนด · ใบเสร็จรอเก็บเงิน (server นับตามสิทธิ์ editFinance)
   push(todo, { id: "billsOverdue", dept: "money", title: "บิลเลยกำหนดชำระ", hint: `ค้างรับ ฿${money(sd.overdue?.amount)} · ติดตามลูกค้า / ส่งใบแจ้งยอด`, count: sd.overdue?.count, href: "/sales-docs/reports?r=ar", icon: "SalesDocs" });
   push(todo, { id: "receiptsCollecting", dept: "money", title: "ใบเสร็จรอเก็บเงิน", hint: "เก็บเงินแล้วกด \"บันทึกเก็บเงิน\" ในใบเสร็จ", count: sd.collecting?.count, href: "/sales-docs/receipt", icon: "SalesDocs" });
@@ -140,8 +140,8 @@ export function buildTaskCenter({ userData, badges = {}, data = {}, now = Date.n
   push(todo, { id: "purchaseInbox", dept: "supply", title: "ใบขอซื้อรอคุณดำเนินการ", hint: "ตรวจสอบ · อนุมัติ · สั่งซื้อ", count: pr.inbox, href: "/purchase", icon: "Purchase" });
   push(todo, { id: "purchaseRejected", dept: "supply", title: "ใบขอซื้อของคุณถูกตีกลับ", hint: "แก้ไขแล้วส่งใหม่", count: pr.rejectedMine, href: "/purchase", icon: "Purchase" });
   if (isStockManager) {
-    push(todo, { id: "stockPending", dept: "supply", title: "ใบเบิกของรอคุณอนุมัติ", hint: "อนุมัติแล้วจ่ายของ", count: st.pending, href: "/stock", icon: "Stock" });
-    push(todo, { id: "stockReturns", dept: "supply", title: "ใบคืนของรอตรวจรับ", hint: "ตรวจสภาพแล้วรับคืนเข้าคลัง", count: st.pendingReturns, href: "/stock", icon: "Stock" });
+    push(todo, { id: "stockPending", dept: "stock", title: "ใบเบิกของรอคุณอนุมัติ", hint: "อนุมัติแล้วจ่ายของ", count: st.pending, href: "/stock", icon: "Stock" });
+    push(todo, { id: "stockReturns", dept: "stock", title: "ใบคืนของรอตรวจรับ", hint: "ตรวจสภาพแล้วรับคืนเข้าคลัง", count: st.pendingReturns, href: "/stock", icon: "Stock" });
   }
   // บุคคล
   push(todo, { id: "otInbox", dept: "people", title: "ใบ OT รอคุณตรวจสอบ / อนุมัติ", hint: "ชั่วโมงทำงานล่วงเวลาอิงงาน", count: ot.inbox, href: "/ot", icon: "Ot" });
@@ -154,13 +154,13 @@ export function buildTaskCenter({ userData, badges = {}, data = {}, now = Date.n
   // ── ติดตาม ─────────────────────────────────────────────────────────────
   push(watch, { id: "contracts", dept: "service", title: badges.contractsTone === "act" ? "สัญญาถึง / เลยรอบเข้างาน" : "สัญญาใกล้ถึงรอบเข้างาน", hint: "วางแผนเข้างานตามสัญญา", count: badges.contracts, href: "/contracts", icon: "Contract" });
   push(watch, { id: "quotations", dept: "sales", title: "ใบเสนอราคาถึงกำหนดติดตาม", hint: "โทรตามผล · บันทึกผลลูกค้า", count: badges.quotations, href: "/finance", icon: "Quotation" });
-  if (isStockManager) push(watch, { id: "stockLow", dept: "supply", title: "ของใกล้หมด", hint: "ต่ำกว่าจำนวนขั้นต่ำ — เปิดใบขอซื้อ", count: st.low, href: "/stock", icon: "Stock" });
+  if (isStockManager) push(watch, { id: "stockLow", dept: "stock", title: "ของใกล้หมด", hint: "ต่ำกว่าจำนวนขั้นต่ำ — เปิดใบขอซื้อ", count: st.low, href: "/stock", icon: "Stock" });
   push(watch, { id: "billsDueSoon", dept: "money", title: "บิลครบกำหนดชำระใน 3 วัน", hint: `รวม ฿${money(sd.dueSoon?.amount)} · แจ้งลูกค้าล่วงหน้า`, count: sd.dueSoon?.count, href: "/sales-docs/reports?r=ar", icon: "SalesDocs" });
   push(watch, { id: "whtCertMissing", dept: "money", title: "ยังไม่ได้รับหนังสือ 50 ทวิ", hint: `ลูกค้าหักภาษีไว้ ฿${money(sd.certMissing?.amount)} · ขอหนังสือรับรองจากลูกค้า`, count: sd.certMissing?.count,
     href: sd.certMissing?.from ? `/sales-docs/reports?r=wht&p=custom&from=${sd.certMissing.from}&to=${sd.certMissing.to}` : "/sales-docs/reports?r=wht", icon: "SalesDocs" });
   push(watch, { id: "leaveToday", dept: "people", title: "วันนี้มีคนลา", hint: "ดูปฏิทินการลา", count: lv.todayOff, href: "/leave/calendar", icon: "Leave" });
   push(watch, { id: "leaveUpcoming", dept: "people", title: "วันลาของคุณที่อนุมัติแล้ว", hint: "ส่งต่องานให้คนแทนก่อนวันลา", count: lv.upcomingMine, href: "/leave", icon: "Leave" });
-  push(watch, { id: "stockLoans", dept: "supply", title: "ทรัพย์สินที่คุณยืมอยู่", hint: "คืนเมื่อใช้งานเสร็จ", count: st.myLoans, href: "/stock", icon: "Stock" });
+  push(watch, { id: "stockLoans", dept: "stock", title: "ทรัพย์สินที่คุณยืมอยู่", hint: "คืนเมื่อใช้งานเสร็จ", count: st.myLoans, href: "/stock", icon: "Stock" });
 
   // ── รอคนอื่น ───────────────────────────────────────────────────────────
   const stageSort = (a, b) => STAGE_ORDER.indexOf(a.status) - STAGE_ORDER.indexOf(b.status);
@@ -168,13 +168,13 @@ export function buildTaskCenter({ userData, badges = {}, data = {}, now = Date.n
     const k = EXPENSE_KIND[r.kind] || EXPENSE_KIND.claim;
     const s = r.kind === "advance" && r.status === "approved" ? { label: "รอจ่ายเงิน", who: "ผู้อนุมัติเบิกจ่าย" } : EXPENSE_STAGE[r.status];
     if (!s) return;
-    push(wait, waitRow({ id: `ex-${r.kind}-${r.status}`, kind: "expense", dept: "money", title: `${k.label} · ${s.label}`, role: s.who, who: r.who, docs: r.docs, now, count: r.count, href: k.href, icon: k.icon, since: daysSince(r.since, now) }));
+    push(wait, waitRow({ id: `ex-${r.kind}-${r.status}`, kind: "expense", dept: "expense", title: `${k.label} · ${s.label}`, role: s.who, who: r.who, docs: r.docs, now, count: r.count, href: k.href, icon: k.icon, since: daysSince(r.since, now) }));
   });
   (Array.isArray(pr.waitingMine) ? [...pr.waitingMine].sort(stageSort) : []).forEach((r) => {
     const s = PURCHASE_STAGE[r.status];
     if (s) push(wait, waitRow({ id: `pr-${r.status}`, kind: "purchase", dept: "supply", title: `ใบขอซื้อ · ${s.label}`, role: s.who, who: r.who, docs: r.docs, now, count: r.count, href: "/purchase", icon: "Purchase", since: daysSince(r.since, now) }));
   });
-  if (n(st.myPending)) push(wait, waitRow({ id: "stockMine", dept: "supply", title: "ใบเบิกของ · รออนุมัติ", role: "ผู้ดูแลคลัง", who: st.myPendingWho, now, count: st.myPending, href: "/stock", icon: "Stock" }));
+  if (n(st.myPending)) push(wait, waitRow({ id: "stockMine", dept: "stock", title: "ใบเบิกของ · รออนุมัติ", role: "ผู้ดูแลคลัง", who: st.myPendingWho, now, count: st.myPending, href: "/stock", icon: "Stock" }));
   if (isSaleRequester) push(wait, waitRow({ id: "dispatchRequested", dept: "sales", title: "ใบแจ้งงาน · รอจัดคิว", role: "แอดมินมอบหมายช่าง", now, count: data.dispatch?.byStatus?.requested, href: "/sales", icon: "Send" }));
   (Array.isArray(ot.waitingMine) ? [...ot.waitingMine].sort(stageSort) : []).forEach((r) => {
     const s = OT_STAGE[r.status];

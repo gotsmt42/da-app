@@ -12,8 +12,10 @@
  *   หน้าหลัก   แดชบอร์ด · สิ่งที่ต้องทำ
  *   งานบริการ  วางแผนงาน (งานเข้า · ตารางงาน · ภาพรวมงาน) → ปฏิบัติงาน → รายงาน
  *   การขาย     ติดตามการขาย → เอกสารขาย → ปรับปรุงยอดหนี้ → รายงาน → ข้อมูลหลัก (ลูกค้า · สินค้า/บริการ)
- *   การเงิน    ยื่นเบิก → อนุมัติ → ภาษี → รายงาน
- *   จัดซื้อและคลัง · งานบุคคล · เว็บไซต์บริษัท
+ *   เบิกจ่าย   ยื่นเบิก → อนุมัติ → รายงาน
+ *   การเงิน    รับเงิน (ใบเสร็จ · ลูกหนี้) → ภาษี → รายงาน
+ *   จัดซื้อ · คลังสินค้า · งานบุคคล · เว็บไซต์บริษัท
+ * 🔁 (15 ธ.ค. 2569 ผู้ใช้: "แยกหมวด เมนู เบิกจ่าย และ การเงินออกจากกันให้ดูง่าย และสต๊อกคลังสินค้า … แยกออกมาเป็นเมนูแยก")
  *
  * ⚠️ เงื่อนไขสิทธิ์ทุกเมนู = ชุดเดิม (ตารางสิทธิ์) — เปลี่ยนแค่การจัดวาง
  * ⚠️ ไม่มี JSX — icon เป็นคอมโพเนนต์ (ฝั่งที่ใช้สร้าง element เอง)
@@ -86,6 +88,14 @@ export function buildNav(userData) {
       ],
     },
     {
+      key: "expense", icon: AppIcon.Claim,
+      sections: [
+        sec("ยื่นเบิก", canExpense ? [dest("advance"), dest("claim"), dest("contractorPay")] : []),
+        sec("อนุมัติ", [canExpense && canApproveExpense && dest("expenseInbox")]),
+        sec("รายงาน", [canExpense && dest("expenseReport")]),
+      ],
+    },
+    {
       key: "sales", icon: AppIcon.Quotation,
       sections: [
         sec("งานขาย", [
@@ -94,7 +104,7 @@ export function buildNav(userData) {
           canRequestDispatch && dest("sales"),
         ]),
         sec("เอกสารขาย", canEditFinance
-          ? [dest("sdQuotation"), dest("sdInvoice"), dest("sdTaxInvoice"), dest("sdReceipt"), dest("sdCashSale"), dest("sdDeliveryNote")]
+          ? [dest("sdQuotation"), dest("sdInvoice"), dest("sdTaxInvoice"), dest("sdCashSale"), dest("sdDeliveryNote")]
           : canSell ? [dest("sdQuotation")] : []),
         sec("ปรับปรุงยอดหนี้", canEditFinance ? [dest("sdCreditNote"), dest("sdDebitNote")] : []),
         sec("รายงาน", [canEditFinance && dest("sdReports")]),
@@ -104,19 +114,26 @@ export function buildNav(userData) {
     {
       key: "money", icon: AppIcon.Wallet,
       sections: [
-        sec("ยื่นเบิก", canExpense ? [dest("advance"), dest("claim"), dest("contractorPay")] : []),
-        sec("อนุมัติ", [canExpense && canApproveExpense && dest("expenseInbox")]),
-        // ภาษีฝั่งจ่าย — ฝ่ายบัญชี (editFinance) เห็นแม้ไม่มีสิทธิ์ระบบเบิก
+        // ใบเสร็จรับเงิน ย้ายมาจากหมวดการขาย (ขั้นรับเงิน) · ลูกหนี้ = แท็บลูกหนี้ค้างชำระของหน้าติดตามการขาย
+        sec("รับเงิน", [canEditFinance && dest("sdReceipt"), canViewFinance && dest("arAging")]),
+        // ภาษี — ฝ่ายบัญชี (editFinance) เห็นแม้ไม่มีสิทธิ์ระบบเบิก
         sec("ภาษี", canEditFinance ? [dest("taxWht"), dest("taxPurchaseVat")] : []),
-        sec("รายงาน", [canExpense && dest("expenseReport"), canEditFinance && dest("taxReports")]),
+        sec("รายงาน", [canEditFinance && dest("taxReports")]),
       ],
     },
     {
       key: "supply", icon: AppIcon.Purchase,
       sections: [
-        sec("ขอซื้อและเบิกของ", [canPurchase && dest("purchase"), canStock && dest("stock")]),
+        sec("ขอซื้อ", [canPurchase && dest("purchase")]),
         sec("อนุมัติ", [canPurchase && canHandlePurchase && dest("purchaseInbox")]),
-        sec("รายงาน", [canPurchase && dest("purchaseReport"), canStock && dest("stockHistory")]),
+        sec("รายงาน", [canPurchase && dest("purchaseReport")]),
+      ],
+    },
+    {
+      key: "stock", icon: AppIcon.Stock,
+      sections: [
+        sec("งานคลัง", [canStock && dest("stock")]),
+        sec("รายงาน", [canStock && dest("stockHistory")]),
       ],
     },
     {

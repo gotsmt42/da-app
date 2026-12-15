@@ -48,7 +48,9 @@ describe("bestNavMatch", () => {
 
   it("returns null when nothing matches; category falls back by path", () => {
     expect(pick("/expenses/abc")).toBeNull();
-    expect(categoryForPath("/expenses/abc")).toBe("money");
+    expect(categoryForPath("/expenses/abc")).toBe("expense");
+    expect(categoryForPath("/tax/wht")).toBe("money");
+    expect(categoryForPath("/stock")).toBe("stock");
     expect(categoryForPath("/sales-docs/invoice")).toBe("sales");
     expect(categoryForPath("/contracts")).toBe("service");
     expect(categoryForPath("/about")).toBe("");
