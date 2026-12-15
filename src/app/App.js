@@ -19,20 +19,26 @@ import theme from "./theme";
  */
 const normalizePath = (path) => path.replace(/\/+$/, "").split("?")[0];
 
+/**
+ * 🐛 (10 ธ.ค. 2569) เดิมเทียบ path ลูก ("dashboard") กับ URL เต็ม ("/dashboard") โดยไม่ต่อ path แม่ → ไม่เคยตรงเลย
+ *    ชื่อแท็บเบราว์เซอร์จึงเป็น "แดชบอร์ด" ทุกหน้า · ตอนนี้ต่อ path แม่ก่อนเทียบ + รองรับ segment ทางเลือก (":id?")
+ */
 const matchPath = (routePath, currentPath) => {
   const routeSegments = normalizePath(routePath).split("/");
   const currentSegments = normalizePath(currentPath).split("/");
-
-  if (routeSegments.length !== currentSegments.length) return false;
-
-  return routeSegments.every((seg, i) => seg.startsWith(":") || seg === currentSegments[i]);
+  const required = routeSegments.filter((seg) => !seg.endsWith("?")).length;
+  if (currentSegments.length < required || currentSegments.length > routeSegments.length) return false;
+  return routeSegments.every((seg, i) => (seg.endsWith("?") && currentSegments[i] === undefined) || seg.startsWith(":") || seg === currentSegments[i]);
 };
 
-const findCurrentRoute = (routes, pathname) => {
+const joinPath = (base, path) => (path.startsWith("/") ? path : `${base.replace(/\/+$/, "")}/${path}`);
+
+const findCurrentRoute = (routes, pathname, base = "") => {
   for (const route of routes) {
-    if (matchPath(route.path, pathname)) return route;
+    const full = route.path ? joinPath(base, route.path) : base;
+    if (route.path && route.title && matchPath(full, pathname)) return route;
     if (route.children) {
-      const childMatch = findCurrentRoute(route.children, pathname);
+      const childMatch = findCurrentRoute(route.children, pathname, full);
       if (childMatch) return childMatch;
     }
   }
@@ -49,8 +55,7 @@ const App = () => {
   // เหลือแค่เขียน document.title ตรงๆ ซึ่งเป็นสิ่งเดียวที่มีผลจริง
   useEffect(() => {
     const currentRoute = findCurrentRoute(ThemeRoutes, location.pathname);
-    const title = currentRoute ? currentRoute.title || "Dashboard" : "Dashboard";
-    document.title = `${title} · TidTam`;
+    document.title = currentRoute?.title ? `${currentRoute.title} · TidTam` : "TidTam";
   }, [location.pathname]);
 
   return (

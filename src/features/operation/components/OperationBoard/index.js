@@ -62,7 +62,8 @@ import { AmountInput, EditorActions, EditorHead, EditPopSheet, ValueTrigger } fr
 import TelLink from "@/shared/components/TelLink";
 
 // Router
-import { useParams, useNavigate, useSearchParams } from "react-router-dom";
+import { useParams, useNavigate, useSearchParams, useNavigationType } from "react-router-dom";
+import { takeReturn, takeReturnTab } from "@/shared/utils/returnContext";
 
 // Styled
 import { styled, alpha } from "@mui/material/styles";
@@ -96,7 +97,9 @@ import JobInfoPanel from "@/shared/ui/JobInfoPanel";
 // ⚠️ หน้านี้ใช้แค่ hook ไม่ใช้ตัวคอมโพเนนต์ — ลิงก์แผนที่ผูกไว้กับ "ชื่อโครงการ" บนการ์ดเลย
 // ไม่มีปุ่ม/กล่องของตัวเอง (ดูเหตุผลตรงจุดที่ใช้)
 import { useSiteMapUrl, GoogleMapsPin } from "@/shared/ui/SiteMapLink";
-import { JOB_DOC_TYPES } from "@/shared/utils/jobDocTypes";
+import { JOB_DOC_TYPES, systemDocsOf } from "@/shared/utils/jobDocTypes";
+import LinkedSalesDocs from "@/features/salesDocs/components/LinkedSalesDocs";
+import IssueSalesDocLinks from "@/features/salesDocs/components/IssueSalesDocLinks";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { ROLES, TECHNICIAN_ROLES, isRole, normalizeRole } from "@/shared/utils/roles";
 import { can } from "@/shared/utils/roles";
@@ -119,6 +122,8 @@ import { canEditJobFiles, canDeleteJobFile } from "@/shared/utils/jobDocPermissi
 import { initialViewMode } from "@/shared/ui/ViewToggle";
 import ExportExcelButton, { ExcelIcon } from "@/shared/ui/ExportExcelButton";
 import InvoiceBillingBar from "@/features/finance/components/InvoiceBillingBar";
+import MentionInput from "@/shared/components/comments/MentionInput";
+import { MentionText } from "@/shared/components/comments/RecordComments";
 
 /** แถวใบเสนอราคาแยกที่อิงงานนี้ (เต็มความกว้างของกริดการ์ดเอกสาร) — ไม่มีใบ = ไม่วาดแถว (ไม่เหลือช่องว่าง) */
 const RefQuotesCell = ({ event }) => {
@@ -851,6 +856,9 @@ export const FileUploadSection = ({
   const isQuote = type === "quotation";
   const fileList = useMemo(() => (isQuote ? sortQuoteFiles(files) : files || []), [isQuote, files]);
   const hasFiles = fileList.length > 0;
+  // 🔗 (11 ธ.ค. 2569) เอกสารจากเมนูเอกสารขายที่ผูกงานนี้ — แสดงคู่กับไฟล์ภายนอก (ใบเสนอราคา · เอกสารการเงิน)
+  const sysDocs = useMemo(() => (event ? systemDocsOf(event, type, { includeDraft: true }) : []), [event, type]);
+  const sysIssued = sysDocs.filter((d) => d.status !== "draft").length;
   // 🔁 (21 ต.ค. 2569 ผู้ใช้: "เลื่อนดูรูปอื่นในช่องเดียวกันได้เลย") ส่งไฟล์ทั้งช่องไปให้กล่องดูไฟล์ — reference คงที่ (FileRow memo)
   const listRef = useRef(fileList);
   listRef.current = fileList;
@@ -866,8 +874,9 @@ export const FileUploadSection = ({
     if (e.dataTransfer.files?.length) onUpload(e.dataTransfer.files, eventId, type);
   };
 
+  const issueSlot = card && !embedded && Boolean(event?._id) && (type === "quotation" || type === "invoice");
   // ช่างระบุไว้แล้วว่างานนี้ "ไม่มี" เอกสารชนิดนี้ (ใบเสนอราคา/ใบวางบิล/ใบส่งมอบงาน)
-  const notApplicable = applicable === false && !hasFiles;
+  const notApplicable = applicable === false && !hasFiles && !sysIssued;
 
   // ✅ เดิมหัวข้อเป็นตัวหนังสือพิมพ์ใหญ่เรียบๆ สีเดียวกันหมดทุกประเภท แยกด้วยตายาก โดยเฉพาะเวลามอง
   // เร็วๆ — เพิ่มไอคอนวงกลมสีเฉพาะตัว + ตัวหนังสือหัวข้อเด่นขึ้น + ชิปนับจำนวนไฟล์สีเดียวกับไอคอน
@@ -878,10 +887,10 @@ export const FileUploadSection = ({
   // ✅ ป้ายสถานะ 1 ป้าย — แอดมินเห็นทันทีว่าช่องนี้ช่างทำแล้ว/ยังขาด/ระบุว่าไม่มี
   const required = event ? isDocRequired(event, type) : type === "report";
   const reportUnconfirmed = type === "report" && event && hasFiles && !event.documentSentReport;
-  const pill = hasFiles
+  const pill = hasFiles || sysIssued
     ? (reportUnconfirmed
         ? { text: "ช่างยังไม่ยืนยัน", fg: C.amberDark, bg: C.amberSoft, dot: C.amber }
-        : { text: `แนบแล้ว ${fileList.length} ไฟล์`, fg: C.greenDark, bg: C.greenSoft, icon: true })
+        : { text: [hasFiles && `แนบแล้ว ${fileList.length} ไฟล์`, sysIssued && `ในระบบ ${sysIssued} ใบ`].filter(Boolean).join(" · "), fg: C.greenDark, bg: C.greenSoft, icon: true })
     : applicable === false && !required
       ? { text: "ไม่มี", fg: MUTED, bg: C.fill, dot: FAINT }
       : required || applicable === true
@@ -907,7 +916,7 @@ export const FileUploadSection = ({
       {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "รูปแบบยังไม่สวย ดูล้าสมัย ปุ่มใหญ่เกินไป จัดวางให้พอดี")
           หัวแถวเดียว: ไอคอน · ชื่อ + สถานะ/บังคับเป็นบรรทัดเล็กใต้ชื่อ · ปุ่ม "แนบ" เล็กชิดขวา
           (เดิมป้ายสถานะ + ป้ายบังคับ + ปุ่มแนบใหญ่ + ข้อความชนิดไฟล์ แยกกัน 2 แถว ดูรก) */}
-      <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: flat ? 0 : hasFiles || notApplicable || uploading || (!card && canEdit) ? 1 : 0 }}>
+      <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: flat ? 0 : hasFiles || sysDocs.length || notApplicable || uploading || (!card && canEdit) ? 1 : 0 }}>
         <Box sx={{
           width: roomy ? 44 : card ? 34 : 30, height: roomy ? 44 : card ? 34 : 30, borderRadius: roomy ? "12px" : "10px", flexShrink: 0,
           display: "flex", alignItems: "center", justifyContent: "center",
@@ -933,6 +942,9 @@ export const FileUploadSection = ({
             )}
           </Stack>
         </Box>
+        {/* ✍️ (14 ธ.ค. 2569 ผู้ใช้: "ให้มีการกดลิงก์ไปออกเอกสารต่างๆได้จากตรงนี้ได้เลย" · "จัดให้มันดูง่าย สวยงาม ไม่รก")
+            จอคอม: ปุ่ม "ออกเอกสาร ▾" / "ออกใบเสนอราคา" ข้างปุ่มแนบ — เฉพาะผู้มีสิทธิ์เอกสารขาย (ช่างไม่เห็น) · หน้า Event (embedded) ไม่แสดง */}
+        {issueSlot && <IssueSalesDocLinks place="header" event={event} slot={type} currentUser={currentUser} height={roomy ? 40 : 32} />}
         {card && canEdit && !uploading && !notApplicable && (
           <>
             <input ref={inputRef} type="file" hidden multiple
@@ -967,13 +979,18 @@ export const FileUploadSection = ({
         </Stack>
       )}
 
+      {sysDocs.length > 0 && <LinkedSalesDocs links={sysDocs} dense returnEventId={embedded ? undefined : event?._id} zIndex={embedded ? 20040 : undefined} sx={flat ? { mt: 0.75, ml: { md: "44px" } } : { mt: hasFiles ? 1 : 0, mb: 1 }} />}
+
       {/* ✅ (25 ต.ค. 2569) Service Report: ให้ AI อ่านใบแล้วสรุป → ตรวจ/แก้ → ออก PDF สรุปรายงานบริการ */}
       {type === "report" && hasFiles && event?._id && !embedded && <ServiceReportAiBar slim={flat} event={event} sx={flat ? { ml: { xs: -1, md: "36px" }, mt: 0.25 } : { mb: uploading || (!card && canEdit) ? 1 : 0 }} />}
 
       {/* ✅ (4 พ.ย. 2569) ใบวางบิล: แนบแล้วบันทึกการวางบิล (เลขที่/ยอด) ต่อได้ทันที — เชื่อมหน้า "วางบิล / รับเงิน" */}
-      {type === "invoice" && hasFiles && event?._id && (
-        <InvoiceBillingBar event={event} filesCount={fileList.length} zIndex={embedded ? 20030 : undefined} classic={embedded} slim={flat} sx={flat ? { pl: { md: "44px" } } : { mb: uploading || canEdit ? 1 : 0 }} />
+      {type === "invoice" && (hasFiles || sysDocs.length > 0) && event?._id && (
+        <InvoiceBillingBar event={event} filesCount={fileList.length + sysDocs.length} zIndex={embedded ? 20030 : undefined} classic={embedded} slim={flat} sx={flat ? { pl: { md: "44px" } } : { mb: uploading || canEdit ? 1 : 0 }} />
       )}
+
+      {/* ✍️ (14 ธ.ค. 2569) มือถือ: ปุ่มออกเอกสารในระบบเต็มแถว (จอคอมอยู่หัวการ์ด) — ดู IssueSalesDocLinks */}
+      {issueSlot && <IssueSalesDocLinks place="below" event={event} slot={type} currentUser={currentUser} sx={{ mt: 1, mb: uploading || notApplicable ? 0.75 : 0 }} />}
 
       {/* เมนู "⋮" ต่อไฟล์ — ดาวน์โหลด/พิมพ์/แชร์/ลบ รวมไว้ที่เดียว แทนไอคอนแยกเรียงเต็มแถว */}
       {/* 🐛 (11 พ.ย. 2569 ผู้ใช้: "กด more ที่ไฟล์ไม่ขึ้น") ในหน้าต่างเอกสารของหน้า Event (zIndex 20010) เมนูชั้นปกติ (1300) ไปอยู่ใต้หน้าต่าง → ดันขึ้นบน */}
@@ -1103,13 +1120,15 @@ export const JobDocCards = ({
 // myRole ใช้กำหนดว่าข้อความฝั่งไหนคือ "ของเรา" (จัดชิดขวา) — ฝั่งแอดมิน: role !== "technician"
 export const CommentThread = ({ comments = [], onSend, myRole }) => {
   const [message, setMessage] = useState("");
+  const [mentions, setMentions] = useState([]); // 💬 @ชื่อ (ERP เฟส 5) — คนที่ถูกแท็กได้แจ้งเตือน
   const [sending, setSending] = useState(false);
 
   const handleSend = async () => {
     if (!message.trim() || sending) return;
     setSending(true);
-    await onSend(message.trim());
+    await onSend(message.trim(), mentions);
     setMessage("");
+    setMentions([]);
     setSending(false);
   };
 
@@ -1137,9 +1156,7 @@ export const CommentThread = ({ comments = [], onSend, myRole }) => {
                       · {moment(c.timestamp).locale("th").format("DD MMM HH:mm")}
                     </Typography>
                   </Stack>
-                  <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}>
-                    {c.message}
-                  </Typography>
+                  <MentionText text={c.message} mentions={c.mentions} sx={{ fontSize: FS.base, lineHeight: 1.5 }} />
                 </Box>
               </Box>
             );
@@ -1147,14 +1164,8 @@ export const CommentThread = ({ comments = [], onSend, myRole }) => {
         </Stack>
       )}
       <Stack direction="row" gap={1} alignItems="flex-end">
-        <TextField
-          fullWidth size="small" multiline maxRows={4}
-          placeholder="พิมพ์ข้อความถึงช่าง..."
-          value={message}
-          onChange={e => setMessage(e.target.value)}
-          onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: FS.base } }}
-        />
+        <MentionInput value={message} onChange={setMessage} mentions={mentions} onMentionsChange={setMentions} onSubmit={handleSend}
+          maxRows={4} placeholder="พิมพ์ข้อความถึงช่าง · @ชื่อ เพื่อแจ้งเตือน" />
         <IconButton
           onClick={handleSend}
           disabled={!message.trim() || sending}
@@ -1223,7 +1234,8 @@ const EventRowCard = ({
   // 🔁 (11 พ.ย. 2569 ผู้ใช้: "หน้าการดำเนินงานให้แสดงเอกสารต่อลงมาเลย แค่ให้ย่อ/ขยายได้ ตั้งต้นให้ขยายเปิดไว้")
   const [docsOpen,   setDocsOpen]   = useState(true);
   // แท็บในหน้ารายละเอียด — "info" มีเฉพาะจอแคบ (จอคอมข้อมูลงานอยู่คอลัมน์ขวาเสมอ)
-  const [detailTabRaw, setDetailTab] = useState("");
+  // ↩️ (14 ธ.ค. 2569) กลับมาจากหน้าออกเอกสาร = เปิดแท็บเดิม (เอกสาร) ค้างไว้ · ดู shared/utils/returnContext
+  const [detailTabRaw, setDetailTab] = useState(() => (defaultExpanded || inlineDetails ? takeReturnTab(event?._id) : ""));
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "กดตรวจสอบแล้ว ยังต้องมากดเปิดเพื่อดูปุ่มอีก ไม่สะดวก") — ถูกสั่งให้กาง (ไฮไลต์) ทีหลัง = กางทันที
   useEffect(() => { if (defaultExpanded) setOpen(true); }, [defaultExpanded]);
   const [expanded,   setExpanded]   = useState(false);
@@ -1266,13 +1278,14 @@ const EventRowCard = ({
   const isAdminOrManager = can(currentUser, "approveJobs");
 
   // ── Send Comment (คุยกับช่าง เช่น ตอบคำขอใบเสนอราคา) ──────────────────
-  const handleSendComment = async (message) => {
+  const handleSendComment = async (message, mentions = []) => {
     const payload = JSON.parse(localStorage.getItem("payload") || "{}");
     const newComment = {
       userId: payload?.userId || "",
       userName: payload?.name || payload?.username || "แอดมิน",
       role: normalizeRole(currentUser),   // ช่องนี้เก็บ "ตำแหน่ง" เป็นสตริงตามเดิม (ถูกเทียบด้วย isRole ตอนแสดงผล)
       message,
+      ...(mentions.length ? { mentions: mentions.map(({ userId, name }) => ({ userId, name })) } : {}),
       timestamp: new Date().toISOString(),
     };
     await onInputUpdate(event._id, { comments: [...(event.comments || []), newComment] });
@@ -3356,6 +3369,17 @@ const Operation = () => {
     autoOpenedRef.current = id;
     setDetailJobId(id);
   }, [id, selectedEvent, setDetailJobId]);
+  // ↩️ (14 ธ.ค. 2569 ผู้ใช้: "กดย้อนกลับ อยากให้กลับมาหน้าก่อนที่จะกดดำเนินการเข้าไป")
+  //    ออกเอกสารขายจากการ์ดงาน แล้วกดย้อนกลับ (ปุ่มกลับในหน้าเอกสาร/ปุ่มกลับของมือถือ) = เปิดงานเดิมให้อีกครั้ง
+  const navType = useNavigationType();
+  const returnedRef = useRef(false);
+  useEffect(() => {
+    if (returnedRef.current || !events.length) return;
+    returnedRef.current = true;
+    if (navType !== "POP") return;
+    const r = takeReturn();
+    if (r?.eventId && events.some((e) => e._id === r.eventId)) setDetailJobId(r.eventId);
+  }, [events, navType, setDetailJobId]);
   const rowActions = useRef(null);
   const openRowMenu = useCallback((anchor, job, opts) => rowActions.current?.open(anchor, job, opts), []);
   // ฟังก์ชันที่ส่งให้ตารางต้อง "ตัวเดิม" ทุกครั้ง ไม่งั้น memo ไม่ได้ผล (ดู OperationTable)

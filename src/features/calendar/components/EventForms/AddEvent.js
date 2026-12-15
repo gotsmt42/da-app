@@ -16,6 +16,7 @@ import { formatThai } from "@/shared/utils/thaiDate";
 import { can } from "@/shared/utils/roles";
 import { getFormLookups, hasFormLookups, refreshFormLookups, showOpeningLoader } from "./formLookups";
 import { autoGrowTextarea } from "./autoGrow";
+import { mountLeaveWarning } from "./leaveWarning";
 import {
   colorPickerHtml,
   mountColorPicker,
@@ -1258,6 +1259,7 @@ export const getAddEvent = async ({
       // ⚠️ คืนทรัพยากรของปฏิทิน พ.ศ. ที่ mount ไว้ด้วย ไม่งั้น React root จะค้างทุกครั้งที่เปิดกล่อง
       popup.__thaiDpCleanup?.();
       popup.__colorPickerCleanup?.();
+      popup.__leaveWarnCleanup?.();
       { const r = popup.__sitePhotosRoot; popup.__sitePhotosRoot = null; if (r) setTimeout(() => r.unmount(), 0); }
       popup.querySelectorAll(".tomselected").forEach((el) => el.tomselect?.destroy());
     },
@@ -1276,6 +1278,8 @@ export const getAddEvent = async ({
       bindJobInfo(Swal.getPopup());
       // ✅ ตัวเลือกสีแบบจานสี + สไลเดอร์ (แทนวงล้อสีของระบบที่ลากยากบนมือถือ) — ดู eventColorPicker.js
       Swal.getPopup().__colorPickerCleanup = mountColorPicker(Swal.getPopup());
+      // ⚠️ เตือนผู้ปฏิบัติงานที่ลาตรงกับวันเข้างาน (เฟส 4 ระบบลางาน) — ดู leaveWarning.js
+      Swal.getPopup().__leaveWarnCleanup = mountLeaveWarning(Swal.getPopup(), "ae");
       /* TomSelect */
       // ⚠️ BUG ที่แก้: maxOptions เดิม default แค่ 7 — บริษัท/โครงการ/ประเภทงาน/ระบบ/ทีม ที่มีมากกว่า 7
       // รายการ (เกิดขึ้นได้ง่ายมากในระบบจริงที่ใช้งานมาสักพัก) จะโดนตัดไม่แสดงในรายการให้เลือกเลย ทำให้
@@ -1321,9 +1325,20 @@ export const getAddEvent = async ({
        * ⚠️ จับคู่ด้วย "บริษัท + โครงการ" ทั้งคู่ ไม่ใช่โครงการอย่างเดียว — ชื่อโครงการซ้ำกันข้ามบริษัทได้
        */
       const applyCustomerContact = () => {
-        const company = document.getElementById("eventCompany")?.value || "";
+        const companyEl = document.getElementById("eventCompany");
+        let company = companyEl?.value || "";
         const site = document.getElementById("eventSite")?.value || "";
         if (!site) return;
+        // ✅ (10 ธ.ค. 2569 เฟส 2 ข้อมูลลูกค้าชุดเดียว) เลือกโครงการก่อนแล้วบริษัทยังว่าง → เติมบริษัทจากทะเบียนให้
+        //    (เฉพาะเมื่อโครงการนี้มีบริษัทเดียวในทะเบียน — ชื่อโครงการซ้ำข้ามบริษัทได้ จึงไม่เดาถ้ามีหลายราย)
+        if (!company && companyEl?.tomselect) {
+          const owners = [...new Set(customers.userCustomers.filter((c) => (c.cSite || "") === site).map((c) => c.cCompany || ""))].filter(Boolean);
+          if (owners.length === 1) {
+            companyEl.tomselect.addOption({ value: owners[0], text: owners[0] });
+            companyEl.tomselect.setValue(owners[0], true);
+            company = owners[0];
+          }
+        }
         const hit = customers.userCustomers.find(
           (c) => (c.cCompany || "") === company && (c.cSite || "") === site
         );

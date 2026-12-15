@@ -44,7 +44,8 @@ export const pillCountSx = (on, hot) => ({ fontVariantNumeric: "tabular-nums", f
 
 /**
  * เม็ดสถานะ — แบบเดียวทั้งแอป (มือถือเลื่อนแนวนอน · จอคอม wrap ขึ้นบรรทัดใหม่)
- * items = [{ value, label, shortLabel?, count, alert?, sub? }] · เลือก = น้ำเงินทึบ · ตัวเลขแดง = มีงานต้องจัดการ
+ * items = [{ value, label, shortLabel?, count, alert?, sub?, color? }] · เลือก = น้ำเงินทึบ · ตัวเลขแดง = มีงานต้องจัดการ
+ * color = จุดสีหน้าชื่อ (สีเดียวกับป้ายสถานะในแถว — ให้จับคู่แถบกับรายการได้ทันที) · ไม่ส่ง = ไม่มีจุด
  */
 export function MobileStatusPills({ items, value, onChange, wrap = false, sx }) {
   return (
@@ -54,6 +55,7 @@ export function MobileStatusPills({ items, value, onChange, wrap = false, sx }) 
         const hot = it.alert && it.count > 0;
         return (
           <ButtonBase key={it.value} aria-pressed={on} title={it.label} onClick={() => onChange(it.value)} sx={pillSx(on)}>
+            {it.color && <Box component="span" aria-hidden sx={{ width: 8, height: 8, borderRadius: "50%", flexShrink: 0, bgcolor: on ? C.white : it.color }} />}
             {it.shortLabel || it.label}
             <Box component="span" sx={pillCountSx(on, hot)}>{Number(it.count || 0).toLocaleString()}</Box>
             {it.sub && !on && <Box component="span" sx={{ display: { xs: "none", lg: "inline" }, fontSize: FS.micro, color: C.red }}>{it.sub}</Box>}

@@ -677,6 +677,7 @@ const Dashboard = () => {
                 dateText={formatThai(moment().locale("th"), "D MMMM YYYY")}
                 summary={phoneSummary}
                 showMyJobs={showMyJobsHero}
+                myStats={loading ? null : { todo: myActiveJobsCount, overdue: myOverdueCount, review: myPendingApprovalCount }}
                 todayCard={<TodayCheckInCard events={todayJobs} userData={userData} />}
                 badges={{ quotations: canViewQuotations ? staleQuotations.length : 0 }}
               />

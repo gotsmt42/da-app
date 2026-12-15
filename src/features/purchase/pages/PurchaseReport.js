@@ -664,7 +664,7 @@ export default function PurchaseReport() {
             <Assessment />
           </Box>
           <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.25 }}>รายงานการจัดซื้อ (PR)</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.25 }}>รายงานจัดซื้อ</Typography>
             <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "block" } }}>
               ยอดขอซื้อ · ซื้อจริง · ค้างอนุมัติ/สั่งซื้อ/รับของ · ระยะเวลาดำเนินการ · ตามผู้ขอ งาน ประเภท และร้านค้า
             </Typography>

@@ -56,12 +56,13 @@ import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractSt
 // ✅ สถานะการวางบิล/รับเงิน — ของกลางชุดเดียวกับหน้า "วางบิล / รับเงิน" (/billing) ห้ามคำนวณซ้ำที่นี่
 import { contractBillingSummary, baht as bahtFmt } from "@/shared/utils/billing";
 import BillingDialog from "@/features/finance/components/BillingDialog";
+import ContractBillingDialog from "@/features/contracts/components/ContractBillingDialog";
 import BillingChip from "@/features/finance/components/BillingChip";
 import JobDocsChip from "@/features/documents/components/JobDocsChip";
 import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 import ContractValuePanel from "@/features/contracts/components/ContractValuePanel";
 import ContractDocsPanel, { ContractDocsChip, contractDocSummary } from "@/features/contracts/components/ContractDocsPanel";
-import { AttachFileRounded as AttachFileIcon, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, ContactPhoneRounded as ContactPhone, EventAvailableRounded as EventAvailable, LockRounded as LockIcon, EventNoteRounded as EventNote, CalendarViewMonthRounded as CalendarViewMonth, SaveRounded as SaveIcon } from "@mui/icons-material";
+import { AttachFileRounded as AttachFileIcon, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, PaymentsRounded as Payments, ContactPhoneRounded as ContactPhone, EventAvailableRounded as EventAvailable, LockRounded as LockIcon, EventNoteRounded as EventNote, CalendarViewMonthRounded as CalendarViewMonth, SaveRounded as SaveIcon } from "@mui/icons-material";
 import ContractNav, { CATEGORY_META, STAGE_META, stagesFor } from "@/features/contracts/components/ContractNav";
 import RoundDueBadge, { RoundDueChip } from "@/features/contracts/components/RoundDueBadge";
 import ColumnSettings from "@/features/contracts/components/ColumnSettings";
@@ -1877,6 +1878,7 @@ export default function ContractOverview() {
   const [refQuotes, setRefQuotes] = useState([]);
   const navigate = useNavigate();
   const canQuote = can(userData, "viewQuotations") || can(userData, "editFinance");
+  const canFinance = can(userData, "editFinance"); // 💰 วางบิลตามงวด (ออกเอกสารขาย) — สิทธิ์เดียวกับออกเอกสารการเงินจากการ์ดงาน
   // ✅ งานรายครั้งที่กำลังเปิดกล่อง "วางบิล / รับเงิน" — จัดการได้จากตารางนี้เลย ไม่ต้องข้ามไปหน้า /billing
   // ⚠️ เก็บเป็น id ไม่ใช่ object — ตัว object จะเก่าค้างทันทีที่ events ถูกอัปเดตหลังบันทึก ทำให้กล่อง
   // ยังโชว์ยอดเดิมทั้งที่บันทึกไปแล้ว (ต้องปิดเปิดใหม่ถึงจะเห็น) ซึ่งดูเหมือนบันทึกไม่ติด
@@ -4819,6 +4821,7 @@ export default function ContractOverview() {
     setRowEditorKey(null);
   };
   const [valueDialogKey, setValueDialogKey] = useState(null); // กล่อง "มูลค่าสัญญา · ใบเสนอราคา"
+  const [billRoundsKey, setBillRoundsKey] = useState(null); // 💰 (14 ธ.ค. 2569) กล่อง "วางบิลตามงวด"
   const [docsContractKey, setDocsContractKey] = useState(null); // ✅ (25 พ.ย. 2569) กล่อง "เอกสารของสัญญา"
   const tableEditingCell = rowEditorKey ? null : editingCell;
 
@@ -5891,6 +5894,7 @@ export default function ContractOverview() {
   const rowEditorRow = rowEditorKey ? contracts.find((x) => x.key === rowEditorKey) || null : null;
   const valueDialogRow = valueDialogKey ? contracts.find((x) => x.key === valueDialogKey) || null : null;
   const docsDialogRow = docsContractKey ? contracts.find((x) => x.key === docsContractKey) || null : null;
+  const billRoundsRow = billRoundsKey ? contracts.find((x) => x.key === billRoundsKey) || null : null;
   const openRowEditor = (c) => {
     // การ์ดรายละเอียดเต็มจอ (มือถือกด "รายละเอียด" · เดสก์ท็อปเมนู "แก้ไขข้อมูล") — ทุกช่องแก้ได้ในที่เดียว
     setRowEditorKey(c.key);
@@ -8246,6 +8250,14 @@ export default function ContractOverview() {
             c.isRealContract && c.renewDeclined && isAdminOrManager
               && item("undecline", <Autorenew fontSize="small" sx={{ color: C.sub }} />, "ยกเลิก “ไม่ต่อสัญญา”", c.renewDeclinedReason || "กลับไปรอต่อสัญญาตามปกติ", () => saveContractForm(c, { renewDeclined: false })),
 
+            // ── การเงิน ── 💰 (14 ธ.ค. 2569) ออกใบวางบิล/ใบกำกับภาษีทีละงวดจากสัญญา
+            c.isRealContract && canFinance && head("h-money", "การเงิน"),
+            c.isRealContract && canFinance && (() => {
+              const bs = contractBillingSummary(c.visits);
+              return item("billrounds", <Payments fontSize="small" sx={{ color: C.blue }} />, "วางบิลตามงวด",
+                bs ? `วางบิลแล้ว ${bs.invoicedCount}/${total} งวด${bs.outstanding > 0 ? ` · ค้างรับ ${bahtFmt(bs.outstanding)}` : ""}` : `ออกเอกสารทีละงวด · ${total} งวด`, () => setBillRoundsKey(c.key));
+            })(),
+
             // ── ข้อมูลสัญญา ──
             c.isRealContract && head("h-info", "ข้อมูลสัญญา"),
             c.isRealContract && item("docs", <AttachFileIcon fontSize="small" sx={{ color: docs?.hasSigned ? C.green : C.amber }} />, "เอกสารสัญญา", docs?.hasSigned ? "แนบสัญญาฉบับเซ็นแล้ว" : "ยังไม่แนบสัญญาฉบับเซ็น", () => setDocsContractKey(c.key)),
@@ -9162,6 +9174,8 @@ export default function ContractOverview() {
 
       {/* ✅ กล่อง "วางบิล / รับเงิน" ของงานรายครั้ง — ตัวเดียวกับที่หน้า /billing ใช้ (ของกลาง)
           จัดการจากตารางนี้ได้เลยโดยไม่ต้องเปลี่ยนหน้า แล้วตารางอัปเดตยอดให้ทันทีที่บันทึกเสร็จ */}
+      <ContractBillingDialog open={Boolean(billRoundsRow)} contract={billRoundsRow} total={billRoundsRow ? (totalRoundsOf(billRoundsRow) || countUsedRounds(billRoundsRow.visits)) : 0}
+        onClose={() => setBillRoundsKey(null)} onOpenBilling={handleOpenBilling} />
       <BillingDialog
         event={billingTarget}
         onClose={handleCloseBilling}

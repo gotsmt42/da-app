@@ -14,7 +14,7 @@ import {
   Box, Typography, Stack, Button, Divider, Menu, MenuItem, ListItemIcon, ListItemText,
 } from "@mui/material";
 import { DescriptionRounded as Description, CloudUploadRounded as CloudUpload, CheckCircleRounded as CheckCircle, DeleteRounded as Delete, DownloadRounded as Download, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn, PrintRounded as Print, ShareRounded as Share, CheckBoxRounded as CheckBox, CheckBoxOutlineBlankRounded as CheckBoxOutlineBlank } from "@mui/icons-material";
-import { isDocRequired, isDocComplete } from "@/shared/utils/jobDocTypes";
+import { isDocRequired, isDocComplete, systemDocsOf } from "@/shared/utils/jobDocTypes";
 import { sortQuoteFiles, quoteFileTag, isOldQuoteFile } from "@/shared/utils/quotationTracking";
 import { INK, INK_2, MUTED, FAINT, LINE, ACCENT, ACCENT_SOFT, ACCENT_LINE } from "@/shared/ui/PageKit";
 import { printFile, shareFile, isMobileDevice } from "@/shared/utils/fileActions";
@@ -22,6 +22,7 @@ import { confirmDelete } from "@/shared/ui/swal";
 import AttachmentList from "@/shared/ui/AttachmentList";
 import ServiceReportAiBar from "@/features/documents/components/ServiceReportAiBar";
 import InvoiceBillingBar from "@/features/finance/components/InvoiceBillingBar";
+import LinkedSalesDocs from "@/features/salesDocs/components/LinkedSalesDocs";
 
 // ✅ ใช้ตัดสินใจลำดับปุ่มแชร์ในเมนู "⋮" ต่อไฟล์ (ดูเหตุผลใน fileActions.js)
 const IS_MOBILE = isMobileDevice();
@@ -213,6 +214,9 @@ const DocumentChecklistItem = ({
 }) => {
   const files      = event[`${type}Files`] || [];
   const hasFiles   = files.length > 0;
+  // 🔗 เอกสารจากเมนูเอกสารขายที่ผูกงานนี้ (แสดงคู่กับไฟล์ที่แนบ · ร่างแสดงด้วยแต่ไม่นับว่าครบ)
+  const sysDocs    = systemDocsOf(event, type, { includeDraft: true });
+  const sysIssued  = sysDocs.filter((d) => d.status !== "draft").length;
   const applicable = event[`${type}Applicable`];
   const complete   = isDocComplete(event, type);
   const checked    = Boolean(event[`documentSent${capitalize(type)}`]);
@@ -225,10 +229,10 @@ const DocumentChecklistItem = ({
   //    เดิม: ไอคอนสีคนละสีทุกชนิด · ป้าย "บังคับ/ถ้ามี" · ป้ายสถานะพื้นสี · คำอธิบายยาว 2-3 บรรทัด · คำใบ้ซ้ำใต้ปุ่ม
   //    ✅ ตอนนี้: วงกลมสถานะทางซ้าย (✓ เขียว = เสร็จ · ⊖ เทา = ไม่มี · ○ = ยังไม่ทำ) + ชื่อ + ข้อความสถานะสั้นทางขวา
   //       คำอธิบายบรรทัดเดียวเฉพาะช่องที่ยังไม่เสร็จ · เนื้อหา (แนบไฟล์/ตอบคำถาม) เยื้องตรงกับชื่อ · ไม่มีคำใบ้ซ้ำ
-  const notApplicable = complete && applicable === false && !alwaysRequired && !requiredByJobType;
+  const notApplicable = complete && applicable === false && !alwaysRequired && !requiredByJobType && !sysIssued;
   const required = alwaysRequired || requiredByJobType;
   const state = notApplicable ? { text: "ไม่มี", fg: MUTED }
-    : complete ? { text: `แนบแล้ว ${files.length} ไฟล์`, fg: C.greenDark }
+    : complete ? { text: [files.length && `แนบ ${files.length} ไฟล์`, sysIssued && `ในระบบ ${sysIssued} ใบ`].filter(Boolean).join(" · ") || "ครบแล้ว", fg: C.greenDark }
     : alwaysRequired && hasFiles ? { text: "รอยืนยัน", fg: C.amberDark }
     : required || applicable === true ? { text: "ต้องแนบไฟล์", fg: C.amberDark }
     : { text: "รอตอบ", fg: MUTED };
@@ -281,6 +285,11 @@ const DocumentChecklistItem = ({
           display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{sub}</Typography>
       )}
 
+      {sysDocs.length > 0 && <LinkedSalesDocs links={sysDocs} dense zIndex={embedded ? 20040 : undefined} sx={{ mt: 1 }} />}
+      {type === "invoice" && !hasFiles && sysDocs.length > 0 && applicable !== true && !requiredByJobType && (
+        <InvoiceBillingBar event={event} filesCount={sysDocs.length} zIndex={embedded ? 20030 : undefined} sx={{ mt: 0.5 }} />
+      )}
+
       {/* ── เนื้อหา: ไฟล์ · ยืนยัน · คำถาม มี/ไม่มี ── */}
       {alwaysRequired ? (
         <Box sx={{ mt: 1 }}>
@@ -302,12 +311,12 @@ const DocumentChecklistItem = ({
         <Box sx={{ mt: hasFiles || isUploading ? 1 : 0 }}>
           <DocumentFileList type={type} files={files} isUploading={isUploading} uploadProgress={uploadProgress}
             onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onPreview={onPreview} isLocked={isLocked} embedded={embedded} inputRef={pickRef} />
-          {type === "invoice" && hasFiles && <InvoiceBillingBar event={event} filesCount={files.length} zIndex={embedded ? 20030 : undefined} sx={{ mt: 0.5 }} />}
+          {type === "invoice" && (hasFiles || sysDocs.length > 0) && <InvoiceBillingBar event={event} filesCount={files.length + sysDocs.length} zIndex={embedded ? 20030 : undefined} sx={{ mt: 0.5 }} />}
           {!requiredByJobType && !hasFiles && !isLocked && (
             <Box sx={{ mt: 0.5, ml: -0.75 }}>{linkBtn(noLabel ? `เปลี่ยนเป็น “${noLabel}”` : "เปลี่ยนเป็นไม่มี", () => onSetApplicable(type, false))}</Box>
           )}
         </Box>
-      ) : applicable === null || applicable === undefined ? (
+      ) : sysIssued > 0 ? null : applicable === null || applicable === undefined ? (
         <Box sx={{ mt: 1, p: 1, borderRadius: "10px", bgcolor: C.surface, border: `1px solid ${LINE}` }}>
           <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK_2, mb: 0.75 }}>
             {question || "งานนี้มีเอกสารนี้หรือไม่?"}

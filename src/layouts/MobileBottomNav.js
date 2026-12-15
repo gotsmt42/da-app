@@ -14,7 +14,7 @@
  * ⚠️ ความสูงของแถบประกาศเป็นตัวแปร --app-bottom-nav-h (FullLayout.css) — ของที่ fixed ขอบล่างจอ
  * (เช่น แถบยอดรวมหน้าภาพรวมงาน) ต้องเลื่อนขึ้นด้วยตัวแปรนี้ ไม่งั้นโดนแถบนี้ทับ
  */
-import { useEffect, useState } from "react";
+import useTyping from "@/shared/hooks/useTyping";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { can, seesOperationBoard, DEPARTMENT, isServiceCalendarObserver } from "@/shared/utils/roles";
@@ -64,7 +64,9 @@ export const buildBottomNav = (userData) => {
   // ── งานที่กำลังทำ ────────────────────────────────────────────────────────
   // 🔁 (3 ธ.ค. 2569 ผู้ใช้: "แก้ไขแถบนี้ให้มีการดำเนินงาน ไม่เอาใบเบิก/เคลม ให้เอาที่เกี่ยวกับงาน")
   //    แถบล่าง = เรื่องงานล้วน: ตารางงาน → ดำเนินงาน (ช่าง = งานของฉัน) → ภาพรวมงาน · เสนอราคา/เบิก/เคลมเข้าจากหน้าหลักและเมนูข้าง
-  if (seesOperationBoard(userData)) items.push(bar("operation", (loc) => loc.pathname.startsWith("/operation")));
+  // 🐛 (10 ธ.ค. 2569) แท็บของการดำเนินงาน (ประวัติเข้างาน · สรุปผล · รายบุคคล) ต้องติดสว่างที่ช่องนี้ด้วย
+  const under = (loc, p) => loc.pathname === p || loc.pathname.startsWith(`${p}/`);
+  if (seesOperationBoard(userData)) items.push(bar("operation", (loc) => ["/operation", ...dest("operation").also].some((p) => under(loc, p))));
   else if (can(userData, "receiveDispatch")) items.push(bar("myJobs", (loc) => loc.pathname.startsWith("/technician")));
 
   // ── ภาพรวมงาน ───────────────────────────────────────────────────────────
@@ -75,35 +77,20 @@ export const buildBottomNav = (userData) => {
   // ── เติมช่องว่างด้วยเมนูหลักของสายงาน (role ที่ไม่มีสิทธิ์ครบ 4 เมนูข้างบน) ────────────
   const fillers = [];
   if (can(userData, "viewFinance")) fillers.push(bar("finance", (loc) => loc.pathname.startsWith("/finance")));
-  if (canRequestDispatch) fillers.push(bar("sales", (loc) => loc.pathname.startsWith("/sales")));
+  // ⚠️ ห้าม startsWith("/sales") เฉยๆ — /sales-docs (เอกสารขาย) จะติดสว่างที่ช่องนี้ไปด้วย
+  if (canRequestDispatch) fillers.push(bar("sales", (loc) => under(loc, "/sales")));
   if (can(userData, "viewDocuments")) fillers.push(bar("documents", (loc) => loc.pathname.startsWith("/documents")));
   fillers.forEach((f) => { if (items.length < MAX_ITEMS) items.push(f); });
 
   return items.slice(0, MAX_ITEMS);
 };
 
-const isEditable = (el) =>
-  Boolean(el && (el.isContentEditable || (el.tagName === "INPUT" && !["button", "checkbox", "radio", "submit", "reset", "file", "range", "color"].includes(el.type)) || el.tagName === "TEXTAREA" || el.tagName === "SELECT"));
-
 export default function MobileBottomNav() {
   const { userData } = useAuth();
   const location = useLocation();
   const items = userData ? buildBottomNav(userData) : [];
   const { badges } = useAppBadges(userData);
-  const [typing, setTyping] = useState(false);
-
-  useEffect(() => {
-    const onFocusIn = (e) => setTyping(isEditable(e.target));
-    // ⚠️ focusout ยิงก่อน focusin ของช่องถัดไป — หน่วงนิดเดียวให้เช็คช่องที่โฟกัสจริงตอนนี้ ไม่งั้นแถบ
-    // จะกระพริบโผล่-หายทุกครั้งที่กดย้ายจากช่องหนึ่งไปอีกช่อง
-    const onFocusOut = () => setTimeout(() => setTyping(isEditable(document.activeElement)), 60);
-    document.addEventListener("focusin", onFocusIn);
-    document.addEventListener("focusout", onFocusOut);
-    return () => {
-      document.removeEventListener("focusin", onFocusIn);
-      document.removeEventListener("focusout", onFocusOut);
-    };
-  }, []);
+  const typing = useTyping();
 
   if (items.length < 2) return null;
 

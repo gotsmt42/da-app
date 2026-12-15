@@ -85,7 +85,8 @@ export const getFollowUpInfo = (event) => {
 // sent:         ส่ง/ติดตามไปแล้ว ยังไม่ถึงกำหนดติดตามรอบถัดไป
 // approved / rejected / revising: ตรงกับ quotationStatus
 export const resolveQuotationGroup = (event) => {
-  const hasFiles = (event.quotationFiles?.length || 0) > 0;
+  // 🔗 (11 ธ.ค. 2569) ผูกใบเสนอราคาในระบบ (เอกสารขาย) แล้ว = มีใบแล้ว เท่ากับแนบไฟล์
+  const hasFiles = (event.quotationFiles?.length || 0) > 0 || Boolean(event.quotationLinked);
   if (!hasFiles) return event.quotationApplicable === true ? "waiting_file" : "";
   if (!event.quotationStatus) return "not_sent";
   if (event.quotationStatus === "sent") {

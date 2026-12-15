@@ -19,8 +19,11 @@ import { CloseRounded as Close, PrintRounded as Print, ShareRounded as Share, Do
 
 import EmailDocumentDialog from "@/shared/components/EmailDocumentDialog";
 import { renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, isInAppBrowser } from "@/shared/utils/pdfRaster";
-import PdfPagesView from "@/shared/components/PdfPagesView";
+import PdfPagesView, { PDF_VIEW_BG } from "@/shared/components/PdfPagesView";
+import PdfActionBar from "@/shared/components/PdfActionBar";
+import { alpha } from "@mui/material/styles";
 import { sharePdf } from "@/shared/utils/pdfShare";
+import { SlideUp } from "@/shared/ui/motion";
 
 const IN_APP_NOTICE = "เบราว์เซอร์ในแอป (เช่น LINE) สั่งพิมพ์ไม่ได้ — กดเมนู ⋮ เลือก \"เปิดในเบราว์เซอร์\" แล้วกดพิมพ์อีกครั้ง หรือใช้ปุ่มแชร์/ดาวน์โหลดแทน";
 const TEXT_SUB = C.muted;
@@ -113,12 +116,12 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
   const preparing = Boolean(pdf) && imageMode && !pages && !rasterFailed;
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={isMobile}
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={isMobile} TransitionComponent={isMobile ? SlideUp : undefined}
       PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, height: isMobile ? "100%" : "92vh" } }}>
       <DialogTitle sx={{ p: 0 }}>
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${BORDER_MAIN}` }}>
-          <Box sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: color, color: C.white }}>
-            <PictureAsPdf sx={{ fontSize: 21 }} />
+        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.75, sm: 2.5 }, py: { xs: 1, sm: 1.5 }, borderBottom: `1px solid ${BORDER_MAIN}` }}>
+          <Box sx={{ width: { xs: 34, sm: 38 }, height: { xs: 34, sm: 38 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(color, 0.12), color }}>
+            <PictureAsPdf sx={{ fontSize: 20 }} />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
@@ -130,7 +133,7 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
           <IconButton onClick={onClose} aria-label="ปิด"><Close /></IconButton>
         </Stack>
       </DialogTitle>
-      <DialogContent sx={{ p: 0, bgcolor: "#525659", display: "flex", flexDirection: "column" }}>
+      <DialogContent sx={{ p: 0, bgcolor: PDF_VIEW_BG, display: "flex", flexDirection: "column" }}>
         {error && <Alert severity="error" sx={{ borderRadius: 0 }}>{error}</Alert>}
         {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{notice}</Alert>}
         {rasterFailed && !notice && (
@@ -139,20 +142,29 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
           </Alert>
         )}
         <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
-          {imageMode && (pages || shown)?.length ? (
-            <PdfPagesView pages={pages || shown} footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : "กำลังเปิดหน้าถัดไป…"}
+          {imageMode && !error && !rasterFailed ? (
+            // 🔁 (10 ธ.ค. 2569) ระหว่างรอ = โครงหน้ากระดาษ (PdfPagesView placeholder) แทนวงหมุนบนพื้นมืด
+            <PdfPagesView pages={pages || shown || []} placeholder footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
               sx={{ position: "absolute", inset: 0, height: "auto" }} />
           ) : !imageMode && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !error && !rasterFailed && (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: C.white }} spacing={1.5}>
-              <CircularProgress size={28} sx={{ color: C.white }} />
+            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: TEXT_SUB }} spacing={1.5}>
+              <CircularProgress size={28} sx={{ color: C.blue }} />
               <Typography variant="caption">{preparing ? "กำลังเตรียมหน้าพิมพ์..." : "กำลังจัดหน้าเอกสาร..."}</Typography>
             </Stack>
           )}
         </Box>
         {!imageMode && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
       </DialogContent>
+      {isMobile ? (
+        <PdfActionBar actions={[
+          { key: "dl", label: "ดาวน์โหลด", icon: <Download />, onClick: handleDownload, disabled: !pdf },
+          { key: "share", label: "แชร์", icon: <Share />, onClick: handleShare, disabled: !pdf },
+          email && { key: "mail", label: "อีเมล", icon: <MailOutline />, onClick: () => setMailOpen(true), disabled: !pdf },
+          { key: "print", label: preparing ? "กำลังเตรียม" : "พิมพ์", icon: <Print />, onClick: handlePrint, disabled: !pdf || !printReady, busy: preparing, primary: true },
+        ]} />
+      ) : (
       <DialogActions sx={{ px: { xs: 1, sm: 2 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: { xs: 0.25, sm: 1 }, flexWrap: "wrap" }}>
         <Button onClick={openTab} disabled={!pdf} startIcon={<OpenInNew sx={{ fontSize: 18 }} />}
           sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB, mr: "auto", display: { xs: "none", sm: "inline-flex" } }}>เปิดแท็บใหม่</Button>
@@ -169,6 +181,7 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
           {preparing ? "กำลังเตรียม..." : "พิมพ์"}
         </Button>
       </DialogActions>
+      )}
       {email && <EmailDocumentDialog {...email} open={mailOpen && Boolean(pdf)} onClose={() => setMailOpen(false)} attachment={pdf} />}
     </Dialog>
   );

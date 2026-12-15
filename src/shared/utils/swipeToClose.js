@@ -8,10 +8,24 @@ import { C } from "@/shared/theme";
  *    ลากเกิน 110px (หรือปัดเร็ว) = ปิด (ส่งปุ่ม Esc ให้หน้าต่างปิดตัวเองตามปกติ) · ไม่ถึง = เด้งกลับที่เดิม
  * ⚠️ ไม่แตะ: จอใหญ่ (มีเมาส์) · หน้าต่างที่ลากปิดได้อยู่แล้ว (.tt-swipe-native = SwipeableDrawer)
  *    · กล่องที่ตั้งใจห้ามปิดด้วย Esc (disableEscapeKeyDown / allowEscapeKey:false) — ลากแล้วเด้งกลับ ไม่ทำข้อมูลหาย
- *    · การลากที่เริ่มบนช่องกรอก/แถบเลื่อนแนวนอน/แผนที่/รูปที่ซูมได้
+ *    · การลากที่เริ่มบนช่องที่กำลังพิมพ์อยู่/แถบเลื่อนแนวนอน/แผนที่/รูปที่ซูมได้ (ช่องกรอกอื่นลากปิดได้ — ดู SKIP_SEL)
  */
 const PAPER_SEL = ".MuiDialog-paper, .MuiDrawer-paperAnchorBottom, .swal2-popup";
-const SKIP_SEL = "input, textarea, select, [contenteditable=true], .MuiSlider-root, .gm-style, [data-no-swipe], .leaflet-container, canvas";
+/**
+ * 🔁 (10 ธ.ค. 2569 ผู้ใช้: "เวลาปัดลงไม่ยอมปิดหน้าต่างให้ ยังบัค แก้ไข ให้สมูท และสมบูรณ์")
+ *    เดิมข้ามทุกการลากที่เริ่มบนช่องกรอก — แผ่นฟอร์ม (ข้อมูลเอกสาร/ลูกค้า/รายการ) เต็มไปด้วยช่องกรอก
+ *    ลากลงตรงไหนก็ไม่ปิด ต้องเล็งแถบหัวเล็กๆ อย่างเดียว → ลากจากช่องกรอกได้ ยกเว้นช่องที่กำลังพิมพ์อยู่
+ *    (ลากในช่องนั้น = เลื่อนเคอร์เซอร์/เลือกข้อความ) · การลากไม่ทำให้ช่องได้โฟกัส (ไม่ใช่การแตะ) จึงไม่เด้งแป้นพิมพ์
+ */
+const SKIP_SEL = ".MuiSlider-root, .gm-style, [data-no-swipe], .leaflet-container, canvas";
+const FIELD_SEL = "input, textarea, select, [contenteditable=true]";
+/** จุดเริ่มลากอยู่ในช่องที่กำลังพิมพ์อยู่หรือไม่ */
+const inActiveField = (t) => {
+  const f = t.closest?.(FIELD_SEL);
+  const a = document.activeElement;
+  // ⚠️ activeElement ตอนเปิดหน้าต่างคือกล่องหน้าต่างเอง (กับดักโฟกัสของ MUI) ซึ่ง "ครอบ" ทุกช่อง — นับเฉพาะเมื่อเป็นช่องกรอกจริง
+  return Boolean(f && a?.matches?.(FIELD_SEL) && (f === a || f.contains(a)));
+};
 const HEAD_ZONE = 72;
 const CLOSE_AT = 110;
 
@@ -94,7 +108,7 @@ function onStart(e) {
   if (!isMobile() || e.touches.length !== 1) return;
   const t = e.target;
   const paper = t.closest?.(PAPER_SEL);
-  if (!paper || paper.closest(".tt-swipe-native") || t.closest(SKIP_SEL)) return;
+  if (!paper || paper.closest(".tt-swipe-native") || t.closest(SKIP_SEL) || inActiveField(t)) return;
   const rect = paper.getBoundingClientRect();
   const y = e.touches[0].clientY;
   const inHead = y - rect.top <= HEAD_ZONE;

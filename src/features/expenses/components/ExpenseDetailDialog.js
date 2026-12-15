@@ -45,6 +45,8 @@ import { confirmDelete } from "@/shared/ui/swal";
 import AttachmentList from "@/shared/ui/AttachmentList";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import { isTouchUi } from "@/shared/utils/tapToType";
+import WhtCertDialog, { seedFromExpense } from "@/features/tax/components/WhtCertDialog";
+import RecordComments from "@/shared/components/comments/RecordComments";
 
 /**
  * บัญชีรับเงินของผู้เบิกที่ระบุไว้ในใบ
@@ -681,6 +683,8 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
   const [toast, setToast] = useState("");
   const [toastSeverity, setToastSeverity] = useState("success");
   const [printOpen, setPrintOpen] = useState(false);
+  // ✅ (14 ธ.ค. 2569) ออก/เปิดหนังสือ 50 ทวิ ของใบเบิกค่าจ้างนี้ในกล่องเดียวกัน (ฝ่ายบัญชี)
+  const [whtDlg, setWhtDlg] = useState(null);
   const fileRef = useRef(null);
 
   const load = useCallback(async () => {
@@ -972,19 +976,17 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
             }}>
               {isCtr ? <WagePage sx={{ fontSize: 21 }} /> : isReimburse ? <AccountBalanceWallet sx={{ fontSize: 21 }} /> : isClaimKind ? <ReceiptLong sx={{ fontSize: 21 }} /> : <Payments sx={{ fontSize: 21 }} />}
             </Box>
+            {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "จัดวางให้มันดูดี ดูง่ายขึ้น สวยงาม ไม่รก") บรรทัดบน = เลขที่ใบ (ตัวหลัก)
+                · บรรทัดล่าง = ชนิดใบ · สถานะ เรียงในแถวเดียว */}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Stack direction="row" alignItems="center" spacing={0.75} sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: C_.ink }} noWrap>
+                {e?.docNo || meta.label}
+              </Typography>
+              <Stack direction="row" spacing={0.75} alignItems="center" useFlexGap sx={{ mt: 0.4, flexWrap: "wrap", rowGap: 0.5 }}>
                 <KindBadge kind={slip} />
-                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: C_.ink }} noWrap>
-                  {e?.docNo || meta.label}
-                </Typography>
+                {e && <StatusBadge status={e.status} kind={slip} />}
+                {e && overdue && <Chip size="small" icon={<WarningAmber sx={{ fontSize: "14px !important" }} />} label="เลยกำหนดเคลียร์" sx={{ height: 20, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: alpha(C_.red, 0.1), color: C_.red }} />}
               </Stack>
-              {e && (
-                <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.4 }}>
-                  <StatusBadge status={e.status} kind={slip} />
-                  {overdue && <Chip size="small" icon={<WarningAmber sx={{ fontSize: "14px !important" }} />} label="เลยกำหนดเคลียร์" sx={{ height: 20, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: alpha(C_.red, 0.1), color: C_.red }} />}
-                </Stack>
-              )}
             </Box>
             <IconButton onClick={onClose} disabled={busy}><Close /></IconButton>
           </Stack>
@@ -1007,23 +1009,43 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
             <Box sx={{ minWidth: 0 }}>
               {toast && <Alert severity={toastSeverity} onClose={() => setToast("")} sx={{ mb: 1.5, borderRadius: 2 }}>{toast}</Alert>}
 
+              {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "จัดวางให้มันดูดี ดูง่ายขึ้น สวยงาม ไม่รก")
+                  เรื่อง (ตัวหลัก) + ผู้เบิก (รูป·ชื่อ·วันที่) ซ้าย · ยอด ขวา (มือถือ = แถบยอดเต็มกว้างใต้เรื่อง)
+                  · ขั้นตอนอนุมัติแยกด้วยเส้นบาง ไม่ปนกับหัวการ์ด */}
               <Card>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "flex-start" }}>
+                <Stack direction="row" spacing={1.5} alignItems="flex-start">
                   <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, lineHeight: 1.35 }}>{e.subject}</Typography>
-                    <Typography variant="caption" sx={{ color: TEXT_SUB }}>
-                      {thaiDateFull(e.docDate)} · {personFullName(e.requester)}{e.requester?.position ? ` (${e.requester.position})` : ""}
-                    </Typography>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, lineHeight: 1.35, color: C_.ink, overflowWrap: "anywhere" }}>{e.subject || "-"}</Typography>
+                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 0.6, minWidth: 0 }}>
+                      <UserAvatar name={personFullName(e.requester)} userId={isCtr ? "" : e.requester?.userId} size={22} />
+                      <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, minWidth: 0 }}>
+                        <Box component="span" sx={{ fontWeight: FW.semi, color: C_.text }}>{personFullName(e.requester) || "-"}</Box>
+                        {" · "}{thaiDate(e.docDate)}
+                      </Typography>
+                    </Stack>
                   </Box>
-                  <Box sx={{ textAlign: { sm: "right" } }}>
-                    <Typography variant="caption" sx={{ color: TEXT_SUB }}>{isCtr ? "ยอดจ่ายสุทธิ" : isReimburse ? "ยอดขอเบิกคืน" : kind === "claim" ? "ใช้จ่ายจริง" : "ยอดขอเบิก"}</Typography>
-                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: C_.ink, lineHeight: 1.1 }}>{baht(isCtr ? e.difference : e.total)}</Typography>
-                    {isCtr && <Typography variant="caption" sx={{ color: TEXT_SUB }}>ค่าจ้าง {baht(e.total)}</Typography>}
+                  {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "ทำตัวเลขยอดให้มันชัดเจนดูง่าย") ยอดอยู่ในกล่องฟ้าอ่อนของตัวเอง ตัวเลขใหญ่ สีน้ำเงินเข้ม */}
+                  {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "เคลมใช้สีเดิม แค่เปลี่ยนสีกรอบของยอดขอเบิก") กรอบยอด = สีประจำชนิดใบ
+                      (Advance เขียวอมฟ้า · เคลม ฟ้าน้ำทะเล · สำรองจ่าย ส้ม · ค่าจ้าง กรมท่า) — ส่วนอื่นของหน้าต่างคงเดิม */}
+                  <Box sx={{ textAlign: "right", flexShrink: 0, display: { xs: "none", sm: "block" }, minWidth: 170, px: 2, py: 1.25, borderRadius: 2.5, bgcolor: alpha(meta.color, 0.035), border: `1px solid ${alpha(meta.color, 0.14)}` }}>
+                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: meta.dark }}>{isCtr ? "ยอดจ่ายสุทธิ" : isReimburse ? "ยอดขอเบิกคืน" : kind === "claim" ? "ใช้จ่ายจริง" : "ยอดขอเบิก"}</Typography>
+                    <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: meta.dark, lineHeight: 1.15, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>{baht(isCtr ? e.difference : e.total)}</Typography>
+                    {isCtr && <Typography sx={{ fontSize: FS.xs, color: meta.dark, opacity: 0.8 }}>ค่าจ้าง {baht(e.total)}</Typography>}
                   </Box>
                 </Stack>
-                {nextStep && <Alert severity={nextStep.severity} sx={{ mt: 1.5, borderRadius: 2, py: 0.25, "& .MuiAlert-message": { fontSize: FS.base, fontWeight: FW.semi },
-                  ...(nextStep.severity === "info" ? { bgcolor: C_.surface, border: `1px solid ${C_.line}`, color: C_.text, "& .MuiAlert-icon": { color: C_.blue } } : {}) }}>{nextStep.text}</Alert>}
-                {e.status !== "cancelled" && <Steps steps={steps} color={C_.blue} />}
+                {/* มือถือ: ตำแหน่งเดิม — ป้ายซ้าย · ยอดชิดขวา แถวเดียว (ตัวเลขใหญ่ขึ้น สีน้ำเงินเข้ม) */}
+                <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}
+                  sx={{ display: { xs: "flex", sm: "none" }, mt: 1.25, px: 1.5, py: 0.9, borderRadius: 2, bgcolor: alpha(meta.color, 0.035), border: `1px solid ${alpha(meta.color, 0.14)}` }}>
+                  <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{isCtr ? "ยอดจ่ายสุทธิ" : isReimburse ? "ยอดขอเบิกคืน" : kind === "claim" ? "ใช้จ่ายจริง" : "ยอดขอเบิก"}{isCtr ? ` · ค่าจ้าง ${baht(e.total)}` : ""}</Typography>
+                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: meta.dark, lineHeight: 1.2, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>{baht(isCtr ? e.difference : e.total)}</Typography>
+                </Stack>
+                {nextStep && <Alert severity={nextStep.severity} sx={{ mt: 1.25, borderRadius: 2, py: 0, "& .MuiAlert-message": { fontSize: FS.sm, fontWeight: FW.semi, py: 0.9 }, "& .MuiAlert-icon": { py: 0.9 },
+                  ...(nextStep.severity === "info" ? { bgcolor: C_.surface, border: `1px solid ${C_.line}`, color: C_.text, "& .MuiAlert-icon": { color: C_.blue, py: 0.9 } } : {}) }}>{nextStep.text}</Alert>}
+                {e.status !== "cancelled" && (
+                  <Box sx={{ mt: 1.5, pt: 0.25, borderTop: `1px solid ${C_.fill}` }}>
+                    <Steps steps={steps} color={C_.blue} />
+                  </Box>
+                )}
               </Card>
 
               {/* ✅ ใบค่าจ้างผู้รับเหมา: ผู้รับเงิน · งวดงาน · ยอดหัก · ยอดสะสมตามสัญญา — ข้อมูลที่ผู้ตรวจ/ผู้จ่ายเงินต้องใช้ */}
@@ -1065,6 +1087,19 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                       </Stack>
                       <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", textAlign: "right" }}>( {bahtText(e.difference)} )</Typography>
                     </Box>
+                    {d.wht > 0 && can("editFinance") && ["approved", "settled"].includes(e.status) && (
+                      <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1, px: 1.25, py: 1, borderRadius: 2, border: `1px solid ${C_.line}` }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_MAIN }}>หนังสือรับรองหัก ณ ที่จ่าย (50 ทวิ)</Typography>
+                          <Typography sx={{ fontSize: FS.xs, color: e.whtCert?.docNumber ? TEXT_SUB : C_.amberDark }}>{e.whtCert?.docNumber ? `ออกแล้ว · ${e.whtCert.docNumber}` : "ยังไม่ออก — ต้องออกให้ผู้รับเหมาทุกครั้งที่หัก ณ ที่จ่าย"}</Typography>
+                        </Box>
+                        <Button size="small" variant={e.whtCert?.id ? "text" : "contained"} disableElevation sx={{ textTransform: "none", fontWeight: FW.semi, flexShrink: 0 }}
+                          onClick={() => setWhtDlg(e.whtCert?.id ? { certId: e.whtCert.id } : { seed: seedFromExpense(e) })}>
+                          {e.whtCert?.id ? "เปิดหนังสือ" : "ออกหนังสือ 50 ทวิ"}
+                        </Button>
+                      </Stack>
+                    )}
+                    <WhtCertDialog open={Boolean(whtDlg)} certId={whtDlg?.certId} seed={whtDlg?.seed} onClose={() => setWhtDlg(null)} onSaved={() => { load(); onChanged?.(); }} />
                     {(hist.length > 0 || cv > 0) && (
                       <Box sx={{ mt: 1.5 }}>
                         <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, mb: 0.75 }}>ยอดเบิกสะสมของผู้รับเหมารายนี้ในงานนี้</Typography>
@@ -1350,6 +1385,8 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
                   ))}
                 </Stack>
               </Card>
+              {/* 💬 (ERP เฟส 5) คุย/ถามตอบในใบเบิก — @ชื่อ แจ้งเตือนคนนั้น */}
+              <RecordComments refType="expense" refId={e._id} url={`/expenses/${e._id}`} sx={{ mt: 2 }} />
             </Box>
             {sidePanel && isDesktop && (
               <Box sx={{ position: "sticky", top: 0, minWidth: 0 }}>

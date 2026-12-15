@@ -84,7 +84,7 @@ export default function EventSplitView({ events = [], onOpen, onAdd, canAdd = tr
   // วันหยุดนักขัตฤกษ์ — มากับรายการงานของปฏิทินเดิม (extendedProps.isHoliday)
   const holidays = useMemo(() => {
     const m = new Map();
-    events.filter((e) => e?.extendedProps?.isHoliday).forEach((e) => m.set(moment(e.start).format("YYYY-MM-DD"), e.title));
+    events.filter((e) => e?.extendedProps?.isHoliday && !e?.extendedProps?.isLeave).forEach((e) => m.set(moment(e.start).format("YYYY-MM-DD"), e.title));
     return m;
   }, [events]);
   const byDay = useMemo(() => {

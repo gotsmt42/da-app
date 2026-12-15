@@ -71,10 +71,20 @@ export const isDocRequired = (event, type) => {
 //   • report: ต้องติ๊กยืนยัน "และ" มีไฟล์
 //   • เอกสารที่บังคับตามประเภทงาน (เช่น ใบวางบิลของงาน PM): ต้องมีไฟล์เท่านั้น ไม่มีทางเลือก "ไม่มี"
 //   • เอกสารที่ไม่บังคับ: ตอบ "ไม่มี" ก็เสร็จ / ตอบ "มี" ต้องแนบไฟล์อย่างน้อย 1 ไฟล์
+/**
+ * 🔗 (11 ธ.ค. 2569) เอกสารจากระบบ (เมนูเอกสารขาย) ที่ผูกงาน — นับเท่ากับแนบไฟล์ (ไม่นับร่าง)
+ *    ใบเสนอราคา → ช่อง "ใบเสนอราคา" · ใบวางบิล/ใบกำกับ/ใบเสร็จ/ขายเงินสด/ลด-เพิ่มหนี้ → ช่อง "เอกสารการเงิน"
+ */
+const SYSTEM_DOC_TYPES = { quotation: ["quotation"], invoice: ["invoice", "tax_invoice", "receipt", "cash_sale", "credit_note", "debit_note"] };
+export const systemDocsOf = (event, type, { includeDraft = false } = {}) => (event?.salesDocLinks || [])
+  .filter((l) => (SYSTEM_DOC_TYPES[type] || []).includes(l.docType) && (includeDraft || l.status !== "draft"));
+
 export const isDocComplete = (event, type) => {
-  const hasFiles = (event[`${type}Files`] || []).length > 0;
+  const hasFiles = (event[`${type}Files`] || []).length > 0 || systemDocsOf(event, type).length > 0;
   // Service Report: บังคับต้องติ๊ก "และ" ต้องแนบไฟล์จริงอย่างน้อย 1 ไฟล์ ถึงจะถือว่าเสร็จ
   if (type === "report") return Boolean(event.documentSentReport) && hasFiles;
+  // มีใบในระบบที่ออกแล้ว = มีเอกสารแน่นอน (ไม่ต้องรอตอบ มี/ไม่มี)
+  if (systemDocsOf(event, type).length) return true;
   // ⚠️ ต้องเช็คก่อน applicable เสมอ — งาน PM ที่ช่างเคยกด "ไม่มี" ไว้ตอนที่ยังไม่บังคับ ต้องกลับมา
   // นับว่ายังไม่เสร็จ ไม่ใช่ผ่านไปเพราะค่าเดิมที่ค้างอยู่ในฐานข้อมูล
   if (isDocRequired(event, type)) return hasFiles;

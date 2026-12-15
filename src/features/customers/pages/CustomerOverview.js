@@ -36,6 +36,7 @@ import { getFollowUpInfo } from "@/shared/utils/quotationTracking";
 import { buildAllJobs, jobsByCustomer } from "../utils/customerJobs";
 import CustomerJobsSection from "../components/CustomerJobsSection";
 import JobQuickView from "@/shared/ui/JobQuickView";
+import CustomerSalesDocs from "@/features/salesDocs/components/CustomerSalesDocs";
 import { formatThai, thaiDate } from "@/shared/utils/thaiDate";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { can } from "@/shared/utils/roles";
@@ -516,6 +517,9 @@ export default function CustomerOverview() {
                 <Box ref={jobsRef} sx={{ scrollMarginTop: 12 }}>
                   <CustomerJobsSection jobs={selected.jobs} showValue={can(userData, "approveJobs") || can(userData, "viewAllJobs")} />
                 </Box>
+
+                {/* 🔗 (14 ธ.ค. 2569) เอกสารขายของลูกค้านี้ — บิลรอเก็บเงิน · ใบล่าสุด (ดู PDF ทับหน้า) · ออกใบใหม่ให้ลูกค้านี้ */}
+                <CustomerSalesDocs name={selected.name} zIndex={1400} />
 
                 <Section title="สิ่งที่ต้องติดตาม">
                   <Stack spacing={0.75}>

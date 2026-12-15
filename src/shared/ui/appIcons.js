@@ -15,6 +15,7 @@ import HomeRounded from "@mui/icons-material/HomeRounded";
 import SpaceDashboardRounded from "@mui/icons-material/SpaceDashboardRounded";
 import CalendarMonthRounded from "@mui/icons-material/CalendarMonthRounded";
 import EventAvailableRounded from "@mui/icons-material/EventAvailableRounded";
+import EventBusyRounded from "@mui/icons-material/EventBusyRounded";
 import WorkRounded from "@mui/icons-material/WorkRounded";
 import ChecklistRounded from "@mui/icons-material/ChecklistRounded";
 import MoveToInboxRounded from "@mui/icons-material/MoveToInboxRounded";
@@ -27,6 +28,9 @@ import InboxRounded from "@mui/icons-material/InboxRounded";
 import SendRounded from "@mui/icons-material/SendRounded";
 import PaymentsRounded from "@mui/icons-material/PaymentsRounded";
 import ReceiptLongRounded from "@mui/icons-material/ReceiptLongRounded";
+import PercentRounded from "@mui/icons-material/PercentRounded";
+import ReceiptRounded from "@mui/icons-material/ReceiptRounded";
+import AssessmentRounded from "@mui/icons-material/AssessmentRounded";
 import ShoppingCartRounded from "@mui/icons-material/ShoppingCartRounded";
 import Inventory2Rounded from "@mui/icons-material/Inventory2Rounded";
 import MoreTimeRounded from "@mui/icons-material/MoreTimeRounded";
@@ -40,6 +44,11 @@ import SettingsRounded from "@mui/icons-material/SettingsRounded";
 import LocalOfferRounded from "@mui/icons-material/LocalOfferRounded";
 import ImageRounded from "@mui/icons-material/ImageRounded";
 import MarkEmailUnreadRounded from "@mui/icons-material/MarkEmailUnreadRounded";
+import TaskAltRounded from "@mui/icons-material/TaskAltRounded";
+import DescriptionRounded from "@mui/icons-material/DescriptionRounded";
+import ReceiptLongRounded2 from "@mui/icons-material/ReceiptLongRounded";
+import PointOfSaleRounded from "@mui/icons-material/PointOfSaleRounded";
+import LocalShippingRounded from "@mui/icons-material/LocalShippingRounded";
 import StorefrontRounded from "@mui/icons-material/StorefrontRounded";
 import CollectionsRounded from "@mui/icons-material/CollectionsRounded";
 import ArticleRounded from "@mui/icons-material/ArticleRounded";
@@ -68,6 +77,13 @@ export const asIcon = (Mui) => {
 export const AppIcon = {
   Home: asIcon(HomeRounded),
   Dashboard: asIcon(SpaceDashboardRounded),
+  // ศูนย์งาน "สิ่งที่ต้องทำ" (/tasks)
+  Tasks: asIcon(TaskAltRounded),
+  // เอกสารขาย (10 ธ.ค. 2569)
+  SalesDoc: asIcon(DescriptionRounded),
+  SalesDocs: asIcon(ReceiptLongRounded2),
+  CashSale: asIcon(PointOfSaleRounded),
+  DeliveryNote: asIcon(LocalShippingRounded),
   Calendar: asIcon(CalendarMonthRounded),
   CalendarMine: asIcon(EventAvailableRounded),
   Sales: asIcon(WorkRounded),
@@ -86,6 +102,7 @@ export const AppIcon = {
   Stock: asIcon(Inventory2Rounded),
   History: asIcon(HistoryRounded),
   Ot: asIcon(MoreTimeRounded),
+  Leave: asIcon(EventBusyRounded),
   Contractor: asIcon(ContactPageRounded),
   Approve: asIcon(FactCheckRounded),
   Documents: asIcon(FolderRounded),
@@ -102,6 +119,10 @@ export const AppIcon = {
   Tune: asIcon(TuneRounded),
   Permissions: asIcon(AdminPanelSettingsRounded),
   Wallet: asIcon(AccountBalanceWalletRounded),
+  // ภาษี (14 ธ.ค. 2569): 50 ทวิ · ภาษีซื้อ · รายงานภาษี
+  TaxWht: asIcon(PercentRounded),
+  TaxIn: asIcon(ReceiptRounded),
+  TaxReport: asIcon(AssessmentRounded),
   Account: asIcon(AccountCircleRounded),
   Menu: asIcon(MenuRounded),
   // หัวหมวดเมนู (หน้าแรกจอคอม)

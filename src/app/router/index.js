@@ -49,6 +49,17 @@ const JobReport = lazyWithRetry(() => import("@/features/operation/pages/JobRepo
 const WorkerReport = lazyWithRetry(() => import("@/features/operation/pages/WorkerReport.js"));
 const JobIntake = lazyWithRetry(() => import("@/features/operation/pages/JobIntake.js"));
 const AttendancePage = lazyWithRetry(() => import("@/features/attendance/pages/AttendancePage.js"));
+// ✅ (10 ธ.ค. 2569) ศูนย์งาน "สิ่งที่ต้องทำ" — รวมของค้างทุกฝ่ายไว้หน้าเดียว (ดู features/tasks)
+const TasksPage = lazyWithRetry(() => import("@/features/tasks/pages/TasksPage.js"));
+// ✅ (10 ธ.ค. 2569) เมนูเอกสารขาย — รายการ + หน้าสร้าง/แก้ไข (ชนิดมาจาก URL)
+const SalesDocList = lazyWithRetry(() => import("@/features/salesDocs/pages/SalesDocList.js"));
+const SalesDocEditor = lazyWithRetry(() => import("@/features/salesDocs/pages/SalesDocEditor.js"));
+const SalesItemsPage = lazyWithRetry(() => import("@/features/salesDocs/pages/SalesItemsPage.js"));
+// ภาษีฝั่งจ่ายเงิน (14 ธ.ค. 2569): 50 ทวิ · ภาษีซื้อ · รายงานภาษี (ใบแนบ ภ.ง.ด.3/53 · ภ.พ.30)
+const WhtCertsPage = lazyWithRetry(() => import("@/features/tax/pages/WhtCertsPage.js"));
+const PurchaseVatPage = lazyWithRetry(() => import("@/features/tax/pages/PurchaseVatPage.js"));
+const TaxReportsPage = lazyWithRetry(() => import("@/features/tax/pages/TaxReportsPage.js"));
+const SalesDocReports = lazyWithRetry(() => import("@/features/salesDocs/pages/SalesDocReports.js"));
 // ⚠️ ลบหน้า demo ของ template MaterialPro ออกแล้ว (Alerts/Badges/Buttons/Cards/Grid/Forms/
 // Breadcrumbs) — เป็นหน้าตัวอย่างที่ติดมากับ template ตั้งแต่ตอนสร้างโปรเจกต์ ไม่เกี่ยวกับธุรกิจ
 // ไม่มีลิงก์จากเมนูไหนเลย และไม่มีใคร import ต่อ
@@ -86,6 +97,7 @@ const JobRequests = lazyWithRetry(() => import("@/features/dispatch/pages/JobReq
 // ✅ เบิกค่าใช้จ่าย — ใบเบิก Advance / ใบเคลม / รอดำเนินการ / รายงานย้อนหลัง (หน้าเช็คสิทธิ์เอง)
 const ExpensesPage = lazyWithRetry(() => import("@/features/expenses/pages/ExpensesPage.js"));
 const OtPage = lazyWithRetry(() => import("@/features/ot/pages/OtPage.js"));
+const LeavePage = lazyWithRetry(() => import("@/features/leave/pages/LeavePage.js"));
 const PurchasePage = lazyWithRetry(() => import("@/features/purchase/pages/PurchasePage.js"));
 const PurchaseReport = lazyWithRetry(() => import("@/features/purchase/pages/PurchaseReport.js"));
 const StockPage = lazyWithRetry(() => import("@/features/stock/pages/StockPage.js"));
@@ -122,7 +134,82 @@ const ThemeRoutes = [
             <Dashboard />
           </Suspense>
         ),
-        title: "Dashboard",
+        title: "แดชบอร์ด",
+      },
+      {
+        path: "tasks",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <TasksPage />
+          </Suspense>
+        ),
+        title: "สิ่งที่ต้องทำ",
+      },
+      { path: "sales-docs", element: <Navigate to="/sales-docs/quotation" replace />, title: "เอกสารขาย" },
+      {
+        // ⚠️ path คงที่ — ต้องชนะ "sales-docs/:type" (React Router จัดอันดับ static ก่อน dynamic อยู่แล้ว)
+        path: "sales-docs/items",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <SalesItemsPage />
+          </Suspense>
+        ),
+        title: "สินค้า / บริการ",
+      },
+      {
+        path: "sales-docs/reports",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <SalesDocReports />
+          </Suspense>
+        ),
+        title: "รายงานเอกสารขาย",
+      },
+      { path: "tax", element: <Navigate to="/tax/wht" replace />, title: "ภาษี" },
+      {
+        path: "tax/wht",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <WhtCertsPage />
+          </Suspense>
+        ),
+        title: "หนังสือ 50 ทวิ",
+      },
+      {
+        path: "tax/purchase-vat",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <PurchaseVatPage />
+          </Suspense>
+        ),
+        title: "ภาษีซื้อ",
+      },
+      {
+        path: "tax/reports",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <TaxReportsPage />
+          </Suspense>
+        ),
+        title: "รายงานภาษี",
+      },
+      {
+        path: "sales-docs/:type",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <SalesDocList />
+          </Suspense>
+        ),
+        title: "เอกสารขาย",
+      },
+      {
+        path: "sales-docs/:type/:id",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <SalesDocEditor />
+          </Suspense>
+        ),
+        title: "เอกสารขาย",
       },
       {
         path: "about",
@@ -131,7 +218,7 @@ const ThemeRoutes = [
             <About />
           </Suspense>
         ),
-        title: "Settings",
+        title: "ตั้งค่า",
       },
       {
         path: "account",
@@ -140,7 +227,7 @@ const ThemeRoutes = [
             <Account />
           </Suspense>
         ),
-        title: "Account",
+        title: "บัญชีของฉัน",
       },
       {
         path: "settings/devices",
@@ -149,7 +236,7 @@ const ThemeRoutes = [
             <LoginDevices />
           </Suspense>
         ),
-        title: "Login Devices",
+        title: "อุปกรณ์ที่เข้าสู่ระบบ",
       },
       // ── หน้ารวม (ยุบหน้าที่เป็นข้อมูลประเภทเดียวกันให้เหลือหน้าเดียวต่อเรื่อง) ──────────
       // ⚠️ ไม่ห่อด้วย AdminRoute — แต่ละ Hub เช็ค role เองและ "ไม่สร้างแท็บ" ที่ผู้ใช้ไม่มีสิทธิ์เห็น
@@ -161,7 +248,7 @@ const ThemeRoutes = [
             <CustomerHub />
           </Suspense>
         ),
-        title: "Customers",
+        title: "ทะเบียนลูกค้า",
       },
       {
         path: "staff",
@@ -170,7 +257,7 @@ const ThemeRoutes = [
             <StaffHub />
           </Suspense>
         ),
-        title: "Staff",
+        title: "พนักงานและทีมช่าง",
       },
       {
         path: "documents",
@@ -179,7 +266,7 @@ const ThemeRoutes = [
             <DocumentsHub />
           </Suspense>
         ),
-        title: "Documents",
+        title: "เอกสารงาน",
       },
       {
         path: "finance",
@@ -188,7 +275,7 @@ const ThemeRoutes = [
             <FinanceHub />
           </Suspense>
         ),
-        title: "Finance",
+        title: "ติดตามการขาย",
       },
       {
         // ✅ URL เดิม — ยังเข้าได้เหมือนเดิม แต่พาไปหน้ารวมพร้อมเปิดแท็บที่ตรงกันให้เลย
@@ -206,7 +293,7 @@ const ThemeRoutes = [
             </Suspense>
           </AdminRoute>
         ),
-        title: "Organization Settings",
+        title: "ตั้งค่าองค์กร",
       },
       {
         path: "settings/permissions",
@@ -217,7 +304,7 @@ const ThemeRoutes = [
             </Suspense>
           </AdminRoute>
         ),
-        title: "Role Permissions",
+        title: "ตั้งค่าสิทธิ์",
       },
       {
         path: "worktype",
@@ -229,7 +316,7 @@ const ThemeRoutes = [
             </Suspense>
           </AdminRoute>
         ),
-        title: "Work Type",
+        title: "ประเภทงานและระบบงาน",
       },
       {
         // ✅ URL เดิม — ยังเข้าได้เหมือนเดิม แต่พาไปหน้ารวมพร้อมเปิดแท็บที่ตรงกันให้เลย
@@ -270,7 +357,7 @@ const ThemeRoutes = [
             <ContractOverview />
           </Suspense>
         ),
-        title: "Job Overview",
+        title: "ภาพรวมงาน",
       },
       {
         // ✅ URL เดิม — ยังเข้าได้เหมือนเดิม แต่พาไปหน้ารวมพร้อมเปิดแท็บที่ตรงกันให้เลย
@@ -350,7 +437,7 @@ const ThemeRoutes = [
             </Suspense>
 
         ),
-        title: "File Upload",
+        title: "อัปโหลดไฟล์",
       },
       {
         // ✅ URL เดิม — ยังเข้าได้เหมือนเดิม แต่พาไปหน้ารวมพร้อมเปิดแท็บที่ตรงกันให้เลย
@@ -365,7 +452,7 @@ const ThemeRoutes = [
             <EventCalendar />
           </Suspense>
         ),
-        title: "Event Calendar",
+        title: "ตารางงาน",
       },
      {
   // ✅ รวม "operation" กับ "operation/:id" เป็น route เดียวด้วย ":id?" (optional segment)
@@ -380,7 +467,7 @@ const ThemeRoutes = [
       <JobIntake />
     </Suspense>
   ),
-  title: "Job Intake",
+  title: "งานเข้า",
 },
 {
   // ✅ (10 ต.ค. 2569) เข้า-ออกงาน — แอดมินเห็นทุกคน · ช่างเห็นประวัติของตัวเอง (server กรองให้)
@@ -390,13 +477,13 @@ const ThemeRoutes = [
       <AttendancePage />
     </Suspense>
   ),
-  title: "Attendance",
+  title: "ประวัติเข้างาน",
 },
 {
   // 🧹 เมนู "ติดตามงาน" รวมเข้า "รับงาน" แล้ว (9 ต.ค. 2569) — ลิงก์เก่าพาไปหน้า "รับงาน"
   path: "jobs/follow-up",
   element: <Navigate to="/jobs/intake" replace />,
-  title: "Job Follow-up",
+  title: "งานที่ต้องติดตาม",
 },
 {
   path: "jobs/report",
@@ -405,7 +492,7 @@ const ThemeRoutes = [
       <JobReport />
     </Suspense>
   ),
-  title: "Job Report",
+  title: "สรุปผลการดำเนินงาน",
 },
 {
   path: "jobs/workers",
@@ -414,7 +501,7 @@ const ThemeRoutes = [
       <WorkerReport />
     </Suspense>
   ),
-  title: "Worker Report",
+  title: "ผลงานรายบุคคล",
 },
 {
   path: "operation/:id?",
@@ -423,7 +510,7 @@ const ThemeRoutes = [
         <Operate />
       </Suspense>
   ),
-  title: "Operation",
+  title: "การดำเนินงาน",
 },
 
       {
@@ -433,7 +520,7 @@ const ThemeRoutes = [
             <Register />
           </Suspense>
         ),
-        title: "Register",
+        title: "ลงทะเบียน",
       },
 
 
@@ -444,7 +531,7 @@ const ThemeRoutes = [
             <MyJobs />
           </Suspense>
         ),
-        title: "My Jobs",
+        title: "งานของฉัน",
       },
       {
         // ⚠️ ไม่ห่อด้วย AdminRoute — ตัวหน้าเช็คสิทธิ์เอง (requestDispatch)
@@ -457,7 +544,7 @@ const ThemeRoutes = [
             <JobRequests />
           </Suspense>
         ),
-        title: "Job Requests",
+        title: "แจ้งงานให้ช่าง",
       },
       {
         // ⚠️ :id? เป็น optional segment — แจ้งเตือนส่งลิงก์มาเป็น /dispatch/<id> เพื่อเปิดใบนั้นเลย
@@ -470,7 +557,7 @@ const ThemeRoutes = [
             <JobIntake />
           </Suspense>
         ),
-        title: "Dispatch",
+        title: "คำขอลงงาน",
       },
       // ── ใบขอซื้อสินค้า PR (ผู้ใช้สั่ง 2 ต.ค. 2569) — path ตายตัวก่อน "purchase/:id"
       {
@@ -480,7 +567,7 @@ const ThemeRoutes = [
             <PurchaseReport />
           </Suspense>
         ),
-        title: "รายงานการจัดซื้อ",
+        title: "รายงานจัดซื้อ",
       },
       ...[
         ["purchase", "mine", "ใบขอซื้อสินค้า"],
@@ -503,7 +590,7 @@ const ThemeRoutes = [
             <StockPage />
           </Suspense>
         ),
-        title: "สต๊อกของ · ทรัพย์สินแผนก",
+        title: "สต๊อกและทรัพย์สิน",
       },
       /**
        * ── ระบบ OT (ผู้ใช้สั่ง 28 ก.ย. 2569) — path ตายตัวก่อน "ot/:id" เหตุผลเดียวกับระบบเบิกด้านล่าง
@@ -527,6 +614,24 @@ const ThemeRoutes = [
         title,
       })),
       /**
+       * ── ระบบลางาน (ERP เฟส 4 · 10 ธ.ค. 2569) — path ตายตัวก่อน "leave/:id" · ไม่ห่อ AdminRoute (ทุกคนยื่นลาได้ server เช็คสิทธิ์)
+       */
+      ...[
+        ["leave", "mine", "ลางาน"],
+        ["leave/approvals", "approvals", "อนุมัติใบลา"],
+        ["leave/calendar", "calendar", "ปฏิทินการลา"],
+        ["leave/balances", "balances", "วันลาคงเหลือ"],
+        ["leave/:id", "mine", "ใบลา"],
+      ].map(([path, view, title]) => ({
+        path,
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <LeavePage view={view} />
+          </Suspense>
+        ),
+        title,
+      })),
+      /**
        * ── ระบบเบิกค่าใช้จ่าย: แยกเป็นหน้าละ URL ตามที่ผู้ใช้สั่ง ("ใบ advance และ claim ควรแยกหน้ากัน")
        * ⚠️ ลำดับสำคัญ: path ตายตัว (advances/claims/approvals/report) ต้องมาก่อน "expenses/:id"
        * ไม่งั้นคำว่า "advances" จะถูกอ่านเป็นเลขที่ใบ แล้วเปิดกล่องรายละเอียดของใบที่ไม่มีอยู่จริง
@@ -535,14 +640,14 @@ const ThemeRoutes = [
       {
         path: "expenses",
         element: <ExpensesTabRedirect />,
-        title: "Expenses",
+        title: "เบิกค่าใช้จ่าย",
       },
       ...[
         ["expenses/advances", "advance", "ใบเบิก Advance"],
         ["expenses/claims", "claim", "ใบเคลม"],
         ["expenses/contractors", "contractor", "ใบเบิกค่าจ้าง"],
-        ["expenses/approvals", "inbox", "รออนุมัติเบิก-เคลม"],
-        ["expenses/report", "report", "รายงานเบิก-เคลม"],
+        ["expenses/approvals", "inbox", "อนุมัติใบเบิก"],
+        ["expenses/report", "report", "รายงานค่าใช้จ่าย"],
       ].map(([path, view, title]) => ({
         path,
         element: (
@@ -560,7 +665,7 @@ const ThemeRoutes = [
             <ExpensesPage view="advance" />
           </Suspense>
         ),
-        title: "Expenses",
+        title: "เบิกค่าใช้จ่าย",
       },
 
     ],
@@ -575,7 +680,7 @@ const ThemeRoutes = [
         </PublicRoute>
       </Suspense>
     ),
-    title: "Login",
+    title: "เข้าสู่ระบบ",
   },
 
   // {
@@ -586,7 +691,7 @@ const ThemeRoutes = [
   //       <Login />
   //     </Suspense>
   //   ),
-  //   title: "Login",
+  //   title: "เข้าสู่ระบบ",
   // },
 
   {
@@ -596,7 +701,7 @@ const ThemeRoutes = [
         <NoConnection />
       </Suspense>
     ),
-    title: "No Connection",
+    title: "ไม่มีการเชื่อมต่อ",
   },
 ];
 

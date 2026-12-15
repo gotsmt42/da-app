@@ -582,7 +582,7 @@ export default function StockPage() {
               <Inventory2 />
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.3 }}>สต๊อกของ · ทรัพย์สินแผนก</Typography>
+              <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: TEXT_MAIN, lineHeight: 1.3 }}>สต๊อกและทรัพย์สิน</Typography>
               <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "block" }, lineHeight: 1.35 }}>
                 ยื่นใบเบิกอิงงาน → ผู้ดูแลคลังอนุมัติ = ตัดยอด · ทรัพย์สินยืมแล้วต้องคืน
               </Typography>

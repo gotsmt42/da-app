@@ -21,11 +21,13 @@ import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { buildAllJobs, jobsByProject, projectKey, duplicateProjectKeys } from "../../utils/customerJobs";
 import CustomerJobsSection from "../CustomerJobsSection";
+import CustomerSalesDocs from "@/features/salesDocs/components/CustomerSalesDocs";
+import { customerFromRegistry } from "@/features/salesDocs/components/CustomerPicker";
 import { useAuth } from "@/features/auth/AuthContext";
 import { can } from "@/shared/utils/roles";
 import {
   TextField, Button, Snackbar, Alert, Box, Stack, Typography, Avatar, IconButton, Tooltip, Skeleton, useMediaQuery,
-  Pagination, Dialog, DialogContent, DialogActions, Table, TableHead, TableBody, TableRow, TableCell,
+  Pagination, Dialog, DialogContent, DialogActions, Table, TableHead, TableBody, TableRow, TableCell, ButtonBase, Collapse,
 } from "@mui/material";
 import { ApartmentRounded as Apartment, AddRounded as Add, EditRounded as Edit, DeleteOutlineRounded as DeleteOutline, CloseRounded as Close, ContentCopyRounded as ContentCopy, PhoneRounded as Phone, EmailRounded as Email, PersonRounded as Person, PlaceRounded as Place, ReceiptRounded as Receipt, FilterAltRounded as FilterAlt } from "@mui/icons-material";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
@@ -40,6 +42,9 @@ import SiteMapLink, { writeCache as writeSiteMapCache } from "@/shared/ui/SiteMa
 import { FORM_FIELD_SX } from "@/shared/ui/SheetSelectField";
 import SiteMapCard from "@/shared/ui/SiteMapCard";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
+import RecordComments from "@/shared/components/comments/RecordComments";
+import RecordTimeline from "@/shared/components/comments/RecordTimeline";
 
 const EMPTY_FORM = { cCompany: "", cSite: "", cEmail: "", cName: "", address: "", tel: "", tax: "" };
 const PAGE_SIZE = 15;
@@ -103,6 +108,22 @@ const CustomerFormDialog = ({ open, mode, data, errors, onChange, onClose, onSub
         <Button variant="contained" onClick={onSubmit} sx={PRIMARY_BTN_SX}>{mode === "add" ? "บันทึกลูกค้าใหม่" : "บันทึกการแก้ไข"}</Button>
       </DialogActions>
     </Dialog>
+  );
+};
+
+/** 🕑 ERP เฟส 5 (14 ธ.ค. 2569): ไทม์ไลน์รวมของลูกค้า (งาน · เอกสารขาย · ความคิดเห็น) — พับไว้ กดดูเมื่อต้องการ */
+const CustomerTimeline = ({ id }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <Box>
+      <ButtonBase onClick={() => setOpen((v) => !v)} aria-expanded={open}
+        sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", textAlign: "left" }}>
+        <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.base, color: INK }}>ไทม์ไลน์ลูกค้า</Typography>
+        <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>{open ? "ซ่อน" : "ดู"}</Typography>
+        <ExpandMoreRounded sx={{ color: C.blue, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }} />
+      </ButtonBase>
+      <Collapse in={open} unmountOnExit><Box sx={{ mt: 0.75 }}><RecordTimeline kind="customer" id={id} /></Box></Collapse>
+    </Box>
   );
 };
 
@@ -172,6 +193,10 @@ const CustomerDetailDialog = ({ row, jobs = [], duplicate = 0, showValue, onClos
             </Box>
           )}
           <CustomerJobsSection jobs={jobs} showValue={showValue} />
+          {/* 🔗 (14 ธ.ค. 2569) เอกสารขายของลูกค้านี้ — ดู PDF ทับหน้า · ออกใบเสนอราคา/ใบวางบิลโดยเติมข้อมูลจากทะเบียน (เฉพาะผู้มีสิทธิ์) */}
+          <CustomerSalesDocs name={row.cCompany || row.cSite} customer={customerFromRegistry(row)} project={row.cSite || ""} zIndex={1400} />
+          <RecordComments refType="customer" refId={row._id} url={`/customers?tab=registry&id=${row._id}`} />
+          <CustomerTimeline id={row._id} />
         </Stack>
       </DialogContent>
       <DialogActions sx={{ px: 2.5, py: 1.5, bgcolor: C.white, borderTop: `1px solid ${LINE}` }}>
@@ -248,6 +273,13 @@ const Customer = () => {
     return (company || site) ? { company: company || "", site: site || "" } : null;
   }, [searchParams]);
   const clearProjectFilter = () => setSearchParams({});
+  // 🔗 ลิงก์จากแจ้งเตือนความคิดเห็น (?tab=registry&id=…) → เปิดกล่องรายละเอียดลูกค้านั้นทันที
+  const linkId = searchParams.get("id") || "";
+  useEffect(() => { if (linkId) setDetailId(linkId); }, [linkId]);
+  const closeDetail = () => {
+    setDetailId("");
+    if (linkId) { const n = new URLSearchParams(searchParams); n.delete("id"); setSearchParams(n, { replace: true }); }
+  };
 
   const [searchTerm, setSearchTerm] = useState("");
   const [customers, setCustomers] = useState([]);
@@ -317,7 +349,8 @@ const Customer = () => {
   // "ไม่สามารถเพิ่ม/แก้ไขลูกค้าได้" ทุกกรณี ผู้ใช้ไม่รู้เลยว่าที่จริงคือชื่อซ้ำ ไม่ใช่ error อื่น
   const getSaveErrorMessage = (error) =>
     error?.response?.status === 409
-      ? (error.response.data || "มีบริษัทและโครงการนี้อยู่แล้ว ห้ามซ้ำกัน")
+      // 🔁 (10 ธ.ค. 2569) server ตอบ JSON { message } เมื่อชื่อตรงกับลูกค้าเดิม (รวมชื่อที่พิมพ์ต่างกัน) — บอกชื่อในทะเบียน
+      ? (error.response.data?.message || (typeof error.response.data === "string" && error.response.data) || "มีบริษัทและโครงการนี้อยู่แล้ว ห้ามซ้ำกัน")
       : "กรุณาลองใหม่อีกครั้ง";
 
   /** บันทึกพิกัดผ่านเส้นทางกลาง (ตรวจลิงก์ให้) — คืนข้อความผิดพลาดถ้าลิงก์ใช้ไม่ได้ */
@@ -660,9 +693,9 @@ const Customer = () => {
       </Box>
 
       {detailRow && (
-        <CustomerDetailDialog row={detailRow} jobs={jobsOfRow(detailRow)} duplicate={dupCount(detailRow)} showValue={showValue} fullScreen={isSmallScreen} onClose={() => setDetailId("")}
+        <CustomerDetailDialog row={detailRow} jobs={jobsOfRow(detailRow)} duplicate={dupCount(detailRow)} showValue={showValue} fullScreen={isSmallScreen} onClose={closeDetail}
           onMapSaved={() => fetchCustomers(true)}
-          onEdit={(r) => { setDetailId(""); handleEditOpen(r); }} onDelete={(id) => { setDetailId(""); handleDeleteRow(id); }} />
+          onEdit={(r) => { closeDetail(); handleEditOpen(r); }} onDelete={(id) => { closeDetail(); handleDeleteRow(id); }} />
       )}
       <CustomerFormDialog open={modalOpenInsert} mode="add" data={newCustomerData} errors={formErrors} onChange={handleChange}
         onClose={() => setModalOpenInsert(false)} onSubmit={handleAddCustomer} fullScreen={isSmallScreen} />

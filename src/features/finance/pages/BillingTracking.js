@@ -14,8 +14,11 @@
  *    • ?jobId= (จากหน้างานเข้า/แจ้งเตือน) → เปิดกล่องจัดการบิลของงานนั้นทันที + ไฮไลต์แถว
  *    • โครงชุดเดียวกับทุกหน้า (PageKit): หัวเพจ → ตัวเลขสรุป → แถบสถานะ → ค้นหา → ตาราง (มือถือเป็นการ์ด) → แบ่งหน้า
  *    • ตาราง: วันที่ · งาน · ลูกค้า/โครงการ · ใบวางบิล (เลขที่/วันที่/เปิดไฟล์) · ครบกำหนด · ยอด/ค้างรับ · สถานะ · ปุ่มสิ่งที่ต้องทำ
+ * 🎨 (15 ธ.ค. 2569 ผู้ใช้: "ปรับหน้าตาและการจัดวาง … ให้สอดคล้อง") หน้าตาชุดเดียวกับแท็บติดตามใบเสนอราคา:
+ *    ค้นหา → แถบสถานะ → ตาราง · "ลูกค้า / งาน" รวมช่องเดียว · เลิกแถบสีซ้ายทุกแถว (สีเหลือแค่ป้ายสถานะ)
+ *    ปุ่มในแถวเป็นตัวอักษรน้ำเงิน (เดิมปุ่มทึบทุกแถว ดูรก) · มือถือเป็นการ์ดขาวเงานุ่มแบบเดียวกัน
  */
-import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { MobileStatusPills, SOFT_CARD_XS, MOBILE_GUTTER } from "@/shared/ui/MobileListKit";
 import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
@@ -28,6 +31,9 @@ import { RefreshRounded as Refresh, ReceiptLongRounded as ReceiptLong, ChevronRi
 import { useAuth } from "@/features/auth/AuthContext";
 import EventService from "@/shared/services/EventService";
 import BillingDialog from "../components/BillingDialog";
+import { SalesDocChips } from "@/features/salesDocs/components/SalesDocChain";
+import { FINANCE_LINK_TYPES } from "@/features/salesDocs/components/LinkedSalesDocs";
+import useSalesDocPeek from "@/features/salesDocs/components/useSalesDocPeek";
 import { billingStatus, baht, round2, BILLING_STATE_META } from "@/shared/utils/billing";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { can } from "@/shared/utils/roles";
@@ -67,9 +73,9 @@ const stateColor = (status) => (status.state === "not_invoiced" ? C.amber : BILL
 const StatePill = ({ status }) => {
   const color = stateColor(status);
   return (
-    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 26, px: 1.1, borderRadius: 99, whiteSpace: "nowrap",
-      bgcolor: alpha(color, 0.12), color, border: `1px solid ${alpha(color, 0.35)}`, fontSize: FS.sm, fontWeight: FW.bold }}>
-      <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: color }} />{status.label}
+    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 24, px: 1, borderRadius: 99, whiteSpace: "nowrap",
+      bgcolor: alpha(color, 0.08), color, fontSize: FS.xs, fontWeight: FW.semi }}>
+      <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: color }} />{status.label}
     </Box>
   );
 };
@@ -77,13 +83,22 @@ const StatePill = ({ status }) => {
 const lastInvoiceFile = (e) => { const f = e.invoiceFiles || []; return f[f.length - 1] || null; };
 const SUB = { fontSize: FS.xs, color: MUTED, lineHeight: 1.45 };
 
-/** เลขที่/วันที่ใบวางบิล + ปุ่มเปิดไฟล์ใบวางบิล */
-function InvoiceInfo({ e, status }) {
+/**
+ * เลขที่/วันที่ใบวางบิล + ปุ่มเปิดไฟล์ใบวางบิล
+ * 🔗 (15 ธ.ค. 2569 ผู้ใช้: "เอกสารที่ออกจากระบบให้สามารถเชื่อมโยงกัน และดูข้อมูลได้ง่าย") ใบจากเมนูเอกสารขาย
+ *    (ใบวางบิล · ใบกำกับ · ใบเสร็จ · ลด/เพิ่มหนี้) แสดงเป็นเลขที่ลิงก์ + สถานะ แตะแล้วเปิด PDF ทับหน้านี้
+ */
+const sysFinance = (e) => (e.salesDocLinks || []).filter((l) => FINANCE_LINK_TYPES.includes(l.docType) && l.status !== "cancelled");
+function InvoiceInfo({ e, status, onPeek }) {
   const f = lastInvoiceFile(e);
-  if (status.state === "not_invoiced" && !f) return <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amber }}>ยังไม่วางบิล</Typography>;
+  const sys = sysFinance(e);
+  const manualNo = e.billing?.invoiceNo && !sys.some((l) => l.docNumber === e.billing.invoiceNo) ? e.billing.invoiceNo : "";
+  // ยังไม่มีเอกสาร = ขีดจาง (ป้ายสถานะบอก "ยังไม่วางบิล" อยู่แล้ว ไม่ต้องซ้ำ)
+  if (status.state === "not_invoiced" && !f && !sys.length) return <Typography sx={{ fontSize: FS.sm, color: C.faint }}>—</Typography>;
   return (
     <Box>
-      <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{e.billing?.invoiceNo || "ไม่มีเลขที่"}</Typography>
+      <SalesDocChips links={e.salesDocLinks} types={FINANCE_LINK_TYPES} onPeek={onPeek} />
+      {(manualNo || !sys.length) && <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{manualNo || "ไม่มีเลขที่"}</Typography>}
       {e.billing?.invoicedAt && <Typography sx={SUB}>วางบิล {formatThai(moment(e.billing.invoicedAt), "D MMM YY")}</Typography>}
       {f && (
         <Box component="a" href={f.fileUrl} target="_blank" rel="noreferrer" onClick={(ev) => ev.stopPropagation()} title={f.fileName}
@@ -95,15 +110,61 @@ function InvoiceInfo({ e, status }) {
   );
 }
 
-function ActionBtn({ status, onClick }) {
+function ActionBtn({ status, onClick, pill = false }) {
   const a = actionOf(status.state);
-  const color = a.color || BLUE;
+  const color = a.primary ? BLUE : MUTED;
+  // มือถือ: ปุ่มเม็ดยา (ทึบเฉพาะสิ่งที่ต้องทำ) · จอคอม: ตัวอักษร (ชุดเดียวกับตารางใบเสนอราคา)
+  if (pill) {
+    return (
+      <Button disableElevation onClick={(ev) => { ev.stopPropagation(); onClick(); }}
+        sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.semi, fontSize: FS.md, borderRadius: 99, height: 40, px: 2.5,
+          ...(a.primary ? { bgcolor: BLUE, color: C.white, "&:hover": { bgcolor: C.blueDark } } : { color: C.text, border: `1px solid ${C.lineStrong}`, bgcolor: C.white }) }}>
+        {a.label}
+      </Button>
+    );
+  }
   return (
-    <Button size="small" onClick={(ev) => { ev.stopPropagation(); onClick(); }}
-      sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, height: 32, px: 1.5, whiteSpace: "nowrap", boxShadow: "none",
-        ...(a.primary ? { bgcolor: color, color: C.white, "&:hover": { bgcolor: color, filter: "brightness(.92)" } } : { color, border: `1px solid ${alpha(color, 0.4)}` }) }}>
+    <Button size="small" className="bt-act" onClick={(ev) => { ev.stopPropagation(); onClick(); }}
+      sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, height: 30, px: 1.25, whiteSpace: "nowrap", color, "&:hover": { bgcolor: alpha(color, 0.12) } }}>
       {a.label}
     </Button>
+  );
+}
+
+/** ลูกค้า (หนา) · โครงการ · ชนิดงาน + ชื่องาน + เลขที่งาน — ชุดเดียวกับตารางใบเสนอราคา */
+function CustomerJob({ e }) {
+  const site = e.site && e.site !== e.company ? e.site : "";
+  return (
+    <>
+      <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.35, overflowWrap: "anywhere" }}>{e.company || e.site || "ไม่ระบุลูกค้า"}</Typography>
+      {site && e.company && <Typography sx={{ ...SUB, overflowWrap: "anywhere" }}>{site}</Typography>}
+      <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" sx={{ mt: 0.6, columnGap: 0.75, rowGap: 0.4 }}>
+        <JobKindTag event={e} />
+        <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text }}>{[e.title, e.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
+        {(e.jobNo || e.contractNo) && <Typography component="span" sx={{ fontSize: FS.xs, color: C.faint }}>{e.jobNo || `สัญญา ${e.contractNo}`}</Typography>}
+      </Stack>
+    </>
+  );
+}
+
+/** ครบกำหนดชำระ + เลย/อีกกี่วัน */
+function DueInfo({ e, status, inline = false }) {
+  if (!e.billing?.dueAt) return inline ? null : <Typography sx={{ fontSize: FS.sm, color: C.faint }}>—</Typography>;
+  const late = status.state === "overdue";
+  const left = Math.max(0, moment(e.billing.dueAt).startOf("day").diff(moment().startOf("day"), "days"));
+  const tail = late ? `เลย ${status.overdueDays} วัน` : status.state !== "paid" ? `อีก ${left} วัน` : "";
+  if (inline) {
+    return (
+      <Typography sx={{ fontSize: FS.base, color: C.text }}>
+        ครบกำหนด {formatThai(moment(e.billing.dueAt), "D MMM YY")}{tail && <Box component="span" sx={{ color: late ? C.red : MUTED, fontWeight: late ? FW.semi : FW.regular }}> · {tail}</Box>}
+      </Typography>
+    );
+  }
+  return (
+    <>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: late ? C.red : INK_2 }}>{formatThai(moment(e.billing.dueAt), "D MMM YY")}</Typography>
+      {tail && <Typography sx={{ ...SUB, ...(late ? { color: C.red, fontWeight: FW.semi } : {}) }}>{tail}</Typography>}
+    </>
   );
 }
 
@@ -117,6 +178,8 @@ export default function BillingTracking() {
 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+  const docPeek = useSalesDocPeek();
+  const peekDoc = (l) => docPeek.peek(String(l.docId), l.docType);
   const [search, setSearch] = useState("");
   /* เปิดแท็บที่ลิงก์เจาะจงมา (?status=overdue จากแจ้งเตือน) — ใช้ชื่อ status ไม่ใช่ tab (tab = แท็บหน้ารวมการเงิน) */
   const [tab, setTab] = useState(() => {
@@ -166,9 +229,10 @@ export default function BillingTracking() {
   }, [highlight]);
 
   const counts = useMemo(() => {
-    const c = { not_invoiced: 0, unpaid: 0, partial: 0, overdue: 0, paid: 0, all: rows.length };
+    const c = { not_invoiced: 0, unpaid: 0, partial: 0, overdue: 0, paid: 0, all: rows.length, notInvoicedAll: 0 };
     rows.forEach(({ event, status }) => {
       if (status.state === "not_invoiced") {
+        c.notInvoicedAll += 1;
         if (event.status === DONE_STATUS) c.not_invoiced += 1;
         return;
       }
@@ -203,7 +267,7 @@ export default function BillingTracking() {
     }
     if (kw) {
       list = list.filter(({ event: e }) =>
-        [e.company, e.site, e.title, e.system, e.contractNo, e.jobNo, e.billing?.invoiceNo]
+        [e.company, e.site, e.title, e.system, e.contractNo, e.jobNo, e.billing?.invoiceNo, ...(e.salesDocLinks || []).map((l) => l.docNumber)]
           .some((v) => (v || "").toLowerCase().includes(kw)));
     }
     const rank = { overdue: 0, partial: 1, not_invoiced: 2, unpaid: 3, paid: 4 };
@@ -240,8 +304,8 @@ export default function BillingTracking() {
   if (authLoading) return null;
   if (!canAccess) return <Navigate to="/dashboard" replace />;
 
-  const th = { textAlign: "left", fontSize: FS.xs, fontWeight: FW.bold, color: MUTED, px: 1.25, py: 1.1, borderBottom: `1px solid ${LINE}`, whiteSpace: "nowrap", bgcolor: SURFACE };
-  const td = { fontSize: FS.base, color: INK_2, px: 1.25, py: 1.2, borderBottom: `1px solid ${LINE}`, verticalAlign: "top" };
+  const th = { textAlign: "left", fontSize: FS.xs, fontWeight: FW.semi, color: MUTED, px: 1.5, py: 1, borderBottom: `1px solid ${LINE}`, whiteSpace: "nowrap", bgcolor: SURFACE };
+  const td = { fontSize: FS.base, color: INK_2, px: 1.5, py: 1.25, borderBottom: `1px solid ${C.fill}`, verticalAlign: "top" };
 
   return (
     <Box sx={PAGE_SX}>
@@ -249,17 +313,17 @@ export default function BillingTracking() {
         actions={<Tooltip title="โหลดข้อมูลใหม่"><IconButton onClick={() => load()} sx={ICON_BTN_SX}><Refresh fontSize="small" /></IconButton></Tooltip>} />
 
       <KpiRow columns={4}>
-        <Kpi label="วางบิลแล้ว (สุทธิ)" value={loading ? "…" : baht(totals.invoiced)} />
-        <Kpi label="รับเงินแล้ว" value={loading ? "…" : baht(totals.received)} />
-        <Kpi label="ค้างรับ" value={loading ? "…" : baht(totals.outstanding)} onClick={() => setTab("unpaid")} active={tab === "unpaid"} />
-        <Kpi label="เลยกำหนดชำระ" value={loading ? "…" : baht(totals.overdue)} alert={totals.overdue > 0} onClick={() => setTab("overdue")} active={tab === "overdue"} />
+        <Kpi label="วางบิลแล้ว (สุทธิ)" value={loading ? "…" : baht(totals.invoiced)} sub={`${counts.all - counts.notInvoicedAll} ใบ`} />
+        <Kpi label="รับเงินแล้ว" value={loading ? "…" : baht(totals.received)} sub={`ชำระครบ ${counts.paid} ใบ`} onClick={() => setTab("paid")} active={tab === "paid"} />
+        <Kpi label="ค้างรับ" value={loading ? "…" : baht(totals.outstanding)} sub={`${counts.unpaid + counts.partial + counts.overdue} ใบ`} onClick={() => setTab("unpaid")} active={tab === "unpaid"} />
+        <Kpi label="เลยกำหนดชำระ" value={loading ? "…" : baht(totals.overdue)} sub={`${counts.overdue} ใบ`} alert={totals.overdue > 0} onClick={() => setTab("overdue")} active={tab === "overdue"} />
       </KpiRow>
 
-      {/* แถบสถานะ — จุดสี + จำนวน · กดเพื่อกรอง */}
-      <MobileStatusPills value={tab} onChange={setTab}
-        items={TABS.map((t) => ({ value: t.key, label: t.label, count: counts[t.key] ?? 0, alert: t.key === "attention" || t.key === "overdue" }))} />
+      <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาลูกค้า / โครงการ / เลขที่งาน / เลขที่เอกสาร" />
 
-      <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาลูกค้า / โครงการ / เลขที่งาน / เลขที่ใบวางบิล" />
+      {/* แถบสถานะ — จุดสี + จำนวน · กดเพื่อกรอง (ลำดับเดียวกับแท็บใบเสนอราคา: ค้นหา → สถานะ → รายการ) */}
+      <MobileStatusPills value={tab} onChange={setTab}
+        items={TABS.map((t) => ({ value: t.key, label: t.label, color: t.color, count: counts[t.key] ?? 0, alert: t.key === "attention" || t.key === "overdue" }))} />
 
       {loading ? (
         <Stack spacing={1}>{[1, 2, 3, 4].map((i) => <Skeleton key={i} variant="rounded" height={64} sx={{ borderRadius: 3 }} />)}</Stack>
@@ -267,29 +331,38 @@ export default function BillingTracking() {
         <EmptyState icon={<ReceiptLong />} title="ไม่พบรายการในหมวดนี้" hint={tab === "attention" ? "ไม่มีบิลที่ต้องตาม 🎉" : undefined} />
       ) : isMobile ? (
         <>
-          <Stack spacing={1}>
+          <Stack spacing={1.25} sx={MOBILE_GUTTER}>
             {pg.rows.map(({ event: e, status }) => {
               const color = stateColor(status);
+              const site = e.site && e.site !== e.company ? e.site : "";
               return (
+                // การ์ดขาวเงานุ่ม ชุดเดียวกับแท็บใบเสนอราคา: สถานะ → ลูกค้า + ยอด → เอกสาร · ครบกำหนด → ปุ่ม
                 <Box key={e._id} id={`bill-${e._id}`} onClick={() => setTarget(e)} role="button"
-                  sx={{ p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderLeft: `3px solid ${color}`, borderRadius: 3, cursor: "pointer",
-                    ...(highlight === String(e._id) ? { outline: `3px solid ${BLUE}`, outlineOffset: 2 } : {}) }}>
-                  <Stack direction="row" gap={1} alignItems="flex-start">
+                  sx={{ ...SOFT_CARD_XS, p: 2, cursor: "pointer", ...(highlight === String(e._id) ? { outline: `3px solid ${BLUE}`, outlineOffset: 2 } : {}) }}>
+                  <Stack direction="row" alignItems="center" gap={0.75} sx={{ color }}>
+                    <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "currentColor", flexShrink: 0 }} />
+                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi }}>{status.label}</Typography>
+                    {(e.jobNo || e.contractNo) && <Typography noWrap sx={{ fontSize: FS.xs, color: C.faint }}>{e.jobNo || `สัญญา ${e.contractNo}`}</Typography>}
+                  </Stack>
+                  <Stack direction="row" gap={1.5} alignItems="flex-start" sx={{ mt: 1 }}>
                     <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <JobKindTag event={e} />
-                      <Typography sx={{ mt: 0.5, fontWeight: FW.bold, fontSize: FS.md, color: INK }}>{e.company || e.site || "ไม่ระบุลูกค้า"}</Typography>
-                      <Typography noWrap sx={SUB}>{[e.site !== e.company ? e.site : "", e.title, e.system].filter(Boolean).join(" · ")}</Typography>
+                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: INK, lineHeight: 1.35, overflowWrap: "anywhere" }}>{e.company || e.site || "ไม่ระบุลูกค้า"}</Typography>
+                      <Typography sx={{ mt: 0.25, fontSize: FS.base, color: C.sub, lineHeight: 1.5 }}>{[e.company ? site : "", e.title, e.system].filter(Boolean).join(" · ")}</Typography>
                     </Box>
                     <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: status.net ? INK : C.faint }}>{status.net ? baht(status.net) : "—"}</Typography>
-                      {status.outstanding > 0 && status.state !== "paid" && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color }}>ค้าง {baht(status.outstanding)}</Typography>}
+                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.xl, lineHeight: 1.25, color: status.net ? INK : C.faint, fontVariantNumeric: "tabular-nums" }}>{status.net ? baht(status.net) : "ยังไม่มียอด"}</Typography>
+                      {status.net > 0 && (status.outstanding > 0 && status.state !== "paid"
+                        ? <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color }}>ค้าง {baht(status.outstanding)}</Typography>
+                        : <Typography sx={{ fontSize: FS.xs, color: C.green, fontWeight: FW.semi }}>รับครบแล้ว</Typography>)}
                     </Box>
                   </Stack>
-                  <Box sx={{ mt: 0.75 }}><InvoiceInfo e={e} status={status} /></Box>
-                  <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1, pt: 1, borderTop: `1px solid ${LINE}` }}>
-                    <StatePill status={status} />
+                  <Stack gap={0.5} sx={{ mt: 1.25 }}>
+                    {(status.state !== "not_invoiced" || sysFinance(e).length > 0 || lastInvoiceFile(e)) && <InvoiceInfo e={e} status={status} onPeek={peekDoc} />}
+                    <DueInfo e={e} status={status} inline />
+                  </Stack>
+                  <Stack direction="row" alignItems="center" sx={{ mt: 1.5 }}>
                     <Box sx={{ flex: 1 }} />
-                    <ActionBtn status={status} onClick={() => setTarget(e)} />
+                    <ActionBtn status={status} onClick={() => setTarget(e)} pill />
                   </Stack>
                 </Box>
               );
@@ -300,10 +373,10 @@ export default function BillingTracking() {
       ) : (
         <>
           <Box ref={fitTable} sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-            <Box component="table" sx={{ width: "100%", minWidth: 1200, borderCollapse: "collapse" }}>
+            <Box component="table" sx={{ width: "100%", minWidth: 980, borderCollapse: "collapse" }}>
               <thead>
-                <tr>{["วันที่เข้างาน", "งาน", "ลูกค้า / โครงการ", "ใบวางบิล", "ครบกำหนดชำระ", "ยอดสุทธิ / ค้างรับ", "สถานะ", ""].map((h, i) => (
-                  <Box component="th" key={i} sx={{ ...th, ...(i === 5 ? { textAlign: "right" } : {}) }}>{h}</Box>
+                <tr>{["วันที่เข้างาน", "ลูกค้า / งาน", "เอกสาร (วางบิล · ใบเสร็จ)", "ครบกำหนดชำระ", "ยอดสุทธิ / ค้างรับ", "สถานะ", ""].map((h, i) => (
+                  <Box component="th" key={i} sx={{ ...th, ...(i === 4 ? { textAlign: "right" } : {}), width: [96, "auto", 200, 130, 150, 140, "1%"][i] }}>{h}</Box>
                 ))}</tr>
               </thead>
               <tbody>
@@ -312,41 +385,25 @@ export default function BillingTracking() {
                   const hl = highlight === String(e._id);
                   return (
                     <Box component="tr" key={e._id} id={`bill-${e._id}`} onClick={() => setTarget(e)}
-                      sx={{ cursor: "pointer", scrollMarginTop: "90px", bgcolor: hl ? alpha(BLUE, 0.06) : C.white, "&:hover": { bgcolor: hl ? alpha(BLUE, 0.08) : SURFACE },
-                        "&:last-child td": { borderBottom: 0 }, boxShadow: `inset 3px 0 0 ${color}` }}>
+                      sx={{ cursor: "pointer", scrollMarginTop: "90px", transition: "background-color .12s", bgcolor: hl ? alpha(BLUE, 0.06) : C.white,
+                        "&:hover": { bgcolor: hl ? alpha(BLUE, 0.08) : SURFACE }, "&:hover .bt-act": { bgcolor: alpha(BLUE, 0.1) }, "&:last-child td": { borderBottom: 0 } }}>
                       <Box component="td" sx={{ ...td, width: 96 }}><DateCell start={e.start} end={e.end} allDay={e.allDay} /></Box>
-                      <Box component="td" sx={{ ...td, minWidth: 190, maxWidth: 240 }}>
-                        <JobKindTag event={e} />
-                        <Typography sx={{ mt: 0.5, fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{[e.title, e.system].filter(Boolean).join(" · ") || "งาน"}</Typography>
-                        {(e.jobNo || e.contractNo) && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.faint }}>{e.jobNo || `สัญญา ${e.contractNo}`}</Typography>}
-                      </Box>
-                      <Box component="td" sx={{ ...td, minWidth: 180, maxWidth: 240 }}>
-                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK, overflowWrap: "anywhere" }}>{e.company || "ไม่ระบุลูกค้า"}</Typography>
-                        {e.site && e.site !== e.company && <Typography sx={{ ...SUB, overflowWrap: "anywhere" }}>{e.site}</Typography>}
-                      </Box>
-                      <Box component="td" sx={{ ...td, minWidth: 150 }}><InvoiceInfo e={e} status={status} /></Box>
-                      <Box component="td" sx={{ ...td, whiteSpace: "nowrap" }}>
-                        {e.billing?.dueAt ? (
-                          <>
-                            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: status.state === "overdue" ? C.red : INK_2 }}>{formatThai(moment(e.billing.dueAt), "D MMM YY")}</Typography>
-                            {status.state === "overdue" && <Typography sx={{ ...SUB, color: C.red, fontWeight: FW.bold }}>เลย {status.overdueDays} วัน</Typography>}
-                            {status.state !== "paid" && status.state !== "overdue" && <Typography sx={SUB}>อีก {Math.max(0, moment(e.billing.dueAt).startOf("day").diff(moment().startOf("day"), "days"))} วัน</Typography>}
-                          </>
-                        ) : <Typography sx={{ fontSize: FS.sm, color: C.lineStrong }}>—</Typography>}
-                      </Box>
+                      <Box component="td" sx={{ ...td, minWidth: 220 }}><CustomerJob e={e} /></Box>
+                      <Box component="td" sx={{ ...td, minWidth: 170 }}><InvoiceInfo e={e} status={status} onPeek={peekDoc} /></Box>
+                      <Box component="td" sx={{ ...td, whiteSpace: "nowrap" }}><DueInfo e={e} status={status} /></Box>
                       <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap" }}>
-                        {status.state === "not_invoiced" ? <Typography sx={{ fontSize: FS.sm, color: C.faint }}>ยังไม่มียอด</Typography> : (
+                        {status.state === "not_invoiced" ? <Typography sx={{ fontSize: FS.sm, color: C.faint }}>—</Typography> : (
                           <>
                             <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, fontVariantNumeric: "tabular-nums" }}>{baht(status.net)}</Typography>
                             {status.outstanding > 0 && status.state !== "paid"
-                              ? <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color }}>ค้าง {baht(status.outstanding)}</Typography>
+                              ? <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color }}>ค้าง {baht(status.outstanding)}</Typography>
                               : <Typography sx={{ ...SUB, color: C.green, fontWeight: FW.semi }}>รับครบแล้ว</Typography>}
                           </>
                         )}
                       </Box>
-                      <Box component="td" sx={{ ...td, minWidth: 140 }}><StatePill status={status} /></Box>
-                      <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap" }}>
-                        <Stack direction="row" alignItems="center" gap={0.5} justifyContent="flex-end">
+                      <Box component="td" sx={td}><StatePill status={status} /></Box>
+                      <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap", width: "1%" }}>
+                        <Stack direction="row" alignItems="center" gap={0.25} justifyContent="flex-end">
                           <ActionBtn status={status} onClick={() => setTarget(e)} />
                           <ChevronRight sx={{ fontSize: 20, color: C.lineStrong }} />
                         </Stack>
@@ -363,6 +420,7 @@ export default function BillingTracking() {
 
       {/* ── กล่องจัดการใบวางบิล ─────────────────────────────────────────── */}
       <BillingDialog event={target} onClose={() => setTarget(null)} onSaved={handleSaved} />
+      {docPeek.dialog}
     </Box>
   );
 }

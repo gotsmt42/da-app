@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   Box, Stack, Typography, Chip, TextField, InputAdornment, Button, Table, TableHead, TableRow,
-  TableCell, TableBody, useMediaQuery, Skeleton, Alert, IconButton, Pagination, Avatar,
+  TableCell, TableBody, useMediaQuery, Skeleton, Alert, IconButton, Pagination, Avatar, Tooltip,
   ToggleButtonGroup, ToggleButton, Drawer,
 } from "@mui/material";
 import { SearchRounded as Search, AddRounded as Add, WarningAmberRounded as WarningAmber, ChevronRightRounded as ChevronRight, InboxRounded as Inbox, CloseRounded as Close, AppsRounded as Apps } from "@mui/icons-material";
@@ -27,6 +27,7 @@ import ViewTiles from "@/shared/ui/ViewTiles";
 import ExpenseBulkPrint from "./ExpenseBulkPrint";
 import ExportPdfButton from "@/shared/ui/ExportPdfButton";
 import ResponsibleSummary from "@/shared/ui/ResponsibleSummary";
+import { MobileSearch, MobileStatusPills, MobileFilterRow, MobileFilterPill } from "@/shared/ui/MobileListKit";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
 import UserAvatar from "@/shared/ui/UserAvatar";
@@ -279,7 +280,7 @@ const DesktopTable = ({ rows, onOpen, avatars }) => (
 export default function ExpenseList({
   mode, status: statusProp, claimType = "all", onClaimTypeChange, onStatusChange, onOpen, onCreate, reloadKey,
   // ✅ มือถือ: ปุ่มเปิดตัวกรองอยู่บนหัวเพจ (ExpensesPage) — แผงค้นหา/ตัวกรองเปิดเป็นแผ่นล่าง (bottom sheet)
-  mobileFiltersOpen = false, onMobileFiltersClose, onActiveFiltersChange,
+  mobileFiltersOpen = false, onMobileFiltersClose, onActiveFiltersChange, onMobileFiltersOpen,
 }) {
   const isDesktop = useMediaQuery("(min-width:900px)");
   const { can } = usePermissions();
@@ -410,7 +411,6 @@ export default function ExpenseList({
   // จำนวนตัวกรองที่เปิดอยู่ — ป้ายตัวเลขบนปุ่มตัวกรองของหัวเพจ (มือถือ)
   const activeFilterCount = (q.trim() ? 1 : 0) + (person !== "all" ? 1 : 0) + (period !== "all" ? 1 : 0) + (kind === "claim" && claimType !== "all" ? 1 : 0)
     + (kind && status !== "all" ? 1 : 0);
-  const statusLabel = status === "overdue" ? "เลยกำหนดเคลียร์" : kind && status !== "all" ? String(statusMeta(status, kind).label).split(" · ")[0] : "";
   useEffect(() => { onActiveFiltersChange?.(activeFilterCount); }, [activeFilterCount]); // eslint-disable-line react-hooks/exhaustive-deps
   // ✅ มือถือ: เลือกสถานะ/ผู้เบิก/ช่วงเวลา/ชนิดใบแล้วปิดแผ่นทันที (ช่องค้นหาไม่ปิด — ยังพิมพ์อยู่)
   useCloseOnPick(mobileFiltersOpen, () => onMobileFiltersClose?.(), { status, person, period, claimType });
@@ -422,7 +422,7 @@ export default function ExpenseList({
         ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none" }
         : { "& > *": { width: "100%" } }}
     >
-      <TextField
+      {isDesktop && <TextField
         size="small" placeholder="ค้นหาเลขที่ / เรื่อง / ผู้เบิก / งาน" value={q} onChange={(ev) => setQ(ev.target.value)}
         sx={{
           flex: 1, minWidth: 0,
@@ -436,7 +436,7 @@ export default function ExpenseList({
             </InputAdornment>
           ) : null,
         }}
-      />
+      />}
       {/* ⚠️ มือถือ: ห่อบรรทัด — ปุ่มชนิดใบเคลมเต็มแถว แล้ว select ผู้เบิก/ช่วงเวลาแบ่งครึ่งแถวถัดไป (เดิมล้นจอ) */}
       <Stack direction="row" spacing={1} useFlexGap alignItems="center" sx={{ minWidth: 0, flexWrap: { xs: "wrap", md: "nowrap" } }}>
         {/* ชนิดใบเคลม — ปุ่มแบ่งส่วนในแถวเดียวกัน (เดิมเป็นชิปอีกแถวแยก) */}
@@ -457,7 +457,7 @@ export default function ExpenseList({
             {CLAIM_TYPE_FILTERS.map((t) => <ToggleButton key={t.value} value={t.value}>{t.label}</ToggleButton>)}
           </ToggleButtonGroup>
         )}
-        {/* ✅ มือถือ: ผู้เบิกเป็น select (แผงการ์ดใช้บนจอใหญ่เท่านั้น) */}
+        {/* ✅ ช่องเลือกผู้เบิก — (10 ธ.ค. 2569 ผู้ใช้: "อันนี้ไม่ต้องเอาออก ให้คงไว้ใช้งานง่าย") คงไว้ทั้งจอคอมและมือถือ */}
         {showPeople && (
           <PersonSelectField
             label="ผู้เบิก" title="เลือกผู้เบิก" value={person} onChange={setPerson}
@@ -505,6 +505,12 @@ export default function ExpenseList({
     // 🔁 (24 ต.ค. 2569 ผู้ใช้: "ส่วนหัวรกเกินไป ให้กะทัดรัด") การ์ดสถานะแบบบรรทัดเดียว
     return <ViewTiles compact value={status} onChange={setStatus} isMobile={!isDesktop} groups={[{ title: "", items }]} />;
   })();
+  // มือถือ: เม็ดสถานะบนหน้า (ชุดเดียวกับการ์ดสถานะจอคอม — ชื่อสั้น)
+  const mobileStatusItems = kind && ["all", ...(kind === "advance" ? ["overdue"] : []), ...STATUS_FILTERS[kind]]
+    .filter((s) => s === "all" || s === status || (counts[s] || 0) > 0)
+    .map((s) => (s === "all" ? { value: "all", label: "ทั้งหมด", count: counts.all || 0 }
+      : s === "overdue" ? { value: "overdue", label: "เลยกำหนด", count: counts.overdue || 0, alert: true }
+        : { value: s, label: String(statusMeta(s, kind).label).split(" · ")[0], count: counts[s] || 0, alert: s === "rejected" }));
 
   const renderRows = (list) => (isDesktop
     ? <DesktopTable rows={list} onOpen={onOpen} avatars={avatars} />
@@ -522,24 +528,30 @@ export default function ExpenseList({
     <Box ref={topRef} sx={{ pt: 2, scrollMarginTop: 72 }}>
       {isDesktop ? filterBar : (
         <>
-          {/* ── มือถือ: ตัวกรองที่เปิดอยู่เป็นชิปกดลบได้ (แผงเต็มอยู่ในแผ่นล่าง เปิดจากปุ่มบนหัวเพจ) ── */}
-          {activeFilterCount > 0 && (
-            <Stack direction="row" spacing={0.75} useFlexGap sx={{ mb: 1.25, flexWrap: "wrap" }}>
-              {statusLabel && <Chip size="small" label={`สถานะ: ${statusLabel}`} onDelete={() => setStatus("all")} sx={{ fontWeight: FW.semi }} />}
-              {q.trim() && <Chip size="small" label={`ค้นหา: ${q.trim()}`} onDelete={() => setQ("")} sx={{ fontWeight: FW.semi, maxWidth: "100%" }} />}
-              {person !== "all" && <Chip size="small" label={`ผู้เบิก: ${selectedName === "all" ? "-" : selectedName}`} onDelete={() => setPerson("all")} sx={{ fontWeight: FW.semi }} />}
-              {period !== "all" && <Chip size="small" label={PERIODS.find((x) => x.value === period)?.label} onDelete={() => setPeriod("all")} sx={{ fontWeight: FW.semi }} />}
-              {kind === "claim" && claimType !== "all" && onClaimTypeChange && (
-                <Chip size="small" label={CLAIM_TYPE_FILTERS.find((x) => x.value === claimType)?.label} onDelete={() => onClaimTypeChange("all")} sx={{ fontWeight: FW.semi }} />
+          {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือด้วยให้ดูง่ายใช้งานง่าย และให้เอาช่องค้นหามาไว้หน้าแรก")
+              แบบเดียวกับหน้าอื่นทั้งแอป: ช่องค้นหา → เม็ดสถานะ (เลื่อนซ้าย-ขวา) → เม็ดตัวกรอง (ชนิดใบ · ผู้เบิก · ช่วงเวลา)
+              — เดิมต้องกดปุ่มตัวกรองบนหัวเพจก่อนถึงจะค้นหาได้ */}
+          <MobileSearch value={q} onChange={setQ} placeholder={mode === "inbox" ? "ค้นหาเลขที่ เรื่อง ผู้เบิก" : "ค้นหาเลขที่ เรื่อง ผู้เบิก งาน"} />
+          {mobileStatusItems && <MobileStatusPills value={status} onChange={setStatus} items={mobileStatusItems} />}
+          {(mode !== "inbox" || kind === "claim") && (
+            <MobileFilterRow count={(person !== "all" ? 1 : 0) + (period !== "all" ? 1 : 0) + (kind === "claim" && claimType !== "all" ? 1 : 0)} onOpen={() => onMobileFiltersOpen?.()}>
+              {kind === "claim" && onClaimTypeChange && (
+                <MobileFilterPill on={claimType !== "all"} label={claimType === "all" ? "ทุกชนิดใบ" : CLAIM_TYPE_FILTERS.find((x) => x.value === claimType)?.label} onClick={() => onMobileFiltersOpen?.()} />
               )}
-            </Stack>
+              {showPeople && (
+                <MobileFilterPill on={person !== "all"} label={person !== "all" ? (selectedName === "all" ? "ผู้เบิก" : selectedName) : "ผู้เบิกทุกคน"} onClick={() => onMobileFiltersOpen?.()} />
+              )}
+              {mode !== "inbox" && (
+                <MobileFilterPill on={period !== "all"} label={PERIODS.find((x) => x.value === period)?.label || "ทุกช่วงเวลา"} onClick={() => onMobileFiltersOpen?.()} />
+              )}
+            </MobileFilterRow>
           )}
           <Drawer
             anchor="bottom" open={mobileFiltersOpen} onClose={() => onMobileFiltersClose?.()}
             PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "85vh" } }}
           >
             <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-              <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ค้นหาและตัวกรอง</Typography>
+              <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ตัวกรอง</Typography>
               {activeFilterCount > 0 && (
                 <Button size="small" onClick={() => { setQ(""); setPerson("all"); setPeriod("all"); setStatus("all"); if (kind === "claim") onClaimTypeChange?.("all"); }}
                   sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>
@@ -548,14 +560,8 @@ export default function ExpenseList({
               )}
               <IconButton size="small" aria-label="ปิด" onClick={() => onMobileFiltersClose?.()}><Close /></IconButton>
             </Stack>
+            {/* ค้นหา + สถานะอยู่บนหน้าแล้ว — แผ่นนี้เหลือ ชนิดใบ · ผู้เบิก · ช่วงเวลา */}
             {filterBar}
-            {/* ✅ สถานะ — อยู่ในแผ่นเดียวกับตัวกรอง (ผู้ใช้ขอ) ไม่กินจอเหนือรายการ */}
-            {statusTiles && (
-              <Box sx={{ mt: 1.75, "& > div": { mb: 0 } }}>
-                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: TEXT_SUB, mb: 0.75 }}>สถานะ</Typography>
-                {statusTiles}
-              </Box>
-            )}
             <Button
               fullWidth variant="contained" onClick={() => onMobileFiltersClose?.()}
               sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
@@ -566,21 +572,34 @@ export default function ExpenseList({
         </>
       )}
       {peoplePanel}
-      {isDesktop && statusTiles}
-      {/* ✅ (11 พ.ย. 2569) พิมพ์หลายใบพร้อมกัน — ใช้ใบชุดเดียวกับที่แสดงตามตัวกรอง */}
-      {kind && !loading && visible.length > 0 && (
-        // 🔁 (12 พ.ย. 2569 ผู้ใช้: "ปุ่ม PDF ดูวางเกะกะ ไม่สวย หาจุดวางให้เหมาะสม")
-        //    แถวสรุปหัวรายการ: ซ้าย = จำนวนใบ · ยอดรวม · ขวา = ปุ่ม PDF เล็ก (เดิมปุ่มใหญ่ลอยอยู่แถวเดียวโดดๆ)
-        <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1, px: 0.25 }}>
-          <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: TEXT_SUB }} noWrap>
-            <Box component="span" sx={{ fontWeight: FW.bold, color: TEXT_MAIN }}>{visible.length.toLocaleString()} ใบ</Box>
-            {" · รวม "}{baht(visible.filter((e) => e.status !== "cancelled").reduce((sum, e) => sum + (Number(e.total) || 0), 0))}
-            <Box component="span" sx={{ color: C.faint }}> (ไม่รวมใบยกเลิก)</Box>
-          </Typography>
-          <ExportPdfButton onClick={() => setBulkOpen(true)} label="PDF ทั้งหมด" count={visible.filter((e) => e.status !== "cancelled").length} compact={false}
-            sx={{ height: 34, px: 1.25, fontSize: FS.sm, borderRadius: 99 }} />
-        </Stack>
-      )}
+      {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "ทำให้มันจัดการเมนูต่างๆได้ง่ายขึ้น ไม่ดูรก และใช้งานง่ายสวยงาม")
+          จอคอม: สถานะ (ซ้าย) + จำนวนใบ·ยอดรวม·PDF (ขวา) รวมเป็นแถวเดียว — เดิม 2 แถวซ้อนกัน
+          · "(ไม่รวมใบยกเลิก)" ย้ายไปเป็นคำอธิบายตอนชี้ ไม่กินที่บรรทัด */}
+      {(() => {
+        const showSummary = kind && !loading && visible.length > 0;
+        const activeRows = visible.filter((e) => e.status !== "cancelled");
+        const summary = showSummary && (
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ flexShrink: 0, ml: { md: "auto" }, flex: { xs: 1, md: "0 0 auto" } }}>
+            <Tooltip title="ยอดรวมไม่นับใบที่ยกเลิก">
+              <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, whiteSpace: "nowrap" }}>
+                <Box component="span" sx={{ fontWeight: FW.bold, color: TEXT_MAIN }}>{visible.length.toLocaleString()} ใบ</Box>
+                {" · "}<Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{baht(activeRows.reduce((sum, e) => sum + (Number(e.total) || 0), 0))}</Box>
+              </Typography>
+            </Tooltip>
+            <ExportPdfButton onClick={() => setBulkOpen(true)} label="PDF ทั้งหมด" count={activeRows.length} compact={false}
+              sx={{ height: 34, px: 1.25, fontSize: FS.sm, borderRadius: 99 }} />
+          </Stack>
+        );
+        if (isDesktop) {
+          return (statusTiles || summary) ? (
+            <Stack direction="row" alignItems="center" gap={1.5} useFlexGap sx={{ mb: 1.25, flexWrap: "wrap" }}>
+              {statusTiles && <Box sx={{ flex: "1 1 auto", minWidth: 0, "& > *": { mb: "0 !important" } }}>{statusTiles}</Box>}
+              {summary}
+            </Stack>
+          ) : null;
+        }
+        return summary ? <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1, px: 0.25 }}>{summary}</Stack> : null;
+      })()}
       {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
       {loading ? (
         <Stack spacing={1}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={isDesktop ? 52 : 96} />)}</Stack>

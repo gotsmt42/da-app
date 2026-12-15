@@ -246,7 +246,7 @@ export default function AttendancePage() {
       ) : (
       <PageHeader
         icon={<PlaceRounded />}
-        title={seeAll ? "ประวัติบันทึกการเข้างาน" : "ประวัติเข้างานของฉัน"}
+        title={seeAll ? "ประวัติเข้างาน" : "ประวัติเข้างานของฉัน"}
         subtitle="เวลาเข้างานจากเซิร์ฟเวอร์ · ตำแหน่ง GPS · รูปหน้างาน"
         actions={(
           <>

@@ -32,6 +32,7 @@ import { JOB_DOC_TYPES, isDocComplete } from "@/shared/utils/jobDocTypes";
 import JobDocsSummaryCard from "@/shared/ui/JobDocsSummaryCard";
 import { getFormLookups, hasFormLookups, refreshFormLookups, showOpeningLoader } from "./formLookups";
 import { autoGrowTextarea } from "./autoGrow";
+import { mountLeaveWarning } from "./leaveWarning";
 import { docsUnlocked } from "@/shared/utils/jobFlow";
 import {
   colorPickerHtml,
@@ -3219,6 +3220,7 @@ export const getEditEvent = async ({
       // ⚠️ คืนทรัพยากรของปฏิทิน พ.ศ. ที่ mount ไว้ด้วย ไม่งั้น React root จะค้างทุกครั้งที่เปิดกล่อง
       popup.__thaiDpCleanup?.();
       popup.__colorPickerCleanup?.();
+      popup.__leaveWarnCleanup?.();
       popup.querySelectorAll(".tomselected").forEach((el) => el.tomselect?.destroy());
       // รูปหน้างาน: ถอด React root · มีการเพิ่ม/ลบ → โหลดข้อมูลปฏิทินใหม่ให้การ์ดอื่นเห็นตรงกัน
       const photosRoot = popup.__sitePhotosRoot;
@@ -3533,6 +3535,8 @@ export const getEditEvent = async ({
       bindJobInfo(Swal.getPopup());
       // ✅ ตัวเลือกสีแบบจานสี + สไลเดอร์ (แทนวงล้อสีของระบบที่ลากยากบนมือถือ) — ดู eventColorPicker.js
       Swal.getPopup().__colorPickerCleanup = mountColorPicker(Swal.getPopup());
+      // ⚠️ เตือนผู้ปฏิบัติงานที่ลาตรงกับวันเข้างาน (เฟส 4 ระบบลางาน) — ดู leaveWarning.js
+      Swal.getPopup().__leaveWarnCleanup = mountLeaveWarning(Swal.getPopup(), "ee");
 
       /* description */
       const descEl = document.getElementById("editDescription");

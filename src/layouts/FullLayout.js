@@ -42,6 +42,8 @@ const FullLayout = () => {
    * ✅ บอก CSS ว่าเลื่อนไปแล้วกี่ px (ไม่เกินความสูงแถบบน) → แถบข้างยืดลงเต็มจอพอดีทุกตำแหน่ง (FullLayout.css · --sb-extra)
    */
   useEffect(() => {
+    // เบราว์เซอร์ที่ผูกความสูงกับการเลื่อนด้วย CSS ได้ (FullLayout.css · sbFillOnScroll) ไม่ต้องใช้ JS — ลื่นกว่า ไม่ช้าไป 1 เฟรม
+    if (typeof CSS !== "undefined" && CSS.supports?.("animation-timeline: scroll()")) return undefined;
     let raf = 0;
     const apply = () => {
       raf = 0;
@@ -266,7 +268,7 @@ const FullLayout = () => {
           className={`sidebarArea shadow ${isMobile ? (isSidebarOpen ? "showSidebar" : "hideSidebar") : "desktopSidebar"} ${!isMobile && isSidebarCollapsed ? "collapsed" : ""}`}
           ref={sidebarRef}
         >
-          <Sidebar handleMenuClick={handleMenuClick} isCollapsed={!isMobile && isSidebarCollapsed} />
+          <Sidebar handleMenuClick={handleMenuClick} isCollapsed={!isMobile && isSidebarCollapsed} onExpand={() => { if (isSidebarCollapsed) toggleSidebarCollapse(); }} />
 
           {/* ✅ ปุ่มย่อ/ขยายแถบ — เฉพาะจอคอม (d-lg-flex) ปุ่มแฮมเบอร์เกอร์ที่ Header เป็นคนละเรื่อง
               (ใช้เฉพาะมือถือ เปิด/ปิดแบบเลื่อนเข้าออก ไม่ใช่ย่อ/ขยายแบบนี้) */}

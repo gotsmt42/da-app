@@ -1,0 +1,140 @@
+/**
+ * navMenu.js — โครงเมนูชุดเดียวของทั้งแอป (หมวด → ส่วน → เมนู) ตามสิทธิ์ของผู้ใช้
+ *
+ * 🔁 (15 ธ.ค. 2569 ผู้ใช้: "จัดการ และแยกหมวด และแต่ละเมนูให้มันง่าย ชัดเจนขึ้น ดูแล้วยังงงๆว่าอันไหนอยู่ไหน
+ *    ให้สอดคล้อง และมืออาชีพ รวมถึงชื่อเมนูต่างๆ รวมถึงจัดการให้หน้ามือถือ ดูได้ง่าย และไม่กำกวม ไม่ทับซ้อน")
+ *   เดิม: เมนูข้าง (Sidebar) กับเมนูหน้าแรก (HomeMenu/MobileHome) ต่างคนต่างประกอบเมนูเอง → หมวด/ลำดับ/ชื่อไม่ตรงกัน
+ *         "ลูกค้า" กับ "เอกสารขาย" แยก 2 หมวดทั้งที่เป็นงานขายเรื่องเดียวกัน · "ภาพรวมงาน" ไปอยู่หมวดหน้าหลัก
+ *         หมวด "เบิกค่าใช้จ่าย" มีภาษีปนอยู่
+ *   ตอนนี้: ทุกจุดใช้ buildNav() ที่นี่ที่เดียว — หมวดตรงกับงานของแต่ละฝ่าย · ส่วนในหมวดเรียงแบบเดียวกันทุกหมวด
+ *         [งานประจำของหมวด] → อนุมัติ → (ภาษี) → รายงาน → ข้อมูลหลัก
+ *
+ *   หน้าหลัก   แดชบอร์ด · สิ่งที่ต้องทำ
+ *   งานบริการ  วางแผนงาน (งานเข้า · ตารางงาน · ภาพรวมงาน) → ปฏิบัติงาน → รายงาน
+ *   การขาย     ติดตามการขาย → เอกสารขาย → ปรับปรุงยอดหนี้ → รายงาน → ข้อมูลหลัก (ลูกค้า · สินค้า/บริการ)
+ *   การเงิน    ยื่นเบิก → อนุมัติ → ภาษี → รายงาน
+ *   จัดซื้อและคลัง · งานบุคคล · เว็บไซต์บริษัท
+ *
+ * ⚠️ เงื่อนไขสิทธิ์ทุกเมนู = ชุดเดิม (ตารางสิทธิ์) — เปลี่ยนแค่การจัดวาง
+ * ⚠️ ไม่มี JSX — icon เป็นคอมโพเนนต์ (ฝั่งที่ใช้สร้าง element เอง)
+ */
+import { can, seesOperationBoard, isServiceCalendarObserver } from "@/shared/utils/roles";
+import { AppIcon } from "@/shared/ui/appIcons";
+import { dest, NAV_CATS } from "./navConfig";
+
+/** เอกสารขายรายชนิด — หน้าแรก/มือถือยุบเป็นปุ่มเดียว "เอกสารขาย" (ข้างในเลือกชนิดได้) */
+export const SALES_DOC_KEYS = ["sdQuotation", "sdInvoice", "sdTaxInvoice", "sdReceipt", "sdCashSale", "sdDeliveryNote", "sdCreditNote", "sdDebitNote"];
+
+const sec = (title, items) => ({ title, items: items.filter(Boolean) });
+
+/**
+ * @returns {Array<{ key, label, short, icon, sections: Array<{ title, items: object[] }> }>}
+ *   หมวด/ส่วนที่ไม่มีเมนูตามสิทธิ์ถูกตัดออกแล้ว
+ */
+export function buildNav(userData) {
+  const isAdminOrManager = can(userData, "manageMasterData");
+  const seeAllSchedules = can(userData, "viewAllJobs");
+  const observer = isServiceCalendarObserver(userData);
+  const canViewContracts = can(userData, "viewContracts");
+  const canMyJobs = can(userData, "receiveDispatch") || isAdminOrManager;
+  const canSell = can(userData, "createSalesPlan");
+  const canRequestDispatch = can(userData, "requestDispatch") && !can(userData, "assignDispatch");
+  const canViewFinance = can(userData, "viewFinance");
+  const canEditFinance = can(userData, "editFinance");
+  const canExpense = can(userData, "requestExpense") || can(userData, "viewAllExpenses");
+  const canAssign = can(userData, "assignDispatch");
+  const canViewOperation = can(userData, "editOperation") || can(userData, "receiveDispatch");
+  const canPlanWork = canViewOperation || canSell || seeAllSchedules || observer;
+  const canIntake = can(userData, "assignDispatch") || can(userData, "editAnyJob") || can(userData, "receiveDispatch");
+  const canViewAttendance = can(userData, "viewAllJobs") || can(userData, "approveJobs");
+  const canStock = can(userData, "requestStock") || can(userData, "manageStock");
+  const canApproveExpense = can(userData, "reviewExpense") || can(userData, "approveExpense") || can(userData, "disburseExpense");
+  const canApproveOt = can(userData, "reviewExpense") || can(userData, "approveExpense");
+  const canPurchase = can(userData, "requestPurchase") || can(userData, "viewAllExpenses");
+  const canHandlePurchase = can(userData, "reviewExpense") || can(userData, "approveExpense") || can(userData, "viewAllExpenses");
+  const board = seesOperationBoard(userData);
+
+  // ตารางงานตามสิทธิ์ — ความหมายของ /event ต่างกันตามบทบาท (navConfig.scheduleOptionsFor)
+  const schedules = !canPlanWork ? [] : seeAllSchedules
+    ? [dest("eventService"), dest("eventSales")]
+    : observer
+      ? [dest("eventMine"), dest("eventServiceReadOnly", { title: "ตารางงานช่าง (ดูอย่างเดียว)" })]
+      : [dest(canViewOperation ? "eventOwn" : "eventMine")];
+
+  const cats = [
+    { key: "home", icon: AppIcon.Home, sections: [sec("", [dest("dashboard"), dest("tasks")])] },
+    {
+      key: "service", icon: AppIcon.Tools,
+      sections: [
+        sec("วางแผนงาน", [
+          canIntake && dest("jobIntake"),
+          canAssign && !canIntake && dest("dispatch"),
+          ...schedules,
+          canViewContracts && dest("contracts"),
+        ]),
+        sec("ปฏิบัติงาน", [
+          canMyJobs && dest("myJobs"),
+          // ป้ายการดำเนินงาน = คำขอปิดงาน (+ คำขอแก้เวลา ถ้าไม่เห็นเมนูประวัติเข้างาน — ไม่นับซ้ำ)
+          board && dest("operation", canViewAttendance ? { badgeKey: "closeRequests" } : undefined),
+          can(userData, "viewDocuments") && dest("documents"),
+        ]),
+        sec("รายงาน", [
+          canViewOperation && dest("jobReport"),
+          (canViewOperation || board) && dest("jobWorkers"),
+          canViewAttendance && dest("attendance"),
+        ]),
+      ],
+    },
+    {
+      key: "sales", icon: AppIcon.Quotation,
+      sections: [
+        sec("งานขาย", [
+          canViewFinance && dest("finance"),
+          can(userData, "viewLeads") && dest("webLeads"),
+          canRequestDispatch && dest("sales"),
+        ]),
+        sec("เอกสารขาย", canEditFinance
+          ? [dest("sdQuotation"), dest("sdInvoice"), dest("sdTaxInvoice"), dest("sdReceipt"), dest("sdCashSale"), dest("sdDeliveryNote")]
+          : canSell ? [dest("sdQuotation")] : []),
+        sec("ปรับปรุงยอดหนี้", canEditFinance ? [dest("sdCreditNote"), dest("sdDebitNote")] : []),
+        sec("รายงาน", [canEditFinance && dest("sdReports")]),
+        sec("ข้อมูลหลัก", [isAdminOrManager && dest("customers"), (canEditFinance || canSell) && dest("sdItems")]),
+      ],
+    },
+    {
+      key: "money", icon: AppIcon.Wallet,
+      sections: [
+        sec("ยื่นเบิก", canExpense ? [dest("advance"), dest("claim"), dest("contractorPay")] : []),
+        sec("อนุมัติ", [canExpense && canApproveExpense && dest("expenseInbox")]),
+        // ภาษีฝั่งจ่าย — ฝ่ายบัญชี (editFinance) เห็นแม้ไม่มีสิทธิ์ระบบเบิก
+        sec("ภาษี", canEditFinance ? [dest("taxWht"), dest("taxPurchaseVat")] : []),
+        sec("รายงาน", [canExpense && dest("expenseReport"), canEditFinance && dest("taxReports")]),
+      ],
+    },
+    {
+      key: "supply", icon: AppIcon.Purchase,
+      sections: [
+        sec("ขอซื้อและเบิกของ", [canPurchase && dest("purchase"), canStock && dest("stock")]),
+        sec("อนุมัติ", [canPurchase && canHandlePurchase && dest("purchaseInbox")]),
+        sec("รายงาน", [canPurchase && dest("purchaseReport"), canStock && dest("stockHistory")]),
+      ],
+    },
+    {
+      key: "people", icon: AppIcon.People,
+      sections: [
+        sec("ยื่นเรื่อง", [dest("leave"), canExpense && dest("ot")]),
+        sec("อนุมัติ", [can(userData, "approveLeave") && dest("leaveInbox"), canExpense && canApproveOt && dest("otInbox")]),
+        sec("ข้อมูลหลัก", [isAdminOrManager && dest("staff")]),
+      ],
+    },
+    {
+      key: "website", icon: AppIcon.Website,
+      sections: can(userData, "manageWebsite")
+        ? [sec("เนื้อหาบนเว็บ", [dest("webProducts"), dest("webProjects"), dest("webArticles")]), sec("ตั้งค่า", [dest("webSettings")])]
+        : [],
+    },
+  ];
+  return cats
+    .map((c) => ({ ...c, ...NAV_CATS[c.key], sections: c.sections.filter((s) => s.items.length) }))
+    .filter((c) => c.sections.length);
+}

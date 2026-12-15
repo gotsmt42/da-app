@@ -349,8 +349,9 @@
 }
 .logo { filter: none !important; }
 .fix-header .nav-link { color: var(--c-sub) !important; }
-.fix-header .nav-link:hover { color: var(--c-ink) !important; background-color: rgba(220, 38, 38, 0.06) !important; }
-.fix-header .nav-link.active { color: var(--c-red) !important; background: var(--c-red-soft) !important; box-shadow: none !important; }
+/* 🎨 (15 ธ.ค. 2569) เมนูบนที่เลือก = น้ำเงินหลัก ชุดเดียวกับเมนูข้าง/แท็บ (เดิมแดง ดูคนละระบบ) */
+.fix-header .nav-link:hover { color: var(--c-ink) !important; background-color: var(--c-fill) !important; }
+.fix-header .nav-link.active { color: var(--c-blue) !important; background: var(--c-blue-soft) !important; box-shadow: none !important; }
 .header-icon-btn { width: 34px; height: 34px; background: var(--c-page); border: 1px solid var(--c-page); color: var(--c-text); }
 .header-icon-btn:hover, .header-icon-btn:focus { background: var(--c-fill); border-color: var(--c-fill); color: var(--c-ink); }
 .header-avatar-fallback { border-color: var(--c-white); box-shadow: 0 0 0 1px var(--c-red-line); }
@@ -385,4 +386,33 @@
 /* 4 ธ.ค. 2569 "ให้มองดูคลีนแบบแอพมืออาชีพ" — มือถือ: ปุ่มไอคอนบนหัวเป็นไอคอนเปล่า ไม่มีกล่องเทา */
 @media (max-width: 575.98px) {
   .header-icon-btn { background: transparent; border-color: transparent; }
+}
+
+/* 🎨 (15 ธ.ค. 2569 ผู้ใช้: "ปรับเฮดเดอร์และฟุตเตอร์ให้สอดคล้อง ดูสวยงาม ใช้งานง่าย") มือถือ:
+   ปุ่มไอคอนทุกปุ่ม (ค้นหา · ติดต่อ · สิ่งที่ต้องทำ · แจ้งเตือน · เมนู) ขนาดกดเท่ากัน 38px ไอคอน 22px สีเดียว
+   ป้ายตัวเลขเล็กลง (16px ขอบขาว) ชุดเดียวกับแถบล่าง/เมนูหน้าแรก — เดิมป้าย MUI ใหญ่บังไอคอน · เส้นล่างบางสีเส้นแบ่ง */
+@media (max-width: 767.98px) {
+  .fix-header { border-bottom: 1px solid var(--c-line) !important; }
+  .fix-header .header-icon-btn,
+  .fix-header .MuiIconButton-root,
+  .fix-header .toggle-sidebar-btn { width: 38px !important; height: 38px !important; padding: 0 !important; border-radius: 12px !important; color: var(--c-text) !important; }
+  .fix-header .d-flex.align-items-center.gap-2 { gap: 2px !important; }
+  /* ไอคอนเส้น (ค้นหา · ติดต่อ) 20px · ไอคอน Material (มีขอบในตัว) 24px → ตาเห็นขนาดเท่ากัน */
+  .fix-header .header-icon-btn svg { width: 20px !important; height: 20px !important; font-size: 20px !important; }
+  .fix-header .MuiIconButton-root .MuiSvgIcon-root { width: 24px !important; height: 24px !important; font-size: 24px !important; }
+  .fix-header .toggle-sidebar-btn svg { width: 24px; height: 24px; }
+  .fix-header .MuiBadge-badge:not(.MuiBadge-invisible) {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 16px;
+    transform: scale(1) translate(45%, -40%);
+    box-shadow: 0 0 0 2px var(--c-white);
+  }
+}
+/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ดูไม่เป็นระเบียบ") หน้าแรกมือถือขยับขอบเนื้อหาเป็น 16px → โลโก้ต้องตรงแนวเดียวกัน (เดิม 12px เยื้องกัน) */
+@media (max-width: 767.98px) {
+  .fix-header { padding: 0 10px 0 16px !important; }
 }

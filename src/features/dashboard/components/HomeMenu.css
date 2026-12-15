@@ -374,3 +374,10 @@
   .hm-link-chev { font-size: var(--fs-base); }
   .hm-link-count { min-width: 26px; height: 26px; font-size: 0.82rem; }
 }
+/* หัว "ต้องดำเนินการ" + ลิงก์ไปศูนย์งาน /tasks (10 ธ.ค. 2569) */
+.hm-sec-row { display: flex; align-items: baseline; gap: 12px; }
+.hm-sec-row .hm-sec-title { flex: 1; min-width: 0; }
+.hm-sec-link { display: inline-flex; align-items: center; gap: 4px; font-size: var(--fs-sm); font-weight: 600; color: var(--c-blue); text-decoration: none; white-space: nowrap; }
+.hm-sec-link:hover { text-decoration: underline; }
+.hm-sec-link svg { font-size: 10px; }
+.hm-sec-link .nav-new { margin: 0 2px 0 4px; }

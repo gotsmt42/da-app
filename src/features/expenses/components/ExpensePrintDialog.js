@@ -30,13 +30,15 @@ import EmailDocumentDialog from "@/shared/components/EmailDocumentDialog";
 import {
   renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, isInAppBrowser,
 } from "@/shared/utils/pdfRaster";
-import PdfPagesView from "@/shared/components/PdfPagesView";
+import PdfPagesView, { PDF_VIEW_BG } from "@/shared/components/PdfPagesView";
+import PdfActionBar from "@/shared/components/PdfActionBar";
 import { generateExpensePdf, generateExpensesPdf } from "../utils/expensePdf";
 import { generateBlankClaimPdf, localFormCode } from "../utils/expenseBlankPdf";
 import ExpenseService, { errorText } from "../services/ExpenseService";
 import KindBadge from "./KindBadge";
 import { KIND_META, slipKind, statusMeta, TEXT_SUB, BORDER_MAIN } from "../expenseMeta";
 import { sharePdf } from "@/shared/utils/pdfShare";
+import { SlideUp } from "@/shared/ui/motion";
 
 const IN_APP_NOTICE = "เบราว์เซอร์ในแอป (เช่น LINE) สั่งพิมพ์ไม่ได้ — กดเมนู ⋮ เลือก \"เปิดในเบราว์เซอร์\" แล้วกดพิมพ์อีกครั้ง หรือใช้ปุ่มแชร์/ดาวน์โหลดแทน";
 
@@ -262,7 +264,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
 
   return (
     <Dialog
-      open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={isMobile}
+      open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={isMobile} TransitionComponent={isMobile ? SlideUp : undefined}
       PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, height: isMobile ? "100%" : "92vh" } }}
     >
       <DialogTitle sx={{ p: 0 }}>
@@ -287,7 +289,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
         </Stack>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 0, bgcolor: "#525659", display: "flex", flexDirection: "column" }}>
+      <DialogContent sx={{ p: 0, bgcolor: PDF_VIEW_BG, display: "flex", flexDirection: "column" }}>
         {error && (
           <Alert severity="error" sx={{ borderRadius: 0 }}
             action={bulk ? <Button color="inherit" size="small" onClick={() => setAttempt((n) => n + 1)} sx={{ fontWeight: FW.semi }}>ลองใหม่</Button> : undefined}>
@@ -308,8 +310,8 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
           ) : !imageMode && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !error && !rasterFailed && (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: C.white }} spacing={1.5}>
-              <CircularProgress size={28} sx={{ color: C.white }} />
+            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: TEXT_SUB }} spacing={1.5}>
+              <CircularProgress size={28} sx={{ color: C.blue }} />
               <Typography variant="caption">
                 {bulk && progress && progress.done < progress.total
                   ? `กำลังโหลดใบ ${progress.done}/${progress.total}...`
@@ -324,6 +326,15 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
         )}
       </DialogContent>
 
+      {isMobile ? (
+        // 🔁 (10 ธ.ค. 2569) มือถือ: แถบปุ่มแบบเดียวกับทุกกล่องดู PDF (PdfActionBar)
+        <PdfActionBar actions={[
+          { key: "dl", label: "ดาวน์โหลด", icon: <Download />, onClick: handleDownload, disabled: !pdf },
+          { key: "share", label: "แชร์", icon: <Share />, onClick: handleShare, disabled: !pdf },
+          email && { key: "mail", label: "อีเมล", icon: <MailOutline />, onClick: () => setMailOpen(true), disabled: !pdf },
+          { key: "print", label: preparing ? "กำลังเตรียม" : "พิมพ์", icon: <Print />, onClick: handlePrint, disabled: !pdf || !printReady, busy: preparing, primary: true },
+        ]} />
+      ) : (
       <DialogActions sx={{ px: { xs: 1, sm: 2 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: { xs: 0.25, sm: 1 }, flexWrap: "wrap" }}>
         <Button onClick={openTab} disabled={!pdf} startIcon={<OpenInNew sx={{ fontSize: 18 }} />}
           sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB, mr: "auto", display: { xs: "none", sm: "inline-flex" } }}>
@@ -348,6 +359,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
           {preparing ? "กำลังเตรียม..." : "พิมพ์"}
         </Button>
       </DialogActions>
+      )}
       {email && <EmailDocumentDialog {...email} open={mailOpen && Boolean(pdf)} onClose={() => setMailOpen(false)} attachment={pdf} />}
     </Dialog>
   );

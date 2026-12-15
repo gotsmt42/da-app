@@ -34,6 +34,8 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
 
   const st = billingStatus(ev?.billing);
   const invoiced = st.state !== "not_invoiced";
+  // 🔗 บิลที่สะท้อนจากเอกสารขาย (ใบวางบิล/ใบกำกับที่ผูกงาน) — บอกที่มาให้รู้ว่าแก้ที่ไหน
+  const fromDocs = ev?.billing?.linkedChain ? " · ตามเอกสารขาย" : "";
 
   // แนบใบวางบิลเพิ่มระหว่างเปิดหน้าอยู่ + ยังไม่ได้บันทึก = เปิดกล่องบันทึกให้เลย (ทำต่อทีเดียว)
   useEffect(() => {
@@ -57,7 +59,7 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
             {invoiced ? (
               <>
                 <Box component="span" sx={{ fontWeight: FW.semi, color: tone }}>{st.label}</Box>
-                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""} · ยอดสุทธิ <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}
+                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs} · ยอดสุทธิ <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}
               </>
             ) : <Box component="span" sx={{ fontWeight: FW.semi, color: C.amberDark }}>ยังไม่ได้บันทึกการวางบิล</Box>}
           </Typography>
@@ -81,7 +83,7 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
               {invoiced ? (
                 <>
                   <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>
-                    วางบิลแล้ว{ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""} · <Box component="span" sx={{ color: tone }}>{st.label}</Box>
+                    วางบิลแล้ว{ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs} · <Box component="span" sx={{ color: tone }}>{st.label}</Box>
                   </Typography>
                   <Typography sx={{ fontSize: FS.sm, color: C.sub }}>
                     ยอดสุทธิ {baht(st.net)} · รับแล้ว {baht(st.paid)}{st.outstanding > 0 ? ` · ค้างรับ ${baht(st.outstanding)}` : ""}
@@ -116,7 +118,7 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
         <Stack direction="row" alignItems="center" spacing={1}>
           {invoiced ? <ReceiptLongRounded sx={{ color: tone, fontSize: 20 }} /> : <WarningAmberRounded sx={{ color: tone, fontSize: 20 }} />}
           <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.bold, color: invoiced ? C.ink : C.amberDark, lineHeight: 1.35 }}>
-            {invoiced ? `วางบิลแล้ว${ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}` : "ยังไม่ได้บันทึกการวางบิล"}
+            {invoiced ? `วางบิลแล้ว${ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}${fromDocs}` : "ยังไม่ได้บันทึกการวางบิล"}
           </Typography>
           {invoiced && (
             <Box component="span" sx={{ flexShrink: 0, px: 1, py: 0.25, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold, color: tone, bgcolor: alpha(tone, 0.12), whiteSpace: "nowrap" }}>

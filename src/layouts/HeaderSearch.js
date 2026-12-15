@@ -69,7 +69,7 @@ export default function HeaderSearch() {
     <>
       <button
         type="button" className="header-icon-btn" onClick={() => setOpen(true)}
-        title="ค้นหางานและลูกค้า" aria-label="ค้นหางานและลูกค้า"
+        title="ค้นหางาน ลูกค้า และเอกสารขาย" aria-label="ค้นหางาน ลูกค้า และเอกสารขาย"
       >
         <FaSearch size={14} />
       </button>
@@ -82,7 +82,7 @@ export default function HeaderSearch() {
       >
         <DialogContent sx={{ p: { xs: 1.5, sm: 2 } }}>
           <TextField
-            autoFocus fullWidth size="small" value={term} placeholder="ค้นหางาน · ลูกค้า · เลขที่เอกสาร"
+            autoFocus fullWidth size="small" value={term} placeholder="ค้นหางาน · ลูกค้า · เลขที่ใบเสนอราคา/บิล"
             onChange={(e) => setTerm(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter" && firstHref) go(firstHref); }}
             InputProps={{

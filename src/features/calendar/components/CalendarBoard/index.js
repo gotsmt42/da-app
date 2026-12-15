@@ -54,6 +54,7 @@ import FloatPersonPicker from "./FloatPersonPicker";
 
 import API from "@/shared/api/axiosInstance";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
+import { typeLabel as leaveTypeLabel, rangeText as leaveRangeText, daysText as leaveDaysText } from "@/features/leave/leaveMeta";
 import { getApprovalState } from "@/shared/utils/approvalStatus";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
 import { classifyJob, JOB_CLASS_META } from "@/shared/utils/jobClassification";
@@ -1010,6 +1011,20 @@ function EventCalendar() {
   noDraftsRef.current = isSalesView || isServiceObserver;
   const viewingDeptRef = useRef(viewingDept);
   viewingDeptRef.current = viewingDept;
+  /** สรุปใบลาจากแถบบนตาราง — ใครลา · ประเภท · ช่วงวัน · คนแทน → ปุ่มเปิดใบลา */
+  const showLeaveInfo = async (lv) => {
+    if (!lv?._id) return;
+    const line = (k, v) => (v ? `<div style="display:flex;gap:12px;padding:3px 0"><span style="width:84px;flex-shrink:0;color:${C.muted}">${k}</span><span style="color:${C.ink};font-weight:${FW.semi}">${escapeHtml(v)}</span></div>` : "");
+    const res = await Swal.fire({
+      title: `${escapeHtml(lv.person?.fullName || lv.person?.name || "")} ลางาน`,
+      html: `<div style="text-align:left;font-size:${FS.base}">${line("ประเภท", leaveTypeLabel(lv.type))}${line("วันที่", leaveRangeText(lv))}${line("จำนวน", leaveDaysText(lv.days))}${line("คนแทน", lv.substitute?.name || "ยังไม่ระบุ")}${line("เลขที่", lv.docNo)}</div>`,
+      showCancelButton: true,
+      confirmButtonText: "เปิดใบลา",
+      cancelButtonText: "ปิด",
+    });
+    if (res.isConfirmed) navigate(`/leave/${lv._id}`);
+  };
+
   const fetchEventsFromDB = async (silent = false) => {
     const dept = viewingDeptRef.current;
     const stillCurrent = () => viewingDeptRef.current === dept;
@@ -1523,6 +1538,13 @@ function EventCalendar() {
     const selectedTechnicianName = technicianOptions.find((t) => t._id === selectedTechnician)?.fname;
 
     return events.filter((event) => {
+      // ✅ (10 ธ.ค. 2569) ใบลา — เลือกช่างแล้วเห็นเฉพาะวันลาของคนนั้น · ตัวกรองเชิงงาน (สถานะ/ประเภท/ระบบ/อนุมัติ) ซ่อนใบลา
+      if (event.extendedProps?.isLeave) {
+        const lv = event.extendedProps.leave || {};
+        const jobFilter = selectedStatus || selectedJobType || (!isSalesView && (selectedSystem || selectedApproval));
+        return !jobFilter && (!selectedTechnician || String(lv.person?.userId || "") === String(selectedTechnician))
+          && (!keyword || String(event.title || "").toLowerCase().includes(keyword));
+      }
       // หาคนที่เป็นเจ้าของ event จาก employeeList
       const owner = employeeList.find(
         (emp) =>
@@ -3072,6 +3094,11 @@ function EventCalendar() {
           eventDragStop={handleEventDragStop}
           eventClick={(arg) => {
             if (isPinching()) return; // กำลังหุบ/กางนิ้วซูมอยู่ ไม่ใช่การแตะเปิดงาน
+            // ✅ (10 ธ.ค. 2569) แถบใบลา → สรุปสั้น + ปุ่มเปิดใบลา (เปลี่ยนคนแทนงานทำในใบลา)
+            if (arg.event.extendedProps?.isLeave) {
+              showLeaveInfo(arg.event.extendedProps.leave);
+              return;
+            }
             if (arg.event.extendedProps?.isHoliday) {
               Swal.fire("❌ ข้อมูลวันหยุดไม่สามารถแก้ไขได้");
               return;
@@ -3180,6 +3207,11 @@ function EventCalendar() {
               contactTel = "",
             } = extendedProps;
             const approvalState = approvalStatus || "approved";
+
+            // ✅ (10 ธ.ค. 2569) แถบใบลา — บรรทัดเดียว ไม่ใช่การ์ดงาน
+            if (extendedProps.isLeave) {
+              return { html: `<div class="ec-leave" title="${escapeHtml(title)}" style="padding:1px 6px;font-size:${FS.xs};font-weight:${FW.semi};line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${C.white}">${escapeHtml(title)}</div>` };
+            }
 
             // ✅ (8 ต.ค. 2569 ผู้ใช้: "มันดูยาก ไม่สวย รก") นัดเซลใช้การ์ดแบบเรียบของตัวเอง ไม่ใช่การ์ดงานช่าง:
             //    [● เวลา] / สถานที่ / ประเภทนัด — จุดสี = สถานะนัด · รายละเอียดอื่นอยู่ในหน้ารายละเอียดนัด

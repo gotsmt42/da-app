@@ -32,6 +32,7 @@ import { appLogoFor } from "@/shared/services/OrgSettingService";
 import { FaChevronDown, FaCheck } from "react-icons/fa";
 // 🔁 (1 พ.ย. 2569 ผู้ใช้: "icon หน้าอื่นๆ ให้สอดคล้องกับหน้าแรก") — ไอคอนเมนูชุดกลาง Material Rounded
 import { AppIcon } from "@/shared/ui/appIcons";
+import { dest } from "./navConfig";
 import { can, seesOperationBoard, DEPARTMENT, rankLabel, isServiceCalendarObserver } from "@/shared/utils/roles";
 
 /**
@@ -168,12 +169,14 @@ const Header = ({ toggleMobileSidebar }) => {
   const scheduleLabel = isSecondaryScheduleActive ? scheduleOptions.secondary.label : scheduleOptions.primary.label;
   // ✅ เมนูเบิกค่าใช้จ่าย (ปุ่มเลือกเดียว) — สิทธิ์ตรงกับเมนูข้าง (Sidebar.js expenseMenu)
   const canExpenseInbox = can(userData, "reviewExpense") || can(userData, "approveExpense") || can(userData, "disburseExpense");
+  // 🔁 (10 ธ.ค. 2569) ชื่อจากทะเบียนกลาง (navConfig) — ตรงกับเมนูข้าง/หน้าแรกทุกตัว
+  const expItem = (key) => { const d = dest(key); return { href: d.href, label: d.title, short: d.short || d.title, icon: d.icon, badge: d.badgeKey ? badges[d.badgeKey] : 0 }; };
   const expenseItems = [
-    { href: "/expenses/advances", label: "ใบ Advance", icon: AppIcon.Advance, badge: badges.advance },
-    { href: "/expenses/claims", label: "ใบเคลม (Claim)", icon: AppIcon.Claim, badge: badges.claim },
-    { href: "/expenses/contractors", label: "ใบเบิกค่าจ้าง", icon: AppIcon.Contractor, badge: badges.contractorPay },
-    ...(canExpenseInbox ? [{ href: "/expenses/approvals", label: "รออนุมัติเบิก-เคลม", icon: AppIcon.Approve, badge: badges.expenseInbox }] : []),
-    { href: "/expenses/report", label: "รายงานเบิก-เคลม", icon: AppIcon.Report, badge: 0 },
+    expItem("advance"), expItem("claim"), expItem("contractorPay"),
+    ...(canExpenseInbox ? [expItem("expenseInbox")] : []),
+    expItem("expenseReport"),
+    // ✅ (14 ธ.ค. 2569) ภาษี — ฝ่ายบัญชี
+    ...(can(userData, "editFinance") ? [expItem("taxWht"), expItem("taxPurchaseVat"), expItem("taxReports")] : []),
   ];
   const activeExpense = expenseItems.find((it) => location.pathname.startsWith(it.href));
   const expenseBadge = expenseItems.reduce((n, it) => n + (Number(it.badge) || 0), 0);
@@ -278,7 +281,7 @@ const Header = ({ toggleMobileSidebar }) => {
           <NavItem>
             <Link
               to="/operation"
-              className={`nav-link d-flex align-items-center gap-2 ${location.pathname.startsWith("/operation") ? "active" : ""}`}
+              className={`nav-link d-flex align-items-center gap-2 ${["/operation", ...dest("operation").also].some((p) => location.pathname.startsWith(p)) ? "active" : ""}`}
             >
               <AppIcon.Operation size={13} /> การดำเนินงาน
               <HeaderCount n={badges.closeRequests} />
@@ -288,10 +291,11 @@ const Header = ({ toggleMobileSidebar }) => {
           {canViewQuotations && (
           <NavItem>
             <Link
-              to="/quotations"
-              className={`nav-link d-flex align-items-center gap-2 ${location.pathname.startsWith("/quotations") ? "active" : ""}`}
+              to="/finance"
+              className={`nav-link d-flex align-items-center gap-2 ${location.pathname.startsWith("/finance") ? "active" : ""}`}
             >
-              <AppIcon.Quotation size={13} /> ติดตามเสนอราคา · วางบิล
+              {/* 🐛 (10 ธ.ค. 2569) เดิมลิงก์ /quotations (ตัว redirect) — ไปถึง /finance แล้วปุ่มไม่ติดสว่าง */}
+              <AppIcon.Quotation size={13} /> {dest("finance").title}
               <HeaderCount n={badges.quotations} />
             </Link>
           </NavItem>
@@ -306,7 +310,7 @@ const Header = ({ toggleMobileSidebar }) => {
                   style={{ background: "transparent", border: "none", fontFamily: "inherit", cursor: "pointer" }}
                 >
                   {activeExpense ? <activeExpense.icon size={13} /> : <AppIcon.Wallet size={13} />}
-                  <span>{activeExpense ? activeExpense.label : "เบิกค่าใช้จ่าย"}</span>
+                  <span>{activeExpense ? activeExpense.short : "เบิกค่าใช้จ่าย"}</span>
                   <HeaderCount n={expenseBadge} />
                   <FaChevronDown size={9} className={`schedule-toggle-caret ${expenseMenuOpen ? "schedule-toggle-caret--open" : ""}`} />
                 </DropdownToggle>
@@ -321,7 +325,7 @@ const Header = ({ toggleMobileSidebar }) => {
                 to="/ot"
                 className={`nav-link d-flex align-items-center gap-2 ${location.pathname.startsWith("/ot") ? "active" : ""}`}
               >
-                <AppIcon.Ot size={13} /> ขอ OT
+                <AppIcon.Ot size={13} /> {dest("ot").short}
                 <HeaderCount n={badges.ot} />
               </Link>
             </NavItem>
@@ -333,7 +337,7 @@ const Header = ({ toggleMobileSidebar }) => {
                 to="/documents"
                 className={`nav-link d-flex align-items-center gap-2 ${location.pathname.startsWith("/documents") ? "active" : ""}`}
               >
-                <AppIcon.Documents size={13} /> เอกสาร
+                <AppIcon.Documents size={13} /> {dest("documents").title}
               </Link>
             </NavItem>
           )}

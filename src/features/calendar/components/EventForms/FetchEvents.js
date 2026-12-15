@@ -1,3 +1,35 @@
+import moment from "moment";
+import { C } from "@/shared/theme";
+import LeaveService from "@/features/leave/services/LeaveService";
+import { typeColor, typeLabel, PART_LABEL, dayKey } from "@/features/leave/leaveMeta";
+
+/**
+ * ✅ (10 ธ.ค. 2569 ERP เฟส 4) ใบลาที่อนุมัติแล้ว → แถบทั้งวันบนตารางงาน (สีตามประเภทลา)
+ *    • ติดธง isHoliday ด้วย — ทุกจุดที่ข้าม "รายการที่ไม่ใช่งาน" (ลาก/ย่อขยาย/ตรวจชน/Excel/รายการงาน) ข้ามใบลาให้เอง
+ *    • isLeave แยกจากวันหยุดจริง — กดแล้วเปิดสรุปใบลา (CalendarBoard) · ไม่นับเป็นชื่อวันหยุด (EventSplitView)
+ *    • ⚠️ end ของ FullCalendar เป็นแบบ exclusive → วันสุดท้ายของใบลา + 1 วัน
+ *    • ⚠️ ไม่ใส่ resPerson/team ระดับบน — ไม่งั้นถูกนับเป็น "งาน" ของช่างในตัวกรอง/จำนวนงานต่อคน
+ */
+export const leaveToCalendarItems = (leaves, fontSize = "12") => (leaves || [])
+  .filter((lv) => lv?.status === "approved" && lv.startDate)
+  .map((lv) => {
+    const name = lv.person?.name || lv.person?.fullName || "";
+    const part = lv.part && lv.part !== "full" ? ` (${PART_LABEL[lv.part]})` : "";
+    const color = typeColor(lv.type);
+    return {
+      id: `leave-${lv._id}`,
+      title: `ลา · ${name} · ${typeLabel(lv.type)}${part}`,
+      start: dayKey(lv.startDate),
+      end: moment(dayKey(lv.endDate || lv.startDate)).add(1, "day").format("YYYY-MM-DD"),
+      allDay: true,
+      color,
+      backgroundColor: color,
+      borderColor: color,
+      textColor: C.white,
+      extendedProps: { isHoliday: true, isLeave: true, leave: lv, fontSize, sortPriority: 0 },
+    };
+  });
+
 export const getFetchEvents = async ({
   defaultFontSize,
   setEvents,
@@ -12,9 +44,11 @@ export const getFetchEvents = async ({
 
   try {
     // เรียก API พร้อมกัน
-    const [res, thaiHolidays] = await Promise.all([
+    const [res, thaiHolidays, leaves] = await Promise.all([
       EventService.getEvents({ dept }),
       fetchThaiHolidaysFromAPI(),
+      // ใบลาโหลดไม่ได้ (server ยังไม่อัปเดต/เน็ตสะดุด) ต้องไม่ทำให้ตารางงานพัง
+      LeaveService.calendar({ dept }).catch(() => []),
     ]);
 
     const userEvents = Array.isArray(res?.userEvents) ? res.userEvents : [];
@@ -63,7 +97,7 @@ export const getFetchEvents = async ({
       : [];
 
     // รวมข้อมูลทั้งหมด
-    const combinedEvents = [...eventsWithId, ...holidayEvents];
+    const combinedEvents = [...eventsWithId, ...holidayEvents, ...leaveToCalendarItems(leaves, defaultFontSize.extendedProps || "12")];
 
     
 

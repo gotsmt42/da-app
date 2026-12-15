@@ -8,7 +8,7 @@
 import { C, FS, FW } from "@/shared/theme";
 import { Suspense, useState } from "react";
 import { Box, Stack, Typography } from "@mui/material";
-import { CheckCircleRounded, RadioButtonUncheckedRounded, RemoveCircleOutlineRounded, LocalShippingRounded, ReceiptLongRounded } from "@mui/icons-material";
+import { CheckCircleRounded, RadioButtonUncheckedRounded, LocalShippingRounded, ReceiptLongRounded } from "@mui/icons-material";
 import moment from "moment";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { JOB_DOC_TYPES, isDocComplete, isDocRequired } from "@/shared/utils/jobDocTypes";
@@ -62,25 +62,40 @@ export default function JobDocsCell({ event }) {
   const qKey = resolveQuotationGroup(event);
   const q = QUOTE[qKey];
   const canQuote = can(userData, "viewFinance");
+  // 🔁 (14 ธ.ค. 2569 ผู้ใช้: "ปรับหน้านี้ให้มันดูลงตัว ใช้ง่าย และจัดวางให้ดูสวยงามขึ้น")
+  //    เดิมไล่ครบ 4 บรรทัดทุกแถว (แถวตารางสูง อ่านยาก) → บรรทัดเดียว "x/4" + แถบ 4 ช่อง (เขียว = ครบ · ส้ม = ต้องมียังไม่แนบ · เทา = ไม่มี/ยังไม่ตอบ)
+  //    แล้วแสดงเฉพาะ "ที่ยังขาด" + สถานะใบเสนอราคา (ที่ต้องกดติดตาม) — ที่ครบแล้วดูได้จากแถบ (ชี้ค้างเห็นชื่อ)
+  const rows = JOB_DOC_TYPES.map((t) => {
+    const n = (event[t.field] || []).length;
+    const ok = isDocComplete(event, t.key);
+    const notNeeded = ok && !n && event[`${t.key}Applicable`] === false;
+    const required = isDocRequired(event, t.key);
+    return { t, n, ok, notNeeded, required, tone: notNeeded ? C.line : ok ? C.green : required ? C.amber : C.fill };
+  });
+  const shown = rows.filter((r) => !r.ok || (r.t.key === "quotation" && q));
   return (
     <Box onClick={(e) => e.stopPropagation()} sx={{ cursor: "default", minWidth: 0 }}>
-      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: all ? C.greenDark : C.ink, mb: 0.4 }}>
-        {done}/{JOB_DOC_TYPES.length} รายการ{all ? " · พร้อมปิดงาน" : ""}
-      </Typography>
+      <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: shown.length ? 0.5 : 0 }}>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: all ? C.greenDark : C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+          {done}/{JOB_DOC_TYPES.length}
+        </Typography>
+        <Stack direction="row" gap="3px" aria-hidden>
+          {rows.map((r) => (
+            <Box key={r.t.key} title={`${r.t.label} — ${r.notNeeded ? "ไม่มี" : r.ok ? `ครบ${r.n ? ` (${r.n} ไฟล์)` : ""}` : r.required ? "ต้องมี ยังไม่แนบ" : "ยังไม่แนบ"}`}
+              sx={{ width: 16, height: 6, borderRadius: 99, bgcolor: r.tone, boxShadow: r.tone === C.fill ? `inset 0 0 0 1px ${C.line}` : "none" }} />
+          ))}
+        </Stack>
+        {all && <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.greenDark }}>พร้อมปิดงาน</Typography>}
+      </Stack>
       <Stack spacing={0.25}>
-        {JOB_DOC_TYPES.map((t) => {
-          const n = (event[t.field] || []).length;
-          const ok = isDocComplete(event, t.key);
-          const notNeeded = ok && !n && event[`${t.key}Applicable`] === false;
-          const required = isDocRequired(event, t.key);
-          const Icon = notNeeded ? RemoveCircleOutlineRounded : ok ? CheckCircleRounded : RadioButtonUncheckedRounded;
-          const iconColor = notNeeded ? C.faint : ok ? C.green : required ? C.amber : C.lineStrong;
+        {shown.map(({ t, n, ok, required }) => {
+          const Icon = ok ? CheckCircleRounded : RadioButtonUncheckedRounded;
           const isQuote = t.key === "quotation";
           return (
             <Stack key={t.key} direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
-              <Icon sx={{ fontSize: 14, color: iconColor, flexShrink: 0 }} />
-              <Typography noWrap sx={{ fontSize: FS.sm, color: ok ? C.sub : C.faint }}>
-                {t.label}{n ? ` ${n}` : ""}{notNeeded ? " · ไม่มี" : !ok && required ? " *" : ""}
+              <Icon sx={{ fontSize: 14, color: ok ? C.green : required ? C.amber : C.lineStrong, flexShrink: 0 }} />
+              <Typography noWrap sx={{ fontSize: FS.sm, color: ok ? C.sub : required ? C.amberDark : C.faint }}>
+                {t.label}{ok && n ? ` ${n}` : ""}{!ok && required ? " *" : ""}
               </Typography>
               {isQuote && q && (
                 <>

@@ -27,6 +27,7 @@ import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import {
   PR_ACCENT, PR_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, priorityMeta, fileKindLabel, fmtMoney, fmtQty, baht, prJobText, receiveProgress, money, categoryLabel,
 } from "../prMeta";
+import RecordComments from "@/shared/components/comments/RecordComments";
 
 const Card = ({ title, icon, children, action }) => (
   <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2.5, p: { xs: 1.5, sm: 2 }, mb: 1.5 }}>
@@ -493,6 +494,8 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   ))}
                 </Stack>
               </Card>
+              {/* 💬 (ERP เฟส 5) คุย/ถามตอบในใบขอซื้อ */}
+              <RecordComments refType="purchase" refId={r._id} url={`/purchase/${r._id}`} sx={{ mt: 2 }} />
             </>
           )}
         </DialogContent>

@@ -16,36 +16,33 @@
  * ⚠️ จอคอม/แท็บเล็ตยังใช้ HomeMenu เดิม (Dashboard.js เลือกตามความกว้างจอ)
  */
 import { C } from "@/shared/theme";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 // ไอคอนเมนูมาจากทะเบียนกลาง (navConfig → shared/ui/appIcons.js) — ชุดเดียวกับเมนูข้าง/แถบล่างทั้งแอป
 import WbSunnyRounded from "@mui/icons-material/WbSunnyRounded";
 import WbTwilightRounded from "@mui/icons-material/WbTwilightRounded";
 import NightsStayRounded from "@mui/icons-material/NightsStayRounded";
 import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
+import ChevronLeftRounded from "@mui/icons-material/ChevronLeftRounded";
 
 import useAppBadges, { BADGE_LABEL } from "@/shared/hooks/useAppBadges";
 import { buildHomeMenu } from "./HomeMenu";
+import { useNewBadges } from "@/shared/utils/newBadge";
+import { DEST } from "@/layouts/navConfig";
 import IconGradients, { gradFill } from "@/shared/ui/IconGradients";
 import { AppIcon } from "@/shared/ui/appIcons";
+import UserAvatar from "@/shared/ui/UserAvatar";
+import { buildBottomNav } from "@/layouts/MobileBottomNav";
 import "./MobileHome.css";
 
 const iconOf = (it) => it.icon;
-/** ชื่อสั้นที่ซ้ำกันข้ามหมวด ("รายงาน" มี 3 ที่) — หน้าแรกไม่มีหัวหมวดกำกับ จึงต้องบอกให้ชัดว่ารายงานอะไร */
-const LABEL = {
-  expenseReport: "รายงานเบิก", purchaseReport: "รายงานซื้อ", jobReport: "สรุปงาน",
-  // ⚠️ เมนูหน้าการเงินชื่อ "ติดตามเสนอราคา · วางบิล" (29 พ.ย. 2569) — ห้ามย่อเหลือ "ใบเสนอราคา" (เป็นหน้าติดตามผล + วางบิล ไม่ใช่ตัวเอกสาร)
-  // 🔁 (28 พ.ย. 2569 ผู้ใช้: "ชื่อหัวข้อให้มันดูสอดคล้อง เข้าใจง่าย") ชื่อปุ่มบอกว่ากดแล้วเจออะไร รูปแบบเดียวกันทั้งหน้า:
-  //    เอกสารที่ยื่น = "ใบ…" (ใบ Advance · ใบเคลม · ใบ OT · ใบขอซื้อ) · คิว/รายงาน/ประวัติ บอกว่าของอะไร
-  contractorPay: "ใบเบิกค่าจ้าง",
-  expenseInbox: "รออนุมัติเบิก",
-  ot: "ใบ OT",
-  purchase: "ใบขอซื้อ",
-  stockHistory: "ประวัติเบิกของ",
-  documents: "เอกสารที่ออก",
-};
-/** ชื่อหมวดบนหน้าแรกมือถือ — คำนามบอกเรื่องของหมวด (เดิม "บุคคล" มีแค่ OT · "คลังแผนก" ไม่บอกว่าคลังอะไร) */
-const CAT_TITLE = { people: "ทำงานล่วงเวลา", stock: "คลังของแผนก" };
-const labelOf = (it) => LABEL[it.key] || it.short || it.title;
+/**
+ * ชื่อปุ่มบนหน้าแรกมือถือ = ชื่อสั้นจากทะเบียนกลาง (navConfig short) — ชุดเดียวกับเมนูข้าง/แถบบน
+ * 🔁 (10 ธ.ค. 2569 ผู้ใช้: "ตั้งชื่อ หมวดหมู่ และเมนูต่างๆ ให้ดูสอดคล้อง") เดิมมีชื่อเฉพาะหน้านี้อีกชุด
+ *    ("ใบ OT" · "เอกสารที่ออก" · "รออนุมัติเบิก") ไม่ตรงกับเมนูข้าง → ย้ายไปเป็น short ในทะเบียนกลางแล้ว
+ * ⚠️ เมนูหน้าการเงินไม่มี short โดยตั้งใจ — ห้ามย่อเหลือ "ใบเสนอราคา" (เป็นหน้าติดตามผล + วางบิล ไม่ใช่ตัวเอกสาร)
+ */
+const labelOf = (it) => it.short || it.title;
 
 /**
  * ✅ (1 พ.ย. 2569 ผู้ใช้: "ลำดับความสำคัญของเมนูให้ดี") — ในแต่ละกลุ่มเรียงตามความถี่ที่ใช้จริง:
@@ -53,10 +50,11 @@ const labelOf = (it) => LABEL[it.key] || it.short || it.title;
  */
 const MENU_PRIORITY = [
   "myJobs", "jobIntake", "dispatch", "sales", "eventService", "eventOwn", "eventMine", "eventServiceReadOnly", "operation",
-  "advance", "claim", "expenseInbox", "finance", "contractorPay", "attendance",
-  "purchase", "stock", "ot", "customers", "staff", "documents",
+  "advance", "claim", "expenseInbox", "salesDocs", "finance", "contractorPay", "attendance",
+  "purchase", "purchaseInbox", "stock", "leave", "ot", "leaveInbox", "otInbox", "customers", "staff", "documents",
   "webLeads", "webProducts", "webProjects", "webArticles", "webSettings",
-  "jobReport", "expenseReport", "purchaseReport",
+  "taxWht", "taxPurchaseVat",
+  "jobReport", "expenseReport", "purchaseReport", "taxReports",
 ];
 const rankOf = (it) => { const i = MENU_PRIORITY.indexOf(it.key); return i < 0 ? MENU_PRIORITY.length : i; };
 const byPriority = (a, b) => rankOf(a) - rankOf(b);
@@ -69,11 +67,25 @@ const greetingOf = (h) => (h < 12
 
 const countText = (n) => (n > 99 ? "99+" : String(n));
 
+/** หมวดเมนูที่เลือกล่าสุด (เก็บในเครื่อง) */
+const CAT_KEY = "tt:homeCat";
+
 /** หมวดที่ไม่แสดงบนหน้าแรก (ยังอยู่ในเมนูข้าง) */
 export const HOME_HIDDEN_CATS = ["website"];
 
-/** สีไอคอนของปุ่มหลัก 4 ช่อง — พื้นช่องเป็นขาว สีอยู่ที่ไอคอนอย่างเดียว (3 ธ.ค. 2569 "ให้ดูคลีน") */
-const HUB_TONES = [{ ink: C.red }, { ink: C.purple }, { ink: C.blue }, { ink: C.amber }];
+/**
+ * 🎨 (11 ธ.ค. 2569 ผู้ใช้: "การใช้สี ให้ทำให้ดูดีกว่านี้ ไม่รก และสอดคล้อง")
+ *    ไอคอนเมนูทุกปุ่มสีเดียว (น้ำเงินหลักของแอป) บนวงกลมฟ้าอ่อน — เลิกสีแยกตามหมวด (แดง/ม่วง/เขียว/ส้ม)
+ *    สีที่เหลือมีความหมายเท่านั้น: แดง = ตัวเลขค้าง · น้ำเงิน = New
+ */
+/**
+ * 🎨 (11 ธ.ค. 2569 ผู้ใช้: "ให้สีสันแต่ละปุ่มมันดูแยกกันแบบเดิมแต่ไม่ดูรก และไม่เยอะ")
+ *    กลับมาแยกสีตามหมวด — แต่ "1 หมวด = 1 สี" ทุกปุ่มในหมวดสีเดียวกัน (ไม่มีปุ่มสีโดดในแถว)
+ *    ชุดสีนุ่ม 5 สี ไม่ใช้แดง (แดง = ตัวเลขค้างเท่านั้น จะได้เด่นไม่ปนกับไอคอน) · พื้นวงกลมจางมาก · ชื่อหมวดสีเทาไม่มีจุดสี
+ */
+const GROUP_TONE = { do: C.blue, sales: C.purple, expense: C.teal, supply: C.amber, people: C.cyan };
+const MENU_TONE = C.blue;
+const toneOf = (catKey) => GROUP_TONE[catKey] || MENU_TONE;
 
 /**
  * @param {object} props
@@ -82,25 +94,28 @@ const HUB_TONES = [{ ink: C.red }, { ink: C.purple }, { ink: C.blue }, { ink: C.
  * @param {string} props.dateText            วันที่ภาษาไทย
  * @param {Array<{text:string, tone?:string}>} props.summary  สรุปวันนี้ (หน้าแม่คำนวณ)
  * @param {object} [props.badges]            ตัวเลขที่หน้าแม่มีสดกว่า เช่น { quotations }
+ * @param {{todo:number, overdue:number, review:number}|null} [props.myStats]  ตัวเลขงานของฉัน (null = กำลังโหลด)
  */
-export default function MobileHome({ userData, rankText, dateText, summary = [], badges = {}, showMyJobs = false, todayCard = null }) {
+export default function MobileHome({ userData, rankText, dateText, summary = [], badges = {}, showMyJobs = false, todayCard = null, myStats = null }) {
   const { badges: shared } = useAppBadges(userData);
+  const isNew = useNewBadges();
   const counts = { ...shared, ...badges };
   const countOf = (it) => (it.badgeKey ? Number(counts[it.badgeKey]) || 0 : 0);
 
   // ⚠️ (1 พ.ย. 2569 ผู้ใช้: "เมนูจากเว็บให้ซ่อนไว้ก่อน ยังไม่ต้องแสดงหน้าแรก") — ยังเข้าได้จากเมนูข้าง
   // 🔁 (28 พ.ย. 2569 ผู้ใช้: "หน้ามือถือให้สลับ 2 หมวดบน กับ 2 หมวดล่าง สลับที่กัน") บุคคล · เอกสาร ขึ้นก่อน จัดซื้อ · คลังแผนก
-  const MOBILE_ORDER = { people: 1, docs: 2, purchase: 3, stock: 4 };
+  // 🔁 (10 ธ.ค. 2569) หมวดใหม่: บุคคล ขึ้นก่อน จัดซื้อ · คลัง (ลำดับเดิมที่ผู้ใช้เลือก)
+  const MOBILE_ORDER = { people: 1, supply: 2 };
   const cats = buildHomeMenu(userData).filter((c) => !HOME_HIDDEN_CATS.includes(c.key))
     .map((c, i) => ({ c, i }))
     .sort((a, b) => {
       const ka = MOBILE_ORDER[a.c.key]; const kb = MOBILE_ORDER[b.c.key];
-      // เรียงใหม่เฉพาะ 4 หมวดนี้ (ช่องของ 4 หมวดเดิม) — หมวดอื่นอยู่ที่เดิม
+      // เรียงใหม่เฉพาะ 2 หมวดนี้ (สลับกันในช่องเดิม) — หมวดอื่นอยู่ที่เดิม
       if (ka && kb) return ka - kb;
       return a.i - b.i;
     })
-    .map(({ c }) => (CAT_TITLE[c.key] ? { ...c, title: CAT_TITLE[c.key] } : c));
-  const flat = cats.flatMap((c) => c.items.map((it) => ({ ...it, tone: it.tone || c.tone, cat: c.key })));
+    .map(({ c }) => c);
+  const flat = cats.flatMap((c) => c.items.map((it) => ({ ...it, tone: toneOf(c.key), cat: c.key })));
 
   // 🔁 (1 พ.ย. 2569 ผู้ใช้: "ปรับให้เป็นปุ่มเล็กแบบเดิม แต่ icon โมเดิร์นที่ทำมา") — เลิกปุ่มใหญ่ 4 ใบ
   //    หมวด "งาน" กลับเป็นแถวปุ่มเล็กแบบหมวดอื่น · "งานของฉัน" อยู่บนการ์ดทักทาย (ไม่ซ้ำในแถว)
@@ -120,54 +135,113 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
   //    1) ปุ่มหลัก 4 ช่อง (หมวด "งาน") — ช่องขาว ไอคอนบน ชื่อล่าง
   //    2) เมนูอื่นทั้งหมดในกรอบเดียว ไม่มีหัวหมวด (สีไอคอนบอกหมวดอยู่แล้ว) เรียงตามหมวดเดิม
   //    3) ต้องดำเนินการ — หัวข้อตัวหนาใหญ่ + การ์ดเลื่อนข้างขอบบาง
-  const rest = flat.filter((it) => !used.has(it.href));
-  const hubs = rest.filter((it) => it.cat === "do" || it.cat === "work").sort(byPriority).slice(0, 4);
-  hubs.forEach((it) => used.add(it.href));
+  /**
+   * 🔁 (11 ธ.ค. 2569 ผู้ใช้: "เมนูมีซ้ำกันหลายที่ ดูแล้วงงๆ")
+   *    · เลิกแถวปุ่มหลัก 4 ช่อง (ซ้ำกับแถบล่าง/หมวด "งาน") — เมนูอยู่ในกรอบหมวดที่เดียว
+   *    · เมนูที่อยู่บนแถบล่างแล้ว (ตารางงาน · การดำเนินงาน · ภาพรวมงาน …) ไม่ใส่ซ้ำในกรอบหมวด
+   *    · "ต้องดำเนินการ" คงไว้ — เป็นรายการเรื่องค้าง (บอกว่าค้างอะไร กี่รายการ) ไม่ใช่เมนู
+   */
+  buildBottomNav(userData).forEach((b) => used.add(b.href));
   // 🔁 (1 พ.ย. 2569 ผู้ใช้: "เมนูอยากแยกหมวดหมู่ให้ใช้งานง่าย แบบนี้ปนกันหมด") — ในกรอบเดียวแบ่งตามหมวดเดิม
   //    ชื่อหมวดตัวเล็กสีเทา + เส้นคั่นบาง (ยังสะอาดตา) · หมวด 1–2 เมนูวางคู่กันครึ่งกรอบ
   const groups = cats
-    .map((c) => ({ key: c.key, title: c.title, tone: c.tone, items: flat.filter((it) => it.cat === c.key && !used.has(it.href)).sort(byPriority) }))
-    .filter((grp) => grp.items.length);
-  const blocks = [];
-  let pair = [];
-  groups.forEach((grp) => {
-    if (grp.items.length <= 2) {
-      pair.push(grp);
-      if (pair.length === 2) { blocks.push({ kind: "pair", groups: pair }); pair = []; }
-    } else blocks.push({ kind: "full", group: grp });
-  });
-  if (pair.length) blocks.push({ kind: "pair", groups: pair });
+    .map((c) => ({ key: c.key, title: c.title, short: c.short || c.title, Icon: c.icon, tone: toneOf(c.key), items: flat.filter((it) => it.cat === c.key && !used.has(it.href)).sort(byPriority) }))
+    .filter((grp) => grp.items.length)
+    .map((grp) => ({ ...grp, count: grp.items.reduce((t, it) => t + countOf(it), 0), hasNew: grp.items.some((it) => isNew(it)) }));
+    
+  /**
+   * 🔁 (15 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือเมนูมันดูเยอะ และรก" → "เอาแบบเมื่อกี้ (แถบเลือกหมวด) แต่ปรับให้ง่ายขึ้น และสวยงาม")
+   *    ✅ ผู้ใช้เลือก (ส่งภาพยืนยัน "ให้มันเป็นแบบนี้") — ไอคอนหมวดในวงกลมสีประจำหมวด · ที่เลือก = วงกลมทึบไอคอนขาว + ขีดล่าง
+   *       เลขค้างรวมของหมวดที่มุมวงกลม · หัวข้อหมวด "ชื่อ · ค้าง N" ใต้แถบ
+   *    (ลองแบบไอคอนเทา/จุดแดง และแบบปุ่มแบ่งช่องตัวหนังสือแล้ว — ผู้ใช้ไม่เอา)
+   *    แถบหมวดแบบช่องเท่ากัน (ไอคอน + ชื่อสั้น) เห็นครบทุกหมวดในแถวเดียว ไม่ต้องปัดหา · เลขค้างรวมของหมวดที่มุมช่อง
+   *    ใต้แถบ = ปุ่มของหมวดที่เลือก (ไม่เกิน 8) · New เหลือจุดเล็ก · จำหมวดที่เลือกล่าสุดไว้ในเครื่องนี้
+   *    ครั้งแรก = หมวดที่มีเรื่องค้างมากสุด ไม่มีก็หมวดแรก
+   */
+  const [catPick, setCatPick] = useState(() => { try { return localStorage.getItem(CAT_KEY) || ""; } catch { return ""; } });
+  const busiest = groups.slice().sort((x, y) => y.count - x.count)[0];
+  const curGroup = groups.find((grp) => grp.key === catPick) || (busiest?.count ? busiest : groups[0]);
+  const pickCat = (k) => { setCatPick(k); try { localStorage.setItem(CAT_KEY, k); } catch { /* storage ปิด */ } };
+  // หมวดที่เลือกอยู่นอกจอ (แถบเลื่อนข้าง) → เลื่อนเข้ามาให้เห็น โดยไม่เลื่อนทั้งหน้า
+  const catsRef = useRef(null);
+  const curKey = curGroup?.key;
+  // ขอบจางซ้าย/ขวา = ยังมีหมวดซ่อนอยู่ทางนั้น (บอกว่าเลื่อนได้ โดยไม่ต้องมีแถบเลื่อน)
+  const [catEdge, setCatEdge] = useState({ left: false, right: false });
+  const syncCatEdge = () => {
+    const b = catsRef.current; if (!b) return;
+    const left = b.scrollLeft > 4; const right = b.scrollLeft + b.clientWidth < b.scrollWidth - 4;
+    setCatEdge((e) => (e.left === left && e.right === right ? e : { left, right }));
+  };
+  useEffect(() => {
+    syncCatEdge();
+    window.addEventListener("resize", syncCatEdge);
+    return () => window.removeEventListener("resize", syncCatEdge);
+  }, [groups.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const box = catsRef.current; const on = box?.querySelector(".mh-cat.is-on");
+    if (!box || !on) return;
+    const left = on.offsetLeft - box.offsetLeft; const right = left + on.offsetWidth;
+    if (left < box.scrollLeft + 8) box.scrollTo({ left: Math.max(0, left - 16), behavior: "smooth" });
+    else if (right > box.scrollLeft + box.clientWidth - 8) box.scrollTo({ left: right - box.clientWidth + 16, behavior: "smooth" });
+  }, [curKey]);
+  const curItems = curGroup ? curGroup.items.slice().sort((x, y) => (countOf(y) > 0) - (countOf(x) > 0)) : [];
 
   const g = greetingOf(new Date().getHours());
   const GIcon = g.Icon;
 
   return (
     <div className="mh">
-      <IconGradients tones={[...flat.map((it) => it.tone), ...HUB_TONES.map((h) => h.ink)]} />
+      <IconGradients tones={[MENU_TONE, ...Object.values(GROUP_TONE)]} />
 
       {/* ── 1. ทักทาย (ไม่มีกล่อง แบบหัวหน้าแอป) ── */}
+      {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ส่วนด้านบน ชื่อและตำแหน่ง รวมถึงวันที่ จัดวางให้ดูเข้ากันมากกว่านี้")
+          ลองแผ่นวันที่แบบปฏิทินด้านขวา → "ไม่สวย ให้วันที่เป็นแบบเดิม แต่จัดวางให้ดูดีกว่านี้"
+          → บรรทัดบน: คำทักทาย · วันที่ (ตัวเล็กเทา แบบเดิม) · บรรทัดล่าง: ชื่อ + ป้ายตำแหน่งแคปซูลเทาอ่อน กึ่งกลางแนวเดียวกับชื่อ
+            (เดิมป้ายดำทึบ ตัดกับทั้งหน้า — ตอนนี้ชุดเดียวกับป้าย "7 เรื่อง") */}
+      {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "พื้นที่ด้านขวาดูโล่งๆ ใส่อะไรเพิ่มได้ไหม ให้ดูสวยงาม") รูปโปรไฟล์ด้านขวา (แตะ = บัญชีของฉัน)
+          แถบบนมือถือไม่มีรูปโปรไฟล์อยู่แล้ว (ตัดออกตามที่ผู้ใช้สั่ง) — ที่นี่จึงไม่ซ้ำ */}
       <header className="mh-greet">
-        <div className="mh-greet-hi">{g.text} <GIcon className="mh-greet-icon" style={{ color: g.tone }} aria-hidden="true" /> · {dateText}</div>
+        <div className="mh-greet-main">
+        <div className="mh-greet-hi">{g.text} <GIcon className="mh-greet-icon" style={{ color: g.tone }} aria-hidden="true" /><i aria-hidden="true">·</i>{dateText}</div>
         <div className="mh-greet-row">
           <h1 className="mh-greet-name">{userData?.fname || "ผู้ใช้งาน"}</h1>
           {rankText && <span className="mh-rank">{rankText}</span>}
         </div>
+        </div>
+        <Link to="/account" className="mh-avatar" aria-label="บัญชีของฉัน">
+          <UserAvatar user={userData} name={[userData?.fname, userData?.lname].filter(Boolean).join(" ") || "ผู้ใช้"} size={42} />
+        </Link>
       </header>
 
       {myJobsLink ? (
         // ✅ (1 พ.ย. 2569 ผู้ใช้: "งานของฉันหายไปไหน") — ทุกคนยกเว้นเซลมี "งานของฉัน" (แอดมิน/ผู้จัดการก็รับผิดชอบงานได้)
         // 🔁 (1 พ.ย. 2569 ผู้ใช้: "ปุ่มดูไม่เข้าธีม") หน้าตาเดียวกับปุ่ม 4 ช่อง — ไอคอนในวงกลมสีอ่อน · ชื่อตัวหนา · สรุปใต้ชื่อ
-        <Link to="/technician/jobs" className="mh-myjobs">
+        // 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ปุ่มงานของฉันปรับให้เข้าที่เข้าทาง ดูสมส่วน เห็นภาพรวม น่าดู ง่าย สวยงาม")
+        //    เดิมสรุปเป็นข้อความบรรทัดเดียว ("ต้องทำ 17 · ค้าง 15 · รอตรวจ 1") + ปุ่ม "เปิด" ทึบใหญ่ แย่งสายตา
+        //    ลองการ์ดหัว + แถบตัวเลข 3 ช่อง → ผู้ใช้: "ใหญ่เกินไป ให้กะทัดรัดกว่าเดิมและดูง่าย"
+        //    → แถวเดียวเตี้ย: ไอคอนเล็ก · ชื่อ + ตัวเลข 3 ค่าเรียงใต้ชื่อ (เลขหนา ชื่อเล็ก) · ลูกศร (เลิกปุ่ม "เปิด" ทึบ)
+        //      ค่าแสดงตลอด (0 = สีจาง) ตำแหน่งไม่ขยับ · แดงเฉพาะ "เลยกำหนด" ที่มีจริง
+        <Link to="/technician/jobs" className="mh-myjobs mh-myjobs--card" aria-label={`งานของฉัน: ${summary.map((x) => x.text).join(" · ")}`}>
           <span className="mh-myjobs-art" aria-hidden="true"><AppIcon.MyJobs className="mh-myjobs-icon" style={{ color: C.white, fill: C.white }} /></span>
           <span className="mh-myjobs-text">
-            <span className="mh-myjobs-title">งานของฉัน</span>
-            <span className="mh-myjobs-sum">
-            {summary.map((s, i) => (
-              <span key={s.text}>{i > 0 && <i aria-hidden="true">·</i>}<b className={s.tone ? "mh-myjobs-flag" : undefined} style={s.tone ? { color: s.tone } : undefined}>{s.text}</b></span>
-            ))}
-            </span>
+          <span className="mh-myjobs-title">งานของฉัน</span>
+          <span className="mh-myjobs-stats">
+            {[
+              { k: "todo", label: "ต้องทำ" },
+              { k: "overdue", label: "เลยกำหนด", red: true },
+              { k: "review", label: "รอตรวจ" },
+            ].map(({ k, label, red }) => {
+              const v = myStats ? Number(myStats[k]) || 0 : null;
+              return (
+                <span key={k} className={`mh-stat${v ? "" : " is-zero"}${red && v ? " is-red" : ""}`}>
+                  <b>{v == null ? "–" : countText(v)}</b>
+                  <span>{label}</span>
+                </span>
+              );
+            })}
           </span>
-          <span className="mh-myjobs-cta" aria-hidden="true">เปิด<ChevronRightRounded className="mh-myjobs-go" /></span>
+          </span>
+          <ChevronRightRounded className="mh-myjobs-go" aria-hidden="true" />
         </Link>
       ) : summary.length > 0 && (
         <div className="mh-myjobs mh-myjobs--plain">
@@ -187,6 +261,11 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
             <div className="mh-sec-head">
               <h2>ต้องดำเนินการ</h2>
               <span className="mh-sec-pill">{todo.length} เรื่อง</span>
+              {/* ✅ (10 ธ.ค. 2569) ทางเข้าศูนย์งาน "สิ่งที่ต้องทำ" (รวมรอคุณ · ติดตาม · รอคนอื่น) + ป้าย New ของรุ่นนี้ */}
+              <Link to={DEST.tasks.href} className="mh-sec-link">
+                ดูทั้งหมด{isNew({ key: "tasks", ...DEST.tasks }) && <span className="nav-new">New</span>}
+                <ChevronRightRounded sx={{ fontSize: 18 }} aria-hidden="true" />
+              </Link>
             </div>
             <div className="mh-todo" role="list">
               {todo.map((it) => {
@@ -195,12 +274,15 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
                 return (
                   <Link key={it.key} to={it.href} role="listitem" className="mh-todo-item" style={{ "--mh-tone": it.tone }}
                     aria-label={`${it.title} (${BADGE_LABEL[it.badgeKey] || "ค้าง"} ${n})`}>
-                    <span className="mh-todo-top">
-                      <Icon className="mh-todo-icon" style={gradFill(it.tone)} />
-                      <span className="mh-todo-count">{countText(n)}</span>
+                    {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ปุ่มต้องดำเนินการดูใหญ่กว่าเพื่อน ไม่สอดคล้อง กินที่เยอะไป")
+                        เดิมการ์ดสูง (ไอคอน+เลขบน · ชื่อ · คำอธิบาย 2 บรรทัด) → แถวเตี้ยสูงเท่าการ์ดงานของฉัน
+                        ไอคอนวงกลมเล็ก · ชื่อ + คำอธิบายบรรทัดเดียว · เลขค้างแดงชิดขวา */}
+                    <span className="mh-todo-ic"><Icon className="mh-todo-icon" style={gradFill(it.tone)} /></span>
+                    <span className="mh-todo-text">
+                      <span className="mh-todo-name">{labelOf(it)}</span>
+                      <span className="mh-todo-sub">{todoSub(it)}</span>
                     </span>
-                    <span className="mh-todo-name">{labelOf(it)}</span>
-                    <span className="mh-todo-sub">{todoSub(it)}</span>
+                    <span className="mh-todo-count">{countText(n)}</span>
                   </Link>
                 );
               })}
@@ -208,37 +290,40 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
           </section>
         </>
       )}
-      {/* ── 2. ปุ่มหลัก 4 ช่อง (หมวด "งาน") ── */}
-      {hubs.length > 0 && (
-        <nav className="mh-hubs" aria-label="งาน">
-          {hubs.map((it, i) => {
-            const Icon = iconOf(it);
-            const n = countOf(it);
-            const tone = HUB_TONES[i % HUB_TONES.length];
-            return (
-              <Link key={it.key} to={it.href} className="mh-hub" style={{ "--hub-ink": tone.ink }}
-                aria-label={n ? `${it.title} (${BADGE_LABEL[it.badgeKey] || "ค้าง"} ${n})` : it.title}>
-                <span className="mh-hub-art" aria-hidden="true">
-                  <Icon className="mh-hub-icon" style={gradFill(tone.ink)} />
-                  {n > 0 && <span className="mh-hub-badge">{countText(n)}</span>}
-                </span>
-                <span className="mh-hub-title">{labelOf(it)}</span>
-              </Link>
-            );
-          })}
-        </nav>
-      )}
-
-      {/* ── 3. เมนูอื่นทั้งหมด — กรอบเดียว แบ่งหมวด ── */}
-      {blocks.length > 0 && (
+      {/* ── 2. เมนู — แถบหมวด (ช่องเท่ากัน เห็นครบ) + ปุ่มของหมวดที่เลือก · ไม่ซ้ำแถบล่าง ── */}
+      {curGroup && (
         <nav className="mh-quick" aria-label="เมนูตามหมวด">
-          {blocks.map((b) => (b.kind === "full" ? (
-            <QuickGroup key={b.group.key} group={b.group} countOf={countOf} />
-          ) : (
-            <div key={b.groups.map((grp) => grp.key).join("-")} className="mh-qpair">
-              {b.groups.map((grp) => <QuickGroup key={grp.key} group={grp} countOf={countOf} half />)}
+          {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ระยะห่างระหว่างหัวข้อชิดกันเกินไป ถ้าเกินกรอบก็ให้เลื่อนไปด้านขวาแทน")
+              เลิกบีบ 5 ช่องให้พอดีกรอบ → ช่องกว้างตามชื่อ เว้นระยะกัน · เกินกรอบ = ปัดซ้าย-ขวาได้ (หมวดถัดไปโผล่ให้เห็นว่ายังมี)
+              หมวดที่เลือกเลื่อนเข้ามาให้เห็นเองเสมอ */}
+          {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ผู้ใช้จะรู้ยังไงว่ามีเมนูด้านขวาซ่อนอยู่") ปุ่มลูกศรกลมเล็กที่ปลายราง
+              ฝั่งที่ยังมีหมวดซ่อนอยู่ (แตะ = เลื่อนไปทางนั้น) + หมวดถัดไปโผล่ครึ่งช่อง · หายเองเมื่อเลื่อนสุดแล้ว */}
+          <div className="mh-cats-wrap">
+          {catEdge.left && <button type="button" className="mh-cats-arrow is-left" aria-label="เลื่อนดูหมวดก่อนหน้า" onClick={() => catsRef.current?.scrollBy({ left: -160, behavior: "smooth" })}><ChevronLeftRounded /></button>}
+          {catEdge.right && <button type="button" className="mh-cats-arrow is-right" aria-label="เลื่อนดูหมวดถัดไป" onClick={() => catsRef.current?.scrollBy({ left: 160, behavior: "smooth" })}><ChevronRightRounded /></button>}
+          <div className={`mh-cats${catEdge.left ? " fade-l" : ""}${catEdge.right ? " fade-r" : ""}`} role="tablist" aria-label="หมวดเมนู" ref={catsRef} onScroll={syncCatEdge}>
+            {groups.map((grp) => {
+              const on = grp.key === curGroup.key;
+              const CIcon = grp.Icon || AppIcon.Tasks;
+              return (
+                <button key={grp.key} type="button" role="tab" aria-selected={on} className={`mh-cat${on ? " is-on" : ""}`} style={{ "--mh-tone": grp.tone }} onClick={() => pickCat(grp.key)}
+                  aria-label={`${grp.title}${grp.count ? ` (ค้าง ${grp.count})` : ""}`}>
+                  <span className="mh-cat-ic">
+                    <CIcon aria-hidden="true" />
+                    {grp.count > 0 ? <span className="mh-cat-n">{countText(grp.count)}</span> : grp.hasNew && <span className="mh-cat-new" />}
+                  </span>
+                  <span className="mh-cat-label">{grp.short}</span>
+                </button>
+              );
+            })}
+          </div>
+          </div>
+          <section className="mh-qgroup" role="tabpanel" aria-label={curGroup.title}>
+            <h2 className="mh-qlabel">{curGroup.title}{curGroup.count > 0 && <span className="mh-qcount"> · ค้าง {curGroup.count}</span>}</h2>
+            <div className="mh-qgrid">
+              {curItems.map((it) => <MenuIcon key={it.key} it={it} n={countOf(it)} />)}
             </div>
-          )))}
+          </section>
         </nav>
       )}
 
@@ -247,26 +332,19 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
   );
 }
 
-/** หมวดในกรอบเมนู — ชื่อหมวดเล็ก + ไอคอน (เต็มกรอบ 4 ช่อง · ครึ่งกรอบ 2 ช่อง) */
-function QuickGroup({ group, countOf, half = false }) {
-  return (
-    <section className={`mh-qgroup${half ? " mh-qgroup--half" : ""}`} style={{ "--mh-tone": group.tone }}>
-      <h2 className="mh-qlabel">{group.title}</h2>
-      <div className="mh-qgrid">
-        {group.items.map((it) => <MenuIcon key={it.key} it={it} n={countOf(it)} />)}
-      </div>
-    </section>
-  );
-}
-
 function MenuIcon({ it, n }) {
   const Icon = iconOf(it);
+  const isNew = useNewBadges();
   return (
     <Link to={it.href} className="mh-icon-btn" style={{ "--mh-tone": it.tone }}
       aria-label={n ? `${it.title} (${BADGE_LABEL[it.badgeKey] || "ค้าง"} ${n})` : it.title}>
       <span className="mh-icon-wrap">
         <Icon className="mh-icon" aria-hidden="true" style={gradFill(it.tone)} />
         {n > 0 && <span className="mh-badge">{countText(n)}</span>}
+        {/* ✅ (10 ธ.ค. 2569) ป้าย New ของฟีเจอร์ใหม่ — มุมซ้ายบนของไอคอน ไม่ชนตัวเลขค้าง (มุมขวา) */}
+        {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "เมนูใหม่ให้แสดงคำว่า New ได้ไหม แต่วางให้ดูไม่รก") ป้าย "New" เล็กคาดขอบล่างวงกลมไอคอน
+            ไม่ชนเลขค้าง (มุมขวาบน) ไม่ดันชื่อเมนู */}
+        {isNew(it) && <span className="mh-new">New</span>}
       </span>
       <span className="mh-icon-label">{labelOf(it)}</span>
     </Link>

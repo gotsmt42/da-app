@@ -41,6 +41,8 @@ export const C = {
   teal: "#0d9488", tealDark: "#0f766e", tealSoft: "#f0fdfa", tealTint: "#ccfbf1", tealLine: "#99f6e4",
   cyan: "#0891b2", cyanDark: "#0e7490", cyanSoft: "#ecfeff", cyanTint: "#cffafe", cyanLine: "#a5f3fc",
   pink: "#db2777", pinkDark: "#be185d", pinkSoft: "#fdf2f8", pinkTint: "#fce7f3", pinkLine: "#fbcfe8",
+  // น้ำเงินเข้ม — สีประจำ "ใบเสนอราคา" (แยกจากฟ้าอมเขียวของใบกำกับภาษีชัดเจน)
+  navy: "#1e3a8a",
 };
 
 /** น้ำหนักตัวอักษร (ฟอนต์ IBM Plex Sans Thai มี 400–700) */

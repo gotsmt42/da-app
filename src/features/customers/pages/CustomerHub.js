@@ -13,7 +13,7 @@
  */
 
 import { Navigate } from "react-router-dom";
-import { DashboardRounded as DashboardIcon, ListAltRounded as ListAlt } from "@mui/icons-material";
+import { DashboardRounded as DashboardIcon, ListAltRounded as ListAlt, FactCheckRounded } from "@mui/icons-material";
 import TabbedPage from "@/shared/ui/TabbedPage";
 import { useAuth } from "@/features/auth/AuthContext";
 import { can } from "@/shared/utils/roles";
@@ -21,6 +21,7 @@ import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 
 const CustomerOverview = lazyWithRetry(() => import("./CustomerOverview"));
 const Customer = lazyWithRetry(() => import("./Customer"));
+const CustomerQuality = lazyWithRetry(() => import("./CustomerQuality"));
 
 const CustomerHub = () => {
   const { userData } = useAuth();
@@ -43,6 +44,13 @@ const CustomerHub = () => {
       label: "ทะเบียนลูกค้า",
       icon: <ListAlt sx={{ fontSize: 18 }} />,
       render: () => <Customer />,
+    },
+    // ✅ (10 ธ.ค. 2569 เฟส 2) ตรวจข้อมูลซ้ำ — รวมรายชื่อที่พิมพ์ต่างกัน · ผูกชื่อในงานกับทะเบียน (ผู้ดูแลข้อมูลหลัก)
+    {
+      key: "quality",
+      label: "ตรวจข้อมูลซ้ำ",
+      icon: <FactCheckRounded sx={{ fontSize: 18 }} />,
+      render: () => <CustomerQuality />,
     },
   ];
 

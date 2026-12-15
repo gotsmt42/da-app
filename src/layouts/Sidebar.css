@@ -507,3 +507,264 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
 }
+
+/* ── หัวหมวดเมนูแบบกดพับ/กาง (10 ธ.ค. 2569 ผู้ใช้: "จัดวางแผงเมนูต่างๆให้เป็นหมวดหมู่ แยกง่าย หาง่าย") ──
+   หัวหมวดเป็นปุ่ม: กดพับหมวดที่ไม่ใช้ · หมวดที่พับไว้แสดงยอดรวมของค้างข้างชื่อ (ไม่พลาดของที่รออยู่) */
+.sidebar-container .nav-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  transition: opacity 0.15s, color 0.15s;
+}
+.sidebar-container .nav-group-toggle:hover,
+.sidebar-container .nav-group-toggle:focus-visible { opacity: 1; color: var(--c-ink); }
+.sidebar-container .nav-group-toggle:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
+.sidebar-container .nav-group-label { flex: 1; min-width: 0; }
+.sidebar-container .nav-group-chevron { font-size: 10px; transition: transform 0.2s; }
+.sidebar-container .nav-group-chevron.rotate { transform: rotate(-90deg); }
+.sidebar-container .nav-group-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--badge-act);
+  color: var(--c-white);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  letter-spacing: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sidebar-container .nav-group.is-closed .nav-group-toggle { opacity: 0.9; }
+/* แถบย่อ (rail): ไม่มีหัวหมวด — ขีดเส้นบางคั่นระหว่างหมวดแทน */
+.sidebar-container.collapsed .nav-group + .nav-group { border-top: 1px solid var(--c-line); margin-top: 6px; padding-top: 6px; }
+
+/* ── ป้าย "New" ของฟีเจอร์ใหม่ (10 ธ.ค. 2569 ผู้ใช้: "ให้ผู้ใช้รับทราบก่อนระยะหนึ่ง แต่ไม่ให้ดูรก และไม่บดบัง") ──
+   เม็ดเล็กสีน้ำเงินอ่อน ต่อท้ายชื่อเมนู (ไม่ทับตัวเลขค้าง) · แถบย่อ = จุดน้ำเงินมุมไอคอน (เฉพาะเมนูที่ไม่มีตัวเลข)
+   ⚠️ ไม่ผูกกับ .sidebar-container — ใช้ร่วมกับเมนูหลักหน้าแรก (HomeMenu) */
+.nav-new {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 6px;
+  margin-left: 6px;
+  border-radius: 999px;
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+  border: 1px solid var(--c-blue-line);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  line-height: 1;
+  vertical-align: 2px;
+  white-space: nowrap;
+}
+.nav-new-dot { display: none; }
+.sidebar-container.collapsed .nav-new-dot {
+  display: block;
+  position: absolute;
+  top: 6px;
+  right: 9px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-blue);
+  box-shadow: 0 0 0 2px var(--c-white);
+}
+.sidebar-container.collapsed .nav-badge ~ .nav-new-dot { display: none; }
+
+/* ════════════════════════════════════════════════════════════════════════════
+   🎨 เมนูข้าง 2 ชั้น (10 ธ.ค. 2569 ผู้ใช้: "แก้ไข sidebar ให้ทำเป็นเมนูรูปแบบนี้ ให้ดูใช้งานง่าย และไม่ดูรก")
+   ซ้าย rail (ไอคอนหมวด + ชื่อสั้น) · ขวา panel พื้นอ่อน (ชื่อหมวด + เมนู + เส้นคั่นกลุ่ม)
+   🔁 (10 ธ.ค. 2569 ผู้ใช้: "สีมันดูไม่เข้าธีม ดูเข้มไป ไม่คลีน") rail พื้นขาว · ไอคอนเทา · หมวดที่เลือก = พื้นฟ้าอ่อน ไอคอนน้ำเงิน
+   ════════════════════════════════════════════════════════════════════════════ */
+.sb2 {
+  display: flex;
+  height: 100%;
+  min-height: 0;
+  background: var(--c-surface);
+}
+.sb2-rail {
+  width: 74px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--c-white);
+  border-right: 1px solid var(--c-line);
+  padding: 10px 0 8px;
+  overflow: hidden;
+}
+.sb2-rail-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sb2-rail-list::-webkit-scrollbar { display: none; }
+.sb2-rail-bottom {
+  border-top: 1px solid var(--c-line);
+  margin: 6px 10px 0;
+  padding-top: 6px;
+}
+.sb2-rail-btn {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 62px;
+  min-height: 58px;
+  margin: 0 auto;
+  padding: 8px 2px 7px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--c-muted);
+  cursor: pointer;
+  font-family: inherit;
+  text-decoration: none;
+  transition: background-color 0.15s, color 0.15s;
+}
+.sb2-rail-bottom .sb2-rail-btn { width: 52px; }
+.sb2-rail-btn:hover { background: var(--c-fill); color: var(--c-ink); }
+.sb2-rail-btn.is-on { background: var(--c-blue-soft); color: var(--c-blue); }
+.sb2-rail-btn.is-on .sb2-rail-text { font-weight: 700; }
+.sb2-rail-btn:focus-visible { outline: 2px solid var(--c-blue); outline-offset: -2px; }
+/* ✅ (14 ธ.ค. 2569 ผู้ใช้: "ปรับให้มันดูลงตัว และดูง่ายกว่านี้") ตัวเลขเกาะมุมขวาบนของไอคอน (ไม่ลอยชนขอบปุ่ม) · ชื่อหมวดตัวใหญ่ขึ้นอ่านง่าย */
+.sb2-rail-icon { position: relative; display: grid; place-items: center; width: 24px; height: 24px; line-height: 0; }
+.sb2-rail-icon svg { font-size: 22px; }
+.sb2-rail-text {
+  max-width: 100%;
+  font-size: var(--fs-micro);
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb2-rail-badge {
+  position: absolute;
+  top: -6px;
+  left: 15px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--badge-act, var(--c-red));
+  color: var(--c-white);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 0 0 2px var(--c-white);
+}
+.sb2-rail-new {
+  position: absolute;
+  top: -2px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c-blue);
+  box-shadow: 0 0 0 2px var(--c-white);
+}
+/* วงขอบรอบตัวเลข/จุด = สีพื้นปุ่ม (ไม่เป็นวงขาวโดดบนพื้นฟ้า/เทา) */
+.sb2-rail-btn.is-on .sb2-rail-badge, .sb2-rail-btn.is-on .sb2-rail-new { box-shadow: 0 0 0 2px var(--c-blue-soft); }
+.sb2-rail-btn:hover:not(.is-on) .sb2-rail-badge, .sb2-rail-btn:hover:not(.is-on) .sb2-rail-new { box-shadow: 0 0 0 2px var(--c-fill); }
+
+.sb2-panel {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--c-line);
+}
+.sb2-panel-title {
+  padding: 18px 18px 10px;
+  font-size: var(--fs-xxl);
+  font-weight: 700;
+  color: var(--c-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb2-panel-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 2px 10px 16px;
+  scrollbar-width: thin;
+}
+.sb2-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  padding: 8px 10px;
+  margin-bottom: 2px;
+  border-radius: 10px;
+  color: var(--c-text);
+  text-decoration: none;
+  font-size: var(--fs-md);
+  font-weight: 500;
+  transition: background-color 0.12s, color 0.12s;
+}
+.sb2-item:hover { background: var(--c-fill); color: var(--c-ink); }
+.sb2-item.is-on { background: var(--c-white); color: var(--c-ink); font-weight: 700; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06), 0 0 0 1px var(--c-line); }
+.sb2-item:focus-visible { outline: 2px solid var(--c-blue); outline-offset: -2px; }
+.sb2-item-icon { display: grid; place-items: center; width: 20px; flex-shrink: 0; color: var(--c-faint); line-height: 0; }
+.sb2-item-icon svg { font-size: 19px; }
+.sb2-item.is-on .sb2-item-icon { color: var(--c-blue); }
+/* ✅ (14 ธ.ค. 2569) ป้าย New + ตัวเลข = คอลัมน์ชิดขวาของแถว (ไม่ตกไปใต้ชื่อ) · ชื่อยาวมากค่อยขึ้นบรรทัดสอง ไม่ตัดคำ */
+.sb2-item-text {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.sb2-item .sb2-item-new { flex-shrink: 0; margin-left: 0; vertical-align: 0; }
+.sb2-item .sb2-item-new + .sb2-item-badge { margin-left: -4px; }
+/* ตัวเลขในแผง = เม็ดแดงอ่อน ตัวแดงเข้ม — เห็นชัดแต่ไม่ตะโกน (แดงทึบเก็บไว้ที่แถบไอคอนซ้าย)
+   (14 ธ.ค. 2569 ผู้ใช้ลองสลับแดงทึบแล้วเลือก: "ให้ดูจางดีกว่า") */
+.sb2-item-badge {
+  flex-shrink: 0;
+  min-width: 22px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--c-red-tint);
+  color: var(--c-red-dark);
+  font-size: var(--fs-micro);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+/* ✅ (10 ธ.ค. 2569) หัวข้อส่วนในหมวด (แทนเส้นคั่นเปล่าๆ) — ตัวเล็กสีเทา ไม่แย่งสายตาจากเมนู */
+.sb2-section {
+  padding: 16px 10px 6px;
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  color: var(--c-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sb2-section:first-child { padding-top: 2px; }

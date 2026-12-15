@@ -12,11 +12,11 @@
  * @param showValue แสดงมูลค่างาน
  */
 import { C, FW, FS } from "@/shared/theme";
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Avatar, Box, Button, Stack, Typography } from "@mui/material";
+import { Avatar, Box, Button, ButtonBase, CircularProgress, Collapse, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { OpenInNewRounded, CalendarMonthRounded, PlaceRounded, PersonRounded, GroupsRounded, PaymentsRounded, NotesRounded } from "@mui/icons-material";
+import { OpenInNewRounded, ExpandMoreRounded, TimelineRounded, CalendarMonthRounded, PlaceRounded, PersonRounded, GroupsRounded, PaymentsRounded, NotesRounded } from "@mui/icons-material";
 import MobileSheet, { FadeIn } from "@/shared/ui/MobileSheet";
 import SitePhotos from "@/shared/ui/SitePhotos";
 import JobDocsSummaryCard from "@/shared/ui/JobDocsSummaryCard";
@@ -29,6 +29,9 @@ import { workersOfRows, personValueOf, jobTotalNet } from "@/shared/utils/workVa
 import moment from "moment";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
+
+// ไทม์ไลน์รวมของงาน (ERP เฟส 5) — โหลดเมื่อกดดูเท่านั้น
+const RecordTimeline = lazy(() => import("@/shared/components/comments/RecordTimeline"));
 
 const STATUS_COLOR = { "กำลังรอยืนยัน": C.amber, ยืนยันแล้ว: C.blue, กำลังดำเนินการ: C.purple, ดำเนินการเสร็จสิ้น: C.green };
 const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`;
@@ -90,6 +93,8 @@ const timeText = (e) => (e?.startTime || e?.endTime ? `${e.startTime || "-"} –
 
 // zIndex — เปิดทับกล่อง Dialog อื่น (เช่น กล่องรายละเอียดลูกค้า) ต้องส่ง 1400 ไม่งั้นแผ่นมือถือ (Drawer 1200) อยู่ใต้ Dialog (1300)
 export default function JobQuickView({ eventId, onClose, employees = [], showValue = false, zIndex, sheetHeight }) {
+  const [showTl, setShowTl] = useState(false);
+  useEffect(() => { setShowTl(false); }, [eventId]);
   const navigate = useNavigate();
   const [ev, setEv] = useState(null);
   const [err, setErr] = useState("");
@@ -260,6 +265,23 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
 
           {/* เอกสารประจำงาน */}
           <JobDocsSummaryCard event={ev} sx={{ mt: 0 }} />
+
+          {/* 🕑 ไทม์ไลน์งาน: เปิดงาน · นัด · ประวัติ · คุยในงาน · เอกสารขาย · ใบเบิก/ขอซื้อ/เบิกของ — พับไว้ก่อน */}
+          <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, px: { xs: 1.5, sm: 1.75 }, py: { xs: 1, sm: 1.25 } }}>
+            <ButtonBase onClick={() => setShowTl((v) => !v)} aria-expanded={showTl}
+              sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, borderRadius: 1.5, fontFamily: "inherit", textAlign: "left" }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}><Head tone={C.blue} icon={<TimelineRounded />} title="ไทม์ไลน์งาน" /></Box>
+              <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>{showTl ? "ซ่อน" : "ดู"}</Typography>
+              <ExpandMoreRounded sx={{ color: C.blue, transition: "transform .2s", transform: showTl ? "rotate(180deg)" : "none" }} />
+            </ButtonBase>
+            <Collapse in={showTl} unmountOnExit>
+              <Box sx={{ mt: 1.1 }}>
+                <Suspense fallback={<Stack alignItems="center" sx={{ py: 2 }}><CircularProgress size={20} /></Stack>}>
+                  <RecordTimeline kind="job" id={ev._id} zIndex={(zIndex || 1300) + 10} />
+                </Suspense>
+              </Box>
+            </Collapse>
+          </Box>
 
           <Button fullWidth variant="outlined" startIcon={<OpenInNewRounded />} onClick={() => { onClose(); navigate(`/operation/${ev._id}`); }}
             sx={{ display: { xs: "flex", sm: "none" }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, py: 1.1, bgcolor: C.white }}>

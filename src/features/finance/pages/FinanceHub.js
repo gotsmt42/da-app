@@ -16,7 +16,7 @@
  */
 
 import { Navigate } from "react-router-dom";
-import { RequestQuoteRounded as RequestQuote, AccountBalanceWalletRounded as AccountBalanceWallet } from "@mui/icons-material";
+import { RequestQuoteRounded as RequestQuote, AccountBalanceWalletRounded as AccountBalanceWallet, HourglassBottomRounded } from "@mui/icons-material";
 import TabbedPage from "@/shared/ui/TabbedPage";
 import { useAuth } from "@/features/auth/AuthContext";
 import { can } from "@/shared/utils/roles";
@@ -24,6 +24,7 @@ import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 
 const QuotationTracking = lazyWithRetry(() => import("./QuotationTracking"));
 const BillingTracking = lazyWithRetry(() => import("./BillingTracking"));
+const ArAging = lazyWithRetry(() => import("./ArAging"));
 
 const FinanceHub = () => {
   const { userData } = useAuth();
@@ -52,6 +53,13 @@ const FinanceHub = () => {
           label: "วางบิล / รับเงิน",
           icon: <AccountBalanceWallet sx={{ fontSize: 18 }} />,
           render: () => <BillingTracking />,
+        },
+        // ✅ (10 ธ.ค. 2569 เฟส 3) ลูกหนี้ค้างชำระแยกตามอายุหนี้ — ต่อจากวางบิล/รับเงิน (ขั้นสุดท้ายของสายเงิน)
+        {
+          key: "ar",
+          label: "ลูกหนี้ค้างชำระ",
+          icon: <HourglassBottomRounded sx={{ fontSize: 18 }} />,
+          render: () => <ArAging />,
         },
       ]}
     />

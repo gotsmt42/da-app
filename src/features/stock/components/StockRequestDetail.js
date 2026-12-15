@@ -28,6 +28,7 @@ import { STOCK_ACCENT, STOCK_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, outstanding
 import { KindTag, ReqBadge, Thumb, FIELD_SX, Label, SignatureToggle } from "./StockBits";
 import StockReturnForm from "./StockReturnForm";
 import { RtBadge, RT_TONE } from "./StockReturnDetail";
+import RecordComments from "@/shared/components/comments/RecordComments";
 
 const BTN = { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap" };
 const CARD = { bgcolor: C.white, borderRadius: 3, border: `1px solid ${BORDER_MAIN}` };
@@ -248,6 +249,8 @@ export default function StockRequestDetail({ id, open, canManage, myId, items = 
                   </Stack>
                 ))}
               </Box>
+              {/* 💬 (ERP เฟส 5) คุย/ถามตอบในใบเบิกของ */}
+              <RecordComments refType="stockRequest" refId={doc._id} url={`/stock?id=${doc._id}`} />
               {error && <Alert severity="error">{error}</Alert>}
             </Stack>
           )}

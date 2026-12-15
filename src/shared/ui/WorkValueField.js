@@ -165,7 +165,9 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
         <ValueTrigger ref={anchorRef} disabled={disabled} active={editing} onClick={start} label={has ? `แก้${label}` : `ใส่${label}`} emptyText={emptyText || "ยังไม่ใส่"}>
           {has ? (
             <>
-              ฿{fmt(value)} <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: MUTED }}>{vatLabel(vatIncluded)}</Box>
+              {/* 🔁 (14 ธ.ค. 2569) ยอดบรรทัดเดียวไม่ตัดคำ · ก่อน/รวม VAT เป็นบรรทัดเล็กใต้ยอด (เดิม "ก่อน" กับ "VAT" แตกคนละบรรทัด) */}
+              <Box component="span" sx={{ display: "block", whiteSpace: "nowrap" }}>฿{fmt(value)}</Box>
+              <Box component="span" sx={{ display: "block", fontSize: FS.micro, fontWeight: FW.medium, color: MUTED, whiteSpace: "nowrap" }}>{vatLabel(vatIncluded)}</Box>
               {/* ที่มาของยอด = บรรทัดเล็กใต้ยอด (ไม่ต่อท้ายจนตัดคำกลางประโยค) */}
               {SOURCE_TEXT[savedSource] && <Box component="span" sx={{ display: "block", fontSize: FS.micro, fontWeight: FW.semi, color: savedSource === "job" ? C.amberDark : C.faint }}>{SOURCE_TEXT[savedSource]}</Box>}
             </>

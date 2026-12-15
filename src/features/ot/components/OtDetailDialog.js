@@ -29,6 +29,7 @@ import { EvidenceGallery, prepareEvidence } from "./OtEvidence";
 import {
   OT_ACCENT, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, typeMeta, hoursText, money, periodLabel, OT_TYPES, lineJobs, lineJobText,
 } from "../otMeta";
+import RecordComments from "@/shared/components/comments/RecordComments";
 
 /**
  * 🎨 (27 ต.ค. 2569 ผู้ใช้: "ข้อมูลยังดูยาก ไม่เรียบร้อย ดูรก แก้ไขให้ดีกว่านี้")
@@ -452,6 +453,8 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 ))}
                 </Box>
               </Box>
+              {/* 💬 (ERP เฟส 5) คุย/ถามตอบในใบขอ OT */}
+              <RecordComments refType="ot" refId={doc._id} url={`/ot/${doc._id}`} sx={{ mt: 2 }} />
             </>
           )}
         </DialogContent>

@@ -57,7 +57,7 @@ export const VIEW_META = {
   },
   claim: {
     path: "/expenses/claims",
-    title: "ใบเคลม (Claim)",
+    title: "ใบเคลม",
     icon: ReceiptLong,
     color: KIND_META.claim.color,
     dark: KIND_META.claim.dark,
@@ -88,7 +88,7 @@ export const VIEW_META = {
   },
   inbox: {
     path: "/expenses/approvals",
-    title: "รออนุมัติเบิก-เคลม",
+    title: "อนุมัติใบเบิก",
     icon: FactCheck,
     color: INBOX_COLOR,
     dark: C.amberDark,
@@ -98,7 +98,7 @@ export const VIEW_META = {
   },
   report: {
     path: "/expenses/report",
-    title: "รายงานเบิก-เคลม",
+    title: "รายงานค่าใช้จ่าย",
     icon: Insights,
     color: REPORT_COLOR,
     dark: C.blueDark,
@@ -306,9 +306,10 @@ export default function ExpensesPage({ view: viewProp }) {
         bgcolor: C.white, px: { xs: 1.5, sm: 2 }, py: { xs: 1.25, sm: 1.75 }, mb: 1.5,
       }}>
         <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={{ xs: 1.25, sm: 2 }}>
-          <Stack direction="row" alignItems={{ xs: "center", sm: "center" }} spacing={{ xs: 1.25, sm: 1.5 }} sx={{ flex: 1, minWidth: 0, position: "relative", pr: { xs: 6, sm: 0 } }}>
+          <Stack direction="row" alignItems={{ xs: "center", sm: "center" }} spacing={{ xs: 1.25, sm: 1.5 }} sx={{ flex: 1, minWidth: 0, position: "relative", pr: { xs: isList ? 0 : 6, sm: 0 } }}>
             {/* ✅ มือถือ: ปุ่มค้นหา/ตัวกรอง มุมขวาบน (ผู้ใช้ขอ — เดิมแผงค้นหากินจอครึ่งหนึ่งก่อนถึงรายการ) */}
-            {(
+            {/* 🔁 (10 ธ.ค. 2569) หน้ารายการใบ: ค้นหา + ตัวกรองอยู่ในหน้าแล้ว (ExpenseList) — ปุ่มนี้เหลือเฉพาะหน้ารายงาน */}
+            {!isList && (
               <IconButton
                 aria-label="ค้นหาและตัวกรอง" onClick={() => setMobileFiltersOpen(true)}
                 sx={{
@@ -452,6 +453,7 @@ export default function ExpensesPage({ view: viewProp }) {
           onCreate={(k) => openCreate(k)}
           reloadKey={reloadKey}
           mobileFiltersOpen={mobileFiltersOpen}
+          onMobileFiltersOpen={() => setMobileFiltersOpen(true)}
           onMobileFiltersClose={() => setMobileFiltersOpen(false)}
           onActiveFiltersChange={setActiveFilters}
         />

@@ -39,7 +39,7 @@ import { getOverdueGroupKey } from "@/shared/utils/overdueJobs";
 import { WARNING_DAYS_AFTER_SENT, getFollowUpInfo, resolveQuotationGroup, QUOTE_STATUS, quoteRevOf, revLabel, currentFollowUps } from "@/shared/utils/quotationTracking";
 import DateCell from "@/shared/ui/DateCell";
 import JobKindTag from "@/shared/ui/JobKindTag";
-import { DescriptionOutlined, CalendarTodayOutlined } from "@mui/icons-material";
+import { DescriptionOutlined, CalendarTodayOutlined, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
 import { MobileSearch, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { classifyJob, getJobClassMeta } from "@/shared/utils/jobClassification";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
@@ -57,6 +57,9 @@ import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import { PAGE_SX } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import QuoteOnlyDialog from "@/features/finance/components/QuoteOnlyDialog";
+import SystemQuotesBox from "@/features/finance/components/SystemQuotesBox";
+import SalesDocChain, { SalesDocChips, chainOf } from "@/features/salesDocs/components/SalesDocChain";
+import useSalesDocPeek from "@/features/salesDocs/components/useSalesDocPeek";
 import Swal from "@/shared/ui/swal";
 import AddRounded from "@mui/icons-material/AddRounded";
 import fitTable from "@/shared/utils/fitTable";
@@ -330,7 +333,13 @@ const StatusPill = ({ m, sx }) => (
     <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: m.color }} />{m.label}
   </Box>
 );
-const DesktopTable = ({ jobs, onOpen, onPreview }) => {
+/** เลขที่ที่กรอกเอง (ไม่ซ้ำกับใบในระบบที่ผูกไว้ — ใบในระบบแสดงเป็นลิงก์แยก) */
+const ownNos = (a) => {
+  const sys = new Set((a?.salesDocLinks || []).filter((l) => l.docType === "quotation").map((l) => l.docNumber).filter(Boolean));
+  return quoteNos(a).filter((n) => !sys.has(n));
+};
+const sysQuotes = (a) => (a?.salesDocLinks || []).filter((l) => l.docType === "quotation" && l.status !== "cancelled");
+const DesktopTable = ({ jobs, onOpen, onPreview, onPeek }) => {
   const th = { textAlign: "left", fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB, px: 1.5, py: 1, borderBottom: `1px solid ${BORDER}`, whiteSpace: "nowrap", bgcolor: C.surface };
   const td = { fontSize: FS.base, color: C.text, px: 1.5, py: 1.25, borderBottom: `1px solid ${C.fill}`, verticalAlign: "top" };
   const sub = { fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.5 };
@@ -347,7 +356,8 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
             const a = job.anchor;
             const info = job.info;
             const files = quoteFilesOf(a);
-            const nos = quoteNos(a);
+            const nos = ownNos(a);
+            const sys = sysQuotes(a);
             const m = STATUS[job.groupKey] || STATUS.not_sent;
             const req = reqOf(a);
             const act = req ? { label: "ตรวจคำขอ", primary: true, color: REQ_COLOR } : ACTION[job.groupKey] || { label: "เปิด" };
@@ -369,11 +379,13 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
                 <Box component="td" sx={{ ...td, width: 170, minWidth: 130 }}>
                   {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ตรงนี้ดูงงๆ ไม่สวย") — เดิมเลขที่ซ้าย ปุ่มไฟล์ลอยขวาสุดของช่อง ห่างกันจนดูไม่เกี่ยวกัน
                       → เรียงลงในแนวเดียว: เลขที่ · ลงวันที่ · ลิงก์เปิดไฟล์ (มีไฟล์แต่ไม่มีเลขที่ = "ไม่มีเลขที่" เล็กจางใต้ลิงก์) */}
+                  {/* 🔗 (15 ธ.ค. 2569) ใบเสนอราคาในระบบ — เลขที่เป็นลิงก์ แตะแล้วเปิด PDF ทับหน้านี้ */}
+                  <SalesDocChips links={a.salesDocLinks} types={["quotation"]} onPeek={onPeek} />
                   {nos.length ? nos.map((no, i) => (
                     <Typography key={no} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, whiteSpace: "nowrap" }}>
                       {no}{i === 0 && aiFilled(a, "quotationNo") && <AiTag />}
                     </Typography>
-                  )) : !files.length && <Typography sx={{ fontSize: FS.sm, color: C.faint }}>ยังไม่แนบ</Typography>}
+                  )) : !files.length && !sys.length && <Typography sx={{ fontSize: FS.sm, color: C.faint }}>ยังไม่แนบ</Typography>}
                   {(nos.length > 1 || quoteRevOf(a) > 0) && (
                     <Typography sx={{ ...sub, color: C.purple, fontWeight: FW.semi }}>
                       {[nos.length > 1 ? `${nos.length} ใบ` : "", quoteRevOf(a) > 0 ? `ฉบับแก้ไข ${revLabel(quoteRevOf(a))}` : ""].filter(Boolean).join(" · ")}
@@ -381,7 +393,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
                   )}
                   {a.quotationDate && <Typography sx={sub}>ลงวันที่ {thaiDate(a.quotationDate)}</Typography>}
                   {files.length > 0 && <QuoteFileBtn files={files} onPreview={onPreview} sx={{ mt: nos.length ? 0.5 : 0 }} />}
-                  {files.length > 0 && !nos.length && <Typography sx={{ ...sub, color: C.faint, mt: 0.25 }}>ยังไม่ระบุเลขที่</Typography>}
+                  {files.length > 0 && !nos.length && !sys.length && <Typography sx={{ ...sub, color: C.faint, mt: 0.25 }}>ยังไม่ระบุเลขที่</Typography>}
                 </Box>
                 <Box component="td" sx={{ ...td, width: 125, textAlign: "right", whiteSpace: "nowrap" }}>
                   {a.quotationAmount ? (
@@ -426,7 +438,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview }) => {
 // ─── การ์ด (มือถือ) ───────────────────────────────────────────────────────────
 // 🔁 (19 ต.ค. 2569 ผู้ใช้: "หน้าจอมือถือด้วย ให้สอดคล้อง") — ข้อมูลชุดเดียวกับตาราง เรียงสำหรับจอแคบ:
 //    ผู้รับผิดชอบ + สถานะ → ประเภทงาน · ลูกค้า · งาน/วันที่ | มูลค่า → ใบเสนอราคา (เลขที่ · เปิดไฟล์) → การติดตาม + ปุ่ม
-const MobileCard = ({ job, onOpen, onPreview }) => {
+const MobileCard = ({ job, onOpen, onPreview, onPeek }) => {
   const a = job.anchor;
   const m = STATUS[job.groupKey] || STATUS.not_sent;
   const req = reqOf(a);
@@ -468,8 +480,9 @@ const MobileCard = ({ job, onOpen, onPreview }) => {
       <Stack gap={0.5} sx={{ mt: 1.25, "& svg": { fontSize: 18, color: C.muted, flexShrink: 0 }, "& .MuiTypography-root": { fontSize: FS.base } }}>
         <Stack direction="row" alignItems="center" gap={1}>
           <DescriptionOutlined />
-          <Typography sx={{ minWidth: 0, color: quoteNos(a).length ? C.text : C.faint, overflowWrap: "anywhere" }}>
-            {quoteNos(a).length ? `${quoteNos(a).join(", ")}${quoteNos(a).length > 1 ? ` (${quoteNos(a).length} ใบ)` : ""}` : "ไม่มีเลขที่"}{quoteRevOf(a) > 0 ? ` · ฉบับแก้ไข ${revLabel(quoteRevOf(a))}` : ""}{a.quotationDate ? ` · ${thaiDate(a.quotationDate)}` : ""}
+          {sysQuotes(a).length > 0 && <SalesDocChips links={a.salesDocLinks} types={["quotation"]} onPeek={onPeek} max={2} />}
+          <Typography sx={{ minWidth: 0, color: ownNos(a).length ? C.text : C.faint, overflowWrap: "anywhere", display: sysQuotes(a).length && !ownNos(a).length ? "none" : "block" }}>
+            {ownNos(a).length ? `${ownNos(a).join(", ")}${ownNos(a).length > 1 ? ` (${ownNos(a).length} ใบ)` : ""}` : "ไม่มีเลขที่"}{quoteRevOf(a) > 0 ? ` · ฉบับแก้ไข ${revLabel(quoteRevOf(a))}` : ""}{a.quotationDate ? ` · ${thaiDate(a.quotationDate)}` : ""}
           </Typography>
         </Stack>
         <Stack direction="row" alignItems="center" gap={1}>
@@ -1366,7 +1379,7 @@ const MiniStat = ({ label, value, color }) => (
 );
 
 const DetailDialog = ({
-  job, currentUser, onClose, onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onPreview, upload, onRevise, onEditQuote, onCancelQuote,
+  job, currentUser, onClose, onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onPreview, upload, onRevise, onEditQuote, onCancelQuote, onRefresh,
 }) => {
   const fullScreen = useMediaQuery("(max-width:600px)");
   const navigate = useNavigate();
@@ -1487,7 +1500,7 @@ const DetailDialog = ({
         </Stack>
 
         {/* ① ขั้นตอน 4 ขั้น — วงเลข/เครื่องหมายถูก + ชื่อขั้น + คำอธิบาย */}
-        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", mt: 1.75 }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0, 1fr))", mt: 1.25 }}>
           {STEPS.map((s, i) => {
             const final = i === 3 && step === 3;
             const done = i < step;
@@ -1497,7 +1510,8 @@ const DetailDialog = ({
             const FinalIcon = k === "approved" ? CheckCircle : Cancel;
             const lineColor = i <= step ? (i < step || final ? C.green : color) : C.line;
             return (
-              <Box key={s.key} sx={{ position: "relative", textAlign: "center", px: 0.5 }}>
+              // 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ปรับให้ดูง่าย ใช้ง่ายขึ้น") ตัดบรรทัดคำอธิบายใต้ขั้นออก (ชี้ค้างเพื่อดู) — หัวกล่องเตี้ยลง เห็นเนื้อหามากขึ้น
+              <Box key={s.key} title={s.hint} sx={{ position: "relative", textAlign: "center", px: 0.5 }}>
                 {/* เส้นเชื่อมอยู่ "ใต้" วงกลม (zIndex 0) และเริ่ม-จบที่ขอบวง ไม่ลากทับตัวเลข */}
                 {i > 0 && <Box sx={{ position: "absolute", top: 13, right: "calc(50% + 18px)", left: "calc(-50% + 18px)", height: 2, borderRadius: 1, bgcolor: lineColor, zIndex: 0 }} />}
                 <Box sx={{ position: "relative", zIndex: 1, mx: "auto", width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center",
@@ -1509,7 +1523,6 @@ const DetailDialog = ({
                 <Typography sx={{ mt: 0.5, fontSize: { xs: FS.micro, sm: FS.sm }, lineHeight: 1.25, whiteSpace: { xs: "normal", sm: "nowrap" }, overflow: "hidden", textOverflow: "ellipsis", fontWeight: cur || final ? FW.bold : FW.semi, color: cur || final ? color : done ? TEXT_MAIN : C.faint }}>
                   {final ? m.label : s.label}
                 </Typography>
-                <Typography noWrap sx={{ fontSize: FS.micro, color: C.faint, display: { xs: "none", sm: "block" } }}>{s.hint}</Typography>
               </Box>
             );
           })}
@@ -1661,7 +1674,19 @@ const DetailDialog = ({
           )}
 
           {/* ── ③ ใบเสนอราคา: ไฟล์ + ข้อมูล (เห็นเสมอ) ── */}
-          <Section title={`ใบเสนอราคา${quoteRevOf(a) ? ` · ฉบับปัจจุบัน ${revLabel(quoteRevOf(a))}` : ""}`} icon={<Description />}>
+          {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ปรับให้ดูง่าย ใช้ง่ายขึ้น") ข้อมูลใบ (เลขที่/มูลค่า/วันที่) ขึ้นก่อน → ไฟล์ → ใบในระบบ
+              "ออกฉบับแก้ไข" ย้ายเป็นปุ่มที่หัวกล่อง (เดิมเป็นกล่องประยาวกลางกล่อง ดูรก) */}
+          <Section title={`ใบเสนอราคา${quoteRevOf(a) ? ` · ฉบับปัจจุบัน ${revLabel(quoteRevOf(a))}` : ""}`} icon={<Description />}
+            action={onRevise && !req && (["sent", "follow_up", "rejected"].includes(k) || (k === "approved" && isFinance)) ? (
+              <Button size="small" startIcon={<Autorenew sx={{ fontSize: 16 }} />} onClick={() => setRevising(true)}
+                title={`ลูกค้าขอแก้รายละเอียด — ไฟล์ที่ส่งไปแล้วแก้ไม่ได้ ออกฉบับใหม่ (${revLabel(quoteRevOf(a) + 1)}) แล้วระบบเริ่มนับติดตามใหม่`}
+                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, py: 0.25, color: C.blue }}>
+                ออกฉบับแก้ไข {revLabel(quoteRevOf(a) + 1)}
+              </Button>
+            ) : null}>
+            <Box sx={{ pb: 1.5, mb: 1.5, borderBottom: `1px dashed ${BORDER}` }}>
+              <InfoSection a={a} isFinance={isFinance} canEdit onSave={(body) => onQuotation(job, body)} inline />
+            </Box>
             <Box ref={filesRef} />
             <FileUploadSection
               eventId={a._id} type="quotation" label="ไฟล์ใบเสนอราคา" permEvent={a}
@@ -1669,24 +1694,18 @@ const DetailDialog = ({
               onUpload={onFileUpload} onDelete={onDeleteFile} onPreview={onPreview}
               uploading={upload.busy && upload.eventId === a._id && upload.type === "quotation"} progress={upload.progress} currentUser={currentUser}
             />
+            {/* 🔗 (11 ธ.ค. 2569) ใบเสนอราคาในระบบ (เอกสารขาย) — คู่กับไฟล์ภายนอกด้านบน */}
+            <SystemQuotesBox a={a} canCreate={can(currentUser, "editFinance") || can(currentUser, "createSalesPlan")} onChanged={() => onRefresh?.()} />
             <QuoteScanBox a={a} />
-            {/* ✅ (26 ต.ค. 2569) ลูกค้าให้แก้ → ออกฉบับใหม่ (ฉบับเดิมที่ส่งไปแล้วล็อกไว้เป็นประวัติ)
-                🎨 (1 พ.ย. 2569) กล่องเทาอ่อน + ปุ่มรองเส้นขอบ — ไม่แย่งสายตาปุ่มหลัก "บันทึกการติดตาม" (เดิมม่วงทึบ) */}
-            {onRevise && !req && (["sent", "follow_up", "rejected"].includes(k) || (k === "approved" && isFinance)) && (
-              <Box sx={{ mt: 1, p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px dashed ${C.line}`, display: "flex", alignItems: { sm: "center" }, flexDirection: { xs: "column", sm: "row" }, gap: 1 }}>
-                <Typography sx={{ flex: 1, fontSize: FS.sm, color: C.sub }}>
-                  ลูกค้าขอแก้รายละเอียด? ไฟล์ที่ส่งไปแล้วแก้ไม่ได้ — ออกฉบับใหม่ ({revLabel(quoteRevOf(a) + 1)}) แล้วระบบเริ่มนับติดตามใหม่
-                </Typography>
-                <Button size="small" variant="outlined" startIcon={<Autorenew sx={{ fontSize: 16 }} />} onClick={() => setRevising(true)}
-                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.white, color: C.blue, borderColor: C.blueLine, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } }}>
-                  แก้ไขใบเสนอราคา · ออกฉบับใหม่
-                </Button>
-              </Box>
-            )}
-            <Box sx={{ mt: 1.5, pt: 1.5, borderTop: `1px dashed ${BORDER}` }}>
-              <InfoSection a={a} isFinance={isFinance} canEdit onSave={(body) => onQuotation(job, body)} inline />
-            </Box>
           </Section>
+
+          {/* 🔗 (15 ธ.ค. 2569 ผู้ใช้: "เอกสารที่ออกจากระบบให้สามารถเชื่อมโยงกัน และดูข้อมูลได้ง่าย")
+              สายเอกสารขายของงานนี้ — เสนอราคา → วางบิล → ใบกำกับ → ใบเสร็จ · แตะเลขที่เปิดดูได้ทันที */}
+          {chainOf(a.salesDocLinks).total > 0 && (
+            <Section title="เอกสารขายของงานนี้" icon={<ReceiptLong />}>
+              <SalesDocChain links={a.salesDocLinks} />
+            </Section>
+          )}
 
           <RevisionHistory a={a} onPreview={onPreview} />
 
@@ -1707,7 +1726,7 @@ const DetailDialog = ({
             </Button>
             <Collapse in={chatOpen} unmountOnExit>
               <Box sx={{ p: 1.75, borderTop: `1px solid ${BORDER}` }}>
-                <CommentThread comments={a.comments} onSend={(message) => onComment(job, message)} myRole={currentUser} />
+                <CommentThread comments={a.comments} onSend={(message, mentions) => onComment(job, message, mentions)} myRole={currentUser} />
               </Box>
             </Collapse>
           </Box>
@@ -1777,12 +1796,12 @@ function useQuotationActions(fetchJobs, toast, userData) {
       return false;
     }
   }, [fetchJobs, toast]);
-  const onComment = useCallback(async (job, message) => {
+  const onComment = useCallback(async (job, message, mentions = []) => {
     const p = JSON.parse(localStorage.getItem("payload") || "{}");
     const name = p?.fname ? `${p.fname} ${p.lname || ""}`.trim() : (p?.username || "ผู้ใช้");
     try {
       await EventService.UpdateEvent(job.anchor._id, {
-        comments: [...(job.anchor.comments || []), { userId: p?.userId || "", userName: name, role: userData?.role?.toLowerCase(), message, timestamp: new Date().toISOString() }],
+        comments: [...(job.anchor.comments || []), { userId: p?.userId || "", userName: name, role: userData?.role?.toLowerCase(), message, ...(mentions.length ? { mentions: mentions.map(({ userId, name }) => ({ userId, name })) } : {}), timestamp: new Date().toISOString() }],
       });
       await fetchJobs(true);
     } catch (err) {
@@ -1843,7 +1862,8 @@ function useQuotationActions(fetchJobs, toast, userData) {
     return true;
   }, [fetchJobs, toast]);
 
-  return { onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onRevise, upload };
+  const onRefresh = useCallback(() => fetchJobs(true), [fetchJobs]);
+  return { onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onRevise, onRefresh, upload };
 }
 
 /**
@@ -1934,6 +1954,8 @@ export default function QuotationTracking() {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [lastRefreshed, setLastRefreshed] = useState(null);
+  const docPeek = useSalesDocPeek();
+  const peekDoc = (l) => docPeek.peek(String(l.docId), l.docType);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("open");
   const [owner, setOwner] = useState("all");
@@ -2018,7 +2040,7 @@ export default function QuotationTracking() {
   }, [period]);
   const matchQ = useCallback((a) => {
     const q = search.trim().toLowerCase();
-    return !q || [a.company, a.site, a.title, a.system, a.docNo, a.quotationNo, a.quotationPoNo, ownerOf(a), a.quotationContact?.name]
+    return !q || [a.company, a.site, a.title, a.system, a.docNo, a.quotationNo, a.quotationPoNo, ownerOf(a), a.quotationContact?.name, ...(a.salesDocLinks || []).map((l) => l.docNumber)]
       .some((v) => String(v || "").toLowerCase().includes(q));
   }, [search]);
   const scoped = useMemo(() => jobs.filter((j) => matchQ(j.anchor) && inPeriod(j.anchor)), [jobs, matchQ, inPeriod]);
@@ -2068,7 +2090,7 @@ export default function QuotationTracking() {
   const cur = Math.min(page, pageCount);
   const pageRows = visible.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE);
 
-  const { onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onRevise, upload } = useQuotationActions(fetchJobs, toast, userData);
+  const { onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onRevise, onRefresh, upload } = useQuotationActions(fetchJobs, toast, userData);
 
   const doExport = async () => {
     if (exporting || !visible.length) return;
@@ -2263,8 +2285,8 @@ export default function QuotationTracking() {
       ) : (
         <>
           {isDesktop
-            ? <DesktopTable jobs={pageRows} onOpen={(j) => setDetailId(j.anchor._id)} onPreview={(url, name) => setPreview({ url, name })} />
-            : <Stack spacing={1.25} sx={MOBILE_GUTTER}>{pageRows.map((j) => <MobileCard key={j.anchor._id} job={j} onOpen={(x) => setDetailId(x.anchor._id)} onPreview={(url, name) => setPreview({ url, name })} />)}</Stack>}
+            ? <DesktopTable jobs={pageRows} onOpen={(j) => setDetailId(j.anchor._id)} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc} />
+            : <Stack spacing={1.25} sx={MOBILE_GUTTER}>{pageRows.map((j) => <MobileCard key={j.anchor._id} job={j} onOpen={(x) => setDetailId(x.anchor._id)} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc} />)}</Stack>}
           <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
             <Typography sx={{ flex: 1, fontSize: FS.sm, color: TEXT_SUB }}>
               {pageCount > 1 ? `แสดง ${(cur - 1) * PAGE_SIZE + 1}–${(cur - 1) * PAGE_SIZE + pageRows.length} จาก ` : ""}{visible.length} ใบ · มูลค่ารวม {baht(visible.reduce((s, j) => s + (Number(j.anchor.quotationAmount) || 0), 0))}
@@ -2282,10 +2304,11 @@ export default function QuotationTracking() {
         <DetailDialog
           job={detailJob} currentUser={userData} onClose={() => setDetailId("")}
           onQuotation={onQuotation} onFollowUp={onFollowUp} onComment={onComment}
-          onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onRevise={onRevise} onPreview={(url, name) => setPreview({ url, name })} upload={upload}
+          onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onRevise={onRevise} onRefresh={onRefresh} onPreview={(url, name) => setPreview({ url, name })} upload={upload}
           onEditQuote={(a) => setQuoteDlg({ open: true, initial: null, edit: a })} onCancelQuote={cancelQuote}
         />
       )}
+      {docPeek.dialog}
       <QuoteOnlyDialog open={quoteDlg.open} events={events} initial={quoteDlg.initial} edit={quoteDlg.edit}
         onClose={() => setQuoteDlg({ open: false, initial: null, edit: null })}
         onUploadFiles={onFileUpload}

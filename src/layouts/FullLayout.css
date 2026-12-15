@@ -46,9 +46,11 @@
      ⚠️ ต้องมี align-self:flex-start ด้วย ไม่งั้น stretch ของ flex ยังชนะ height ที่ตั้งไว้
      ⚠️ top:0 ไม่ใช่ top:var(--app-header-h) — แถบบนเลื่อนหายไปกับหน้า (ไม่ได้ fixed) ถ้าตั้งตาม
         ความสูงแถบบนจะเหลือช่องว่างค้างอยู่ด้านบนตลอดเวลาที่เลื่อนลง */
+  /* 🔁 (10 ธ.ค. 2569) เมนู 2 ชั้น: rail 74 + แผงเมนู · ย่อ = เหลือ rail 74
+     🔁 (14 ธ.ค. 2569) แผงเมนู 212 → 226 (รวม 300) — ชื่อเมนู + ป้าย New + ตัวเลข อยู่บรรทัดเดียวได้ ไม่ถูกตัด */
   .sidebarArea.desktopSidebar {
-    width: 250px;
-    min-width: 250px;
+    width: 300px;
+    min-width: 300px;
     position: sticky;
     top: 0;
     align-self: flex-start;
@@ -59,6 +61,17 @@
     display: block;
     /* ✅ อนิเมชันตอนย่อ/ขยายแถบให้ลื่นไม่กระตุก */
     transition: width 0.25s ease, min-width 0.25s ease;
+  }
+  /* ✅ (14 ธ.ค. 2569 ผู้ใช้: "ตรงนี้เวลาเลื่อนขึ้นลง ยังดูไม่เนียน") ความสูงแถบที่ยืดตามระยะเลื่อน — เดิม JS ตั้ง --sb-extra
+     หลังเลื่อนไปแล้ว 1 เฟรม (ก้นแถบ/ปุ่มตั้งค่ากระดุกกระดิกตามไม่ทัน) · เบราว์เซอร์ที่รองรับ = ผูกกับการเลื่อนตรงๆ ด้วย CSS
+     (scroll-driven animation: ขยับพร้อมการเลื่อนเฟรมเดียวกัน ไม่ผ่าน JS) · ที่ไม่รองรับยังใช้ --sb-extra แบบเดิม */
+  @supports (animation-timeline: scroll()) {
+    .sidebarArea.desktopSidebar {
+      height: calc(100dvh - var(--app-header-h));
+      animation: sbFillOnScroll linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 0 var(--app-header-h);
+    }
   }
 
   /* ✅ ระบายสีเดียวกับแถบข้างไว้ที่พื้นของแถว — ตอนเลื่อนลง แถบที่ตรึงอยู่จะสูงไม่ถึงก้นจอ
@@ -71,8 +84,8 @@
   /* ✅ ย่อแถบเหลือแค่ไอคอน — Sidebar.js เพิ่ม class "collapsed" ให้ทั้ง <aside> นี้และ
      .sidebar-container ข้างในพร้อมกัน (ดู Sidebar.css สำหรับกฎซ่อนตัวหนังสือ/จัดกึ่งกลางไอคอน) */
   .sidebarArea.desktopSidebar.collapsed {
-    width: 76px;
-    min-width: 76px;
+    width: 74px;
+    min-width: 74px;
   }
 
   .contentArea {
@@ -114,6 +127,11 @@
   }
 }
 
+@keyframes sbFillOnScroll {
+  from { height: calc(100dvh - var(--app-header-h)); }
+  to { height: 100dvh; }
+}
+
 /* --------------------------------------------------------------------------
    MOBILE & TABLET RESPONSIVE MODE (หน้าจอขนาดเล็ก <= 992px)
    -------------------------------------------------------------------------- */
@@ -134,8 +152,8 @@
        ⚠️ ต้องวาง 100vh ไว้ก่อนเป็นค่าสำรองของเบราว์เซอร์เก่าที่ยังไม่รู้จัก dvh */
     height: 100vh;
     height: 100dvh;
-    width: 288px;
-    max-width: 86vw;
+    width: 300px;
+    max-width: 88vw;
     z-index: 10000;
     transition: transform 0.3s ease-in-out, visibility 0.3s;
     background-color: var(--c-ink);

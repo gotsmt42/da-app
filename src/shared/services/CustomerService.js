@@ -31,6 +31,18 @@ const CustomerService = {
     }
   },
 
+  // ── ตรวจข้อมูลลูกค้า (10 ธ.ค. 2569 เฟส 2 ข้อมูลลูกค้า/โครงการเป็นชุดเดียว) — ผู้ดูแลข้อมูลหลักเท่านั้น ──
+  /** ชื่อที่ยังไม่อยู่ในทะเบียน · รายชื่อที่น่าจะซ้ำ · ภาพรวม */
+  async getQuality() { return (await API.get(`/customer/quality`)).data; },
+  /** รวมรายชื่อ sourceIds เข้า targetId — ชื่อในทุกงาน/เอกสารเปลี่ยนเป็นชื่อหลัก */
+  async merge(targetId, sourceIds) { return (await API.post(`/customer/merge`, { targetId, sourceIds })).data; },
+  /** ชื่อที่พิมพ์ในงาน (pairs) คือลูกค้ารายนี้ */
+  async link(customerId, pairs) { return (await API.post(`/customer/link`, { customerId, pairs })).data; },
+  /** เพิ่มชื่อที่ใช้ในงานเข้าทะเบียนตามที่พิมพ์ */
+  async adopt(pairs) { return (await API.post(`/customer/adopt`, { pairs })).data; },
+  /** ยืนยันว่า "คนละราย" — ไม่ต้องเตือนว่าอาจซ้ำอีก */
+  async markNotDuplicate(ids) { return (await API.post(`/customer/not-duplicate`, { ids })).data; },
+
   async setSiteMapUrl({ company, site, mapUrl }) {
     const { data } = await API.patch(`/customer/map`, { company, site, mapUrl });
     return data.customer;

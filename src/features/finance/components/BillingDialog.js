@@ -28,6 +28,9 @@ import { formatThai } from "@/shared/utils/thaiDate";
 import { workValueNet } from "@/shared/utils/workValue";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import { renderPdfToImages, revokePageImages } from "@/shared/utils/pdfRaster";
+import FinanceDocsPanel from "./FinanceDocsPanel";
+import { FINANCE_LINK_TYPES } from "@/features/salesDocs/components/LinkedSalesDocs";
+import SalesDocChain from "@/features/salesDocs/components/SalesDocChain";
 
 /** ✅ (4 พ.ย. 2569 ผู้ใช้: "ทำให้สวยงาม และสมบูรณ์ ใช้ง่าย") PDF ใบวางบิล: วาดหน้าแรกเป็นภาพในช่องดูใหญ่ (เดิมเห็นแค่ไอคอนไฟล์ ต้องกดเปิดทุกครั้ง) · ไม่ได้ = ไอคอนเดิม */
 const usePdfFirstPage = (url, enabled) => {
@@ -233,6 +236,13 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
       setSaving(false);
     }
   };
+
+  // ออกใบแจ้งหนี้จากระบบแล้ว = เลขที่/ยอดล็อก (server ปฏิเสธด้วย 409 เช่นกัน)
+  const systemInvoice = event?.billing?.invoiceSource === "system" && Boolean(event?.billing?.invoiceDocId);
+  // 🔗 (11 ธ.ค. 2569) บิลที่มาจากเอกสารขาย (ใบวางบิล/ใบกำกับภาษีที่ผูกงานนี้) — ยอด/เลขที่/วันที่ตามเอกสารจริง แก้ที่เมนูเอกสารขาย
+  const chain = Boolean(event?.billing?.linkedChain);
+  const lockInv = systemInvoice || chain;
+  const chainDocs = (event?.salesDocLinks || []).filter((l) => FINANCE_LINK_TYPES.includes(l.docType) && (!l.eventId || String(l.eventId) === String(event?._id)));
 
   const saveInvoice = () => run(() => EventService.SaveBilling(event._id, {
     ...form, amountBeforeVat: Number(form.amountBeforeVat),
@@ -722,24 +732,36 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           title="ข้อมูลใบวางบิล"
           caption="กรอกยอดก่อน VAT แล้วระบบจะคำนวณยอดที่ลูกค้าต้องโอนให้"
         >
+        {chainDocs.length > 0 && (
+          <Box sx={{ mb: 1.5 }}>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: chain ? C.blueDark : C.sub, mb: 0.75 }}>
+              {chain ? "บิลนี้มาจากเอกสารขาย — ยอด เลขที่ และการรับเงิน (ใบเสร็จ) อัปเดตตามเอกสารเอง" : "เอกสารขายที่ผูกงานนี้"}
+            </Typography>
+            {/* 🔗 (15 ธ.ค. 2569) สายเอกสารเต็ม เสนอราคา → วางบิล → ใบกำกับ → ใบเสร็จ · แตะเลขที่เปิดดูได้ทันที */}
+            <SalesDocChain links={(event?.salesDocLinks || []).filter((l) => !l.eventId || String(l.eventId) === String(event?._id))} compact />
+          </Box>
+        )}
         <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.25, mb: 1.5 }}>
-          <TextField size="small" label="เลขที่ใบวางบิล" value={form.invoiceNo}
+          {/* ⚠️ ออกใบแจ้งหนี้จากระบบแล้ว — เลขที่/ยอดล็อกไว้ให้ตรงกับใบที่ออก (ยกเลิกใบในส่วน "เอกสารจากระบบ" ก่อนจึงแก้ได้) */}
+          <TextField size="small" label="เลขที่ใบวางบิล" value={form.invoiceNo} disabled={lockInv}
+            helperText={chain ? "มาจากเอกสารขาย — แก้ที่เมนูเอกสารขาย" : systemInvoice ? "ออกจากระบบแล้ว — เลขที่/ยอดแก้ไม่ได้จนกว่าจะยกเลิกใบ" : "เลขที่จากโปรแกรมบัญชีเดิม (ถ้ามี)"}
+            FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
             onChange={(e) => setForm((f) => ({ ...f, invoiceNo: e.target.value }))} />
-          <ThaiDateField label="วันที่วางบิล" value={form.invoicedAt}
+          <ThaiDateField label="วันที่วางบิล" value={form.invoicedAt} disabled={chain}
             onChange={(v) => setForm((f) => ({ ...f, invoicedAt: v }))} />
-          <TextField size="small" type="number" label="ยอดก่อน VAT" value={form.amountBeforeVat}
+          <TextField size="small" type="number" label="ยอดก่อน VAT" value={form.amountBeforeVat} disabled={lockInv}
             onChange={(e) => setForm((f) => ({ ...f, amountBeforeVat: e.target.value }))}
             helperText={hint}
             FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
             InputProps={{ startAdornment: <InputAdornment position="start">฿</InputAdornment> }} />
-          <TextField size="small" type="number" label="เครดิตเทอม (วัน)" value={form.creditTermDays}
+          <TextField size="small" type="number" label="เครดิตเทอม (วัน)" value={form.creditTermDays} disabled={chain}
             onChange={(e) => setForm((f) => ({ ...f, creditTermDays: e.target.value }))} />
-          <TextField select size="small" label="VAT" value={form.vatRate}
+          <TextField select size="small" label="VAT" value={form.vatRate} disabled={lockInv}
             onChange={(e) => setForm((f) => ({ ...f, vatRate: e.target.value }))}>
             <MenuItem value={7}>7%</MenuItem>
             <MenuItem value={0}>ไม่คิด VAT</MenuItem>
           </TextField>
-          <TextField select size="small" label="ภาษีหัก ณ ที่จ่าย" value={form.whtRate}
+          <TextField select size="small" label="ภาษีหัก ณ ที่จ่าย" value={form.whtRate} disabled={lockInv}
             onChange={(e) => setForm((f) => ({ ...f, whtRate: e.target.value }))}>
             <MenuItem value={3}>3% (งานบริการ)</MenuItem>
             <MenuItem value={1}>1%</MenuItem>
@@ -846,12 +868,12 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                           </IconButton>
                         </Stack>
                       ) : (
-                        <Tooltip title={p.receiptNo ? "แก้เลขที่ใบเสร็จ" : "เพิ่มเลขที่ใบเสร็จ"}>
+                        <Tooltip title={p.synced ? "มาจากเอกสารขาย" : p.receiptDocId ? "ใบเสร็จออกจากระบบ — จัดการที่ \"เอกสารจากระบบ\" ด้านล่าง" : p.receiptNo ? "แก้เลขที่ใบเสร็จ" : "เพิ่มเลขที่ใบเสร็จ"}>
                           <Chip
-                            size="small" clickable
+                            size="small" clickable={!p.receiptDocId}
                             icon={<ReceiptLong sx={{ fontSize: 13 }} />}
                             label={p.receiptNo || "เพิ่มเลขที่ใบเสร็จ"}
-                            onClick={() => { setEditingReceiptId(p._id); setReceiptDraft(p.receiptNo || ""); }}
+                            onClick={p.receiptDocId ? undefined : () => { setEditingReceiptId(p._id); setReceiptDraft(p.receiptNo || ""); }}
                             sx={{
                               height: 19, fontSize: FS.micro, fontWeight: FW.semi,
                               bgcolor: p.receiptNo ? alpha(C.cyan, 0.12) : "transparent",
@@ -898,9 +920,9 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                       </IconButton>
                     </span>
                   </Tooltip>
-                  <Tooltip title="ลบรายการนี้">
+                  <Tooltip title={p.synced ? "มาจากเอกสารขาย — ยกเลิกเอกสารนั้นที่เมนูเอกสารขาย" : "ลบรายการนี้"}>
                     <span>
-                      <IconButton size="small" disabled={saving} onClick={() => removePayment(p._id)}
+                      <IconButton size="small" disabled={saving || p.synced} onClick={() => removePayment(p._id)}
                         sx={{ color: TEXT_SUB, "&:hover": { color: C.red } }}>
                         <DeleteOutline sx={{ fontSize: 16 }} />
                       </IconButton>
@@ -1024,6 +1046,13 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             </Stack>
               </>
             )}
+          </SectionCard>
+        )}
+
+        {/* ✅ (10 ธ.ค. 2569 เฟส 3) เอกสารจากระบบ — รูปแบบที่ 2 คู่กับเลขที่/ไฟล์ภายนอกด้านบน (ผู้ใช้สั่งให้มีทั้ง 2 แบบ) */}
+        {event.billing?.invoicedAt && !chain && (
+          <SectionCard accent={C.blueDark} title="ออกเอกสารในระบบ" caption="จากยอดบิลนี้ · ได้เลขที่และ PDF ทันที">
+            <FinanceDocsPanel event={event} onSaved={onSaved} disabled={saving} />
           </SectionCard>
         )}
           </Box>

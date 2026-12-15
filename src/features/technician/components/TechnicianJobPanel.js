@@ -49,6 +49,8 @@ import { BTN as MBTN, CARD } from "@/shared/ui/modernUi";
 import { closeCheckHtml } from "@/shared/utils/closeCheckHtml";
 import { JobDocChecklist, DOCUMENT_TYPES } from "./JobDocChecklist";
 import RefQuotesBar from "@/shared/ui/RefQuotesBar";
+import MentionInput from "@/shared/components/comments/MentionInput";
+import { MentionText } from "@/shared/components/comments/RecordComments";
 
 /**
  * ✅ (11 ต.ค. 2569 ผู้ใช้: "ให้ช่างกดรับทราบงาน และยืนยันนัดก่อน เมนูเอกสารงานถึงจะขึ้นมาแสดง")
@@ -216,13 +218,15 @@ const WorkNoteEditor = ({ eventId, currentNote, onSave }) => {
 // ที่เป็น log อัตโนมัติของระบบ — myRole ใช้กำหนดว่าข้อความฝั่งไหนคือ "ของเรา" (จัดชิดขวา)
 const CommentThread = ({ comments = [], onSend, myRole }) => {
   const [message, setMessage] = useState("");
+  const [mentions, setMentions] = useState([]); // 💬 @ชื่อ (ERP เฟส 5) — คนที่ถูกแท็กได้แจ้งเตือน
   const [sending, setSending] = useState(false);
 
   const handleSend = async () => {
     if (!message.trim() || sending) return;
     setSending(true);
-    await onSend(message.trim());
+    await onSend(message.trim(), mentions);
     setMessage("");
+    setMentions([]);
     setSending(false);
   };
 
@@ -250,9 +254,7 @@ const CommentThread = ({ comments = [], onSend, myRole }) => {
                       · {moment(c.timestamp).locale("th").format("DD MMM HH:mm")}
                     </Typography>
                   </Stack>
-                  <Typography variant="body2" sx={{ whiteSpace: "pre-line", wordBreak: "break-word" }}>
-                    {c.message}
-                  </Typography>
+                  <MentionText text={c.message} mentions={c.mentions} sx={{ fontSize: FS.base, lineHeight: 1.5 }} />
                 </Box>
               </Box>
             );
@@ -260,14 +262,8 @@ const CommentThread = ({ comments = [], onSend, myRole }) => {
         </Stack>
       )}
       <Stack direction="row" gap={1} alignItems="flex-end">
-        <TextField
-          fullWidth size="small" multiline maxRows={4}
-          placeholder="พิมพ์ข้อความถึงแอดมิน เช่น ขอใบเสนอราคางานนี้..."
-          value={message}
-          onChange={e => setMessage(e.target.value)}
-          onKeyDown={e => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleSend(); } }}
-          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: FS.base } }}
-        />
+        <MentionInput value={message} onChange={setMessage} mentions={mentions} onMentionsChange={setMentions} onSubmit={handleSend}
+          maxRows={4} placeholder="พิมพ์ข้อความถึงแอดมิน เช่น ขอใบเสนอราคางานนี้ · @ชื่อ เพื่อแจ้งเตือน" />
         <IconButton
           onClick={handleSend}
           disabled={!message.trim() || sending}
@@ -531,12 +527,13 @@ const TechnicianJobCard = ({
 
   // ── Send Comment (คุยกับแอดมิน เช่น "ขอใบเสนอราคางานนี้") ───────────
   // ทำงานได้แม้งานจะปิดแล้ว (isLocked) เพราะ backend อนุญาตให้ comment-only update ผ่านได้เสมอ
-  const handleSendComment = async (message) => {
+  const handleSendComment = async (message, mentions = []) => {
     const newComment = {
       userId: payload?.userId || "",
       userName,
       role: payload?.role || "technician",
       message,
+      ...(mentions.length ? { mentions: mentions.map(({ userId, name }) => ({ userId, name })) } : {}),
       timestamp: new Date().toISOString(),
     };
     await onInputUpdate(event._id, { comments: [...(event.comments || []), newComment] });

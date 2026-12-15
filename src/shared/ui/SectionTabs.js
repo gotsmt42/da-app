@@ -48,6 +48,7 @@ const GROUPS = {
  * 🎨 (1 พ.ย. 2569) แท็บแบบเส้นใต้ (หลักการจัดวางจาก Agoda) — แท็บที่เลือก = ตัวแดงแบรนด์ + เส้นใต้แดง
  *    ผู้ใช้: "ใช้ธีมสีแดงหลักแบบเดิม ให้มีเอกลักษณ์"
  *    (เดิมแคปซูลน้ำเงินทึบ → รางเทา → ตอนนี้เส้นใต้)
+ * 🎨 (15 ธ.ค. 2569) แท็บที่เลือกเป็นน้ำเงินหลัก (#2563eb) ตามกฎสีหลักของแอป — แดงเหลือไว้แค่ตัวเลขแจ้งเตือน
  */
 export function TabStrip({ items }) {
   return (
@@ -63,10 +64,10 @@ export function TabStrip({ items }) {
               flex: { xs: "1 0 auto", sm: "0 0 auto" }, display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 0.75,
               height: { xs: 42, sm: 44 }, px: { xs: 1.25, sm: 1.75 }, border: 0, borderRadius: 0, cursor: "pointer", font: "inherit", textDecoration: "none", whiteSpace: "nowrap",
               fontSize: { xs: FS.base, sm: FS.md }, fontWeight: on ? FW.semi : FW.medium, bgcolor: "transparent",
-              color: on ? C.red : C.sub,
-              boxShadow: on ? `inset 0 -3px 0 ${C.red}` : "none",
+              color: on ? C.blue : C.sub,
+              boxShadow: on ? `inset 0 -3px 0 ${C.blue}` : "none",
               "& svg": { fontSize: 18, display: { xs: "none", sm: "inline-block" } },
-              "&:hover": { color: on ? C.red : C.ink },
+              "&:hover": { color: on ? C.blue : C.ink },
             }}>
             {t.icon}
             {t.label}

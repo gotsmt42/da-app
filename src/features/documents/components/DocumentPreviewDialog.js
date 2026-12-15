@@ -25,9 +25,12 @@ import { CloseRounded as Close, ArrowBackRounded as ArrowBack, DownloadRounded a
 
 import EmailDocumentDialog from "@/shared/components/EmailDocumentDialog";
 import { renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, isInAppBrowser } from "@/shared/utils/pdfRaster";
-import PdfPagesView from "@/shared/components/PdfPagesView";
+import PdfPagesView, { PDF_VIEW_BG } from "@/shared/components/PdfPagesView";
+import PdfActionBar from "@/shared/components/PdfActionBar";
+import { alpha } from "@mui/material/styles";
 import { INK, INK_2, MUTED, LINE, PRIMARY_BTN_SX, SUCCESS_BTN_SX, ACCENT } from "@/shared/ui/PageKit";
 import { sharePdf } from "@/shared/utils/pdfShare";
+import { SlideUp } from "@/shared/ui/motion";
 
 const IN_APP_NOTICE = "เบราว์เซอร์ในแอป (เช่น LINE) สั่งพิมพ์ไม่ได้ — กดเมนู ⋮ เลือก \"เปิดในเบราว์เซอร์\" แล้วกดพิมพ์อีกครั้ง หรือใช้ปุ่มแชร์/ดาวน์โหลดแทน";
 
@@ -47,6 +50,7 @@ const BTN_SX = { textTransform: "none", fontWeight: FW.semi, color: INK_2, minWi
 
 const DocumentPreviewDialog = ({
   open, onClose, title, accent = ACCENT,
+  zIndex,           // เปิดทับหน้าต่างที่ชั้นสูงกว่าปกติ (เช่น ฟอร์มงานแบบ Swal 20000)
   preview,          // { url, blob, fileName } — ไฟล์ที่กำลังแสดงอยู่
   issued,           // ออกเลขจริงแล้วหรือยัง
   docNumber,        // เลขที่ที่กำลังแสดง (ตัวอย่าง หรือ เลขจริง)
@@ -54,6 +58,8 @@ const DocumentPreviewDialog = ({
   onBack, onConfirm,
   // ✅ (25 ต.ค. 2569) เอกสารที่ไม่ได้ออกเลขทะเบียน (เช่น สรุปรายงานบริการ) — กำหนดหัวกล่องเอง
   headerTitle, headerSub,
+  // ไอคอนหัวกล่อง (ไม่ส่ง = ไอคอน PDF เดิม) — เอกสารขายใช้ไอคอนพรีวิว (11 ธ.ค. 2569)
+  headerIcon,
   // ✅ ส่งทางอีเมล — { docType, refId, defaultTo, recipientName, project, audience, customerMatch } · ไม่ส่ง = ไม่มีปุ่ม
   email,
   // 🔁 (6 พ.ย. 2569 ผู้ใช้: "เวลาออก PDF หน้ายังกระตุกเด้งๆวาบๆ") false = แสดงทีเดียวตอนวาดครบทุกหน้า
@@ -61,9 +67,18 @@ const DocumentPreviewDialog = ({
   progressive = true,
   // ✅ (25 พ.ย. 2569) ข้อความปุ่มยืนยัน — แก้ไขใบเดิม = "บันทึกการแก้ไข" · ออกใบใหม่แทน = "ออกใบใหม่แทนใบเดิม"
   confirmLabel = "ยืนยันออกเอกสาร",
+  // ✅ (11 ธ.ค. 2569) แถบเสริมใต้หัวกล่อง เช่น ตัวเลือกรูปแบบ PDF ของเอกสารขาย
+  toolbar = null,
+  // ✅ (11 ธ.ค. 2569) ตัวควบคุมเสริมบนแถวหัว (ข้างปุ่มปิด) — จอคอมของเอกสารขายวางตัวเลือกรูปแบบไว้ตรงนี้ ไม่เสียแถว
+  headerExtra = null,
+  // 🔁 (11 ธ.ค. 2569 ผู้ใช้: "หน้าพรีวิว ยังไม่สมูท และดูแล้วยังไม่ลงตัว") true = จอคอมก็แสดงเป็นหน้ากระดาษ (ภาพ) แทนโปรแกรมอ่าน PDF ของเบราว์เซอร์
+  //    (แถบดำ ชื่อไฟล์ blob ยาวๆ ปุ่มดาวน์โหลด/พิมพ์ซ้ำกับของเรา) — พื้นเทาอ่อนตามธีม หน้ากระดาษอยู่กลาง มีปุ่มซูมของเราเอง
+  pagesView = false,
 }) => {
   const isMobile = useMediaQuery("(max-width:600px)", { noSsr: true });
-  const imageMode = useMemo(() => prefersImagePrint(), []);
+  const imageMode = useMemo(() => pagesView || prefersImagePrint(), [pagesView]);
+  const [swapping, setSwapping] = useState(false); // กำลังวาดไฟล์ใหม่ทับหน้าที่แสดงอยู่ (สลับรูปแบบ)
+  const liveRef = useRef(null); // { pages, printer } ที่แสดงอยู่ตอนนี้ — คืนหน่วยความจำตอนสลับเสร็จ/ปิดกล่อง
   const [pages, setPages] = useState(null);
   // ✅ (25 ต.ค. 2569 "แก้อาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") หน้าที่วาดเสร็จแล้วแสดงทันทีทีละหน้า — ปุ่มพิมพ์ยังรอ pages (ครบ + เตรียมพิมพ์แล้ว)
   const [shown, setShown] = useState(null);
@@ -73,33 +88,47 @@ const DocumentPreviewDialog = ({
   const printFrameRef = useRef(null);
   const printerRef = useRef(null);
 
-  // ✅ มือถือ: วาดหน้าเอกสารเป็นภาพทุกครั้งที่ไฟล์เปลี่ยน (ตัวอย่าง → ฉบับออกจริง)
+  const releaseLive = () => {
+    const live = liveRef.current;
+    liveRef.current = null;
+    printerRef.current = null;
+    if (live) { live.printer?.dispose(); revokePageImages(live.pages); }
+  };
+  useEffect(() => () => releaseLive(), []);
+
+  // ✅ วาดหน้าเอกสารเป็นภาพทุกครั้งที่ไฟล์เปลี่ยน (ตัวอย่าง → ฉบับออกจริง · สลับรูปแบบ)
+  // 🔁 (11 ธ.ค. 2569 "ยังไม่สมูท") มีหน้าแสดงอยู่แล้ว = ค้างหน้าเดิมไว้ (จางลงเล็กน้อย) จนหน้าใหม่วาดครบ แล้วสลับทีเดียว
+  //    เดิมล้างเป็นโครงหน้าว่างก่อน → เห็นวาบขาว + ตำแหน่งเลื่อนกลับบนสุดทุกครั้งที่สลับ
   useEffect(() => {
     setNotice("");
-    if (!open || !imageMode || !preview?.blob) { setPages(null); setShown(null); setRasterFailed(false); return undefined; }
+    if (!open || !imageMode || !preview?.blob) { releaseLive(); setPages(null); setShown(null); setRasterFailed(false); setSwapping(false); return undefined; }
     let alive = true;
-    const owned = { pages: null, printer: null };
-    setPages(null); setShown(null); setRasterFailed(false);
+    let mine = null;
+    const keepOld = Boolean(liveRef.current?.pages?.length);
+    setRasterFailed(false);
+    if (keepOld) setSwapping(true); else { setPages(null); setShown(null); }
     (async () => {
       try {
-        const imgs = await renderPdfToImages(preview.blob, { startDelay: 260, isCancelled: () => !alive, onPage: (soFar) => { owned.pages = soFar; if (progressive) setShown(soFar); } });
-        owned.pages = imgs;
-        if (!alive) { revokePageImages(imgs); return; }
+        const imgs = await renderPdfToImages(preview.blob, { startDelay: keepOld ? 0 : 260, isCancelled: () => !alive, onPage: (soFar) => { mine = soFar; if (progressive && !keepOld) setShown(soFar); } });
+        mine = imgs;
+        if (!alive) { revokePageImages(imgs); mine = null; return; }
         const printer = await preparePagePrint(imgs, { title: preview.fileName });
-        if (!alive) { printer.dispose(); return; }
-        owned.printer = printer;
+        if (!alive) { printer.dispose(); revokePageImages(imgs); mine = null; return; }
+        const old = liveRef.current;
+        liveRef.current = { pages: imgs, printer };
         printerRef.current = printer;
-        setPages(imgs);
+        mine = null;
+        setPages(imgs); setShown(null); setSwapping(false);
+        // หน้าเก่ายังอยู่บนจอจนกว่า React จะวาดหน้าใหม่ — คืนหน่วยความจำหลังจากนั้นเล็กน้อย
+        if (old) setTimeout(() => { old.printer?.dispose(); revokePageImages(old.pages); }, 400);
       } catch (err) {
         console.error("แปลงเอกสารเป็นภาพไม่สำเร็จ:", err);
-        if (alive) setRasterFailed(true);
+        if (alive) { setRasterFailed(true); setSwapping(false); }
       }
     })();
     return () => {
       alive = false;
-      owned.printer?.dispose();
-      printerRef.current = null;
-      revokePageImages(owned.pages);
+      if (mine) revokePageImages(mine); // วาดค้างครึ่งทาง (ยังไม่ได้เป็นหน้าที่แสดง)
     };
   }, [open, imageMode, preview?.blob, preview?.fileName, progressive]);
 
@@ -146,30 +175,34 @@ const DocumentPreviewDialog = ({
         if (reason === "backdropClick" || reason === "escapeKeyDown") return;
         onClose?.();
       }}
-      fullWidth maxWidth="md" fullScreen={isMobile}
+      fullWidth maxWidth="md" fullScreen={isMobile} TransitionComponent={isMobile ? SlideUp : undefined} sx={zIndex ? { zIndex } : undefined}
       PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3, height: isMobile ? "100%" : "92vh" } }}
     >
+      {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "รูปแบบหน้า preview PDF … ยังใช้งานได้ยาก ไม่สมูท … ปรับ template ใหม่")
+          หัวเตี้ยลง · ไอคอนพื้นอ่อน (เดิมกล่องเขียวทึบ ดูเหมือนแจ้งสำเร็จ) · พื้นที่ดูเอกสารเทาอ่อนตามธีม · มือถือใช้แถบปุ่ม PdfActionBar */}
       <DialogTitle sx={{ p: 0 }}>
-        <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderBottom: `1px solid ${LINE}` }}>
+        <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.75, sm: 2.5 }, py: { xs: 1, sm: 1.5 }, borderBottom: `1px solid ${LINE}` }}>
           <Box sx={{
-            width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-            bgcolor: issued ? C.green : accent, color: C.white,
+            width: { xs: 34, sm: 38 }, height: { xs: 34, sm: 38 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
+            bgcolor: alpha(issued ? accent : C.amber, 0.12), color: issued ? accent : C.amberDark,
           }}>
-            {issued ? <TaskAlt sx={{ fontSize: 21 }} /> : <PictureAsPdf sx={{ fontSize: 21 }} />}
+            {issued ? (headerIcon || <PictureAsPdf sx={{ fontSize: 20 }} />) : <InfoRounded sx={{ fontSize: 20 }} />}
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3, color: INK }}>
+            <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.md, sm: FS.lg }, lineHeight: 1.3, color: INK }}>
               {headerTitle || (issued ? `${title} · ออกแล้ว` : `ตัวอย่าง${title}`)}
             </Typography>
-            <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
+            <Typography noWrap sx={{ fontSize: { xs: FS.xs, sm: FS.sm }, color: MUTED }}>
               {headerSub || (issued ? `เลขที่ ${docNumber || "-"} · บันทึกเข้าทะเบียนแล้ว` : `เลขที่ที่จะได้ ${docNumber || "-"} · ยังไม่ใช้จนกว่าจะยืนยัน`)}
             </Typography>
           </Box>
+          {headerExtra}
           <IconButton onClick={onClose} disabled={busy} aria-label="ปิด"><Close /></IconButton>
         </Stack>
       </DialogTitle>
 
-      <DialogContent sx={{ p: 0, bgcolor: "#525659", display: "flex", flexDirection: "column" }}>
+      <DialogContent sx={{ p: 0, bgcolor: PDF_VIEW_BG, display: "flex", flexDirection: "column" }}>
+        {toolbar}
         {error && <Alert severity="error" sx={{ borderRadius: 0 }}>{error}</Alert>}
         {!issued && (
           <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1, bgcolor: C.amberSoft, borderBottom: `1px solid ${C.amberLine}` }}>
@@ -187,14 +220,16 @@ const DocumentPreviewDialog = ({
         )}
 
         <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
-          {imageMode && (pages || shown)?.length ? (
-            <PdfPagesView pages={pages || shown} footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : "กำลังเปิดหน้าถัดไป…"}
-              sx={{ position: "absolute", inset: 0, height: "auto" }} />
+          {imageMode && !rasterFailed ? (
+            // มือถือ: ยังวาดไม่เสร็จ = โครงหน้ากระดาษจางๆ ตำแหน่งเดียวกับหน้าจริง (ไม่สลับวงหมุน → หน้า ให้เห็นวาบ)
+            <PdfPagesView pages={pages || shown || []} placeholder maxWidth={isMobile ? 820 : 760}
+              footer={pages ? `${pages.length} หน้า · ${isMobile ? "ถ่างนิ้ว/แตะสองครั้งเพื่อซูม" : "ปุ่ม + / − หรือดับเบิลคลิกเพื่อซูม"}` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
+              sx={{ position: "absolute", inset: 0, height: "auto", opacity: swapping ? 0.55 : 1, transition: "opacity .18s ease", pointerEvents: swapping ? "none" : undefined }} />
           ) : !imageMode && preview?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={preview.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !rasterFailed && (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: C.white }} spacing={1.5}>
-              <CircularProgress size={28} sx={{ color: C.white }} />
+            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: MUTED }} spacing={1.5}>
+              <CircularProgress size={28} sx={{ color: C.blue }} />
               <Typography variant="caption">{preparing ? "กำลังจัดหน้าเอกสาร..." : "กำลังสร้างตัวอย่างเอกสาร..."}</Typography>
             </Stack>
           )}
@@ -209,6 +244,14 @@ const DocumentPreviewDialog = ({
         {!imageMode && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
       </DialogContent>
 
+      {isMobile && issued ? (
+        <PdfActionBar actions={[
+          { key: "dl", label: "ดาวน์โหลด", icon: <Download />, onClick: handleDownload, disabled: !preview?.url },
+          { key: "share", label: "แชร์", icon: <Share />, onClick: handleShare, disabled: !preview?.blob },
+          email && { key: "mail", label: "อีเมล", icon: <MailOutline />, onClick: () => setMailOpen(true), disabled: !preview?.blob },
+          { key: "print", label: preparing ? "กำลังเตรียม" : "พิมพ์", icon: <Print />, onClick: handlePrint, disabled: !printReady, busy: preparing, primary: true },
+        ]} />
+      ) : (
       <DialogActions sx={{ px: { xs: 1, sm: 2 }, py: 1.25, borderTop: `1px solid ${LINE}`, gap: { xs: 0.25, sm: 1 }, flexWrap: "wrap" }}>
         {issued ? (
           <>
@@ -241,6 +284,7 @@ const DocumentPreviewDialog = ({
           </>
         )}
       </DialogActions>
+      )}
       {email && issued && (
         <EmailDocumentDialog
           open={mailOpen} onClose={() => setMailOpen(false)}

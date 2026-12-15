@@ -28,10 +28,13 @@ import { DEPARTMENT } from "@/shared/utils/roles";
  *               "การดำเนินงาน" เป็น "ดำเนินงาน" ตามไปด้วยโดยไม่ได้ตั้งใจ
  *   sub      คำขยายใต้ชื่อ — ใช้บนการ์ดหน้าแรกที่มีที่ให้อธิบาย
  *   badgeKey คีย์ป้ายตัวเลขจาก useAppBadges — ต้องเป็นคีย์เดียวกันทุกที่ ไม่งั้นเลขไม่ตรงกัน
+ *   newIn    ป้าย "New" — รุ่นที่ออกฟีเจอร์นี้ (เช่น "2.89") ขึ้นตลอดรุ่นนั้น หายเมื่อออกรุ่นถัดไป (shared/utils/newBadge.js)
  */
 export const DEST = {
   home: { title: "หน้าหลัก", href: "/dashboard", icon: AppIcon.Home },
-  dashboard: { title: "ภาพรวม", href: "/dashboard", icon: AppIcon.Dashboard },
+  dashboard: { title: "แดชบอร์ด", href: "/dashboard", icon: AppIcon.Dashboard },
+  // ✅ (10 ธ.ค. 2569) ศูนย์งานกลาง — ของที่รอฉัน + ของที่ฉันส่งไปแล้วรอคนอื่น จากทุกฝ่ายในหน้าเดียว
+  tasks: { title: "สิ่งที่ต้องทำ", sub: "รอคุณ · รอคนอื่น ทุกฝ่าย", href: "/tasks", icon: AppIcon.Tasks, badgeKey: "tasks", newIn: "2.89" },
 
   /** ปฏิทินงาน — ความหมายของ /event ต่างกันตามสิทธิ์ ดู scheduleOptionsFor */
   eventService: { title: "ตารางงานช่าง", sub: "ปฏิทินงานบริการ", href: "/event", icon: AppIcon.Calendar },
@@ -42,48 +45,83 @@ export const DEST = {
   eventServiceReadOnly: { title: "ตารางงานช่าง", sub: "ดูอย่างเดียว", href: `/event?dept=${DEPARTMENT.SERVICE}`, icon: AppIcon.Calendar },
   eventSales: { title: "ตารางงานฝ่ายขาย", href: "/event?dept=sales", icon: AppIcon.Sales },
 
-  operation: { title: "การดำเนินงาน", sub: "ทุกงาน · เข้างาน · รายงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox" },
+  // also = หน้าที่เป็น "แท็บ" ของเมนูนี้ (SectionTabs) — เปิดหน้าเหล่านั้นแล้วเมนูนี้ยังติดสว่าง (ดู bestNavMatch)
+  operation: { title: "การดำเนินงาน", sub: "ทุกงาน · เข้างาน · รายงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox", also: ["/attendance", "/jobs/report", "/jobs/workers"] },
   // ✅ (9 ต.ค. 2569) งานที่ต้องตามต่อ แยกตามขั้นตอน — รับงาน · รอลงแผน · ยังไม่รับงาน · งานไม่เสร็จ · รอปิดงาน
   // ✅ ขั้นที่ 1 "รับงาน" — รับงานจากลูกค้า/LINE/ฝ่ายขาย เก็บเป็นงานรอลงแผน (ผู้ใช้เลือก 9 ต.ค. 2569: เมนูแรกของหมวดงาน)
   // ✅ (9 ต.ค. 2569 ผู้ใช้) ชื่อเมนู "งานใหม่" + ไอคอนเอกสารมีเครื่องหมายบวก (งานที่เพิ่งรับเข้ามา) — ชุดเดียวกับหัวหน้าเพจ
-  jobIntake: { title: "งานเข้า", sub: "รับงาน · คำขอลงงาน", href: "/jobs/intake", icon: AppIcon.Intake, badgeKey: "jobsInbox" },
+  jobIntake: { title: "งานเข้า", sub: "รับงาน · คำขอลงงาน", href: "/jobs/intake", icon: AppIcon.Intake, badgeKey: "jobsInbox", also: ["/dispatch"] },
   // ✅ (10 ต.ค. 2569) เช็คอิน/เช็คเอาต์ของช่าง — รายการเข้า-ออกงาน · ชั่วโมงทำงาน · คำขอแก้เวลา
-  attendance: { title: "ประวัติบันทึกการเข้างาน", sub: "เข้างาน · รูปหน้างาน · แก้เวลา", href: "/attendance", icon: AppIcon.Attendance, badgeKey: "attendanceFixes" },
-  jobWorkers: { title: "ผลงานรายบุคคล", short: "รายบุคคล", sub: "ยอดแยกรายคน · KPI ช่าง · รายเดือน/ปี", href: "/jobs/workers", icon: AppIcon.Contractor },
+  attendance: { title: "ประวัติเข้างาน", sub: "เข้างาน · รูปหน้างาน · แก้เวลา", href: "/attendance", icon: AppIcon.Attendance, badgeKey: "attendanceFixes" },
+  jobWorkers: { title: "ผลงานรายบุคคล", short: "ผลงานรายคน", sub: "ยอดแยกรายคน · KPI ช่าง · รายเดือน/ปี", href: "/jobs/workers", icon: AppIcon.Contractor },
   jobReport: { title: "สรุปผลการดำเนินงาน", short: "สรุปงาน", sub: "สถานะ · งานค้าง · รายเดือน · มูลค่างานของงาน", href: "/jobs/report", icon: AppIcon.Report },
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "Icon ให้สอดคล้อง สื่อความหมาย ไม่ใส่มั่ว") — คน + เครื่องหมายถูก = งานที่มอบหมายให้ฉัน
-  myJobs: { title: "งานของฉัน", sub: "งานที่ได้รับมอบหมาย", href: "/technician/jobs", icon: AppIcon.MyJobs, badgeKey: "myJobs" },
+  myJobs: { title: "งานของฉัน", sub: "งานที่ได้รับมอบหมาย", href: "/technician/jobs", icon: AppIcon.MyJobs, badgeKey: "myJobs", also: ["/technician"] },
   contracts: { title: "ภาพรวมงาน", href: "/contracts", icon: AppIcon.Contract, badgeKey: "contracts" },
   // ✅ หน้าเดียวกับ "ภาพรวมงาน" แต่เปิดที่ "ปิดแล้ว · ประวัติ" — สัญญาหมดอายุ (รอต่อสัญญา) + งานที่เข้างานครบแล้ว
   contractsClosed: { title: "งานปิดแล้ว · ประวัติ", short: "งานปิดแล้ว", sub: "รอต่อสัญญา · เข้าครบ · ต่อแล้ว", href: "/contracts?view=closed", icon: AppIcon.Archive },
   // ✅ (11 ต.ค. 2569) ถาดรับเข้า = คำขอที่ส่งเข้ามารอจัดคิว (เดิมใช้รูปคลิปบอร์ดติ๊กถูก ซึ่งสื่อว่า "อนุมัติแล้ว")
   dispatch: { title: "คำขอลงงาน", sub: "คิวรอมอบหมาย", href: "/dispatch", icon: AppIcon.Inbox, badgeKey: "dispatchQueue" },
-  sales: { title: "แจ้งงานให้ช่าง", bar: "แจ้งงาน", sub: "ส่งงานเข้าคิวช่าง", href: "/sales", icon: AppIcon.Send, badgeKey: "dispatchMine" },
+  sales: { title: "แจ้งงานให้ช่าง", short: "แจ้งงาน", sub: "ส่งงานเข้าคิวช่าง", href: "/sales", icon: AppIcon.Send, badgeKey: "dispatchMine" },
 
   advance: { title: "ใบเบิก Advance", short: "ใบ Advance", sub: "เบิกเงินล่วงหน้า", href: "/expenses/advances", icon: AppIcon.Advance, badgeKey: "advance" },
-  claim: { title: "ใบเคลม", sub: "เคลียร์ค่าใช้จ่าย", href: "/expenses/claims", icon: AppIcon.Claim, badgeKey: "claim" },
-  purchase: { title: "ใบขอซื้อสินค้า (PR)", short: "ขอซื้อ", sub: "ขอซื้อ · อนุมัติ · สั่งซื้อ · รับของ", href: "/purchase", icon: AppIcon.Purchase, badgeKey: "purchase" },
-  purchaseReport: { title: "รายงานการจัดซื้อ", short: "รายงาน", sub: "ยอดซื้อ · ร้านค้า · ค้างรับ", href: "/purchase/report", icon: AppIcon.Report },
+  claim: { title: "ใบเคลม", short: "ใบเคลม", sub: "เคลียร์ค่าใช้จ่าย", href: "/expenses/claims", icon: AppIcon.Claim, badgeKey: "claim" },
+  purchase: { title: "ใบขอซื้อ (PR)", short: "ใบขอซื้อ", sub: "ขอซื้อ · อนุมัติ · สั่งซื้อ · รับของ", href: "/purchase", icon: AppIcon.Purchase, badgeKey: "purchaseMine" },
+  purchaseReport: { title: "รายงานจัดซื้อ", short: "รายงานซื้อ", sub: "ยอดซื้อ · ร้านค้า · ค้างรับ", href: "/purchase/report", icon: AppIcon.Report },
   // ✅ (27 ต.ค. 2569) คลังของแผนก — วัสดุเบิกแล้วตัดยอด · ทรัพย์สินยืม-คืน · ทุกใบอิงงาน
-  stock: { title: "สต๊อกของ · ทรัพย์สินแผนก", short: "สต๊อกของ", sub: "เบิกของ · ยืม-คืน · คงคลัง", href: "/stock", icon: AppIcon.Stock, badgeKey: "stock" },
+  stock: { title: "สต๊อกและทรัพย์สิน", short: "สต๊อก", sub: "เบิกของ · ยืม-คืน · คงคลัง", href: "/stock", icon: AppIcon.Stock, badgeKey: "stock" },
   // ✅ (2 พ.ย. 2569 ผู้ใช้: "เพิ่มเมนูประวัติการเบิกด้วย") — เปิดหน้าสต๊อกที่แท็บ "ประวัติ" ตรงๆ (ทุกการเบิก/ยืม/คืน/รับเข้า)
-  stockHistory: { title: "ประวัติการเบิก", short: "ประวัติเบิก", sub: "เบิก · ยืม · คืน · รับเข้า", href: "/stock?tab=moves", icon: AppIcon.History },
-  ot: { title: "OT · ทำงานล่วงเวลา", short: "OT", sub: "บันทึกชั่วโมง OT · อิงงาน · ขออนุมัติ", href: "/ot", icon: AppIcon.Ot, badgeKey: "ot" },
-  contractorPay: { title: "ใบเบิกค่าจ้าง", sub: "เบิกค่าแรงตามงวดงาน", href: "/expenses/contractors", icon: AppIcon.Contractor, badgeKey: "contractorPay" },
+  stockHistory: { title: "ประวัติเบิก-คืนของ", short: "ประวัติเบิก", sub: "เบิก · ยืม · คืน · รับเข้า", href: "/stock?tab=moves", icon: AppIcon.History },
+  ot: { title: "ทำงานล่วงเวลา (OT)", short: "OT", sub: "บันทึกชั่วโมง OT · อิงงาน · ขออนุมัติ", href: "/ot", icon: AppIcon.Ot, badgeKey: "otMine" },
+  // ✅ (10 ธ.ค. 2569 ERP เฟส 4) ระบบลางาน — ทุกคนยื่นลาได้ · ผู้อนุมัติ (approveLeave) เห็นป้ายใบรออนุมัติ
+  leave: { title: "ลางาน", sub: "ยื่นใบลา · วันลาคงเหลือ · ปฏิทินการลา", href: "/leave", icon: AppIcon.Leave, badgeKey: "leaveMine", newIn: "2.89" },
+  /**
+   * ── คิวอนุมัติ (10 ธ.ค. 2569 ผู้ใช้: "แยกเมนูแต่ละหมวดหมู่ ให้สอดคล้อง") ──
+   *    ทุกหมวดที่มีการอนุมัติ มีเมนู "อนุมัติ…" ของตัวเองในส่วน "อนุมัติ" (แบบเดียวกับ อนุมัติใบเบิก)
+   *    เดิมคิว OT/ใบขอซื้อ/ใบลา เป็นแค่แท็บในหน้า — หาไม่เจอจากเมนู
+   *    ⚠️ ป้ายตัวเลข: เมนูหลัก = ของฉัน (ถูกตีกลับ) · เมนูอนุมัติ = รอฉันตัดสินใจ — ไม่นับซ้ำกัน
+   */
+  otInbox: { title: "อนุมัติ OT", sub: "ตรวจสอบ · อนุมัติชั่วโมง OT", href: "/ot/approvals", icon: AppIcon.Approve, badgeKey: "otInbox" },
+  purchaseInbox: { title: "อนุมัติใบขอซื้อ", short: "อนุมัติขอซื้อ", sub: "ตรวจสอบ · อนุมัติ · สั่งซื้อ · รับของ", href: "/purchase/approvals", icon: AppIcon.Approve, badgeKey: "purchaseInbox" },
+  leaveInbox: { title: "อนุมัติใบลา", sub: "อนุมัติ · หาคนแทนงานที่ชนวันลา", href: "/leave/approvals", icon: AppIcon.Approve, badgeKey: "leaveInbox", newIn: "2.89" },
+  contractorPay: { title: "ใบเบิกค่าจ้าง", short: "ใบเบิกค่าจ้าง", sub: "เบิกค่าแรงตามงวดงาน", href: "/expenses/contractors", icon: AppIcon.Contractor, badgeKey: "contractorPay" },
   // ✅ (11 ต.ค. 2569) คิวอนุมัติใบเบิก — คลิปบอร์ดติ๊กถูก (ไม่ใช้ถาดรับเข้าซ้ำกับคำขอลงงาน) · ชื่อบอกตรงๆ ว่าต้องอนุมัติ
-  expenseInbox: { title: "รออนุมัติเบิก-เคลม", short: "รออนุมัติ", sub: "ตรวจสอบ · อนุมัติ · เบิกจ่าย", href: "/expenses/approvals", icon: AppIcon.Approve, badgeKey: "expenseInbox" },
-  expenseReport: { title: "รายงานเบิก-เคลม", short: "รายงาน", sub: "ค่าใช้จ่ายจริง · ค้างเคลม · สำรองจ่าย", href: "/expenses/report", icon: AppIcon.Report },
+  expenseInbox: { title: "อนุมัติใบเบิก", short: "อนุมัติเบิก", sub: "ตรวจสอบ · อนุมัติ · เบิกจ่าย", href: "/expenses/approvals", icon: AppIcon.Approve, badgeKey: "expenseInbox" },
+  // ── ภาษี (14 ธ.ค. 2569 ผู้ใช้: "ออกพวกใบหัก ณ ที่จ่าย … ทำข้อ 1 2 3 เลย ให้ครบสมบูรณ์") — ฝ่ายบัญชี (editFinance) ──
+  taxWht: { title: "หนังสือ 50 ทวิ", short: "50 ทวิ", sub: "ออก 50 ทวิ ให้ผู้รับเหมา/ผู้ให้บริการ", href: "/tax/wht", icon: AppIcon.TaxWht, badgeKey: "whtToIssue", newIn: "2.89" },
+  taxPurchaseVat: { title: "ภาษีซื้อ", sub: "ทะเบียนใบกำกับภาษีซื้อ", href: "/tax/purchase-vat", icon: AppIcon.TaxIn, newIn: "2.89" },
+  taxReports: { title: "รายงานภาษี", sub: "ใบแนบ ภ.ง.ด.3/53 · รายงานภาษีซื้อ · สรุป ภ.พ.30", href: "/tax/reports", icon: AppIcon.TaxReport, newIn: "2.89" },
+  expenseReport: { title: "รายงานค่าใช้จ่าย", short: "รายงานเบิก", sub: "ค่าใช้จ่ายจริง · ค้างเคลม · สำรองจ่าย", href: "/expenses/report", icon: AppIcon.Report },
 
   // 🔁 (21 ต.ค. 2569 ผู้ใช้: "ชื่อเมนูให้สื่อความหมาย สอดคล้อง · เอกสารไม่ควรรวมกับใบเสนอราคา · ใบเสนอราคาแก้เป็นติดตามใบเสนอราคา")
-  documents: { title: "เอกสาร", sub: "ใบแจ้งเข้างาน · ใบส่งมอบงาน — ออก ดู พิมพ์ ส่งอีเมล", href: "/documents", icon: AppIcon.Documents },
+  // 🔁 (10 ธ.ค. 2569 ผู้ใช้: "ตั้งชื่อ หมวดหมู่ และเมนูต่างๆ ให้ดูสอดคล้อง") "เอกสาร" เฉยๆ ปนกับ "เอกสารขาย" → "เอกสารงาน"
+  documents: { title: "เอกสารงาน", sub: "ใบแจ้งเข้างาน · ใบส่งมอบงาน — ออก ดู พิมพ์ ส่งอีเมล", href: "/documents", icon: AppIcon.Documents },
   // 🔁 (29 พ.ย. 2569 ผู้ใช้: "ชื่อปุ่มเมนูมันมีวางบิล รับเงินด้วย ให้ตั้งให้สอดคล้อง เข้าใจง่าย") หน้านี้มี 2 แท็บ
   //    (ติดตามใบเสนอราคา · วางบิล / รับเงิน) → ชื่อเมนูบอกทั้ง 2 ขั้น ชื่อเดียวกันทุกจุด (เมนูบน · เมนูข้าง · หน้าแรก)
-  finance: { title: "ติดตามเสนอราคา · วางบิล", bar: "เสนอราคา", sub: "ติดตามผลใบเสนอราคา · วางบิล / รับเงิน", href: "/finance", icon: AppIcon.Quotation, badgeKey: "quotations" },
+  // ✅ (10 ธ.ค. 2569 เฟส 3) New = ออกใบแจ้งหนี้/ใบกำกับภาษี/ใบเสร็จในระบบ + แท็บ "ลูกหนี้ค้างชำระ"
+  // 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ชื่อเมนูต่างๆ … ไม่กำกวม ไม่ทับซ้อน") ชื่อยาวตกบรรทัด/ถูกตัดในเมนู → "ติดตามการขาย" (2 แท็บอยู่ในคำอธิบาย)
+  finance: { title: "ติดตามการขาย", bar: "ติดตามขาย", sub: "ติดตามผลใบเสนอราคา · วางบิล / รับเงิน · ลูกหนี้", href: "/finance", icon: AppIcon.Quotation, badgeKey: "quotations", newIn: "2.89" },
+
+  // ── เอกสารขาย (10 ธ.ค. 2569 ผู้ใช้: "เอกสารขายต่างๆ ให้ทำหน้าแยกออกมาเป็นเมนูเลย") — หน้าเดียวกัน ต่างกันที่ชนิด ──
+  sdQuotation: { title: "ใบเสนอราคา", href: "/sales-docs/quotation", icon: AppIcon.SalesDoc, newIn: "2.89" },
+  sdInvoice: { title: "ใบวางบิล / ใบแจ้งหนี้", short: "ใบวางบิล", href: "/sales-docs/invoice", icon: AppIcon.SalesDoc, newIn: "2.89" },
+  sdTaxInvoice: { title: "ใบกำกับภาษี", href: "/sales-docs/tax-invoice", icon: AppIcon.SalesDoc, newIn: "2.89" },
+  sdReceipt: { title: "ใบเสร็จรับเงิน", href: "/sales-docs/receipt", icon: AppIcon.SalesDoc, newIn: "2.89" },
+  sdCashSale: { title: "ขายเงินสด", href: "/sales-docs/cash-sale", icon: AppIcon.CashSale, newIn: "2.89" },
+  sdCreditNote: { title: "ใบลดหนี้", href: "/sales-docs/credit-note", icon: AppIcon.SalesDoc, newIn: "2.89" },
+  sdDebitNote: { title: "ใบเพิ่มหนี้", href: "/sales-docs/debit-note", icon: AppIcon.SalesDoc, newIn: "2.89" },
+  sdDeliveryNote: { title: "ใบส่งของ", href: "/sales-docs/delivery-note", icon: AppIcon.DeliveryNote, newIn: "2.89" },
+  // ทางเข้าเดียวของเอกสารขาย (หน้าแรก/มือถือ) — ข้างในแตะชื่อหน้าเพื่อเลือกชนิดเอกสาร (SalesDocSwitcher)
+  salesDocs: { title: "เอกสารขาย", href: "/sales-docs/quotation", icon: AppIcon.SalesDocs, newIn: "2.89" },
+  sdItems: { title: "สินค้าและบริการ", short: "สินค้า/บริการ", href: "/sales-docs/items", icon: AppIcon.Products, newIn: "2.89" },
+  sdReports: { title: "รายงานการขาย", short: "รายงานขาย", href: "/sales-docs/reports", icon: AppIcon.Report, newIn: "2.89" },
 
   // ⚠️ /customers และ /staff คือพาธจริง ส่วน /customer และ /employee เป็นแค่ตัว redirect ของเก่า
   //    ชี้ไปพาธจริงเสมอ ไม่งั้นผู้ใช้ต้องเด้งสองต่อกว่าจะถึงหน้า
-  customers: { title: "ลูกค้า", sub: "ทะเบียนลูกค้า", href: "/customers", icon: AppIcon.Customers },
-  staff: { title: "พนักงาน / ทีมช่าง", short: "พนักงาน", sub: "ภาระงาน · ทะเบียน", href: "/staff", icon: AppIcon.Staff },
+  // ✅ (10 ธ.ค. 2569) New = แท็บ "ตรวจข้อมูลซ้ำ" (รวมรายชื่อลูกค้าที่พิมพ์ต่างกัน) ข้างใน
+  // 🔁 (10 ธ.ค. 2569) "ลูกค้า" ซ้ำกับชื่อหมวด → "ทะเบียนลูกค้า"
+  customers: { title: "ทะเบียนลูกค้า", short: "ลูกค้า", sub: "ทะเบียนลูกค้า · ตรวจข้อมูลซ้ำ", href: "/customers", icon: AppIcon.Customers, newIn: "2.89" },
+  staff: { title: "พนักงานและทีมช่าง", short: "พนักงาน", sub: "ภาระงาน · ทะเบียน", href: "/staff", icon: AppIcon.Staff },
 
   settings: { title: "ตั้งค่า", href: "/about", icon: AppIcon.Settings },
   // ⚠️ เดิมชื่อ "ประเภทงาน / ระบบ" — คำว่า "ระบบ" ตรงนี้หมายถึงระบบงาน (ไฟฟ้า/ประปา) แต่ไปอยู่
@@ -97,6 +135,62 @@ export const DEST = {
   webArticles: { title: "บทความ", sub: "ความรู้ · SEO", href: "/website/articles", icon: AppIcon.Article },
   webSettings: { title: "การแสดงผลเว็บไซต์", short: "การแสดงผล", sub: "ตัวเลข · ยี่ห้อ · เวลาทำการ", href: "/website/settings", icon: AppIcon.Tune },
   permissions: { title: "ตั้งค่าสิทธิ์", sub: "สิทธิ์ในระบบ (ผู้ดูแลระบบ) · สิทธิ์ตามตำแหน่งในองค์กร", href: "/settings/permissions", icon: AppIcon.Permissions },
+};
+
+export { NAV_CATS } from "./navCats";
+
+/**
+ * หน้าที่ไม่มีเมนูของตัวเอง → หมวดที่ต้องเปิดค้างไว้ (ใช้เมื่อไม่มีเมนูไหนตรงเลย เช่น /expenses/<id>)
+ * ⚠️ /sales-docs ต้องมาก่อน /sales (คำนำหน้าเดียวกัน)
+ */
+export const CATEGORY_PATHS = [
+  ["/sales-docs", "sales"], ["/sales", "sales"], ["/finance", "sales"], ["/customers", "sales"], ["/customer-overview", "sales"], ["/website/leads", "sales"],
+  ["/event", "service"], ["/jobs", "service"], ["/operation", "service"], ["/attendance", "service"], ["/dispatch", "service"], ["/technician", "service"], ["/documents", "service"], ["/issued-documents", "service"],
+  ["/expenses", "money"], ["/tax", "money"], ["/purchase", "supply"], ["/stock", "supply"],
+  ["/leave", "people"], ["/ot", "people"], ["/staff", "people"], ["/team-workload", "people"],
+  ["/website", "website"], ["/contracts", "service"], ["/tasks", "home"], ["/dashboard", "home"],
+];
+const underPath = (pathname, p) => pathname === p || pathname.startsWith(`${p}/`);
+export const categoryForPath = (pathname = "") => CATEGORY_PATHS.find(([p]) => underPath(pathname, p))?.[1] || "";
+
+/**
+ * คะแนนว่าเมนูนี้ "คือหน้าที่เปิดอยู่" แค่ไหน — 0 = ไม่ใช่
+ * 🐛 (10 ธ.ค. 2569 ผู้ใช้: "กดเปลี่ยนแถบ แล้ว sidebar เพี้ยนๆ ไม่ตรงเมนู เป็นหลายจุด") เดิมเทียบ path + query แบบเป๊ะ
+ *    → หน้าเดียวกันแต่อยู่แท็บอื่น (?tab=ar · /ot/approvals · /attendance ที่เป็นแท็บของการดำเนินงาน · /expenses/<id>)
+ *    ไม่ตรงเมนูไหนเลย แผงเมนูเด้งกลับ "หน้าหลัก"
+ *   4   path + query ตรงเป๊ะ
+ *   3.5 path ตรง และ query ของเมนูอยู่ครบใน URL (เช่น /event?dept=sales&event=123)
+ *   3   path ตรง เมนูไม่มี query (หน้าเดียวกัน แท็บอื่น) — แพ้เมนูที่มี query ตรงกว่าเสมอ
+ *   2+  URL เป็นหน้าย่อยของเมนู (/leave/approvals → /leave) — path ยาวกว่าชนะ
+ *   1+  URL เป็นหน้าในกลุ่มแท็บของเมนู (item.also)
+ *   ⚠️ เมนูที่มี query แต่ไม่ตรง (เช่น /stock?tab=moves ตอนอยู่ /stock?tab=items) = 0 ไม่ใช่เมนูนี้
+ */
+export const navMatchScore = (location, item) => {
+  const href = item?.href;
+  if (!href) return 0;
+  const [path, query = ""] = href.split("?");
+  const { pathname } = location;
+  if (pathname === path) {
+    const cur = new URLSearchParams(location.search || "");
+    const want = [...new URLSearchParams(query).entries()];
+    if (!want.length) return cur.toString() === "" ? 4 : 3;
+    if (want.every(([k, v]) => cur.get(k) === v)) return want.length === [...cur.keys()].length ? 4 : 3.5;
+    return 0;
+  }
+  if (!query && path !== "/" && pathname.startsWith(`${path}/`)) return 2 + path.length / 1000;
+  const alias = (item.also || []).filter((a) => underPath(pathname, a)).sort((a, b) => b.length - a.length)[0];
+  return alias ? 1 + alias.length / 1000 : 0;
+};
+
+/** เมนูที่ตรงหน้าปัจจุบันที่สุดจากรายการ (ใช้ร่วมกันทุกแถบเมนู) — ไม่มี = null */
+export const bestNavMatch = (location, items) => {
+  let best = null;
+  let bestScore = 0;
+  (items || []).forEach((it) => {
+    const sc = navMatchScore(location, it);
+    if (sc > bestScore) { best = it; bestScore = sc; }
+  });
+  return best;
 };
 
 /**
@@ -145,16 +239,3 @@ export const scheduleOptionsFor = (isAdminOrManagerRole) =>
   isAdminOrManagerRole
     ? { primary: dest("eventService"), secondary: { ...dest("eventSales"), dept: "sales" } }
     : { primary: dest("eventMine"), secondary: { ...dest("eventServiceReadOnly"), dept: DEPARTMENT.SERVICE } };
-
-/**
- * เมนูตรงกับหน้าที่เปิดอยู่ไหม — เทียบทั้ง pathname และ query แบบเป๊ะๆ ไม่ใช่แค่ startsWith
- * 🐛 บั๊กที่ป้องกัน: "/event" กับ "/event?dept=sales" pathname เดียวกัน ถ้าเทียบแค่ path
- *    ทั้งคู่จะติดสว่างพร้อมกันเสมอ แยกไม่ออกว่ากำลังดูปฏิทินไหนอยู่
- */
-export const isActiveHref = (location, href) => {
-  if (!href) return false;
-  const [path, query = ""] = href.split("?");
-  if (location.pathname !== path) return false;
-  const current = location.search.replace(/^\?/, "");
-  return query ? current === query : current === "";
-};

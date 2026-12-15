@@ -15,7 +15,7 @@ import {
   Box, IconButton, Badge, Tooltip, Popover, Typography, Stack, Button, Drawer, useMediaQuery, ButtonBase, CircularProgress,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description } from "@mui/icons-material";
+import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description, AlternateEmailRounded as AlternateEmail, ForumRounded as Forum, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import { departmentOf } from "@/shared/utils/roles";
 import useInbox, { markInboxRead, markAllInboxRead, clearReadInbox, loadMoreInbox } from "@/shared/hooks/useInbox";
@@ -37,6 +37,7 @@ const KINDS = [
   { re: /^\/website/, icon: MarkEmailUnread, color: C.ink, label: "เว็บไซต์" },
   { re: /^\/(event|calendar)/, icon: CalendarMonth, color: C.red, label: "ตารางงาน" },
   { re: /^\/contracts/, icon: Description, color: C.orange, label: "สัญญา · ภาพรวมงาน" },
+  { re: /^\/(sales-docs|tax)/, icon: ReceiptLong, color: C.blue, label: "เอกสารบัญชี" },
   { re: /^\/(operation|technician|contracts|jobs)/, icon: Build, color: C.red, label: "งาน" },
 ];
 /**
@@ -59,6 +60,9 @@ const sectionOfPage = (loc, myDept) => {
 };
 
 const kindOf = (url) => KINDS.find((k) => k.re.test(String(url || ""))) || { icon: Notifications, color: C.sub, label: "ระบบ" };
+// 💬 ERP เฟส 5 (14 ธ.ค. 2569): ความคิดเห็น/@กล่าวถึง — ไอคอนแชต ไม่ว่าจะมาจากรายการไหน
+const isMention = (n) => n.kind === "mention";
+const kindOfItem = (n) => (isMention(n) ? { icon: AlternateEmail, label: "กล่าวถึงคุณ" } : n.kind === "comment" ? { icon: Forum, label: "ความคิดเห็น" } : kindOf(n.url));
 
 const timeText = (d) => {
   const m = moment(d);
@@ -72,7 +76,7 @@ const timeText = (d) => {
  *    ไอคอน = หมวด · สีไอคอน = ความหมาย (เขียวสำเร็จ · เหลืองเตือน · แดงไม่อนุมัติ · น้ำเงินทั่วไป) · ยังไม่อ่าน = ตัวหนา + จุดน้ำเงิน
  */
 const Item = ({ n, onOpen }) => {
-  const k = kindOf(n.url);
+  const k = kindOfItem(n);
   const Icon = k.icon;
   const unread = !n.readAt;
   const tone = unread ? noticeTone(n.title) : C.faint;
@@ -141,7 +145,8 @@ export default function InboxBell({ dark = false }) {
   const showSections = !myDept && usedSections.length > 1;
   const activeSection = showSections ? section : "all";
   const inSection = activeSection === "all" ? items : items.filter((n) => sectionOf(n.url, myDept) === activeSection);
-  const list = tab === "unread" ? inSection.filter((n) => !n.readAt) : inSection;
+  const mentionRows = items.filter(isMention);
+  const list = tab === "unread" ? inSection.filter((n) => !n.readAt) : tab === "mention" ? mentionRows : inSection;
   const hasRead = items.some((n) => n.readAt);
 
   const content = (
@@ -159,6 +164,7 @@ export default function InboxBell({ dark = false }) {
           {[
             { k: "all", label: "ทั้งหมด", on: tab === "all" && activeSection === "all", go: () => { setTab("all"); setSection("all"); } },
             { k: "unread", label: "ยังไม่อ่าน", n: unread, on: tab === "unread", go: () => { setTab("unread"); setSection("all"); } },
+            ...(mentionRows.length || tab === "mention" ? [{ k: "mention", label: "กล่าวถึงฉัน", n: mentionRows.filter((n) => !n.readAt).length, on: tab === "mention", go: () => { setTab("mention"); setSection("all"); } }] : []),
             ...(showSections ? SECTIONS.filter(([k]) => usedSections.includes(k)).map(([k, label]) => ({ k, label, n: sectionStats[k].unread, on: tab === "all" && activeSection === k, go: () => { setTab("all"); setSection(k); } })) : []),
           ].map((o) => (
             <ButtonBase key={o.k} aria-pressed={o.on} onClick={o.go}
@@ -175,7 +181,7 @@ export default function InboxBell({ dark = false }) {
         ) : list.length === 0 ? (
           <Stack alignItems="center" spacing={1} sx={{ py: 6, px: 3, textAlign: "center" }}>
             <NotificationsNone sx={{ fontSize: 44, color: C.lineStrong }} />
-            <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.md }}>{tab === "unread" ? "อ่านครบทุกเรื่องแล้ว" : activeSection === "sales" ? "ยังไม่มีการแจ้งเตือนฝ่ายขาย" : activeSection === "service" ? "ยังไม่มีการแจ้งเตือนงานช่าง" : "ยังไม่มีการแจ้งเตือน"}</Typography>
+            <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.md }}>{tab === "unread" ? "อ่านครบทุกเรื่องแล้ว" : tab === "mention" ? "ยังไม่มีใครกล่าวถึงคุณ" : activeSection === "sales" ? "ยังไม่มีการแจ้งเตือนฝ่ายขาย" : activeSection === "service" ? "ยังไม่มีการแจ้งเตือนงานช่าง" : "ยังไม่มีการแจ้งเตือน"}</Typography>
             <Typography variant="caption" sx={{ color: C.faint }}>งานใหม่ · ใบเบิก · OT · ใบขอซื้อ ที่เกี่ยวกับคุณจะเด้งมาที่นี่และบนจอมือถือ</Typography>
           </Stack>
         ) : (

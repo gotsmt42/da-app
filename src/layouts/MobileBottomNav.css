@@ -63,14 +63,15 @@
   transform: scale(0.9);
 }
 .mbn-item:focus-visible {
-  outline: 2px solid var(--c-red);
+  outline: 2px solid var(--c-blue);
   outline-offset: -4px;
   border-radius: 10px;
 }
 
-/* ✅ ช่องที่อยู่ตอนนี้ — แดงแบรนด์ทั้งไอคอนและชื่อ ไม่มีขีด ไม่มีพื้น */
+/* ✅ ช่องที่อยู่ตอนนี้ — ไม่มีขีด ไม่มีพื้น
+   🎨 (15 ธ.ค. 2569) น้ำเงินหลักชุดเดียวกับเมนูข้าง/แท็บ/เมนูบน (เดิมแดง) — แดงเหลือแค่ตัวเลขค้าง */
 .mbn-item.is-active {
-  color: var(--c-red);
+  color: var(--c-blue);
 }
 
 .mbn-icon {
@@ -110,4 +111,29 @@
   line-height: 17px;
   text-align: center;
   box-shadow: 0 0 0 2px var(--c-white);
+}
+
+/* 🎨 (15 ธ.ค. 2569 ผู้ใช้: "ปรับเฮดเดอร์และฟุตเตอร์ให้สอดคล้อง ดูสวยงาม ใช้งานง่าย")
+   ช่องที่อยู่ตอนนี้ = แคปซูลฟ้าอ่อนหลังไอคอน (ชุดเดียวกับหมวดที่เลือกบนหน้าแรก) เห็นชัดว่าอยู่หน้าไหน
+   ป้ายตัวเลขชิดมุมขวาบนของแคปซูล ขนาดเท่าป้ายบนแถบบน/เมนูหน้าแรก */
+.mbn-list { height: 62px; }
+.mbn-item { gap: 4px; }
+.mbn-icon {
+  width: 52px;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 22px;
+  transition: background-color 0.15s ease, transform 0.12s ease;
+}
+.mbn-item.is-active .mbn-icon { background: var(--c-blue-soft); }
+.mbn-badge {
+  top: -3px;
+  left: auto;
+  right: 4px;
+  min-width: 16px;
+  height: 16px;
+  line-height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 10px;
 }

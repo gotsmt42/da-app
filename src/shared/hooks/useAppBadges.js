@@ -19,11 +19,13 @@ import { useEffect, useState } from "react";
 import EventService from "@/shared/services/EventService";
 import ExpenseService from "@/features/expenses/services/ExpenseService";
 import OtService from "@/features/ot/services/OtService";
+import LeaveService from "@/features/leave/services/LeaveService";
 import PurchaseService from "@/features/purchase/services/PurchaseService";
 import StockService from "@/features/stock/services/StockService";
 import DispatchService from "@/features/dispatch/services/DispatchService";
 import WebsiteService from "@/features/website/services/WebsiteService";
 import AttendanceService from "@/shared/services/AttendanceService";
+import SalesDocService from "@/shared/services/SalesDocService";
 import { can, isRole, ROLES } from "@/shared/utils/roles";
 import { countDistinctJobs, getOverdueGroupKey } from "@/shared/utils/overdueJobs";
 import { countPendingJobs } from "@/shared/utils/approvalStatus";
@@ -52,10 +54,19 @@ export const BADGE_LABEL = {
   claim: "ใบ Advance ที่รอเคลียร์",
   contractorPay: "ใบเบิกค่าจ้างที่ถูกตีกลับ",
   ot: "ใบ OT ที่ต้องดำเนินการ",
+  leave: "ใบลารออนุมัติ / ใบลาที่ถูกตีกลับ / งานที่ต้องหาคนแทน",
+  otMine: "ใบ OT ของคุณที่ถูกตีกลับ",
+  otInbox: "ใบ OT รอคุณตรวจสอบ / อนุมัติ",
+  purchaseMine: "ใบขอซื้อของคุณที่ถูกตีกลับ",
+  purchaseInbox: "ใบขอซื้อรอคุณดำเนินการ",
+  leaveMine: "ใบลาของคุณที่ไม่ได้รับอนุมัติ",
+  leaveInbox: "ใบลารอคุณอนุมัติ / งานที่ต้องหาคนแทน",
   purchase: "ใบขอซื้อที่ต้องดำเนินการ",
   stock: "ใบเบิกรออนุมัติ / ใบคืนรอตรวจรับ",
   expenseInbox: "ใบเบิกที่รอดำเนินการ",
   webLeads: "คำขอใหม่จากเว็บไซต์",
+  tasks: "สิ่งที่รอคุณดำเนินการ (ทุกฝ่าย)",
+  whtToIssue: "ใบเบิกค่าจ้างที่หัก ณ ที่จ่ายแล้ว ยังไม่ออกหนังสือ 50 ทวิ",
 };
 
 /**
@@ -90,10 +101,13 @@ export const badgeToneDetail = (badgeKey, badges) => {
 
 const POLL_MS = 30_000;
 
+/** ป้ายที่นับเป็น "ของที่รอฉัน" ในศูนย์งาน — งานหน้างาน (รับทราบ/ยืนยันนัด/เข้างาน) นับแยกใน useMyAttention */
+const TASK_KEYS = ["jobsInbox", "opsInbox", "dispatchMine", "advance", "claim", "contractorPay", "expenseInbox", "ot", "leave", "purchase", "stock", "webLeads"];
+
 const EMPTY = {
   pendingApproval: 0, closeRequests: 0, contracts: 0, myJobs: 0, jobIntake: 0, attendanceFixes: 0,
   quotations: 0, dispatchQueue: 0, dispatchMine: 0,
-  advance: 0, claim: 0, contractorPay: 0, ot: 0, purchase: 0, stock: 0, expenseInbox: 0, webLeads: 0,
+  advance: 0, claim: 0, contractorPay: 0, ot: 0, leave: 0, purchase: 0, otMine: 0, otInbox: 0, purchaseMine: 0, purchaseInbox: 0, leaveMine: 0, leaveInbox: 0, stock: 0, expenseInbox: 0, webLeads: 0,
 };
 
 /** สิ่งที่ผู้ใช้คนนี้มีสิทธิ์เห็น = สิ่งที่ต้องดึง (ไม่ยิง endpoint ที่จะโดน 403 อยู่แล้ว) */
@@ -108,20 +122,24 @@ const scopeOf = (userData) => ({
   webLeads: can(userData, "viewLeads"),
   // ✅ (10 ต.ค. 2569) คำขอแก้เวลาเช็คอิน/เช็คเอาต์ — ผู้อนุมัติ (approveJobs) เท่านั้น
   attendance: can(userData, "approveJobs"),
-  // ✅ (27 ต.ค. 2569) ใบเบิกของรออนุมัติ — ผู้ดูแลคลังเท่านั้น
-  stock: can(userData, "manageStock"),
+  // 🔔 (14 ธ.ค. 2569) บิลเลย/ใกล้กำหนด · ใบเสร็จรอเก็บเงิน · 50 ทวิ — ผู้ออกเอกสารการเงินเท่านั้น (ศูนย์งานอย่างเดียว ไม่ใช่ป้ายเมนู)
+  sales: can(userData, "editFinance"),
+  // ✅ (27 ต.ค. 2569) ใบเบิกของรออนุมัติ — ผู้ดูแลคลัง · 🔁 (10 ธ.ค. 2569) ผู้ยื่นเบิกก็ดึงด้วย (ใบของฉันที่รออนุมัติ /
+  //    ของที่ยืมค้าง ในศูนย์งาน) — ป้ายเมนูยังนับเฉพาะผู้ดูแล เพราะ server ส่ง badge = 0 ให้คนที่ไม่ใช่ผู้ดูแล
+  stock: can(userData, "requestStock") || can(userData, "manageStock"),
+  leave: Boolean(userData),
 });
 
 let lastUser = null;
-let store = { userId: "", data: { events: [], drafts: [], quotes: [], expense: null, dispatch: null, leads: null, ot: null, purchase: null, attendance: null, stock: null }, at: 0, loading: false };
+let store = { userId: "", data: { events: [], drafts: [], quotes: [], expense: null, dispatch: null, leads: null, ot: null, leave: null, purchase: null, attendance: null, stock: null, sales: null }, at: 0, loading: false };
 const subscribers = new Set();
 let timer = null;
 
 const emit = () => subscribers.forEach((fn) => fn(store.data));
 
-const ALL_PARTS = ["events", "drafts", "quotes", "expense", "dispatch", "leads", "ot", "purchase", "attendance", "stock"];
+const ALL_PARTS = ["events", "drafts", "quotes", "expense", "dispatch", "leads", "ot", "leave", "purchase", "attendance", "stock", "sales"];
 /** ส่วนที่ต้องดึงซ้ำตอนมีสัญญาณเรียลไทม์ — ไม่ดึงงานทั้งก้อน (~150 kB) เพียงเพราะมีคนอนุมัติใบเบิก */
-const PARTS_BY_TOPIC = { events: ["events", "drafts", "quotes"], dispatch: ["dispatch"], expenses: ["expense"], leads: ["leads"], ot: ["ot"], purchase: ["purchase"], attendance: ["attendance"], stock: ["stock"] };
+const PARTS_BY_TOPIC = { events: ["events", "drafts", "quotes"], dispatch: ["dispatch"], expenses: ["expense", "sales"], leads: ["leads"], ot: ["ot"], leave: ["leave"], purchase: ["purchase"], attendance: ["attendance"], stock: ["stock"], "sales-docs": ["sales"], tax: ["sales"] };
 let queuedParts = null;
 
 /** @param {string[]} [parts] ดึงเฉพาะส่วนนี้ (ไม่ระบุ = ทั้งหมด) */
@@ -134,7 +152,7 @@ const fetchAll = async (userData, parts = ALL_PARTS) => {
   }
   store.loading = true;
   const want = new Set(parts);
-  const [events, drafts, quotes, expense, dispatch, leads, ot, purchase, attendance, stock] = await Promise.all([
+  const [events, drafts, quotes, expense, dispatch, leads, ot, leave, purchase, attendance, stock, sales] = await Promise.all([
     scope.jobs && want.has("events") ? EventService.getEventOp().then((r) => r?.userEvents || []).catch(() => null) : null,
     scope.contracts && want.has("drafts") ? EventService.GetDraftEvents().then((r) => r?.drafts || []).catch(() => null) : null,
     // ✅ (10 พ.ย. 2569) ใบเสนอราคาแยก (quoteOnly) — ไม่อยู่ใน event-op · นับรวมในป้าย "ใบเสนอราคาที่ต้องติดตาม"
@@ -144,9 +162,12 @@ const fetchAll = async (userData, parts = ALL_PARTS) => {
     scope.webLeads && want.has("leads") ? WebsiteService.leadSummary().catch(() => null) : null,
     // ✅ OT ใช้สิทธิ์ชุดเดียวกับระบบเบิก
     scope.expense && want.has("ot") ? OtService.summary().catch(() => null) : null,
+    // ✅ (10 ธ.ค. 2569 ERP เฟส 4) ลางาน — ทุกคน (ใบของฉัน) · ผู้อนุมัติได้ inbox · ผู้จัดตารางได้ uncovered
+    scope.leave && want.has("leave") ? LeaveService.summary().catch(() => null) : null,
     scope.expense && want.has("purchase") ? PurchaseService.summary().catch(() => null) : null,
     scope.attendance && want.has("attendance") ? AttendanceService.list({ pending: 1 }).then((r) => ({ pending: Number(r?.pendingCount) || 0 })).catch(() => null) : null,
     scope.stock && want.has("stock") ? StockService.summary().catch(() => null) : null,
+    scope.sales && want.has("sales") ? SalesDocService.reminders().catch(() => null) : null,
   ]);
   store.loading = false;
   // ⚠️ ค่าที่ดึงไม่สำเร็จ (null) ต้องคงของเดิมไว้ ไม่ใช่ล้างเป็นว่าง — เน็ตสะดุดทีเดียวป้ายหายทั้งแอป
@@ -158,9 +179,11 @@ const fetchAll = async (userData, parts = ALL_PARTS) => {
     dispatch: dispatch ?? store.data.dispatch,
     leads: leads ?? store.data.leads,
     ot: ot ?? store.data.ot,
+    leave: leave ?? store.data.leave,
     purchase: purchase ?? store.data.purchase,
     attendance: attendance ?? store.data.attendance,
     stock: stock ?? store.data.stock,
+    sales: sales ?? store.data.sales,
   };
   if (want.size === ALL_PARTS.length) store.at = Date.now();
   emit();
@@ -207,7 +230,7 @@ const start = (userData) => {
   const uid = String(userData?.userId || "");
   // เปลี่ยนบัญชี = ทิ้งของเก่าทั้งหมด ห้ามให้ป้ายของคนก่อนหน้าค้างอยู่
   if (store.userId !== uid) {
-    store = { userId: uid, data: { events: [], drafts: [], quotes: [], expense: null, dispatch: null, leads: null, ot: null, purchase: null, attendance: null, stock: null }, at: 0, loading: false };
+    store = { userId: uid, data: { events: [], drafts: [], quotes: [], expense: null, dispatch: null, leads: null, ot: null, leave: null, purchase: null, attendance: null, stock: null, sales: null }, at: 0, loading: false };
     emit();
   }
   if (Date.now() - store.at > POLL_MS) fetchAll(userData);
@@ -295,10 +318,22 @@ const computeBadges = (userData, data) => {
     webLeads: scope.webLeads ? Number(data.leads?.new) || 0 : 0,
     // OT: ใบของฉันที่ถูกตีกลับ + ใบที่รอฉันตรวจสอบ/อนุมัติ
     ot: (Number(data.ot?.rejectedMine) || 0) + (Number(data.ot?.inbox) || 0),
+    // ลางาน: ใบรอฉันอนุมัติ + ใบของฉันที่ถูกตีกลับ (14 วัน) + งานที่ช่างลาแล้วยังไม่มีคนแทน (ผู้จัดตาราง)
+    leave: (Number(data.leave?.inbox) || 0) + (Number(data.leave?.rejectedMine) || 0) + (Number(data.leave?.uncovered) || 0),
     // PR: ใบของฉันที่ถูกตีกลับ + ใบที่รอฉันตรวจสอบ/อนุมัติ/สั่งซื้อ
     purchase: (Number(data.purchase?.rejectedMine) || 0) + (Number(data.purchase?.inbox) || 0),
+    // ✅ (10 ธ.ค. 2569) แยกป้าย "ของฉัน" กับ "รอฉันอนุมัติ" ให้เมนูหลัก/เมนูอนุมัติของแต่ละหมวด (ผลรวมด้านบนยังใช้ที่ศูนย์งาน/แถบบน)
+    otMine: Number(data.ot?.rejectedMine) || 0,
+    otInbox: Number(data.ot?.inbox) || 0,
+    purchaseMine: Number(data.purchase?.rejectedMine) || 0,
+    purchaseInbox: Number(data.purchase?.inbox) || 0,
+    // งานที่ต้องหาคนแทน → อยู่กับเมนูอนุมัติใบลา (คนที่เห็นเมนูนั้น) · ไม่งั้นนับที่เมนูลางาน
+    leaveMine: (Number(data.leave?.rejectedMine) || 0) + (can(userData, "approveLeave") ? 0 : Number(data.leave?.uncovered) || 0),
+    leaveInbox: can(userData, "approveLeave") ? (Number(data.leave?.inbox) || 0) + (Number(data.leave?.uncovered) || 0) : 0,
     // ใบเบิกรออนุมัติ + ใบคืนรอตรวจรับ (server รวมไว้ใน badge)
     stock: scope.stock ? Number(data.stock?.badge ?? data.stock?.pending) || 0 : 0,
+    // ✅ (14 ธ.ค. 2569) ใบเบิกค่าจ้างที่ยังไม่ออก 50 ทวิ — เมนู "หนังสือรับรองหัก ณ ที่จ่าย" (ฝ่ายบัญชี)
+    whtToIssue: scope.sales ? Number(data.sales?.whtToIssue?.count) || 0 : 0,
   };
 };
 
@@ -326,5 +361,8 @@ export default function useAppBadges(userData) {
   // ✅ (19 ต.ค. 2569) เมนูที่รวมหลายหน้าเป็นแท็บ — ป้ายเมนู = ผลรวมของแท็บข้างใน (ดู shared/ui/SectionTabs.js)
   b.jobsInbox = (Number(b.jobIntake) || 0) + (Number(b.dispatchQueue) || 0);
   b.opsInbox = (Number(b.closeRequests) || 0) + (Number(b.attendanceFixes) || 0);
-  return { badges: b, events: data.events, drafts: data.drafts, ready: store.at > 0 };
+  // ✅ (10 ธ.ค. 2569) ศูนย์งาน — ผลรวมของที่ "รอฉัน" จากทุกฝ่าย (ไม่นับสัญญาใกล้รอบ/ใบเสนอราคาที่แค่ต้องติดตาม)
+  b.tasks = TASK_KEYS.reduce((s, k) => s + (Number(b[k]) || 0), 0);
+  // data = สรุปดิบของแต่ละระบบ — ศูนย์งานใช้แยกรายละเอียด (รอตรวจ/รออนุมัติ/รอคนอื่น) โดยไม่ต้องดึงซ้ำ
+  return { badges: b, events: data.events, drafts: data.drafts, data, ready: store.at > 0 };
 }
