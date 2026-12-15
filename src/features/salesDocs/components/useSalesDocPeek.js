@@ -16,6 +16,7 @@ import { C, FW } from "@/shared/theme";
 import { SALES_DOC_TYPES, docPath } from "../salesDocMeta";
 import { getDocFresh } from "../salesDocCache";
 import SalesDocPdfDialog from "./SalesDocPdfDialog";
+import { isDraftDoc, PEEK_DRAFT } from "../salesDocDraft";
 
 export default function useSalesDocPeek({ zIndex, onOpenPage } = {}) {
   const navigate = useNavigate();
@@ -44,7 +45,7 @@ export default function useSalesDocPeek({ zIndex, onOpenPage } = {}) {
   const label = SALES_DOC_TYPES[peekDoc?.docType]?.label || "เอกสาร";
   const dialog = (
     <SalesDocPdfDialog open={Boolean(peekDoc)} preview={peekDoc} src={peekDoc?.src} title={label} headerTitle={label} zIndex={zIndex}
-      onClose={() => setPeekDoc(null)}
+      onClose={() => setPeekDoc(null)} viewOnly={peekDoc && isDraftDoc(peekDoc.src) ? PEEK_DRAFT : null}
       extra={peekDoc && (
         <Button size="small" variant="outlined" endIcon={<ArrowForwardRounded sx={{ fontSize: 16 }} />}
           onClick={() => { const p = peekDoc; setPeekDoc(null); onOpenPage?.(p); navigate(docPath(p.docType, p.docId)); }}

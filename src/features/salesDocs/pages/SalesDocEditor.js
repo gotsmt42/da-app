@@ -40,6 +40,7 @@ import SalespersonSelect from "../components/SalespersonSelect";
 import JobPickerDialog, { jobLabel } from "../components/JobPickerDialog";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import SalesDocPdfDialog from "../components/SalesDocPdfDialog";
+import { isDraftDoc, PEEK_DRAFT } from "../salesDocDraft";
 import CustomerPicker from "../components/CustomerPicker";
 import ItemSearch, { useItemParts, showCode, CodeTag } from "../components/ItemSearch";
 import SalesItemService from "@/shared/services/SalesItemService";
@@ -1862,10 +1863,17 @@ export default function SalesDocEditor() {
       <JobQuickView eventId={jobPeek} onClose={() => setJobPeek(null)} showValue={can(userData, "approveJobs")} zIndex={1400} />
       <CollectDialog open={collectOpen} doc={doc} onClose={() => setCollectOpen(false)}
         onDone={(d) => { setCollectOpen(false); applySaved(d); clearLists(); toastOk("บันทึกเก็บเงินแล้ว"); }} />
+      {/* 🔒 (15 ธ.ค. 2569 ผู้ใช้: "ป้องกันกันพลาด การส่งออก และพิมพ์เอกสารโดยที่เอกสารยังไม่ได้บันทึก จะทำให้เอกสารหาย และเลขที่หาย")
+          ร่าง (ยังไม่ออกเลขที่) = พรีวิวดูได้อย่างเดียว ไม่มีพิมพ์/ดาวน์โหลด/แชร์ · ปุ่ม "ออกเอกสาร" ในพรีวิว = บันทึก + ออกเลขที่ แล้วค่อยพิมพ์ */}
       <SalesDocPdfDialog open={Boolean(preview)} preview={preview} src={preview?.src} title={meta.label} headerTitle={meta.label}
-        canSetDefault={canAll} onClose={() => setPreview(null)} />
+        canSetDefault={canAll} onClose={() => setPreview(null)}
+        viewOnly={preview && isDraftDoc(preview.src) ? {
+          actions: status === "draft" && !locked ? (
+            <Button variant="contained" disableElevation startIcon={<CheckRounded />} disabled={busy} onClick={() => { setPreview(null); save(true); }} sx={{ ...BTN, height: 40, px: 2.25 }}>ออกเอกสาร</Button>
+          ) : null,
+        } : null} />
       <SalesDocPdfDialog open={Boolean(peek)} preview={peek} src={peek?.src} title={SALES_DOC_TYPES[peek?.docType]?.label || "เอกสาร"} headerTitle={SALES_DOC_TYPES[peek?.docType]?.label || "เอกสาร"}
-        onClose={() => setPeek(null)}
+        onClose={() => setPeek(null)} viewOnly={peek && isDraftDoc(peek.src) ? PEEK_DRAFT : null}
         extra={peek && (
           <Button size="small" variant="outlined" endIcon={<ArrowForwardRounded sx={{ fontSize: 16 }} />} onClick={() => { const p = peek; setPeek(null); navigate(docPath(p.docType, p.docId)); }}
             sx={{ flexShrink: 0, height: 34, borderRadius: 2, fontWeight: FW.semi, borderColor: C.blueLine, color: C.blue, whiteSpace: "nowrap" }}>เปิดหน้าเอกสาร</Button>

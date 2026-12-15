@@ -17,7 +17,8 @@ import { PDF_TEMPLATES } from "../salesDocMeta";
 import useDocColors, { docCompanyId, pdfTemplateFor, savePdfTemplate } from "../useDocColors";
 
 /** extra = ปุ่มเพิ่มบนแถวหัว (เช่น "เปิดหน้าเอกสาร" ตอนพรีวิวเอกสารอ้างอิงจากหน้าเอกสารอื่น) */
-export default function SalesDocPdfDialog({ open, preview, src, title, headerTitle, onClose, canSetDefault = false, extra = null, zIndex }) {
+/** viewOnly = { note, actions } — ร่าง/ยังไม่ออกเลขที่: ดูได้อย่างเดียว (ไม่มีพิมพ์/ดาวน์โหลด/แชร์) ดู DocumentPreviewDialog */
+export default function SalesDocPdfDialog({ open, preview, src, title, headerTitle, onClose, canSetDefault = false, extra = null, zIndex, viewOnly = null }) {
   useDocColors(); // วาดใหม่เมื่อค่าเริ่มต้นของบริษัทเปลี่ยน
   const companyId = src ? docCompanyId(src) : "";
   const def = pdfTemplateFor(companyId);
@@ -93,8 +94,8 @@ export default function SalesDocPdfDialog({ open, preview, src, title, headerTit
 
   return (
     <DocumentPreviewDialog open={open} title={title} preview={shown} issued docNumber={shown?.docNumber || ""}
-      headerTitle={headerTitle} headerSub={[shown?.docNumber, "พรีวิวเอกสาร"].filter(Boolean).join(" · ")} headerIcon={<PreviewRounded sx={{ fontSize: 20 }} />} progressive={false} toolbar={toolbar}
+      headerTitle={headerTitle} headerSub={viewOnly ? "ร่าง · ดูได้อย่างเดียว" : [shown?.docNumber, "พรีวิวเอกสาร"].filter(Boolean).join(" · ")} headerIcon={<PreviewRounded sx={{ fontSize: 20 }} />} progressive={false} toolbar={toolbar}
       headerExtra={isMobile ? extra : (extra ? <Stack direction="row" alignItems="center" gap={1}>{extra}{seg}</Stack> : seg)} pagesView
-      onClose={onClose} onBack={onClose} zIndex={zIndex} />
+      onClose={onClose} onBack={onClose} zIndex={zIndex} viewOnly={viewOnly} />
   );
 }

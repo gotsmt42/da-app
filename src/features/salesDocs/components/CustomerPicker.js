@@ -8,7 +8,7 @@ import { Autocomplete, Box, TextField, Typography } from "@mui/material";
 import CustomerService from "@/shared/services/CustomerService";
 
 let cache = null;
-const loadCustomers = async () => {
+export const loadCustomers = async () => {
   if (cache) return cache;
   try { cache = (await CustomerService.getCustomers())?.userCustomers || []; } catch { cache = []; }
   setTimeout(() => { cache = null; }, 60_000);

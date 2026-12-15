@@ -38,6 +38,7 @@ import SalesDocService from "@/shared/services/SalesDocService";
 import CollectDialog from "../components/CollectDialog";
 import SplitDialog from "../components/SplitDialog";
 import SalesDocPdfDialog from "../components/SalesDocPdfDialog";
+import { isDraftDoc, PEEK_DRAFT } from "../salesDocDraft";
 import { SALES_DOC_TYPES, STATUS_META, STATUS_TABS, EDITABLE_ISSUED, typeFromSlug, statusLabel, statusTabLabel, statusColor, statusTabColor, statusBadgeSx, statusTone, money, docPath, listPath, chainDone, canSplit, SPLIT_TARGETS, canTaxInvoice, TYPE_COLOR } from "../salesDocMeta";
 import { askDelivered } from "../components/deliveryPrompt";
 import { docErrorAlert } from "../components/docErrorAlert";
@@ -210,6 +211,7 @@ export default function SalesDocList() {
     }
     try {
       const { doc } = await getDocFresh(row._id);
+      if (mode !== "blob" && isDraftDoc(doc)) { Swal.fire({ icon: "warning", title: "ยังเป็นร่าง — ดาวน์โหลด/พิมพ์ไม่ได้", text: "เปิดเอกสารแล้วกด \"ออกเอกสาร\" ให้ได้เลขที่ก่อน" }); return; }
       const { generateSalesDocPdf } = await import("../utils/salesDocPdf");
       const out = await generateSalesDocPdf({ doc, mode });
       if (mode === "blob") setPreview({ ...out, docNumber: doc.docNumber || "ร่าง", src: doc });
@@ -267,7 +269,8 @@ export default function SalesDocList() {
         { key: "open", icon: editable ? <EditRounded /> : <OpenInNewRounded />, label: editable ? "แก้ไข" : "เปิดดู", run: () => navigate(docPath(type, row._id)) },
         next && { key: "next", icon: <ArrowForwardRounded />, label: nextLabel(next), run: () => navigate(docPath(next.docType, next.docId)) },
         { key: "pdf", icon: ext ? <AttachFileRounded /> : <PreviewRounded sx={{ color: C.blue }} />, label: ext ? "เปิดไฟล์แนบ" : "พรีวิวเอกสาร", run: () => pdfOf(row, "blob") },
-        !ext && { key: "dl", icon: <DownloadRounded />, label: "ดาวน์โหลดไฟล์", run: () => pdfOf(row, "download") },
+        // 🔒 ร่าง (ยังไม่มีเลขที่) ดาวน์โหลดไม่ได้ — พรีวิวดูได้อย่างเดียว
+        !ext && !isDraftDoc(row) && { key: "dl", icon: <DownloadRounded />, label: "ดาวน์โหลดไฟล์", run: () => pdfOf(row, "download") },
       ],
       [
         // 💰 ใบเสร็จรอเก็บเงิน → บันทึกเก็บเงิน (ใบกำกับ/ใบวางบิลต้นทางเปลี่ยนสถานะตาม)
@@ -689,7 +692,14 @@ export default function SalesDocList() {
       <CollectDialog open={Boolean(collectRow)} doc={collectRow} onClose={() => setCollectRow(null)}
         onDone={(d) => { setCollectRow(null); run(async () => d, "บันทึกเก็บเงินแล้ว"); }} />
       <SalesDocPdfDialog open={Boolean(preview)} preview={preview} src={preview?.src} title={meta.label} headerTitle={meta.label}
-        canSetDefault={canAll} onClose={() => setPreview(null)} />
+        canSetDefault={canAll} onClose={() => setPreview(null)}
+        viewOnly={preview && isDraftDoc(preview.src) ? {
+          ...PEEK_DRAFT,
+          actions: (
+            <Button variant="contained" disableElevation onClick={() => { const d = preview.src; setPreview(null); navigate(docPath(d.docType || type, d._id)); }}
+              sx={{ ...PRIMARY_BTN_SX, height: 40, px: 2.25 }}>เปิดเอกสารเพื่อออกเลขที่</Button>
+          ),
+        } : null} />
     </PageShell>
   );
 }

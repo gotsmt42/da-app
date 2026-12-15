@@ -13,22 +13,29 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Box, Button, ButtonBase, Checkbox, CircularProgress, Dialog, DialogActions, DialogContent, IconButton, MenuItem, Stack, TextField,
-  Collapse, Typography, useMediaQuery,
+  Collapse, Divider, InputBase, Typography, alpha, useMediaQuery,
 } from "@mui/material";
-import { CloseRounded, ExpandMoreRounded, EditRounded, AddRounded, OpenInNewRounded, UploadFileRounded, DescriptionRounded, WarningAmberRounded, AutoAwesomeRounded, ArrowBackRounded } from "@mui/icons-material";
+import { CloseRounded, ExpandMoreRounded, EditRounded, AddRounded, OpenInNewRounded, UploadFileRounded, DescriptionRounded, WarningAmberRounded, AutoAwesomeRounded, ArrowBackRounded,
+  PreviewRounded, RequestQuoteRounded, PeopleAltRounded, TuneRounded, ListAltRounded, CalculateRounded, CompareArrowsRounded } from "@mui/icons-material";
+import moment from "moment";
+import { useAuth } from "@/features/auth/AuthContext";
 import SalesDocService from "@/shared/services/SalesDocService";
 import { PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import CompanySelect from "./CompanySelect";
-import useSellerCompanies from "../useSellerCompanies";
+import CustomerPicker, { customerFromRegistry, loadCustomers } from "./CustomerPicker";
+import useSellerCompanies, { sellerFromCompany } from "../useSellerCompanies";
+import { docColor } from "../useDocColors";
+import SalesDocPdfDialog from "./SalesDocPdfDialog";
 import { computeSalesDoc, round2 } from "../salesDocCalc";
 import { money, vatRegistered } from "../salesDocMeta";
 import { setDupSeed } from "../salesDocCache";
-import { ADJUST_BLANK, adjustItems, adjustLabel, scaleBillDiscount, vatModeOf } from "../quoteImport";
+import { ADJUST_BLANK, adjustItems, adjustLabel, scaleBillDiscount, vatModeOf, ownCompanyOf, sameCompany } from "../quoteImport";
 import { ACCEPT, prepareImportFiles } from "../quoteImportFiles";
 
 const QUICK = [5, 10, 15, 20];
 const ROUNDS = [{ v: 0, label: "ไม่ปัด" }, { v: 1, label: "เป็นบาท" }, { v: 10, label: "หลักสิบ" }, { v: 100, label: "หลักร้อย" }];
 const VAT_OPTS = [{ v: "exclusive", label: "ราคายังไม่รวม VAT (บวกเพิ่ม)", short: "บวกเพิ่ม 7%" }, { v: "inclusive", label: "ราคารวม VAT แล้ว", short: "รวมในราคา" }, { v: "none", label: "ไม่มี VAT", short: "ไม่มี" }];
+const CUST_BLANK = { customerId: "", name: "", branch: "สำนักงานใหญ่", taxId: "", address: "", contact: "", tel: "", email: "" };
 const fieldSx = { "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: C.white } };
 
 function Section({ title, children, right }) {
@@ -42,6 +49,44 @@ function Section({ title, children, right }) {
     </Box>
   );
 }
+
+/* 🖥️ (15 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมให้มันดูง่าย ไม่ย่อขนาดนี้ และครบถ้วน และให้ preview ก่อนกดออกเอกสารได้"
+      + "ให้มันขึ้นเหมือนรูปแบบหน้าออกเอกสารใบเสนอราคาหลัก แต่ทำให้เป็นในการ์ด ให้ดูสวยงาม")
+   จอคอม = แผ่นเอกสารแบบเดียวกับหน้าออกใบเสนอราคา (แถบสีบน · หัวข้อส่วนมีไอคอน · ตารางรายการ · สรุปยอดเงินขวาล่าง)
+   ลูกค้า/ข้อมูลเอกสาร → ปรับราคา → รายการ (แก้ในตารางได้เลย) → เทียบกับต้นฉบับ + สรุปยอด · ปุ่ม "พรีวิวเอกสาร" = PDF จริงก่อนสร้าง */
+const LABEL_SX = { fontSize: FS.sm, fontWeight: FW.medium, color: C.muted, whiteSpace: "nowrap" };
+const TABLE_HEAD_SX = { bgcolor: C.surface, border: `1px solid ${C.line}`, fontSize: FS.xs, fontWeight: FW.semi, color: C.muted };
+const focusRing = { "&:focus-within": { borderColor: C.blue, boxShadow: `0 0 0 3px ${alpha(C.blue, 0.12)}` } };
+const cellSx = { width: "100%", height: 38, px: 1.25, borderRadius: 2, fontSize: FS.base, fontFamily: "inherit", color: C.ink, bgcolor: C.white, border: `1px solid ${C.line}`,
+  transition: "border-color .12s, box-shadow .12s", "&:hover": { borderColor: C.lineStrong }, "&.Mui-focused": { borderColor: C.blue, boxShadow: `0 0 0 3px ${alpha(C.blue, 0.12)}` },
+  "& input": { fontVariantNumeric: "tabular-nums" }, "& input::placeholder": { color: C.faint, opacity: 1 } };
+const selSx = { "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2, fontSize: FS.sm } };
+
+function DeskHead({ icon: Icon, title, sub, right, accent }) {
+  return (
+    <Stack direction="row" alignItems="center" gap={1.25} sx={{ mb: 2, minHeight: 32 }}>
+      <Box aria-hidden sx={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: "9px", bgcolor: alpha(accent, 0.12), color: accent, flexShrink: 0 }}><Icon sx={{ fontSize: 18 }} /></Box>
+      <Typography component="h2" sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, whiteSpace: "nowrap" }}>{title}</Typography>
+      {sub && <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, minWidth: 0 }}>{sub}</Typography>}
+      <Box sx={{ flex: 1 }} />
+      {right}
+    </Stack>
+  );
+}
+function SumRow({ k, v, strong, neg, sub, accent }) {
+  return (
+    <Stack direction="row" justifyContent="space-between" alignItems="baseline" sx={{ py: 0.35 }}>
+      <Typography sx={{ fontSize: strong ? FS.base : FS.sm, fontWeight: strong ? FW.semi : FW.regular, color: strong ? C.ink : sub ? C.muted : C.text }}>{k}</Typography>
+      <Typography sx={{ fontSize: strong ? FS.xl : FS.base, fontWeight: strong ? FW.bold : FW.medium, color: strong ? accent || C.blueDark : C.ink, fontVariantNumeric: "tabular-nums" }}>{neg ? "-" : ""}{money(v)}</Typography>
+    </Stack>
+  );
+}
+const KV = ({ k, children }) => (
+  <Box sx={{ display: "grid", gridTemplateColumns: "112px minmax(0,1fr)", alignItems: "center", gap: 1, minHeight: 40 }}>
+    <Typography sx={{ fontSize: FS.sm, color: C.muted, whiteSpace: "nowrap" }}>{k}</Typography>
+    <Box sx={{ minWidth: 0 }}>{children}</Box>
+  </Box>
+);
 
 export default function QuoteImportDialog({ open, onClose }) {
   const phone = useMediaQuery("(max-width:600px)");
@@ -58,7 +103,10 @@ export default function QuoteImportDialog({ open, onClose }) {
   const [adj, setAdj] = useState(ADJUST_BLANK);
   const [companyId, setCompanyId] = useState("");
   const [vatMode, setVatMode] = useState("exclusive");
-  const [customer, setCustomer] = useState("");
+  const [cust, setCustState] = useState(CUST_BLANK); // ลูกค้าของใบคู่เทียบ (ทะเบียนลูกค้า หรือพิมพ์ใหม่)
+  const setCust = (patch) => setCustState((c) => ({ ...c, ...patch }));
+  const customer = cust.name;
+  const [toUs, setToUs] = useState(""); // ไฟล์นี้ส่งถึงบริษัทเราเอง (ชื่อตามไฟล์) → ไม่เติมเป็นลูกค้า
   const [project, setProject] = useState("");
   const [more, setMore] = useState(false);
   const [editIdx, setEditIdx] = useState(null); // บรรทัดที่กำลังแก้เอง (AI อ่านไม่ชัด/ไม่มั่นใจ)
@@ -72,7 +120,7 @@ export default function QuoteImportDialog({ open, onClose }) {
 
   useEffect(() => {
     if (open) return;
-    setPicked([]); setBusy(false); setError(""); setSkipped([]); setScan(null); setSel([]); setAdj(ADJUST_BLANK); setCustomer(""); setProject(""); setEditIdx(null);
+    setPicked([]); setBusy(false); setError(""); setSkipped([]); setScan(null); setSel([]); setAdj(ADJUST_BLANK); setCustState(CUST_BLANK); setToUs(""); setProject(""); setEditIdx(null);
   }, [open]);
 
   const company = companies.find((c) => String(c._id) === String(companyId)) || companies.find((c) => c.isDefault) || companies[0] || null;
@@ -91,7 +139,15 @@ export default function QuoteImportDialog({ open, onClose }) {
       if (!r?.items?.length) { setError(r?.isQuotation === false ? "ไฟล์นี้ไม่ใช่ใบเสนอราคา หรือไม่พบรายการที่มีราคา" : "ไม่พบรายการในไฟล์ — ลองไฟล์ที่ชัดขึ้น"); return; }
       setScan(r);
       setSel(r.items.map(() => true));
-      setCustomer(r.customerName || "");
+      // 🏢 ลูกค้าในไฟล์ = บริษัทเราเอง (ผู้ขายส่งใบเสนอราคามาให้เรา) → ปล่อยว่างให้เลือกลูกค้าจริง
+      //    ไม่ใช่บริษัทเรา → หาในทะเบียนลูกค้า เจอ = เติมที่อยู่/เลขผู้เสียภาษี/ผู้ติดต่อให้ครบ · ไม่เจอ = ชื่อตามไฟล์
+      const own = r.customerName ? ownCompanyOf(r.customerName, companies) : null;
+      setToUs(own ? r.customerName : "");
+      if (own || !r.customerName) setCustState(CUST_BLANK);
+      else {
+        const reg = (await loadCustomers()).find((o) => sameCompany(r.customerName, o.cCompany) || sameCompany(r.customerName, o.cSite));
+        setCustState(reg ? { ...CUST_BLANK, ...customerFromRegistry(reg) } : { ...CUST_BLANK, name: r.customerName });
+      }
       setProject(r.projectName || "");
       setVatMode(vatModeOf(r));
     } catch (e) {
@@ -118,22 +174,92 @@ export default function QuoteImportDialog({ open, onClose }) {
   const pct = before.amounts.total ? (diff / before.amounts.total) * 100 : 0;
   const allOn = sel.length > 0 && sel.every(Boolean);
 
+  // ข้อมูลชุดเดียวกันใช้ทั้ง "พรีวิวเอกสาร" และ "สร้างใบเสนอราคา" → PDF ที่เห็นตรงกับร่างที่เปิดในหน้าแก้ไข
+  const seedItems = () => next.filter((it) => String(it.description || "").trim() || Number(it.unitPrice))
+    .map(({ description, detail, qty, unit, unitPrice, discount }) => ({ description, detail, qty, unit, unitPrice, discount: discount || "", discountType: "amount" }));
+  const internalNote = () => {
+    const src = [scan.sellerName, scan.docNo].filter(Boolean).join(" ");
+    return `สร้างจากไฟล์ ${picked.map((f) => f.name).join(", ")}${src ? ` (${src})` : ""} · ปรับราคา ${adjustLabel(adj)}`;
+  };
   const create = () => {
     if (!next.length) return;
-    const src = [scan.sellerName, scan.docNo].filter(Boolean).join(" ");
     setDupSeed("quotation", {
       fromJob: true, job: null,
-      customer: { name: customer.trim() }, projectName: project.trim(), jobTitle: "", reference: "",
-      items: next.filter((it) => String(it.description || "").trim() || Number(it.unitPrice)).map(({ description, detail, qty, unit, unitPrice, discount }) => ({ description, detail, qty, unit, unitPrice, discount: discount || "", discountType: "amount" })),
+      customer: { ...cust, name: customer.trim() }, projectName: project.trim(), jobTitle: "", reference: "",
+      items: seedItems(),
       vatMode: effVat, vatRate: scan.vatRate || 7, discount: billDisc || "", discountType: "amount",
       sellerCompanyId: company?._id || "",
-      internalNote: `สร้างจากไฟล์ ${picked.map((f) => f.name).join(", ")}${src ? ` (${src})` : ""} · ปรับราคา ${adjustLabel(adj)}`,
+      internalNote: internalNote(),
     });
     onClose?.();
     navigate("/sales-docs/quotation/new");
   };
 
+  // 👁️ พรีวิว PDF ก่อนสร้าง — รูปแบบ/หัวบริษัท/สีเดียวกับตอนออกจริง (ร่าง · ยังไม่มีเลขที่)
+  const { userData } = useAuth();
+  const [preview, setPreview] = useState(null);
+  const [pvBusy, setPvBusy] = useState(false);
+  const showPreview = async () => {
+    if (!next.length || pvBusy) return;
+    setPvBusy(true);
+    try {
+      const calc = computeSalesDoc({ items: seedItems(), discount: billDisc, discountType: "amount", vatMode: effVat, vatRate: scan.vatRate || 7 });
+      let paymentInfo = "";
+      try { paymentInfo = localStorage.getItem("salesDocs.paymentInfo") || ""; } catch { /* ไม่มี */ }
+      const src = {
+        docType: "quotation", status: "draft",
+        customer: { ...cust, name: customer.trim() }, projectName: project.trim(),
+        issueDate: moment().format("YYYY-MM-DD"), dueDate: moment().add(30, "day").format("YYYY-MM-DD"),
+        salesperson: { name: [userData?.fname, userData?.lname].filter(Boolean).join(" ") },
+        paymentTerms: "ยืนราคา 30 วัน นับจากวันที่เสนอราคา", paymentInfo,
+        ...calc, seller: sellerFromCompany(company), sellerCompanyId: company?._id,
+      };
+      const { generateSalesDocPdf } = await import("../utils/salesDocPdf");
+      const out = await generateSalesDocPdf({ doc: src, mode: "blob" });
+      setPreview({ ...out, docNumber: "ร่าง", src });
+    } catch (e) {
+      setError(`สร้างพรีวิวไม่สำเร็จ${e?.message ? ` — ${e.message}` : ""}`);
+    } finally { setPvBusy(false); }
+  };
+  const closePreview = () => { if (preview?.url) URL.revokeObjectURL(preview.url); setPreview(null); };
+
   const setA = (patch) => setAdj((a) => ({ ...a, ...patch }));
+
+  // 👤 ลูกค้าของใบคู่เทียบ — เลือกจากทะเบียน (เติมที่อยู่/เลขผู้เสียภาษี/ผู้ติดต่อ) หรือพิมพ์ชื่อใหม่แล้วกรอกเอง
+  const lbl = (t, req) => <Typography sx={{ ...LABEL_SX, mb: 0.6 }}>{t}{req && <Box component="span" sx={{ color: C.red }}> *</Box>}</Typography>;
+  const custField = (key, label, props = {}) => (
+    <Box sx={{ minWidth: 0 }}>{lbl(label)}<TextField size="small" fullWidth value={cust[key] || ""} onChange={(e) => setCust({ [key]: e.target.value })} sx={fieldSx} inputProps={{ "aria-label": label }} {...props} /></Box>
+  );
+  const custBlock = (
+    <Stack gap={1.5}>
+      {toUs && (
+        <Box sx={{ px: 1.5, py: 1.1, borderRadius: 2, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}` }}>
+          <Typography sx={{ fontSize: FS.sm, color: C.blueDark, fontWeight: FW.semi }}>ไฟล์นี้ผู้ขายออกให้บริษัทเรา ({toUs})</Typography>
+          <Typography sx={{ fontSize: FS.xs, color: C.text }}>เลือกลูกค้าที่จะเสนอราคาให้ — ระบบไม่ใช้ชื่อบริษัทเราเป็นลูกค้า</Typography>
+        </Box>
+      )}
+      <Box sx={{ minWidth: 0, ...fieldSx }}>
+        <Stack direction="row" alignItems="baseline" gap={1}>
+          <Box sx={{ flex: 1 }}>{lbl("ชื่อลูกค้า / บริษัท", true)}</Box>
+          {cust.customerId && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.blueDark }}>✓ จากทะเบียนลูกค้า</Typography>}
+        </Stack>
+        <CustomerPicker value={cust.name} label=""
+          onType={(v) => setCust({ name: v, customerId: "" })}
+          onPick={(c, raw) => { setCustState({ ...CUST_BLANK, ...c }); if (!project.trim() && raw.cCompany && raw.cSite) setProject(raw.cSite); }} />
+      </Box>
+      {custField("address", "ที่อยู่", { multiline: true, minRows: phone ? 1 : 2, placeholder: "เลขที่ · ถนน · แขวง/ตำบล · เขต/อำเภอ · จังหวัด · รหัสไปรษณีย์" })}
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "minmax(0,1.4fr) minmax(0,1fr)" } }}>
+        {custField("taxId", "เลขประจำตัวผู้เสียภาษี", { placeholder: "13 หลัก", inputProps: { inputMode: "numeric", "aria-label": "เลขประจำตัวผู้เสียภาษี" } })}
+        {custField("branch", "สาขา", { placeholder: "สำนักงานใหญ่" })}
+      </Box>
+      <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0,1fr))" } }}>
+        {custField("contact", "ผู้ติดต่อ")}
+        {custField("tel", "โทร", { inputProps: { inputMode: "tel", "aria-label": "โทร" } })}
+        {custField("email", "อีเมล")}
+      </Box>
+      <Box>{lbl("โครงการ / สถานที่")}<TextField size="small" fullWidth value={project} onChange={(e) => setProject(e.target.value)} placeholder="อาคาร / สถานที่" sx={fieldSx} inputProps={{ "aria-label": "โครงการ / สถานที่" }} /></Box>
+    </Stack>
+  );
 
   // ── ขั้นที่ 1: เลือกไฟล์ ─────────────────────────────────────────────
   const pickStep = (
@@ -194,10 +320,7 @@ export default function QuoteImportDialog({ open, onClose }) {
             {issues.slice(0, 6).map((t) => <Typography key={t} sx={{ fontSize: FS.xs, color: C.text, pl: 3.25 }}>• {t}</Typography>)}
           </Box>
         )}
-        <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
-          <TextField size="small" fullWidth label="ชื่อลูกค้า" value={customer} onChange={(e) => setCustomer(e.target.value)} sx={fieldSx} />
-          <TextField size="small" fullWidth label="โครงการ / สถานที่" value={project} onChange={(e) => setProject(e.target.value)} sx={fieldSx} />
-        </Stack>
+        {custBlock}
       </Section>
 
       <Section title="ออกในนามบริษัท">
@@ -336,26 +459,233 @@ export default function QuoteImportDialog({ open, onClose }) {
     </>
   );
 
+  // ── จอคอม: แผ่นเอกสารแบบหน้าออกใบเสนอราคา ────────────────────────────────
+  const accent = docColor("quotation", company?._id);
+  const hasLineDisc = Boolean(scan?.items.some((it) => Number(it.discount)));
+  const COLS = `36px 28px minmax(0,1fr) 84px 84px 128px 128px${hasLineDisc ? " 104px" : ""} 128px`;
+  const num = { textAlign: "right", fontSize: FS.base, color: C.ink, fontVariantNumeric: "tabular-nums" };
+  const chip = (on) => ({ flexShrink: 0, height: 34, px: 1.5, borderRadius: 99, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, border: `1px solid ${on ? C.blueTint : C.line}`, bgcolor: on ? C.blueTint : C.white, color: on ? C.blueDark : C.text });
+  const sign = (v) => (v > 0 ? "+" : "−");
+  const a = after.amounts;
+  const deskReview = scan && (
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden", boxShadow: `inset 0 4px 0 ${accent}, 0 1px 2px rgba(15,23,42,.04)`,
+      "& > .sec": { p: 3 }, "& > .sec + .sec": { borderTop: `1px solid ${C.lineStrong}` }, "& > .sec:first-of-type": { pt: "28px" } }}>
+      {/* 1) ลูกค้า (ซ้าย) · ข้อมูลเอกสาร (ขวา พื้นเทาอ่อน) */}
+      <Box className="sec" sx={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 420px", gap: 3, alignItems: "start" }}>
+        <Box sx={{ minWidth: 0 }}>
+          <DeskHead icon={PeopleAltRounded} title="ลูกค้า" accent={accent} />
+          {custBlock}
+        </Box>
+        <Box sx={{ minWidth: 0, p: 2, borderRadius: 3, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
+          <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, mb: 0.75 }}>ข้อมูลเอกสาร</Typography>
+          <KV k="ออกในนาม">
+            {companies.length > 1
+              ? <CompanySelect value={company?._id || ""} onChange={setCompanyId} />
+              : <Typography sx={{ fontSize: FS.base, color: C.ink, fontWeight: FW.medium }}>{company?.nameTh || "บริษัทหลัก"}</Typography>}
+          </KV>
+          <KV k="ราคาสินค้า">
+            <TextField select size="small" fullWidth value={effVat} disabled={noVat} onChange={(e) => setVatMode(e.target.value)} sx={selSx}>
+              {VAT_OPTS.map((o) => <MenuItem key={o.v} value={o.v} sx={{ fontSize: FS.sm }}>{o.label}</MenuItem>)}
+            </TextField>
+          </KV>
+          {noVat && <Typography sx={{ fontSize: FS.xs, color: C.amberDark, pl: "120px", mt: -0.25 }}>บริษัทนี้ไม่ได้จด VAT</Typography>}
+          <KV k="ยืนราคา">
+            <Typography sx={{ fontSize: FS.base, color: C.ink }}>30 วัน <Box component="span" sx={{ color: C.muted }}>(แก้ได้ในหน้าถัดไป)</Box></Typography>
+          </KV>
+          <Divider sx={{ my: 1 }} />
+          <KV k="ต้นฉบับ">
+            <Typography sx={{ fontSize: FS.base, color: C.ink, lineHeight: 1.45 }}>
+              {[scan.sellerName, scan.docNo && `เลขที่ ${scan.docNo}`].filter(Boolean).join(" · ") || picked.map((f) => f.name).join(", ")}
+            </Typography>
+            <Stack direction="row" flexWrap="wrap" columnGap={1.25}>
+              {picked.filter((f) => !/\.(xlsx|csv)$/i.test(f.name)).map((f, i, arr) => (
+                <ButtonBase key={i} onClick={() => openSource(f)} sx={{ gap: 0.4, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>
+                  ดูไฟล์ต้นฉบับ{arr.length > 1 ? ` ${i + 1}` : ""}<OpenInNewRounded sx={{ fontSize: 14 }} />
+                </ButtonBase>
+              ))}
+            </Stack>
+          </KV>
+          <KV k="AI อ่านได้">
+            <Typography sx={{ fontSize: FS.base, color: C.ink }}>
+              {scan.items.length} รายการ{CONF[scan.confidence] && <Box component="span" sx={{ ml: 1, px: 0.75, py: 0.2, borderRadius: 1, fontSize: FS.xs, fontWeight: FW.semi,
+                color: scan.confidence === "low" ? C.amberDark : C.greenDark, bgcolor: scan.confidence === "low" ? C.amberSoft : C.greenSoft }}>มั่นใจ{CONF[scan.confidence]}</Box>}
+            </Typography>
+          </KV>
+        </Box>
+        {issues.length > 0 && (
+          <Box sx={{ gridColumn: "1 / -1", px: 1.75, py: 1.25, borderRadius: 2.5, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
+            <Stack direction="row" gap={0.75} alignItems="center" sx={{ mb: 0.25 }}>
+              <WarningAmberRounded sx={{ fontSize: 18, color: C.amberDark }} />
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.amberDark }}>ตรวจก่อนใช้ ({issues.length})</Typography>
+            </Stack>
+            {issues.slice(0, 8).map((t) => <Typography key={t} sx={{ fontSize: FS.sm, color: C.text, pl: 3.25, lineHeight: 1.6 }}>• {t}</Typography>)}
+          </Box>
+        )}
+      </Box>
+
+      {/* 2) ปรับราคา — แถวเดียว: เพิ่ม/ลด · จำนวน % หรือ บาท · ทางลัด · ปัดเศษ */}
+      <Box className="sec">
+        <DeskHead icon={TuneRounded} title="ปรับราคาจากต้นฉบับ" sub={Number(adj.value) ? `ตอนนี้ ${adjustLabel(adj)}` : "ยังใช้ราคาเดิม"} accent={accent} />
+        <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1.25} sx={{ p: 1.5, borderRadius: 3, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
+          <Box role="radiogroup" aria-label="เพิ่มหรือลดราคา" sx={{ display: "flex", height: 42, p: 0.4, gap: 0.4, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}` }}>
+            {[{ v: "up", label: "+ เพิ่มราคา" }, { v: "down", label: "− ลดราคา" }].map((o) => (
+              <ButtonBase key={o.v} role="radio" aria-checked={adj.dir === o.v} onClick={() => setA({ dir: o.v })}
+                sx={{ px: 1.75, borderRadius: 2, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi, bgcolor: adj.dir === o.v ? C.blueTint : "transparent", color: adj.dir === o.v ? C.blueDark : C.muted }}>
+                {o.label}
+              </ButtonBase>
+            ))}
+          </Box>
+          <TextField size="small" type="number" value={adj.value} placeholder="0" onChange={(e) => setA({ value: e.target.value })}
+            inputProps={{ min: 0, inputMode: "decimal", "aria-label": "จำนวนที่ปรับ", style: { fontSize: 17, fontWeight: 600 } }}
+            InputProps={{ endAdornment: (
+              <Box sx={{ display: "flex", gap: 0.25, mr: -0.75 }}>
+                {[{ v: "percent", label: "%" }, { v: "baht", label: "บาท" }].map((o) => (
+                  <ButtonBase key={o.v} aria-pressed={adj.mode === o.v} onClick={() => setA({ mode: o.v })}
+                    sx={{ height: 30, px: 1.1, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, bgcolor: adj.mode === o.v ? C.blueTint : "transparent", color: adj.mode === o.v ? C.blueDark : C.muted }}>
+                    {o.label}
+                  </ButtonBase>
+                ))}
+              </Box>
+            ) }}
+            sx={{ width: 220, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.white, height: 42 } }} />
+          {adj.mode === "baht" && [{ v: "unit", label: "ทุกรายการ ต่อหน่วย" }, { v: "total", label: "รวมทั้งใบ (เฉลี่ยตามราคา)" }].map((o) => (
+            <ButtonBase key={o.v} aria-pressed={adj.scope === o.v} onClick={() => setA({ scope: o.v })} sx={chip(adj.scope === o.v)}>{o.label}</ButtonBase>
+          ))}
+          <Box sx={{ width: "1px", height: 28, bgcolor: C.line, mx: 0.25 }} />
+          {[0, ...QUICK].map((q) => {
+            const on = q ? adj.mode === "percent" && adj.dir === "up" && Number(adj.value) === q : !Number(adj.value);
+            return <ButtonBase key={q} onClick={() => setA(q ? { dir: "up", mode: "percent", value: String(q) } : { value: "" })} sx={chip(on)}>{q ? `+${q}%` : "ราคาเดิม"}</ButtonBase>;
+          })}
+          <Box sx={{ flex: 1 }} />
+          <Stack direction="row" alignItems="center" gap={1}>
+            <Typography sx={LABEL_SX}>ปัดราคาต่อหน่วย</Typography>
+            <TextField select size="small" value={adj.round} onChange={(e) => setA({ round: Number(e.target.value) })} sx={{ ...selSx, width: 130 }}>
+              {ROUNDS.map((r) => <MenuItem key={r.v} value={r.v} sx={{ fontSize: FS.sm }}>{r.label}</MenuItem>)}
+            </TextField>
+          </Stack>
+        </Stack>
+      </Box>
+
+      {/* 3) ตารางรายการ — แก้ชื่อ/จำนวน/หน่วย/ราคาต้นฉบับได้ในตาราง · ติ๊กออก = ไม่เอาบรรทัดนั้น */}
+      <Box className="sec">
+        <DeskHead icon={ListAltRounded} title="รายการสินค้า / บริการ" sub={`เลือก ${chosen.length} จาก ${scan.items.length} รายการ`} accent={accent}
+          right={<Button size="small" onClick={() => setSel(scan.items.map(() => !allOn))} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.blue }}>{allOn ? "ไม่เลือกทั้งหมด" : "เลือกทั้งหมด"}</Button>} />
+        <Box sx={{ display: "grid", gridTemplateColumns: COLS, gap: 1, px: 0.75, py: 1, borderRadius: 2, alignItems: "center", ...TABLE_HEAD_SX }}>
+          <Checkbox size="small" checked={allOn} indeterminate={!allOn && chosen.length > 0} onChange={() => setSel(scan.items.map(() => !allOn))} sx={{ p: 0.25 }} inputProps={{ "aria-label": "เลือกทุกรายการ" }} />
+          <Box component="span" sx={{ textAlign: "center" }}>#</Box>
+          <span>รายละเอียดสินค้า / บริการ</span>
+          <Box component="span" sx={{ textAlign: "right" }}>จำนวน</Box><span>หน่วย</span>
+          <Box component="span" sx={{ textAlign: "right" }}>ราคาต้นฉบับ</Box>
+          <Box component="span" sx={{ textAlign: "right", color: C.blueDark }}>ราคาใหม่/หน่วย</Box>
+          {hasLineDisc && <Box component="span" sx={{ textAlign: "right" }}>ส่วนลด</Box>}
+          <Box component="span" sx={{ textAlign: "right" }}>จำนวนเงิน</Box>
+        </Box>
+        <Box sx={{ "& > * + *": { borderTop: `1px solid ${C.fill}` } }}>
+          {scan.items.map((it, i) => {
+            const n = nextAll[i];
+            const on = sel[i];
+            const changed = n.unitPrice !== n.oldUnitPrice;
+            const flag = it.check === "mismatch" || it.check === "noPrice";
+            const inp = (key, props = {}) => (
+              <InputBase value={it[key] ?? ""} onChange={(e) => setItem(i, { [key]: e.target.value })} placeholder={props.placeholder}
+                inputProps={{ style: { textAlign: props.right ? "right" : "left" }, inputMode: props.right ? "decimal" : undefined, "aria-label": `${props.aria} บรรทัด ${i + 1}` }} sx={cellSx} />
+            );
+            return (
+              <Box key={i} sx={{ display: "grid", gridTemplateColumns: COLS, gap: 1, px: 0.75, py: 1.1, alignItems: "start", borderRadius: 2,
+                bgcolor: flag ? alpha(C.amber, 0.06) : "transparent", "&:focus-within": { bgcolor: alpha(accent, 0.035) }, "& > .dim": { opacity: on ? 1 : 0.4, transition: "opacity .12s" } }}>
+                <Checkbox size="small" checked={on} onChange={() => setSel((s) => s.map((x, j) => (j === i ? !x : x)))} sx={{ p: 0.25, mt: 0.6 }} inputProps={{ "aria-label": `เลือก ${it.description || `บรรทัด ${i + 1}`}` }} />
+                <Typography className="dim" sx={{ pt: 1.1, textAlign: "center", fontSize: FS.sm, fontWeight: FW.semi, color: C.muted }}>{i + 1}</Typography>
+                <Box className="dim" sx={{ minWidth: 0 }}>
+                  <Box sx={{ borderRadius: 2, border: `1px solid ${C.line}`, bgcolor: C.white, overflow: "hidden", transition: "border-color .12s, box-shadow .12s", "&:hover": { borderColor: C.lineStrong }, ...focusRing }}>
+                    <InputBase value={it.description} onChange={(e) => setItem(i, { description: e.target.value })} placeholder="ชื่อสินค้า / บริการ" inputProps={{ "aria-label": `ชื่อรายการ บรรทัด ${i + 1}` }}
+                      sx={{ width: "100%", height: 38, px: 1.25, fontSize: FS.base, fontWeight: FW.medium, color: C.ink, fontFamily: "inherit", "& input::placeholder": { color: C.faint, opacity: 1 } }} />
+                    <InputBase value={it.detail || ""} onChange={(e) => setItem(i, { detail: e.target.value })} placeholder="รายละเอียด" multiline inputProps={{ "aria-label": `รายละเอียด บรรทัด ${i + 1}` }}
+                      sx={{ width: "100%", minHeight: 34, px: 1.25, py: 0.75, borderTop: `1px solid ${C.fill}`, fontSize: FS.sm, color: C.text, lineHeight: 1.45, fontFamily: "inherit", "& textarea::placeholder": { color: C.faint, opacity: 1 } }} />
+                  </Box>
+                  {flag && <Typography sx={{ mt: 0.5, fontSize: FS.xs, fontWeight: FW.semi, color: C.amberDark }}>⚠ {it.check === "noPrice" ? "ไม่พบราคา — ใส่ราคาต้นฉบับเอง" : "ยอดในไฟล์ไม่ตรงกับ จำนวน × ราคา — เทียบกับต้นฉบับ"}</Typography>}
+                  {it.check === "edited" && <Typography sx={{ mt: 0.5, fontSize: FS.xs, fontWeight: FW.semi, color: C.blueDark }}>แก้แล้ว</Typography>}
+                </Box>
+                <Box className="dim">{inp("qty", { right: true, aria: "จำนวน" })}</Box>
+                <Box className="dim">{inp("unit", { placeholder: "หน่วย", aria: "หน่วย" })}</Box>
+                <Box className="dim">{inp("unitPrice", { right: true, placeholder: "0.00", aria: "ราคาต้นฉบับ" })}</Box>
+                <Box className="dim" sx={{ pt: 1, textAlign: "right" }}>
+                  <Typography sx={{ ...num, fontWeight: FW.semi, color: changed ? C.blueDark : C.ink }}>{money(n.unitPrice)}</Typography>
+                  {changed && <Typography sx={{ fontSize: FS.xs, color: C.muted, fontVariantNumeric: "tabular-nums" }}>{sign(n.unitPrice - n.oldUnitPrice)}{money(Math.abs(n.unitPrice - n.oldUnitPrice))}</Typography>}
+                </Box>
+                {hasLineDisc && <Typography className="dim" sx={{ ...num, pt: 1, color: Number(n.discount) ? C.ink : C.faint }}>{Number(n.discount) ? money(n.discount) : "-"}</Typography>}
+                <Typography className="dim" sx={{ ...num, pt: 1, fontWeight: FW.semi }}>{money(round2(n.qty * n.unitPrice - (n.discount || 0)))}</Typography>
+              </Box>
+            );
+          })}
+        </Box>
+        <Button startIcon={<AddRounded />} onClick={addItem} sx={{ mt: 1, textTransform: "none", fontWeight: FW.semi, color: C.blue }}>เพิ่มรายการที่ตกหล่น</Button>
+      </Box>
+
+      {/* 4) เทียบกับต้นฉบับ (ซ้าย) · สรุปยอดเงิน (ขวา — แบบเดียวกับหน้าออกเอกสาร) */}
+      <Box className="sec" sx={{ display: "grid", gridTemplateColumns: "minmax(0,1fr) 400px", gap: 3, alignItems: "start" }}>
+        <Box sx={{ minWidth: 0 }}>
+          <DeskHead icon={CompareArrowsRounded} title="เทียบกับต้นฉบับ" accent={accent} />
+          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0,1fr))", gap: 1.5 }}>
+            {[
+              ["ยอดต้นฉบับ", `฿${money(before.amounts.total)}`, C.ink],
+              ["ยอดใหม่", `฿${money(a.total)}`, C.blueDark],
+              ["ส่วนต่าง", diff ? `${sign(diff)}฿${money(Math.abs(diff))}` : "เท่าเดิม", diff ? C.ink : C.muted],
+            ].map(([k, v, col]) => (
+              <Box key={k} sx={{ px: 1.75, py: 1.5, borderRadius: 2.5, border: `1px solid ${C.line}`, bgcolor: C.white }}>
+                <Typography sx={{ fontSize: FS.sm, color: C.muted }}>{k}</Typography>
+                <Typography sx={{ mt: 0.25, fontSize: FS.xl, fontWeight: FW.bold, color: col, fontVariantNumeric: "tabular-nums" }}>{v}</Typography>
+                {k === "ส่วนต่าง" && diff !== 0 && <Typography sx={{ fontSize: FS.xs, color: C.muted, fontVariantNumeric: "tabular-nums" }}>{sign(diff)}{Math.abs(pct).toFixed(1)}%</Typography>}
+              </Box>
+            ))}
+          </Box>
+          <Box sx={{ mt: 2 }}>
+            <Typography sx={{ ...LABEL_SX, mb: 0.5 }}>บันทึกภายใน (ไม่แสดงบนเอกสาร)</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.5, wordBreak: "break-word" }}>{internalNote()}</Typography>
+          </Box>
+          <Typography sx={{ mt: 1.5, fontSize: FS.sm, color: C.muted, lineHeight: 1.55 }}>
+            กด <b>พรีวิวเอกสาร</b> เพื่อดู PDF ก่อน · กด <b>สร้างใบเสนอราคา</b> แล้วระบบเปิดหน้าใบเสนอราคาเป็น <b>ร่าง</b> — เพิ่มที่อยู่ลูกค้า เงื่อนไข แล้วบันทึกตามปกติ
+          </Typography>
+        </Box>
+        <Box sx={{ minWidth: 0 }}>
+          <DeskHead icon={CalculateRounded} title="สรุปยอดเงิน" accent={accent} />
+          <Box sx={{ p: 2, borderRadius: 3, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
+            <SumRow k="รวมเป็นเงิน" v={a.subtotal} />
+            {a.discount > 0 && <SumRow k="ส่วนลดท้ายบิล" v={a.discount} neg sub />}
+            {a.discount > 0 && <SumRow k="หลังหักส่วนลด" v={a.subtotal - a.discount} sub />}
+            {effVat !== "none" && <SumRow k="มูลค่าก่อนภาษี" v={a.beforeVat} sub />}
+            {effVat !== "none" && <SumRow k={`ภาษีมูลค่าเพิ่ม ${after.vatRate}%`} v={a.vat} sub />}
+            <Divider sx={{ my: 1 }} />
+            <SumRow k="จำนวนเงินรวมทั้งสิ้น" v={a.total} strong />
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
+  const desk = Boolean(scan) && !phone;
+
   return (
-    <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth="sm" fullScreen={phone} PaperProps={{ sx: { borderRadius: phone ? 0 : 3 } }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ px: { xs: 1, sm: 2.5 }, pt: { xs: 1, sm: 2 }, pb: 1 }}>
+    <>
+    <Dialog open={open} onClose={busy ? undefined : onClose} fullWidth maxWidth={desk ? "lg" : "sm"} fullScreen={phone}
+      PaperProps={{ sx: { borderRadius: phone ? 0 : 3, ...(desk ? { height: "calc(100% - 48px)", maxHeight: 980, maxWidth: 1320, bgcolor: C.page } : {}) } }}>
+      <Stack direction="row" alignItems="center" gap={desk ? 1.5 : 1} sx={{ px: { xs: 1, sm: 2.5 }, pt: { xs: 1, sm: desk ? 1.5 : 2 }, pb: desk ? 1.5 : 1, ...(desk ? { bgcolor: C.white, borderBottom: `1px solid ${C.line}` } : {}) }}>
         {scan && <IconButton aria-label="เลือกไฟล์ใหม่" onClick={() => { setScan(null); setSkipped([]); }} sx={{ color: C.text }}><ArrowBackRounded /></IconButton>}
+        {desk && <Box aria-hidden sx={{ display: "grid", placeItems: "center", width: 40, height: 40, borderRadius: 2.5, bgcolor: alpha(accent, 0.1), color: accent, flexShrink: 0 }}><RequestQuoteRounded /></Box>}
         <Box sx={{ flex: 1, minWidth: 0, pl: scan ? 0 : { xs: 1, sm: 0 } }}>
-          <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>สร้างใบเสนอราคาจากไฟล์</Typography>
-          <Typography sx={{ fontSize: FS.xs, color: C.muted }}>{scan ? "ตรวจรายการ · ปรับราคา · เลือกหัวบริษัท" : "ระบบอ่านทุกรายการให้ แล้วปรับราคาได้ก่อนสร้าง"}</Typography>
+          <Typography sx={{ fontSize: desk ? FS.xxl : FS.xl, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>{desk ? "ใบเสนอราคา · ร่างจากไฟล์" : "สร้างใบเสนอราคาจากไฟล์"}</Typography>
+          <Typography sx={{ fontSize: desk ? FS.sm : FS.xs, color: C.muted }}>{scan ? "ตรวจรายการ · ปรับราคา · เลือกหัวบริษัท · พรีวิวก่อนสร้าง" : "ระบบอ่านทุกรายการให้ แล้วปรับราคาได้ก่อนสร้าง"}</Typography>
         </Box>
         <IconButton aria-label="ปิด" onClick={onClose} disabled={busy} sx={{ color: C.muted }}><CloseRounded /></IconButton>
       </Stack>
-      <DialogContent sx={{ px: { xs: 2, sm: 2.5 }, pt: 1 }}>
+      <DialogContent sx={desk ? { px: 3, py: 2.5 } : { px: { xs: 2, sm: 2.5 }, pt: 1 }}>
         {error && <Typography sx={{ mb: 1.5, px: 1.25, py: 1, borderRadius: 2, fontSize: FS.sm, color: C.redDark, bgcolor: C.redSoft }}>{error}</Typography>}
         {ready === false && !scan && (
           <Typography sx={{ mb: 1.5, px: 1.25, py: 1, borderRadius: 2, fontSize: FS.sm, color: C.amberDark, bgcolor: C.amberSoft }}>
             ยังใช้ไม่ได้ — ต้องอัปเดตเซิร์ฟเวอร์รุ่นใหม่ (deploy) และเปิดใช้ AI อ่านไฟล์ก่อน
           </Typography>
         )}
-        {scan ? reviewStep : pickStep}
+        {desk ? deskReview : scan ? reviewStep : pickStep}
       </DialogContent>
-      <DialogActions sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderTop: scan ? `1px solid ${C.line}` : 0, gap: 1, pb: phone ? "calc(12px + env(safe-area-inset-bottom))" : 1.5 }}>
+      <DialogActions sx={{ px: { xs: 2, sm: desk ? 3 : 2.5 }, py: 1.5, borderTop: scan ? `1px solid ${C.line}` : 0, bgcolor: C.white, gap: 1, pb: phone ? "calc(12px + env(safe-area-inset-bottom))" : 1.5 }}>
         {scan ? (
           <>
             <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -364,8 +694,18 @@ export default function QuoteImportDialog({ open, onClose }) {
                   ? (diff ? `จากเดิม ${diff > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%` : "ยอดรวมทั้งสิ้น")
                   : <>เดิม ฿{money(before.amounts.total)}{diff ? ` · ${diff > 0 ? "+" : "−"}฿${money(Math.abs(diff))} (${diff > 0 ? "+" : "−"}${Math.abs(pct).toFixed(1)}%)` : ""}</>}
               </Typography>
-              <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" }}>฿{money(after.amounts.total)}</Typography>
+              <Typography noWrap sx={{ fontSize: desk ? FS.xl : FS.lg, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" }}>฿{money(after.amounts.total)}</Typography>
             </Box>
+            {phone ? (
+              <IconButton aria-label="พรีวิวเอกสาร" disabled={!next.length || pvBusy} onClick={showPreview} sx={{ width: 44, height: 44, borderRadius: 2.5, border: `1px solid ${C.blueLine}`, color: C.blue, flexShrink: 0 }}>
+                {pvBusy ? <CircularProgress size={20} /> : <PreviewRounded />}
+              </IconButton>
+            ) : (
+              <Button variant="outlined" startIcon={pvBusy ? <CircularProgress size={16} /> : <PreviewRounded />} disabled={!next.length || pvBusy} onClick={showPreview}
+                sx={{ height: 44, px: 2, flexShrink: 0, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: C.blueLine, color: C.blue }}>
+                พรีวิวเอกสาร
+              </Button>
+            )}
             <Button variant="contained" disableElevation startIcon={phone ? null : <AutoAwesomeRounded />} disabled={!next.length} onClick={create} sx={{ ...PRIMARY_BTN_SX, height: 44, px: 2, flexShrink: 0 }}>
               สร้างใบเสนอราคา
             </Button>
@@ -380,5 +720,12 @@ export default function QuoteImportDialog({ open, onClose }) {
         )}
       </DialogActions>
     </Dialog>
+    {/* 🔒 ยังไม่ได้สร้าง/บันทึก = ดูได้อย่างเดียว ไม่มีพิมพ์/ดาวน์โหลด/แชร์ (ยังไม่มีเลขที่) */}
+    <SalesDocPdfDialog open={Boolean(preview)} preview={preview} src={preview?.src} title="ใบเสนอราคา" headerTitle="ใบเสนอราคา (ร่าง)" onClose={closePreview} zIndex={1600}
+      viewOnly={{
+        note: "ร่างจากไฟล์ — ยังไม่ได้บันทึก (ยังไม่มีเลขที่) · ดูได้อย่างเดียว กด สร้างใบเสนอราคา แล้วออกเอกสารก่อนพิมพ์ / ส่ง",
+        actions: <Button variant="contained" disableElevation startIcon={<AutoAwesomeRounded />} onClick={() => { closePreview(); create(); }} sx={{ ...PRIMARY_BTN_SX, height: 40, px: 2.25 }}>สร้างใบเสนอราคา</Button>,
+      }} />
+    </>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjustItems, scaleBillDiscount, adjustLabel, vatModeOf } from "./quoteImport";
+import { adjustItems, scaleBillDiscount, adjustLabel, vatModeOf, ownCompanyOf, sameCompany } from "./quoteImport";
 
 const items = [
   { description: "ตู้ควบคุม", qty: 2, unitPrice: 1500, discount: 0 },
@@ -44,5 +44,18 @@ describe("helpers", () => {
     expect(vatModeOf({ pricesIncludeVat: true })).toBe("inclusive");
     expect(vatModeOf({ hasVat: false })).toBe("none");
     expect(vatModeOf({ hasVat: true })).toBe("exclusive");
+  });
+});
+
+describe("ownCompanyOf — ลูกค้าในไฟล์คือบริษัทเราเอง", () => {
+  const cos = [{ _id: "c1", nameTh: "บริษัท ดู ออล อาคิเทค แอนด์ เอ็นจิเนียริ่ง จำกัด", nameEn: "Do All Architect & Engineering Co., Ltd.", shortName: "DO ALL" }];
+  it("ชื่อเต็ม/ไม่มีคำนำหน้า/ภาษาอังกฤษ = บริษัทเรา", () => {
+    expect(ownCompanyOf("บริษัท ดู ออล อาคิเทค แอนด์ เอ็นจิเนียริ่ง จำกัด (สำนักงานใหญ่)", cos)?._id).toBe("c1");
+    expect(ownCompanyOf("ดูออล อาคิเทค แอนด์ เอ็นจิเนียริ่ง", cos)?._id).toBe("c1");
+    expect(ownCompanyOf("DO ALL ARCHITECT & ENGINEERING CO.,LTD.", cos)?._id).toBe("c1");
+  });
+  it("ลูกค้าอื่นไม่ตรง", () => {
+    expect(ownCompanyOf("นิติบุคคลอาคารชุด เดอะคลิฟ", cos)).toBe(null);
+    expect(sameCompany("บริษัท เอ จำกัด", "บริษัท บี จำกัด")).toBe(false);
   });
 });

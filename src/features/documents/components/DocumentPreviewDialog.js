@@ -74,6 +74,10 @@ const DocumentPreviewDialog = ({
   // 🔁 (11 ธ.ค. 2569 ผู้ใช้: "หน้าพรีวิว ยังไม่สมูท และดูแล้วยังไม่ลงตัว") true = จอคอมก็แสดงเป็นหน้ากระดาษ (ภาพ) แทนโปรแกรมอ่าน PDF ของเบราว์เซอร์
   //    (แถบดำ ชื่อไฟล์ blob ยาวๆ ปุ่มดาวน์โหลด/พิมพ์ซ้ำกับของเรา) — พื้นเทาอ่อนตามธีม หน้ากระดาษอยู่กลาง มีปุ่มซูมของเราเอง
   pagesView = false,
+  /* 🔒 (15 ธ.ค. 2569 ผู้ใช้: "ป้องกันกันพลาด การส่งออก และพิมพ์เอกสารโดยที่เอกสารยังไม่ได้บันทึก จะทำให้เอกสารหาย และเลขที่หาย และผิดพลาด")
+     ร่าง/ยังไม่ออกเลขที่ = ดูได้อย่างเดียว — ไม่มีปุ่ม พิมพ์ · ดาวน์โหลด · แชร์ · อีเมล · เปิดแท็บใหม่
+     { actions } = ปุ่มของหน้าที่เรียก (เช่น "ออกเอกสาร") วางข้างปุ่ม "กลับไปแก้ไข" */
+  viewOnly = null,
 }) => {
   const isMobile = useMediaQuery("(max-width:600px)", { noSsr: true });
   const imageMode = useMemo(() => pagesView || prefersImagePrint(), [pagesView]);
@@ -204,7 +208,15 @@ const DocumentPreviewDialog = ({
       <DialogContent sx={{ p: 0, bgcolor: PDF_VIEW_BG, display: "flex", flexDirection: "column" }}>
         {toolbar}
         {error && <Alert severity="error" sx={{ borderRadius: 0 }}>{error}</Alert>}
-        {!issued && (
+        {viewOnly && (
+          <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1, bgcolor: C.amberSoft, borderBottom: `1px solid ${C.amberLine}` }}>
+            <InfoRounded sx={{ fontSize: 18, color: C.amberDark, flexShrink: 0 }} />
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amberDark }}>
+              {viewOnly.note || "ร่าง — ยังไม่ได้ออกเอกสาร (ยังไม่มีเลขที่) · ดูได้อย่างเดียว พิมพ์ / ดาวน์โหลด / แชร์ ได้หลังออกเอกสารแล้ว"}
+            </Typography>
+          </Stack>
+        )}
+        {!issued && !viewOnly && (
           <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 2, py: 1, bgcolor: C.amberSoft, borderBottom: `1px solid ${C.amberLine}` }}>
             <InfoRounded sx={{ fontSize: 18, color: C.amberDark, flexShrink: 0 }} />
             <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amberDark }}>
@@ -244,7 +256,12 @@ const DocumentPreviewDialog = ({
         {!imageMode && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
       </DialogContent>
 
-      {isMobile && issued ? (
+      {viewOnly ? (
+        <DialogActions sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderTop: `1px solid ${LINE}`, gap: 1, pb: isMobile ? "calc(10px + env(safe-area-inset-bottom))" : 1.25 }}>
+          <Button onClick={onClose} startIcon={<ArrowBack sx={{ fontSize: 18 }} />} sx={{ ...BTN_SX, color: MUTED, mr: "auto" }}>{viewOnly.backLabel || "กลับไปแก้ไข"}</Button>
+          {viewOnly.actions}
+        </DialogActions>
+      ) : isMobile && issued ? (
         <PdfActionBar actions={[
           { key: "dl", label: "ดาวน์โหลด", icon: <Download />, onClick: handleDownload, disabled: !preview?.url },
           { key: "share", label: "แชร์", icon: <Share />, onClick: handleShare, disabled: !preview?.blob },
@@ -285,7 +302,7 @@ const DocumentPreviewDialog = ({
         )}
       </DialogActions>
       )}
-      {email && issued && (
+      {email && issued && !viewOnly && (
         <EmailDocumentDialog
           open={mailOpen} onClose={() => setMailOpen(false)}
           attachment={preview} docType={email.docType || title} docNo={docNumber}

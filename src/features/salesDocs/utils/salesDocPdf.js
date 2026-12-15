@@ -15,6 +15,7 @@ import { bahtText } from "@/features/expenses/expenseMeta";
 import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { SALES_DOC_TYPES, itemText } from "../salesDocMeta";
 import { loadDocColors, hexRgb, docColor, docCompanyId, pdfTemplateFor } from "../useDocColors";
+import { trimBox } from "./logoTrim";
 import { getSellerCompanies, sellerFromCompany } from "../useSellerCompanies";
 
 const PW = 210;
@@ -84,6 +85,31 @@ const SIGN = {
   delivery_note: ["ผู้รับของ", "ผู้ส่งของ"],
 };
 
+/**
+ * 🖼️ (15 ธ.ค. 2569 ผู้ใช้: "ปรับโลโก้ให้มันดูเต็มและไม่เพี้ยน ให้ดูสวย") เกลาโลโก้ที่อัปโหลดก่อนวางบนหัวกระดาษ
+ *    • ตัดขอบว่าง (ขาว/โปร่งใส) รอบรูป → ตัวโลโก้เต็มกรอบ ไม่ลอยเล็กอยู่กลางพื้นขาว
+ *    • ตัดเส้นกรอบบางๆ รอบรูป (รูปที่แคปหน้าจอมา) เฉพาะกรณีข้างในเส้นเป็นพื้นว่าง
+ *    • วาดใหม่ผ่าน canvas เป็น PNG ขนาดพอดีพิมพ์ (ขยายแบบนุ่ม ไม่เป็นขั้นบันได) · สัดส่วนจากรูปจริงเสมอ (ไม่ยืด/บีบ)
+ *    เกลาไม่ได้ (เบราว์เซอร์ไม่รองรับ) = ใช้รูปเดิม
+ */
+async function polishLogo(src) {
+  if (typeof document === "undefined") return src;
+  const img = await new Promise((resolve, reject) => { const i = new Image(); i.onload = () => resolve(i); i.onerror = reject; i.src = src; });
+  const W = img.naturalWidth; const H = img.naturalHeight;
+  if (!W || !H) return src;
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const ctx = c.getContext("2d", { willReadFrequently: true });
+  ctx.drawImage(img, 0, 0);
+  const box = trimBox(ctx.getImageData(0, 0, W, H).data, W, H);
+  const long = Math.max(box.w, box.h);
+  const scale = Math.min(1200 / long, Math.max(1, 900 / long)); // ด้านยาว 900–1200px — คมพอพิมพ์ ไฟล์ไม่ใหญ่
+  const o = document.createElement("canvas"); o.width = Math.max(1, Math.round(box.w * scale)); o.height = Math.max(1, Math.round(box.h * scale));
+  const octx = o.getContext("2d");
+  octx.imageSmoothingEnabled = true; octx.imageSmoothingQuality = "high";
+  octx.drawImage(c, box.x, box.y, box.w, box.h, 0, 0, o.width, o.height);
+  return o.toDataURL("image/png");
+}
+
 /** โลโก้บริษัทจาก URL (Cloudinary) → data URL ให้ jsPDF · โหลดไม่ได้ = ไม่ใส่โลโก้ */
 const logoCache = new Map();
 async function loadLogo(url) {
@@ -91,7 +117,9 @@ async function loadLogo(url) {
   if (logoCache.has(url)) return logoCache.get(url);
   try {
     const blob = await (await fetch(url, { mode: "cors" })).blob();
-    const data = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); });
+    const raw = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(r.result); r.onerror = reject; r.readAsDataURL(blob); });
+    let data = raw;
+    try { data = await polishLogo(raw); } catch { data = raw; }
     logoCache.set(url, data);
     return data;
   } catch { return null; }
@@ -203,6 +231,8 @@ export async function generateSalesDocPdf({ doc: d, mode = "blob", copies, templ
       if (!sellerLogo && !useBuiltinLogo) return [0, 0];
       const logo = sellerLogo || printAsset(ISSUER.logo);
       const p = pdf.getImageProperties(logo);
+      // โลโก้ที่อัปโหลด (ตัดขอบว่างแล้ว) ได้กรอบใหญ่ขึ้น — สูงเท่าบล็อกชื่อ/ที่อยู่บริษัท · โลโก้ที่ติดมากับระบบคงขนาดเดิม
+      if (sellerLogo) { maxH *= 1.2; maxW *= 1.35; }
       let h = maxH;
       let w = (p.width / p.height) * h;
       if (w > maxW) { w = maxW; h = (p.height / p.width) * w; }

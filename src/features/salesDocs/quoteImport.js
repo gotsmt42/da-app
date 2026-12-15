@@ -58,3 +58,21 @@ export function adjustLabel(a = ADJUST_BLANK) {
 
 /** โหมด VAT ของร่างจากผลที่อ่านได้ */
 export const vatModeOf = (r) => (r?.pricesIncludeVat ? "inclusive" : r?.hasVat === false ? "none" : "exclusive");
+
+/**
+ * 🏢 (15 ธ.ค. 2569 ผู้ใช้: "หน้าคู่เทียบใบเสนอราคา ตรงลูกค้าให้ดูดีๆ ไม่ใช่เอาชื่อบริษัทที่ออกใบเสนอราคา")
+ *    ใบเสนอราคาที่ผู้ขายส่งมาให้เรา → "ลูกค้า" ในไฟล์ = บริษัทเราเอง · ห้ามเติมเป็นลูกค้าของใบคู่เทียบ
+ *    เทียบชื่อแบบไม่สนคำนำหน้า/ท้าย (บริษัท · จำกัด · มหาชน · Co., Ltd.) ช่องว่าง และตัวพิมพ์
+ */
+export const normCo = (s) => String(s || "").toLowerCase()
+  .replace(/\(.*?\)/g, " ")
+  .replace(/บริษัท|บจก\.?|บมจ\.?|ห้างหุ้นส่วน(จำกัด|สามัญ)?|หจก\.?|จำกัด|มหาชน|สำนักงานใหญ่|สาขา.*$/g, " ")
+  .replace(/\b(company|co|ltd|limited|public|plc|inc|corp(oration)?)\b\.?/g, " ")
+  .replace(/[\s.,\-_/&()]+/g, "");
+export const sameCompany = (a, b) => {
+  const x = normCo(a); const y = normCo(b);
+  if (x.length < 3 || y.length < 3) return false;
+  return x === y || (Math.min(x.length, y.length) >= 6 && (x.includes(y) || y.includes(x)));
+};
+/** ชื่อที่ตรงกับบริษัทเรา (หัวบริษัทผู้ออก) → คืนบริษัทนั้น · ไม่ตรง = null */
+export const ownCompanyOf = (name, companies = []) => companies.find((c) => sameCompany(name, c.nameTh) || sameCompany(name, c.nameEn) || sameCompany(name, c.shortName)) || null;
