@@ -62,6 +62,15 @@ const SalesDocService = {
     files.forEach((f) => fd.append("files", f));
     return (await API.post(`/sales-docs/external`, fd, { headers: { "Content-Type": "multipart/form-data" } })).data.doc; // ⚠️ multipart — ค่าเริ่มต้นของ API เป็น JSON
   },
+  /** 📥 อ่านรายการจากไฟล์ใบเสนอราคา (AI) — เปิดใช้ได้ไหม */
+  async importScanEnabled() { try { return Boolean((await API.get(`/sales-docs/import-scan`)).data?.enabled); } catch { return false; } },
+  /** 📥 อ่านรายการ — files (PDF/รูป) + text (ตารางจาก Excel) → { items, customerName, … issues } · ไม่บันทึกอะไร */
+  async importScan(files = [], text = "") {
+    const fd = new FormData();
+    files.forEach((f) => fd.append("files", f, f.name || "file"));
+    if (text) fd.append("text", text);
+    return (await API.post(`/sales-docs/import-scan`, fd, { headers: { "Content-Type": "multipart/form-data" }, timeout: 180000 })).data.result;
+  },
 };
 
 export default SalesDocService;

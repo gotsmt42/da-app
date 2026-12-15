@@ -42,8 +42,10 @@ import { SALES_DOC_TYPES, STATUS_META, STATUS_TABS, EDITABLE_ISSUED, typeFromSlu
 import { askDelivered } from "../components/deliveryPrompt";
 import { docErrorAlert } from "../components/docErrorAlert";
 import ExternalDocDialog from "../components/ExternalDocDialog";
+import QuoteImportDialog from "../components/QuoteImportDialog";
 import NumberingDialog from "../components/NumberingDialog";
 import CombineBillsDialog from "../components/CombineBillsDialog";
+import AutoAwesomeRounded from "@mui/icons-material/AutoAwesomeRounded";
 import LayersRounded from "@mui/icons-material/LayersRounded";
 import CompanySelect from "../components/CompanySelect";
 import { switcherTitle } from "../components/SalesDocSwitcher";
@@ -123,6 +125,10 @@ export default function SalesDocList() {
   const [page, setPage] = useState(1);
   const [preview, setPreview] = useState(null);
   const [extOpen, setExtOpen] = useState(false);
+  // 📥 (15 ธ.ค. 2569) สร้างใบเสนอราคาจากไฟล์ (AI อ่านรายการ → ปรับราคา → ร่าง)
+  //    🔁 ("ทำจากตรงไหน ยังไม่เห็นเมนู") ปุ่มแสดงเสมอในหน้าใบเสนอราคา — เดิมซ่อนเมื่อเซิร์ฟเวอร์ยังไม่พร้อม ผู้ใช้หาไม่เจอ
+  //       ความพร้อม (เซิร์ฟเวอร์รุ่นใหม่ + คีย์ AI) ตรวจตอนเปิดหน้าต่าง แล้วบอกเหตุผลในหน้าต่างแทน
+  const [importOpen, setImportOpen] = useState(false);
   const [combineOpen, setCombineOpen] = useState(false); // 🧾 รวมบิล (14 ธ.ค. 2569)
   const [numOpen, setNumOpen] = useState(false);
   const [rowMenu, setRowMenu] = useState(null); // { anchor, row }
@@ -370,6 +376,7 @@ export default function SalesDocList() {
   const headItems = [
     // 🧾 (14 ธ.ค. 2569) ใบวางบิลรวม / ใบเสร็จรวม — เลือกลูกค้า → ติ๊กบิลค้าง → ร่างใบรวม
     canAll && ["invoice", "tax_invoice", "receipt"].includes(type) && { key: "combine", icon: <LayersRounded />, label: type === "receipt" ? "ออกใบเสร็จรวม (หลายบิล)" : "ออกใบวางบิลรวม (หลายบิล)", run: () => setCombineOpen(true) },
+    type === "quotation" && { key: "import", icon: <AutoAwesomeRounded />, label: "สร้างใบเสนอราคาจากไฟล์", run: () => setImportOpen(true) },
     { key: "ext", icon: <UploadFileRounded />, label: "บันทึกเอกสารภายนอก (แบบเดิม)", run: () => setExtOpen(true) },
     canAll && { key: "num", icon: <PinRounded />, label: "เลขที่เอกสาร (BL / INV / RE …)", run: () => setNumOpen(true) },
     { key: "co", icon: <BusinessRounded />, label: "หัวกระดาษบริษัท", run: () => setCompanyOpen(true) },
@@ -419,6 +426,7 @@ export default function SalesDocList() {
           <>
             {/* 🔁 (11 ธ.ค. 2569 "จัดวางให้ดูง่าย") เดิมไอคอนตั้งค่า 4 ปุ่มเรียงกัน (เลขที่/บริษัท/สี/โหลดใหม่) ดูรก ต้องเดาความหมาย
                 → ปุ่มข้อความ "บันทึกเอกสารภายนอก" · ⋯ (ตั้งค่าทั้งหมด มีชื่อกำกับ) · ปุ่มสร้าง */}
+            {isWide && type === "quotation" && <Button startIcon={<AutoAwesomeRounded />} onClick={() => setImportOpen(true)} sx={{ textTransform: "none", fontWeight: FW.semi, height: 40, px: 1.75, borderRadius: 2, border: `1px solid ${C.line}`, color: C.text, bgcolor: C.white, "&:hover": { bgcolor: C.surface } }}>สร้างจากไฟล์</Button>}
             {isWide && <Button startIcon={<UploadFileRounded />} onClick={() => setExtOpen(true)} sx={{ textTransform: "none", fontWeight: FW.semi, height: 40, px: 1.75, borderRadius: 2, border: `1px solid ${C.line}`, color: C.text, bgcolor: C.white, "&:hover": { bgcolor: C.surface } }}>บันทึกเอกสารภายนอก</Button>}
             <Tooltip title="ตั้งค่าและคำสั่งอื่น"><IconButton onClick={(e) => setHeadMenu(e.currentTarget)} sx={ICON_BTN_SX} aria-label="ตั้งค่าและคำสั่งอื่น"><MoreHorizRounded /></IconButton></Tooltip>
             {createBtn}
@@ -440,7 +448,7 @@ export default function SalesDocList() {
           </MenuItem>,
           <Divider key="co-d" sx={{ my: 0.5 }} />,
         ]}
-        {headItems.filter((m) => !(isWide && m.key === "ext")).map((m) => <MenuItem key={m.key} onClick={() => { setHeadMenu(null); m.run(); }} sx={{ fontSize: FS.base, minHeight: 42 }}><ListItemIcon>{m.icon}</ListItemIcon>{m.label}</MenuItem>)}
+        {headItems.filter((m) => !(isWide && (m.key === "ext" || m.key === "import"))).map((m) => <MenuItem key={m.key} onClick={() => { setHeadMenu(null); m.run(); }} sx={{ fontSize: FS.base, minHeight: 42 }}><ListItemIcon>{m.icon}</ListItemIcon>{m.label}</MenuItem>)}
       </Menu>
 
       {!(isMobile && showSearch) && <MobileStatusPills items={pills} value={status} onChange={(v) => { setStatus(v); setPage(1); }} />}
@@ -654,6 +662,7 @@ export default function SalesDocList() {
       <DocColorsDialog open={colorOpen} canEdit={canAll} companyId={companyId} onClose={() => setColorOpen(false)} />
       <CompanyProfilesDialog open={companyOpen} canEdit={canAll} onClose={() => { setCompanyOpen(false); clearLists(); load({ silent: true }); }} />
       <CombineBillsDialog open={combineOpen} defaultKind={type === "receipt" ? "receipt" : "invoice"} onClose={() => setCombineOpen(false)} />
+      <QuoteImportDialog open={importOpen} onClose={() => setImportOpen(false)} />
       <ExternalDocDialog open={extOpen} type={type} onClose={() => setExtOpen(false)} onSaved={(doc) => { setExtOpen(false); clearLists(); primeDoc(doc._id, { doc }); navigate(docPath(type, doc._id)); }} />
       <Drawer anchor="bottom" open={coSheet} onClose={() => setCoSheet(false)}
         PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: "75dvh", pb: "calc(8px + env(safe-area-inset-bottom))" } }}>

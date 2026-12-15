@@ -494,6 +494,11 @@ export default function SalesDocEditor() {
           ...blank, customer: { ...blank.customer, ...seed.customer }, projectName: seed.projectName || "", jobTitle: seed.jobTitle || "", reference: seed.reference || "",
           ...(seed.items?.length ? { items: seed.items.map((it) => ({ ...emptyItem(), ...it })) } : {}),
           ...(seed.vatMode ? { vatMode: seed.vatMode } : {}),
+          // 📥 (15 ธ.ค. 2569) สร้างจากไฟล์ใบเสนอราคา — ส่วนลดท้ายบิล · อัตรา VAT · หัวบริษัทที่เลือก · บันทึกภายในว่ามาจากไฟล์ไหน
+          ...(seed.discount ? { discount: seed.discount, discountType: seed.discountType || "amount" } : {}),
+          ...(seed.vatRate ? { vatRate: seed.vatRate } : {}),
+          ...(seed.sellerCompanyId ? { sellerCompanyId: seed.sellerCompanyId } : {}),
+          ...(seed.internalNote ? { internalNote: seed.internalNote } : {}),
         });
         setDoc(null); return;
       }

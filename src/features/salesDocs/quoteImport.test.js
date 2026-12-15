@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { adjustItems, scaleBillDiscount, adjustLabel, vatModeOf } from "./quoteImport";
+
+const items = [
+  { description: "ตู้ควบคุม", qty: 2, unitPrice: 1500, discount: 0 },
+  { description: "สายไฟ", qty: 100, unitPrice: 25, discount: 100 },
+];
+
+describe("adjustItems", () => {
+  it("percent up/down", () => {
+    expect(adjustItems(items, { dir: "up", mode: "percent", value: 10 }).map((i) => i.unitPrice)).toEqual([1650, 27.5]);
+    expect(adjustItems(items, { dir: "down", mode: "percent", value: 10 }).map((i) => i.unitPrice)).toEqual([1350, 22.5]);
+  });
+  it("baht per unit never goes negative", () => {
+    expect(adjustItems(items, { dir: "down", mode: "baht", scope: "unit", value: 30 }).map((i) => i.unitPrice)).toEqual([1470, 0]);
+  });
+  it("baht for whole doc is spread by line share", () => {
+    const r = adjustItems(items, { dir: "up", mode: "baht", scope: "total", value: 550 });
+    const before = items.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+    const after = r.reduce((s, i) => s + i.qty * i.unitPrice, 0);
+    expect(after - before).toBeCloseTo(550, 2);
+  });
+  it("rounds unit price and keeps old price", () => {
+    const r = adjustItems(items, { dir: "up", mode: "percent", value: 7, round: 10 });
+    expect(r[0]).toMatchObject({ oldUnitPrice: 1500, unitPrice: 1610 });
+    expect(r[1].unitPrice).toBe(30);
+  });
+  it("scales line discount with price", () => {
+    expect(adjustItems(items, { dir: "up", mode: "percent", value: 20 })[1].discount).toBe(120);
+  });
+  it("no value = unchanged", () => {
+    expect(adjustItems(items, { dir: "up", mode: "percent", value: "" }).map((i) => i.unitPrice)).toEqual([1500, 25]);
+  });
+});
+
+describe("helpers", () => {
+  it("scaleBillDiscount", () => { expect(scaleBillDiscount(100, 1000, 1100)).toBe(110); expect(scaleBillDiscount(0, 1000, 1100)).toBe(0); });
+  it("adjustLabel", () => {
+    expect(adjustLabel({ dir: "up", mode: "percent", value: 10 })).toBe("+10%");
+    expect(adjustLabel({ dir: "down", mode: "baht", scope: "total", value: 2000 })).toBe("−2,000 บาททั้งใบ");
+    expect(adjustLabel({ value: 0 })).toBe("ราคาเดิม");
+  });
+  it("vatModeOf", () => {
+    expect(vatModeOf({ pricesIncludeVat: true })).toBe("inclusive");
+    expect(vatModeOf({ hasVat: false })).toBe("none");
+    expect(vatModeOf({ hasVat: true })).toBe("exclusive");
+  });
+});
