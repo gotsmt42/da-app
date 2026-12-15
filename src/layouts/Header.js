@@ -19,7 +19,7 @@ import {
   DropdownItem,
   Button,
 } from "reactstrap";
-import { hasValidAvatar } from "../shared/utils/user";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import useAppBadges from "@/shared/hooks/useAppBadges";
 import HeaderContactMenu from "./HeaderContactMenu";
 import HeaderSearch from "./HeaderSearch";
@@ -215,7 +215,6 @@ const Header = ({ toggleMobileSidebar }) => {
 
   const toggle = () => setDropdownOpen((prevState) => !prevState);
 
-  const initials = (userData?.fname?.charAt(0) || userData?.username?.charAt(0) || "U").toUpperCase();
 
   return (
     <Navbar light expand="md" className="fix-header">
@@ -399,26 +398,15 @@ const Header = ({ toggleMobileSidebar }) => {
           <div className="profile-img d-none d-lg-block">
             <Dropdown isOpen={dropdownOpen} toggle={toggle}>
               <DropdownToggle color="transparent" style={{ padding: 0, border: 'none' }}>
-                {hasValidAvatar(userData?.imageUrl) ? (
-                  <img
-                    src={userData.imageUrl}
-                    alt="profile"
-                    className="rounded-circle"
-                    width="38"
-                    height="38"
-                    style={{ objectFit: 'cover', border: `2px solid ${C.red}` }} // ✅ (4 พ.ย. 2569) วงแดงเหมือนรูปในเมนูข้าง
-                  />
-                ) : (
-                  <div className="header-avatar-fallback">{initials}</div>
-                )}
+                {/* 🎨 (15 ธ.ค. 2569 ผู้ใช้: "header แก้ให้สอดคล้อง และกดใช้ง่าย") รูป/ตัวอักษรสีประจำคนตัวเดียวกับหน้าแรก
+                    (UserAvatar) ขอบขาว + วงเส้นบาง — เดิมวงแดงหนา ดูคนละชุดกับปุ่มข้าง ๆ */}
+                <span className="header-avatar" title="บัญชีของฉัน">
+                  <UserAvatar user={userData} name={[userData?.fname, userData?.lname].filter(Boolean).join(" ") || user?.username} size={36} />
+                </span>
               </DropdownToggle>
               <DropdownMenu end className="modern-dropdown-menu">
                 <div className="dropdown-user-summary">
-                  {hasValidAvatar(userData?.imageUrl) ? (
-                    <img src={userData.imageUrl} alt="profile" className="dropdown-user-avatar" />
-                  ) : (
-                    <div className="header-avatar-fallback dropdown-user-avatar">{initials}</div>
-                  )}
+                  <UserAvatar user={userData} name={[userData?.fname, userData?.lname].filter(Boolean).join(" ") || user?.username} size={36} />
                   <div className="dropdown-user-text">
                     <span className="user-display-name">{user?.username || userData?.name}</span>
                     {/* ⚠️ ห้ามโชว์ค่าดิบอย่าง "admin" — ผู้ใช้เห็นชื่อสิทธิ์ภาษาไทยเท่านั้น (roles.js) */}
