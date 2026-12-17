@@ -16,11 +16,12 @@ import { mountThaiDatePickers } from "@/shared/components/mountThaiDatePickers";
 import { normTime } from "./timeFormat";
 import { bindJobInfo, readJobInfo } from "./jobInfoSection";
 import { domFormDraft } from "@/shared/utils/formDraft";
-import { WORK_VALUE_CSS, workValueInitial, workValueCardHtml, bindWorkValueCard, workerValuesSummaryHtml } from "./workValueCard";
+import { WORK_VALUE_CSS, workValueInitial, workValueCardHtml, bindWorkValueCard } from "./workValueCard";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import { createElement, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import SitePhotos from "@/shared/ui/SitePhotos";
+import { JOB_ACTIONS, jobActionSvg, jobLink, copyText } from "../jobMoreActions";
 import CheckInOutPanel from "@/features/attendance/components/CheckInOutPanel";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { can, seesOperationBoard } from "@/shared/utils/roles";
@@ -1077,6 +1078,18 @@ function injectStyles() {
     @keyframes ee-pop-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
     .swal2-popup.ee-pop-out { animation: ee-pop-out .15s ease-in forwards; }
     @keyframes ee-pop-out { to { opacity: 0; transform: translateY(10px); } }
+    /* 🃏 (17 ธ.ค. 2569) เปิดซ้อนบนหน้ารายละเอียดงาน: การ์ดเลื่อนขึ้นจากล่าง (ไม่จาง-กะพริบ) · ปิดแล้วเลื่อนลงกลับ
+       พื้นหลังมืดอ่อนกว่าปกติ เพราะมีพื้นมืดของหน้ารายละเอียดอยู่ข้างใต้แล้ว */
+    .swal2-container.ee-stacked.swal2-backdrop-show { background: rgba(15,23,42,.28) !important; }
+    .ee-stacked .swal2-popup.ee-pop-in { animation: ee-stack-in .34s cubic-bezier(.16,1,.3,1); }
+    @keyframes ee-stack-in { from { opacity: .6; transform: translateY(56px) scale(.985); } to { opacity: 1; transform: none; } }
+    .ee-stacked .swal2-popup.ee-pop-out { animation: ee-stack-out .22s cubic-bezier(.4,0,1,1) forwards; }
+    @keyframes ee-stack-out { to { opacity: 0; transform: translateY(48px) scale(.985); } }
+    @media (max-width: 600px) {
+      @keyframes ee-stack-in { from { transform: translateY(100%); } to { transform: none; } }
+      @keyframes ee-stack-out { from { transform: none; } to { transform: translateY(100%); } }
+    }
+    @media (prefers-reduced-motion: reduce) { .ee-stacked .swal2-popup.ee-pop-in, .ee-stacked .swal2-popup.ee-pop-out { animation-duration: .01s; } }
     #ee-modal-inner #ee-body > *, #ee-modal-inner #ee-head-meta, #ee-modal-inner #ee-head-status { transition: opacity .2s ease; }
     #ee-modal-inner.ee-booting #ee-body > *, #ee-modal-inner.ee-booting #ee-head-meta, #ee-modal-inner.ee-booting #ee-head-status { opacity: 0; }
     #ee-modal-inner.ee-booting #ee-body { position: relative; }
@@ -1299,6 +1312,212 @@ function injectStyles() {
       #ee-mapBtnText, #btnMoreActions .ee-btn-label { display: none; }
       #btnMoreActions { font-size:${FS.xxl} !important; letter-spacing: 1px; }
       #ee-more-menu { left: 12px; right: 12px; max-width: none; }
+    }
+
+    /* ══ 🎨 (17 ธ.ค. 2569 ผู้ใช้: "หน้า event ของช่างให้คล้ายรูปแบบของฝ่ายขาย แต่ข้อมูลครบแบบเดิม ปรับแค่การแสดงผล ไม่ดูรก")
+       ชั้นหน้าตาล่าสุด (วางท้ายสุด ชนะกฎเดิมด้วยลำดับ) — ไม่แตะโครง/id ที่โค้ดใช้งาน:
+       • หัว: ไอคอนงาน + บรรทัดเล็ก (ประเภท · ระบบ · ครั้งที่) + ป้ายสถานะ + ชื่อหน้างานตัวใหญ่ + ลูกค้า/เลขงาน
+       • แถวคน/วันที่: ไม่มีกล่องเทาซ้อน ไม่มีอีโมจิ — ป้ายเล็กเทา + ค่า คั่นด้วยเส้นบาง
+       • การ์ด: หัวข้อตัวหนาอย่างเดียว (ซ่อนไอคอนอีโมจิ/คำอธิบายยาว) · ป้าย "แก้ไขได้" เป็นตัวเทาเล็ก
+       • ช่องที่แก้ไม่ได้ แสดงเป็น "ข้อความ" แบบแถวข้อมูลของฝ่ายขาย ไม่ใช่กล่องกรอกสีเทา ══ */
+    .swal-edit-event #ee-status-header { border-top: 0 !important; padding: 14px 16px 12px 20px; gap: 12px; align-items: flex-start; }
+    #ee-hd-icon {
+      width: 44px; height: 44px; border-radius: 12px; flex-shrink: 0; display: grid; place-items: center;
+      background: var(--ee-status-soft, ${C.fill}); color: var(--ee-status, ${C.muted}); border: 1px solid var(--ee-status-line, ${C.line});
+    }
+    .swal-edit-event #ee-status-title { gap: 1px; }
+    .ee-hd-kicker { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+    .ee-hd-type { font-size:${FS.sm}; font-weight:${FW.semi}; color: var(--ee-status, ${C.muted}); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .swal-edit-event #ee-status-title #ee-head-mini { display: inline-flex !important; opacity: 1 !important; animation: none; max-width: none; padding: 1px 9px 1px 7px; font-size:${FS.xs}; }
+    .swal-edit-event #ee-head-mini svg { width: 13px; height: 13px; }
+    .swal-edit-event #ee-status-title h3 { font-size: 19px; font-weight:${FW.bold}; color: ${C.ink}; line-height: 1.3; -webkit-line-clamp: 1; }
+    .ee-hd-sub { font-size:${FS.sm}; color: ${C.muted}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ee-head--compact .ee-hd-sub { display: none; }
+    .ee-head--compact #ee-hd-icon { width: 34px; height: 34px; }
+    .swal-edit-event #ee-close-btn, .swal-edit-event #ee-copy-btn { background: ${C.white}; border: 1px solid ${C.line}; color: ${C.muted}; }
+
+    /* แถวคน/วันที่ — แถวข้อมูลเรียบ ไม่มีกล่องเทาซ้อน */
+    .swal-edit-event #ee-head-details { padding: 2px 16px 12px 20px; }
+    .swal-edit-event #ee-head-meta { gap: 0; border: 1px solid ${C.line}; border-radius: 12px; overflow: hidden; }
+    .swal-edit-event .ee-hm-item { background: ${C.white}; border: 0; border-radius: 0; padding: 8px 12px; box-shadow: inset -1px 0 0 ${C.line}; }
+    .swal-edit-event .ee-hm-item:last-child { box-shadow: none; }
+    .swal-edit-event .ee-hm-label i { display: none; }
+    .swal-edit-event .ee-hm-label { color: ${C.faint}; font-weight:${FW.medium}; }
+    @media (max-width: 1000px) { .swal-edit-event .ee-hm-item--date { box-shadow: inset 0 1px 0 ${C.line}; } }
+    @media (max-width: 600px) { .swal-edit-event .ee-hm-item { box-shadow: inset 0 -1px 0 ${C.line}; } .swal-edit-event .ee-hm-item:last-child { box-shadow: none; } }
+    /* สถานะเห็นที่ป้ายบนหัวแล้ว — ซ่อนช่องเลือกที่ล็อกอยู่ (ยังอยู่ในฟอร์ม · แอดมินกด "แก้สถานะ" แล้วโผล่กลับมา) */
+    .swal-edit-event #ee-head-status:has(#editStatus:disabled) #ee-status-select-wrap,
+    .swal-edit-event #ee-head-status:has(#editStatus:disabled) #ee-status-icon { display: none !important; }
+
+    /* การ์ด — หัวข้อตัวหนาอย่างเดียว */
+    .swal-edit-event .ee-card { border-radius: 14px; box-shadow: none; }
+    .swal-edit-event .ee-card-ico { display: none !important; }
+    .swal-edit-event .ee-card-titles h4 { font-size: 15px; }
+    .swal-edit-event .ee-card-titles p, .swal-edit-event .ee-kg .ee-key-card .ee-card-titles p { display: none !important; }
+    .swal-edit-event .ee-card-badge { background: none; border: 0; padding: 0; color: ${C.faint}; font-weight:${FW.medium}; }
+    .swal-edit-event .ee-zone-title { color: ${C.ink}; font-size:${FS.md}; margin: 18px 2px 8px; }
+
+    /* ช่องที่แก้ไม่ได้ = ข้อความ (แบบแถวข้อมูลของฝ่ายขาย) */
+    .swal-edit-event .ee-form .ee-field input:disabled,
+    .swal-edit-event .ee-form .ee-field select:disabled,
+    .swal-edit-event .ee-form .ee-field textarea:disabled {
+      background: transparent !important; border-color: transparent !important; box-shadow: none !important;
+      padding-left: 0 !important; color: ${C.ink} !important; -webkit-text-fill-color: ${C.ink}; opacity: 1 !important;
+      font-weight:${FW.semi}; background-image: none !important; cursor: default;
+    }
+    .swal-edit-event .ee-form .ee-field .ts-wrapper.disabled .ts-control {
+      background: transparent !important; border-color: transparent !important; padding-left: 0 !important; opacity: 1 !important;
+    }
+    .swal-edit-event .ee-form .ee-field .ts-wrapper.disabled .ts-control .item { color: ${C.ink}; font-weight:${FW.semi}; }
+    .swal-edit-event .ee-form .ee-field:has(:disabled) label { color: ${C.faint}; font-weight:${FW.medium}; }
+    /* หัวหมวด (แบบหัวข้อหน้านัดฝ่ายขาย): ไอคอนเทา + ชื่อหมวดตัวหนา · ไม่มีเส้นยาวต่อท้าย */
+    .swal-edit-event .ee-zone-title { align-items: center; gap: 8px; }
+    .swal-edit-event .ee-zone-title::after { display: none; }
+    .swal-edit-event .ee-zone-title::before {
+      content: ""; width: 18px; height: 18px; flex-shrink: 0; background: ${C.muted};
+      -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; -webkit-mask-size: contain; mask-size: contain;
+    }
+    .swal-edit-event .ee-zone--site > .ee-zone-title::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z'/%3E%3C/svg%3E"); }
+    .swal-edit-event .ee-zone--team > .ee-zone-title::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z'/%3E%3C/svg%3E"); }
+    .swal-edit-event .ee-zone--work > .ee-zone-title::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 18h12v-2H3v2zM3 6v2h18V6H3zm0 7h18v-2H3v2z'/%3E%3C/svg%3E"); }
+    .swal-edit-event .ee-zone--info > .ee-zone-title::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 7V3H2v18h20V7H12zM6 19H4v-2h2v2zm0-4H4v-2h2v2zm0-4H4V9h2v2zm0-4H4V5h2v2zm4 12H8v-2h2v2zm0-4H8v-2h2v2zm0-4H8V9h2v2zm0-4H8V5h2v2zm10 12h-8v-2h2v-2h-2v-2h2v-2h-2V9h8v10z'/%3E%3C/svg%3E"); }
+    .swal-edit-event .ee-zone--other > .ee-zone-title::before { -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'/%3E%3C/svg%3E"); mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 10c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm12 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm-6 0c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'/%3E%3C/svg%3E"); }
+    /* ลิงก์ "เปิดหน้าการดำเนินงาน / หน้างานของฉัน" — แถวบางลง ไม่ใหญ่เท่าการ์ดเนื้อหา */
+    .swal-edit-event .ee-link-card { padding: 10px 14px !important; border-radius: 12px; }
+    /* แถว "แก้สถานะ · สร้างโดย" — บรรทัดเล็ก ไม่กินที่ */
+    .swal-edit-event #ee-head-status { padding-top: 0; border-top: 0; min-height: 0; }
+    /* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ให้คล้ายกันกับของฝ่ายขาย") ข้อมูลที่แก้ไม่ได้ = แถว "ป้าย | ค่า" มีเส้นคั่น แบบการ์ดข้อมูลนัดหมายของฝ่ายขาย
+       (ช่องที่แก้ได้ยังเป็นกล่องกรอกเหมือนเดิม) */
+    .swal-edit-event .ee-form .ee-field:has(> input:disabled, > select:disabled, > .ts-wrapper.disabled) {
+      display: grid !important; grid-template-columns: 112px minmax(0, 1fr); align-items: center; column-gap: 12px;
+      margin: 0 !important; padding: 4px 0; border-bottom: 1px solid ${C.fill};
+    }
+    .swal-edit-event .ee-form .ee-field:has(> input:disabled, > select:disabled, > .ts-wrapper.disabled) > label { margin: 0 !important; font-size:${FS.sm}; }
+    .swal-edit-event .ee-form .ee-field:has(> input:disabled, > select:disabled, > .ts-wrapper.disabled) > .ee-hint { grid-column: 2; }
+    .swal-edit-event .ee-form .ee-field:has(> input:disabled, > select:disabled, > .ts-wrapper.disabled) .req { display: none; }
+    .swal-edit-event .ee-form .ee-info-grid:has(> .ee-field > :disabled) { row-gap: 0 !important; margin-bottom: 0 !important; }
+    .swal-edit-event .ee-form .ee-field > input:disabled, .swal-edit-event .ee-form .ee-field > select:disabled { min-height: 32px !important; height: auto !important; padding-top: 4px !important; padding-bottom: 4px !important; }
+    @media (max-width: 600px) {
+      .swal-edit-event .ee-form .ee-field:has(> input:disabled, > select:disabled, > .ts-wrapper.disabled) { grid-template-columns: 96px minmax(0, 1fr); }
+    }
+    /* งานที่ทำ: รายละเอียดงาน | ไฟล์แนบ/รูปหน้างาน คู่กันในแถวเดียว (แบบ ข้อมูลนัดหมาย | รูปหน้างาน ของฝ่ายขาย) · มูลค่าเต็มแถว */
+    @container eecols (min-width: 860px) {
+      .swal-edit-event .ee-zone--work > .ee-kg:has(> .ee-key-files) { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 12px; align-items: stretch; }
+      .swal-edit-event .ee-zone--work > .ee-kg:has(> .ee-key-files) > :not(:first-child):not(.ee-key-files) { grid-column: 1 / -1; }
+      .swal-edit-event .ee-zone--work .ee-key-files > .ee-card-body { height: 100%; box-sizing: border-box; }
+    }
+    /* 🗺️ แผนที่บนสุดแทนการ์ดแผนที่แบบพับในหมวด "หน้างาน" (ไม่แสดงซ้ำ 2 ที่) · ผู้ติดต่อเต็มแถว */
+    .swal-edit-event #ee-siteMapMount { margin-bottom: 12px; }
+    .swal-edit-event #ee-siteMapMount:not(:empty) ~ .ee-cols #ee-mapCard { display: none !important; }
+    .swal-edit-event #ee-siteMapMount:not(:empty) ~ .ee-cols .ee-zone--site > .ee-kg { display: flex !important; flex-direction: column; }
+    /* ✅ (17 ธ.ค. 2569 ผู้ใช้: "หน้า edit ให้เปิดมาแล้วเห็นรายละเอียดงานเลย ให้สะดวกต่อการดู")
+       ลำดับ: งานที่ทำ (รายละเอียด · อุปกรณ์ · ไฟล์) → ข้อมูลงาน → หน้างาน/ผู้ติดต่อ → ทีมและวันเวลา → อื่นๆ */
+    /* 📅 (17 ธ.ค. 2569 ผู้ใช้: "แก้ไขวันที่ให้มาอยู่บน" · "มาไว้ช่องว่างตรงนี้ จัดให้พอดี ไม่รก")
+       → "เอาไว้ข้างสถานะสิ ตรงว่าง": เปิดซ้อน = ช่องวันเข้างาน (#ee-hm-date) อยู่แถวเดียวกับปุ่มแก้สถานะ (ย้าย DOM ตอน didOpen) */
+    #ee-modal-inner #ee-head-status > #ee-hm-date { display: flex; flex-direction: row; align-items: center; gap: 8px; flex: 0 1 330px; min-width: 0;
+      padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+    #ee-modal-inner #ee-head-status > #ee-hm-date .ee-hm-label { flex: none; font-size:${FS.sm}; color: ${C.muted}; }
+    #ee-modal-inner #ee-head-status > #ee-hm-date .ee-hm-dates { flex: 1 1 auto; min-width: 0; }
+    #ee-modal-inner #ee-head-status:has(> #ee-hm-date:not([style*="none"])) .ee-status-unlock { height: 40px !important; }
+    .ee-stacked #ee-singleDateSection { display: none !important; }
+    .ee-stacked .ee-card-body:has(> #ee-singleDateSection) > #ee-singleDateSection ~ .ee-info-grid { grid-column: 1 / -1; }
+    @media (max-width: 600px) {
+      #ee-modal-inner #ee-head-status > #ee-hm-date { flex: 1 1 0; }
+      #ee-modal-inner #ee-head-status > #ee-hm-date .ee-hm-label { display: none; }
+    }
+    @media (max-width: 600px) { .swal-edit-event .ee-long-m { display: none; } }
+    .swal-edit-event .ee-zone--work { order: 1; } .swal-edit-event .ee-zone--info { order: 2; } .swal-edit-event .ee-zone--site { order: 3; } .swal-edit-event .ee-zone--team { order: 4; } .swal-edit-event .ee-zone--other { order: 5; }
+    /* ✅ (17 ธ.ค. 2569 ผู้ใช้: "ส่วนบนยังดูไม่ลงตัว") ส่วนบน = แถบคน/วันที่ 1 แถว + แถวเครื่องมือบาง 1 แถว
+       ซ้าย "สร้างโดย …" · ขวา [แก้สถานะ] [เปิดหน้าการดำเนินงาน ›] ปุ่มขนาดเดียวกัน · ไม่มีการ์ดลิงก์ใหญ่ใต้ขั้นตอนแล้ว */
+    #ee-modal-inner #ee-head-status { padding-top: 10px; border-top: 0; gap: 8px; align-items: center; }
+    #ee-modal-inner #ee-head-status .ee-head-owner { order: -1; margin-left: 0 !important; margin-right: auto; }
+    #ee-modal-inner #ee-head-status .ee-status-unlock,
+    #ee-modal-inner #ee-head-status .ee-head-link {
+      flex: 0 0 auto; width: auto !important; height: 34px; min-height: 0; padding: 0 12px !important; margin: 0;
+      display: inline-flex; align-items: center; gap: 6px; border: 1px solid ${C.line}; border-radius: 9px; background: ${C.white};
+      box-shadow: none; font: inherit; font-size:${FS.sm}; font-weight:${FW.semi}; color: ${C.text}; cursor: pointer; white-space: nowrap;
+    }
+    #ee-modal-inner #ee-head-status .ee-status-unlock:hover,
+    #ee-modal-inner #ee-head-status .ee-head-link:hover { border-color: ${C.blue}; color: ${C.blue}; background: ${C.white}; }
+    #ee-modal-inner #ee-head-status .ee-head-link .ee-link-ico { width: auto; height: auto; background: none; border: 0; padding: 0; color: inherit; display: inline-flex; }
+    #ee-modal-inner #ee-head-status .ee-head-link .ee-link-ico svg { width: 15px; height: 15px; }
+    #ee-modal-inner #ee-head-status .ee-head-link .ee-link-text { display: inline; }
+    #ee-modal-inner #ee-head-status .ee-head-link .ee-link-text b { font-size:${FS.sm}; font-weight:${FW.semi}; color: inherit; }
+    #ee-modal-inner #ee-head-status .ee-head-link small { display: none; }
+    #ee-modal-inner #ee-head-status .ee-head-link .ee-link-arrow { font-size: 16px; line-height: 1; color: inherit; margin: 0; }
+    #ee-modal-inner .ee-zone--nav:not(:has(button)) { display: none !important; }
+    /* หัวการ์ด: ป้ายวันที่/เลขงาน · ปุ่มพับ/ปิด เป็นปุ่มกลมเรียบ ไม่มีกรอบ (แบบหน้ารายละเอียดงาน) */
+    .swal-edit-event .ee-hd-sub { margin-top: 1px; }
+    .ee-hd-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .ee-hd-pill { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 999px; background: ${C.fill}; color: ${C.text}; font-size:${FS.xs}; font-weight:${FW.semi}; white-space: nowrap; }
+    .ee-hd-pill svg { color: ${C.muted}; }
+    .ee-head--compact .ee-hd-meta { display: none; }
+    #ee-modal-inner #ee-close-btn, #ee-modal-inner #ee-head-toggle {
+      width: 36px !important; height: 36px !important; border-radius: 50% !important; border: 0 !important; background: transparent !important;
+      color: ${C.muted} !important; display: grid !important; place-items: center; padding: 0 !important; box-shadow: none !important;
+    }
+    #ee-modal-inner #ee-close-btn:hover, #ee-modal-inner #ee-head-toggle:hover { background: ${C.fill} !important; color: ${C.ink} !important; }
+    /* 🧹 เปิดซ้อนจากหน้ารายละเอียด (container .ee-stacked) — ตัดส่วนที่หน้ารายละเอียดแสดง/จัดการอยู่แล้ว:
+       ป้ายวันที่/เลขงานบนหัว · ทางลัดวันเข้างาน (แก้ที่การ์ด "วันที่และเวลา" ตัวจริงด้านล่าง) · แผนที่ในหมวดหน้างาน */
+    .ee-stacked .ee-hd-meta, .ee-stacked #ee-head-meta > #ee-hm-date, .ee-stacked #ee-mapCard { display: none !important; }
+    .ee-stacked .ee-zone--site > .ee-kg { display: flex !important; flex-direction: column; }
+    /* "งานที่ทำ" เป็นหมวดแรก (order 1) แต่ไม่ใช่ลูกตัวแรกใน DOM — ไม่ให้มีช่องว่างโล่งเหนือหัวหมวด */
+    #ee-modal-inner .ee-zone--work > .ee-zone-title { margin-top: 8px !important; }
+    @media (max-width: 600px) {
+      .ee-hd-meta { gap: 5px; margin-top: 5px; }
+      .ee-hd-pill { height: 22px; padding: 0 8px; gap: 4px; font-size:${FS.micro}; }
+      .ee-hd-pill svg { width: 12px; height: 12px; }
+    }
+    /* ⋯ เมนูเพิ่มเติม — ไอคอนเส้นเทาชุดเดียวกับหน้ารายละเอียด · หัวกลุ่มตัวเล็ก · คำอธิบายบรรทัดล่าง */
+    #ee-more-menu { min-width: 280px; text-align: left; }
+    #ee-more-menu .ee-more-group { padding: 8px 12px 2px; font-size:${FS.micro}; font-weight:${FW.bold}; color: ${C.faint}; text-align: left; }
+    #ee-more-menu .ee-more-item { width: 100%; min-height: 48px; padding: 7px 12px !important; line-height: 1.35 !important; white-space: normal !important; height: auto !important; }
+    #ee-more-menu .ee-more-item-text { flex: 1 1 auto; gap: 2px; line-height: 1.4 !important; font-size:${FS.base}; }
+    #ee-more-menu .ee-more-item-text small { line-height: 1.35 !important; }
+    #ee-more-menu .ee-more-sep { border: 0; border-top: 1px solid ${C.fill}; margin: 4px 2px; }
+    #ee-more-menu .ee-more-item { display: flex !important; align-items: center; gap: 10px; text-align: left; }
+    #ee-more-menu .ee-more-ico { flex: 0 0 auto; display: inline-flex; color: ${C.muted}; }
+    #ee-more-menu .ee-more-item--danger .ee-more-ico { color: ${C.red}; }
+    #ee-more-menu .ee-more-item-text { display: flex; flex-direction: column; min-width: 0; font-weight:${FW.semi}; color: inherit; }
+    #ee-more-menu .ee-more-item-text b { font-weight:${FW.semi}; }
+    #ee-more-menu .ee-more-item-text small { font-size:${FS.xs}; font-weight:${FW.regular}; color: ${C.muted}; }
+    #ee-more-menu .ee-more-item-text small:empty { display: none; }
+    /* 💰 การ์ด "มูลค่างาน" — 2 ช่องเคียงกัน หัวช่องตัวหนา + คำอธิบายบรรทัดเดียว · จอแคบเรียงลง */
+    #ee-modal-inner .ee-val-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    #ee-modal-inner .ee-val-grid--one { grid-template-columns: minmax(0, 1fr); }
+    #ee-modal-inner .ee-val-col { min-width: 0; padding: 12px 14px; border: 1px solid ${C.line}; border-radius: 12px; background: ${C.surface}; }
+    #ee-modal-inner .ee-val-head { display: flex; flex-direction: column; gap: 1px; margin-bottom: 8px; }
+    #ee-modal-inner .ee-val-head b { font-size:${FS.base}; font-weight:${FW.bold}; color: ${C.ink}; }
+    #ee-modal-inner .ee-val-head span { font-size:${FS.xs}; color: ${C.muted}; }
+    #ee-modal-inner .ee-val-col .ee-field--money { margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important; }
+    #ee-modal-inner .ee-val-col .ee-value-box, #ee-modal-inner .ee-val-col .ee-money-input { background: ${C.white}; }
+    #ee-modal-inner .ee-val-col .ee-vat-seg { margin-top: 8px; }
+    #ee-modal-inner .ee-val-col .ee-money-input { min-height: 46px; box-sizing: border-box; border-radius: 10px; display: flex; align-items: center; }
+    #ee-modal-inner .ee-val-col .ee-money-input input { font-size:${FS.md}; font-weight:${FW.semi}; height: 44px; }
+    @media (max-width: 600px) { #ee-modal-inner .ee-val-grid { grid-template-columns: minmax(0, 1fr); } }
+    /* หัวหมวดเหลือชื่ออย่างเดียว (คำอธิบายเล็กสีจางต่อท้ายทำให้ดูรก) · ระยะห่างระหว่างหมวดเท่ากันทุกหมวด */
+    #ee-modal-inner .ee-zone-title small { display: none !important; }
+    #ee-modal-inner .ee-zone-title { margin: 22px 2px 10px !important; }
+    #ee-modal-inner .ee-zone:first-child > .ee-zone-title { margin-top: 6px !important; }
+    /* แถบคน/วันที่: กล่องแบ่งความกว้างกันเต็มแถวเสมอ (เดิมตายตัว 4 คอลัมน์ — งานที่ไม่มีช่อง "รูปแบบงาน" เหลือช่องว่างด้านขวา) */
+    @media (min-width: 1001px) {
+      #ee-modal-inner #ee-head-meta { display: flex !important; }
+      #ee-modal-inner #ee-head-meta > .ee-hm-item { flex: 1 1 0; min-width: 0; }
+      #ee-modal-inner #ee-head-meta > .ee-hm-item--date { flex: 1.3 1 0; }
+    }
+    /* ช่องวันเข้างานยืดเต็มกล่อง ไม่เหลือที่ว่างด้านขวา */
+    #ee-modal-inner #ee-head-meta .ee-hm-dates, #ee-modal-inner #ee-head-meta .ee-hm-daterow .ee-field { width: 100%; }
+    #ee-modal-inner #ee-head-meta .ee-hm-daterow input { width: 100% !important; box-sizing: border-box; }
+    @media (max-width: 600px) {
+      #ee-modal-inner #ee-head-status .ee-head-owner { flex: 1 1 100%; order: 10; margin: 0; }
+      #ee-modal-inner #ee-head-status .ee-head-link { flex: 1 1 auto; justify-content: center; }
+    }
+    /* มือถือ: ชื่อหน้างานยาวได้ 2 บรรทัด · ซ่อนไอคอนงานให้ชื่อมีที่ */
+    @media (max-width: 600px) {
+      #ee-hd-icon { display: none; }
+      .swal-edit-event #ee-status-title h3 { font-size: 17px; -webkit-line-clamp: 2; }
+      .ee-hd-sub { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+      .ee-head--compact .ee-hd-kicker { display: none; }
     }
   `;
   document.head.appendChild(style);
@@ -1560,6 +1779,11 @@ let isSavingEdit = false;
 
 export const getEditEvent = async ({
   navigate,
+  // ✅ (17 ธ.ค. 2569 ผู้ใช้: "แอนิเมชันเปลี่ยนหน้าดูไม่สมูท อาจจะทำเป็นเด้งการ์ดมาซ้อน")
+  //    stacked = เปิดซ้อนบนหน้ารายละเอียดงาน (ServiceJobDialog) — การ์ดเลื่อนขึ้นมาทับ · onOpened/onClosed แจ้งกลับให้หน้าล่างถอย/กลับมา
+  stacked = false,
+  onOpened,
+  onClosed,
   events,
   fetchEventsFromDB,
   fetchLookupOptions,
@@ -2104,10 +2328,11 @@ export const getEditEvent = async ({
   const canServiceReport = Boolean(onOpenServiceReport && canViewOperation);
   const hasServiceReport = canServiceReport && (siblingHasReport || reportFilesOf(ev).length > 0);
   const srStatusText = { draft: "ร่าง", confirmed: "ยืนยันแล้ว" }[ev.extendedProps?.serviceReportAi?.status] || "";
-  const hasMoreActions = Boolean(
-    canViewOperation || canRequestAdvance || canRequestOt || !readOnly || (canEditDocFields && onOpenDeliveryNote)
-      || canAttachToContract || canDeleteEvent
-  );
+  // ✅ (17 ธ.ค. 2569) มี "คัดลอกลิงก์งาน" ให้ทุกคนเสมอ → เมนูเพิ่มเติมมีทุกงาน
+  //    เปิดซ้อนจากหน้ารายละเอียด (stacked) = เหลือเฉพาะเมนูที่ต้องใช้ข้อมูลในฟอร์ม (เบิกตามช่วงวัน · ย้ายเข้าสัญญา)
+  //    ที่เหลือ (เบิก/OT/เอกสาร/คัดลอก/ลบ) อยู่ที่ "⋯ เพิ่มเติม" ของหน้ารายละเอียดแล้ว — ไม่ซ้ำ 2 ที่
+  const STACKED_MORE_IDS = ["btnAdvanceByRange", "btnAttachContract"];
+  const hasMoreActions = stacked ? Boolean((canRequestAdvance && hasSiblings) || canAttachToContract) : true;
   const titleValues = (jobTypes?.items || []).map((t) => t.name);
   const systemValues = (systemTypes?.items || []).map((s) => s.name);
   const teamValues = employeeList.map((e) => e.fname);
@@ -2158,13 +2383,27 @@ export const getEditEvent = async ({
        ตอนนี้: แถบชื่องานค้างบนสุด · รายละเอียดหัวกล่อง (ผู้รับผิดชอบ/ทีม/วันที่/สถานะ) อยู่ "ในกล่องเลื่อน"
        เลื่อนไปพร้อมเนื้อหาเป็นธรรมชาติ ไม่มีการกระโดด · เลื่อนพ้นแล้วป้ายสถานะเล็กขึ้นบนแถบแทน -->
   <div id="ee-status-header">
+    ${/* 🎨 (17 ธ.ค. 2569 ผู้ใช้: "หน้า event ของช่างให้คล้ายรูปแบบของฝ่ายขาย · ข้อมูลครบเหมือนเดิม ปรับแค่การแสดงผล")
+         หัวแบบหน้านัดของฝ่ายขาย: ไอคอนงาน · บรรทัดเล็ก "ประเภท · ระบบ · ครั้งที่" + ป้ายสถานะ · ชื่อหน้างานตัวใหญ่ · ลูกค้า/เลขงาน */""}
+    <span id="ee-hd-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22"><path fill="currentColor" d="M22.7 19l-9.1-9.1c.9-2.3.4-5-1.5-6.9-2-2-5-2.4-7.4-1.3L9 6 6 9 1.6 4.7C.4 7.1.9 10.1 2.9 12.1c1.9 1.9 4.6 2.4 6.9 1.5l9.1 9.1c.4.4 1 .4 1.4 0l2.3-2.3c.5-.4.5-1.1.1-1.4z"/></svg></span>
     <div id="ee-status-title">
-      <h3><span >${attrHtml(eventTitle)} · ${attrHtml(eventSystem)} ${eventTime ? `· ครั้งที่ ${attrHtml(formatRoundLabel(eventTime, eventVisitCount, ev))}` : ""}</span></h3>
+      <div class="ee-hd-kicker">
+        <span class="ee-hd-type">${[eventTitle, eventSystem].filter(Boolean).map(attrHtml).join(" · ")}${eventTime ? ` · ครั้งที่ ${attrHtml(formatRoundLabel(eventTime, eventVisitCount, ev))}` : ""}</span>
+        <span id="ee-head-mini" title="สถานะงาน">${cfg0.icon}<span id="ee-head-mini-text">${attrHtml(eventStatus || "กำลังรอยืนยัน")}</span></span>
+      </div>
+      <h3><span>${attrHtml(eventSite || eventCompany || eventTitle)}</span></h3>
+      ${/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวการ์ด event จัดให้ลงตัว สวยงามกว่านี้") แบบเดียวกับหัวหน้ารายละเอียดงาน (ServiceJobDialog):
+           ลูกค้าบรรทัดเดียว · ป้ายเล็ก วันเข้างาน / เลขงาน (ไม่ตัดคำกลางเลขงาน) */""}
+      ${eventCompany && eventCompany !== eventSite ? `<div class="ee-hd-sub">${attrHtml(eventCompany)}</div>` : ""}
+      <div class="ee-hd-meta">
+        <span class="ee-hd-pill"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M19 4h-1V3c0-.55-.45-1-1-1s-1 .45-1 1v1H8V3c0-.55-.45-1-1-1s-1 .45-1 1v1H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2m0 15c0 .55-.45 1-1 1H6c-.55 0-1-.45-1-1V9h14z"/></svg>${attrHtml(eventStart.format("YYYY-MM-DD") === formattedEnd
+          ? `${["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."][eventStart.day()]} ${formatThai(eventStart, "D MMM YYYY")}`
+          : `${formatThai(eventStart, "D MMM")} – ${formatThai(moment(formattedEnd), "D MMM YYYY")}`)}</span>
+        ${ev.extendedProps?.jobNo ? `<span class="ee-hd-pill"><svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M20 10c0-.55-.45-1-1-1h-3V6c0-.55-.45-1-1-1s-1 .45-1 1v3h-4V6c0-.55-.45-1-1-1s-1 .45-1 1v3H5c-.55 0-1 .45-1 1s.45 1 1 1h3v4H5c-.55 0-1 .45-1 1s.45 1 1 1h3v3c0 .55.45 1 1 1s1-.45 1-1v-3h4v3c0 .55.45 1 1 1s1-.45 1-1v-3h3c.55 0 1-.45 1-1s-.45-1-1-1h-3v-4h3c.55 0 1-.45 1-1m-6 5h-4v-4h4z"/></svg>${attrHtml(ev.extendedProps.jobNo)}</span>` : ""}
+      </div>
     </div>
-    <span id="ee-head-mini" title="สถานะงาน">${cfg0.icon}<span id="ee-head-mini-text">${attrHtml(eventStatus || "กำลังรอยืนยัน")}</span></span>
     <button id="ee-head-toggle" type="button" title="พับ/กางหัวข้อ" aria-expanded="true"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    ${canCopyEvent ? `<button id="ee-copy-btn" title="คัดลอกงานนี้">📋</button>` : ""}
-    <button id="ee-close-btn" title="ปิด">✕</button>
+    <button id="ee-close-btn" title="ปิด" aria-label="ปิด"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M18.3 5.71a.996.996 0 0 0-1.41 0L12 10.59 7.11 5.7A.996.996 0 1 0 5.7 7.11L10.59 12 5.7 16.89a.996.996 0 1 0 1.41 1.41L12 13.41l4.89 4.89a.996.996 0 1 0 1.41-1.41L13.41 12l4.89-4.89c.38-.38.38-1.02 0-1.4"/></svg></button>
   </div>
 
   <div id="ee-scroll">
@@ -2227,9 +2466,17 @@ export const getEditEvent = async ({
     ${/* ✅ (10 ต.ค. 2569 ผู้ใช้: "ให้มีปุ่มกดเช็คอินงานในหน้า editEvent ได้ด้วย จุดวางให้มองง่ายชัดเจน")
          บนสุดของเนื้อหา — กล่อง "ขั้นตอนของฉัน" ตัวเดียวกับการ์ดงาน (รับทราบ → เช็คอิน → เช็คเอาต์ → ขอปิดงาน)
          แสดงเฉพาะช่างที่อยู่ในงาน / งานที่มีบันทึกเข้า-ออกแล้ว (คอมโพเนนต์ตัดสินเอง ไม่มีอะไร = ไม่กินที่) */""}
-    ${ev.extendedProps?.department === "sales" ? "" : `<div id="ee-checkinMount" data-no-draft></div>`}
+    ${/* 🗺️ (17 ธ.ค. 2569) แผนที่ใหญ่บนสุดย้ายไปอยู่หน้ารายละเอียดงาน (ServiceJobDialog) แล้ว —
+         ผู้ใช้: "หน้า edit ให้เปิดมาแล้วเห็นรายละเอียดงานเลย" → ฟอร์มแก้ไขขึ้นต้นด้วย "งานที่ทำ" ไม่มีแผนที่บังด้านบน
+         (แผนที่แบบพับยังอยู่ในหมวด "หน้างาน" เหมือนเดิม) */""}
+    ${/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "เวลากดหน้าแก้ไขไม่ต้องมีแสดงสายดำเนินงาน มันดูรก กินพื้นที่ ให้แสดงหน้าแรกพอ")
+         เปิดซ้อนจากหน้ารายละเอียดงาน (stacked) = ไม่มีแถบขั้นตอน/ปุ่มรับทราบ-เข้างาน — อยู่ที่หน้ารายละเอียดข้างใต้แล้ว
+         (เปิดฟอร์มตรงจากเมนูคลิกขวา ยังมีเหมือนเดิม เพราะไม่มีหน้ารายละเอียดให้กด) */""}
+    ${ev.extendedProps?.department === "sales" || stacked ? "" : `<div id="ee-checkinMount" data-no-draft></div>`}
     ${/* ✅ (26 ต.ค. 2569 ผู้ใช้: "อยากให้การแสดงแบบนี้ไปอยู่ใน editEvent ด้วย") กล่องสรุปเอกสารประจำงาน ตัวเดียวกับการ์ดหน้าการดำเนินงาน */""}
-    ${ev.extendedProps?.department === "sales" || ev.extendedProps?.unscheduled ? "" : `<div id="ee-docsMount" data-no-draft></div>`}
+    ${/* 🧹 (17 ธ.ค. 2569) เปิดซ้อนจากหน้ารายละเอียด = ไม่มีกล่องเอกสารประจำงานซ้ำ (หน้ารายละเอียดมีตัวเดียวกัน · เงื่อนไข docsUnlocked เดียวกัน)
+         ฟอร์มเปิดมาเจอ "งานที่ทำ" ทันที */""}
+    ${ev.extendedProps?.department === "sales" || ev.extendedProps?.unscheduled || stacked ? "" : `<div id="ee-docsMount" data-no-draft></div>`}
 
     <!-- ✅ สถานะอนุมัติ — อยู่บนสุดของฟอร์ม เหนือกล่องสัญญาด้วยซ้ำ เพราะเป็นข้อเท็จจริงสำคัญที่สุดของ
          งานนี้ตอนยังไม่ approved (งานที่สร้างโดยคนที่ไม่ใช่แอดมิน/manager ต้องรอการอนุมัติก่อน) -->
@@ -2306,11 +2553,11 @@ export const getEditEvent = async ({
         /* 🔁 (28 พ.ย. 2569 ผู้ใช้: "ถ้างานมันยืนตรงนี้ก็ดูแหว่งๆ โล่งๆ") ผู้ปฏิบัติงาน / วันที่และเวลา ไม่จับคู่กันแล้ว
            (ช่วงวันที่หลายช่วงทำให้การ์ดวันที่สูงกว่ามาก การ์ดคนโล่งครึ่งใบ) → เต็มแถวทั้งคู่ แต่จัดในการ์ดให้กะทัดรัด:
            วันที่เริ่ม–สิ้นสุด | เวลาเริ่ม–สิ้นสุด แถวเดียว 4 ช่อง (หลายช่วงวัน = รายการเต็มแถว) */
-        .ee-zone--team .ee-card-body:has(> #ee-singleDateSection) { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:16px; }
-        .ee-zone--team .ee-card-body:has(> #ee-singleDateSection) > * { grid-column:1 / -1; }
-        .ee-zone--team .ee-card-body:has(> #ee-singleDateSection) > #ee-singleDateSection { grid-column:1; }
-        .ee-zone--team .ee-card-body:has(> #ee-singleDateSection) > #ee-singleDateSection ~ .ee-info-grid { grid-column:2; }
-        .ee-zone--team .ee-card-body:has(> #ee-multiDateSection:not([style*="none"])) > #ee-singleDateSection ~ .ee-info-grid { grid-column:1 / -1; }
+        .ee-card-body:has(> #ee-singleDateSection) { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1fr); column-gap:16px; }
+        .ee-card-body:has(> #ee-singleDateSection) > * { grid-column:1 / -1; }
+        .ee-card-body:has(> #ee-singleDateSection) > #ee-singleDateSection { grid-column:1; }
+        .ee-card-body:has(> #ee-singleDateSection) > #ee-singleDateSection ~ .ee-info-grid { grid-column:2; }
+        .ee-card-body:has(> #ee-multiDateSection:not([style*="none"])) > #ee-singleDateSection ~ .ee-info-grid { grid-column:1 / -1; }
       }
       /* 🔁 (28 พ.ย. 2569 ผู้ใช้: "ติ๊กช่องลงเลือกหลายช่วงแล้วช่องมันดูเล็กๆ ดูยาก ไม่สวย" · "สีสัน และการแสดงผล ให้สมบูรณ์")
          การ์ดช่วงวันที่ = ขนาดเดียวกับช่องอื่นของฟอร์ม: ป้าย "วันที่เริ่ม/วันที่สิ้นสุด" เหนือช่อง · ช่องสูง 44px ตัว 15px · การ์ดพื้นขาว
@@ -2334,6 +2581,31 @@ export const getEditEvent = async ({
       .swal-edit-event .ee-range-locknote { font-size:${FS.xs}; color:${C.sub}; background:${C.fill}; border-color:${C.line}; padding:3px 12px; }
       .swal-edit-event .ee-range-more { height:32px; padding:0 12px; font-size:${FS.base}; border-radius:8px; }
       .swal-edit-event .ee-range-listhead { padding:8px 12px; }
+      /* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ยังจัดวางไม่ดี ดูใช้ยาก และรก ตัวหนังสือก็เลย") การ์ดช่วงวันที่แบบกะทัดรัด:
+         หัว = ช่วงที่ N (เฉพาะมีหลายช่วง) · วันที่อ่านง่าย · ⋯ ไอคอน · เริ่ม | ถึง คู่กันแม้บนมือถือ · ทีม = ติ๊ก + ชื่อบรรทัดเดียว */
+      .swal-edit-event .ee-multi-date-row { padding:10px 12px 12px; margin-bottom:10px; }
+      .swal-edit-event .ee-range-head { gap:8px; margin-bottom:8px; min-height:32px; }
+      .swal-edit-event .ee-range-no { padding:2px 10px; white-space:nowrap; flex:none; }
+      .swal-edit-event .ee-range-preview { flex:1 1 auto; min-width:0; font-size:${FS.base}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .swal-edit-event .ee-range-actions { margin-left:auto; }
+      .swal-edit-event .ee-range-more { width:34px; height:34px; padding:0; display:inline-grid; place-items:center; color:${C.sub}; }
+      .swal-edit-event .ee-range-more:disabled { opacity:.4; cursor:not-allowed; }
+      .swal-edit-event .ee-range-body { grid-template-columns:minmax(0, 1fr) minmax(0, 1fr) !important; gap:10px; }
+      .swal-edit-event .ee-range-field { gap:4px; }
+      .swal-edit-event .ee-range-cap { font-size:${FS.sm}; }
+      .swal-edit-event .ee-multi-date-row input[type=date] { min-height:42px; padding:8px 10px; }
+      .swal-edit-event .ee-range-team { display:flex; align-items:center; gap:10px; margin-top:10px; padding-top:10px; }
+      .swal-edit-event .ee-range-same { flex:none; font-size:${FS.sm}; white-space:nowrap; }
+      .swal-edit-event .ee-range-people { flex:1 1 auto; min-width:0; margin:0; text-align:right; font-size:${FS.sm}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+      .swal-edit-event .ee-range-team-fields { flex:1 1 100%; }
+      .swal-edit-event .ee-range-team:has(.ee-range-team-fields:not([style*="none"])) { flex-wrap:wrap; }
+      .swal-edit-event .ee-range-team:has(.ee-range-team-fields:not([style*="none"])) .ee-range-people { display:none; }
+      .swal-edit-event .ee-multi-date-row input::placeholder { font-size:${FS.sm}; }
+      .swal-edit-event .ee-range-lockhint { margin:0 2px 8px; font-size:${FS.xs}; color:${C.muted}; }
+      .swal-edit-event .ee-range-lockhint[hidden] { display:none; }
+      .swal-edit-event #ee-addDateBtn { width:100%; height:40px; margin:0 0 12px !important; border:1px dashed ${C.lineStrong} !important; background:${C.white} !important;
+        color:${C.blue} !important; font-weight:${FW.semi}; border-radius:10px; }
+      .swal-edit-event #ee-addDateBtn:hover { border-color:${C.blue} !important; background:${C.blueSoft} !important; }
       /* ── โทนสงบ อ่านสบาย ── */
       .ee-kg .ee-card-head > .ee-card-ico, .ee-kg .ee-contract-box-label > .ee-card-ico { display:none !important; }
       .ee-kg .ee-card-head { padding:14px 18px 4px !important; }
@@ -2599,7 +2871,7 @@ export const getEditEvent = async ({
 
     <label class="ee-checkbox-row">
       <input type="checkbox" id="ee-multiDateToggle" ${hasSiblings ? "checked" : ""} ${isViewOnly ? "disabled" : ""}>
-      งานนี้ต้องเข้างานหลายวัน (ไม่ติดกันก็ได้) — ถือเป็นงานเดียวกัน
+      <span class="ee-long-m">งานนี้ต้อง</span>เข้างานหลายวัน (ไม่ติดกันก็ได้)<span class="ee-long-m"> — ถือเป็นงานเดียวกัน</span>
       ${/* ✅ ตัวเลขนี้คือจำนวน "ช่วงวันที่" (แต่ละแถวในรายการด้านล่าง) ไม่ใช่จำนวนวันรวม — 1 ช่วงกินได้
             หลายวัน (เช่น 31 ส.ค. – 4 ก.ย. = 1 ช่วง แต่ 5 วัน) เดิมเขียนว่า "วัน" ทำให้เข้าใจผิดว่า
             งานนี้เข้าแค่ 4 วันทั้งที่จริงอาจเป็น 20 กว่าวัน */""}
@@ -2677,16 +2949,37 @@ export const getEditEvent = async ({
       </div>
     </section>
 
-    ${ev.extendedProps?.department === "sales" ? "" : `<section class="ee-card ee-key-card ee-key-files"><div class="ee-card-body"><div id="ee-sitePhotosMount" data-no-draft></div></div></section>`}
+    ${/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ไม่ซ้ำซ้อน ทุกอย่างควรวางไหน") เปิดซ้อนจากหน้ารายละเอียด = รูป/ไฟล์หน้างานจัดการที่หน้ารายละเอียด (ตัวเดียวกัน) */""}
+    ${ev.extendedProps?.department === "sales" || stacked ? "" : `<section class="ee-card ee-key-card ee-key-files"><div class="ee-card-body"><div id="ee-sitePhotosMount" data-no-draft></div></div></section>`}
     ${ev.extendedProps?.department === "sales" ? "" : `
-    <section class="ee-card ee-key-card">
+    ${/* ✅ (17 ธ.ค. 2569 ผู้ใช้: "มูลค่าครั้งนี้ มูลค่ารวม ดูงงๆ กำกวม แยกไม่ออก") รวมเป็นการ์ดเดียว "มูลค่างาน" แบ่ง 2 ช่องชัดเจน
+         ซ้าย = ราคาทั้งงาน (ตกลงกับลูกค้า รวมทุกครั้ง · งานสัญญาดูที่สัญญา) · ขวา = มูลค่าครั้งนี้ (รอบที่เปิดอยู่)
+         ผลงานรายคน (ช่างลงเอง) อยู่ล่างสุดแยกหัวข้อ — 3 ตัวเลขนี้เป็นคนละเรื่องกัน ไม่รวมกัน */""}
+    <section class="ee-card ee-key-card ee-value-card">
       <div class="ee-card-head">
         <span class="ee-card-ico" aria-hidden="true">💰</span>
-        <div class="ee-card-titles"><h4>มูลค่าครั้งนี้</h4><p>1 ค่าต่องาน · แอดมิน/ผู้รับผิดชอบระบุ · ${eventContractGroupId ? "คิดจากมูลค่าสัญญาให้อัตโนมัติ" : "เลือกก่อน/รวม VAT · เว้นว่างได้"}</p></div>
+        <div class="ee-card-titles"><h4>มูลค่างาน</h4></div>
       </div>
       <div class="ee-card-body">
-        ${workValueCardHtml(wvInit, { disabled: isViewOnly || !canEditJobValueSingle })}
-        ${workerValuesSummaryHtml(ev.extendedProps || {})}
+        <div class="ee-val-grid${eventContractGroupId ? " ee-val-grid--one" : ""}">
+          ${!eventContractGroupId ? `
+          <div class="ee-val-col">
+            <div class="ee-val-head"><b>ราคาทั้งงาน</b><span>ยอดที่ตกลงกับลูกค้า รวมทุกครั้งที่เข้า</span></div>
+            <div class="ee-field ee-field--money">
+              <div class="ee-money-input">
+                <span class="ee-money-symbol">฿</span>
+                <input id="editJobValueSingle" type="number" min="0" step="1" value="${eventJobValue}" aria-label="ราคาทั้งงาน (บาท)"
+                       placeholder="ยังไม่ระบุ" ${canEditJobValueSingle ? "" : "disabled"}>
+              </div>
+            </div>
+          </div>` : ""}
+          <div class="ee-val-col">
+            <div class="ee-val-head"><b>มูลค่าครั้งนี้${eventTime ? ` · ครั้งที่ ${attrHtml(String(eventTime))}` : ""}</b><span>${eventContractGroupId ? "คิดจากมูลค่าสัญญาให้อัตโนมัติ" : "ยอดของการเข้างานรอบนี้ · เลือกก่อน/รวม VAT"}</span></div>
+            ${workValueCardHtml(wvInit, { disabled: isViewOnly || !canEditJobValueSingle })}
+          </div>
+        </div>
+        ${/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ผลงานรายคนที่แสดงหน้านี้จำเป็นไหม ดูงงๆ สับสน") เอาออก — เป็นข้อมูลอ่านอย่างเดียวซ้ำกับ
+             การ์ดงาน (ช่างลงเอง) · หน้าการดำเนินงาน · รายงานผลงานรายคน ฟอร์มนี้เหลือแค่มูลค่าของงาน 2 ช่อง */""}
       </div>
     </section>`}
 
@@ -2699,7 +2992,8 @@ export const getEditEvent = async ({
       <div class="ee-zone ee-zone--nav">
     <!-- ✅ (8 ต.ค. 2569 ผู้ใช้: "หาจุดวางที่จะกดไปหน้าดำเนินงานได้ง่าย ชัดเจน · อันเดิมซ่อนอยู่ในเมนู ⋯")
          (9 ต.ค. 2569: "ไม่ควรต้องเลื่อนลงมาหา ให้อยู่โซนบนเจอทันที") — บนสุดของเนื้อหา ใต้หัวกล่อง/สถานะ -->
-    ${canViewOperation ? `
+    ${/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ตรงเปิดหน้าดำเนินงานให้เอาออกในส่วนแก้ไข") เปิดซ้อนจากหน้ารายละเอียด = ไม่มีปุ่มนี้ (มีที่หน้ารายละเอียดแล้ว) */""}
+    ${canViewOperation && !stacked ? `
     <!-- 🔁 (15 ต.ค. 2569 ผู้ใช้: "ช่าง = งานของฉัน · แอดมิน = การดำเนินงาน · ปุ่มเล็กลง ไม่กินพื้นที่ แต่ชัดเจนสวยงาม") -->
     <button type="button" id="btnGoOperation" class="ee-link-card">
       <span class="ee-link-ico">
@@ -2847,17 +3141,7 @@ export const getEditEvent = async ({
            2 ช่องพร้อมกันจะกลายเป็นแก้คนละทางแล้วทับกันเอง)
            ✅ เฉพาะแอดมิน/manager เหมือนช่องมูลค่างานทุกจุดในแอป (เป็นข้อมูลการเงิน)
            ✅ วางไว้ในกลุ่ม "ข้อมูลโครงการ" คู่กับครั้งที่ — เป็นข้อมูลของ "ตัวงาน" เหมือนกัน ไม่ใช่ข้อมูลคน -->
-      ${!eventContractGroupId ? `
-      <div class="ee-field ee-field--money">
-        <label>มูลค่างานรวม (บาท)</label>
-        <div class="ee-money-input">
-          <span class="ee-money-symbol">฿</span>
-          <input id="editJobValueSingle" type="number" min="0" step="1" value="${eventJobValue}"
-                 placeholder="ยังไม่ระบุ — แตะเพื่อใส่ยอด" ${canEditJobValueSingle ? "" : "disabled"}>
-        </div>
-        <span class="ee-hint">ราคาทั้งงานที่ตกลงกับลูกค้า (ไม่ใช่ราคาต่อครั้ง) · ผู้รับผิดชอบ/แอดมินระบุ · เว้นว่างได้</span>
-      </div>
-      ` : ""}
+      ${/* 🔁 (17 ธ.ค. 2569) ช่อง "มูลค่างานรวม" ย้ายไปอยู่การ์ด "มูลค่างาน" คู่กับมูลค่าครั้งนี้ (id เดิม #editJobValueSingle) */""}
     </div>
 
     ${/* 🧹 ช่องแก้พิกัดเดิมตรงนี้ย้ายไปอยู่ในการ์ดแผนที่บนสุดของฟอร์มแล้ว (28 ก.ย. 2569) */""}
@@ -3019,7 +3303,7 @@ export const getEditEvent = async ({
     <div class="ee-btn-group ee-btn-group-left">
       ${/* ⚠️ ไอคอนกับข้อความต้องแยก span — ตอนบันทึกพิกัดเสร็จเราอัปเดตเฉพาะข้อความ ถ้าเขียนรวมกัน
             แล้วสั่ง textContent ทับ SVG หมุดจะถูกลบหายไปทันทีที่กดบันทึกครั้งแรก */""}
-      <a class="ee-btn ee-btn-map" id="btnOpenMap" title="${savedMapUrl ? "นำทาง (Google Maps)" : "ค้นหาใน Google Maps"}"
+      <a class="ee-btn ee-btn-map" id="btnOpenMap" ${stacked ? 'hidden style="display:none"' : ""} title="${savedMapUrl ? "นำทาง (Google Maps)" : "ค้นหาใน Google Maps"}"
          href="${attrHtml(savedMapUrl || mapSearchHref)}" target="_blank" rel="noopener noreferrer">
         ${googleMapsPinSvg(15)}<span id="ee-mapBtnText">${savedMapUrl ? "นำทาง (Google Maps)" : "ค้นหาใน Google Maps"}</span>
       </a>
@@ -3029,19 +3313,36 @@ export const getEditEvent = async ({
     ${hasMoreActions ? `
     <!-- เมนูเพิ่มเติม — ซ่อนไว้จนกว่าจะกด · เรียงจาก "ใช้บ่อย → อันตราย" ให้ปุ่มลบอยู่ท้ายสุดเสมอ -->
     <div id="ee-more-menu" hidden>
-      ${/* ✅ เบิก Advance อยู่บนสุดของเมนู (ผู้ใช้สั่ง "ทำให้อยู่บนสุด") — เป็นสิ่งที่คนเปิดเมนูนี้กดบ่อยที่สุด */""}
-      ${canRequestAdvance ? `<button class="ee-more-item" id="btnRequestAdvance"><span>💵</span> <b id="ee-adv-label" class="ee-more-item-text">${hasSiblings ? "เบิก Advance ช่วงที่เปิดอยู่" : "เบิก Advance งานนี้"}</b></button>` : ""}
-      ${/* ✅ ผู้ใช้สั่ง: "เอาเมนูมาไว้ตรงนี้ด้วย ผู้ใช้ใช้ยาก" — งานที่เข้าหลายช่วง เลือกช่วงที่จะเบิกได้จากเมนูนี้เลย
-            ไม่ต้องเลื่อนไปหาการ์ดของช่วงนั้นในรายการวันที่ */""}
-      ${canRequestAdvance && hasSiblings ? `<button class="ee-more-item" id="btnAdvanceByRange"><span>🗓</span> <span class="ee-more-item-text">เบิก Advance ตามช่วงวันที่…</span></button>
-      <div id="ee-advance-range-list" class="ee-range-picker" hidden></div>` : ""}
-      ${canRequestOt ? `<button class="ee-more-item" id="btnRequestOt"><span>⏰</span> <b class="ee-more-item-text">ขอ OT งานนี้</b></button>` : ""}
-      ${canViewOperation ? `<button class="ee-more-item" id="btnViewSchedule"><span>📊</span> ${showBoard ? "การดำเนินงาน" : "งานของฉัน"}</button>` : ""}
-      ${canServiceReport ? `<button class="ee-more-item" id="btnServiceReport" ${hasServiceReport ? "" : 'style="display:none"'}><span>✨</span> <span class="ee-more-item-text">สรุป Service Report${srStatusText ? ` <small style="color:${C.muted};font-weight:${FW.medium}">· ${srStatusText}</small>` : ""}</span></button>` : ""}
-      ${readOnly ? "" : `<button class="ee-more-item" id="btnGeneratePDF"><span>📄</span> ออกใบแจ้งเข้างาน</button>`}
-      ${canEditDocFields && onOpenDeliveryNote ? `<button class="ee-more-item" id="btnDeliveryNote"><span>📦</span> ออกใบส่งมอบงาน</button>` : ""}
-      ${canAttachToContract ? `<button class="ee-more-item" id="btnAttachContract"><span>🔗</span> ย้ายเข้าสัญญา</button>` : ""}
-      ${canDeleteEvent ? `<button class="ee-more-item ee-more-item--danger" id="btnDelete"><span>🗑</span> ลบแผนงาน</button>` : ""}
+      ${/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ให้สอดคล้อง รวมถึง icon ให้สอดคล้องความหมายปุ่ม") ชื่อ · กลุ่ม · ไอคอนชุดเดียวกับเมนู
+           "⋯ เพิ่มเติม" ของหน้ารายละเอียดงาน (jobMoreActions.js) · กลุ่ม เบิก/ขอ → เอกสาร → งานนี้ → ลบ (ท้ายสุด)
+           ⚠️ id ปุ่มทุกตัวคงเดิม (ผูกการทำงานใน didOpen) */""}
+      ${(() => {
+        const ico = (k) => `<span class="ee-more-ico">${jobActionSvg(k)}</span>`;
+        const txt = (k, label = JOB_ACTIONS[k].label) => `<span class="ee-more-item-text">${label}<small>${JOB_ACTIONS[k].sub || ""}</small></span>`;
+        const groups = [
+          ["เบิก / ขอ", [
+            canRequestAdvance && `<button class="ee-more-item" id="btnRequestAdvance">${ico("advance")}<span class="ee-more-item-text"><b id="ee-adv-label">${hasSiblings ? "เบิก Advance ช่วงที่เปิดอยู่" : JOB_ACTIONS.advance.label}</b><small>${JOB_ACTIONS.advance.sub}</small></span></button>`,
+            canRequestAdvance && hasSiblings && `<button class="ee-more-item" id="btnAdvanceByRange">${ico("advanceRange")}${txt("advanceRange")}</button>
+      <div id="ee-advance-range-list" class="ee-range-picker" hidden></div>`,
+            canRequestOt && `<button class="ee-more-item" id="btnRequestOt">${ico("ot")}${txt("ot")}</button>`,
+          ]],
+          ["เอกสาร", [
+            !readOnly && `<button class="ee-more-item" id="btnGeneratePDF">${ico("workNotice")}${txt("workNotice")}</button>`,
+            canEditDocFields && onOpenDeliveryNote && `<button class="ee-more-item" id="btnDeliveryNote">${ico("deliveryNote")}${txt("deliveryNote")}</button>`,
+            canServiceReport && `<button class="ee-more-item" id="btnServiceReport" ${hasServiceReport ? "" : 'style="display:none"'}>${ico("serviceReport")}<span class="ee-more-item-text">${JOB_ACTIONS.serviceReport.label}${srStatusText ? ` · ${srStatusText}` : ""}<small>${JOB_ACTIONS.serviceReport.sub}</small></span></button>`,
+          ]],
+          ["งานนี้", [
+            `<button class="ee-more-item" id="btnCopyLink">${ico("copyLink")}${txt("copyLink")}</button>`,
+            canCopyEvent && `<button class="ee-more-item" id="btnCopyJob">${ico("copy")}${txt("copy")}</button>`,
+            canAttachToContract && `<button class="ee-more-item" id="btnAttachContract">${ico("attachContract")}${txt("attachContract")}</button>`,
+          ]],
+          ["", [
+            canDeleteEvent && `<button class="ee-more-item ee-more-item--danger" id="btnDelete">${ico("remove")}${txt("remove")}</button>`,
+          ]],
+        ].map(([title, items]) => [title, items.filter(Boolean)
+          .filter((h) => !stacked || STACKED_MORE_IDS.some((id) => h.includes(`id="${id}"`)))]).filter(([, items]) => items.length);
+        return groups.map(([title, items], i) => `${i ? '<hr class="ee-more-sep">' : ""}${title ? `<div class="ee-more-group">${title}</div>` : ""}${items.join("")}`).join("");
+      })()}
     </div>` : ""}
 
     <!-- 🟢 ขวา: ยืนยัน — งานรออนุมัติที่ช่างเปิดดู ไม่มีอะไรให้บันทึก (ทุกช่องถูกล็อกหมดแล้ว) จึงไม่ต้อง
@@ -3193,22 +3494,51 @@ export const getEditEvent = async ({
     });
   };
 
+  let closedNotified = false;
+  let openedPopup = null;
+  // ✅ คืนทรัพยากรของกล่อง (ครั้งเดียว) — เรียกจาก willClose (ปิดเอง) หรือ didDestroy (ถูกกล่องอื่นแทนที่)
+  const releasePopup = (popup) => {
+    if (!popup || popup.__eeReleased) return;
+    popup.__eeReleased = true;
+    // ⚠️ คืนทรัพยากรของปฏิทิน พ.ศ. ที่ mount ไว้ด้วย ไม่งั้น React root จะค้างทุกครั้งที่เปิดกล่อง
+    popup.__thaiDpCleanup?.();
+    popup.__colorPickerCleanup?.();
+    popup.__leaveWarnCleanup?.();
+    popup.querySelectorAll(".tomselected").forEach((el) => el.tomselect?.destroy());
+    // รูปหน้างาน: ถอด React root · มีการเพิ่ม/ลบ → โหลดข้อมูลปฏิทินใหม่ให้การ์ดอื่นเห็นตรงกัน
+    const photosRoot = popup.__sitePhotosRoot;
+    if (photosRoot) setTimeout(() => photosRoot.unmount(), 0);
+    const checkinRoot = popup.__checkinRoot;
+    if (checkinRoot) setTimeout(() => checkinRoot.unmount(), 0);
+    const docsRoot = popup.__docsRoot;
+    if (docsRoot) setTimeout(() => docsRoot.unmount(), 0);
+    if (popup.__sitePhotosChanged || popup.__checkinChanged || popup.__docsChanged) fetchEventsFromDB?.();
+  };
+  // ✅ (17 ธ.ค. 2569 ผู้ใช้: "ขึ้นเพี้ยนๆ เด้งๆ") เปิดซ้อนจากหน้ารายละเอียด = แจ้งบันทึกแบบแถบเล็กด้านบน ไม่เด้งกล่องกลางจอทับหน้ารายละเอียด
+  const showSavedToast = () => Swal.fire(stacked
+    ? { toast: true, position: "top", icon: "success", title: "บันทึกแล้ว", timer: 1600, showConfirmButton: false }
+    : { title: "บันทึกสำเร็จ ✅", icon: "success", timer: 1200, showConfirmButton: false });
   Swal.fire({
     html,
     // ✅ กว้างขึ้นให้พอดีกับกริด 4 คอลัมน์ของกลุ่ม "ข้อมูลโครงการ" (ดู .ee-grid-4) — เท่ากับ AddEvent.js
-    width: "1320px",
+    // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "การจัดวางฟอร์มยังไม่ลงตัว") แคบลงจาก 1320 — ช่องไม่ยืดยาวเกินอ่าน · เปิดซ้อนบนหน้ารายละเอียด (1120)
+    //    แคบกว่าหน้าล่างนิดหน่อย ขอบหน้าล่างโผล่ให้เห็นเป็นการ์ดซ้อนกัน
+    width: "1060px",
     showConfirmButton: false,
     // ⚡ ไม่ใช้ปุ่มของ SweetAlert (มีแถบปุ่มของตัวเอง) — ปิดการแต่งปุ่ม ไม่งั้นมันอ่านสีปุ่มด้วย getComputedStyle
     //    บังคับคำนวณสไตล์ทั้งฟอร์มก่อนเวลา (วัดได้ ~0.3 วิ บนคอม · ~1 วิ บนมือถือ) ทุกครั้งที่เปิด
     buttonsStyling: false,
     showCancelButton: false,
     showCloseButton: false,
-    customClass: { popup: "swal-edit-event" },
+    customClass: { popup: "swal-edit-event", container: stacked ? "ee-stacked" : "" },
     // 🐛 (10 พ.ย. 2569 ผู้ใช้: "เวลาเปิดหน้า editEvent หน้าจอกะพริบเด้งเด้งแปลกๆ เหมือนโหลดข้อมูลพื้นหลังไม่เสร็จ")
     //    เดิมใช้แอนิเมชันมาตรฐานของ Swal (ขยาย 0.7 → 1.05 → 1 = เด้ง) + เนื้อหาจัดตัวทีละส่วนให้เห็น (ช่องเลือก/ปฏิทิน/แผงรูป/เอกสาร)
     //    ✅ เลื่อนขึ้นจางเข้าแบบนุ่ม · เนื้อหาซ่อนไว้จนส่วนต่างๆ จัดตัวเสร็จ (ee-booting) แล้วค่อยแสดงทีเดียว
     showClass: { popup: "ee-pop-in", backdrop: "swal2-backdrop-show" },
     hideClass: { popup: "ee-pop-out", backdrop: "swal2-backdrop-hide" },
+    // 🐛 (17 ธ.ค. 2569 ผู้ใช้: "กดบันทึกแก้ไขแล้ว กดแก้ไม่ได้อีก และขึ้นเพี้ยนๆ เด้งๆ") กดบันทึก = Swal.fire("บันทึกสำเร็จ") มาแทนที่กล่องนี้
+    //    → Swal ไม่เรียก didClose (เรียกแค่ didDestroy) หน้ารายละเอียดเลยค้างสถานะ "กำลังแก้ไข" (ย่อ/ปุ่มแก้ไขกดไม่ได้)
+    //    ✅ แจ้งปิดตอน didDestroy — เกิดทุกทาง ทั้งปิดเอง และถูกกล่องอื่นแทนที่ (บันทึก · ลบ · ย้ายเข้าสัญญา ฯลฯ) · กันเรียกซ้ำ
     // ✅ กันคลิกนอกกล่อง/กด ESC แล้วปิดโดยไม่ตั้งใจ ข้อมูลที่แก้ไว้ทั้งหมดหายหมด
     // ต้องกดปุ่ม "ปิด" (✕) หรือ "ยกเลิก" อย่างชัดเจนเท่านั้น
     allowOutsideClick: false,
@@ -3217,22 +3547,25 @@ export const getEditEvent = async ({
     // ในฟอร์มยังค้างอยู่ (รวมแถวลูกทีมที่ผู้ใช้ไม่ได้กด ✕ เอง) — เก็บกวาดให้ครบทีเดียวตอนปิด
     willClose: (popup) => {
       formDraftCtl?.stop(); // ปิดโดยไม่ได้บันทึก → เก็บค่าล่าสุดไว้กู้คืน
-      // ⚠️ คืนทรัพยากรของปฏิทิน พ.ศ. ที่ mount ไว้ด้วย ไม่งั้น React root จะค้างทุกครั้งที่เปิดกล่อง
-      popup.__thaiDpCleanup?.();
-      popup.__colorPickerCleanup?.();
-      popup.__leaveWarnCleanup?.();
-      popup.querySelectorAll(".tomselected").forEach((el) => el.tomselect?.destroy());
-      // รูปหน้างาน: ถอด React root · มีการเพิ่ม/ลบ → โหลดข้อมูลปฏิทินใหม่ให้การ์ดอื่นเห็นตรงกัน
-      const photosRoot = popup.__sitePhotosRoot;
-      if (photosRoot) setTimeout(() => photosRoot.unmount(), 0);
-      const checkinRoot = popup.__checkinRoot;
-      if (checkinRoot) setTimeout(() => checkinRoot.unmount(), 0);
-      const docsRoot = popup.__docsRoot;
-      if (docsRoot) setTimeout(() => docsRoot.unmount(), 0);
-      if (popup.__sitePhotosChanged || popup.__checkinChanged || popup.__docsChanged) fetchEventsFromDB?.();
+      releasePopup(popup);
+    },
+    didDestroy: () => {
+      // 🐛 ถูกกล่องอื่นแทนที่ (เช่น "บันทึกแล้ว") ไม่ผ่าน willClose — คืนทรัพยากรที่นี่แทน (ไม่เก็บร่าง: บันทึกไปแล้ว/ล้างร่างแล้ว)
+      if (openedPopup) releasePopup(openedPopup);
+      if (!closedNotified) { closedNotified = true; onClosed?.(); }
     },
 
     didOpen: () => {
+      openedPopup = Swal.getPopup();
+      onOpened?.();
+      // 📅 (17 ธ.ค. 2569 ผู้ใช้: "เอาไว้ข้างสถานะสิ ตรงว่าง") เปิดซ้อนจากหน้ารายละเอียด = ช่องวันเข้างาน (ทางลัดที่ซิงค์กับ
+      //    ช่องวันที่จริงอยู่แล้ว) ย้ายไปอยู่แถวเดียวกับปุ่มแก้สถานะ · ช่องวันที่ซ้ำในการ์ด "วันที่และเวลา" ซ่อน (เหลือเวลา/หลายวัน)
+      if (stacked) {
+        const pop = Swal.getPopup();
+        const hmDate = pop?.querySelector("#ee-hm-date");
+        const statusRow = pop?.querySelector("#ee-head-status");
+        if (hmDate && statusRow) statusRow.insertBefore(hmDate, statusRow.querySelector(".ee-status-unlock"));
+      }
       // ✅ กู้คืนข้อมูลที่กรอกค้างไว้ (ภายใน 10 นาที) — ต้องก่อน TomSelect/ปฏิทิน พ.ศ. mount ให้มันอ่านค่าที่เติมคืน
       {
         // 🔁 (10 พ.ย. 2569 ผู้ใช้: "ทุกการดำเนินการ กดแก้อะไร ต้องให้กดบันทึกด้านล่างก่อนค่าถึงเปลี่ยน ตอนนี้แค่เลือกก็เปลี่ยนแล้ว")
@@ -3304,6 +3637,13 @@ export const getEditEvent = async ({
           fd.revert();
           ["ee-respMsg", "ee-teamMsg"].forEach((id) => { const m = document.getElementById(id); if (m) { m.textContent = ""; m.classList.remove("pending"); } });
         });
+      }
+      // ✅ (17 ธ.ค. 2569 ผู้ใช้: "ส่วนบนยังดูไม่ลงตัว") ลิงก์ "เปิดหน้าการดำเนินงาน / หน้างานของฉัน" ย้ายจากการ์ดใหญ่ใต้ขั้นตอน
+      //    ขึ้นไปอยู่แถวเดียวกับ "สร้างโดย · แก้สถานะ" ใต้แถบคน/วันที่ — ส่วนบนเหลือ 2 แถวเรียบๆ (คลิกผูกด้วย id เดิม ย้ายแล้วยังทำงาน)
+      {
+        const link = document.getElementById("btnGoOperation");
+        const row = document.getElementById("ee-head-status");
+        if (link && row) { link.classList.add("ee-head-link"); row.appendChild(link); }
       }
       // ✅ รูปและไฟล์หน้างาน (React) — ช่างที่อยู่ในงาน/แอดมินเพิ่ม/ลบได้ · งานปิดแล้ว/รออนุมัติ ดูอย่างเดียว
       {
@@ -3908,7 +4248,7 @@ export const getEditEvent = async ({
             <span class="ee-range-preview" title="วันที่ของช่วงนี้ (วัน เดือน ปี)"></span>
             ${eventIdAttr ? `
             <div class="ee-range-actions">
-              <button type="button" class="ee-range-more" title="ตัวเลือกของช่วงวันที่นี้" aria-expanded="false">⋯ เพิ่มเติม</button>
+              <button type="button" class="ee-range-more" title="ตัวเลือกของช่วงวันที่นี้" aria-label="ตัวเลือกของช่วงวันที่นี้" aria-expanded="false">${jobActionSvg("more", 18)}</button>
               <div class="ee-range-menu" hidden>
                 ${canRequestAdvance ? `<button type="button" class="ee-range-advance"><span>💵</span> <span class="ee-range-advance-text">เบิก Advance ช่วงนี้</span></button>` : ""}
                 ${canViewOperation ? `<button type="button" class="ee-range-operation"><span>📊</span> ${showBoard ? "การดำเนินงานช่วงนี้" : "งานของฉัน"}</button>` : ""}
@@ -3923,12 +4263,12 @@ export const getEditEvent = async ({
           </div>
           <div class="ee-range-body">
             <div class="ee-range-field">
-              <span class="ee-range-cap">วันที่เริ่ม</span>
+              <span class="ee-range-cap">เริ่ม</span>
               <input type="date" class="ee-range-start" value="${startValue}" ${isViewOnly ? "disabled" : ""}>
             </div>
             <span class="ee-range-sep" aria-hidden="true">→</span>
             <div class="ee-range-field">
-              <span class="ee-range-cap">วันที่สิ้นสุด</span>
+              <span class="ee-range-cap">ถึง</span>
               <input type="date" class="ee-range-end" value="${endValue || startValue}" ${isViewOnly ? "disabled" : ""}>
             </div>
           </div>
@@ -4149,10 +4489,12 @@ export const getEditEvent = async ({
             ? [row._membersTs?.getValue() || []].flat().map((v) => String(v).trim()).filter(Boolean)
             : [...document.querySelectorAll(".ee-team-member-select")].map((el) => el.value).filter(Boolean);
           const tag = own ? "ทีมเฉพาะช่วงนี้" : "ตามงานหลัก";
+          // 🧹 (17 ธ.ค. 2569 ผู้ใช้: "จัดวางไม่ดี ดูใช้ยาก รก") บรรทัดเดียวสั้นๆ ข้างช่องติ๊ก — ชื่อคนเข้างาน (+ ลูกทีม)
+          const esc = (v) => String(v).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[ch]);
+          peopleEl.title = `ผู้เข้างานช่วงนี้ (${tag})`;
           peopleEl.innerHTML = lead || members.length
-            ? `👷 ผู้เข้างานช่วงนี้ (${tag}): <b>${lead || "-"}</b>`
-              + (members.length ? ` · 👥 ลูกทีม ${members.length} คน: <b>${members.join(", ")}</b>` : " · <em>ไม่มีลูกทีม</em>")
-            : `👷 ผู้เข้างานช่วงนี้ (${tag}): <em>ยังไม่ได้ระบุ</em>`;
+            ? `<b>${esc(lead || "-")}</b>${members.length ? ` · ลูกทีม ${esc(members.join(", "))}` : ""}`
+            : "<em>ยังไม่ได้ระบุคน</em>";
         };
 
         const syncTeamFields = () => {
@@ -4199,7 +4541,8 @@ export const getEditEvent = async ({
         rows.forEach((r, i) => {
           const badge = r.querySelector(".ee-range-no");
           if (!badge) return;
-          badge.textContent = rows.length > 1 ? `ช่วงที่ ${i + 1}` : "ช่วงวันที่";
+          badge.textContent = `ช่วงที่ ${i + 1}`;
+          badge.style.display = rows.length > 1 ? "" : "none";
         });
       };
 
@@ -4296,23 +4639,31 @@ export const getEditEvent = async ({
         const savedSig = dateSig();
         const syncRangeActions = () => {
           const unsaved = dateSig() !== savedSig;
+          // 🧹 (17 ธ.ค. 2569 ผู้ใช้: "รก ตัวหนังสือล้น") ไม่ใส่ป้ายยาวทุกช่วงแล้ว — ปุ่ม ⋯ กดไม่ได้ + คำอธิบายบรรทัดเดียวเหนือรายการ
+          let hasActions = false;
           multiDateList.querySelectorAll(".ee-multi-date-row").forEach((r) => {
             const actions = r.querySelector(".ee-range-actions");
             if (!actions) return;
-            actions.hidden = unsaved;
+            hasActions = true;
+            const btn = actions.querySelector(".ee-range-more");
+            if (btn) {
+              btn.disabled = unsaved;
+              btn.title = unsaved ? "บันทึกการลงวันก่อน จึงใช้คำสั่งของช่วงนี้ได้" : "ตัวเลือกของช่วงวันที่นี้";
+            }
             if (unsaved) {
               actions.querySelector(".ee-range-menu")?.setAttribute("hidden", "");
-              actions.querySelector(".ee-range-more")?.setAttribute("aria-expanded", "false");
+              btn?.setAttribute("aria-expanded", "false");
             }
-            let note = r.querySelector(".ee-range-locknote");
-            if (unsaved && !note) {
-              note = document.createElement("span");
-              note.className = "ee-range-locknote";
-              note.textContent = "บันทึกการลงวันก่อน จึงใช้คำสั่งของช่วงนี้ได้";
-              actions.before(note);
-            }
-            if (note) note.hidden = !unsaved;
           });
+          let hint = document.getElementById("ee-range-lockhint");
+          if (!hint && unsaved && hasActions) {
+            hint = document.createElement("div");
+            hint.id = "ee-range-lockhint";
+            hint.className = "ee-range-lockhint";
+            hint.textContent = "บันทึกการลงวันก่อน จึงใช้เมนู ⋯ ของแต่ละช่วงได้";
+            multiDateList.before(hint);
+          }
+          if (hint) hint.hidden = !(unsaved && hasActions);
         };
         multiToggle?.addEventListener("change", syncRangeActions);
         multiDateList.addEventListener("change", syncRangeActions);
@@ -4604,12 +4955,7 @@ export const getEditEvent = async ({
               await saveHeadResponsible();
               formDraftCtl?.clear(); // บันทึกสำเร็จ → ล้างข้อมูลที่กรอกค้าง
               setLoading(false);
-              Swal.fire({
-                title: "บันทึกสำเร็จ ✅",
-                icon: "success",
-                timer: 1200,
-                showConfirmButton: false,
-              });
+              showSavedToast();
               refreshFormLookups(lookupSvc); await Promise.all([fetchEventsFromDB(), fetchLookupOptions?.()]); // ✅ รีเฟรชตัวเลือกตัวกรอง + ข้อมูลฟอร์มครั้งถัดไป (formLookups) ให้เห็นประเภทงาน/ระบบที่เพิ่งพิมพ์ใหม่ทันที
             } catch (err) {
               setLoading(false);
@@ -4729,12 +5075,7 @@ export const getEditEvent = async ({
             await saveHeadResponsible();
             formDraftCtl?.clear(); // บันทึกสำเร็จ → ล้างข้อมูลที่กรอกค้าง
             setLoading(false);
-            Swal.fire({
-              title: "บันทึกสำเร็จ ✅",
-              icon: "success",
-              timer: 1200,
-              showConfirmButton: false,
-            });
+            showSavedToast();
             refreshFormLookups(lookupSvc); await Promise.all([fetchEventsFromDB(), fetchLookupOptions?.()]); // ✅ รีเฟรชตัวเลือกตัวกรอง + ข้อมูลฟอร์มครั้งถัดไป (formLookups) ให้เห็นประเภทงาน/ระบบที่เพิ่งพิมพ์ใหม่ทันที
           } catch (err) {
             setLoading(false);
@@ -4772,7 +5113,15 @@ export const getEditEvent = async ({
          แล้วปิด modal นี้ทันที ให้ผู้ใช้ไปคลิกวันที่บนปฏิทินที่ต้องการวางต่อ (ดู onCopyEvent/getAddEvent)
          — ปุ่มนี้อยู่ที่หัว modal แยกจากแถบปุ่มด้านล่างโดยตั้งใจ (ตอนนี้มีทาง Ctrl/Cmd+ลากด้วยแล้ว
          ปุ่มนี้เป็นทางเลือกสำรอง ไม่ใช่ทางหลัก จึงไม่ควรเด่นเท่าแถบปุ่มการกระทำหลักด้านล่าง) */
-      document.getElementById("ee-copy-btn")?.addEventListener("click", () => {
+      /* ✅ (17 ธ.ค. 2569) คัดลอกลิงก์งาน — ส่งต่อทางแชท กดแล้วเปิดงานนี้ในตารางงานช่าง (ไม่ปิดฟอร์ม) */
+      document.getElementById("btnCopyLink")?.addEventListener("click", async (e) => {
+        const btn = e.currentTarget;
+        const ok = await copyText(jobLink(eventId, ev.start));
+        const t = btn.querySelector(".ee-more-item-text");
+        if (t) { const old = t.innerHTML; t.innerHTML = ok ? "คัดลอกลิงก์แล้ว ✓<small>วางส่งในแชทได้เลย</small>" : "คัดลอกไม่สำเร็จ"; setTimeout(() => { if (t.isConnected) t.innerHTML = old; }, 1600); }
+      });
+
+      document.getElementById("btnCopyJob")?.addEventListener("click", () => {
         Swal.close();
         onCopyEvent?.({
           company: eventCompany,

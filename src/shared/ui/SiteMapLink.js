@@ -153,7 +153,7 @@ export function useSiteMapUrl(company, site) {
  * @param {boolean} [compact] โหมดกะทัดรัดสำหรับ "ช่องในตาราง" — เหลือไอคอนหมุดอย่างเดียว และแก้ผ่าน
  *   popover แทนการกางช่องกรอกในเซลล์ (ตารางมีความกว้างจำกัด ถ้ากางในเซลล์จะดันคอลัมน์อื่นเสียทรง)
  */
-export default function SiteMapLink({ company, site, canEdit = false, size = "small", compact = false, onSaved }) {
+export default function SiteMapLink({ company, site, canEdit = false, size = "small", compact = false, short = false, onSaved }) {
   const index = useSiteMapIndex();
   const [draft, setDraft] = useState(null); // null = ไม่ได้แก้อยู่
   const [saving, setSaving] = useState(false);
@@ -306,7 +306,7 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
             "&:hover": { bgcolor: "rgba(22,163,74,.18)" },
           }}
         >
-          เปิดแผนที่นำทาง
+          {short ? "นำทาง" : "เปิดแผนที่นำทาง"}
         </Button>
       ) : (
         <Button
@@ -320,7 +320,7 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
             "&:hover": { bgcolor: C.surface },
           }}
         >
-          ค้นหาตำแหน่งใน Maps
+          {short ? "ค้นหาใน Maps" : "ค้นหาตำแหน่งใน Maps"}
         </Button>
       )}
       {canEdit && (
@@ -333,7 +333,7 @@ export default function SiteMapLink({ company, site, canEdit = false, size = "sm
           </IconButton>
         </Tooltip>
       )}
-      {!url && !canEdit && (
+      {!url && !canEdit && !short && (
         <Typography variant="caption" sx={{ color: SUB }}>ยังไม่มีพิกัดบันทึกไว้</Typography>
       )}
     </Stack>

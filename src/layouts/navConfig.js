@@ -32,6 +32,7 @@ import { DEPARTMENT } from "@/shared/utils/roles";
  */
 export const DEST = {
   home: { title: "หน้าหลัก", href: "/dashboard", icon: AppIcon.Home },
+  // 🔁 (17 ธ.ค. 2569 ทบทวนเมนู) คงชื่อ "แดชบอร์ด" — หมวดชื่อ "หน้าหลัก" อยู่แล้ว ชื่อซ้ำกันในแผงดูสับสน
   dashboard: { title: "แดชบอร์ด", href: "/dashboard", icon: AppIcon.Dashboard },
   // ✅ (10 ธ.ค. 2569) ศูนย์งานกลาง — ของที่รอฉัน + ของที่ฉันส่งไปแล้วรอคนอื่น จากทุกฝ่ายในหน้าเดียว
   tasks: { title: "สิ่งที่ต้องทำ", sub: "รอคุณ · รอคนอื่น ทุกฝ่าย", href: "/tasks", icon: AppIcon.Tasks, badgeKey: "tasks", newIn: "2.89" },
@@ -46,15 +47,17 @@ export const DEST = {
   eventSales: { title: "ตารางงานฝ่ายขาย", href: "/event?dept=sales", icon: AppIcon.Sales },
 
   // also = หน้าที่เป็น "แท็บ" ของเมนูนี้ (SectionTabs) — เปิดหน้าเหล่านั้นแล้วเมนูนี้ยังติดสว่าง (ดู bestNavMatch)
-  operation: { title: "การดำเนินงาน", sub: "ทุกงาน · เข้างาน · รายงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox", also: ["/attendance", "/jobs/report", "/jobs/workers"] },
+  operation: { title: "ติดตามงาน", sub: "ดูสถานะงานและคำขอปิดงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox", also: ["/attendance", "/jobs/report", "/jobs/workers"] },
   // ✅ (9 ต.ค. 2569) งานที่ต้องตามต่อ แยกตามขั้นตอน — รับงาน · รอลงแผน · ยังไม่รับงาน · งานไม่เสร็จ · รอปิดงาน
   // ✅ ขั้นที่ 1 "รับงาน" — รับงานจากลูกค้า/LINE/ฝ่ายขาย เก็บเป็นงานรอลงแผน (ผู้ใช้เลือก 9 ต.ค. 2569: เมนูแรกของหมวดงาน)
   // ✅ (9 ต.ค. 2569 ผู้ใช้) ชื่อเมนู "งานใหม่" + ไอคอนเอกสารมีเครื่องหมายบวก (งานที่เพิ่งรับเข้ามา) — ชุดเดียวกับหัวหน้าเพจ
   jobIntake: { title: "งานเข้า", sub: "รับงาน · คำขอลงงาน", href: "/jobs/intake", icon: AppIcon.Intake, badgeKey: "jobsInbox", also: ["/dispatch"] },
   // ✅ (10 ต.ค. 2569) เช็คอิน/เช็คเอาต์ของช่าง — รายการเข้า-ออกงาน · ชั่วโมงทำงาน · คำขอแก้เวลา
-  attendance: { title: "ประวัติเข้างาน", sub: "เข้างาน · รูปหน้างาน · แก้เวลา", href: "/attendance", icon: AppIcon.Attendance, badgeKey: "attendanceFixes" },
+  backlog: { title: "งานค้างและยังไม่จบ", short: "งานค้าง", sub: "งานค้าง · ยังไม่จบ · ยังไม่ลงเวลาออก · รอตรวจ", href: "/jobs/backlog", icon: AppIcon.Backlog },
+  timeClock: { title: "ลงเวลาเข้า–ออกงาน", bar: "ลงเวลา", href: "/time-clock", sub: "บันทึกเข้างาน ออกงาน และสรุปผลวันนี้", icon: AppIcon.TimeClock },
+  attendance: { title: "เวลาเข้า–ออกงาน", sub: "ดูเวลาเข้า–ออก สรุปงาน และเหตุผลที่ยังไม่จบ", href: "/attendance", icon: AppIcon.Attendance, badgeKey: "attendanceFixes" },
   jobWorkers: { title: "ผลงานรายบุคคล", short: "ผลงานรายคน", sub: "ยอดแยกรายคน · KPI ช่าง · รายเดือน/ปี", href: "/jobs/workers", icon: AppIcon.Contractor },
-  jobReport: { title: "สรุปผลการดำเนินงาน", short: "สรุปงาน", sub: "สถานะ · งานค้าง · รายเดือน · มูลค่างานของงาน", href: "/jobs/report", icon: AppIcon.Report },
+  jobReport: { title: "รายงานสรุปงาน", short: "สรุปงาน", sub: "สถานะ · งานค้าง · รายเดือน · มูลค่างานของงาน", href: "/jobs/report", icon: AppIcon.Report },
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "Icon ให้สอดคล้อง สื่อความหมาย ไม่ใส่มั่ว") — คน + เครื่องหมายถูก = งานที่มอบหมายให้ฉัน
   myJobs: { title: "งานของฉัน", sub: "งานที่ได้รับมอบหมาย", href: "/technician/jobs", icon: AppIcon.MyJobs, badgeKey: "myJobs", also: ["/technician"] },
   contracts: { title: "ภาพรวมงาน", href: "/contracts", icon: AppIcon.Contract, badgeKey: "contracts" },
@@ -147,7 +150,7 @@ export { NAV_CATS } from "./navCats";
  */
 export const CATEGORY_PATHS = [
   ["/sales-docs", "sales"], ["/sales", "sales"], ["/finance", "sales"], ["/customers", "sales"], ["/customer-overview", "sales"], ["/website/leads", "sales"],
-  ["/event", "service"], ["/jobs", "service"], ["/operation", "service"], ["/attendance", "service"], ["/dispatch", "service"], ["/technician", "service"], ["/documents", "service"], ["/issued-documents", "service"],
+  ["/event", "service"], ["/jobs", "service"], ["/operation", "service"], ["/time-clock", "service"], ["/attendance", "service"], ["/dispatch", "service"], ["/technician", "service"], ["/documents", "service"], ["/issued-documents", "service"],
   ["/expenses", "expense"], ["/tax", "money"], ["/purchase", "supply"], ["/stock", "stock"],
   ["/leave", "people"], ["/ot", "people"], ["/staff", "people"], ["/team-workload", "people"],
   ["/website", "website"], ["/contracts", "service"], ["/tasks", "home"], ["/dashboard", "home"],

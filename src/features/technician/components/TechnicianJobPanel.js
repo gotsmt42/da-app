@@ -631,6 +631,7 @@ const TechnicianJobCard = ({
                     : log.action === "job_confirmed"          ? "ยืนยันนัดแล้ว"
                     : log.action === "scheduled"              ? "ส่งลงตาราง"
                     : log.action === "intake_created"         ? "รับงานใหม่"
+                    : log.action === "check_out"              ? "เช็กเอาต์"
                     : log.action === "check_in"               ? "เข้างาน"
                     : log.action === "responsible_assigned"   ? "มอบหมายผู้รับผิดชอบ"
                     : log.action === "team_changed"           ? "เปลี่ยนหัวหน้าทีม"

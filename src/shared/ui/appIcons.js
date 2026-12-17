@@ -19,7 +19,9 @@ import EventBusyRounded from "@mui/icons-material/EventBusyRounded";
 import WorkRounded from "@mui/icons-material/WorkRounded";
 import ChecklistRounded from "@mui/icons-material/ChecklistRounded";
 import MoveToInboxRounded from "@mui/icons-material/MoveToInboxRounded";
-import PlaceRounded from "@mui/icons-material/PlaceRounded";
+import ScheduleRounded from "@mui/icons-material/ScheduleRounded";
+import PendingActionsRounded from "@mui/icons-material/PendingActionsRounded";
+import PunchClockRounded from "@mui/icons-material/PunchClockRounded";
 import BarChartRounded from "@mui/icons-material/BarChartRounded";
 import AssignmentTurnedInRounded from "@mui/icons-material/AssignmentTurnedInRounded";
 import AssignmentRounded from "@mui/icons-material/AssignmentRounded";
@@ -89,7 +91,11 @@ export const AppIcon = {
   Sales: asIcon(WorkRounded),
   Operation: asIcon(ChecklistRounded),
   Intake: asIcon(MoveToInboxRounded),
-  Attendance: asIcon(PlaceRounded),
+  // ⏱ (17 ธ.ค. 2569 ผู้ใช้: "icon ให้สอดคล้อง") ตระกูลนาฬิกาทั้งชุดเวลา — ลงเวลา = นาฬิกาตอกบัตร · ดูเวลาเข้า–ออกงาน = นาฬิกา
+  //    งานค้าง = กระดานงานมีนาฬิกา (ไม่ใช่ลูกศรประวัติ ที่ดูคล้ายนาฬิกาจนแยกไม่ออก)
+  Attendance: asIcon(ScheduleRounded),
+  TimeClock: asIcon(PunchClockRounded),
+  Backlog: asIcon(PendingActionsRounded),
   Report: asIcon(BarChartRounded),
   MyJobs: asIcon(AssignmentTurnedInRounded),
   Contract: asIcon(AssignmentRounded),

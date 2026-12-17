@@ -277,7 +277,7 @@ export default function DesktopOverview({ events, users = [], loading, teamView,
           <KpiTile loading={loading} to="/jobs/workers" label="มูลค่างานที่ฉันทำ" value={baht(myTotal)}
             sub={data.team.issueCount ? `ข้อมูลยังไม่ครบ ${data.team.issueCount} รายการ` : "ข้อมูลครบ"} subColor={data.team.issueCount ? WARN : OK} />
         )}
-        <KpiTile loading={loading} to={teamView ? "/operation?group=overdue" : "/technician/jobs"} label="ค้างงาน (ตอนนี้)" value={`${data.now.overdue} งาน`}
+        <KpiTile loading={loading} to={teamView ? "/operation?group=overdue" : "/technician/jobs"} label="งานค้าง (ตอนนี้)" value={`${data.now.overdue} งาน`}
           sub={[data.now.severe ? `เกิน 2 สัปดาห์ ${data.now.severe}` : "", `รอตรวจปิดงาน ${data.now.pending}`].filter(Boolean).join(" · ")}
           subColor={data.now.severe ? DANGER : undefined} />
       </Box>

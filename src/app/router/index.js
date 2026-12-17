@@ -45,9 +45,11 @@ const NoConnection = lazyWithRetry(() => import("../NoConnection.js"));
 const About = lazyWithRetry(() => import("@/features/settings/pages/Settings.js"));
 // ⚠️ ต้องเป็น /jobs/report ไม่ใช่ /operation/report — เส้นทาง "operation/:id?" จะกลืน
 //    คำว่า report ไปเป็น id แล้วเปิดหน้าการดำเนินงานที่กรองหางานชื่อ report แทน
+const JobBacklog = lazyWithRetry(() => import("@/features/operation/pages/JobBacklog.js"));
 const JobReport = lazyWithRetry(() => import("@/features/operation/pages/JobReport.js"));
 const WorkerReport = lazyWithRetry(() => import("@/features/operation/pages/WorkerReport.js"));
 const JobIntake = lazyWithRetry(() => import("@/features/operation/pages/JobIntake.js"));
+const TimeClockPage = lazyWithRetry(() => import("@/features/attendance/pages/TimeClockPage.js"));
 const AttendancePage = lazyWithRetry(() => import("@/features/attendance/pages/AttendancePage.js"));
 // ✅ (10 ธ.ค. 2569) ศูนย์งาน "สิ่งที่ต้องทำ" — รวมของค้างทุกฝ่ายไว้หน้าเดียว (ดู features/tasks)
 const TasksPage = lazyWithRetry(() => import("@/features/tasks/pages/TasksPage.js"));
@@ -471,13 +473,18 @@ const ThemeRoutes = [
 },
 {
   // ✅ (10 ต.ค. 2569) เข้า-ออกงาน — แอดมินเห็นทุกคน · ช่างเห็นประวัติของตัวเอง (server กรองให้)
+  path: "time-clock",
+  element: <Suspense fallback={<PageLoader />}><TimeClockPage /></Suspense>,
+  title: "ลงเวลาเข้า–ออกงาน",
+},
+{
   path: "attendance",
   element: (
     <Suspense fallback={<PageLoader />}>
       <AttendancePage />
     </Suspense>
   ),
-  title: "ประวัติเข้างาน",
+  title: "เวลาเข้า–ออกและผลหน้างาน",
 },
 {
   // 🧹 เมนู "ติดตามงาน" รวมเข้า "รับงาน" แล้ว (9 ต.ค. 2569) — ลิงก์เก่าพาไปหน้า "รับงาน"
@@ -486,13 +493,18 @@ const ThemeRoutes = [
   title: "งานที่ต้องติดตาม",
 },
 {
+  path: "jobs/backlog",
+  element: <Suspense fallback={<PageLoader />}><JobBacklog /></Suspense>,
+  title: "งานค้างและยังไม่จบ",
+},
+{
   path: "jobs/report",
   element: (
     <Suspense fallback={<PageLoader />}>
       <JobReport />
     </Suspense>
   ),
-  title: "สรุปผลการดำเนินงาน",
+  title: "รายงานสรุปงาน",
 },
 {
   path: "jobs/workers",
@@ -510,7 +522,7 @@ const ThemeRoutes = [
         <Operate />
       </Suspense>
   ),
-  title: "การดำเนินงาน",
+  title: "ติดตามงาน",
 },
 
       {

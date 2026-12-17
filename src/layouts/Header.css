@@ -475,3 +475,33 @@
   .fix-header .navbar-nav { gap: 2px; }
   .fix-header .navbar-nav .nav-link { font-size: var(--fs-md); padding: 0 14px !important; }
 }
+/* 🔁 (17 ธ.ค. 2569) เมนูทางลัดกลับมากลางแถบ — ช่องค้นหาเป็นปุ่มไอคอน ขยายเป็นช่องยาวเฉพาะจอกว้างมาก (≥ 1680px) */
+.fix-header .tt-search-trigger span { display: none; }
+@media (min-width: 993px) {
+  .fix-header .tt-drawer-trigger { display: none !important; }
+}
+@media (min-width: 1680px) {
+  .fix-header .tt-search-trigger { width: 240px !important; border-radius: 12px; padding: 0 14px !important; gap: 10px; justify-content: flex-start; }
+  .fix-header .tt-search-trigger span { display: inline; color: var(--c-muted); font-size: 14px; }
+}
+.fix-header .tt-clock-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  height: 40px;
+  white-space: nowrap;
+  border-radius: 12px;
+  background: var(--c-blue-soft);
+  color: var(--c-blue);
+  font-weight: 600;
+  font-size: 14px;
+  text-decoration: none;
+}
+.tt-clock-link svg { font-size: 18px; }
+@media (max-width: 992px) { .fix-header .tt-clock-link { display: none; } }
+/* จอคอมเล็ก: ปุ่มลงเวลาเหลือไอคอน ให้ที่เมนูทางลัด */
+@media (min-width: 993px) and (max-width: 1599.98px) {
+  .fix-header .tt-clock-link { width: 40px; padding: 0; justify-content: center; }
+  .fix-header .tt-clock-link span { display: none; }
+}

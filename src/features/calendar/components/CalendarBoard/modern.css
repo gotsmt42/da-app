@@ -379,3 +379,123 @@
   .event-toolbar-row > .toolbar-icon-btn { width: 36px !important; height: 38px !important; }
   .event-toolbar-row .tb-view .MuiButtonBase-root { padding-left: 6px; padding-right: 6px; }
 }
+
+/* ✅ (17 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวหน้านี้ ... ให้ดูเป็นระเบียบ ดูง่าย และสวยงามกว่านี้ ดูรกไป" · "รวมถึงจอทุกขนาดด้วย")
+   หัวตารางงานช่าง — โครงเดียวกันทุกขนาดจอ ต่างกันแค่จำนวนแถว:
+     มือถือ/แท็บเล็ต (<992px)   แถว 1 = ค้นหา + ปุ่มตัวกรอง (เรื่องเดียวกัน อยู่ด้วยกัน)
+                                แถว 2 = มุมมอง | เลือกช่าง | กาง/ย่อ
+     จอคอมที่พื้นที่ไม่พอ         แถว 1 = มุมมอง | ค้นหา | กาง/ย่อ
+                                แถว 2 = ช่าง | สถานะ | ประเภทงาน | ระบบ  (เต็มแถว ไม่ถูกตัดคำ)
+     จอคอมกว้าง                 แถวเดียวครบ (ตัวกรองมีความกว้างพอดีคำ ไม่ถูกบีบเป็น "ทุกสถ...")
+     ทุกขนาด                    แถวเดือน = ‹ ธันวาคม 2569 › ······ (− +) วันนี้   แถวเดียว ปุ่มสูงเท่ากัน
+   ⚠️ วัดจาก "ความกว้างพื้นที่ปฏิทินจริง" (container query) ไม่ใช่ความกว้างจอ — เมนูข้างกินที่ไปเกือบ 400px
+      เดิมใช้ @media ที่จอ 1440px เลยคิดว่ากว้างพอ แล้วบีบตัวกรองจนอ่านไม่ออก
+   ⚠️ ใช้ order + .tb-break เหมือนเดิม ไม่ย้าย DOM · ตารางเซลมีหัวของตัวเอง จึงไม่แตะ
+   ⚠️ ปุ่มกาง/ย่อไม่ใช้กรอบแดงแล้ว (ดูเหมือนแจ้งเตือน ทั้งที่แค่สลับมุมมอง) — ลูกศรหมุนบอกสถานะพอ */
+.modern-calendar-container:not(.ec-sales-page) { container: ectb / inline-size; }
+.event-toolbar-row > .tb-expand.filter-toggle-btn--open { border-color: var(--c-line); color: var(--c-sub); }
+.modern-calendar-container:not(.ec-sales-page) .tb-view .MuiButtonBase-root { white-space: nowrap; }
+
+@media (max-width: 991.98px) {
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row { flex-wrap: wrap; column-gap: 6px; row-gap: 8px; }
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .event-search-input {
+    order: -3; flex: 1 1 0; min-width: 0; height: 40px; min-height: 40px; box-sizing: border-box;
+  }
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .tb-filter { order: -2; }
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .tb-break { display: block; order: -1; flex-basis: 100%; height: 0; }
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .tb-expand { margin-left: 0; order: 1; }
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .tb-person { flex: 1 1 96px; }
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .tb-person > .MuiButtonBase-root { height: 40px; box-sizing: border-box; }
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .filter-toggle-btn,
+  .modern-calendar-container:not(.ec-sales-page) .event-toolbar-row > .toolbar-icon-btn { width: 40px; height: 40px; border-radius: 10px; }
+  .modern-calendar-container:not(.ec-sales-page) .tb-view > div { height: 40px; box-sizing: border-box; align-items: center; }
+}
+/* แท็บเล็ตแคบ: ปุ่มมุมมองเหลือไอคอน (ชื่อเต็มอยู่ใน title) — ไม่งั้นแถว 2 ล้นจนช่องเลือกช่างเหลือ "ช่..." */
+@container ectb (max-width: 760px) {
+  .tb-view .MuiButtonBase-root > span { display: none; }
+}
+
+/* จอคอม: พื้นที่ไม่พอ → 2 แถว */
+@container ectb (max-width: 1399.98px) {
+  .ec-wide-toolbar .event-toolbar-row > .event-search-input { order: 2; flex: 1 1 220px; }
+  .ec-wide-toolbar .event-toolbar-row > .filter-toggle-btn,
+  .ec-wide-toolbar .event-toolbar-row > .toolbar-icon-btn { order: 3; }
+  .ec-wide-toolbar .event-toolbar-row > .tb-break { display: block; order: 4; flex-basis: 100%; height: 0; }
+  .ec-wide-toolbar .event-toolbar-row > .event-filter-inline {
+    order: 5; flex: 1 1 100%; grid-auto-flow: row; grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  }
+}
+/* จอคอมกว้าง: แถวเดียว — ตัวกรองกว้างพอดีคำ ช่องค้นหายืดกินที่ที่เหลือ */
+@container ectb (min-width: 1400px) {
+  .ec-wide-toolbar .event-toolbar-row > .event-search-input { order: 2; flex: 1 1 220px; }
+  .ec-wide-toolbar .event-toolbar-row > .tb-break { display: none; }
+  .ec-wide-toolbar .event-toolbar-row > .filter-toggle-btn,
+  .ec-wide-toolbar .event-toolbar-row > .toolbar-icon-btn { order: 4; }
+  .ec-wide-toolbar .event-toolbar-row > .event-filter-inline {
+    order: 3; flex: 0 0 auto; grid-auto-flow: column; grid-template-columns: 200px repeat(3, 150px);
+  }
+}
+
+/* แถวเดือน — แถวเดียวทุกขนาดจอ */
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar {
+  display: flex; flex-direction: row; flex-wrap: nowrap; align-items: center; justify-content: space-between;
+  gap: 8px; margin-bottom: 12px !important;
+}
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk { width: auto; margin: 0; }
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:first-child { flex: 1 1 0; }
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:nth-child(2) { flex: 0 1 auto; min-width: 0; gap: 6px; justify-content: center; }
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child { flex: 1 1 0; gap: 6px; justify-content: flex-end; }
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-toolbar-title {
+  flex: 0 1 auto; min-width: 0; margin: 0 6px; text-align: center; font-size: 1.35rem !important;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-prev-button,
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button {
+  flex: 0 0 40px; width: 40px !important; height: 40px !important; padding: 0 !important; border-radius: 10px !important;
+}
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-today-button {
+  flex: 0 0 auto; width: auto; height: 40px; min-height: 40px; padding: 0 16px; font-size: 13.5px; border-radius: 10px !important;
+}
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-zoomOut-button,
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-zoomIn-button { min-width: 36px; height: 40px; }
+@media (max-width: 576px) {
+  /* มือถือ (17 ธ.ค. 2569 ผู้ใช้: "ตัวหนังสือก็ไม่เต็ม การจัดวางดูรก"): ชื่อเดือนเต็มคำเสมอ
+     [ ‹  พฤศจิกายน 2569  › ]  [− | +]  [วันนี้]   ← 3 กลุ่ม สูง 36px เท่ากัน ขอบแบบเดียวกัน
+     ลูกศรอยู่ "ในกรอบเดียวกับชื่อเดือน" (ไม่มีกรอบของตัวเอง) อ่านออกทันทีว่าเป็นชุดเลื่อนเดือนชุดเดียว
+     และคืนความกว้างให้ชื่อเดือนแทนกรอบปุ่มที่ซ้อนกันหลายชั้น */
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar { gap: 6px; margin-bottom: 10px !important; }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:first-child { display: none; }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:nth-child(2) {
+    flex: 1 1 auto; gap: 0; height: 36px; box-sizing: border-box;
+    border: 1px solid var(--ecm-frame, var(--c-line)); border-radius: 10px; background: var(--c-white);
+  }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child { flex: 0 0 auto; gap: 6px; }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-toolbar-title {
+    flex: 1 1 auto; margin: 0; font-size: 16px !important; line-height: 1.2; overflow: visible; text-overflow: clip;
+  }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-prev-button,
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button {
+    flex: 0 0 32px; width: 32px !important; height: 34px !important;
+    border: 0 !important; background: transparent !important;
+  }
+  /* แตะแล้วพื้นค้างสีเทา (hover ติดบนจอสัมผัส) ดูเหมือนปุ่มแยกอีกก้อน — กดแล้วจางลงแวบเดียวพอ */
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-prev-button:hover,
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button:hover { background: transparent !important; }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-prev-button:active,
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button:active { opacity: .5; }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-today-button {
+    height: 36px; min-height: 36px; padding: 0 10px; font-size: 13px !important;
+  }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-zoomOut-button,
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-zoomIn-button { min-width: 32px; width: 32px; height: 36px; font-size: 16px !important; }
+}
+@media (max-width: 379.98px) {
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-toolbar-title { font-size: 14.5px !important; }
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-prev-button,
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button { flex-basis: 28px; width: 28px !important; }
+}
+
+/* ✅ (17 ธ.ค. 2569) ไอคอน "ออกใบแจ้งเข้างานแล้ว" อยู่ในติ่งไอคอนสถานะ (ดู noticeIconHtml ใน index.js)
+   ⚠️ ติ่งลอย (absolute) ชิดขวา ยิ่งไอคอนมากยิ่งยื่นไปทางซ้าย — การ์ดแคบบนมือถือ (~50px) ติ่งเคยยื่นเลยขอบซ้าย
+      ไปทับช่องวันข้างๆ · บังคับไม่ให้กว้างเกินการ์ด และบีบระยะห่างไอคอนลงแทน */
+.modern-calendar-container.ec-modern .fc-daygrid .ec-card-badges { max-width: calc(100% + 1px); box-sizing: border-box; overflow: hidden; }

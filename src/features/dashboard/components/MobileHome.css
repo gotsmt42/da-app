@@ -554,7 +554,7 @@
 .mh-stat.is-zero b { color: var(--c-faint); }
 .mh-stat.is-red b, .mh-stat.is-red > span { color: var(--c-red); }
 /* การ์ดเข้างานวันนี้คืนค่าว่างในวันที่ไม่มีงาน → กล่องเปล่ายังกิน gap ของหน้าเพิ่มอีกช่อง (ระยะห่างไม่เท่ากัน) */
-.mh-today:empty { display: none; }
+.mh-today:empty, .mh-today:has(> div:empty) { display: none; }
 
 /* ── ต้องดำเนินการ แบบแถวเตี้ย (15 ธ.ค. 2569 "ใหญ่กว่าเพื่อน กินที่เยอะไป") — สูงเท่าการ์ดงานของฉัน ── */
 .mh .mh-todo-item {

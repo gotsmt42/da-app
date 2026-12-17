@@ -145,20 +145,6 @@
   background-color: rgba(21,128,61, 0.08);
 }
 
-/* ✅ โหมดคนตาบอด — ปฏิทิน + แผงแผนล่วงหน้าเป็นขาวดำ (ตัวหนังสือ/ป้ายยังอ่านได้ครบ)
-   ⚠️ ใส่ที่ .calendar-layout ไม่ใช่ทั้งหน้า — filter บนตัวแม่ทำให้ลูกที่ position: fixed (หัวเว็บ/เมนู) เพี้ยน */
-.calendar-layout--gray {
-  filter: grayscale(1) contrast(1.05);
-}
-
-/* ปุ่ม "โหมดคนตาบอด" (ข้างซ้ายปุ่ม Excel) — เปิดอยู่ = พื้นฟ้าอ่อนตัวน้ำเงิน (ผู้ใช้ไม่เอาพื้นดำ) */
-.toolbar-icon-btn--gray-on,
-.toolbar-icon-btn--gray-on:hover {
-  background-color: var(--c-blue-soft);
-  border-color: var(--c-blue-mid);
-  color: var(--c-blue-dark);
-}
-
 .filter-toggle-btn--open {
   border-color: var(--c-red);
   color: var(--c-red);

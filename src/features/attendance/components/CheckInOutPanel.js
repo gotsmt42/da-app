@@ -38,7 +38,9 @@ import { isParticipant, isClosedJob, isAckedBy, ackTracked, attendanceTracked, i
 import { refreshAppBadges } from "@/shared/hooks/useAppBadges";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { INK, INK_2, MUTED, FAINT, SURFACE, ACCENT, LINE } from "@/shared/ui/PageKit";
-import { fmtTime, locationBadge } from "../attendanceMeta";
+import CheckOutDialog from "./CheckOutDialog";
+import { canEditCheckOut } from "../utils/dailyVisits";
+import { fmtTime, locationBadge, RESULT_LABEL } from "../attendanceMeta";
 import CheckDialog from "./CheckDialog";
 import AttendanceList from "./AttendanceList";import { GroupSessionContext } from "@/shared/ui/groupSessionContext";
 
@@ -242,6 +244,31 @@ function MultiDayAttendanceProgress({ event, rows }) {
 }
 
 /**
+ * แถวปุ่มของขั้นงาน — ✅ (17 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมปุ่มรับทราบงาน ปฏิเสธดูมันยาวไป และดูไม่สวย")
+ * กล่องแคบ (มือถือ/การ์ดย่อ) = ปุ่มเต็มแถวเหมือนเดิม · กล่องกว้าง ≥560px = ปุ่มขนาดพอดีชิดขวา + คำอธิบายสั้นด้านซ้าย
+ * (วัดจากความกว้างกล่องเอง ไม่ใช่ขนาดจอ — การ์ดแคบบนจอคอมยังได้ปุ่มเต็มแถว)
+ * @param hint      คำอธิบาย · hintWide = แสดงเฉพาะตอนกว้าง (ตอนแคบไม่เพิ่มบรรทัด)
+ */
+const WIDE = "@container (min-width: 560px)";
+function ActionRow({ hint, hintWide = false, children }) {
+  return (
+    <Box sx={{ containerType: "inline-size" }}>
+      <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, [WIDE]: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 1.5 } }}>
+        <Box sx={{ display: "flex", gap: 0.75, order: 1, [WIDE]: { order: 2, flex: "0 0 auto", "& > .MuiButton-root": { flex: "0 0 auto", width: "auto", px: 2.5, minWidth: 112 } } }}>
+          {children}
+        </Box>
+        {hint && (
+          <Typography sx={{ order: 2, textAlign: "center", fontSize: FS.xs, color: MUTED, display: hintWide ? "none" : "block",
+            [WIDE]: { display: "block", order: 1, flex: 1, minWidth: 0, textAlign: "left", fontSize: FS.sm } }}>
+            {hint}
+          </Typography>
+        )}
+      </Box>
+    </Box>
+  );
+}
+
+/**
  * ✅ (11 ต.ค. 2569 ผู้ใช้: "การรับทราบงานของช่างให้กดปฏิเสธได้ โดยกรอกเหตุผลมาด้วย")
  * กล่องปฏิเสธงาน — เลือกเหตุผลสำเร็จรูป หรือพิมพ์เอง (ต้องมีเหตุผลเสมอ)
  */
@@ -303,6 +330,7 @@ export default function CheckInOutPanel({ event, onPreview, onChanged, onPatched
   const groupPrimary = useContext(GroupSessionContext).primary;
   const isApprover = can(userData, "approveJobs");
   const [rows, setRows] = useState(null);
+  const [checkingOut, setCheckingOut] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [acking, setAcking] = useState(false);
   const [declineOpen, setDeclineOpen] = useState(false);
@@ -451,7 +479,7 @@ ${text}`);
               {r ? (
                 <Box component="span" sx={{ flexShrink: 0, px: 0.9, py: 0.2, borderRadius: "6px", fontSize: FS.xs, fontWeight: FW.bold,
                   color: b?.tone === "warn" ? C.amberDark : C.greenDark, bgcolor: b?.tone === "warn" ? C.amberSoft : C.greenSoft }}>
-                  ✓ {fmtTime(r.checkIn?.at)}{b?.tone === "warn" ? ` · ${b.text}` : ""}
+                  ✓ {fmtTime(r.checkIn?.at)}{r.checkOut?.at && `–${fmtTime(r.checkOut.at)} · ${RESULT_LABEL[r.checkOut.result] || "ออกงาน"}` }{b?.tone === "warn" ? ` · ${b.text}` : ""}
                 </Box>
               ) : (
                 <Box component="span" sx={{ flexShrink: 0, px: 0.9, py: 0.2, borderRadius: "6px", fontSize: FS.xs, fontWeight: FW.semi, color: MUTED, bgcolor: C.fill }}>
@@ -645,6 +673,34 @@ ${text}`);
     );
   }
 
+  const checkout = myCheckin && (
+    <Box sx={{ mt: 1 }}>
+      {myCheckin.checkOut?.at ? (
+        // ✅ (17 ธ.ค. 2569) ออกแล้ว: ผล + แก้สรุปได้ภายใน 24 ชม. (งานยังไม่ปิด)
+        <Stack direction="row" alignItems="center" spacing={1}>
+          <Typography sx={{ flex: 1, minWidth: 0, color: myCheckin.checkOut.result === "done" ? C.greenDark : C.amberDark, fontWeight: FW.semi, fontSize: FS.sm }}>
+            ออกงาน {fmtTime(myCheckin.checkOut.at)} น. · {RESULT_LABEL[myCheckin.checkOut.result] || "บันทึกแล้ว"}{myCheckin.checkOut.late ? " · ลงย้อนหลัง" : ""}
+          </Typography>
+          {canEditCheckOut({ ...myCheckin, job: { status: event.status } }) && (
+            <Button size="small" onClick={() => setCheckingOut(true)} sx={{ flexShrink: 0, fontWeight: FW.semi }}>แก้ไขสรุป</Button>
+          )}
+        </Stack>
+      ) : (
+        <Button fullWidth variant="outlined" sx={{ minHeight: 42, borderRadius: 2 }} onClick={() => setCheckingOut(true)}>
+          ออกงาน · สรุปงานวันนี้
+        </Button>
+      )}
+      {checkingOut && <CheckOutDialog row={myCheckin} onClose={() => setCheckingOut(false)}
+        onDone={({ attendance, warning }) => {
+          setCheckingOut(false);
+          setRows(prev => prev.map(x => x._id === attendance._id ? attendance : x));
+          refreshAppBadges();
+          onChanged?.();
+          notify({ title: warning || (attendance.checkOut?.editedAt ? "แก้สรุปออกงานแล้ว" : "บันทึกออกงานแล้ว"), text: RESULT_LABEL[attendance.checkOut.result], timer: warning ? 5000 : 2000 });
+        }} />}
+    </Box>
+  );
+
   const pendingFix = (rows || []).some((r) => r.hasPendingCorrection);
   const showLog = logOpen || (isApprover && pendingFix);
 
@@ -667,12 +723,12 @@ ${text}`);
           <Typography sx={{ fontSize: FS.sm, color: MUTED, mb: 0.75 }}>
             {event.approvalRequestedBy ? `${event.approvalRequestedBy} ส่งงานนี้เข้าระบบ · ` : ""}รออนุมัติงาน
           </Typography>
-          <Stack direction="row" gap={0.75}>
+          <ActionRow>
             <Button variant="contained" disableElevation disabled={acking} onClick={() => decideApproval(true)} startIcon={<TaskAltRounded />}
               sx={{ ...MBTN.success, minHeight: 40, flex: 2 }}>{acking ? "กำลังบันทึก…" : "อนุมัติงาน"}</Button>
             <Button variant="outlined" disabled={acking} onClick={() => decideApproval(false)}
               sx={{ ...MBTN.outline(C.red), minHeight: 40, flex: 1 }}>ไม่อนุมัติ</Button>
-          </Stack>
+          </ActionRow>
         </Box>
       ) : <Line icon={<HourglassTopRounded />} tone={C.amber}>รอแอดมินอนุมัติงาน</Line>;
     }
@@ -680,12 +736,11 @@ ${text}`);
     else if (canMeCheckIn && hasHead && acked && confirmed && !beforeDay && !declined && !viewOnly) {
       // ✅ แต่ละคนกดของตัวเอง — ปุ่มของฉัน + ความคืบหน้าของทีมวันนี้
       line = (
-        <Box>
+        <ActionRow hint={teamText ? `${teamText} · ทุกคนกดของตัวเอง` : ""}>
           <Button fullWidth variant="contained" disableElevation startIcon={<LoginRounded />} onClick={() => setDialog(true)} sx={{ ...MBTN.primary, minHeight: embedded ? 46 : 42, fontSize: embedded ? FS.lg : undefined }}>
             บันทึกเข้างานของฉัน{plannedDays.length > 1 ? ` · วันที่ ${todayDayNo || Math.min(myRecordedDays.size + 1, plannedDays.length)}/${plannedDays.length}` : ""}
           </Button>
-          {teamText && <Typography sx={{ mt: 0.5, textAlign: "center", fontSize: FS.xs, color: MUTED }}>{teamText} · ทุกคนกดของตัวเอง</Typography>}
-        </Box>
+        </ActionRow>
       );
     } else if (checkin) {
       const b = locationBadge(checkin.checkIn);
@@ -741,25 +796,24 @@ ${text}`);
     } else if (!acked) {
       // ✅ รับทราบ (ปุ่มหลัก) + ปฏิเสธ (เส้นขอบแดง) คู่กัน — เฉพาะผู้รับผิดชอบ (ไม่มีผู้รับผิดชอบ → หัวหน้าทีม)
       line = (
-        <Stack direction="row" gap={0.75}>
+        <ActionRow hintWide hint={`งานใหม่ของคุณ · เข้างาน ${day} — กดรับทราบ หรือปฏิเสธพร้อมเหตุผล`}>
           <Button variant="contained" disableElevation startIcon={<ThumbUpAltRounded />} disabled={acking} onClick={ack} sx={{ ...MBTN.primary, minHeight: 40, flex: 2.2 }}>
             {acking ? "กำลังบันทึก…" : `รับทราบงาน · ${day}`}
           </Button>
           <Button variant="outlined" disabled={acking} onClick={() => setDeclineOpen(true)} sx={{ ...MBTN.outline(C.red), minHeight: 40, flex: 1 }}>
             ปฏิเสธ
           </Button>
-        </Stack>
+        </ActionRow>
       );
     } else if (!confirmed) {
       // ✅ ขั้นถัดจากรับทราบ: ผู้รับผิดชอบยืนยันนัดหมาย (สถานะงาน → ยืนยันแล้ว)
       line = canAck && !groupPrimary ? <Line icon={<InfoRounded />} tone={MUTED}>รับทราบแล้ว · กดยืนยันนัดหมายที่ช่วงบนสุด (ครั้งเดียวทั้งงาน)</Line>
       : canAck ? (
-        <Box>
+        <ActionRow hint="ยืนยันวันเข้างานกับลูกค้าแล้ว จึงกด · หัวหน้าทีมจะได้รับแจ้ง">
           <Button fullWidth variant="contained" disableElevation startIcon={<TaskAltRounded />} disabled={acking} onClick={confirmJob} sx={{ ...MBTN.primary, minHeight: 40 }}>
             {acking ? "กำลังบันทึก…" : `ยืนยันนัดหมาย · เข้างาน ${day}`}
           </Button>
-          <Typography sx={{ mt: 0.5, textAlign: "center", fontSize: FS.xs, color: MUTED }}>ยืนยันวันเข้างานกับลูกค้าแล้ว จึงกด · หัวหน้าทีมจะได้รับแจ้ง</Typography>
-        </Box>
+        </ActionRow>
       ) : <Line icon={<HourglassTopRounded />} tone={MUTED}>รับทราบแล้ว · รอผู้รับผิดชอบ{respName ? ` ${respName}` : ""} ยืนยันนัดหมาย</Line>;
     } else if (!hasHead) line = <Line icon={<InfoRounded />} tone={C.amber}>ยืนยันนัดหมายแล้ว · ยังไม่มีหัวหน้าทีม — มอบหมายหัวหน้าทีมเข้างาน</Line>;
     else if (beforeDay) {
@@ -787,6 +841,7 @@ ${text}`);
                 onChanged={(r) => { setRows((prev) => prev.map((x) => (x._id === r._id ? r : x))); refreshAppBadges(); onChanged?.(); }} />
             </Box>
           </Collapse>
+          {checkout}
           <CheckDialog open={dialog} event={event} onClose={() => setDialog(false)} onDone={onDone} />
           <DeclineDialog open={declineOpen} busy={acking} onClose={() => setDeclineOpen(false)} onSubmit={decline} />
         </Box>
@@ -820,6 +875,7 @@ ${text}`);
               onChanged={(r) => { setRows((prev) => prev.map((x) => (x._id === r._id ? r : x))); refreshAppBadges(); onChanged?.(); }} />
           </Box>
         </Collapse>
+        {checkout}
         <CheckDialog open={dialog} event={event} onClose={() => setDialog(false)} onDone={onDone} />
         <DeclineDialog open={declineOpen} busy={acking} onClose={() => setDeclineOpen(false)} onSubmit={decline} />
       </Box>
@@ -881,6 +937,7 @@ ${text}`);
         </Box>
       )}
 
+      {checkout}
       <CheckDialog open={dialog} event={event} onClose={() => setDialog(false)} onDone={onDone} />
     </Box>
   );

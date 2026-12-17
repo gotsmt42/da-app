@@ -11,11 +11,25 @@ import { PlaceRounded, PersonSearchRounded, BadgeRounded } from "@mui/icons-mate
 export const ON_SITE_M = 300;
 
 export const RESULT_OPTIONS = [
-  { key: "done", label: "ทำงานเสร็จแล้ว", hint: "พร้อมแนบเอกสารและขอปิดงาน", color: C.green },
-  { key: "continue", label: "รอดำเนินการต่อ", hint: "ต้องเข้ามาทำต่ออีกวัน", color: C.amber },
-  { key: "waiting_parts", label: "รออะไหล่", hint: "เขียนอะไหล่ที่ต้องใช้ในหมายเหตุ", color: C.red },
+  { key: "done", label: "งานจบ", hint: "พร้อมแนบเอกสารและขอปิดงาน", color: C.green },
+  { key: "continue", label: "งานยังไม่จบ", hint: "ต้องเข้ามาทำต่ออีกวัน", color: C.amber },
+  { key: "waiting_parts", label: "รออะไหล่", hint: "บอกอะไหล่ที่ต้องใช้ — หัวหน้า/จัดซื้อเห็นทันที", color: C.red },
 ];
 export const resultOf = (key) => RESULT_OPTIONS.find((r) => r.key === key);
+
+/**
+ * 🎨 (17 ธ.ค. 2569 ผู้ใช้: "สีดูยาก เหมือนทับๆ กัน ศึกษาการแบ่งเฉดสี") ป้ายสถานะ = พื้นเฉดอ่อน (Tint) + ตัวอักษรเฉดเข้ม (Dark)
+ *    ของสีเดียวกัน · ใช้สีสด (base) เฉพาะจุดเล็กๆ · ข้อความอื่นทั้งหมดเทา/ดำ
+ *    1 สี = 1 ความหมาย: เขียว จบ/ผ่าน · เหลือง ยังไม่จบ/ควรตรวจ · แดง รออะไหล่/ไม่ผ่าน · เทา ยังไม่ออกงาน · น้ำเงิน กำลังทำงาน
+ */
+export const TONE = {
+  green: { bg: C.greenTint, fg: C.greenDark },
+  amber: { bg: C.amberTint, fg: C.amberDark },
+  red: { bg: C.redTint, fg: C.redDark },
+  gray: { bg: C.fill, fg: C.sub },
+  blue: { bg: C.blueTint, fg: C.blueDark },
+};
+export const RESULT_TONE = { done: TONE.green, continue: TONE.amber, waiting_parts: TONE.red };
 
 /** หมายเหตุสำเร็จรูปตอนเช็คอิน — ไอคอนสื่อความหมาย (ถึงแล้ว · รอคน · รอสิทธิ์เข้าพื้นที่) */
 export const NOTE_PRESETS = [
@@ -131,4 +145,5 @@ export const CORRECTION_STATUS = {
   rejected: { label: "ไม่อนุมัติ", color: C.red },
   superseded: { label: "ถูกแทนด้วยคำขอใหม่", color: C.faint },
 };
+export const RESULT_LABEL = Object.fromEntries(RESULT_OPTIONS.map(({ key, label }) => [key, label]));
 export const FIELD_LABEL = { checkIn: "เวลาเข้างาน", checkOut: "เวลาออกงาน" };

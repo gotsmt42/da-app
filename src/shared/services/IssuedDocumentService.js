@@ -28,6 +28,21 @@ const IssuedDocumentService = {
   },
 
   /**
+   * งานไหนบ้างที่มีใบ (ไม่ถูกยกเลิก) แล้ว — ปฏิทินใช้โชว์ไอคอน "ออกใบแจ้งเข้างานแล้ว" บนการ์ด
+   * ⚠️ server ยังไม่อัปเดต/เน็ตสะดุด = ได้ชุดว่าง (ไม่มีไอคอน) ไม่ทำให้ปฏิทินพัง
+   * @returns {Promise<Set<string>>}
+   */
+  async eventFlags(ids, docType = "notice") {
+    if (!ids?.length) return new Set();
+    try {
+      const res = await API.post("/issued-documents/event-flags", { ids, docType });
+      return new Set((res.data?.ids || []).map(String));
+    } catch {
+      return new Set();
+    }
+  },
+
+  /**
    * แก้ไขใบเดิม (เลขที่เดิม) — ✅ (25 พ.ย. 2569) server เก็บฉบับก่อนแก้ไว้ในประวัติเสมอ
    * @param payload { formSnapshot, issuedAt, subject, site, customerCompany, workLabel, roundLabel, signerName }
    */

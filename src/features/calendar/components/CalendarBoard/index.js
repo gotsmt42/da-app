@@ -29,12 +29,12 @@ import {
   faXmark,
   faSliders,
   faAnglesDown,
-  faEye,
-  faEyeSlash,
+  faFileCircleCheck,
 } from "@fortawesome/free-solid-svg-icons"; // Import ไอคอนต่างๆ
 
 import CustomerService from "@/shared/services/CustomerService";
 import EventService from "@/shared/services/EventService";
+import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
 import JobTypeService from "@/shared/services/JobTypeService";
 import SystemTypeService from "@/shared/services/SystemTypeService";
 
@@ -79,6 +79,8 @@ import { getEditEvent } from "../EventForms/EditEvent";
 import DeliveryNoteDialog from "@/features/documents/components/DeliveryNoteDialog";
 import WorkNoticeDialog from "@/features/documents/components/WorkNoticeDialog";
 import SalesAppointmentDialog from "../SalesAppointmentDialog";
+import ServiceJobDialog from "../ServiceJobDialog";
+import { attendanceLink, copyText as copyToClipboard, jobLink } from "../jobMoreActions";
 import SalesAgenda, { SalesTopBar, SalesViewToggle } from "../SalesAgenda";
 import EventSplitView from "../EventSplitView";
 import { ViewAgendaRounded, CalendarMonthRounded, ViewSidebarRounded, OpenInNewRounded, VisibilityRounded, UnfoldMoreRounded, UnfoldLessRounded, ContentCopyRounded, AddCircleOutlineRounded, DeleteOutlineRounded, EditRounded, TagRounded, ContentPasteRounded } from "@mui/icons-material";
@@ -102,6 +104,19 @@ const ServiceReportSummaryDialog = lazyWithRetry(() => import("@/features/docume
 const OtFormDialog = lazyWithRetry(() => import("@/features/ot/components/OtFormDialog"));
 
 // ✅ คำอธิบายสถานะแบบยาว (ใช้เป็น tooltip ของไอคอนสถานะบน event)
+// ✅ (17 ธ.ค. 2569 ผู้ใช้: "อยากเพิ่มสัญลักษณ์ว่างานไหนที่ออกใบแจ้งแผนงานไปแล้ว ... เหมือนสัญลักษณ์สถานะต่างๆ")
+//    ออกใบแจ้งเข้างานแล้ว = ใบของงานนี้เอง (ทะเบียนเอกสาร · noticeIds จาก server)
+//    หรือ แผนรายเดือนของสัญญาที่ส่งลูกค้าแล้วครอบ "ครั้งที่" ของงานนี้ (planSentDocs ติดมากับงานอยู่แล้ว)
+const isNoticeIssued = (ev, noticeIds) => {
+  const id = String(ev?._id || ev?.id || "");
+  if (id && noticeIds?.has(id)) return true;
+  const ep = ev?.extendedProps || {};
+  const docs = ev?.planSentDocs || ep.planSentDocs;
+  const time = Number(ev?.time ?? ep.time);
+  return Array.isArray(docs) && Number.isFinite(time) && time > 0
+    && docs.some((d) => (d?.rows || []).some((r) => Number(r?.time) === time));
+};
+
 const STATUS_DESCRIPTIONS = {
   ยกเลิก: "ยกเลิก",
   กำลังรอยืนยัน: "กำลังรอยืนยัน",
@@ -374,6 +389,8 @@ function EventCalendar() {
     isServiceObserver || isJobParticipant(extendedProps) || canViewEventAsTeamMember(extendedProps);
 
   const [events, setEvents] = useState([]);
+  // งานที่มีใบแจ้งเข้างาน (ไม่ถูกยกเลิก) — ดู isNoticeIssued
+  const [noticeIds, setNoticeIds] = useState(() => new Set());
   /* 🐛 จอกระตุกตอนเปิดหน้า (วัดได้ CLS 0.186 — เกินเกณฑ์ "ดี" ที่ 0.1 สองเท่า):
      ปฏิทินถูกวาดทันทีตั้งแต่ยังไม่มีข้อมูล ทุกแถวจึงเตี้ยเท่ากันหมด พอข้อมูลมาถึง (ราว 1.2 วินาที)
      แถวที่มีงานก็ยืดขึ้นพรวดเดียว ดันแถวล่างทั้งหมดเลื่อนลง — ถ้าผู้ใช้กำลังจะแตะอะไรอยู่พอดี
@@ -465,16 +482,7 @@ function EventCalendar() {
     });
   };
 
-  // ✅ โหมดคนตาบอด (ผู้ใช้สั่ง 2 ต.ค. 2569): ปฏิทินเป็นขาวดำทั้งหน้า — สีพื้นการ์ดงานจัดจ้านหลายสี
-  //    ทำให้คนที่แยกสีไม่ออก/ตาล้าอ่านยาก โหมดนี้ให้อ่านจากตัวหนังสือและป้ายแทนสี
-  //    ⚠️ จำค่าไว้ในเครื่อง (localStorage) — เปิดครั้งเดียว กลับมาหน้านี้ยังเป็นขาวดำ
-  const [grayMode, setGrayMode] = useState(() => {
-    try { return localStorage.getItem("calendar.grayMode") === "1"; } catch { return false; }
-  });
-  const toggleGrayMode = () => setGrayMode((on) => {
-    try { localStorage.setItem("calendar.grayMode", on ? "0" : "1"); } catch { /* ไม่มีที่เก็บ */ }
-    return !on;
-  });
+  // 🧹 (17 ธ.ค. 2569 ผู้ใช้: "เอาโหมดขาวดำออกหน่อยไม่มีประโยชน์") ตัดโหมดคนตาบอด (ปฏิทินขาวดำ) ออก
   const [allCardsExpanded, setAllCardsExpanded] = useState(() => {
     loadCardPrefs(userData?.userId);
     return cardPrefs.def;
@@ -1156,6 +1164,13 @@ function EventCalendar() {
   };
 
   const [salesDialogId, setSalesDialogId] = useState(null);
+  // ✅ (17 ธ.ค. 2569 ผู้ใช้: "หน้า event ของช่างให้คล้ายของฝ่ายขาย · กระชับ ไม่รก") กดงานช่าง = หน้ารายละเอียดงาน
+  //    (ServiceJobDialog) ก่อน · ฟอร์มเต็มเดิมเปิดจากปุ่ม "แก้ไข" ในหน้านั้น — เก็บ eventInfo (EventApi จริง) ไว้ส่งต่อให้ฟอร์ม
+  const [serviceDialog, setServiceDialog] = useState(null);
+  // 🃏 (17 ธ.ค. 2569 ผู้ใช้: "แอนิเมชันเปลี่ยนหน้าดูไม่สมูท อาจจะทำเป็นเด้งการ์ดมาซ้อน") ฟอร์มแก้ไขเปิดซ้อนบนหน้ารายละเอียด
+  //    null → "opening" (โหลดฟอร์ม) → "open" (ฟอร์มอยู่บนสุด หน้ารายละเอียดถอยไปข้างหลัง) → null + โหลดข้อมูลใหม่
+  const [serviceEditing, setServiceEditing] = useState(null);
+  const [serviceReload, setServiceReload] = useState(0);
   // ✅ (8 ต.ค. 2569) ตารางนัดเซลมี 2 มุมมอง: "รายการ" (ค่าเริ่มต้นบนมือถือ) กับ "ปฏิทิน" — จำค่าที่เลือกไว้
   const [salesView, setSalesViewState] = useState(() => {
     // ✅ (8 ต.ค. 2569 ผู้ใช้: "เวลาเปิดมาให้ขึ้นหน้าปฏิทินเป็นค่า Default") เปิดหน้ามาเป็นปฏิทินเสมอ ทุกขนาดจอ
@@ -1202,7 +1217,10 @@ function EventCalendar() {
     });
   };
 
-  const handleEditEvent = async (eventInfo) => {
+  /**
+   * @param opts.form true = เปิดฟอร์มเต็มทันที (เมนูคลิกขวา "เปิดงาน / แก้ไข" · ปุ่มแก้ไขในหน้ารายละเอียด)
+   */
+  const handleEditEvent = async (eventInfo, opts = {}) => {
     // ✅ เซลได้ฟอร์มแก้ไข "นัดหมาย" คู่แฝดของฟอร์มเพิ่ม ไม่ใช่ฟอร์มงานของช่าง
     // ⚠️ ฟอร์มของช่างมีแผงสัญญา/เอกสาร 4 ชนิด/ทีมเข้างาน/คำขอปิดงาน ซึ่งไม่มีอะไรเกี่ยวกับนัดของเซล
     const src = events.find((e) => String(e._id) === String(eventInfo?.event?.id));
@@ -1216,7 +1234,57 @@ function EventCalendar() {
       return;
     }
     if (!passOpenGate()) return;
+    // งานยังไม่ลงวัน (รอจัดตาราง) ยังไม่มีขั้นตอน/แผนที่ให้ดู → เข้าฟอร์มเลยเหมือนเดิม
+    if (!opts.form && !eventInfo?.event?.extendedProps?.unscheduled && eventInfo?.event?.id) {
+      setServiceDialog(eventInfo);
+      return;
+    }
+    await openServiceEditForm(eventInfo);
+  };
+
+  /**
+   * เมนู "⋯ เพิ่มเติม" ของหน้ารายละเอียดงานช่าง — เรียก callback ชุดเดียวกับเมนูในฟอร์มแก้ไข (EditEvent)
+   * ใบเบิก/OT/เอกสาร เปิดเป็นหน้าต่างซ้อนบนหน้ารายละเอียด (ปิดแล้วกลับมาที่เดิม) · คัดลอก/ลบ ปิดหน้ารายละเอียดก่อน
+   * ⚠️ ใบแจ้งเข้างาน/ใบส่งมอบ/Service Report รับ EventApi ของปฏิทิน (มี extendedProps) เหมือนตอนเรียกจากฟอร์ม
+   */
+  const serviceFc = () => (serviceDialog
+    ? calendarRef.current?.getApi()?.getEventById(String(serviceDialog.event.id)) || serviceDialog.event : null);
+  const jobRef = (ev) => ({
+    _id: String(ev._id), title: ev.title || "", system: ev.system, company: ev.company, site: ev.site,
+    docNo: ev.docNo || "", start: ev.start || null, round: ev.time ? String(ev.time) : "", visitCount: Number(ev.visitCount) || 0,
+  });
+  const serviceDialogActions = {
+    advance: (ev) => setAdvanceJob({
+      ...jobRef(ev),
+      teamNames: [...new Set([ev.team, ...(ev.teamMembers || []).map((m) => (typeof m === "string" ? m : m?.name))]
+        .map((n) => String(n || "").trim()).filter(Boolean))],
+    }),
+    ot: (ev) => setOtJob({ ...jobRef(ev), end: ev.end || null, preferDate: clickedDateRef.current }),
+    serviceReport: () => setServiceReportJob(serviceFc()),
+    workNotice: () => setWorkNoticeJob(serviceFc()),
+    deliveryNote: () => setDeliveryNoteJob(serviceFc()),
+    copy: (ev) => {
+      setServiceDialog(null);
+      handleCopyEvent({
+        company: ev.company, site: ev.site, title: ev.title, system: ev.system, team: ev.team,
+        teamMembers: (ev.teamMembers || []).map((m) => (typeof m === "string" ? m : m?.name)).filter(Boolean),
+        backgroundColor: ev.backgroundColor || C.blue, textColor: ev.textColor || C.white,
+      });
+    },
+    // ไปหน้าเวลาเข้า–ออก กรองเฉพาะงานนี้ — กดย้อนกลับแล้วกลับมาที่ปฏิทินเดิม
+    attendance: (ev) => { setServiceDialog(null); navigate(attendanceLink(ev)); },
+    copyLink: async (ev) => {
+      const ok = await copyToClipboard(jobLink(ev._id, ev.start));
+      Swal.fire({ toast: true, position: "top", timer: 1800, showConfirmButton: false, icon: ok ? "success" : "error",
+        title: ok ? "คัดลอกลิงก์งานแล้ว — วางส่งในแชทได้เลย" : "คัดลอกไม่สำเร็จ" });
+    },
+    remove: (ev) => { setServiceDialog(null); handleDeleteEvent(String(ev._id)); },
+  };
+
+  /** ฟอร์มเต็มของงานช่าง (EditEvent · ทุกช่อง) · stack = เปิดซ้อนบนหน้ารายละเอียดงาน */
+  const openServiceEditForm = async (eventInfo, stack = null) => {
     await getEditEvent({
+      ...(stack || {}),
       navigate,
       events,
       setEvents,
@@ -1592,6 +1660,10 @@ function EventCalendar() {
 
       return matchesKeyword && matchesTechnician && matchesStatus && matchesJobType && matchesSystem && matchesApproval;
     }).map((event) => {
+      // ✅ ไอคอน "ออกใบแจ้งเข้างานแล้ว" — ต้องเป็นอ็อบเจกต์ใหม่ FullCalendar ถึงจะวาดการ์ดใหม่ตอนผลตรวจมาถึงทีหลัง
+      if (!isSalesEvent(event) && !event.extendedProps?.isHoliday && isNoticeIssued(event, noticeIds)) {
+        return { ...event, noticeIssued: true };
+      }
       // ✅ (7 ต.ค. 2569) สีนัดเซลคิดจาก "ประเภทนัด" ตอนแสดงผลเสมอ — นัดเก่าที่บันทึกสีม่วงไว้ก็เปลี่ยนตามชุดสีใหม่
       //    ยกเลิกนัด = สีเทา (ยังเห็นว่ามีนัด แต่ไม่แย่งสายตา)
       if (!isSalesEvent(event)) return event;
@@ -1601,7 +1673,17 @@ function EventCalendar() {
         : salesEventColors(event.title);
       return { ...event, backgroundColor, borderColor: backgroundColor, textColor };
     });
-  }, [events, searchTerm, employeeList, selectedTechnician, selectedStatus, selectedJobType, selectedSystem, selectedApproval, technicianOptions, isSalesView]);
+  }, [events, searchTerm, employeeList, selectedTechnician, selectedStatus, selectedJobType, selectedSystem, selectedApproval, technicianOptions, isSalesView, noticeIds]);
+
+  // ถามทีเดียวทุกงานช่างที่โหลดมา (ไม่ใช่ทีละงาน) — ตอบแค่ id · server เก่า/เน็ตสะดุด = ไม่มีไอคอน ไม่พัง
+  useEffect(() => {
+    if (isSalesView) return undefined;
+    const ids = events.filter((e) => !e.extendedProps?.isHoliday && !isSalesEvent(e) && e._id).map((e) => String(e._id));
+    if (!ids.length) return undefined;
+    let alive = true;
+    IssuedDocumentService.eventFlags(ids).then((set) => { if (alive) setNoticeIds(set); });
+    return () => { alive = false; };
+  }, [events, isSalesView]);
 
   const getStatusIcon = useCallback((status) => {
     const icons = {
@@ -2855,7 +2937,7 @@ function EventCalendar() {
             ⚠️ ไม่ทำเป็นการตั้งค่าค้างถาวร — เป็นการสลับมุมมองชั่วคราวของการดูรอบนี้เท่านั้น */}
         {!isSalesView && !listMode && (
         <button
-          className={`filter-toggle-btn ${allCardsExpanded ? "filter-toggle-btn--open" : ""}`}
+          className={`filter-toggle-btn tb-expand ${allCardsExpanded ? "filter-toggle-btn--open" : ""}`}
           onClick={toggleAllCards}
           title={allCardsExpanded ? "ย่อรายละเอียดงานทั้งหมด" : "กางรายละเอียดงานทั้งหมด"}
           aria-label={allCardsExpanded ? "ย่อรายละเอียดงานทั้งหมด" : "กางรายละเอียดงานทั้งหมด"}
@@ -2878,7 +2960,7 @@ function EventCalendar() {
 
         {!isWideToolbar && (
         <button
-          className={`filter-toggle-btn ${showFilterPanel ? "filter-toggle-btn--open" : ""} ${activeFilterCount > 0 ? "filter-toggle-btn--active" : ""}`}
+          className={`filter-toggle-btn tb-filter ${showFilterPanel ? "filter-toggle-btn--open" : ""} ${activeFilterCount > 0 ? "filter-toggle-btn--active" : ""}`}
           onClick={() => setShowFilterPanel((p) => !p)}
           title="ตัวกรอง"
           aria-label="ตัวกรอง"
@@ -2896,21 +2978,6 @@ function EventCalendar() {
             ภาพหน้าจอ ค้นหา/คัดลอก/คำนวณต่อไม่ได้เลย ต่างจากไฟล์ Excel ที่เอาไปทำงานต่อได้จริง
             ⚠️ ไม่เกี่ยวกับ "ใบสั่งงาน (Work Permit) PDF" ในฟอร์มแก้ไขงาน ซึ่งเป็นคนละฟีเจอร์และยังอยู่
             ครบเหมือนเดิม (ดู generateWorkPermitPDF ที่ส่งเข้า getEditEvent) */}
-        {/* ✅ โหมดคนตาบอด (ผู้ใช้สั่ง: "ไว้ข้างซ้ายปุ่ม Excel") — ปุ่มแยกของตัวเอง ไม่ใช่ปุ่มตัวกรอง
-            เปิดอยู่ = พื้นดำ ไอคอนตาปิด ให้เห็นชัดว่ากำลังดูแบบขาวดำ */}
-        {!isSalesView && !listMode && (
-        <button
-          className={`toolbar-icon-btn toolbar-icon-btn--gray${grayMode ? " toolbar-icon-btn--gray-on" : ""}`}
-          onClick={toggleGrayMode}
-          title={grayMode ? "ปิดโหมดคนตาบอด (กลับเป็นภาพสี)" : "โหมดคนตาบอด (แสดงปฏิทินเป็นขาวดำ)"}
-          aria-label={grayMode ? "ปิดโหมดคนตาบอด" : "เปิดโหมดคนตาบอด"}
-          aria-pressed={grayMode}
-        >
-          <FontAwesomeIcon icon={grayMode ? faEyeSlash : faEye} />
-          <span className="tb-label">โหมดคนตาบอด</span>
-        </button>
-        )}
-
         {/* ตารางเซลบนมือถือไม่โชว์ปุ่ม Excel (ใช้บนคอมเป็นหลัก) — ลดปุ่มในแถวให้เหลือเท่าที่จำเป็น */}
         {/* ✅ (8 ต.ค. 2569) ปุ่ม Excel ย้ายไปอยู่ข้างปุ่ม "เพิ่ม..." บนหัวหน้า (ดู SalesTopBar/TechTopBar) */}
       </div>
@@ -2946,7 +3013,7 @@ function EventCalendar() {
             canView && item("open", canEdit ? <EditRounded /> : <VisibilityRounded />, canEdit ? "เปิดงาน / แก้ไข" : "เปิดดูงาน", "ฟอร์มงานเต็ม", runCtx((m) => {
               clickedDateRef.current = m.date || "";
               const fc = calendarRef.current?.getApi()?.getEventById(m.id);
-              if (fc) handleEditEvent({ event: fc });
+              if (fc) handleEditEvent({ event: fc }, { form: true });
             })),
             canView && !sales && item("peek", <VisibilityRounded />, "ดูรายละเอียดแบบย่อ", "การ์ดงาน · ไม่ออกจากปฏิทิน", runCtx((m) => setQuickJobId(m.id))),
             hasToggle && item("toggle", expanded ? <UnfoldLessRounded /> : <UnfoldMoreRounded />, expanded ? "ย่อรายละเอียดการ์ดนี้" : "กางรายละเอียดการ์ดนี้", null, runCtx((m) => ecToggleOneRef.current(m.id))),
@@ -3025,7 +3092,7 @@ function EventCalendar() {
 
       {/* ⚠️ โหมดรายการของเซล: ซ่อนปฏิทินไว้แต่ยัง mount อยู่ (โค้ดหลายส่วนผูกกับ DOM ของ FullCalendar) */}
       <div
-        className={`calendar-layout${grayMode && !isSalesView ? " calendar-layout--gray" : ""}`}
+        className="calendar-layout"
         style={listMode ? { display: "none" } : undefined}
       >
 
@@ -3210,7 +3277,9 @@ function EventCalendar() {
 
             // ✅ (10 ธ.ค. 2569) แถบใบลา — บรรทัดเดียว ไม่ใช่การ์ดงาน
             if (extendedProps.isLeave) {
-              return { html: `<div class="ec-leave" title="${escapeHtml(title)}" style="padding:1px 6px;font-size:${FS.xs};font-weight:${FW.semi};line-height:1.5;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${C.white}">${escapeHtml(title)}</div>` };
+              // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ลาขึ้นตัวใหญ่จัง ดูไม่สวย") ขนาดตัวหนังสือเดียวกับป้ายวันหยุด/การ์ดงาน (--ec-fs ของปฏิทิน)
+              //    เดิมตั้ง FS.xs ตายตัว บนมือถือใหญ่กว่าป้ายอื่นเกือบเท่าตัว · ห่อได้ 2 บรรทัดเหมือนป้ายวันหยุด
+              return { html: `<div class="ec-leave" title="${escapeHtml(title)}" style="padding:3px 5px;font-size:var(--ec-fs, ${FS.xs});font-weight:${FW.semi};line-height:1.35;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:${C.white}">${escapeHtml(title)}</div>` };
             }
 
             // ✅ (8 ต.ค. 2569 ผู้ใช้: "มันดูยาก ไม่สวย รก") นัดเซลใช้การ์ดแบบเรียบของตัวเอง ไม่ใช่การ์ดงานช่าง:
@@ -3369,6 +3438,11 @@ function EventCalendar() {
             const groupBadgeHtml = jobGroupId
               ? `<span class="ec-card-icon ec-card-group" title="งานนี้เป็นส่วนหนึ่งของงานหลายวัน (กลุ่มเดียวกัน)">🔗</span>`
               : "";
+            // ✅ (17 ธ.ค. 2569 ผู้ใช้: "งานไหนที่ออกใบแจ้งเข้างานแล้ว ... เหมือนสัญลักษณ์สถานะต่างๆ" · "ไม่ให้บดบัง และทับตัวอื่น")
+            //    ไอคอนเอกสาร✓ ในติ่งเดียวกับไอคอนสถานะ (ดู isNoticeIssued) · ติ่งไม่กว้างเกินการ์ด (ดู .ec-card-badges ใน modern.css)
+            const noticeIconHtml = extendedProps.noticeIssued
+              ? `<span class="ec-card-icon ec-card-notice" title="ออกใบแจ้งเข้างานให้ลูกค้าแล้ว" aria-label="ออกใบแจ้งเข้างานแล้ว">${faIconToSvg(faFileCircleCheck, { color: "currentColor" })}</span>`
+              : "";
 
             // ✅ ป้าย "รออนุมัติ/ไม่อนุมัติ" — เป็นบรรทัดแรกสุดของการ์ด ไม่ใช่ไอคอนมุมเล็กๆ อีกอันเพราะ
             // การ์ดมีไอคอนมุมอยู่แล้ว 2 จุด (สถานะ/กลุ่มงานหลายวัน) เพิ่มอีกจุดจะอ่านยากเกินไปบนจอเล็ก —
@@ -3462,7 +3536,7 @@ function EventCalendar() {
                           ต่อเนื่องกัน ถ้าให้แต่ละไอคอนมีพื้นของตัวเองจะกลายเป็น 3 ก้อนเรียงกันดูรก
                           ⚠️ ลำดับใน DOM คือ toggle → สถานะ → กลุ่มงาน แล้วพลิกด้วย row-reverse ใน CSS
                           จึงเห็นเป็น [🔗][✓][▲] โดยที่ปุ่มพับอยู่ขวาสุดตามตำแหน่งที่คนคุ้นเคย */""}
-                    <span class="ec-card-badges" style="${badgeChipStyle}">${toggleHtml}${badgeHtml}${groupBadgeHtml}</span>
+                    <span class="ec-card-badges" style="${badgeChipStyle}">${toggleHtml}${badgeHtml}${noticeIconHtml}${groupBadgeHtml}</span>
                     <div class="ec-card-title" title="${escapeHtml(title)}"><span class="ec-card-deco">[ </span><span class="ec-card-type" style="${typeChipStyle}">${escapeHtml(title)}</span><span class="ec-card-deco"> ]</span></div>
                   </div>
                   ${approvalPillHtml}
@@ -3961,6 +4035,10 @@ function EventCalendar() {
                 <span>{status.label}</span>
               </div>
             ))}
+            <div className="ec-legend-item">
+              <span className="ec-legend-icon"><FontAwesomeIcon icon={faFileCircleCheck} style={{ color: C.blue }} /></span>
+              <span>ออกใบแจ้งเข้างานให้ลูกค้าแล้ว</span>
+            </div>
           </div>
 
           <div className="ec-legend-group">
@@ -4032,6 +4110,35 @@ function EventCalendar() {
               title: serviceReportJob.extendedProps?.title || serviceReportJob.title, start: serviceReportJob.start, end: serviceReportJob.end, allDay: serviceReportJob.allDay }}
           />
         </Suspense>
+      )}
+
+      {/* ✅ หน้ารายละเอียดงานช่าง — แผนที่ · ขั้นตอน · ข้อมูลงาน · รูป/ไฟล์ · เอกสาร (ดู ServiceJobDialog) */}
+      {serviceDialog && (
+        <ServiceJobDialog
+          eventId={String(serviceDialog.event.id)}
+          userData={userData}
+          canEdit={!isServiceObserver}
+          isAdminOrManager={isAdminOrManager}
+          onClose={() => { setServiceDialog(null); setServiceEditing(null); }}
+          onChanged={() => fetchEventsFromDB(true)}
+          editing={serviceEditing}
+          reloadKey={serviceReload}
+          actions={serviceDialogActions}
+          onEdit={async () => {
+            // EventApi ตัวล่าสุดของปฏิทิน (โหลดใหม่ระหว่างเปิดหน้ารายละเอียดได้) — ไม่มีแล้วใช้ตัวที่กดเปิด
+            const fc = calendarRef.current?.getApi()?.getEventById(String(serviceDialog.event.id));
+            const info = fc ? { ...serviceDialog, event: fc } : serviceDialog;
+            setServiceEditing("opening");
+            await openServiceEditForm(info, {
+              stacked: true,
+              onOpened: () => setServiceEditing("open"),
+              onClosed: () => { setServiceEditing(null); setServiceReload((n) => n + 1); },
+            });
+            // เปิดฟอร์มไม่สำเร็จ (โหลดข้อมูลพลาด/ไม่มีสิทธิ์) — ไม่มีฟอร์มขึ้นมา คืนปุ่มให้กดใหม่ได้
+            if (!document.querySelector(".swal-edit-event")) setServiceEditing(null);
+          }}
+          onOpenJob={(url) => { setServiceDialog(null); navigate(url); }}
+        />
       )}
 
       {/* ✅ หน้ารายละเอียดนัดหมายฝ่ายขาย — ขั้นตอน + รูปหน้างาน (ดู SalesAppointmentDialog) */}

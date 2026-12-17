@@ -70,7 +70,9 @@ export const buildBottomNav = (userData) => {
   else if (can(userData, "receiveDispatch")) items.push(bar("myJobs", (loc) => loc.pathname.startsWith("/technician")));
 
   // ── ภาพรวมงาน ───────────────────────────────────────────────────────────
-  if (can(userData, "viewContracts")) {
+  if (!seesOperationBoard(userData) && can(userData, "receiveDispatch")) {
+    items.push(bar("timeClock", loc => loc.pathname === "/time-clock"));
+  } else if (can(userData, "viewContracts")) {
     items.push(bar("contracts", (loc) => loc.pathname === "/contracts"));
   }
 

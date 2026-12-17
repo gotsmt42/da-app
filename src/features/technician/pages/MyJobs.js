@@ -21,7 +21,7 @@ import MultiDayGroupHeader, { multiDayCardSx, useGroupAttendance, SessionList } 
 import { useEffect, useMemo, useState, useCallback, useRef, cloneElement } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { Link, useSearchParams } from "react-router-dom";
-import { HistoryRounded as History } from "@mui/icons-material";
+import { AppIcon } from "@/shared/ui/appIcons";
 import { isParticipant, isResponsibleOf, ackTracked, isClosedJob } from "@/shared/utils/jobFlow";
 import { useAuth } from "@/features/auth/AuthContext";
 import moment from "moment";
@@ -257,7 +257,7 @@ const GROUPS = [
   // ✅ เดิมไม่มีทางเห็นงานค้างแยกจากงานทั่วไปเลยในหน้านี้ (ต้องไปเปิดหน้า Operation ต่างหาก) —
   // เพิ่มแท็บนี้โดยตรง ใช้เกณฑ์เดียวกับหน้า Operation เป๊ะๆ (เลยกำหนด 1 สัปดาห์ขึ้นไป, งานหลายวัน
   // ไม่ติดกันนับเป็น 1 งาน คิดจากวันสุดท้าย) ผ่าน util กลาง
-  { key: "overdue", label: "ค้างงาน", icon: <Warning sx={{ fontSize: 15 }} />, color: C.red },
+  { key: "overdue", label: "งานค้าง", icon: <Warning sx={{ fontSize: 15 }} />, color: C.red },
   { key: "pending", label: "รอแอดมินอนุมัติ", short: "รออนุมัติ", icon: <HourglassTop sx={{ fontSize: 15 }} />, color: C.amber },
   { key: "closed", label: "เสร็จสิ้น", icon: <TaskAlt sx={{ fontSize: 15 }} />, color: C.green },
 ];
@@ -275,16 +275,17 @@ const SUBS = [
 
 /**
  * แถบสรุปงานวันนี้ — วันที่ · จำนวนงาน · ความคืบหน้า (เข้างานแล้ว/ขอปิดงานแล้ว จากทั้งหมด)
- * ตัวเลขชัด สีน้อย: ส้ม = ยังไม่เข้างาน · น้ำเงิน = เข้างานแล้ว · ฟ้าอมเขียว = ขอปิดงานแล้ว
+ * ตัวเลขชัด สีน้อย: ตัวเลขดำ · สีเดียวคือแถบความคืบหน้า
  */
 function TodaySummary({ s }) {
   const done = s.checked + s.requested;
   const pct = s.total ? Math.round((done / s.total) * 100) : 0;
   const now = moment().utcOffset(7);
   const items = [
-    { n: s.waiting, t: "ยังไม่เข้างาน", c: C.amber },
-    { n: s.checked, t: "เข้างานแล้ว", c: C.blue },
-    { n: s.requested, t: "ขอปิดงานแล้ว", c: C.cyan },
+    // 🎨 (17 ธ.ค. 2569) ตัวเลขสีดำทั้งหมด (เดิม ส้ม/น้ำเงิน/ฟ้า ปนกัน) — สีมีที่เดียวคือแถบความคืบหน้า
+    { n: s.waiting, t: "ยังไม่เข้างาน", c: C.ink },
+    { n: s.checked, t: "เข้างานแล้ว", c: C.ink },
+    { n: s.requested, t: "ขอปิดงานแล้ว", c: C.ink },
   ];
   return (
     <Box sx={{ mb: 1.25, p: { xs: 1.25, md: 1.5 }, borderRadius: 3, bgcolor: C.white, border: `1px solid ${C.line}` }}>
@@ -716,7 +717,7 @@ export default function MyJobs() {
         subtitle={loading ? "กำลังโหลดงาน…" : [
           groupCounts.today > 0 ? `วันนี้ ${groupCounts.today} งาน` : "วันนี้ไม่มีงานเข้า",
           groupCounts.active > 0 ? `ต้องทำทั้งหมด ${groupCounts.active}` : "",
-          groupCounts.overdue > 0 ? `ค้าง ${groupCounts.overdue}` : "",
+          groupCounts.overdue > 0 ? `งานค้าง ${groupCounts.overdue}` : "",
         ].filter(Boolean).join(" · ")}
         actions={(
           <>
@@ -729,7 +730,11 @@ export default function MyJobs() {
                 </Box>
               ))}
             </Stack>
-            <Tooltip title="ประวัติเข้างาน"><IconButton component={Link} to="/attendance" aria-label="ประวัติเข้างาน" sx={ICON_BTN_SX}><History sx={{ fontSize: 18 }} /></IconButton></Tooltip>
+            {/* 🔁 (17 ธ.ค. 2569 ทบทวนเมนู) ปุ่มลงเวลาอยู่บนหัวเพจ (เดิมเป็นแถวปุ่มเหนือหัวเพจ ดูหลุดชุด) ·
+                "งานค้างและยังไม่จบ" เปิดจากเมนูงาน — หน้านี้มีแถบ "ค้าง" ของตัวเองอยู่แล้ว */}
+            <Button component={Link} to="/time-clock" variant="contained" disableElevation startIcon={<AppIcon.TimeClock sx={{ fontSize: 18 }} />}
+              sx={{ height: 36, px: 1.5, borderRadius: 2, fontWeight: FW.bold, whiteSpace: "nowrap" }}>ลงเวลา</Button>
+            <Tooltip title="ประวัติเข้างาน"><IconButton component={Link} to="/attendance" aria-label="ประวัติเข้างาน" sx={ICON_BTN_SX}><AppIcon.Attendance sx={{ fontSize: 18 }} /></IconButton></Tooltip>
             <Tooltip title="รีเฟรช"><IconButton onClick={() => fetchJobs()} sx={ICON_BTN_SX}><Refresh sx={{ fontSize: 18 }} /></IconButton></Tooltip>
           </>
         )}
@@ -752,10 +757,11 @@ export default function MyJobs() {
                 bgcolor: on ? C.white : "transparent", color: on ? C.ink : C.muted,
                 boxShadow: on ? "0 1px 3px rgba(15,23,42,.14)" : "none", transition: "background-color .15s",
               }}>
-              <Box component="span" sx={{ display: { xs: "none", sm: "inline-flex" }, color: g.color, "& svg": { fontSize: 15 } }}>{g.icon}</Box>
+              {/* 🎨 (17 ธ.ค. 2569 ผู้ใช้: "สีดูยาก ทับๆ กัน") ไอคอน/ตัวเลขไม่มีสีประจำแถบแล้ว — เลือกอยู่ = น้ำเงิน · แดงเฉพาะค้างงาน */}
+              <Box component="span" sx={{ display: { xs: "none", sm: "inline-flex" }, color: on ? C.blue : C.faint, "& svg": { fontSize: 15 } }}>{g.icon}</Box>
               {g.short || g.label}
               <Box component="span" sx={{ minWidth: 18, height: 18, px: 0.5, borderRadius: 99, display: "inline-grid", placeItems: "center", fontSize: FS.micro, fontWeight: FW.bold,
-                bgcolor: hot ? C.red : on ? g.color : "rgba(100,116,139,.14)", color: hot || on ? C.white : C.muted }}>{n}</Box>
+                bgcolor: hot ? C.redTint : on ? C.blueTint : "rgba(100,116,139,.14)", color: hot ? C.redDark : on ? C.blueDark : C.muted }}>{n}</Box>
             </Box>
           );
         })}
@@ -837,9 +843,9 @@ export default function MyJobs() {
                         onClick={() => setGroup(g.key)}
                         sx={{
                           fontWeight: FW.semi, fontSize: FS.xs, cursor: "pointer",
-                          bgcolor: alpha(g.color, 0.12), color: g.color,
-                          "& .MuiChip-icon": { color: g.color },
-                          "&:hover": { bgcolor: alpha(g.color, 0.22) },
+                          bgcolor: C.white, color: C.text, border: `1px solid ${C.line}`,
+                          "& .MuiChip-icon": { color: C.muted },
+                          "&:hover": { bgcolor: C.surface },
                         }}
                       />
                     ))}

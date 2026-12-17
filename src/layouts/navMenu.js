@@ -22,7 +22,7 @@
  */
 import { can, seesOperationBoard, isServiceCalendarObserver } from "@/shared/utils/roles";
 import { AppIcon } from "@/shared/ui/appIcons";
-import { dest, NAV_CATS } from "./navConfig";
+import { bestNavMatch, categoryForPath, dest, NAV_CATS } from "./navConfig";
 
 /** เอกสารขายรายชนิด — หน้าแรก/มือถือยุบเป็นปุ่มเดียว "เอกสารขาย" (ข้างในเลือกชนิดได้) */
 export const SALES_DOC_KEYS = ["sdQuotation", "sdInvoice", "sdTaxInvoice", "sdReceipt", "sdCashSale", "sdDeliveryNote", "sdCreditNote", "sdDebitNote"];
@@ -68,23 +68,32 @@ export function buildNav(userData) {
     {
       key: "service", icon: AppIcon.Tools,
       sections: [
-        sec("วางแผนงาน", [
-          canIntake && dest("jobIntake"),
-          canAssign && !canIntake && dest("dispatch"),
-          ...schedules,
-          canViewContracts && dest("contracts"),
-        ]),
-        sec("ปฏิบัติงาน", [
+        // 🔁 (17 ธ.ค. 2569) เรียงตามลำดับการทำงาน — คนจ่ายงาน: งานเข้า → ตารางงาน → งานของฉัน
+        //    ช่าง/คนออกหน้างาน: งานของฉัน → ลงเวลา ขึ้นก่อน เพราะเปิดทุกวัน
+        sec("งานประจำวัน", canAssign ? [
+          dest("jobIntake"),
+          ...schedules.filter(d => d.key !== "eventSales"),
           canMyJobs && dest("myJobs"),
-          // ป้ายการดำเนินงาน = คำขอปิดงาน (+ คำขอแก้เวลา ถ้าไม่เห็นเมนูประวัติเข้างาน — ไม่นับซ้ำ)
+          can(userData, "receiveDispatch") && dest("timeClock"),
+        ] : [
+          canMyJobs && dest("myJobs"),
+          // ลงเวลาเฉพาะคนที่ถูกส่งไปหน้างาน — แอดมิน/หัวหน้าที่ไม่ออกหน้างานดูที่ "เวลาเข้า–ออกงาน"
+          can(userData, "receiveDispatch") && dest("timeClock"),
+          canIntake && dest("jobIntake"),
+          ...schedules.filter(d => d.key !== "eventSales"),
+        ]),
+        sec("ติดตามและตรวจงาน", [
+          // 🔁 (17 ธ.ค. 2569) ภาพรวม → ติดตามสถานะ → งานที่ต้องตาม → เวลาทีม → เอกสาร (ลำดับเดียวกับแถบหัวจอคอม)
+          canViewContracts && dest("contracts"),
           board && dest("operation", canViewAttendance ? { badgeKey: "closeRequests" } : undefined),
+          (board || canMyJobs || canViewOperation) && dest("backlog"),
+          canViewAttendance && dest("attendance"),
           can(userData, "viewDocuments") && dest("documents"),
         ]),
-        sec("รายงาน", [
+        { ...sec("รายงานและผลงาน", [
           canViewOperation && dest("jobReport"),
           (canViewOperation || board) && dest("jobWorkers"),
-          canViewAttendance && dest("attendance"),
-        ]),
+        ]), key: "reports", icon: AppIcon.Report },
       ],
     },
     {
@@ -99,6 +108,7 @@ export function buildNav(userData) {
       key: "sales", icon: AppIcon.Quotation,
       sections: [
         sec("งานขาย", [
+          ...schedules.filter(d => d.key === "eventSales"),
           canViewFinance && dest("finance"),
           can(userData, "viewLeads") && dest("webLeads"),
           canRequestDispatch && dest("sales"),
@@ -154,4 +164,15 @@ export function buildNav(userData) {
   return cats
     .map((c) => ({ ...c, ...NAV_CATS[c.key], sections: c.sections.filter((s) => s.items.length) }))
     .filter((c) => c.sections.length);
+}
+
+// ใช้รายการที่ผ่านการตรวจสิทธิ์ชุดเดียวกันสำหรับเมนูและตำแหน่งหน้าปัจจุบัน
+export function navigationFor(userData, location) {
+  const categories = buildNav(userData);
+  const groups = categories.flatMap(cat => cat.sections.map(section => ({ cat, section })));
+  const item = bestNavMatch(location, groups.flatMap(g => g.section.items));
+  const current = groups.find(g => g.section.items.includes(item));
+  const category = current?.cat || categories.find(c => c.key === categoryForPath(location.pathname));
+  const folder = current?.section.key || (category && !["home", "service"].includes(category.key) ? category.key : "");
+  return { categories, category, item, folder };
 }

@@ -1,0 +1,171 @@
+.visit-board {
+  container-type: inline-size;
+  color: var(--c-ink);
+  --visit-cols: minmax(0, 1.2fr) minmax(0, 1.3fr) 120px 140px minmax(0, 1.45fr) 152px;
+}
+.visit-list {
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.visit-row, .visit-head {
+  display: grid;
+  grid-template-columns: var(--visit-cols);
+  align-items: center;
+  gap: 16px;
+  padding: 15px 20px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.visit-head {
+  padding-block: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--c-sub);
+  background: var(--c-surface);
+}
+.visit-head span:last-child { text-align: right; padding-right: 16px; }
+.visit-row { border-top: 1px solid var(--c-line); cursor: pointer; }
+.visit-row:hover, .visit-row:focus-within { background: var(--c-blue-soft); }
+.visit-row strong { display: block; font-weight: 600; }
+.visit-row small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--c-muted); }
+.visit-person { display: flex; align-items: center; gap: 10px; }
+.visit-row > div, .visit-person > div:last-child { min-width: 0; }
+.visit-person strong, .visit-person small, .visit-job strong, .visit-job small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.visit-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.visit-time strong { font-size: 15px; }
+.visit-time strong span:nth-child(2) { color: var(--c-muted); font-weight: 400; }
+.visit-pill {
+  display: inline-flex;
+  align-items: center;
+  background: var(--c-fill);
+  color: var(--c-sub);
+  font-weight: 600;
+  font-size: 12.5px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  white-space: nowrap;
+}
+/* 🎨 (17 ธ.ค. 2569) พื้นเฉดอ่อน + ตัวอักษรเฉดเข้ม สีเดียวกัน (TONE ใน attendanceMeta) — ไม่มีจุดสี */
+.visit-pill.done { color: var(--c-green-dark); background: var(--c-green-tint); }
+.visit-pill.continue { color: var(--c-amber-dark); background: var(--c-amber-tint); }
+.visit-pill.parts { color: var(--c-red-dark); background: var(--c-red-tint); }
+.visit-summary > div {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.visit-summary > div + div { color: var(--c-sub); margin-top: 3px; font-size: 13px; }
+.visit-summary b { color: var(--c-muted); font-weight: 500; }
+.visit-actions { display: flex; justify-content: flex-end; gap: 4px; }
+.visit-actions .MuiButtonBase-root {
+  color: var(--c-blue);
+  min-height: 36px;
+  padding: 0 5px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  border-radius: 8px;
+}
+.visit-actions .MuiButtonBase-root:not(:last-child) { color: var(--c-sub); border: 1px solid var(--c-line); }
+.visit-actions .MuiButtonBase-root:focus-visible { outline: 2px solid var(--c-blue); }
+.visit-actions svg { font-size: 17px; }
+@container (max-width: 1100px) {
+  .visit-row, .visit-head { gap: 10px; padding: 12px; grid-template-columns: 1.1fr 1.1fr 112px 125px 1fr 110px; }
+  .visit-actions { flex-wrap: wrap; }
+  .visit-actions .MuiButtonBase-root { min-height: 30px; }
+}
+.visit-cards .visit-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(400px,100%), 1fr));
+  gap: 12px;
+  border: none;
+  background: transparent;
+}
+.visit-cards .visit-head { display: none; }
+.visit-cards .visit-row {
+  background: var(--c-white);
+  border: 1px solid var(--c-line);
+  border-radius: 14px;
+  padding: 16px;
+  gap: 12px;
+  grid-template-columns: minmax(0,1fr) auto;
+  grid-template-areas: "person status" "job time" "summary summary" "actions actions";
+}
+.visit-cards .visit-row:hover { border-color: var(--c-blue-line); }
+.visit-cards .visit-person { grid-area: person; }
+.visit-cards .visit-state { grid-area: status; text-align: right; }
+.visit-cards .visit-job { grid-area: job; }
+.visit-cards .visit-time { grid-area: time; text-align: right; }
+.visit-cards .visit-summary { grid-area: summary; }
+.visit-cards .visit-actions { grid-area: actions; border-top: 1px solid var(--c-line); padding-top: 8px; gap: 12px; }
+.visit-cards .visit-actions .MuiButtonBase-root { min-height: 38px; }
+@container (max-width: 870px) {
+  .visit-board:not(.visit-cards) .visit-row, .visit-board:not(.visit-cards) .visit-head {
+    grid-template-columns: 1fr 1fr 110px 132px;
+  }
+  .visit-board:not(.visit-cards) .visit-head span:nth-child(n+5) { display: none; }
+  .visit-board:not(.visit-cards) .visit-summary { grid-column: 1 / 4; }
+  .visit-board:not(.visit-cards) .visit-actions { grid-column: 4; }
+}
+@container (max-width: 430px) {
+  .visit-cards .visit-row { padding: 12px; gap: 10px; }
+  .visit-cards .visit-person { gap: 7px; }
+  .visit-cards .visit-person small, .visit-cards .visit-person strong, .visit-cards .visit-job strong, .visit-cards .visit-job small { white-space: normal; overflow-wrap: anywhere; }
+  .visit-cards .visit-pill { padding: 4px 7px; font-size: 12px; }
+}
+
+/* ✅ (17 ธ.ค. 2569 ผู้ใช้: "หน้าบันทึกเข้าออก ดูรกมาก ... อยากให้ดูการจัดวางเป็นตัวอย่าง" — แนวแอปสั่งอาหาร)
+   มือถือ: เลิกการ์ดแยกกล่องหนาๆ ทีละใบ → รายการแบนบนพื้นขาวผืนเดียว คั่นด้วยเส้นบาง (อ่านไล่ลงง่าย ไม่ลายตา)
+     แถว 1  [รูป] ชื่อ / วันที่·บทบาท ............ 10:51 → 10:55 (ตัวหนา) / ทำงาน 4 นาที
+     แถว 2  งาน (ตัวหนา) · เลขที่งาน·โครงการ (เทา)
+     แถว 3  สรุป/เหตุผล (เทา 2 บรรทัด)
+     แถว 4  [ป้ายผล] ควรตรวจ 2 ข้อ ............ 📎2  ดูรายละเอียด ›
+   ลำดับสายตา: ใคร → เวลา → งาน → ผล · สีมีแค่ป้ายผลกับลิงก์น้ำเงิน */
+/* 🎨 (17 ธ.ค. 2569 ผู้ใช้: "ดูโล่งๆ โล้นๆ ไม่มีความดึงดูด" → "ใส่สีมาก็ดูรกไป") มือถือ: การ์ดแยกใบมีเงาอ่อน (มิติ ไม่ใช่สี)
+   · เวลาเข้า→ออกในแคปซูลเทาอ่อน · เหตุผล/สรุปในกล่องเทาอ่อน · สีมีแค่เม็ดผลหน้างาน */
+@container (max-width: 600px) {
+  .visit-cards .visit-list { display: grid; gap: 10px; }
+  .visit-cards .visit-row {
+    position: relative; overflow: hidden;
+    border: 1px solid var(--c-line); border-radius: 16px; background: var(--c-white);
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04), 0 6px 18px rgba(15, 23, 42, .06);
+    padding: 14px 14px 10px; row-gap: 10px; column-gap: 10px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "person time" "job job" "summary summary" "status actions";
+  }
+  .visit-cards .visit-row:hover { background: var(--c-white); border-color: var(--c-blue-line); }
+  .visit-cards .visit-person strong { font-size: 15px; }
+  .visit-cards .visit-time {
+    align-self: start; text-align: center; padding: 6px 10px; border-radius: 12px;
+    background: var(--c-surface);
+  }
+  .visit-cards .visit-time strong { font-size: 15.5px; color: var(--c-ink); }
+  .visit-cards .visit-time small { margin-top: 1px; color: var(--c-muted); font-size: 11.5px; }
+  /* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "จัดวางให้อ่านง่าย รายละเอียดต่างๆ") เนื้อหาเต็มความกว้างการ์ด (ไม่เยื้องตามรูปคน) · แต่ละหัวข้อขึ้นบรรทัดของตัวเอง */
+  .visit-cards .visit-job { padding-top: 10px; border-top: 1px solid var(--c-line); }
+  .visit-cards .visit-job strong { font-size: 15.5px; font-weight: 700; white-space: normal; }
+  .visit-cards .visit-job small { margin-top: 2px; font-size: 13px; }
+  .visit-cards .visit-summary {
+    padding: 10px 12px; border-radius: 12px; background: var(--c-surface);
+    font-size: 14px; color: var(--c-ink); line-height: 1.55;
+  }
+  .visit-cards .visit-summary > div { white-space: normal; overflow: visible; display: block; -webkit-line-clamp: unset; }
+  .visit-cards .visit-summary b { display: block; font-size: 12px; font-weight: 600; color: var(--c-muted); line-height: 1.4; }
+  .visit-cards .visit-summary > div + div { margin-top: 8px; }
+  .visit-cards .visit-state {
+    text-align: left; display: flex; align-items: center; gap: 8px; min-width: 0;
+  }
+  .visit-cards .visit-state small { margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .visit-cards .visit-actions { border-top: 0; padding-top: 0; gap: 6px; align-self: center; }
+  .visit-cards .visit-actions .MuiButtonBase-root { min-height: 32px; }
+  .visit-cards .visit-pill { padding: 3px 9px; font-size: 12px; border-radius: 99px; font-weight: 600; }
+}

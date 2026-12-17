@@ -11,10 +11,11 @@ describe("mobile bottom bar is about jobs", () => {
   });
   it("technicians get their own jobs instead of the operation board", () => {
     expect(hrefs(tech)).toContain("/technician/jobs");
+    expect(hrefs(tech)).toContain("/time-clock");
     expect(hrefs(tech)).not.toContain("/operation");
   });
-  it("uses the full name of the operation page", () => {
-    expect(buildBottomNav(manager).map((x) => x.label)).toContain("การดำเนินงาน");
+  it("labels the operation board as job tracking", () => {
+    expect(buildBottomNav(manager).map((x) => x.label)).toContain("ติดตามงาน");
   });
   it("no expense pages for anyone", () => {
     [manager, tech].forEach((u) => expect(hrefs(u).some((h) => h.startsWith("/expenses"))).toBe(false));

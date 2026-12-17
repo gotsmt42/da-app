@@ -192,7 +192,7 @@ export default function JobReport() {
       {isPhone ? (
         <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ บริษัท เลขที่งาน">{exportBtn}</MobileSearch>
       ) : (
-      <PageHeader icon={<AssessmentRounded />} title="สรุปผลการดำเนินงาน"
+      <PageHeader icon={<AssessmentRounded />} title="รายงานสรุปงาน"
         subtitle="จำนวนงาน สถานะ งานค้าง · มูลค่าครั้งนี้ของแต่ละงาน เทียบมูลค่างานรวม — ใช้กติกาเดียวกับหน้าการดำเนินงาน"
         actions={exportBtn} />
       )}

@@ -5,7 +5,7 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { addTable } from "@/features/operation/utils/workerLogExcel";
-import { ON_SITE_M } from "../attendanceMeta";
+import { ON_SITE_M, RESULT_LABEL } from "../attendanceMeta";
 
 export const placeOf = (r) => {
   const c = r.checkIn || {};
@@ -45,6 +45,13 @@ export async function exportAttendance(rows, byPerson, { periodLabel, filterLabe
       { key: "job", header: "งาน", width: 24, wrap: true },
       { key: "team", header: "ทีม", width: 24, wrap: true },
       { key: "place", header: "ตำแหน่ง", width: 22, color: (v) => (String(v).startsWith("ตรง") ? "FF16A34A" : String(v).startsWith("มี GPS") ? "FF0F172A" : "FFB45309") },
+      { key: "out", header: "วันเวลาออกงาน", width: 18, fmt: "dd/mm/yyyy hh:mm" },
+      { key: "minutes", header: "นาทีทำงาน", width: 14 },
+      { key: "result", header: "ผลของวัน", width: 18 },
+      { key: "summary", header: "สรุปงาน", width: 32, wrap: true },
+      { key: "issues", header: "เหตุผลที่ยังไม่จบ", width: 32, wrap: true },
+      { key: "solution", header: "แนวทางแก้ไข", width: 32, wrap: true },
+      { key: "parts", header: "อะไหล่ที่ต้องใช้", width: 28, wrap: true },
       { key: "note", header: "หมายเหตุ", width: 24, wrap: true },
     ],
     rows: sorted.map((r) => ({
@@ -53,7 +60,11 @@ export async function exportAttendance(rows, byPerson, { periodLabel, filterLabe
       job: [r.job?.title, r.job?.system, r.jobNo].filter(Boolean).join(" · "),
       team: [r.team?.head, ...(r.team?.members || [])].filter(Boolean).filter((n, i, a) => a.indexOf(n) === i).join(", "),
       place: placeOf(r).label,
-      note: [r.offSchedule ? "เข้างานนอกวันที่ลงตาราง" : "", r.hasPendingCorrection ? "รออนุมัติแก้เวลา" : "", (r.corrections || []).some((c) => c.status === "approved") ? "แก้เวลาแล้ว" : "", r.checkIn?.note || ""].filter(Boolean).join(" · "),
+      out: r.checkOut?.at ? new Date(r.checkOut.at) : "",
+      minutes: r.checkOut?.at ? r.durationMin : "",
+      result: RESULT_LABEL[r.checkOut?.result] || "",
+      summary: r.checkOut?.summary || "", issues: r.checkOut?.issues || "", solution: r.checkOut?.solution || "", parts: r.checkOut?.partsNeeded || "",
+      note: [r.offSchedule ? "เข้างานนอกวันที่ลงตาราง" : "", r.checkOut?.late ? "ออกงานลงย้อนหลัง" : "", r.hasPendingCorrection ? "รออนุมัติแก้เวลา" : "", (r.corrections || []).some((c) => c.status === "approved") ? "แก้เวลาแล้ว" : "", r.checkIn?.note || ""].filter(Boolean).join(" · "),
     })),
   });
 

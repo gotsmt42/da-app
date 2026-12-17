@@ -385,6 +385,86 @@ function AiCloseCheckBox({ event, inline = false }) {
 }
 
 const companySite = (company, site) => site || company || "ไม่ระบุโครงการ";
+/** การ์ดหัวข้อในแถบ "รายละเอียดและไฟล์" — ไอคอนเทา + หัวข้อตัวหนา (+ จำนวน) · แบบเดียวกับหน้าต่างรายละเอียดการเข้างาน */
+function PaneCard({ Icon, title, count, children }) {
+  return (
+    <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: "14px", px: { xs: 1.5, sm: 2 }, pt: 1.25, pb: 1.5 }}>
+      <Stack direction="row" alignItems="center" gap={0.75} sx={{ pb: 1, mb: 1, borderBottom: `1px solid ${LINE}` }}>
+        <Icon sx={{ fontSize: 18, color: MUTED }} />
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{title}</Typography>
+        {count ? <Typography component="span" sx={{ fontSize: FS.sm, color: MUTED }}>· {count}</Typography> : null}
+      </Stack>
+      {children}
+    </Box>
+  );
+}
+
+/** แถบ "รายละเอียดและไฟล์" ในหน้าต่างงาน — ข้อมูลที่กรอกตอนลงตาราง + ไฟล์แนบ ครบในแถบเดียว (17 ธ.ค. 2569)
+ *  🎨 (17 ธ.ค. 2569 ผู้ใช้: "ให้ดูง่ายและสวยงามกว่านี้") แบ่งเป็นการ์ดหัวข้อเดียวกันทุกใบ:
+ *     รายละเอียดงาน (ข้อความเต็ม) · ข้อมูลงาน (ป้าย/ค่า 2 คอลัมน์ · ช่องว่างไม่แสดง) · อุปกรณ์ · ไฟล์แนบ/หลักฐาน */
+function JobDetailPane({ event, canEdit = false, onPreview }) {
+  // 🧹 (17 ธ.ค. 2569 ผู้ใช้: "หน้าการดำเนินงาน ข้อมูลซ้ำซ้อน รกๆ ไม่เห็นความสำคัญ") ตัดสิ่งที่อยู่ที่อื่นแล้ว:
+  //    ประเภทงาน · ระบบ · ครั้งที่ · เลขงาน (หัวแผ่น) · สถานที่ · วันที่ · ผู้ติดต่อ · ด่วน (แถบข้อมูลงาน/ป้ายบนสุด)
+  //    → เหลือเฉพาะข้อมูลที่ไม่มีที่อื่น ชื่อ "ข้อมูลเพิ่มเติม" · อุปกรณ์ที่ต้องเตรียมอยู่แถบนี้ที่เดียว (ต่อจากรายละเอียดงาน)
+  const facts = [
+    ["ลูกค้า", event.company && event.company !== event.site ? event.company : ""],
+    ["กำหนดเสร็จ", event.dueDate ? formatThai(moment(event.dueDate).utcOffset(7), "D MMM YY") : ""],
+    ["เลขเอกสาร", event.docNo],
+    ["อ้างอิง", [event.intakeDocType, event.intakeDocNo, event.dispatchNo && `คำขอ ${event.dispatchNo}`].filter(Boolean).join(" · ")],
+    ["หมายเหตุ", event.remark],
+  ].filter(([, v]) => v);
+  const equipment = String(event.equipment || "").split(/\n+/).map((x) => x.trim()).filter(Boolean);
+  const fileCount = (event.sitePhotoFiles || []).length;
+  return (
+    <Stack gap={1.25}>
+      <PaneCard Icon={NoteAlt} title="รายละเอียดงาน">
+        {event.description
+          ? <Typography sx={{ fontSize: FS.md, color: INK, whiteSpace: "pre-line", overflowWrap: "anywhere", lineHeight: 1.75 }}>{event.description}</Typography>
+          : <Typography sx={{ fontSize: FS.base, color: C.faint }}>ยังไม่ได้ระบุรายละเอียดงาน — เพิ่มได้ที่ ⋮ → แก้ไขงาน</Typography>}
+      </PaneCard>
+      {facts.length > 0 && (
+        <PaneCard Icon={Assignment} title="ข้อมูลเพิ่มเติม">
+          <Box component="dl" sx={{ m: 0, mt: -0.5, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" }, columnGap: 3,
+            "& > div": { display: "grid", gridTemplateColumns: "96px minmax(0,1fr)", gap: 1, py: 0.9, borderBottom: `1px solid ${C.fill}` } }}>
+            {facts.map(([label, value]) => (
+              <div key={label}>
+                <Typography component="dt" sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.6 }}>{label}</Typography>
+                <Typography component="dd" sx={{ m: 0, fontSize: FS.base, color: INK, fontWeight: FW.regular,
+                  lineHeight: 1.6, overflowWrap: "anywhere", whiteSpace: "pre-line" }}>{value}</Typography>
+              </div>
+            ))}
+          </Box>
+        </PaneCard>
+      )}
+      {equipment.length > 0 && (
+        <PaneCard Icon={Build} title="อุปกรณ์ / อะไหล่ที่ต้องเตรียม" count={equipment.length}>
+          <Box component="ul" sx={{ m: 0, pl: 2.5, "& li": { fontSize: FS.base, color: INK, lineHeight: 1.75 } }}>
+            {equipment.map((x, i) => <li key={i}>{x}</li>)}
+          </Box>
+        </PaneCard>
+      )}
+      {/* คำเดียวกับหน้ารายละเอียดงาน (ตารางงานช่าง) — "ไฟล์แนบ" + คำอธิบายสั้นบรรทัดเดียว */}
+      <PaneCard Icon={AttachFile} title="ไฟล์แนบ" count={fileCount}>
+        <Typography sx={{ fontSize: FS.xs, color: C.faint, mb: 0.75 }}>รูปหน้างาน · PO · ไฟล์อ้างอิง — ไม่ใช่เอกสารประจำงาน</Typography>
+        {fileCount || canEdit
+          ? <SitePhotos bare event={event} canEdit={canEdit} onPreview={onPreview} sx={{ mt: 0, p: 0, border: 0, bgcolor: "transparent" }} />
+          : <Typography sx={{ fontSize: FS.base, color: C.faint }}>ยังไม่มีไฟล์แนบ</Typography>}
+      </PaneCard>
+    </Stack>
+  );
+}
+
+// วันที่เข้างานตามที่ลงในตาราง (งานทั้งวัน end = วันถัดไป 00:00 → ลบ 1 วัน) + เวลาเริ่ม–เลิก
+const eventDateText = (e) => {
+  if (!e?.start) return "";
+  const s = moment(e.start).utcOffset(7);
+  let en = e.end ? moment(e.end).utcOffset(7) : s.clone();
+  if (e.allDay !== false && e.end) en = en.subtract(1, "day");
+  if (en.isBefore(s, "day")) en = s.clone();
+  const range = s.isSame(en, "day") ? formatThai(s, "ddd D MMM YY") : `${formatThai(s, "D MMM")} – ${formatThai(en, "D MMM YY")}`;
+  const t = [e.startTime, e.endTime].filter(Boolean).join("–");
+  return t ? `${range} · ${t} น.` : range;
+};
 
 const fileTypeIcon = (fileName) => {
   const t = getFileType(fileName);
@@ -621,7 +701,7 @@ const LiveTrackingPanel = ({ events, onRefresh, lastRefreshed }) => {
 const CLOSE_REQ = C.orange;
 const JOB_SECTIONS = {
   pending:   { label: "คำขอปิดงาน", hint: "รอคุณตรวจสอบ · เปิดการ์ดดูเอกสารแล้วอนุมัติหรือไม่อนุมัติ", color: CLOSE_REQ },
-  overdue:   { label: "ค้างงาน", hint: "เลยกำหนดแล้วยังไม่ปิด · เรียงจากค้างนานสุด", color: C.red },
+  overdue:   { label: "งานค้าง", hint: "เลยกำหนดแล้วยังไม่ปิด · เรียงจากค้างนานสุด", color: C.red },
   waiting:   { label: "รอยืนยัน", hint: "ยังไม่ยืนยันนัดหมาย", color: C.amber },
   working:   { label: "กำลังดำเนินการ", hint: "ช่างกำลังเข้างาน", color: C.purple },
   confirmed: { label: "ยืนยันแล้ว", hint: "รอถึงวันเข้างาน", color: C.blue },
@@ -1499,15 +1579,23 @@ const EventRowCard = ({
 
   /**
    * ส่วนหลักของรายละเอียด — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "เอกสารงานเอาไว้ด้านซ้าย จัดวางให้ดูดี ดูง่าย")
-   *   แท็บเดียวกันทุกจอ: เอกสาร · รูปและไฟล์อื่น · คุยกับช่าง · ประวัติ — ไม่ต้องเลื่อนผ่านทุกอย่างลงมายาวๆ
+   *   แท็บเดียวกันทุกจอ: เอกสาร · รายละเอียดและไฟล์ · คุยกับช่าง · ประวัติ — ไม่ต้องเลื่อนผ่านทุกอย่างลงมายาวๆ
    */
   const commentCount = (event.comments || []).length;
   const logCount = (event.activityLog || []).length;
-  const detailTab = isDesktop ? (detailTabRaw && detailTabRaw !== "info" ? detailTabRaw : "docs") : (detailTabRaw || "info");
+  // ✅ (17 ธ.ค. 2569 ผู้ใช้: "รายละเอียดงานที่ระบุ ให้เอามาใส่แถบนี้ จัดวางให้ดูสวยงาม") แถบแรก "รายละเอียดงาน"
+  //    = ทุกอย่างที่กรอกตอนลงตาราง · มีรายละเอียดงาน → เปิดแถบนี้ก่อน · ไม่มี → เปิดเอกสารเหมือนเดิม
+  // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "รายละเอียดงาน และรูปไฟล์ เอามารวมแถบเดียวกัน") แถบ "รูปและไฟล์อื่น" รวมเข้าแถบแรก
+  //    (รายละเอียดอยู่บน · รูป/ไฟล์ต่อด้านล่าง) · แถบเก่า "files" ที่จำไว้ → เปิดแถบรวมนี้แทน
+  const fileCount = (event.sitePhotoFiles || []).length;
+  // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ให้เอาแถบเอกสารขึ้นก่อน") แถบเอกสารอยู่แรกและเปิดก่อนเสมอ
+  const defaultDesktopTab = "docs";
+  const rawTab = detailTabRaw === "files" ? "job" : detailTabRaw;
+  const detailTab = isDesktop ? (rawTab && rawTab !== "info" ? rawTab : defaultDesktopTab) : (rawTab || "info");
   const detailTabs = [
     ...(isDesktop ? [] : [{ key: "info", label: "ข้อมูลงาน", count: "" }]),
     { key: "docs", label: "เอกสาร", count: hideDocuments ? "" : `${docDone}/${JOB_DOC_TYPES.length}`, ok: docsAll },
-    { key: "files", label: "รูปและไฟล์อื่น", count: (event.sitePhotoFiles || []).length || "" },
+    { key: "job", label: "รายละเอียดและไฟล์", count: fileCount || "" },
     { key: "chat", label: "คุยกับช่าง", count: commentCount || "" },
     ...(logCount ? [{ key: "log", label: "ประวัติ", count: logCount }] : []),
   ];
@@ -1537,8 +1625,8 @@ const EventRowCard = ({
         })}
       </Box>
       <Box sx={{ px: { xs: 1.5, sm: 2 }, py: detailTab === "docs" ? 0.5 : 1.5, display: detailTab === "info" ? "none" : "block" }}>
+        {detailTab === "job" && <JobDetailPane event={event} canEdit={canEdit} onPreview={onPreview} />}
         {detailTab === "docs" && docsPane}
-        {detailTab === "files" && <SitePhotos event={event} canEdit={canEdit} onPreview={onPreview} sx={{ mt: 0, bgcolor: C.surface }} />}
         {detailTab === "chat" && <CommentThread comments={event.comments} onSend={handleSendComment} myRole={currentUser} />}
         {detailTab === "log" && <ActivityLogMini logs={event.activityLog} defaultOpen />}
       </Box>
@@ -1552,11 +1640,10 @@ const EventRowCard = ({
       <Typography sx={{ fontSize: FS.base, color: INK, mt: 0.25, wordBreak: "break-word" }}>{event.closeRejectReason}</Typography>
     </Box>
   ) : null;
-  const workNote = (event.description || event.workNote) ? (
+  // 🔁 (17 ธ.ค. 2569) รายละเอียดงาน (description) ย้ายไปอยู่ในกล่อง "ข้อมูลงาน" แล้ว — ที่นี่เหลือเฉพาะบันทึกเดิมจากช่าง
+  const workNote = event.workNote ? (
     <Box sx={{ mt: 1.5, px: 1.5, py: 1.25, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }}>
-      <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK_2, mb: 0.5 }}>รายละเอียดงานที่ทำ</Typography>
-      <Typography sx={{ fontSize: FS.md, color: INK, whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.6 }}>{event.description}</Typography>
-      {event.workNote && <Typography sx={{ fontSize: FS.base, color: MUTED, whiteSpace: "pre-line", mt: event.description ? 0.75 : 0 }}><b>บันทึกเดิมจากช่าง:</b> {event.workNote}</Typography>}
+      <Typography sx={{ fontSize: FS.base, color: MUTED, whiteSpace: "pre-line", wordBreak: "break-word" }}><b>บันทึกเดิมจากช่าง:</b> {event.workNote}</Typography>
     </Box>
   ) : null;
 
@@ -1615,6 +1702,12 @@ const EventRowCard = ({
         {/* กางรายละเอียด (จอคอม): ซ้าย = เอกสาร/แท็บ · ขวา = ข้อมูลงานและขั้นตอน · มือถือ: ข้อมูลงานเป็นแท็บแรก */}
         <Box sx={o ? { display: "grid", gap: { xs: 1.25, md: 2 }, alignItems: "start", gridTemplateColumns: isDesktop ? "minmax(0,1fr) 380px" : "minmax(0,1fr)" } : undefined}>
         <Box sx={o ? { minWidth: 0, order: 1, display: isDesktop || detailTab === "info" ? "block" : "none" } : undefined}>
+        {/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ไม่เห็นถึงความสำคัญ") หน้าต่างรายละเอียด: ขั้นตอนงาน + ปุ่มที่ต้องทำตอนนี้ขึ้นบนสุด แล้วค่อยข้อมูลคน/มูลค่า */}
+        {o && (
+          <Box onClick={(e) => e.stopPropagation()} sx={{ mb: 1.25 }}>
+            <CheckInOutPanel compact event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />
+          </Box>
+        )}
         <Box onClick={() => { if (!o) setOpen(true); }} sx={{ cursor: o ? "default" : "pointer", display: { xs: o ? "block" : "none", sm: "block" },
           ...(o ? { p: 1.5, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` } : {}) }} role={o ? undefined : "button"} aria-expanded={o ? undefined : false}>
           {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ทำให้พอดีการ์ด เหมือนส่วนอื่นๆ") ปุ่ม ⋮/ย่อ ลอยมุมขวาบน — เนื้อหาหัวการ์ด (กล่องข้อมูล) กว้างเต็มการ์ด */}
@@ -1750,9 +1843,12 @@ const EventRowCard = ({
                   (เดิมอยู่ในส่วนกางใต้หัวข้อ "ข้อมูลงาน") · มอบหมายได้ตรงนี้เลย */}
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ส่วนหัวการ์ด จัดรูปแบบให้ดูง่ายกว่านี้") ข้อมูลคน/มูลค่า/ผู้ติดต่อ อยู่ในกล่องเดียว
                   พื้นเทาอ่อน มีเส้นคั่นทุกแถว — อ่านไล่ลงเป็นตาราง ไม่ลอยปนกับชื่องาน */}
-              <JobInfoPanel sx={{ mt: 1.25 }}>
+              <JobInfoPanel title={o ? "ทีมงานและมูลค่า" : undefined} sx={{ mt: 1.25, ...(o ? { bgcolor: "transparent", border: 0, px: 0, py: 0, borderRadius: 0, borderTop: `1px solid ${LINE}` } : {}) }}>
                 <Box sx={{ display: "grid", rowGap: 0, columnGap: 3, ...(o ? { gridTemplateColumns: "minmax(0,1fr)" } : {}) }}>
                   {!o && <InfoLine label="โครงการ">{companySite(event.company, event.site)}</InfoLine>}
+                  {/* ✅ (17 ธ.ค. 2569) หน้าต่างรายละเอียด: สถานที่ + วันที่ไว้ด้านบนกล่อง · รายละเอียดอื่นที่ลงในตารางอยู่แถบ "รายละเอียดงาน" */}
+                  {/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ข้อมูลซ้ำซ้อน") ชื่อหน้างานอยู่หัวแผ่น · วันที่อยู่ป้ายบนสุด (กดแก้ได้) → แสดงเฉพาะที่อยู่/เวลาที่ยังไม่เห็นที่อื่น */}
+                  {o && (event.city || event.province) && <InfoLine label="ที่อยู่">{[event.city, event.province].filter(Boolean).join(" · ")}</InfoLine>}
 
                   <InfoLine label="ผู้รับผิดชอบ" center>
                     <AssignableResponsible responsible={event.responsiblePerson} avatars={avatarMap} size={20} onAssign={canAssign ? setAssignAnchor : undefined} />
@@ -1780,6 +1876,15 @@ const EventRowCard = ({
                       • มูลค่างานรวม — ทั้งงาน/สัญญา · ผู้รับผิดชอบ/แอดมิน
                       • มูลค่าครั้งนี้ — 1 ค่าต่องาน · ใช้สรุปงาน/วางบิล · ผู้รับผิดชอบ/แอดมิน
                       • ผลงานรายคน — ช่างแต่ละคนลงเอง (แอดมินลงแทนได้) · ใช้ประเมินช่าง ไม่รวมกัน */}
+                  {/* หน้าต่างรายละเอียด: ผู้ติดต่อต่อจากทีม (คน → คน) · กล่องมูลค่าอยู่ท้ายสุด */}
+                  {o && (event.contactName || event.contactTel) && (
+                    <InfoLine label="ผู้ติดต่อ">
+                      <Stack direction="row" gap={0.75} alignItems="center" flexWrap="wrap">
+                        {event.contactName && <span>{event.contactName}</span>}
+                        {event.contactTel && <TelLink tel={event.contactTel} />}
+                      </Stack>
+                    </InfoLine>
+                  )}
                   {event.department !== "sales" && (() => {
                     const responsible = (currentUser?.userId && String(event.responsiblePersonId || "") === String(currentUser.userId))
                       || (currentUser?.fname && event.responsiblePerson === currentUser.fname);
@@ -1867,7 +1972,7 @@ const EventRowCard = ({
                       หลักที่ต้องมีในหน้านี้ — ช่างเปิดจากมือถือตอนกำลังจะออกรถ/ถึงหน้างาน
                       ⚠️ ซ่อนทั้งบรรทัดถ้ายังไม่มีข้อมูล ไม่โชว์เป็นช่องว่าง — การ์ดนี้เรียงกันหลายสิบใบ
                       ในหน้าเดียว บรรทัดว่างทุกใบจะกินพื้นที่มากกว่าข้อมูลจริงที่มีอยู่ */}
-                  {(event.contactName || event.contactTel) && (
+                  {!o && (event.contactName || event.contactTel) && (
                     <InfoLine label="ผู้ติดต่อ">
                       <Stack direction="row" gap={0.75} alignItems="center" flexWrap="wrap">
                         {event.contactName && <span>{event.contactName}</span>}
@@ -1976,10 +2081,10 @@ const EventRowCard = ({
 
         {/* ── รายละเอียด ── */}
         {o && (
-          <Box onClick={(e) => e.stopPropagation()} sx={{ mt: 1.5 }}>
-            <CheckInOutPanel compact event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />
+          <Box onClick={(e) => e.stopPropagation()} sx={{ mt: 1.25, "&:empty": { display: "none" } }}>
             {/* ✅ ขั้นตอนทำงาน: รอข้อมูล · อุปกรณ์ · ยืนยันนัด (ขั้นถัดไปของงานที่ใช้ระบบเข้างาน อยู่ในแถบขั้นตอนแล้ว) */}
-            {!hideDocuments && <JobFlowPanel event={event} mode="admin" onPatched={onPatched} onStatusUpdate={onStatusUpdate} />}
+            {/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "อุปกรณ์ที่ต้องเตรียมให้ไปอยู่หน้ารายละเอียด") อุปกรณ์อยู่แถบ "รายละเอียดและไฟล์" คู่กับรายละเอียดงาน */}
+            {!hideDocuments && <JobFlowPanel hideEquipment event={event} mode="admin" onPatched={onPatched} onStatusUpdate={onStatusUpdate} />}
             {workNote}
             {rejectNote}
           </Box>
@@ -2075,7 +2180,8 @@ const EventRowCard = ({
         title={companySite(event.company, event.site) || event.title || "งาน"}
         subtitle={[[event.title, event.system].filter(Boolean).join(" · "), event.time ? `ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}` : "", event.jobNo].filter(Boolean).join(" · ")}>
         {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ลดระยะห่างขอบ ขยายการ์ดกว้างขึ้นอีก") มือถือ: ขอบนอก 6px · ขอบใน 10px (เดิม 10 + 16) */}
-        <Box sx={{ m: { xs: 0.75, sm: 2 }, p: { xs: 1.25, sm: 2 }, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }}>{sheetShown ? renderBody(true) : null}</Box>
+        {/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "รกๆ") ไม่ห่อการ์ดซ้อนอีกชั้น — การ์ดแท็บ/ขั้นตอน/ข้อมูลวางบนพื้นแผ่นโดยตรง (เดิมซ้อน 4 ชั้น) */}
+        <Box sx={{ p: { xs: 1, sm: 2 } }}>{sheetShown ? renderBody(true) : null}</Box>
       </MobileSheet>
 
       {!inlineDetails && (
@@ -3206,17 +3312,13 @@ const Operation = () => {
   // (เช่น PM ครั้งที่ 1 แบ่งเข้า 3 วันเว้นระยะ) ถูกนับ/แสดงเป็นคนละงานแยกกัน
   // ลำดับความสำคัญ: jobGroupId (งานที่สร้างผ่านฟอร์มหลายวันแบบใหม่ ผูกกันแน่นอน) →
   // fallback จับคู่ตาม company/site/title/system/team/time ที่ตรงกันทุกช่อง (งานเก่าก่อนมี jobGroupId)
-  const getJobSignature = (ev) => {
-    if (ev.jobGroupId) return `gid:${ev.jobGroupId}`;
-    return ["company", "site", "title", "system", "team", "time"]
-      .map(k => (ev[k] || "").toString().trim().toLowerCase())
-      .join("|");
-  };
+  // 🐛 (17 ธ.ค. 2569) ใช้คีย์กลางตัวเดียวกับทุกจุด (jobGroupId → เลข Job → ชื่อ/ไซต์) — เดิมจับคู่ชื่อ/ไซต์อย่างเดียว
+  //    งานสัญญาคนละครั้งที่ชื่อเหมือนกันถูกรวมเป็นแถวเดียว (ครั้งที่ปิดแล้วปนกับครั้งที่ยังทำอยู่)
 
   const allJobGroups = useMemo(() => {
     const map = new Map();
     sortedEvents.forEach(ev => {
-      const key = getJobSignature(ev);
+      const key = getOverdueGroupKey(ev);
       if (!map.has(key)) map.set(key, []);
       map.get(key).push(ev);
     });
@@ -3335,7 +3437,7 @@ const Operation = () => {
   const responsibleRows = useMemo(() => {
     const seen = new Set();
     return filteredEvents.filter((e) => {
-      const sig = getJobSignature(e);
+      const sig = getOverdueGroupKey(e);
       if (seen.has(sig)) return false;
       seen.add(sig);
       return true;
@@ -3758,7 +3860,8 @@ const Operation = () => {
       isAdminOrManager
         ? { value: "pending", label: "คำขอปิดงาน", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ, alert: true }
         : { value: "pending", label: "ขอปิดงานแล้ว", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ },
-      { value: "overdue", label: "ค้างงาน", count: overdueCount, unit: "งาน", icon: <Warning />, color: C.red, alert: true,
+      // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ให้เอาหน้าค้างงานกลับมาเถอะ") คืนแถบนี้ · ใช้คำ "งานค้าง" คำเดียวกับเมนู "งานค้างและยังไม่จบ"
+      { value: "overdue", label: "งานค้าง", count: overdueCount, unit: "งาน", icon: <Warning />, color: C.red, alert: true,
         sub: severeOverdueCount > 0 ? `เกิน 2 สัปดาห์ ${severeOverdueCount}` : undefined },
       { value: "closed", label: "เสร็จสิ้น", count: closedCount, unit: "งาน", icon: <CheckCircle />, color: C.green },
     ],
@@ -3907,13 +4010,14 @@ const Operation = () => {
       ) : (
       <PageHeader
         icon={<AssignmentTurnedInRounded />}
-        title="การดำเนินงาน"
+        title="ติดตามงาน"
         subtitle={loading
                 ? "กำลังโหลด..."
                 // 🔁 (17 ต.ค. 2569) เดิม "611 รายการ" (นับวันเข้างาน) ขัดกับแถบสถานะ "ทั้งหมด 61" (นับงาน) — ใช้หน่วย "งาน" ให้ตรงกัน
                 : `${Math.max(0, allJobsCount - closedCount)} งานที่ยังไม่ปิด · ปิดแล้ว ${closedCount}${activeFilterCount > 0 ? ` · กรอง ${activeFilterCount} เงื่อนไข` : ""}`}
         actions={
         <Stack direction="row" gap={1} flexShrink={0}>
+          {/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ซ้ำซ้อน ดูงงไหม") ตัดปุ่ม "งานค้าง" — ซ้ำกับแถบ "ค้างงาน" ด้านล่าง · หน้างานค้างและยังไม่จบเข้าจากเมนูข้าง */}
           <Tooltip title="รีเฟรช">
             <IconButton onClick={() => fetchEventsFromDB()}
               sx={ICON_BTN_SX}>
@@ -4215,8 +4319,9 @@ const Operation = () => {
                       onDelete={handleDeleteRow}
                       onApproveClose={handleApproveClose}
                       onRejectClose={handleRejectClose}
-                      // ดูเฉพาะงานเดียว (กดมาจากหน้าอื่น) → กางรายละเอียดให้เลย ไม่ต้องกดซ้ำ
-                      defaultExpanded={Boolean(focusedJob) || isHighlighted}
+                      // 🐛 (17 ธ.ค. 2569 ผู้ใช้: "กดเปิดหน้าดำเนินงาน ทำไมการ์ดขึ้นซ้อน") /operation/<id> เปิดแผงรายละเอียดให้แล้ว
+                      //    (autoOpenedRef ด้านบน) — เดิมการ์ดก็กางแผ่นของตัวเองอีกชั้น = 2 แผ่นซ้อนกัน → การ์ดไม่กางเองแล้ว
+                      defaultExpanded={isHighlighted}
                       uploadingState={uploadingState}
                       isUploadingState={isUploadingState}
                       uploadProgressState={uploadProgressState}

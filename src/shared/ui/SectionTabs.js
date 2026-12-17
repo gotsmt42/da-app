@@ -26,14 +26,14 @@ const GROUPS = {
       show: (u) => can(u, "assignDispatch") },
   ],
   operation: [
-    { label: "การดำเนินงาน", href: "/operation", match: (p) => p.startsWith("/operation"), badge: "closeRequests",
+    { label: "ติดตามงาน", href: "/operation", match: (p) => p.startsWith("/operation"), badge: "closeRequests",
       show: (u) => seesOperationBoard(u) },
-    { label: "ประวัติเข้างาน", href: "/attendance", match: (p) => p.startsWith("/attendance"), badge: "attendanceFixes",
+    { label: "เข้า–ออกงาน", href: "/attendance", match: (p) => p.startsWith("/attendance"), badge: "attendanceFixes",
       show: (u) => can(u, "viewAllJobs") || can(u, "approveJobs") },
-    { label: "สรุปผลการดำเนินงาน", href: "/jobs/report", match: (p) => p.startsWith("/jobs/report"),
+    { label: "สรุปงาน", href: "/jobs/report", match: (p) => p.startsWith("/jobs/report"),
       show: (u) => can(u, "editOperation") || can(u, "receiveDispatch") },
     // ✅ (4 พ.ย. 2569) รายงานรายช่าง — ใครเข้างานไหน มูลค่าต่อครั้ง รวมรายเดือน/ปี (ช่างเห็นเฉพาะของตัวเอง)
-    { label: "ผลงานรายบุคคล", href: "/jobs/workers", match: (p) => p.startsWith("/jobs/workers"),
+    { label: "รายคน", href: "/jobs/workers", match: (p) => p.startsWith("/jobs/workers"),
       show: (u) => seesOperationBoard(u) || can(u, "editOperation") || can(u, "receiveDispatch") },
   ],
 };
@@ -88,5 +88,6 @@ export default function SectionTabs({ group }) {
   const { badges } = useAppBadges(userData);
   const tabs = (GROUPS[group] || []).filter((t) => t.show(userData));
   if (tabs.length < 2) return null;
-  return <TabStrip items={tabs.map((t) => ({ key: t.href, label: t.label, to: t.href, on: t.match(pathname), badge: t.badge ? badges?.[t.badge] : 0 }))} />;
+  const strip = <TabStrip items={tabs.map((t) => ({ key: t.href, label: t.label, to: t.href, on: t.match(pathname), badge: t.badge ? badges?.[t.badge] : 0 }))} />;
+  return group === "operation" ? <div className="tt-operation-tabs">{strip}</div> : strip;
 }

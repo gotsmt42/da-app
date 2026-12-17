@@ -13,7 +13,7 @@ export const cleanText = (s = "") => String(s || "").split("\n").map((l) => l.tr
 /** สีตามความหมาย: แดง = ไม่อนุมัติ · เหลือง = เตือน/ค้าง/รอ · เขียว = สำเร็จ · น้ำเงิน = ทั่วไป */
 export const noticeTone = (title = "") => {
   const t = String(title).trim();
-  if (/^(⛔|❌|🚫)/u.test(t)) return C.red;
+  if (/^(⛔|❌|🚫|🔧)/u.test(t)) return C.red; // 🔧 = ช่างออกงาน · รออะไหล่
   if (/^(✅|🎉)/u.test(t)) return C.green;
   if (/^(⚠|⏰|⏳|↩|✍|🔔)/u.test(t) || /(ยังไม่|ค้าง|เลยกำหนด)/.test(t)) return C.amber;
   return C.blue;

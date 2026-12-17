@@ -304,3 +304,7 @@
     padding-bottom: 4px !important;
   }
 }
+@media (min-width: 993px) { .tt-operation-tabs { display: none; } }
+@media (max-width: 599px) {
+  .tt-operation-tabs [role="tab"] { padding-inline: 4px; gap: 3px; font-size: 13px; }
+}

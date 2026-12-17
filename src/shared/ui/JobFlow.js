@@ -248,7 +248,7 @@ const Block = ({ color, icon, title, children, action }) => (
  * @param mode "tech" = มุมมองช่าง (ปุ่มรับทราบงาน · แจ้งงานไม่เสร็จ) · "admin" = มุมมองแอดมิน (สถานะรับทราบ · จัดการแล้ว)
  * @param onPatched (events[]) — เอางานที่ server คืนมาไปอัปเดตหน้าจอ
  */
-export function JobFlowPanel({ event, mode = "tech", onPatched, onStatusUpdate, sx }) {
+export function JobFlowPanel({ event, mode = "tech", onPatched, onStatusUpdate, sx, hideEquipment = false }) {
   const [busy, setBusy] = useState(false);
   if (!event || event.department === "sales") return null;
   const { userId, fname } = me();
@@ -284,8 +284,8 @@ export function JobFlowPanel({ event, mode = "tech", onPatched, onStatusUpdate, 
     );
   }
 
-  // ── ขั้น 3: อุปกรณ์ที่ต้องเตรียม ──
-  if (equipment.length) {
+  // ── ขั้น 3: อุปกรณ์ที่ต้องเตรียม ── (hideEquipment = หน้าที่แสดงอุปกรณ์คู่กับรายละเอียดงานเองแล้ว เช่น หน้าการดำเนินงาน)
+  if (equipment.length && !hideEquipment) {
     blocks.push(
       <Block key="eq" color={BLUE} icon={<HandymanRounded />} title={`อุปกรณ์ที่ต้องเตรียม (${equipment.length})`}>
         <Box component="ul" sx={{ m: 0, mt: 0.4, pl: 2.25, "& li": { fontSize: FS.sm, color: C.text, lineHeight: 1.55 } }}>

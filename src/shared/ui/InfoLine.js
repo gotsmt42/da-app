@@ -1,6 +1,6 @@
 import { C, FS, FW } from "@/shared/theme";
 import { Box, Stack, Typography } from "@mui/material";
-import { PaymentsRounded as Payments, ApartmentRounded as Apartment, AssignmentIndRounded as AssignmentInd, GroupsRounded as Groups, CategoryRounded as Category, DescriptionRounded as Description, CalendarMonthRounded as CalendarMonth, SendRounded as Send, NumbersRounded as Numbers, AccessTimeRounded as AccessTime, PersonRounded as Person } from "@mui/icons-material";
+import { PaymentsRounded as Payments, ApartmentRounded as Apartment, AssignmentIndRounded as AssignmentInd, GroupsRounded as Groups, CategoryRounded as Category, DescriptionRounded as Description, CalendarMonthRounded as CalendarMonth, SendRounded as Send, NumbersRounded as Numbers, AccessTimeRounded as AccessTime, PersonRounded as Person, BusinessRounded as Business, PlaceRounded as Place, EventRounded as Event, NotesRounded as Notes, StickyNote2Rounded as StickyNote2 } from "@mui/icons-material";
 
 /**
  * InfoLine.js — บรรทัดข้อมูล "ไอคอน + ป้ายกำกับ + ค่า" ของการ์ดงาน
@@ -39,6 +39,12 @@ const ICON = {
   มูลค่างานรวม: Payments,
   มูลค่าครั้งนี้: Payments,
   "เลข Job": Numbers,
+  ลูกค้า: Business,
+  สถานที่: Place,
+  กำหนดเสร็จ: Event,
+  อ้างอิง: Description,
+  รายละเอียด: Notes,
+  หมายเหตุ: StickyNote2,
 };
 
 /** @param center จัดป้ายกึ่งกลางแนวตั้งกับค่า — ใช้กับแถวที่ค่าเป็นชิปรูปคน (สูงกว่าตัวหนังสือ) ให้ป้ายไม่ลอยสูงกว่า */

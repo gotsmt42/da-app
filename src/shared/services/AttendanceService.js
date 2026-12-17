@@ -48,6 +48,15 @@ const AttendanceService = {
     const { data } = await API.post("/attendance/check-in", payload);
     return data;
   },
+  async checkOut(id, payload) {
+    const { data } = await API.post(`/attendance/${id}/check-out`, payload);
+    return data;
+  },
+  /** แก้สรุปออกงาน (ภายใน 24 ชม. · เวลาออกแก้ผ่านคำขอแก้เวลา) */
+  async updateCheckOut(id, payload) {
+    const { data } = await API.put(`/attendance/${id}/check-out`, payload);
+    return data;
+  },
   async requestCorrection(id, payload) {
     const { data } = await API.post(`/attendance/${id}/corrections`, payload);
     return data;

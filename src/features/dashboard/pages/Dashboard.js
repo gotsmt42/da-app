@@ -42,6 +42,7 @@ import { can, seesOperationBoard, isRole, rankLabel, ROLES, TECHNICIAN_ROLES, AL
 import HomeMenu from "../components/HomeMenu";
 import ContractSummaryWidget from "../components/ContractSummaryWidget";
 import TodayCheckInCard from "@/features/attendance/components/TodayCheckInCard";
+import TeamFieldBoard from "@/features/attendance/components/TeamFieldBoard";
 import MobileHome from "../components/MobileHome";
 import DesktopOverview from "../components/DesktopOverview";
 import UserAvatar from "@/shared/ui/UserAvatar";
@@ -678,7 +679,8 @@ const Dashboard = () => {
                 summary={phoneSummary}
                 showMyJobs={showMyJobsHero}
                 myStats={loading ? null : { todo: myActiveJobsCount, overdue: myOverdueCount, review: myPendingApprovalCount }}
-                todayCard={<TodayCheckInCard events={todayJobs} userData={userData} />}
+                // ✅ (17 ธ.ค. 2569) หัวหน้า/แอดมิน: "หน้างานวันนี้" ใต้การ์ดลงเวลาของตัวเอง — เห็นทันทีว่าใครจบ/ยังไม่จบ/รออะไหล่
+                todayCard={<Stack spacing={1.25}><TodayCheckInCard events={events} userData={userData} /><TeamFieldBoard userData={userData} /></Stack>}
                 badges={{ quotations: canViewQuotations ? staleQuotations.length : 0 }}
               />
             ) : (
@@ -724,7 +726,9 @@ const Dashboard = () => {
               )}
             </Box>
             {/* ✅ (11 พ.ย. 2569) บันทึกเข้างานวันนี้ — แสดงเฉพาะวันที่มีงานที่ฉันอยู่ในทีม */}
-            <TodayCheckInCard events={todayJobs} userData={userData} sx={{ mb: 2 }} />
+            <TodayCheckInCard events={events} userData={userData} sx={{ mb: 2 }} />
+            {/* ✅ (17 ธ.ค. 2569 ผู้ใช้: "หัวหน้า/แอดมินตรวจสอบยังไงว่าช่างออกงาน จบงาน หรือยังค้าง ไม่ต้องเข้าเมนูลึกๆ") */}
+            <TeamFieldBoard userData={userData} sx={{ mb: 2 }} />
 
             {/* ─── SECTION 1.4: "งานขาย" HERO (เฉพาะเซล) — คู่ขนานกับแบนเนอร์ "งานของฉัน" ของช่าง
           เซลเปิดแอปมาเพื่อดูท่อขายกับนัดหมายของตัวเอง ไม่ใช่ตารางงานช่าง จึงต้องเป็นสิ่งแรกที่เห็น ─── */}

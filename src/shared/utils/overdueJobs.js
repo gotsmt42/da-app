@@ -14,8 +14,13 @@ export const OVERDUE_DAYS_AFTER_END = 14;
 
 // ✅ ลายเซ็นจัดกลุ่มงานที่เข้าหลายวันไม่ติดกัน (jobGroupId ก่อน ไม่มีก็ fallback ไปจับคู่
 // company/site/title/system/team/time) — ใช้ตัวเดียวกันทุกจุดที่ต้องคิด "1 งาน"
+// 🐛 (17 ธ.ค. 2569 ผู้ใช้: "หน้าดำเนินงานข้อมูลไม่ตรงกับ event") งานสัญญาแต่ละครั้ง (เช่น Service Fire Alarm ก.ค. กับ ธ.ค.)
+//    ไม่มี jobGroupId แต่ชื่อ/ไซต์/ทีม/เวลาเหมือนกันทุกช่อง → เดิมถูกรวมเป็นงานเดียว (ครั้งที่ปิดแล้วไปปนกับครั้งที่ยังทำอยู่
+//    สถานะ/เอกสาร/วันที่เพี้ยน) · ตอนนี้ทุกงานมีเลข Job (งานหลายวันกลุ่มเดียวกันได้เลขเดียวกัน) → ใช้เลข Job ก่อน
+//    จับคู่ด้วยชื่อ/ไซต์ เฉพาะงานที่ไม่มีเลข Job (ข้อมูลเก่ามาก) เท่านั้น
 export const getOverdueGroupKey = (ev) => {
   if (ev.jobGroupId) return `gid:${ev.jobGroupId}`;
+  if (String(ev.jobNo || "").trim()) return `no:${String(ev.jobNo).trim()}`;
   return ["company", "site", "title", "system", "team", "time"]
     .map((k) => (ev[k] || "").toString().trim().toLowerCase())
     .join("|");

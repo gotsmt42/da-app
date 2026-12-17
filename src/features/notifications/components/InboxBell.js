@@ -15,7 +15,7 @@ import {
   Box, IconButton, Badge, Tooltip, Popover, Typography, Stack, Button, Drawer, useMediaQuery, ButtonBase, CircularProgress,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description, AlternateEmailRounded as AlternateEmail, ForumRounded as Forum, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
+import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description, AlternateEmailRounded as AlternateEmail, ForumRounded as Forum, ReceiptLongRounded as ReceiptLong, CheckCircleRounded as CheckCircle, HourglassTopRounded as HourglassTop, BuildCircleRounded as BuildCircle, LogoutRounded as Logout, PlaceRounded as Place } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import { departmentOf } from "@/shared/utils/roles";
 import useInbox, { markInboxRead, markAllInboxRead, clearReadInbox, loadMoreInbox } from "@/shared/hooks/useInbox";
@@ -39,7 +39,16 @@ const KINDS = [
   { re: /^\/contracts/, icon: Description, color: C.orange, label: "สัญญา · ภาพรวมงาน" },
   { re: /^\/(sales-docs|tax)/, icon: ReceiptLong, color: C.blue, label: "เอกสารบัญชี" },
   { re: /^\/(operation|technician|contracts|jobs)/, icon: Build, color: C.red, label: "งาน" },
+  { re: /^\/(attendance|time-clock)/, icon: Place, color: C.blue, label: "เข้า–ออกงาน" },
 ];
+/** ✅ (17 ธ.ค. 2569 ผู้ใช้: "มีการแจ้งเตือนในรูปแบบที่ชัดเจน แตกต่าง") ช่างออกงาน — ไอคอน/สี/ป้ายตามผล
+ *    งานจบ = ✓ เขียว · ยังไม่จบ = นาฬิกาทราย เหลือง · รออะไหล่ = ประแจ แดง · ยังไม่ออกงาน = ออกงาน เหลือง */
+const CHECKOUT_KINDS = {
+  "checkout-done": { icon: CheckCircle, color: C.green, label: "ออกงาน · งานจบ" },
+  "checkout-continue": { icon: HourglassTop, color: C.amber, label: "ออกงาน · งานยังไม่จบ" },
+  "checkout-waiting_parts": { icon: BuildCircle, color: C.red, label: "ออกงาน · รออะไหล่" },
+  "checkout-missing": { icon: Logout, color: C.amber, label: "ยังไม่ออกงาน" },
+};
 /**
  * ✅ (9 ต.ค. 2569 ผู้ใช้: "การแจ้งเตือนของหน้าเซล ช่าง ให้แยกให้ถูกต้อง") หมวดของแจ้งเตือน — อ่านจาก url
  *   sales = นัดหมาย/ใบแจ้งงานของฝ่ายขาย · service = งานช่าง (ปฏิทิน/ดำเนินงาน/สัญญา/คำขอลงงาน) · other = เบิก/OT/จัดซื้อ/เว็บ
@@ -49,7 +58,7 @@ const sectionOf = (url, myDept) => {
   if (/^\/sales|[?&]dept=sales/.test(u)) return "sales";
   // ✅ เซล: "/event" คือปฏิทินนัดหมายของตัวเอง (ไม่ใช่ตารางงานช่าง) — ยกเว้น ?dept=service ที่เป็นตารางช่างจริง
   if (myDept === "sales" && /^\/(event|calendar)/.test(u) && !/[?&]dept=service/.test(u)) return "sales";
-  if (/^\/(event|calendar|operation|technician|contracts|jobs|dispatch)/.test(u)) return "service";
+  if (/^\/(event|calendar|operation|technician|contracts|jobs|dispatch|attendance|time-clock)/.test(u)) return "service";
   return "other";
 };
 const SECTIONS = [["all", "ทั้งหมด"], ["service", "งานช่าง"], ["sales", "ฝ่ายขาย"], ["other", "อื่นๆ"]];
@@ -62,7 +71,7 @@ const sectionOfPage = (loc, myDept) => {
 const kindOf = (url) => KINDS.find((k) => k.re.test(String(url || ""))) || { icon: Notifications, color: C.sub, label: "ระบบ" };
 // 💬 ERP เฟส 5 (14 ธ.ค. 2569): ความคิดเห็น/@กล่าวถึง — ไอคอนแชต ไม่ว่าจะมาจากรายการไหน
 const isMention = (n) => n.kind === "mention";
-const kindOfItem = (n) => (isMention(n) ? { icon: AlternateEmail, label: "กล่าวถึงคุณ" } : n.kind === "comment" ? { icon: Forum, label: "ความคิดเห็น" } : kindOf(n.url));
+const kindOfItem = (n) => CHECKOUT_KINDS[n.kind] || (isMention(n) ? { icon: AlternateEmail, label: "กล่าวถึงคุณ" } : n.kind === "comment" ? { icon: Forum, label: "ความคิดเห็น" } : kindOf(n.url));
 
 const timeText = (d) => {
   const m = moment(d);
@@ -79,7 +88,7 @@ const Item = ({ n, onOpen }) => {
   const k = kindOfItem(n);
   const Icon = k.icon;
   const unread = !n.readAt;
-  const tone = unread ? noticeTone(n.title) : C.faint;
+  const tone = unread ? (k.color && CHECKOUT_KINDS[n.kind] ? k.color : noticeTone(n.title)) : C.faint;
   return (
     <ButtonBase onClick={() => onOpen(n)} sx={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 1.5, px: 2, py: 1.5, textAlign: "left", fontFamily: "inherit", bgcolor: C.white, "&:hover": { bgcolor: C.surface } }}>
       <Box sx={{ width: 40, height: 40, borderRadius: "12px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: unread ? alpha(tone, 0.1) : C.fill, color: tone }}>
@@ -92,7 +101,10 @@ const Item = ({ n, onOpen }) => {
             {cleanText(n.body)}
           </Typography>
         )}
-        <Typography sx={{ mt: 0.4, fontSize: FS.xs, color: C.faint }}>{timeText(n.createdAt)} · {k.label}</Typography>
+        <Typography sx={{ mt: 0.4, fontSize: FS.xs, color: C.faint }}>
+          {timeText(n.createdAt)} · {CHECKOUT_KINDS[n.kind]
+            ? <Box component="span" sx={{ color: unread ? k.color : C.faint, fontWeight: FW.semi }}>{k.label}</Box> : k.label}
+        </Typography>
       </Box>
       <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: unread ? C.blue : "transparent", mt: 0.9, flexShrink: 0 }} />
     </ButtonBase>

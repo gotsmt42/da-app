@@ -21,7 +21,7 @@ import {
 import { RefreshRounded as Refresh, GroupsRounded as Groups, ChevronRightRounded as ChevronRight } from "@mui/icons-material";
 import SelectField from "@/shared/ui/SelectField";
 import UserAvatar from "@/shared/ui/UserAvatar";
-import { buildDaysPastDueMap, isFlaggedDays, isSevereDays, resolveResponsibleUser } from "@/shared/utils/overdueJobs";
+import { buildDaysPastDueMap, isFlaggedDays, isSevereDays, resolveResponsibleUser, getOverdueGroupKey } from "@/shared/utils/overdueJobs";
 import {
   PageHeader, Kpi, KpiRow, FilterBar, Panel, EmptyState, INK, MUTED, FAINT, LINE, SURFACE, DANGER, CARD_SHADOW,
   TABLE_HEAD_SX, TABLE_ROW_SX, ICON_BTN_SX,
@@ -37,12 +37,7 @@ import fitTable from "@/shared/utils/fitTable";
 const WARNING_DAYS_AFTER_END = 7;   // เกณฑ์เดียวกับหน้า Operation/งานของฉัน — เลยกำหนด 1 สัปดาห์ = ค้างงาน
 
 // ✅ ลายเซ็นเดียวกับที่ใช้จัดกลุ่มงานหลายวันไม่ติดกันทั้งฝั่ง Operation/Dashboard/backend reminder
-const getGroupKey = (ev) => {
-  if (ev.jobGroupId) return `gid:${ev.jobGroupId}`;
-  return ["company", "site", "title", "system", "team", "time"]
-    .map((k) => (ev[k] || "").toString().trim().toLowerCase())
-    .join("|");
-};
+const getGroupKey = getOverdueGroupKey;
 
 // ✅ เพดานความยาวงาน 1 ครั้งที่ยอมรับว่า "เป็นไปได้จริง" — ใช้คัดข้อมูลเสียออกจากค่าเฉลี่ย
 // ⚠️ จำเป็นจริงๆ เพราะเคสที่เจอบ่อยที่สุดคือช่างลืมกดออก แล้วไปกดตอนเช้าวันรุ่งขึ้น ได้ระยะเวลา

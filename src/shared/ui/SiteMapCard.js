@@ -13,7 +13,11 @@ import { Box, Stack, Typography } from "@mui/material";
 import CustomerService from "@/shared/services/CustomerService";
 import SiteMapLink, { useSiteMapUrl, mapEmbedSrc, GoogleMapsPin } from "./SiteMapLink";
 
-export default function SiteMapCard({ company, site, canEdit = false, height = 200, onSaved }) {
+/**
+ * @param compact ✅ (17 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวจนถึงแมพดูรก ไม่เป็นระเบียบ") แถบล่างบรรทัดเดียว — ไม่ซ้ำชื่อสถานที่ (หัวหน้าต่างมีแล้ว)
+ *                สถานะพิกัดสั้นๆ ซ้าย · ปุ่มนำทาง/ค้นหา (ข้อความสั้น) + แก้พิกัด ขวา
+ */
+export default function SiteMapCard({ company, site, canEdit = false, height = 200, onSaved, compact = false }) {
   const { url, saved } = useSiteMapUrl(company, site);
   const [src, setSrc] = useState("");
   const [exact, setExact] = useState(false);
@@ -45,6 +49,15 @@ export default function SiteMapCard({ company, site, canEdit = false, height = 2
           </Stack>
         )}
       </Box>
+      {compact ? (
+        <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.25, py: 0.75, borderTop: `1px solid ${C.line}` }}>
+          <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", flexShrink: 0, bgcolor: saved && exact ? C.green : C.amber }} />
+          <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.xs, fontWeight: FW.semi, color: saved && exact ? C.muted : C.amberDark }}>
+            {saved && exact ? "พิกัดที่บันทึกไว้" : saved ? "แสดงจากชื่อโครงการ" : "ตำแหน่งโดยประมาณ"}
+          </Typography>
+          <SiteMapLink short company={company} site={site} canEdit={canEdit} onSaved={onSaved} />
+        </Stack>
+      ) : (
       <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 1, borderTop: `1px solid ${C.line}`, flexWrap: "wrap", rowGap: 0.75 }}>
         <Box sx={{ flex: 1, minWidth: 160 }}>
           <Stack direction="row" spacing={0.6} alignItems="center">
@@ -59,6 +72,7 @@ export default function SiteMapCard({ company, site, canEdit = false, height = 2
         </Box>
         <SiteMapLink company={company} site={site} canEdit={canEdit} onSaved={onSaved} />
       </Stack>
+      )}
     </Box>
   );
 }

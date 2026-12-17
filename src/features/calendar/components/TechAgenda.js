@@ -158,7 +158,8 @@ export function TechTopBar({ events, onAdd, onTab, onExport, exportDisabled, tit
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, color: INK, lineHeight: 1.25 }}>{title}</Typography>
-          <Typography noWrap sx={{ fontSize: { xs: FS.xs, sm: FS.sm }, color: MUTED }}>{sub || "งานเข้าหน้างานของทีมช่าง · วันนี้ งานที่จะถึง และงานที่ต้องติดตาม"}</Typography>
+          {/* มือถือ: ซ่อนคำอธิบาย (ถูกตัดเหลือ "วันนี้ ง..." ดูรก) — หัวหน้าเหลือบรรทัดเดียวพอดีกับปุ่ม */}
+          <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, color: MUTED }}>{sub || "งานเข้าหน้างานของทีมช่าง · วันนี้ งานที่จะถึง และงานที่ต้องติดตาม"}</Typography>
         </Box>
         {onExport && (
           // ✅ (24 ต.ค. 2569 ผู้ใช้: "ทำไมไม่มีปุ่ม export excel ในมือถือ") มือถือ = ปุ่มไอคอน (ไม่กินที่) · จอใหญ่ = ไอคอน + คำว่า Excel

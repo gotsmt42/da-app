@@ -68,10 +68,10 @@ export default function HeaderSearch() {
   return (
     <>
       <button
-        type="button" className="header-icon-btn" onClick={() => setOpen(true)}
+        type="button" className="header-icon-btn tt-search-trigger" onClick={() => setOpen(true)}
         title="ค้นหางาน ลูกค้า และเอกสารขาย" aria-label="ค้นหางาน ลูกค้า และเอกสารขาย"
       >
-        <FaSearch size={14} />
+        <FaSearch size={14} /><span>ค้นหางานและลูกค้า</span>
       </button>
 
       <Dialog
