@@ -10,7 +10,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import moment from "moment";
-import { Alert, Box, Button, ButtonBase, CircularProgress, Skeleton, Stack, TextField, Typography } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, CircularProgress, Skeleton, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
 import { AppIcon } from "@/shared/ui/appIcons";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import PrintRounded from "@mui/icons-material/PrintRounded";
@@ -26,12 +26,18 @@ import { PageHeader, PAGE_SX } from "@/shared/ui/PageKit";
 import FilterPills from "@/shared/ui/FilterPills";
 import SelectField from "@/shared/ui/SelectField";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
-import { useUserDirectory, findUser } from "@/shared/utils/userDirectory";
+import { useUserDirectory } from "@/shared/utils/userDirectory";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
 import { escapeHtml, printHtml } from "@/shared/utils/printHtml";
 import { resultOf, RESULT_TONE, TONE as BASE_TONE } from "@/features/attendance/attendanceMeta";
 import { AttendanceDetailDialog } from "@/features/attendance/components/AttendanceList";
-import { buildBacklog, backlogTabs } from "../utils/jobBacklog";
+import { buildBacklog, backlogTabs, groupByPlace } from "../utils/jobBacklog";
+import { backlogPeople } from "../utils/backlogPeople";
+import OwnerRow, { shortRange } from "@/shared/ui/OwnerRow";
+import { attendanceLink } from "@/features/calendar/components/jobMoreActions";
+import SegTabs from "@/shared/ui/SegTabs";
+import { MobileSearch, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
+import { FilterCard } from "../components/ReportKit";
 const JobQuickView = lazy(() => import("@/shared/ui/JobQuickView"));
 
 const bkk = value => moment(value).utcOffset(7);
@@ -42,7 +48,7 @@ const time = value => bkk(value).format("HH:mm");
 //    หลักการ: ตัวหนังสือทั้งหมดเป็นเทา/ดำ · สีใช้เฉพาะ "ป้ายสถานะ" ป้ายเดียวต่อบันทึก
 //    ป้าย = พื้นเฉดอ่อน (Tint) + ตัวอักษรเฉดเข้ม (Dark) ของสีเดียวกัน — ไม่ใช้ตัวอักษรสีสดบนพื้นขาว ไม่มีเส้นขอบสี
 //    1 สี = 1 ความหมาย: แดง รออะไหล่ · เหลือง ยังไม่จบ · เทา ยังไม่ลงเวลาออก · เขียว งานจบ · น้ำเงิน กำลังทำงาน
-//    "ด่วน" เป็นป้ายแดงทึบ (ตัวขาว) อันเดียวที่เด่นที่สุดในแถว · จำนวนวันค้างเป็นตัวหนาสีดำ (เรียงค้างนานไว้บนอยู่แล้ว)
+//    🧹 (18 ธ.ค. 2569 ผู้ใช้: "คำว่าด่วนทำให้งง เพราะเป็นตอนขอลงงาน งานค้างไม่ต้องใส่มา") หน้านี้ไม่มี "ด่วน" แล้ว — เรียงตามค้างนานอย่างเดียว
 const TONE = { ...RESULT_TONE, missing: BASE_TONE.gray, working: BASE_TONE.blue };
 
 // สถานะบันทึกของช่าง 1 คน — คำเดียวกับหน้าเวลาเข้า–ออกงาน
@@ -141,9 +147,63 @@ function DailyLog({ job, today, opening, onOpen }) {
   );
 }
 
+/**
+ * มือถือ: 1 โครงการ = 1 การ์ด · ข้างใน 1 งาน = 1 แถว
+ * 🎨 (18 ธ.ค. 2569 ผู้ใช้: "ยังดูรก ข้อมูลแสดงซ้ำซ้อน ดูสับสน" · "ให้เน้นแสดงว่าเป็นงานของใคร ที่รับผิดชอบ")
+ *   • ชื่อโครงการขึ้นครั้งเดียว (เดิมโครงการเดียวกัน 3 งาน = 3 การ์ดชื่อซ้ำ)
+ *   • แถวงาน: รูป + ชื่อผู้รับผิดชอบ · ค้างกี่วัน → งาน · วันที่ → สิ่งที่ช่างแจ้ง (บรรทัดเดียว ไม่มีกล่องซ้อน)
+ *   • ชื่อช่างในบรรทัดที่แจ้ง ขึ้นเฉพาะเมื่อเป็นคนละคนกับผู้รับผิดชอบ · เวลาเข้า–ออกทุกวัน อยู่ในหน้าต่างรายละเอียดงาน
+ */
+function PhoneJob({ job, today, opening, onOpen, onJob }) {
+  const e = job.focus;
+  const kind = [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ";
+  const reports = job.reports.filter(r => reportState(r, today).problem).slice(0, 2);
+  return (
+    <Box sx={{ py: 1.25, "& + &": { borderTop: "1px solid " + C.line } }}>
+      <ButtonBase onClick={() => onJob(e._id)} aria-label={"ดูรายละเอียดงาน " + (e.jobNo || kind)}
+        sx={{ width: "100%", display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, color: "inherit" }}>
+        <OwnerRow name={job.owner} right={job.flags.includes("late") ? `ค้าง ${job.days} วัน` : ""} rightColor={C.red} sub={kind} date={shortRange(job.start, job.date)} />
+      </ButtonBase>
+      <Box sx={{ pl: "46px" }}>
+        {job.flags.includes("review") && <Typography sx={{ mt: 0.5, fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, lineHeight: 1.5 }}>{job.action}</Typography>}
+        {reports.map(r => {
+          const s = reportState(r, today);
+          const out = r.checkOut || {};
+          const first = (r.userName || "ช่าง").split(" ")[0];
+          const who = job.owner && first === job.owner.split(" ")[0] ? "" : first;
+          const text = out.at ? out.issues || out.summary : dayText(r.checkIn.at);
+          return (
+            <ButtonBase key={r._id} onClick={() => onOpen(r, job)} disabled={opening === r._id} aria-label={`ดูบันทึกของ ${r.userName || "ช่าง"}`}
+              sx={{ width: "100%", mt: 0.5, display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, opacity: opening === r._id ? 0.5 : 1 }}>
+              <Typography sx={{ fontSize: FS.sm, color: C.sub, lineHeight: 1.5, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                <Box component="span" sx={{ color: out.at ? s.fg : C.amberDark, fontWeight: FW.semi }}>{s.label}</Box>{[who, text].filter(Boolean).map(t => " · " + t).join("")}
+              </Typography>
+            </ButtonBase>
+          );
+        })}
+      </Box>
+    </Box>
+  );
+}
+
+function ProjectCardPhone({ name, jobs, ...rest }) {
+  return (
+    <Box component="article" sx={{ ...SOFT_CARD_XS, px: 1.75, pt: 1.5, pb: 0.5 }}>
+      <Stack direction="row" alignItems="baseline" gap={1.25}>
+        <Typography component="h2" sx={{ flex: 1, minWidth: 0, m: 0, fontWeight: FW.bold, fontSize: FS.lg, color: C.ink, lineHeight: 1.35, overflowWrap: "anywhere" }}>{name}</Typography>
+        {jobs.length > 1 && <Typography sx={{ flexShrink: 0, fontSize: FS.base, color: C.muted }}>{jobs.length} งาน</Typography>}
+      </Stack>
+      {jobs.map(job => <PhoneJob key={job.key} job={job} {...rest} />)}
+    </Box>
+  );
+}
+
 function JobRow({ job, today, opening, onOpen, onJob }) {
   const e = job.focus;
-  const meta = [e.jobNo, e.site || e.company, job.owner].filter(Boolean).join(" · ");
+  // 🔁 (18 ธ.ค. 2569 ผู้ใช้: "ให้เน้นไปที่ชื่อโครงการ ไม่ต้องเน้นเลข Job") ชื่อหน้างานเป็นหัว · เลขงานไว้ท้ายบรรทัดรอง
+  const kind = [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ";
+  const place = e.site || e.company;
+  const meta = [place && kind, job.owner, e.jobNo].filter(Boolean).join(" · ");
   const late = job.flags.includes("late");
   const [showLog, setShowLog] = useState(false);
   // บันทึกช่าง: แสดงเฉพาะเรื่องที่ต้องตาม · ถ้างานรอตรวจก่อนปิด แสดงสรุปงานจบด้วย
@@ -160,8 +220,7 @@ function JobRow({ job, today, opening, onOpen, onJob }) {
         <ButtonBase onClick={() => onJob(e._id)} aria-label={"ดูรายละเอียดงาน " + (e.jobNo || "")}
           sx={{ flex: 1, minWidth: 0, display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, color: "inherit", "&:hover .bl-title": { color: C.blue } }}>
           <Typography className="bl-title" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.4 }}>
-            {[e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ"}
-            {job.urgent && <Box component="span" sx={{ ml: 1 }}><Tag bg={C.red} fg={C.white}>ด่วน</Tag></Box>}
+            {place || kind}
           </Typography>
           <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, mt: 0.25 }}>{meta}</Typography>
           {/* วันเริ่ม – สิ้นสุดของงาน (+ จำนวนช่วง ถ้าเข้าหลายช่วงไม่ติดกัน) */}
@@ -175,7 +234,7 @@ function JobRow({ job, today, opening, onOpen, onJob }) {
         </ButtonBase>
         <Box sx={{ textAlign: "right", flexShrink: 0 }}>
           {late
-            ? <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: C.ink, lineHeight: 1.4 }}>ค้าง {job.days} วัน</Typography>
+            ? <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: C.red, lineHeight: 1.4 }}>ค้าง {job.days} วัน</Typography>
             : null}
           <Button size="small" onClick={() => setShowLog(v => !v)} aria-expanded={showLog}
             endIcon={<ChevronRightRounded sx={{ transform: showLog ? "rotate(90deg)" : "none", transition: "transform .15s" }} />}
@@ -197,9 +256,11 @@ export default function JobBacklog() {
   const { userData } = useAuth();
   const navigate = useNavigate();
   const board = seesOperationBoard(userData);
+  const isPhone = useMediaQuery("(max-width:600px)");
   const [params, setParams] = useSearchParams();
-  const filter = backlogTabs.find(([key]) => key === params.get("filter"))?.[0] || "all";
-  const scope = ["mine", "urgent"].includes(params.get("scope")) ? params.get("scope") : "all";
+  // มือถือไม่มีช่อง "ทั้งหมด" — ทุกงานอยู่ในช่องใดช่องหนึ่งอยู่แล้ว (40 กับ 38 วางคู่กันทำให้งง) · เปิดมาเห็นงานค้างก่อน
+  const filter = backlogTabs.find(([key]) => key === params.get("filter"))?.[0] || (isPhone ? "late" : "all");
+  const scope = params.get("scope") === "mine" ? "mine" : "all";
   const q = params.get("q") || "";
   const person = params.get("person") || "";
   const system = params.get("system") || "";
@@ -263,21 +324,10 @@ export default function JobBacklog() {
   // 👤 (17 ธ.ค. 2569 ผู้ใช้: "select ให้มีรูป user จริง") ผูกชื่อกับผู้ใช้จริงในระบบ (userId ก่อน · ไม่มีค่อยเทียบชื่อ)
   //    → ชื่อต้น "admin" กับชื่อเต็ม "adminn admin" ของคนเดียวกันรวมเป็นแถวเดียว · มีรูปโปรไฟล์ + จำนวนงาน
   const users = useUserDirectory();
-  const personKeys = useMemo(() => {
-    const who = new Map();
-    const keyOf = (name, userId) => {
-      if (!name && !userId) return null;
-      const u = users.length ? findUser(users, userId, name) : null;
-      const key = u ? String(u._id) : `n:${name}`;
-      if (!who.has(key)) who.set(key, { id: key, name: u ? [u.fname, u.lname].filter(Boolean).join(" ") || name : name, avatar: u?.imageUrl });
-      return key;
-    };
-    const byJob = new Map(jobs.map(j => [j.key, new Set([keyOf(j.owner), ...j.team.map(n => keyOf(n)), ...j.reports.map(r => keyOf(r.userName, r.userId))].filter(Boolean))]));
-    return { who, byJob };
-  }, [jobs, users]);
+  const personKeys = useMemo(() => backlogPeople(jobs, users), [jobs, users]);
   const systems = useMemo(() => [...new Set(jobs.map(j => j.focus.system).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th")), [jobs]);
   const others = jobs.filter(job => (!keyword || job.search.includes(keyword)) &&
-    (scope === "mine" ? job.mine : scope === "urgent" ? job.urgent : true) &&
+    (scope !== "mine" || job.mine) &&
     (!system || job.focus.system === system) &&
     (!days || job.days > Number(days)));
   const hasPerson = job => personKeys.byJob.get(job.key)?.has(person) || job.owner === person;
@@ -287,7 +337,7 @@ export default function JobBacklog() {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "th"));
   const personName = person ? personKeys.who.get(person)?.name || person : "";
   const list = filter === "all" ? base : base.filter(job => job.flags.includes(filter));
-  const pg = usePaged(list, 20);
+  const pg = usePaged(isPhone ? groupByPlace(list) : list, 20);
   const { setPage } = pg;
   useEffect(() => { setPage(1); }, [filter, scope, keyword, person, system, days, setPage]);
   const filtered = Boolean(q || person || system || days || scope !== "all" || filter !== "all");
@@ -312,7 +362,7 @@ export default function JobBacklog() {
     try { byEvent = await loadAllVisits([...new Set(list.flatMap(j => j.sessionIds || []))]); } catch { byEvent = null; }
     setPrinting(false);
     const tabLabel = key => backlogTabs.find(t => t[0] === key)?.[1] || key;
-    const conds = [filter !== "all" && tabLabel(filter), scope === "mine" && "งานที่ฉันมีชื่อ", scope === "urgent" && "งานด่วน",
+    const conds = [filter !== "all" && tabLabel(filter), scope === "mine" && "งานที่ฉันมีชื่อ",
       person && `คน: ${personName}`, system && `ระบบ: ${system}`, days && `ค้างเกิน ${days} วัน`, q && `ค้นหา: “${q}”`].filter(Boolean);
     const count = key => list.filter(j => j.flags.includes(key)).length;
     // 1 บรรทัด = ช่าง 1 คน 1 วัน: วันที่ · ชื่อ · เข้า–ออก · ผล แล้วตามด้วยสรุป/เหตุผล/อะไหล่
@@ -339,7 +389,7 @@ export default function JobBacklog() {
         + (spans.length > 1 ? ` <span class="muted">(${spans.length} ช่วง: ${spans.slice(0, 8).map((sp) => `${escapeHtml(range(sp.first, sp.last))}${sp.startTime ? ` ${escapeHtml(sp.startTime)}${sp.endTime ? "–" + escapeHtml(sp.endTime) : ""}` : ""}`).join(", ")}${spans.length > 8 ? ", …" : ""})</span>`
           : spans[0]?.startTime ? ` <span class="muted">เวลา ${escapeHtml(spans[0].startTime)}${spans[0].endTime ? "–" + escapeHtml(spans[0].endTime) : ""}</span>` : "");
       return `<tr><td class="num">${i + 1}</td>
-        <td><b>${escapeHtml([e.site, e.company && e.company !== e.site ? e.company : ""].filter(Boolean).join(" · ") || [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ")}</b>${job.urgent ? ' <span class="tag urgent">ด่วน</span>' : ""}
+        <td><b>${escapeHtml([e.site, e.company && e.company !== e.site ? e.company : ""].filter(Boolean).join(" · ") || [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ")}</b>
           <br>${escapeHtml([e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ")} <span class="muted">· ${escapeHtml(e.jobNo || "-")}</span>
           ${dates ? `<br>${dates}` : ""}
           <br><span class="muted">ผู้รับผิดชอบ</span> ${escapeHtml(job.owner || "-")}${job.team.length ? ` <span class="muted">· ทีม ${escapeHtml(job.team.join(", "))}</span>` : ""}
@@ -359,57 +409,95 @@ export default function JobBacklog() {
     });
   };
   const partial = data && !Array.isArray(data.visits);
+  const countOf = key => partial && ["unfinished", "missing"].includes(key) ? "—" : key === "all" ? base.length : base.filter(j => j.flags.includes(key)).length;
+  const scopeField = (
+    <SelectField label="แสดง" value={scope} onChange={e => update("scope", e.target.value)}>
+      <option value="all">ทุกงาน</option>
+      <option value="mine">งานที่ฉันมีชื่อ</option>
+    </SelectField>
+  );
+  const systemField = (
+    <SelectField label="ระบบ" value={system} onChange={e => update("system", e.target.value)}>
+      <option value="">ทุกระบบ</option>
+      {systems.map(n => <option key={n} value={n}>{n}</option>)}
+    </SelectField>
+  );
+  const daysField = (
+    <SelectField label="ค้างนาน" value={days} onChange={e => update("days", e.target.value)}>
+      <option value="">ไม่จำกัด</option>
+      <option value="7">เกิน 7 วัน</option>
+      <option value="30">เกิน 30 วัน</option>
+      <option value="90">เกิน 90 วัน</option>
+    </SelectField>
+  );
+  const extra = [scope !== "all", system, days].filter(Boolean).length;
 
   return (
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
-      <PageHeader title="งานค้างและยังไม่จบ" icon={<AppIcon.Backlog />}
-        subtitle="เฉพาะงานที่ต้องตามต่อ · งานด่วนและค้างนานขึ้นก่อน"
+      {!isPhone && <PageHeader title="งานค้างและยังไม่จบ" icon={<AppIcon.Backlog />}
+        subtitle="เฉพาะงานที่ต้องตามต่อ · ค้างนานขึ้นก่อน"
         actions={<>
           <Button variant="outlined" startIcon={printing ? <CircularProgress size={16} /> : <PrintRounded />} disabled={!data || !list.length || printing} onClick={print}
             sx={{ minHeight: 38, borderRadius: 2, whiteSpace: "nowrap", "& .MuiButton-startIcon": { mr: { xs: 0, sm: 0.75 } } }}>
             <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>พิมพ์รายงาน</Box>
           </Button>
           <Button disabled={busy} onClick={load} aria-label="โหลดใหม่" sx={{ minWidth: 42 }}><RefreshRounded /></Button>
-        </>} />
+        </>} />}
       <Stack spacing={1.5}>
-        <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", md: "minmax(220px, 2fr) repeat(4, minmax(0, 1fr)) auto" }, alignItems: "center" }}>
-          <TextField size="small" fullWidth placeholder="ค้นหางาน โครงการ ช่าง หรือเหตุผล" value={q}
-            inputProps={{ "aria-label": "ค้นหา" }} onChange={e => update("q", e.target.value)} sx={{ bgcolor: C.white, gridColumn: { xs: "1 / -1", md: "auto" } }} />
-          <SelectField label="แสดง" value={scope} onChange={e => update("scope", e.target.value)}>
-            <option value="all">ทุกงาน</option>
-            <option value="mine">งานที่ฉันมีชื่อ</option>
-            <option value="urgent">งานด่วน</option>
-          </SelectField>
-          <PersonSelectField label="ผู้รับผิดชอบ / ช่าง" title="เลือกคน" unit="งาน" value={person} allValue=""
-            allCount={others.length} options={people} onChange={id => update("person", id)} />
-          <SelectField label="ระบบ" value={system} onChange={e => update("system", e.target.value)}>
-            <option value="">ทุกระบบ</option>
-            {systems.map(n => <option key={n} value={n}>{n}</option>)}
-          </SelectField>
-          <SelectField label="ค้างนาน" value={days} onChange={e => update("days", e.target.value)}>
-            <option value="">ไม่จำกัด</option>
-            <option value="7">เกิน 7 วัน</option>
-            <option value="30">เกิน 30 วัน</option>
-            <option value="90">เกิน 90 วัน</option>
-          </SelectField>
-          <Button disabled={!filtered} onClick={() => setParams({}, { replace: true })} sx={{ whiteSpace: "nowrap", gridColumn: { xs: "1 / -1", md: "auto" } }}>ล้างตัวกรอง</Button>
-        </Box>
+        {isPhone ? (
+          // 🎨 (18 ธ.ค. 2569 ผู้ใช้: "ดูรก และใช้ยาก") แบบเดียวกับหน้าเข้า–ออกงาน: ค้นหา + พิมพ์ → เลือกคน/ตัวกรอง (แผ่นล่าง) → ช่องตัวเลขสถานะ
+          <Box sx={{ mb: "-12px !important" }}>
+            <Stack direction="row" alignItems="center" sx={{ mb: 1, pl: 0.5 }}>
+              <Typography component="h1" sx={{ flex: 1, minWidth: 0, m: 0, fontSize: FS.xxl, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>งานค้าง</Typography>
+              <Button aria-label="พิมพ์รายงาน" disabled={!data || !list.length || printing} onClick={print} startIcon={printing ? <CircularProgress size={16} /> : <PrintRounded />}
+                sx={{ minHeight: 36, px: 1, fontSize: FS.base, fontWeight: FW.semi }}>พิมพ์</Button>
+            </Stack>
+            <MobileSearch value={q} onChange={v => update("q", v)} placeholder="ค้นหาโครงการ งาน หรือช่าง" />
+            {data && !error && <SegTabs onPage label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)} sx={{ mb: 1.5 }}
+              tabs={backlogTabs.slice(1).map(([key, label, short]) => ({ key, label: short || label, count: countOf(key), danger: key === "late" }))} />}
+            <FilterCard label={days ? `ค้างเกิน ${days} วัน` : "ค้างนาน"} count={extra} onClear={() => setParams(params.get("filter") ? { filter } : {}, { replace: true })}
+              quick={<PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกคน" unit="งาน" value={person} allValue="" allCount={others.length} options={people} onChange={id => update("person", id)} />}>
+              {scopeField}
+              {systemField}
+              {daysField}
+            </FilterCard>
+          </Box>
+        ) : (
+          <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { sm: "1fr 1fr", md: "minmax(220px, 2fr) repeat(4, minmax(0, 1fr)) auto" }, alignItems: "center" }}>
+            <TextField size="small" fullWidth placeholder="ค้นหางาน โครงการ ช่าง หรือเหตุผล" value={q}
+              inputProps={{ "aria-label": "ค้นหา" }} onChange={e => update("q", e.target.value)} sx={{ bgcolor: C.white, gridColumn: { sm: "1 / -1", md: "auto" } }} />
+            {scopeField}
+            <PersonSelectField label="ผู้รับผิดชอบ / ช่าง" title="เลือกคน" unit="งาน" value={person} allValue=""
+              allCount={others.length} options={people} onChange={id => update("person", id)} />
+            {systemField}
+            {daysField}
+            <Button disabled={!filtered} onClick={() => setParams({}, { replace: true })} sx={{ whiteSpace: "nowrap", gridColumn: { sm: "1 / -1", md: "auto" } }}>ล้างตัวกรอง</Button>
+          </Box>
+        )}
         {error ? <Alert severity="error">โหลดรายการงานไม่สำเร็จ กรุณากดโหลดใหม่</Alert> : !data ? <Skeleton variant="rounded" height={180} /> : <>
           {partial && <Alert severity="warning">โหลดบันทึกของช่างไม่ได้ ข้อมูลยังไม่จบ/เวลาออกอาจไม่ครบ กรุณาโหลดใหม่</Alert>}
-          <FilterPills label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)}
-            items={backlogTabs.map(([key, label]) => ({ key, label,
-              count: partial && ["unfinished", "missing"].includes(key) ? "—" : key === "all" ? base.length : base.filter(j => j.flags.includes(key)).length }))} />
-          {!list.length ? <Alert severity="info">{partial ? "ไม่พบรายการจากข้อมูลที่โหลดได้" : "ไม่มีงานค้างในหมวดนี้"}</Alert> : (
+          {!isPhone && <FilterPills label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)}
+            items={backlogTabs.map(([key, label]) => ({ key, label, count: countOf(key) }))} />}
+          {!list.length ? <Alert severity="info">{partial ? "ไม่พบรายการจากข้อมูลที่โหลดได้" : "ไม่มีงานค้างในหมวดนี้"}</Alert> : isPhone ? (
+            <Stack gap={1.25}>
+              {pg.rows.map(g => <ProjectCardPhone key={g.key} name={g.name} jobs={g.jobs} today={today} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
+            </Stack>
+          ) : (
             <Box sx={{ bgcolor: C.white, borderRadius: 3, border: "1px solid " + C.line, overflow: "hidden" }}>
               {pg.rows.map(job => <JobRow key={job.key} job={job} today={today} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
             </Box>
           )}
-          <PageBar {...pg} unit="งาน" />
+          <PageBar {...pg} unit={isPhone ? "โครงการ" : "งาน"} />
         </>}
       </Stack>
       {quickId && (
         <Suspense fallback={null}>
-          <JobQuickView eventId={quickId} onClose={() => setQuickId("")} employees={users} showValue={board} />
+          <JobQuickView eventId={quickId} onClose={() => setQuickId("")} employees={users} showValue={board}
+            phoneAction={ev => (
+              <Button fullWidth variant="outlined" onClick={() => navigate(attendanceLink(ev))} sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, py: 1.1, bgcolor: C.white }}>
+                เวลาเข้า–ออกของงานนี้
+              </Button>
+            )} />
         </Suspense>
       )}
       <AttendanceDetailDialog row={detail?.row || null} initialTab={detail?.tab} me={String(userData?.userId || "")}

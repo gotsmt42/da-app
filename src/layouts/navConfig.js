@@ -53,7 +53,7 @@ export const DEST = {
   // ✅ (9 ต.ค. 2569 ผู้ใช้) ชื่อเมนู "งานใหม่" + ไอคอนเอกสารมีเครื่องหมายบวก (งานที่เพิ่งรับเข้ามา) — ชุดเดียวกับหัวหน้าเพจ
   jobIntake: { title: "งานเข้า", sub: "รับงาน · คำขอลงงาน", href: "/jobs/intake", icon: AppIcon.Intake, badgeKey: "jobsInbox", also: ["/dispatch"] },
   // ✅ (10 ต.ค. 2569) เช็คอิน/เช็คเอาต์ของช่าง — รายการเข้า-ออกงาน · ชั่วโมงทำงาน · คำขอแก้เวลา
-  backlog: { title: "งานค้างและยังไม่จบ", short: "งานค้าง", sub: "งานค้าง · ยังไม่จบ · ยังไม่ลงเวลาออก · รอตรวจ", href: "/jobs/backlog", icon: AppIcon.Backlog },
+  backlog: { title: "งานค้าง", sub: "งานค้าง · ยังไม่จบ · ยังไม่ลงเวลาออก · รอตรวจ", href: "/jobs/backlog", icon: AppIcon.Backlog, badgeKey: "backlog" },
   timeClock: { title: "ลงเวลาเข้า–ออกงาน", bar: "ลงเวลา", href: "/time-clock", sub: "บันทึกเข้างาน ออกงาน และสรุปผลวันนี้", icon: AppIcon.TimeClock },
   attendance: { title: "เวลาเข้า–ออกงาน", sub: "ดูเวลาเข้า–ออก สรุปงาน และเหตุผลที่ยังไม่จบ", href: "/attendance", icon: AppIcon.Attendance, badgeKey: "attendanceFixes" },
   jobWorkers: { title: "ผลงานรายบุคคล", short: "ผลงานรายคน", sub: "ยอดแยกรายคน · KPI ช่าง · รายเดือน/ปี", href: "/jobs/workers", icon: AppIcon.Contractor },
@@ -132,7 +132,7 @@ export const DEST = {
   // ⚠️ เดิมชื่อ "ประเภทงาน / ระบบ" — คำว่า "ระบบ" ตรงนี้หมายถึงระบบงาน (ไฟฟ้า/ประปา) แต่ไปอยู่
   //    ในหน้าเดียวกับหมวด "ตั้งค่าระบบ" ที่แปลว่า system settings คนละเรื่องกันแต่ใช้คำเดียวกัน
   worktype: { title: "ประเภทงานและระบบงาน", sub: "ตัวเลือกที่ใช้ตอนเพิ่ม/แก้ไขแผนงาน", href: "/worktype", icon: AppIcon.Tag },
-  orgSettings: { title: "ตั้งค่าองค์กร", sub: "โลโก้ · ข้อมูลบริษัทบนเอกสาร · ช่องทางติดต่อบนหัวเว็บ · ค่าตั้งต้นของระบบเบิก", href: "/settings/organization", icon: AppIcon.Image },
+  orgSettings: { title: "ตั้งค่าองค์กร", sub: "โลโก้ · ข้อมูลบริษัทบนเอกสาร · ค่าตั้งต้นของระบบเบิก", href: "/settings/organization", icon: AppIcon.Image },
   // ── เว็บไซต์บริษัท (da-web) — แก้เนื้อหาบนเว็บสาธารณะ + รับคำขอจากลูกค้า ──
   webLeads: { title: "คำขอจากเว็บไซต์", short: "คำขอจากเว็บ", sub: "ติดต่อ · ขอใบเสนอราคา", href: "/website/leads", icon: AppIcon.Leads, badgeKey: "webLeads" },
   webProducts: { title: "สินค้าบนเว็บ", sub: "รูป · สเปก · Datasheet", href: "/website/products", icon: AppIcon.Products },

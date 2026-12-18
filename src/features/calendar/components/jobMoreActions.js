@@ -59,24 +59,12 @@ export function JobActionIcon({ name, ...props }) {
 export const jobActionSvg = (name, size = 18) =>
   `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="currentColor" aria-hidden="true">${(PATHS[name] || []).map((d) => `<path d="${d}"/>`).join("")}</svg>`;
 
-const thaiDay = (v) => {
-  const d = v ? new Date(v) : null;
-  return d && !Number.isNaN(d.getTime()) ? new Date(d.getTime() + 7 * 3600e3).toISOString().slice(0, 10) : "";
-};
-
 /**
- * ลิงก์หน้า "เวลาเข้า–ออกและผลหน้างาน" เฉพาะงานนี้ — ค้นด้วยเลขที่งาน (ไม่มีเลข = ชื่อหน้างาน)
- * ช่วงวัน = วันเริ่มงาน → วันจบงานหรือวันนี้ (อันที่ช้ากว่า — บันทึกย้อนหลัง/งานยืดวันก็ยังเห็น) · รวมงานที่ปิดแล้ว
+ * ลิงก์หน้า "เวลาเข้า–ออกและผลหน้างาน" เฉพาะงานนี้ — ระบุด้วยรหัสงาน ได้บันทึกครบทุกวัน ทุกช่วงของงาน รวมงานที่ปิดแล้ว
+ * 🐛 (18 ธ.ค. 2569 ผู้ใช้: "การกดค้นหาหน้านี้ยังใช้ไม่ได้") เดิมส่งเลขที่งานไปเป็นคำค้น — บันทึกเก่าที่ลงเวลาก่อนงานมีเลข
+ *    (หรือเลขเปลี่ยนทีหลัง) ไม่มีเลขนั้นเก็บไว้ จึงขึ้น 0 รายการทั้งที่มีคนลงเวลาแล้ว
  */
-export const attendanceLink = (ev) => {
-  const from = thaiDay(ev?.start);
-  const today = thaiDay(Date.now());
-  const end = thaiDay(ev?.end) || from;
-  const to = end && end > today ? end : today;
-  const p = new URLSearchParams({ q: String(ev?.jobNo || ev?.site || ev?.company || ""), closed: "1" });
-  if (from) { p.set("from", from < to ? from : to); p.set("to", to); }
-  return `/attendance?${p.toString()}`;
-};
+export const attendanceLink = (ev) => `/attendance?job=${encodeURIComponent(String(ev?._id || ""))}`;
 
 /** ลิงก์เปิดงานนี้ในตารางงานช่าง (ใช้ ?event=&date=&open=1 ตัวเดียวกับลิงก์จากใบ OT/แจ้งเตือน) */
 export const jobLink = (id, start) => {

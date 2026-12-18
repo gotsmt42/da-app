@@ -528,7 +528,6 @@
 }
 .mh-cat-new { position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--c-blue); box-shadow: 0 0 0 2px var(--c-white); }
 .mh-quick .mh-qgroup { padding: 14px 4px 16px; }
-.mh-qcount { color: var(--mh-muted); font-weight: 500; }
 .mh-quick > .mh-cats + .mh-qgroup { border-top: 0; }
 
 /* ── งานของฉัน (15 ธ.ค. 2569 "กะทัดรัดกว่าเดิมและดูง่าย") — แถวเดียวเตี้ย

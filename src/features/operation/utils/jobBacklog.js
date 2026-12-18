@@ -10,9 +10,10 @@ const countsAsLate = e => !(e.closeRequested || e.status === "กำลังร
 // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ซ้ำกัน/กำกวมไหม") ใช้คำและเกณฑ์เดียวกับหน้าอื่น
 //    "ค้างงาน" = เลยวันสุดท้ายของแผนเกิน 7 วัน (เกณฑ์เดียวกับแถบค้างงานใน ติดตามงาน/งานของฉัน → ตัวเลขตรงกัน)
 //    "ยังไม่ลงเวลาออก" = คำเดียวกับหน้าเวลาเข้า–ออกงาน
+// [key, ชื่อ, ชื่อสั้นบนช่องตัวเลขมือถือ]
 export const backlogTabs = [
   ["all", "ทั้งหมด"], ["late", "งานค้าง"], ["unfinished", "ยังไม่จบ"],
-  ["missing", "ยังไม่ลงเวลาออก"], ["review", "รอตรวจ"],
+  ["missing", "ยังไม่ลงเวลาออก", "ลืมลงออก"], ["review", "รอตรวจ"],
 ];
 
 const day = value => moment(value).utcOffset(7).startOf("day");
@@ -80,10 +81,21 @@ export function buildBacklog(events, visits, user, now = new Date()) {
       // ทุกช่วงงาน (วันเข้างาน) — ใช้ตอนพิมพ์: ดึงเวลาเข้า–ออกครบทุกวันของทุกช่วง
       sessionIds: sessions.map(e => String(e._id)),
       sessionDays: sessions.filter(e => e.start).map(e => ({ id: String(e._id), ...jobSpanOf(e), startTime: e.startTime, endTime: e.endTime }))
-        .sort((a, b) => a.first - b.first), urgent: sessions.some(e => e.priority === "urgent"),
+        .sort((a, b) => a.first - b.first),
       severe: !close && isSevereDays(days),
     });
   }
-  return jobs.sort((a, b) => Number(b.urgent) - Number(a.urgent) || b.days - a.days || a.key.localeCompare(b.key));
+  return jobs.sort((a, b) => b.days - a.days || a.key.localeCompare(b.key));
 }
 
+/** รวมงานของโครงการเดียวกันไว้ด้วยกัน (มือถือ) — ลำดับโครงการ/งานคงตามรายการเดิม: ค้างนานก่อน */
+export function groupByPlace(jobs) {
+  const groups = new Map();
+  for (const job of jobs) {
+    const name = [job.focus.site, job.focus.company].map(x => String(x || "").trim()).find(x => x && x !== "-") || "ไม่ได้ระบุโครงการ";
+    const key = name.toLowerCase().replace(/\s+/g, " ");
+    if (!groups.has(key)) groups.set(key, { key, name, jobs: [] });
+    groups.get(key).jobs.push(job);
+  }
+  return [...groups.values()];
+}

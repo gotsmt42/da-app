@@ -25,7 +25,7 @@ import NightsStayRounded from "@mui/icons-material/NightsStayRounded";
 import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
 import ChevronLeftRounded from "@mui/icons-material/ChevronLeftRounded";
 
-import useAppBadges, { BADGE_LABEL } from "@/shared/hooks/useAppBadges";
+import useAppBadges, { BADGE_LABEL, NOT_TODO_BADGES } from "@/shared/hooks/useAppBadges";
 import { buildHomeMenu } from "./HomeMenu";
 import { useNewBadges } from "@/shared/utils/newBadge";
 import { DEST } from "@/layouts/navConfig";
@@ -125,6 +125,8 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
   // ✅ (1 พ.ย. 2569 ผู้ใช้: "อธิบายแบบเดิมด้วย · ต้องดำเนินการ") หน้าเดิมบอกชัดว่าค้างเรื่องอะไรกี่รายการ — คงไว้
   const todoSeen = new Set();
   const todo = flat
+    // 🔁 (18 ธ.ค. 2569) ไม่ขึ้นซ้ำกับการ์ด "งานของฉัน" ด้านบน · เรื่องเอกสาร/ภาษีไม่ขึ้นที่นี่ (NOT_TODO_BADGES)
+    .filter((it) => !(showMyJobs && it.key === "myJobs") && !NOT_TODO_BADGES.includes(it.badgeKey))
     .filter((it) => countOf(it) > 0 && !todoSeen.has(it.href) && todoSeen.add(it.href))
     .sort((a, b) => countOf(b) - countOf(a));
 
@@ -319,7 +321,7 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
           </div>
           </div>
           <section className="mh-qgroup" role="tabpanel" aria-label={curGroup.title}>
-            <h2 className="mh-qlabel">{curGroup.title}{curGroup.count > 0 && <span className="mh-qcount"> · ค้าง {curGroup.count}</span>}</h2>
+            <h2 className="mh-qlabel">{curGroup.title}</h2>
             <div className="mh-qgrid">
               {curItems.map((it) => <MenuIcon key={it.key} it={it} n={countOf(it)} />)}
             </div>

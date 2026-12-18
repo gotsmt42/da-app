@@ -33,6 +33,7 @@ import { countOverdueContracts, countDueSoonContracts } from "@/shared/utils/con
 import { getFollowUpInfo } from "@/shared/utils/quotationTracking";
 import { subscribeRealtime } from "@/shared/realtime/realtimeClient";
 import { isParticipant, needsMyAction, isResponsibleOf } from "@/shared/utils/jobFlow";
+import { buildBacklog } from "@/features/operation/utils/jobBacklog";
 
 /**
  * คำอธิบายของแต่ละป้าย — ใช้เป็น aria-label ให้ผู้ใช้ screen reader รู้ว่าเลขนั้นคือเรื่องอะไร
@@ -47,6 +48,7 @@ export const BADGE_LABEL = {
   attendanceFixes: "คำขอแก้เวลาเข้างานรออนุมัติ",
   contracts: "สัญญาที่ถึง/เลยกำหนดรอบเข้างาน (ส้ม = ใกล้ถึงรอบเดือนหน้า)",
   myJobs: "งานที่ต้องทำ",
+  backlog: "งานค้าง",
   quotations: "ใบเสนอราคาที่ต้องติดตาม",
   dispatchQueue: "คำขอลงงานรอตัดสินใจ",
   dispatchMine: "ใบแจ้งงานที่ถูกตีกลับ",
@@ -99,13 +101,27 @@ export const badgeToneDetail = (badgeKey, badges) => {
   return BADGE_TONE[badgeKey] || "act";
 };
 
+/**
+ * ป้ายที่ไม่ขึ้นใน "ต้องดำเนินการ" ของหน้าแรก (เลขยังอยู่บนเมนูตามปกติ)
+ * ✅ (18 ธ.ค. 2569 ผู้ใช้: "เรื่องเกี่ยวกับเอกสารหรือภาษี ไม่ต้องเอามาขึ้นต้องดำเนินการ") + งานค้าง มีส่วน "ต้องติดตาม"/การ์ดงานของฉันแล้ว
+ */
+export const NOT_TODO_BADGES = ["quotations", "whtToIssue", "backlog"];
+
+// ✅ (18 ธ.ค. 2569 ผู้ใช้: "ให้แสดงเลขนับจริง ให้สอดคล้องกับเมนูต่างๆ") ป้าย "งานค้าง" = ช่อง "งานค้าง" ในหน้านั้น (กติกาเดียวกัน)
+//    งานทั้งก้อนคิดครั้งเดียวต่อการโหลด 1 รอบ — เมนูหลายจุดใช้ผลเดียวกัน
+const lateCache = new WeakMap();
+const lateCountOf = (events, userData) => {
+  if (!lateCache.has(events)) lateCache.set(events, buildBacklog(events, [], userData).filter((j) => j.flags.includes("late")).length);
+  return lateCache.get(events);
+};
+
 const POLL_MS = 30_000;
 
 /** ป้ายที่นับเป็น "ของที่รอฉัน" ในศูนย์งาน — งานหน้างาน (รับทราบ/ยืนยันนัด/เข้างาน) นับแยกใน useMyAttention */
 const TASK_KEYS = ["jobsInbox", "opsInbox", "dispatchMine", "advance", "claim", "contractorPay", "expenseInbox", "ot", "leave", "purchase", "stock", "webLeads"];
 
 const EMPTY = {
-  pendingApproval: 0, closeRequests: 0, contracts: 0, myJobs: 0, jobIntake: 0, attendanceFixes: 0,
+  pendingApproval: 0, closeRequests: 0, contracts: 0, myJobs: 0, backlog: 0, jobIntake: 0, attendanceFixes: 0,
   quotations: 0, dispatchQueue: 0, dispatchMine: 0,
   advance: 0, claim: 0, contractorPay: 0, ot: 0, leave: 0, purchase: 0, otMine: 0, otInbox: 0, purchaseMine: 0, purchaseInbox: 0, leaveMine: 0, leaveInbox: 0, stock: 0, expenseInbox: 0, webLeads: 0,
 };
@@ -287,6 +303,7 @@ const computeBadges = (userData, data) => {
     //    นับงานที่ "ฉัน" ถูกมอบหมาย (ผู้รับผิดชอบ/หัวหน้าทีม/ลูกทีม) ทุกตำแหน่ง ไม่ใช่เฉพาะช่าง
     myJobs: !(can(userData, "receiveDispatch") || can(userData, "viewAllJobs")) ? 0 : countDistinctJobs(events, (e) => isParticipant(e, userId, userData.fname)
       && ["กำลังรอยืนยัน", "ยืนยันแล้ว", "กำลังดำเนินการ"].includes(e.status) && !e.closeRequested && !e.unscheduled),
+    backlog: lateCountOf(events, userData),
     quotations,
     /**
      * คิว "คำขอลงงาน" = คำขอจากฝ่ายขาย (Dispatch ที่ยังไม่ลงแผนงาน) + แผนงานที่ช่างสร้างเองแล้วรออนุมัติ

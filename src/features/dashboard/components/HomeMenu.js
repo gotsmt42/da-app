@@ -20,7 +20,7 @@ import {
 } from "react-icons/fa";
 
 // 🔁 (1 พ.ย. 2569) ไอคอนหัวหมวดชุดกลาง Material Rounded — ชุดเดียวกับเมนูทั้งแอป (shared/ui/appIcons.js)
-import useAppBadges, { BADGE_LABEL, badgeTone } from "@/shared/hooks/useAppBadges";
+import useAppBadges, { BADGE_LABEL, NOT_TODO_BADGES, badgeTone } from "@/shared/hooks/useAppBadges";
 // ⚠️ ชื่อ/พาธ/ไอคอน/คีย์ป้ายตัวเลข มาจากทะเบียนกลาง — อย่าพิมพ์ทับที่นี่ ไม่งั้นชื่อจะหลุดจาก
 // แถบล่างมือถือและเมนูข้างที่ชี้ปลายทางเดียวกัน (เคยหลุดมาแล้ว: "แผนงาน" / "แผนงานของฉัน" / "ตารางงาน")
 import { dest, DEST } from "@/layouts/navConfig";
@@ -108,7 +108,7 @@ export default function HomeMenu({ userData, badges = {}, hideMyJobs = false, hi
   // ── ต้องดำเนินการ: เมนูที่มีเลขค้าง (ไม่ซ้ำปลายทาง) เรียงมาก → น้อย ──
   const seen = new Set();
   const todo = cats.flatMap((c) => c.items.map((it) => ({ ...it, tone: it.tone || c.tone })))
-    .filter((it) => countOf(it) > 0 && !seen.has(it.href) && seen.add(it.href))
+    .filter((it) => countOf(it) > 0 && !NOT_TODO_BADGES.includes(it.badgeKey) && !seen.has(it.href) && seen.add(it.href))
     .sort((a, b) => (badgeTone(a.badgeKey, badges) === "act" ? 0 : 1) - (badgeTone(b.badgeKey, badges) === "act" ? 0 : 1) || countOf(b) - countOf(a));
 
   // ✅ (27 ต.ค. 2569 ผู้ใช้เลือก "การ์ดรายการตัวอักษร")

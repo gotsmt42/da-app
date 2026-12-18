@@ -74,6 +74,8 @@ import ImagePreview from "@/shared/ui/ImagePreview";
 import DateCell from "@/shared/ui/DateCell";
 import JobKindTag from "@/shared/ui/JobKindTag";
 import MobileJobSummary from "@/shared/ui/MobileJobSummary";
+import SegTabs from "@/shared/ui/SegTabs";
+import JobCardPhone from "../JobCardPhone";
 import ServiceReportAiBar from "@/features/documents/components/ServiceReportAiBar";
 import MobileSheet, { SHEET_DURATION, SHEET_EASING, useLinger, useStagedOpen, OpeningBar, LazyMount } from "@/shared/ui/MobileSheet";
 import FileGalleryDialog from "@/shared/ui/FileGalleryDialog";
@@ -1671,19 +1673,31 @@ const EventRowCard = ({
 
   // ✅ (20 ต.ค. 2569 ผู้ใช้: "รายละเอียดกดแล้วให้เด้งมาทับแทนเลื่อนลง ดูใช้งานยาก")
   //    มือถือ: กดการ์ดย่อ = เปิดรายละเอียดเต็มจอทับขึ้นมา (ปิดกลับมาที่เดิมในรายการ) · จอใหญ่กางในการ์ดเหมือนเดิม
-  const mobileSummary = (
+  const moreButton = canEdit ? (
+    <IconButton aria-label="จัดการงาน" onClick={(e) => { e.stopPropagation(); onMore?.(e.currentTarget, { sessions: groupSessions || [event] }, { inDetail: open }); }} sx={{ p: 0.75, mt: -0.5, mr: -0.75 }}>
+      <MoreVert fontSize="small" />
+    </IconButton>
+  ) : null;
+  const checkLine = event.closeRequested ? null : <CheckInOutPanel compact lineOnly event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />;
+  const closing = event.closeRequested && localStatus !== "ดำเนินการเสร็จสิ้น";
+  const mobileSummary = noOuterCard ? (
     <MobileJobSummary event={event} statusLabel={localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || C.muted}
-                  alert={alert} next={nextStep && !event.closeRequested ? { title: nextStep.title, tone: nextStep.tone } : null}
-                  person={event.responsiblePerson} personSrc={avatarMap.get(event.responsiblePerson)}
-                  personSub={event.team ? `หัวหน้าทีม ${event.team}` : "ผู้รับผิดชอบงาน"}
-                  right={canEdit ? (
-                    <IconButton onClick={(e) => { e.stopPropagation(); onMore?.(e.currentTarget, { sessions: groupSessions || [event] }, { inDetail: open }); }} sx={{ p: 0.75, mt: -0.5, mr: -0.75 }}>
-                      <MoreVert fontSize="small" />
-                    </IconButton>
-                  ) : null}
-                  step={jobStepOf(event, docDone === JOB_DOC_TYPES.length)} inGroup={noOuterCard}
-      actions={event.closeRequested ? null : <CheckInOutPanel compact lineOnly event={event} onPreview={onPreview} onPatched={onPatched} sx={{ mt: 0 }} docsComplete={docDone === JOB_DOC_TYPES.length} />}
-      onToggle={() => setOpen(true)} />
+      alert={alert} person={event.responsiblePerson} personSrc={avatarMap.get(event.responsiblePerson)}
+      personSub={event.team ? `หัวหน้าทีม ${event.team}` : "ผู้รับผิดชอบงาน"} right={moreButton}
+      step={jobStepOf(event, docDone === JOB_DOC_TYPES.length)} inGroup actions={checkLine} onToggle={() => setOpen(true)} />
+  ) : (
+    // 🎨 (18 ธ.ค. 2569) การ์ดมือถือแบบใหม่: โครงการ → งานของใคร + สถานะ → คำขอปิดงาน (บอกครั้งเดียวในการ์ด)
+    //    งานที่ค้างแล้วไม่ต้องบอกซ้ำว่า "เลยวันเข้างาน" อีกบรรทัด
+    <JobCardPhone event={event} person={event.responsiblePerson} personSrc={avatarMap.get(event.responsiblePerson)} alert={closing ? null : alert}
+      statusLabel={closing ? "" : localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || C.muted} right={moreButton} note={alert ? null : checkLine} onOpen={() => setOpen(true)}
+      footer={closing ? (
+        <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${LINE}` }}>
+          <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.sub, lineHeight: 1.45 }}>
+            <Box component="span" sx={{ fontWeight: FW.semi, color: C.orangeDark }}>ขอปิดงาน</Box>{event.closeRequestedAt ? ` · ${moment(event.closeRequestedAt).locale("th").fromNow()}` : ""}
+          </Typography>
+          {isAdminOrManager && <Button variant="contained" disableElevation onClick={(e) => { e.stopPropagation(); setOpen(true); }} sx={{ flexShrink: 0, height: 34, px: 1.75, borderRadius: "10px", fontSize: FS.base, fontWeight: FW.semi }}>ตรวจสอบ</Button>}
+        </Stack>
+      ) : null} />
   );
   // 🔁 (21 ต.ค. 2569) เนื้อการ์ดเป็นฟังก์ชัน — ในหน้า = แบบพับ · ในหน้าต่างรายละเอียด = แบบกาง (o = กางรายละเอียด)
   const renderBody = (o) => (
@@ -2806,7 +2820,7 @@ const JobGroupBlock = ({ sessions, currentUser, alert, ...cardProps }) => {
   // ✅ หัวการ์ดงานหลายช่วงวัน — ตัวกลางชุดเดียวกับหน้างานของฉัน (shared/ui/MultiDayGroup)
   return (
     <GlassCard sx={multiDayCardSx(OP_COLOR[head.status] || C.faint)}>
-      <MultiDayGroupHeader sessions={sessions} anchorId={anchorId} expanded={expanded} onToggle={() => setExpanded((p) => !p)} att={groupAtt} alert={alert}
+      <MultiDayGroupHeader sessions={sessions} anchorId={anchorId} expanded={expanded} onToggle={() => setExpanded((p) => !p)} att={groupAtt} alert={alert} person={head.responsiblePerson || ""}
         title={`${companySite(head.company, head.site)} — ${head.title || ""}${head.system ? ` · ${head.system}` : ""}${head.time ? ` ครั้งที่ ${formatRoundLabel(head.time, head.visitCount, head)}` : ""}`} />
 
       {/* ✅ (10 ต.ค. 2569 ผู้ใช้: "ทำกรอบแบ่งงานกันให้ชัดเจนกว่านี้หน่อย มองแยกยาก")
@@ -3868,7 +3882,10 @@ const Operation = () => {
   }];
   const statusItem = statusTileGroups[0].items.find((i) => i.value === effectiveGroup);
   // ตัวกรองที่อยู่ในแผ่นเท่านั้น (สถานะ/คน/ค้นหา เห็นบนหน้าอยู่แล้ว)
-  const sheetFilterCount = Math.max(0, activeFilterCount - (search.trim() ? 1 : 0));
+  const sheetFilterCount = Math.max(0, activeFilterCount - (search.trim() ? 1 : 0)) + (filterMember !== "all" ? 1 : 0);
+  // ช่องสถานะบนมือถือ: ชื่อสั้นให้พอดี 5 ช่อง
+  const phoneTabs = [["all", "ทั้งหมด"], ["overdue", "งานค้าง"], ["today", "วันนี้"], ["waiting", "รอยืนยัน"], ["pending", "ขอปิดงาน"]]
+    .map(([key, label]) => ({ key, label, count: statusTileGroups[0].items.find((i) => i.value === key)?.count || 0, danger: key === "overdue" }));
   const mobileActiveCount = activeFilterCount + (filterResponsible !== "all" ? 1 : 0) + (filterMember !== "all" ? 1 : 0) + (effectiveGroup && effectiveGroup !== "all" ? 1 : 0);
   const responsibleOptions = (() => {
     const m = new Map();
@@ -4122,18 +4139,17 @@ const Operation = () => {
               {!id && (
                 <Box sx={MOBILE_GUTTER}>
                   {/* ⚠️ ค้างงานอยู่ถัดจาก "ทั้งหมด" เสมอ — เห็นได้โดยไม่ต้องเลื่อนแถบ */}
-                  <MobileStatusPills value={effectiveGroup} onChange={(v) => { setStatusGroup(v); setPage(1); }}
-                    items={[...statusTileGroups[0].items].sort((x, y) => ({ all: -3, overdue: -2, today: -1 }[x.value] || 0) - ({ all: -3, overdue: -2, today: -1 }[y.value] || 0))} />
-                  {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "หน้ามือถือให้เลือกดูผู้รับผิดชอบง่ายๆด้วย ไม่ซ่อนไว้") */}
+                  {/* 🎨 (18 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวจัดให้ไม่รก ใช้ง่าย") 5 ช่องที่ใช้ทุกวัน เห็นครบไม่ต้องปัด · สถานะอื่นอยู่ในแผ่นตัวกรอง */}
+                  <SegTabs onPage label="สถานะงาน" value={effectiveGroup} onChange={(v) => { setStatusGroup(v); setPage(1); }} sx={{ mb: 1.5 }} tabs={phoneTabs} />
                   <MobileFilterRow count={sheetFilterCount} onOpen={() => setMobileSheetOpen(true)}>
+                    {isAdminOrManager && activeTab !== 1 && responsibleOptions.total > 0 && personSelect}
                     <MobileFilterPill label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} on={!showAll && !!selectedDate} onClick={() => setMobileSheetOpen(true)} />
-                    {isAdminOrManager && activeTab !== 1 && responsibleOptions.total > 0 && <>{personSelect}{memberSelect}</>}
-                    <JobSortSelect dense value={sort} onChange={setSort} />
                   </MobileFilterRow>
                 </Box>
               )}
               <Stack direction="row" gap={0.75} flexWrap="wrap" alignItems="center" sx={{ mb: 1.5, "&:empty": { display: "none" } }}>
                 {id && <Chip size="small" onClick={() => setMobileSheetOpen(true)} label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} sx={{ fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${C.line}`, color: C.text }} />}
+                {!id && statusItem && !phoneTabs.some((t) => t.key === effectiveGroup) && <Chip size="small" label={`สถานะ: ${statusItem.label} ${statusItem.count}`} onDelete={() => { setStatusGroup("all"); setPage(1); }} sx={{ fontWeight: FW.semi }} />}
                 {filterOP && <Chip size="small" label={`สถานะ: ${filterOP}`} onDelete={() => setFilterOP("")} sx={{ fontWeight: FW.semi }} />}
                 {filterType && <Chip size="small" label={`ประเภท: ${filterType}`} onDelete={() => setFilterType("")} sx={{ fontWeight: FW.semi }} />}
                 {filterSystem && <Chip size="small" label={`ระบบ: ${filterSystem}`} onDelete={() => setFilterSystem("")} sx={{ fontWeight: FW.semi }} />}
@@ -4158,6 +4174,12 @@ const Operation = () => {
                   <Box sx={{ "& > div": { mb: 1.75 } }}>
                     <ViewTiles value={effectiveGroup} onChange={setStatusGroup} isMobile groups={statusTileGroups} />
                   </Box>
+                  {!id && (
+                    <Stack direction="row" gap={1} useFlexGap flexWrap="wrap" sx={{ mb: 1.75 }}>
+                      {isAdminOrManager && activeTab !== 1 && memberOptions.total > 0 && memberSelect}
+                      <JobSortSelect dense value={sort} onChange={setSort} />
+                    </Stack>
+                  )}
                   <FilterPanel {...filterPanelProps} inSheet />
                 </Box>
                 <Button
@@ -4253,7 +4275,7 @@ const Operation = () => {
                         (เอกสาร → คำขอปิดงาน: อนุมัติ/ไม่อนุมัติ อยู่ในแผงนั้น) */}
                     {isAdminOrManager && (() => {
                       const req = sessions.find((e) => e.closeRequested && e.status !== "ดำเนินการเสร็จสิ้น");
-                      if (!req) return null;
+                      if (!req || (isMobile && sessions.length === 1)) return null; // มือถือ: งานเดี่ยวบอกในการ์ดแล้ว
                       return (
                         <Stack direction="row" alignItems="center" gap={1.25}
                           sx={{
@@ -4304,7 +4326,7 @@ const Operation = () => {
                     )}
                     <JobGroupBlock
                       sessions={sessions}
-                      alert={daysPastDue != null ? { text: severeOverdue ? `ค้างงาน ${daysPastDue} วัน` : `เลยกำหนด ${daysPastDue} วัน`, color: severeOverdue ? C.red : C.amberDark } : null}
+                      alert={daysPastDue != null ? { text: `ค้าง ${daysPastDue} วัน`, color: severeOverdue ? C.red : C.amberDark } : null}
                       onMore={openRowMenu}
                       currentUser={currentUser}
                       onAssignResponsible={handleAssignResponsible}

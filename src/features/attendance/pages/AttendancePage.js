@@ -21,6 +21,7 @@ import { ReportSection, RankRow, TotalRow, FilterCard, PersonAvatar, R_CARD } fr
 import { SHORT_PRESETS, PERIOD_PRESETS, periodRange, periodText } from "@/features/operation/utils/reportPeriod";
 import { RefreshRounded, ViewAgendaRounded, TableRowsRounded } from "@mui/icons-material";
 import AttendanceService from "@/shared/services/AttendanceService";
+import EventService from "@/shared/services/EventService";
 import AuthService from "@/shared/services/authService";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -83,6 +84,14 @@ function resultKey(row) {
   return row.checkOut.result === "waiting_parts" ? "continue" : row.checkOut.result;
 }
 
+/** บันทึกทุกวันของงานเดียว (ทุกช่วงวัน) + แนบข้อมูลงานให้แถวแสดงชื่อโครงการเหมือนรายการปกติ */
+async function listOfJob(id) {
+  const [visits, res] = await Promise.all([AttendanceService.ofEvent(id, { group: true }), EventService.GetEventById(id).catch(() => null)]);
+  const job = res?.event || res || null;
+  return { attendance: (visits?.attendance || []).map((r) => ({ ...r, job: r.job || job || undefined })), job };
+}
+
+
 export default function AttendancePage() {
   const isPhone = useMediaQuery("(max-width:600px)");
   const { userData } = useAuth() || {};
@@ -94,13 +103,10 @@ export default function AttendancePage() {
   // 🔁 (4 พ.ย. 2569 ผู้ใช้: "ประวัติเข้างานด้วยทำให้ละเอียดและชัดเจนสมบูรณ์") ช่วงเวลาชุดเดียวกับหน้ารายงาน (ภาษาไทย)
   // 🔁 (11 พ.ย. 2569 ผู้ใช้: "ให้แสดงเป็นของวันนี้ค่าตั้งต้น") · ลิงก์จากแจ้งเตือน ?date=YYYY-MM-DD = เปิดวันนั้น
   const linkDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get("date") || "") ? params.get("date") : "";
-  // ✅ (17 ธ.ค. 2569) ลิงก์ "บันทึกเข้า–ออกของงานนี้" จากหน้ารายละเอียดงาน: ?q=<เลขที่งาน>&from=&to=&closed=1 (ดู attendanceLink)
-  const isDay = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || "");
-  const linkFrom = isDay(params.get("from")) ? params.get("from") : "";
-  const linkTo = isDay(params.get("to")) ? params.get("to") : linkFrom;
-  const [period, setPeriod] = useState(() => (linkFrom ? {
-    preset: "custom", month: moment().format("YYYY-MM"), year: moment().format("YYYY"), from: linkFrom, to: linkTo,
-  } : {
+  // ✅ (18 ธ.ค. 2569) ลิงก์ "บันทึกเข้า–ออกของงานนี้": ?job=<รหัสงาน> = ทุกวันของงานนั้น ไม่สนช่วงวันที่ (ดู attendanceLink)
+  const jobId = /^[\w-]{1,40}$/.test(params.get("job") || "") ? params.get("job") : "";
+  const [jobInfo, setJobInfo] = useState(null);
+  const [period, setPeriod] = useState(() => ({
     preset: linkDate && linkDate !== fmt(moment()) ? "custom" : "today", month: moment().format("YYYY-MM"), year: moment().format("YYYY"),
     from: linkDate || fmt(moment()), to: linkDate || fmt(moment()),
   }));
@@ -111,7 +117,7 @@ export default function AttendancePage() {
   const [q, setQ] = useState(() => params.get("q") || "");
   const [result, setResult] = useState("all");
   const [place, setPlace] = useState("all"); // all | on | off
-  const [includeClosed, setIncludeClosed] = useState(() => params.get("closed") === "1");
+  const [includeClosed, setIncludeClosed] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [rows, setRows] = useState(null);
   const [pendingRows, setPendingRows] = useState(null);
@@ -131,8 +137,10 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(false);
   const version = useRef(0);
   const extraCount = Number(place !== "all") + Number(includeClosed);
+  const leaveJob = () => setParams((p) => { const n = new URLSearchParams(p); n.delete("job"); return n; }, { replace: true });
   const clear = () => {
     setMore(false);
+    if (jobId) leaveJob();
     setQ(""); setPerson("all"); setPlace("all"); setResult("all"); setIncludeClosed(false);
     setSort("newest"); setPeriod(p => ({ ...p, preset: "today", from: fmt(moment()), to: fmt(moment()) }));
   };
@@ -142,12 +150,13 @@ export default function AttendancePage() {
     setLoading(true);
     try {
       const [list, pend] = await Promise.all([
-        AttendanceService.list({ from: from || undefined, to: to || undefined, userId: person !== "all" ? person : undefined, includeClosed: includeClosed ? 1 : undefined }),
+        jobId ? listOfJob(jobId) : AttendanceService.list({ from: from || undefined, to: to || undefined, userId: person !== "all" ? person : undefined, includeClosed: includeClosed ? 1 : undefined }),
         isApprover ? AttendanceService.list({ pending: 1 }) : Promise.resolve(null),
       ]);
       if (current !== version.current) return;
       setFailed(false);
       setRows(list?.attendance || []);
+      setJobInfo(list?.job || null);
       setClosedHidden(Number(list?.closedHidden) || 0);
       if (pend) { setPendingRows(pend.attendance || []); }
     } catch {
@@ -155,7 +164,7 @@ export default function AttendancePage() {
     } finally {
       if (current === version.current) setLoading(false);
     }
-  }, [from, to, person, isApprover, includeClosed]);
+  }, [from, to, person, isApprover, includeClosed, jobId]);
   useEffect(() => { load(); }, [load]);
   /**
    * ✅ (12 พ.ย. 2569 ผู้ใช้: "ข้อมูลอยู่ใน push กดแล้วเจอ แต่กดเข้ารายละเอียดตรงนั้นไม่ได้")
@@ -183,9 +192,10 @@ export default function AttendancePage() {
   // ตัวกรองฝั่งจอ — ค้นหา (ชื่อ/โครงการ/งาน/เลขที่งาน) · ตำแหน่ง
   const base$ = useMemo(() => {
     const kw = q.trim().toLowerCase();
-    return (rows || []).filter((r) => !kw || [r.userName, r.job?.site, r.job?.company, r.job?.title, r.job?.system, r.jobLabel, r.jobNo, r.checkOut?.summary, r.checkOut?.issues, r.checkOut?.solution, r.checkOut?.partsNeeded, r.checkIn?.note, r.team?.head, ...(r.team?.members || [])]
+    const list = jobId && person !== "all" ? (rows || []).filter((r) => String(r.userId) === person) : rows || [];
+    return list.filter((r) => !kw || [r.userName, r.job?.site, r.job?.company, r.job?.title, r.job?.system, r.jobLabel, r.jobNo, r.job?.jobNo, r.checkOut?.summary, r.checkOut?.issues, r.checkOut?.solution, r.checkOut?.partsNeeded, r.checkIn?.note, r.team?.head, ...(r.team?.members || [])]
       .some((v) => String(v || "").toLowerCase().includes(kw)));
-  }, [rows, q]);
+  }, [rows, q, jobId, person]);
   const matches = useMemo(() => Object.fromEntries(Object.entries(PLACE_TEST).map(([key, test]) => [key, base$.filter(test)])), [base$]);
   const located = matches[place] || base$;
   const view$ = useMemo(() => result === "all" ? located : located.filter(row => resultKey(row) === result), [located, result]);
@@ -243,7 +253,7 @@ export default function AttendancePage() {
     load();
   };
 
-  const periodLabel = periodText(period.preset, from, to);
+  const periodLabel = jobId ? "ทุกวันของงานนี้" : periodText(period.preset, from, to);
   const personName = person !== "all" ? (people.find((p) => p.id === person)?.name || "") : "";
   const filterLabel = [result !== "all" && RESULTS.find(([key]) => key === result)?.[1], personName ? `ผู้บันทึก: ${personName}` : (seeAll ? "ทุกคน" : ""), q.trim() ? `ค้นหา: ${q.trim()}` : "",
     ({ on: "เฉพาะตรงหน้างาน", off: "เฉพาะตำแหน่งไม่ตรง", far: "เฉพาะห่างหน้างาน", gps: "เฉพาะไม่มี GPS", offsched: "เฉพาะนอกวันที่ลงตาราง", pend: "เฉพาะรอแก้เวลา" })[place] || "", includeClosed ? "รวมงานที่ปิดแล้ว" : ""].filter(Boolean).join(" · ");
@@ -315,7 +325,7 @@ export default function AttendancePage() {
           <FilterCard label={periodLabel} count={extraCount + Number(result !== "all")} onClear={clear}
             quick={seeAll ? <PersonSelectField dense label="ผู้บันทึก" title="เลือกช่าง" value={person} onChange={setPerson} allLabel="ทุกคน" options={people} /> : null}
             footer={isPhone ? filterLabel : undefined}>
-            <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} presets={[...SHORT_PRESETS, ...PERIOD_PRESETS]} />
+            <PeriodFilter value={period} onChange={(patch) => { if (jobId) leaveJob(); setPeriod((p) => ({ ...p, ...patch })); }} presets={[...SHORT_PRESETS, ...PERIOD_PRESETS]} />
             {seeAll && (
               <PersonSelectField label="ผู้บันทึกเข้างาน" title="เลือกช่าง" value={person} onChange={setPerson} allLabel="ทุกคน"
                 options={people} sx={{ display: { xs: "none", sm: "inline-flex" }, minWidth: { md: 230 } }} />
@@ -344,6 +354,15 @@ export default function AttendancePage() {
             </>}
           </FilterCard>
 
+          {jobId && rows !== null && (
+            <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5, pl: 1.75, pr: 0.5, py: 0.75, borderRadius: 2.5, bgcolor: C.blueSoft }}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{jobInfo?.site || jobInfo?.company || "งานที่เลือก"}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.sm, color: C.sub }}>{[jobInfo?.title, jobInfo?.system, jobInfo?.jobNo].filter(Boolean).join(" · ")}</Typography>
+              </Box>
+              <Button size="small" onClick={leaveJob} sx={{ flexShrink: 0 }}>ดูทุกงาน</Button>
+            </Stack>
+          )}
           {rows !== null && isPhone && (
             <SummaryHero title="ผลหน้างาน" meta={`${byPerson.length} คน · ${jobs} งาน`} value={result}
               onChange={(key) => setResult(key === result ? "all" : key)}
@@ -379,7 +398,11 @@ export default function AttendancePage() {
           {rows === null ? (
             <Stack spacing={1}>{[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={84} />)}</Stack>
           ) : !view$.length ? (
-            <EmptyState icon={<ScheduleRounded />} title={rows.length ? "ไม่พบรายการที่ตรงกับตัวกรอง" : "ไม่มีบันทึกเข้างานในช่วงนี้"} hint={rows.length ? "เลือกทั้งหมด หรือลองเปลี่ยนตัวกรอง" : "ช่างบันทึกเข้า–ออกงานได้จากหน้างานของฉัน"} />
+            jobId && !rows.length ? <EmptyState icon={<ScheduleRounded />} title="ยังไม่มีใครลงเวลาเข้างานนี้" /> : (
+            <EmptyState icon={<ScheduleRounded />} title={q.trim() ? `ไม่พบ “${q.trim()}” ใน${periodLabel}` : rows.length ? "ไม่พบรายการที่ตรงกับตัวกรอง" : "ไม่มีบันทึกเข้างานในช่วงนี้"}
+              hint={q.trim() ? undefined : rows.length ? "เลือกทั้งหมด หรือลองเปลี่ยนตัวกรอง" : "ช่างบันทึกเข้า–ออกงานได้จากหน้างานของฉัน"}
+              // 🐛 (18 ธ.ค. 2569 ผู้ใช้: "การกดค้นหายังใช้ไม่ได้") คำค้นหาเฉพาะช่วงวันที่ที่เลือก (ตั้งต้น = วันนี้) → มีปุ่มค้นย้อนหลังให้กดต่อ
+              action={q.trim() && (period.preset !== "all" || !includeClosed) ? <Button variant="outlined" onClick={() => { if (jobId) leaveJob(); setResult("all"); setPlace("all"); setIncludeClosed(true); setPeriod((p) => ({ ...p, preset: "all" })); }} sx={{ mt: 0.5 }}>ค้นหาทุกช่วงเวลา</Button> : null} />)
           ) : (
             <>
               <AttendanceTable rows={pg.rows} cards={!isTable} compact={isPhone && dense} me={me} isApprover={isApprover} onChanged={onChanged} />

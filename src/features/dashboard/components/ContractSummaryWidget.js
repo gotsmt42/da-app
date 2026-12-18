@@ -19,7 +19,8 @@ import { contractStatusInfo, renewalMap } from "@/shared/utils/contractOverdue";
 import { buildContractPlan, suggestFirstMonth, monthKeyOf, monthDiff, sentPlanOf, adherenceOf, thaiMonthLabel, isMonthKey } from "@/shared/utils/contractPlan";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, ACCENT_SOFT, CARD_SHADOW } from "@/shared/ui/PageKit";
 import useElementWidth from "@/shared/hooks/useElementWidth";
-import { Loading } from "./DashWidgets";
+import { Loading, Pill, Row } from "./DashWidgets";
+import { PhoneSection } from "./PhoneSections";
 
 const WARN = C.amberDark;
 const DANGER = C.red;
@@ -110,8 +111,9 @@ function WatchColumn({ group, limit, open, onToggle, sx }) {
 /**
  * @param contracts สัญญาจริง (groupEventsByContract → isRealContract) ตามสิทธิ์ของผู้ใช้
  * @param overdue   รายการ overdueContracts ของหน้าแรก (มี overdueInfo)
+ * @param compact   มือถือ — ส่วน "งานสัญญา" รูปแบบเดียวกับส่วนอื่นของหน้าแรก (PhoneSection)
  */
-export default function ContractSummaryWidget({ contracts = [], overdue = [], loading = false }) {
+export default function ContractSummaryWidget({ contracts = [], overdue = [], loading = false, compact = false }) {
   // ✅ (26 พ.ย. 2569 ผู้ใช้: "ให้ดูถึงข้อมูลงานที่มีเยอะๆ ด้วยนะ แบบนี้จะรก") งานเยอะ = โชว์ 5 แถวแรกต่อกลุ่ม (มือถือ 3) + "ดูอีก N"
   const [expanded, setExpanded] = useState({});
   const [boxRef, width] = useElementWidth();
@@ -149,7 +151,7 @@ export default function ContractSummaryWidget({ contracts = [], overdue = [], lo
       if (!isMonthKey(c.planFirstMonth) || seen.has(c.key)) return;
       const r = plan.rounds.find((x) => x.state === "overdue") || plan.rounds.find((x) => x.state === "due");
       if (!r) return;
-      (r.state === "overdue" ? late : soon).push({ c, tail: `${r.inYear}/${plan.per} · ${thaiMonthLabel(r.month)}`, tip: `ครั้งที่ ${r.label} ตามแผน ยังไม่ลงตาราง` });
+      (r.state === "overdue" ? late : soon).push({ c, round: `ครั้งที่ ${r.inYear}/${plan.per}`, month: `ต้องเข้า ${thaiMonthLabel(r.month)}`, tail: `${r.inYear}/${plan.per} · ${thaiMonthLabel(r.month)}`, tip: `ครั้งที่ ${r.label} ตามแผน ยังไม่ลงตาราง` });
       seen.add(c.key);
     });
     /**
@@ -190,6 +192,41 @@ export default function ContractSummaryWidget({ contracts = [], overdue = [], lo
     { key: "ending", label: "ใกล้หมดสัญญา", hint: "ควรเสนอราคาต่อสัญญา", list: data.ending, ...TONE_AMBER },
   ].filter((g) => g.list.length);
   const notBooked = data.thisMonth - data.booked;
+
+  /**
+   * ✅ (18 ธ.ค. 2569 ผู้ใช้: "ให้ดูสอดคล้อง ไม่ซ้ำซ้อน ดูแล้วรก") มือถือเดิม = การ์ดตัวเลข 4 ใบ + กล่อง "ต้องระวัง" ที่นับเรื่องเดียวกันซ้ำ
+   *    → ตัวเลขของแต่ละกลุ่มเป็นปุ่มสลับรายการไปเลย (เห็นเลขที่เดียว) · งานที่ต้องเข้าเดือนนี้อยู่บรรทัดใต้หัวข้อ
+   */
+  if (compact) {
+    const awaiting = data.awaiting.map((c) => ({ c, tail: c.contractEnd ? `หมด ${thaiMonthLabel(monthKeyOf(c.contractEnd))}` : "หมดอายุแล้ว" }));
+    const phoneTabs = [
+      { key: "late", label: "เลยกำหนด", list: data.late, to: "/contracts?view=overdue", danger: true },
+      { key: "soon", label: "ใกล้ถึงรอบ", list: data.soon, to: "/contracts?plan=year&month=now" },
+      { key: "unplanned", label: "ไม่มีแผน", list: data.unplanned, to: "/contracts?plan=year" },
+      { key: "ending", label: "ใกล้หมด", list: data.ending, to: "/contracts?status=expiring" },
+      { key: "awaiting", label: "รอต่อ", list: awaiting, to: "/contracts?view=expired" },
+    ].filter((g) => g.list.length).map(({ list, ...g }) => ({
+      ...g, count: list.length,
+      render: () => list.slice(0, 3).map(({ c, tail, tone, round, month }) => {
+        const name = c.site || c.company || c.contractNo || "สัญญา";
+        return (
+          <Row key={c.key} chevron={false} to={`/contracts?find=${encodeURIComponent(c.key)}`} title={name}
+            sub={[c.contractNo || (c.company !== name ? c.company : "") || "ไม่มีเลขสัญญา", round].filter(Boolean).join(" · ")}
+            trailing={<Pill color={g.key === "late" || tone === "hot" ? DANGER : MUTED}>{month || tail}</Pill>} />
+        );
+      }),
+    }));
+    return (
+      <PhoneSection title="งานสัญญา" tabs={phoneTabs} loading={loading} to="/contracts" empty="ไม่มีสัญญาที่ต้องจัดการตอนนี้"
+        hint={loading ? undefined : data.thisMonth ? `ต้องเข้าเดือนนี้ ${data.thisMonth} งาน · ${notBooked ? `ยังไม่ลงตาราง ${notBooked}` : "ลงตารางครบแล้ว"}` : "เดือนนี้ไม่มีรอบเข้างาน"}
+        footer={data.planProblems > 0 && (
+          <Box component={Link} to="/contracts?plan=year" sx={{ display: "flex", alignItems: "center", px: 2, pb: 1.5, pt: 0.25, textDecoration: "none", fontSize: FS.sm, color: INK_2 }}>
+            <Box component="span" sx={{ flex: 1, minWidth: 0 }}>ลงงานไม่ตรงแผนที่ส่งลูกค้า <Hl color={DANGER}>{data.planProblems} สัญญา</Hl></Box>
+            <ChevronRight sx={{ fontSize: 18, color: FAINT }} />
+          </Box>
+        )} />
+    );
+  }
 
   // คอลัมน์ตามความกว้างจริงของการ์ด (จอคอม 4 · แท็บเล็ต 2 · มือถือ 1) — 4 กลุ่มแต่พอแค่ 3 ใช้ 2×2 ให้สมดุล
   const fit = Math.max(1, Math.floor((width || 0) / 250));

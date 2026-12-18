@@ -112,15 +112,10 @@ function CompactBar({ title, sub, value, valueSub, onValue, chips, done, n, done
     const note = chips.find((x) => x.onClick);
     return (
       <ButtonBase data-value-bar component="div" onClick={onDetail} disabled={!onDetail}
-        sx={{ display: "flex", mx: 0.5, width: "calc(100% - 8px)", mb: 1, pl: 1.75, pr: 1, py: 1.25, gap: 1, borderRadius: "18px", bgcolor: C.white, boxShadow: SOFT_SHADOW, textAlign: "left", fontFamily: "inherit" }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.35 }}>{title}</Typography>
-          <Typography noWrap sx={{ fontSize: FS.xl, fontWeight: FW.semi, color: INK, lineHeight: 1.3, ...NUM }}>{value}</Typography>
-        </Box>
-        <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-          <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45, ...NUM }}>{doneLabel} <b style={{ color: INK }}>{done}/{n}</b></Typography>
-          {note && <Typography sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: note.color || INK_2, lineHeight: 1.45, ...NUM }}>{note.short || `${note.label} ${note.value}`}</Typography>}
-        </Box>
+        sx={{ display: "flex", mx: 0.5, width: "calc(100% - 8px)", mb: 1.5, minHeight: 44, pl: 1.75, pr: 1, py: 0.75, gap: 1, borderRadius: "14px", bgcolor: C.white, boxShadow: SOFT_SHADOW, textAlign: "left", fontFamily: "inherit" }}>
+        {/* 🎨 (18 ธ.ค. 2569) บรรทัดเดียว — รายละเอียดอยู่ในแผ่นที่กดเปิด */}
+        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: MUTED, ...NUM }}>{title} <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK }}>{value}</Box></Typography>
+        <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: note?.color || MUTED, ...NUM }}>{note ? note.short || `${note.label} ${note.value}` : `${doneLabel} ${done}/${n}`}</Typography>
         {onDetail && <ChevronRightRounded sx={{ fontSize: 20, color: C.lineStrong, flexShrink: 0 }} />}
       </ButtonBase>
     );

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { buildBacklog } from "./jobBacklog";
+import moment from "moment";
+import { buildBacklog, groupByPlace } from "./jobBacklog";
+import { shortRange } from "@/shared/ui/OwnerRow";
 
 const user = { userId: "u", fname: "หนึ่ง" };
 const now = new Date("2026-12-16T17:01:00Z"); // 17 ธ.ค. เวลาไทย
@@ -41,9 +43,23 @@ describe("งานค้างและรอติดตาม", () => {
       expect(run([{ ...event, ...patch }], [unfinished])).toEqual([]);
     }
   });
-  it("separates close requests from late visits and prioritizes urgent tasks", () => {
-    const list = run([event, { ...event, _id: "2", priority: "urgent", closeRequested: true }]);
+  it("separates close requests from late visits", () => {
+    const list = run([event, { ...event, _id: "2", closeRequested: true }]);
     expect(list[0].flags).toEqual(["review"]);
     expect(list[0].action).toContain("ปิดงาน");
+  });
+});
+
+describe("รวมงานตามโครงการ (มือถือ)", () => {
+  const job = (key, focus) => ({ key, focus });
+  it("groups the same project once and keeps the incoming order", () => {
+    const groups = groupByPlace([job("1", { site: "Holiday Inn" }), job("2", { site: "Zire" }), job("3", { site: " holiday  inn " }), job("4", { site: "-", company: "ABC" }), job("5", {})]);
+    expect(groups.map(g => [g.name, g.jobs.map(j => j.key)])).toEqual([["Holiday Inn", ["1", "3"]], ["Zire", ["2"]], ["ABC", ["4"]], ["ไม่ได้ระบุโครงการ", ["5"]]]);
+  });
+  it("shortens date ranges without repeating the month", () => {
+    const d = v => moment(v);
+    expect(shortRange(d("2026-04-15"), d("2026-04-16"))).toBe("15–16 เม.ย. 69");
+    expect(shortRange(d("2026-10-30"), d("2026-11-02"))).toBe("30 ต.ค. – 2 พ.ย. 69");
+    expect(shortRange(d("2026-08-27"), d("2026-08-27"))).toBe("27 ส.ค. 69");
   });
 });

@@ -13,6 +13,7 @@ import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import { SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { DateTile } from "@/shared/ui/MobileJobSummary";
+import OwnerRow, { shortRange } from "@/shared/ui/OwnerRow";
 import moment from "moment";
 import { Box, ButtonBase, Collapse, IconButton, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -116,7 +117,7 @@ export function orderSessions(sessions, att) {
 /**
  * @param sessions ทุกช่วงของงาน · anchorId = ช่วงที่ถือเอกสาร/ขอปิดงาน · title = ชื่องานบรรทัดหลัก · att = useGroupAttendance
  */
-export default function MultiDayGroupHeader({ sessions, anchorId, title, expanded, onToggle, att, alert }) {
+export default function MultiDayGroupHeader({ sessions, anchorId, title, expanded, onToggle, att, alert, person }) {
   const sorted = sessions.slice().sort((a, b) => new Date(a.start) - new Date(b.start));
   const last = sorted.reduce((l, s) => (dayEnd(s).isAfter(dayEnd(l)) ? s : l), sorted[0]);
   const totalWorkDays = sessions.reduce((sum, s) => sum + plannedDaysOf(s), 0);
@@ -129,7 +130,20 @@ export default function MultiDayGroupHeader({ sessions, anchorId, title, expande
 
   return (
     <Box onClick={onToggle} sx={{ px: 2, py: { xs: 2, sm: 1.5 }, cursor: "pointer", bgcolor: { xs: C.white, sm: C.surface }, borderRadius: expanded ? "16px 16px 0 0" : "16px", borderBottom: expanded ? `1px solid ${C.line}` : "none" }}>
-      <Stack direction="row" gap={1.5} alignItems="flex-start" sx={{ display: { xs: "flex", sm: "none" } }}>
+      {/* 🎨 (18 ธ.ค. 2569 ผู้ใช้: "เน้นแสดงว่าเป็นงานของใคร") หน้าติดตามงานส่ง person มา → หัวการ์ดแบบเดียวกับงานวันเดียว */}
+      {person !== undefined && (
+        <Box sx={{ display: { xs: "block", sm: "none" } }}>
+          <Stack direction="row" alignItems="flex-start" gap={0.5} sx={{ mb: 1 }}>
+            <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.lg, color: C.ink, lineHeight: 1.35, overflowWrap: "anywhere" }}>{place}</Typography>
+            <IconButton size="small" sx={{ color: C.faint, mr: -0.75, mt: -0.5 }} onClick={(e) => { e.stopPropagation(); onToggle?.(); }} aria-label={expanded ? "พับ" : "กาง"}>
+              {expanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
+            </IconButton>
+          </Stack>
+          <OwnerRow name={person} right={alert ? alert.text : `${recordedTotal ?? 0}/${totalWorkDays} วัน`} rightColor={alert ? C.red : undefined} 
+            sub={[restTitle.join(" — "), `${sessions.length} ช่วง`].filter(Boolean).join(" · ")} date={shortRange(dayStart(sorted[0]), dayEnd(last))} />
+        </Box>
+      )}
+      <Stack direction="row" gap={1.5} alignItems="flex-start" sx={{ display: { xs: person === undefined ? "flex" : "none", sm: "none" } }}>
         <DateTile head={formatThai(dayStart(sorted[0]), "MMM YY")} big={formatThai(dayStart(sorted[0]), "D")} foot={`${sessions.length} ช่วง`} footColor={C.blue} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Stack direction="row" alignItems="flex-start" gap={0.5}>

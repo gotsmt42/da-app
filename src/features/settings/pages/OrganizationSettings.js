@@ -18,7 +18,7 @@ import {
   Box, Stack, Typography, TextField, Button, Alert, Snackbar, CircularProgress, Divider, Chip, Tooltip
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { BusinessRounded as Business, ImageRounded as ImageIcon, SaveRounded as Save, RestartAltRounded as RestartAlt, UploadFileRounded as UploadFile, DescriptionRounded as Description, SupportAgentRounded as SupportAgent, HistoryRounded as History } from "@mui/icons-material";
+import { BusinessRounded as Business, ImageRounded as ImageIcon, SaveRounded as Save, RestartAltRounded as RestartAlt, UploadFileRounded as UploadFile, DescriptionRounded as Description, HistoryRounded as History } from "@mui/icons-material";
 
 import usePermissions from "@/shared/hooks/usePermissions";
 import useOrgSettings from "@/shared/hooks/useOrgSettings";
@@ -60,19 +60,6 @@ const FIELDS = [
 ];
 
 /**
- * ช่องทางติดต่อที่ไปโผล่เป็นเมนู "ติดต่อ" บนหัวเว็บ
- * ⚠️ มีแค่ LINE กับ Facebook — เบอร์โทร/อีเมล/เว็บไซต์ ใช้ช่องใน "ข้อมูลบริษัทบนเอกสาร" ร่วมกัน
- *    ถ้าแยกเก็บสองที่ จะมีวันที่เบอร์บนหัวเว็บกับเบอร์บนเอกสารไม่ตรงกันโดยไม่มีใครรู้
- */
-/** เบอร์โทร: ตัวเลข ขีด เว้นวรรค วงเล็บ + ได้ และต้องมีตัวเลขอย่างน้อย 4 ตัว (สายด่วนเลขสั้น) */
-const isPhone = (v) => /^[\d\s\-+()]+$/.test(v) && v.replace(/\D/g, "").length >= 4;
-
-const CONTACT_FIELDS = [
-  { key: "contactLine", label: "ลิงก์ LINE (เช่น https://lin.ee/xxxx)", max: 300 },
-  { key: "contactFacebook", label: "ลิงก์ Facebook", max: 300 },
-];
-
-/**
  * ข้อความนี้เพี้ยนจนอ่านไม่ออกแล้วหรือยัง
  * 🐛 เคยเกิดจริง: ชื่อบริษัทภาษาไทยกลายเป็น "?????? ?? ??? ..." อยู่ในฐานข้อมูลเป็นระยะเวลาหนึ่ง
  *    โดยไม่มีใครรู้ เพราะช่องนี้ไปโผล่แค่บนหัวกระดาษ PDF ที่ส่งให้ลูกค้า
@@ -92,6 +79,9 @@ const FIELD_LABEL = {
   "otMultipliers.holidayOT": "ตัวคูณ OT วันหยุด",
   otHoursPerDay: "ชั่วโมงทำงานต่อวัน (OT)",
   otRestDays: "วันหยุดประจำสัปดาห์ (OT)",
+  // ช่องที่เลิกตั้งในหน้านี้แล้ว (18 ธ.ค. 2569) — เก็บชื่อไว้ให้ประวัติเก่ายังอ่านรู้เรื่อง
+  contactLine: "ลิงก์ LINE",
+  contactFacebook: "ลิงก์ Facebook",
   logoUrl: "โลโก้บนหัวเว็บ",
   letterheadUrl: "โลโก้หัวกระดาษ",
   stampUrl: "ตราประทับบริษัท",
@@ -110,7 +100,7 @@ const HISTORY_MAX = 50;
  * ⚠️ ป้ายของ FIELDS บางอันมีคำอธิบายยาวต่อท้าย ตัดที่วงเล็บ/ดอกจันออกให้อ่านง่ายในบรรทัดเดียว
  */
 const fieldLabelOf = (key) => {
-  const hit = [...FIELDS, ...CONTACT_FIELDS].find((f) => f.key === key);
+  const hit = FIELDS.find((f) => f.key === key);
   if (!hit) return key;
   return hit.label.replace(/\s*\(.*$/, "").replace(/\s*\*$/, "").trim();
 };
@@ -239,7 +229,6 @@ export default function OrganizationSettings() {
     try {
       await OrgSettingService.update({
         ...Object.fromEntries(FIELDS.map((f) => [f.key, form[f.key] || ""])),
-        ...Object.fromEntries(CONTACT_FIELDS.map((f) => [f.key, String(form[f.key] || "").trim()])),
         advanceClearDays: Number(form.advanceClearDays) || ORG_FALLBACK.advanceClearDays,
         otMultipliers: { ...ORG_FALLBACK.otMultipliers, ...(form.otMultipliers || {}) },
         otHoursPerDay: Number(form.otHoursPerDay) || ORG_FALLBACK.otHoursPerDay,
@@ -300,7 +289,7 @@ export default function OrganizationSettings() {
         <Box>
           <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: C.ink, lineHeight: 1.25 }}>ตั้งค่าองค์กร</Typography>
           <Typography variant="caption" sx={{ color: TEXT_SUB }}>
-            โลโก้ · ข้อมูลบริษัทบนเอกสาร · ช่องทางติดต่อในแอป · ค่าตั้งต้นของระบบเบิก · (ช่องทางติดต่อของเว็บไซต์บริษัทตั้งแยกที่เมนู เว็บไซต์บริษัท → ตั้งค่า)
+            โลโก้ · ข้อมูลบริษัทบนเอกสาร · ค่าตั้งต้นของระบบเบิกและ OT
             {live.updatedAt ? ` · แก้ล่าสุด ${thaiDateTime(live.updatedAt)}${live.updatedBy ? ` โดย ${live.updatedBy}` : ""}` : ""}
           </Typography>
         </Box>
@@ -353,32 +342,6 @@ export default function OrganizationSettings() {
             />
           ))}
         </Box>
-      </Section>
-
-      {/* ✅ ผู้ใช้สั่ง: "อยากให้มีไอคอนช่องทางการติดต่อบนหัวเว็บ และกำหนดลิงก์ในตั้งค่าของ Super Admin" */}
-      <Section
-        icon={SupportAgent} title="ช่องทางติดต่อในแอป (เมนู “ติดต่อ” บนแถบบนของแอป)"
-        hint="ใช้เฉพาะในแอปหลังบ้านนี้ — ไม่เกี่ยวกับเว็บไซต์บริษัท (เว็บตั้งแยกที่ เว็บไซต์บริษัท → ตั้งค่า) · ช่องไหนเว้นว่างจะไม่แสดง"
-      >
-        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
-          {CONTACT_FIELDS.map((f) => {
-            const v = String(form[f.key] || "").trim();
-            // 🐛 เดิมตรวจทุกช่องว่าเป็นลิงก์ — ช่องสายด่วน (เบอร์โทร) จึงขึ้นว่า "ต้องขึ้นต้นด้วย http://" ผิดๆ
-            const bad = Boolean(v) && (f.phone ? !isPhone(v) : !/^https?:\/\//i.test(v));
-            return (
-              <TextField
-                key={f.key} size="small" label={f.label} value={form[f.key] || ""} onChange={set(f.key)}
-                inputProps={{ maxLength: f.max }} error={bad}
-                helperText={bad ? (f.phone ? "ใส่เป็นเบอร์โทร เช่น 082-069-0919 หรือเลขสั้น 4 หลัก" : "ต้องขึ้นต้นด้วย http:// หรือ https://") : undefined}
-                type={f.phone ? "tel" : "text"}
-              />
-            );
-          })}
-        </Box>
-        <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 1.5 }}>
-          เบอร์โทร · อีเมล · เว็บไซต์ ในเมนูติดต่อของแอป ใช้ค่าจากหัวข้อ “ข้อมูลบริษัทบนเอกสาร” ด้านบนร่วมกัน ·
-          ช่องทางติดต่อบนเว็บไซต์บริษัท (สายด่วน · โทร · อีเมล · LINE · Facebook) ตั้งแยกที่เมนู เว็บไซต์บริษัท → ตั้งค่า
-        </Typography>
       </Section>
 
       <Section icon={RestartAlt} title="ค่าตั้งต้นของระบบเบิก">

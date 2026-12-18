@@ -21,7 +21,7 @@ import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import { createElement, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import SitePhotos from "@/shared/ui/SitePhotos";
-import { JOB_ACTIONS, jobActionSvg, jobLink, copyText } from "../jobMoreActions";
+import { JOB_ACTIONS, attendanceLink, jobActionSvg, jobLink, copyText } from "../jobMoreActions";
 import CheckInOutPanel from "@/features/attendance/components/CheckInOutPanel";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { can, seesOperationBoard } from "@/shared/utils/roles";
@@ -2331,8 +2331,9 @@ export const getEditEvent = async ({
   // ✅ (17 ธ.ค. 2569) มี "คัดลอกลิงก์งาน" ให้ทุกคนเสมอ → เมนูเพิ่มเติมมีทุกงาน
   //    เปิดซ้อนจากหน้ารายละเอียด (stacked) = เหลือเฉพาะเมนูที่ต้องใช้ข้อมูลในฟอร์ม (เบิกตามช่วงวัน · ย้ายเข้าสัญญา)
   //    ที่เหลือ (เบิก/OT/เอกสาร/คัดลอก/ลบ) อยู่ที่ "⋯ เพิ่มเติม" ของหน้ารายละเอียดแล้ว — ไม่ซ้ำ 2 ที่
-  const STACKED_MORE_IDS = ["btnAdvanceByRange", "btnAttachContract"];
-  const hasMoreActions = stacked ? Boolean((canRequestAdvance && hasSiblings) || canAttachToContract) : true;
+  // 🔁 (18 ธ.ค. 2569 ผู้ใช้: "เมนู ⋯ ในฟอร์มแก้ไขงานยังไม่มีลิงก์บันทึกเข้า–ออก") เพิ่มลิงก์นี้ให้ทั้งฟอร์มเต็มและแบบเปิดซ้อน
+  const STACKED_MORE_IDS = ["btnAdvanceByRange", "btnAttachContract", "btnJobAttendance"];
+  const hasMoreActions = stacked ? Boolean(navigate || (canRequestAdvance && hasSiblings) || canAttachToContract) : true;
   const titleValues = (jobTypes?.items || []).map((t) => t.name);
   const systemValues = (systemTypes?.items || []).map((s) => s.name);
   const teamValues = employeeList.map((e) => e.fname);
@@ -3332,6 +3333,7 @@ export const getEditEvent = async ({
             canServiceReport && `<button class="ee-more-item" id="btnServiceReport" ${hasServiceReport ? "" : 'style="display:none"'}>${ico("serviceReport")}<span class="ee-more-item-text">${JOB_ACTIONS.serviceReport.label}${srStatusText ? ` · ${srStatusText}` : ""}<small>${JOB_ACTIONS.serviceReport.sub}</small></span></button>`,
           ]],
           ["งานนี้", [
+            navigate && `<button class="ee-more-item" id="btnJobAttendance">${ico("attendance")}${txt("attendance")}</button>`,
             `<button class="ee-more-item" id="btnCopyLink">${ico("copyLink")}${txt("copyLink")}</button>`,
             canCopyEvent && `<button class="ee-more-item" id="btnCopyJob">${ico("copy")}${txt("copy")}</button>`,
             canAttachToContract && `<button class="ee-more-item" id="btnAttachContract">${ico("attachContract")}${txt("attachContract")}</button>`,
@@ -5113,6 +5115,12 @@ export const getEditEvent = async ({
          แล้วปิด modal นี้ทันที ให้ผู้ใช้ไปคลิกวันที่บนปฏิทินที่ต้องการวางต่อ (ดู onCopyEvent/getAddEvent)
          — ปุ่มนี้อยู่ที่หัว modal แยกจากแถบปุ่มด้านล่างโดยตั้งใจ (ตอนนี้มีทาง Ctrl/Cmd+ลากด้วยแล้ว
          ปุ่มนี้เป็นทางเลือกสำรอง ไม่ใช่ทางหลัก จึงไม่ควรเด่นเท่าแถบปุ่มการกระทำหลักด้านล่าง) */
+      /* ✅ (18 ธ.ค. 2569) บันทึกเข้า–ออกของงานนี้ — ปลายทางเดียวกับเมนู ⋯ ของหน้ารายละเอียดงาน */
+      document.getElementById("btnJobAttendance")?.addEventListener("click", () => {
+        Swal.close();
+        navigate(attendanceLink({ _id: eventId }));
+      });
+
       /* ✅ (17 ธ.ค. 2569) คัดลอกลิงก์งาน — ส่งต่อทางแชท กดแล้วเปิดงานนี้ในตารางงานช่าง (ไม่ปิดฟอร์ม) */
       document.getElementById("btnCopyLink")?.addEventListener("click", async (e) => {
         const btn = e.currentTarget;

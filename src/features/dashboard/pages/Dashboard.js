@@ -38,7 +38,7 @@ import { groupEventsByContract, nextVisitOverdueInfo } from "@/shared/utils/cont
 import { getFollowUpInfo } from "@/shared/utils/quotationTracking";
 import { openFollowUp, isUrgent, acksOf, ackTracked, isResponsibleOf, isParticipant } from "@/shared/utils/jobFlow";
 import { formatThai } from "@/shared/utils/thaiDate";
-import { can, seesOperationBoard, isRole, rankLabel, ROLES, TECHNICIAN_ROLES, ALL_ROLES } from "@/shared/utils/roles";
+import { can, seesOperationBoard, isRole, rankLabel, ROLES, TECHNICIAN_ROLES } from "@/shared/utils/roles";
 import HomeMenu from "../components/HomeMenu";
 import ContractSummaryWidget from "../components/ContractSummaryWidget";
 import TodayCheckInCard from "@/features/attendance/components/TodayCheckInCard";
@@ -48,9 +48,12 @@ import DesktopOverview from "../components/DesktopOverview";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import { buildAllJobs, rankProjects } from "@/features/customers/utils/customerJobs";
 import { Box, Typography, Stack, ButtonBase } from "@mui/material";
-import { ExpandMoreRounded as ExpandMore, TodayRounded as Today, EventRounded, EngineeringRounded, RequestQuoteRounded, EventRepeatRounded, EditCalendarRounded, ApartmentRounded, GroupsRounded, ScheduleRounded, NotificationsActiveRounded, ErrorOutlineRounded as ErrorOutline } from "@mui/icons-material";
+import { ExpandMoreRounded as ExpandMore, TodayRounded as Today, EventRounded, EngineeringRounded, RequestQuoteRounded, EventRepeatRounded, EditCalendarRounded, ApartmentRounded, ScheduleRounded, NotificationsActiveRounded, ErrorOutlineRounded as ErrorOutline } from "@mui/icons-material";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, DANGER, CARD_SHADOW, ACCENT } from "@/shared/ui/PageKit";
 import { Widget, Row, Empty, Loading, Pager, Pill, DateTile, IconTile } from "../components/DashWidgets";
+import { PhoneFollowUps } from "../components/PhoneSections";
+import { buildBacklog } from "@/features/operation/utils/jobBacklog";
+import { backlogByPerson } from "@/features/operation/utils/backlogPeople";
 import { alpha } from "@mui/material/styles";
 
 // 🎨 สีและไอคอนประจำสถานะงาน — ใช้ร่วมกันทั้ง Quick Stats และการ์ดงานวันนี้
@@ -107,7 +110,6 @@ const Dashboard = () => {
   const isDesktopScreen = useMediaQuery("(min-width:900px)");
   const styles = useMemo(() => scaleStyleFonts(baseStyles, isDesktopScreen), [isDesktopScreen]);
   const role = userData?.role?.toLowerCase();
-  const isAdmin = can(userData, "manageAll");
   const isAdminOrManager = can(userData, "viewAllJobs");
   // ✅ หน้า "ภาพรวมงาน" เปิดให้ช่างเข้าดูสัญญาของตัวเองได้แล้ว (ดู ContractOverview.js canView /
   // Header.js canViewContracts) — วิดเจ็ต "สัญญาที่เลยกำหนด/คงค้าง" ด้านล่างต้องเปิดให้ตรงกันด้วย
@@ -353,6 +355,11 @@ const Dashboard = () => {
       .sort((a, b) => b.count - a.count);
   }, [isAdminOrManager, users, events, daysPastDueMap]);
 
+  // ✅ (18 ธ.ค. 2569) มือถือ "ต้องติดตาม" เปิดไปหน้างานค้าง — นับด้วยกติกาของหน้านั้น (buildBacklog) เลขจึงตรงกับ งานค้าง/ติดตามงาน
+  const lateJobs = useMemo(() => (isPhone && isAdminOrManager ? buildBacklog(events, [], userData).filter((j) => j.flags.includes("late")) : []),
+    [isPhone, isAdminOrManager, events, userData]);
+  const latePeople = useMemo(() => backlogByPerson(lateJobs, users), [lateJobs, users]);
+
   // ⚠️ ใบเสนอราคาที่ส่งลูกค้าไปแล้วเกิน 7 วัน ยังไม่มีผล (เฉพาะแอดมิน/manager) — เดิมไม่มีทางเห็น
   // ได้เลยจาก Dashboard ต้องเข้าไปเปิดหน้า /quotations เองแล้วไล่หาทีละใบ ย่อมาโชว์เป็นกล่องแจ้งเตือน
   // แทน (โชว์เฉพาะตอนมีจริงเท่านั้น ไม่มีก็ไม่ต้องมีกล่องว่างให้รกตา) — จัดกลุ่มงานหลายวันไม่ติดกันด้วย
@@ -450,7 +457,7 @@ const Dashboard = () => {
   // ตำแหน่งเดิมเพราะ sidebarContent ถูกใช้ render ทั้งจอมือถือ/จอกว้าง (คนละคอลัมน์กัน) ถ้าใส่ตรงๆ
   // ในนั้นจะไปโผล่ซ้ำที่แถบข้างฝั่งขวาของจอกว้างด้วย ทั้งที่ต้องการให้จอกว้างอยู่ฝั่งซ้ายเท่านั้น
   const contractSummary = canViewContracts && myContracts.length > 0
-    ? <ContractSummaryWidget contracts={myContracts} overdue={overdueContracts} loading={loading} />
+    ? <ContractSummaryWidget contracts={myContracts} overdue={overdueContracts} loading={loading} compact={isPhone} />
     : null;
 
   // 🔁 (26 พ.ย. 2569) มีสรุป "ภาพรวมงานสัญญา" แล้ว (รวมเลยกำหนด/ใกล้ถึงกำหนดไว้ในกลุ่ม "ต้องระวัง") — ไม่แสดงรายการซ้ำอีกกล่อง
@@ -505,11 +512,6 @@ const Dashboard = () => {
     (projectPage - 1) * PROJECTS_PER_PAGE,
     projectPage * PROJECTS_PER_PAGE,
   );
-
-  // 👥 ภาพรวมทีมงานแยกตาม Rank (ตำแหน่งในองค์กร) — นับด้วย isRole ตัวเดียวกับทั้งแอป · แสดงเฉพาะ Rank ที่มีคน
-  const teamItems = ALL_ROLES
-    .map((r) => ({ key: r, label: rankLabel(r), count: users.filter((u) => isRole(u, r)).length }))
-    .filter((t) => t.count > 0);
 
   // 🚀 ทางลัดทั้งหมดของหน้านี้ย้ายไปอยู่ใน "เมนูหลัก" (components/HomeMenu.js) ด้านบนสุดแล้ว
   // 🐛 ทางลัดชุดเดิม (quickActions) อยู่ท้ายหน้าต้องเลื่อนลงไปหา และลิงก์หลายตัวยังชี้ URL เก่าที่ต้อง
@@ -778,14 +780,16 @@ const Dashboard = () => {
 
           {/* ✅ (9 ต.ค. 2569) กล่องข้อมูลใต้เมนู — เรียงลงมาคอลัมน์เดียวเต็มกว้าง (ผู้ใช้: แบบ 2 คอลัมน์ไหลต่อกัน "มั่ว") */}
           <div className="dashboard-widgets">
-            {!isAdminOrManager && todayBlock}
+            {/* ✅ (18 ธ.ค. 2569 ผู้ใช้: "ปรับให้ดูสอดคล้อง ไม่ซ้ำซ้อน · แถบตารางงานตัดออกเลย") มือถือเหลือ ต้องติดตาม + งานสัญญา (ดู PhoneSections.js) */}
+            {isPhone && isAdminOrManager && <PhoneFollowUps loading={loading} lateCount={lateJobs.length} people={latePeople} quotes={staleQuotations} drafts={draftsSorted} />}
+            {!isPhone && !isAdminOrManager && todayBlock}
 
           {/* ─── แถบข้าง: งานค้างของช่างแยกรายคน (เฉพาะแอดมิน/manager) — ✅ ย้ายมาไว้ตรงนี้ (แทรกระหว่าง
         เนื้อหาช่วงบน/ล่างของหลัก) แทนที่จะอยู่หลังเนื้อหาหลักทั้งหมด เพราะบนมือถือ (คอลัมน์เดียว)
         DOM มาก่อน = แสดงก่อน ถ้าอยู่ท้ายสุดจะไปโผล่ล่างสุดหลัง "ภาพรวมทีมงาน" ซึ่งไกลเกินไป — ย้าย
         มาอยู่ก่อน "โครงการที่มีงานมากที่สุด" แทน ส่วนจอกว้าง (≥960px) ใช้ grid-column/grid-row
         (ดู .dashboard-side ใน <style>) ดึงกลับไปเป็นคอลัมน์ข้างเหมือนเดิมโดยไม่ต้องย้าย DOM ซ้ำ ─── */}
-          {isAdminOrManager && (
+          {isAdminOrManager && !isPhone && (
             <div className="dashboard-side dashboard-side--mobile">
               {sidebarContent}
             </div>
@@ -809,7 +813,8 @@ const Dashboard = () => {
 
             {/* ─── SECTION 6: TOP PROJECTS (เฉพาะแอดมิน/manager — events scope ตาม role มีความหมาย
           เป็น "ภาพรวมทั้งบริษัท" จริงๆ แค่กับสองสิทธิ์นี้เท่านั้น) ─── */}
-            {isAdminOrManager && (
+            {/* 🔁 (18 ธ.ค. 2569 ผู้ใช้: "โครงการงานมากที่สุดไม่เอามาแสดงก็ได้") ไม่แสดงบนมือถือ — จอใหญ่ยังมี */}
+            {isAdminOrManager && !isPhone && (
               <Widget title="โครงการที่มีงานมากที่สุด" icon={ApartmentRounded} count={topProjects.length ? `${topProjects.length} โครงการ` : undefined} hint="นับเป็นงาน (เข้าหลายวันนับ 1 · ไม่รวมนัดฝ่ายขาย) — ตรงกับภาพรวมลูกค้า"
                 footer={<Pager page={projectPage} pages={totalProjectPages} onChange={setProjectPage} />}>
                 {loading ? <Loading rows={5} /> : topProjects.length === 0 ? <Empty text="ยังไม่มีข้อมูลงานของโครงการ" /> : pagedProjects.map((p, i) => {
@@ -829,22 +834,7 @@ const Dashboard = () => {
               </Widget>
             )}
 
-            {/* ✅ ภาพรวมทีมงาน — 🐛 เดิมนับจาก role (ซึ่งตอนนี้คือ "ตำแหน่งในระบบ") จึงขึ้น "ผู้ดูแลระบบ 0" ผิดความจริง
-                ตอนนี้นับตาม Rank (ตำแหน่งในองค์กร) ด้วย isRole ตัวเดียวกับทั้งแอป และแสดงครบทุก Rank ที่มีคน */}
-            {isAdmin && (
-              <Widget title="ภาพรวมทีมงาน" icon={GroupsRounded} tone={C.tealDark} count={loading ? undefined : `${users.length} คน`} to="/staff?tab=registry" toLabel="ทะเบียนพนักงาน">
-                {loading ? <Loading rows={1} /> : (
-                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "repeat(3, 1fr)", sm: `repeat(${Math.max(teamItems.length, 1)}, 1fr)` }, py: 1 }}>
-                    {teamItems.map((t, i) => (
-                      <Box key={t.key} sx={{ textAlign: "center", py: 1, borderLeft: { sm: i ? `1px solid ${LINE}` : 0 } }}>
-                        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: INK, fontVariantNumeric: "tabular-nums" }}>{t.count}</Typography>
-                        <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, px: 0.5 }}>{t.label}</Typography>
-                      </Box>
-                    ))}
-                  </Box>
-                )}
-              </Widget>
-            )}
+            {/* 🧹 (18 ธ.ค. 2569 ผู้ใช้: "ภาพรวมทีมงานด้วย ตัดออกจากหน้าแรก") ดูได้ที่ทะเบียนพนักงาน */}
           </div>
         </div>
 

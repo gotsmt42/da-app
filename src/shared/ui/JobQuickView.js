@@ -92,7 +92,7 @@ const dateText = (e) => {
 const timeText = (e) => (e?.startTime || e?.endTime ? `${e.startTime || "-"} – ${e.endTime || "-"} น.` : "ทั้งวัน");
 
 // zIndex — เปิดทับกล่อง Dialog อื่น (เช่น กล่องรายละเอียดลูกค้า) ต้องส่ง 1400 ไม่งั้นแผ่นมือถือ (Drawer 1200) อยู่ใต้ Dialog (1300)
-export default function JobQuickView({ eventId, onClose, employees = [], showValue = false, zIndex, sheetHeight }) {
+export default function JobQuickView({ eventId, onClose, employees = [], showValue = false, zIndex, sheetHeight, phoneAction }) {
   const [showTl, setShowTl] = useState(false);
   useEffect(() => { setShowTl(false); }, [eventId]);
   const navigate = useNavigate();
@@ -283,6 +283,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
             </Collapse>
           </Box>
 
+          {phoneAction && <Box sx={{ display: { xs: "block", sm: "none" } }}>{phoneAction(ev)}</Box>}
           <Button fullWidth variant="outlined" startIcon={<OpenInNewRounded />} onClick={() => { onClose(); navigate(`/operation/${ev._id}`); }}
             sx={{ display: { xs: "flex", sm: "none" }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, py: 1.1, bgcolor: C.white }}>
             เปิดหน้าการดำเนินงาน
