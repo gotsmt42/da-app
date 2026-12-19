@@ -97,6 +97,7 @@ import { can, DEPARTMENT, DEPARTMENT_LABEL } from "@/shared/utils/roles";
 import { resolveQuotationGroup, QUOTE_STATUS } from "@/shared/utils/quotationTracking";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import { personValuesOf } from "@/shared/utils/workValue";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 import JobQuickView from "@/shared/ui/JobQuickView";
 
 // 🔁 (25 พ.ย. 2569) กล่องเอกสารประจำงานใช้ชิ้นส่วนชุดเดียวกับหน้าการดำเนินงาน (ไฟล์ใหญ่) — โหลดตอนเปิดครั้งแรก ไม่ถ่วงการเปิดหน้านี้
@@ -4538,8 +4539,8 @@ export default function ContractOverview() {
   // (backend เช็คแบบเดียวกันเข้มงวดเหมือนกัน ดู PUT /basic-info)
   const canEditRoundTeam = useCallback((c) =>
     isAdminOrManager ||
-    (c.rawResponsiblePersonId && c.rawResponsiblePersonId === userData?.userId) ||
-    (c.rawResponsiblePerson && c.rawResponsiblePerson === userData?.fname), [isAdminOrManager, userData?.fname, userData?.userId]);
+    // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+    slotIsMe(c.rawResponsiblePersonId, c.rawResponsiblePerson, userData), [isAdminOrManager, userData]);
 
   // ✅ สิทธิ์แนบไฟล์ในกล่องเอกสาร — อิงจากแถว+ครั้งที่กดเปิดมาจริง (c ไม่อยู่ใน scope ตรงจุดที่เรนเดอร์
   // กล่อง เพราะกล่องอยู่ระดับหน้า ไม่ได้อยู่ในลูปของแถว)

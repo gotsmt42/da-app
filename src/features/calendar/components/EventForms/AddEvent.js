@@ -16,6 +16,7 @@ import { formatThai } from "@/shared/utils/thaiDate";
 import { can } from "@/shared/utils/roles";
 import { getFormLookups, hasFormLookups, refreshFormLookups, showOpeningLoader } from "./formLookups";
 import { autoGrowTextarea } from "./autoGrow";
+import { slotIsMe, myDisplayName } from "@/shared/utils/personDirectory";
 import { mountLeaveWarning } from "./leaveWarning";
 import {
   colorPickerHtml,
@@ -839,11 +840,8 @@ export const getAddEvent = async ({
     c.visits.some((v) => {
       const effectiveId = v.responsiblePersonId || v.resPerson;
       const effectiveName = v.responsiblePerson || v.team;
-      return (
-        (effectiveId && effectiveId === userData?.userId) ||
-        (effectiveName && effectiveName === userData?.fname) ||
-        v.userId === userData?.userId
-      );
+      // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+      return slotIsMe(effectiveId, effectiveName, userData) || v.userId === userData?.userId;
     });
   const contractListForUser = contractList.filter(isMyContract);
   // ✅ สัญญาที่ครบจำนวนครั้งแล้ว (usedVisits >= visitCount) เลือกไม่ได้อยู่แล้ว (backend บล็อก) —
@@ -2074,7 +2072,8 @@ export const getAddEvent = async ({
             // ⚠️ ต้องใช้ userData.fname เดี่ยวๆ เท่านั้น (ไม่ต่อ lname) — ทุกจุดที่เทียบสิทธิ์ทั้งแอป
             // (team/resPerson ก็ใช้ fname เดี่ยวๆ เหมือนกัน) เทียบกับ fname ตรงๆ ถ้าต่อชื่อเต็มจะไม่มีวัน
             // ตรงกับใครเลย กลายเป็นตั้งผู้รับผิดชอบเป็นคนที่ไม่มีอยู่จริงในระบบสิทธิ์
-            responsiblePerson:   userData?.fname || "",
+            // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำ") ชื่อต้นเหมือนเดิม — เฉพาะคนที่ชื่อต้นซ้ำกับคนอื่นได้ชื่อต้น + นามสกุล (ตรงกับช่องเลือกคน · รหัสผูกคู่)
+            responsiblePerson:   myDisplayName(userData) || "",
             responsiblePersonId: userData?.userId || "",
           };
 

@@ -42,7 +42,8 @@ import CheckOutDialog from "./CheckOutDialog";
 import { canEditCheckOut } from "../utils/dailyVisits";
 import { fmtTime, locationBadge, RESULT_LABEL } from "../attendanceMeta";
 import CheckDialog from "./CheckDialog";
-import AttendanceList from "./AttendanceList";import { GroupSessionContext } from "@/shared/ui/groupSessionContext";
+import AttendanceList from "./AttendanceList";
+import { slotIsMe } from "@/shared/utils/personDirectory";import { GroupSessionContext } from "@/shared/ui/groupSessionContext";
 
 
 // ✅ (10 ต.ค. 2569 ผู้ใช้: "เช็คอินให้ยึดหัวหน้าทีมเป็นหลัก แสดงชื่อลูกทีมด้วย ต้องสอดคล้องกับงานใน event ต้องตามขั้นตอน")
@@ -386,10 +387,11 @@ ${text}`);
 
   // ── ทีมของวันนี้: หัวหน้าทีมเข้างานเป็นคนเช็คอินให้ทั้งทีม ──
   const head = event.team || "";
-  const isResponsible = (event.responsiblePersonId && String(event.responsiblePersonId) === me) || (userData?.fname && event.responsiblePerson === userData.fname);
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+  const isResponsible = slotIsMe(event.responsiblePersonId, event.responsiblePerson, userData);
   const hasResponsible = Boolean(event.responsiblePersonId || event.responsiblePerson);
   const hasHead = Boolean(event.team || event.resPerson || (!event.team && !event.resPerson && hasResponsible));
-  const isHead = (event.resPerson && String(event.resPerson) === me) || (userData?.fname && event.team === userData.fname) || (!event.team && !event.resPerson && isResponsible);
+  const isHead = slotIsMe(event.resPerson, event.team, userData) || (!event.team && !event.resPerson && isResponsible);
   const members = [...new Set((event.teamMembers || []).map((m) => m?.name).filter((n) => n && n !== head))];
   // เช็คอินนับแยกตามวันไทย: งานเดียวเข้างานซ้ำได้คนละวัน แต่วันเดียวกันบันทึกได้ครั้งเดียว
   const todayKey = moment().utcOffset(7).format("YYYY-MM-DD");
@@ -436,15 +438,16 @@ ${text}`);
   //    ผู้ปฏิบัติงานทุกคน (หัวหน้าทีม + ลูกทีม) กดเข้างานของตัวเอง · แถบขั้นตอนของทีมยังนับจาก "มีคนเข้างานแล้ว"
   const workers = [head, ...members].filter(Boolean);
   const memberIds = new Set((event.teamMembers || []).map((m) => String(m?.userId || "")).filter(Boolean));
-  const isWorker = Boolean(isHead || memberIds.has(me) || (userData?.fname && workers.includes(userData.fname)));
+  const isWorker = Boolean(isHead || memberIds.has(me) || (event.teamMembers || []).some((m) => slotIsMe(m?.userId, m?.name, userData)));
   const dayKeyOf = (r) => (r.checkIn?.at ? moment(r.checkIn.at).utcOffset(7).format("YYYY-MM-DD") : "");
   const todayRows = (rows || []).filter((r) => dayKeyOf(r) === todayKey);
   const myCheckin = todayRows.find((r) => String(r.userId) === me);
   const rowOfWorker = (name) => {
     const m = (event.teamMembers || []).find((x) => x?.name === name);
-    return todayRows.find((r) => (m?.userId && String(r.userId) === String(m.userId))
-      || (name === head && event.resPerson && String(r.userId) === String(event.resPerson))
-      || r.userName === name || String(r.userName || "").split(" ")[0] === name);
+    // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") คนที่ผูกรหัส = ดูรหัสอย่างเดียว (เดิม "Santisuk" นับบันทึกของ "Santisuk sp" ด้วย)
+    const id = m?.userId || (name === head ? event.resPerson : "");
+    if (id) return todayRows.find((r) => String(r.userId) === String(id));
+    return todayRows.find((r) => r.userName === name || String(r.userName || "").split(" ")[0] === name);
   };
   const teamIn = workers.filter((n) => rowOfWorker(n)).length;
   const myRecordedDays = recordedAttendanceDayKeys(myRows);
@@ -691,6 +694,13 @@ ${text}`);
         </Button>
       )}
       {checkingOut && <CheckOutDialog row={myCheckin} onClose={() => setCheckingOut(false)}
+        // 🆕 (19 ธ.ค. 2569) งานหลายวัน — "วันที่ X จาก Y" + วันเข้างานถัดไปตามแผน ("ทำต่อตามแผน") จากแผนเข้างานของงานนี้
+        {...(() => {
+          const day = myCheckin?.checkIn?.at ? moment(myCheckin.checkIn.at).utcOffset(7).format("YYYY-MM-DD") : todayKey;
+          const i = plannedDays.findIndex((d) => d.format("YYYY-MM-DD") === day);
+          const next = plannedDays.find((d) => d.format("YYYY-MM-DD") > day);
+          return { dayLabel: plannedDays.length > 1 && i >= 0 ? `วันที่ ${i + 1} จาก ${plannedDays.length}` : "", nextDay: next ? next.toDate() : null };
+        })()}
         onDone={({ attendance, warning }) => {
           setCheckingOut(false);
           setRows(prev => prev.map(x => x._id === attendance._id ? attendance : x));

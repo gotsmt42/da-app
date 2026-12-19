@@ -54,6 +54,7 @@ import { Widget, Row, Empty, Loading, Pager, Pill, DateTile, IconTile } from "..
 import { PhoneFollowUps } from "../components/PhoneSections";
 import { buildBacklog } from "@/features/operation/utils/jobBacklog";
 import { backlogByPerson } from "@/features/operation/utils/backlogPeople";
+import { myDisplayName } from "@/shared/utils/personDirectory";
 import { alpha } from "@mui/material/styles";
 
 // 🎨 สีและไอคอนประจำสถานะงาน — ใช้ร่วมกันทั้ง Quick Stats และการ์ดงานวันนี้
@@ -682,7 +683,8 @@ const Dashboard = () => {
                 showMyJobs={showMyJobsHero}
                 myStats={loading ? null : { todo: myActiveJobsCount, overdue: myOverdueCount, review: myPendingApprovalCount }}
                 // ✅ (17 ธ.ค. 2569) หัวหน้า/แอดมิน: "หน้างานวันนี้" ใต้การ์ดลงเวลาของตัวเอง — เห็นทันทีว่าใครจบ/ยังไม่จบ/รออะไหล่
-                todayCard={<Stack spacing={1.25}><TodayCheckInCard events={events} userData={userData} /><TeamFieldBoard userData={userData} /></Stack>}
+                // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "การแสดงผล การจัดวาง หน้ามือถือ … อย่าให้กินพื้นที่มากเกินไป จนดูรก") มือถือใช้แบบกะทัดรัดชุดเดียวกับจอคอม
+                todayCard={<Stack spacing={1.25}><TodayCheckInCard events={events} userData={userData} desk /><TeamFieldBoard userData={userData} desk /></Stack>}
                 badges={{ quotations: canViewQuotations ? staleQuotations.length : 0 }}
               />
             ) : (
@@ -727,10 +729,14 @@ const Dashboard = () => {
                 </ButtonBase>
               )}
             </Box>
-            {/* ✅ (11 พ.ย. 2569) บันทึกเข้างานวันนี้ — แสดงเฉพาะวันที่มีงานที่ฉันอยู่ในทีม */}
-            <TodayCheckInCard events={events} userData={userData} sx={{ mb: 2 }} />
-            {/* ✅ (17 ธ.ค. 2569 ผู้ใช้: "หัวหน้า/แอดมินตรวจสอบยังไงว่าช่างออกงาน จบงาน หรือยังค้าง ไม่ต้องเข้าเมนูลึกๆ") */}
-            <TeamFieldBoard userData={userData} sx={{ mb: 2 }} />
+            {/* ✅ (11 พ.ย. 2569) บันทึกเข้างานวันนี้ — แสดงเฉพาะวันที่มีงานที่ฉันอยู่ในทีม
+                ✅ (17 ธ.ค. 2569 ผู้ใช้: "หัวหน้า/แอดมินตรวจสอบยังไงว่าช่างออกงาน จบงาน หรือยังค้าง ไม่ต้องเข้าเมนูลึกๆ")
+                🔁 (19 ธ.ค. 2569 ผู้ใช้: "หน้าแรก การจัดวางดูรกๆ ไม่สวย แก้ให้ดูง่ายกว่านี้") จอกว้างวาง 2 การ์ดคู่กันแถวเดียว
+                   (เดิมเรียงซ้อนเต็มกว้าง กินความสูงครึ่งจอ) · การ์ดไหนไม่มีข้อมูล = อีกใบขยายเต็มแถวเอง */}
+            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", lg: "repeat(auto-fit, minmax(380px, 1fr))" }, gap: 2, mb: 2, alignItems: "stretch", "& > *": { height: "100%", boxSizing: "border-box" }, "&:empty": { display: "none" } }}>
+              <TodayCheckInCard events={events} userData={userData} desk />
+              <TeamFieldBoard userData={userData} desk />
+            </Box>
 
             {/* ─── SECTION 1.4: "งานขาย" HERO (เฉพาะเซล) — คู่ขนานกับแบนเนอร์ "งานของฉัน" ของช่าง
           เซลเปิดแอปมาเพื่อดูท่อขายกับนัดหมายของตัวเอง ไม่ใช่ตารางงานช่าง จึงต้องเป็นสิ่งแรกที่เห็น ─── */}
@@ -762,7 +768,7 @@ const Dashboard = () => {
               {/* จอคอม: สรุปงานสัญญาอยู่บนสุดของเนื้อหา (ภาพรวมงานเป็นเมนูอันดับต้น) แล้วจึงภาพรวมผลงาน */}
               {contractSummary}
               <DesktopOverview events={events} users={users} loading={loading}
-                teamView={isAdminOrManager} myName={userData?.fname || ""}
+                teamView={isAdminOrManager} myName={myDisplayName(userData) || ""}
                 showValue={can(userData, "approveJobs") || can(userData, "viewAllJobs")} />
               </>
             ) : (

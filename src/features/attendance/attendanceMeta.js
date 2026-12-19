@@ -12,6 +12,9 @@ export const ON_SITE_M = 300;
 
 export const RESULT_OPTIONS = [
   { key: "done", label: "งานจบ", hint: "พร้อมแนบเอกสารและขอปิดงาน", color: C.green },
+  // 🆕 (19 ธ.ค. 2569 ผู้ใช้: "ถ้างานนี้มีลงเข้าหลายวันแล้วเหลือวันเข้างานอีก ต้องมี 4 นะ ให้ดูสอดคล้อง และสมบูรณ์")
+  //    multiDay = แสดงเฉพาะงานที่ยังเหลือวันเข้างานตามแผน (CheckOutDialog ได้ nextDay) — งานวันเดียว/วันสุดท้ายเหลือ 3 ปุ่มเดิม
+  { key: "on_plan", label: "ทำต่อตามแผน", hint: "วันนี้ทำตามแผนแล้ว เข้าทำต่อวันถัดไปตามตาราง — ไม่นับเป็นงานค้าง", color: C.blue, multiDay: true },
   { key: "continue", label: "งานยังไม่จบ", hint: "ต้องเข้ามาทำต่ออีกวัน", color: C.amber },
   { key: "waiting_parts", label: "รออะไหล่", hint: "บอกอะไหล่ที่ต้องใช้ — หัวหน้า/จัดซื้อเห็นทันที", color: C.red },
 ];
@@ -29,7 +32,7 @@ export const TONE = {
   gray: { bg: C.fill, fg: C.sub },
   blue: { bg: C.blueTint, fg: C.blueDark },
 };
-export const RESULT_TONE = { done: TONE.green, continue: TONE.amber, waiting_parts: TONE.red };
+export const RESULT_TONE = { done: TONE.green, continue: TONE.amber, waiting_parts: TONE.red, on_plan: TONE.blue };
 
 /** หมายเหตุสำเร็จรูปตอนเช็คอิน — ไอคอนสื่อความหมาย (ถึงแล้ว · รอคน · รอสิทธิ์เข้าพื้นที่) */
 export const NOTE_PRESETS = [
@@ -68,6 +71,21 @@ export function locationBadge(stamp) {
   return stamp.distanceM <= ON_SITE_M
     ? { text: `อยู่ที่หน้างาน (${fmtDistance(stamp.distanceM)})`, tone: "ok" }
     : { text: `ห่างหน้างาน ${fmtDistance(stamp.distanceM)}`, tone: "warn" };
+}
+
+/**
+ * 📍 (19 ธ.ค. 2569 ผู้ใช้: "รายงานว่าตรงกันกับจุดเข้างานไหม ให้ติดตามและดูข้อมูลได้ง่าย")
+ * ตำแหน่งตอนออกงาน เทียบกับจุดที่กดเข้างานของวันนั้น — fromInM จาก server (หรือคำนวณสดก่อนกดยืนยัน)
+ * @returns {{ text, tone: "ok"|"warn"|"muted" } | null}
+ */
+export function outMatchBadge(out, checkIn) {
+  if (!out?.at) return null;
+  if (out.late) return { text: "ลงย้อนหลัง · ไม่มีพิกัดตอนออก", tone: "muted" };
+  if (out.gps === "denied") return { text: "ออก: ไม่อนุญาตตำแหน่ง", tone: "warn" };
+  if (out.gps !== "ok") return { text: "ออก: ไม่มีพิกัด GPS", tone: "warn" };
+  const m = out.fromInM != null ? out.fromInM : checkIn?.gps === "ok" ? distanceM(checkIn, out) : null;
+  if (m == null) return { text: "ออก: บันทึกพิกัดแล้ว", tone: "muted" };
+  return m <= ON_SITE_M ? { text: `ตรงจุดเข้างาน (${fmtDistance(m)})`, tone: "ok" } : { text: `ห่างจุดเข้างาน ${fmtDistance(m)}`, tone: "warn" };
 }
 
 /** ระยะทาง (เมตร) ระหว่าง 2 พิกัด — ใช้แสดงผลก่อนกดยืนยัน (ค่าที่บันทึกจริงคำนวณที่ server) */

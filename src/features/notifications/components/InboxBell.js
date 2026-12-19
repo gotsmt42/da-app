@@ -46,6 +46,7 @@ const KINDS = [
 const CHECKOUT_KINDS = {
   "checkout-done": { icon: CheckCircle, color: C.green, label: "ออกงาน · งานจบ" },
   "checkout-continue": { icon: HourglassTop, color: C.amber, label: "ออกงาน · งานยังไม่จบ" },
+  "checkout-on_plan": { icon: CheckCircle, color: C.blue, label: "ออกงาน · ทำต่อตามแผน" },
   "checkout-waiting_parts": { icon: BuildCircle, color: C.red, label: "ออกงาน · รออะไหล่" },
   "checkout-missing": { icon: Logout, color: C.amber, label: "ยังไม่ออกงาน" },
 };

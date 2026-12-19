@@ -34,6 +34,7 @@ import { periodRange, periodText, monthLabel } from "../utils/reportPeriod";
 import { buildWorkerEntries, filterEntries, summarizeEntries } from "../utils/workerLog";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import ReportScopeBar from "../components/ReportScopeBar";
+import { myDisplayName } from "@/shared/utils/personDirectory";
 
 
 export default function WorkerReport() {
@@ -41,7 +42,8 @@ export default function WorkerReport() {
   const { can } = usePermissions();
   const { userData } = useAuth();
   const viewAll = can("viewAllJobs") || can("approveJobs");
-  const myName = userData?.fname || "";
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำ") ชื่อที่ลงในงาน — คนชื่อต้นซ้ำ = ชื่อต้น + นามสกุล (utils/personDirectory.js)
+  const myName = myDisplayName(userData) || "";
   // ✅ (17 พ.ย. 2569) ?person=ชื่อ — เปิดมาที่ผลงานของคนนั้น (กดจากการ์ด "ผลงานรายคน" หน้าแรก) · ?period=lastMonth|year ช่วงเดียวกับหน้าแรก
   const [searchParams] = useSearchParams();
 

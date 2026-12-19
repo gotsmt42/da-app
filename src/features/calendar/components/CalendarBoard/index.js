@@ -95,7 +95,10 @@ import { getDeleteEvent } from "../EventForms/DeleteEvent";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { isRole, ROLES, DEPARTMENT, TECHNICIAN_ROLES } from "@/shared/utils/roles";
 import { can, isServiceCalendarObserver } from "@/shared/utils/roles";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 import lazyWithRetry from "@/shared/utils/lazyWithRetry";
+// ชื่อในงานตรงกับคนนี้ไหม — ชื่อที่ใช้อ้างถึง (คนชื่อซ้ำ = ชื่อเต็ม) หรือชื่อต้นจริง (งานเก่า)
+const nameIsPerson = (n, t) => Boolean(n && t && (n === t.fname || (t.rawFname && n === t.rawFname)));
 
 // ⚠️ lazy — ฟอร์มใบเบิกใหญ่ (MUI Autocomplete/DatePicker/แนบไฟล์) และน้อยคนที่เปิดจากหน้าปฏิทิน ไม่ควรถ่วง
 // การโหลดหน้าปฏิทินซึ่งเป็นหน้าที่เปิดบ่อยที่สุดของแอป
@@ -352,10 +355,9 @@ function EventCalendar() {
   const isJobParticipant = (extendedProps) =>
     isAdminOrManager ||
     extendedProps?.userId === userId ||
-    (extendedProps?.resPerson && extendedProps.resPerson === userId) ||
-    (extendedProps?.team && extendedProps.team === userData?.fname) ||
-    (extendedProps?.responsiblePersonId && extendedProps.responsiblePersonId === userId) ||
-    (extendedProps?.responsiblePerson && extendedProps.responsiblePerson === userData?.fname);
+    // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+    slotIsMe(extendedProps?.resPerson, extendedProps?.team, userData) ||
+    slotIsMe(extendedProps?.responsiblePersonId, extendedProps?.responsiblePerson, userData);
 
   const canEditEvent = (extendedProps) => {
     if (isJobLocked(extendedProps)) {
@@ -369,9 +371,7 @@ function EventCalendar() {
   // canEditEvent ถูกใช้คุม "การแก้ไข" อีกหลายทาง (ลาก/ย่อขยายงานบนปฏิทิน, ลากไปแผนล่วงหน้า) ซึ่งลูกทีม
   // ต้องทำไม่ได้ — ถ้าเผลอรวมเข้าไป ลูกทีมจะลากงานเปลี่ยนวันได้ทันทีทั้งที่ตั้งใจให้ดูอย่างเดียว
   const canViewEventAsTeamMember = (extendedProps) =>
-    (extendedProps?.teamMembers || []).some(
-      (m) => (m?.userId && m.userId === userId) || (m?.name && m.name === userData?.fname)
-    );
+    (extendedProps?.teamMembers || []).some((m) => slotIsMe(m?.userId, m?.name, userData));
 
   /**
    * 🐛 BUG ที่แก้ (บางงานที่มีชื่อตัวเองอยู่ กดเข้าไปดูไม่ได้ เด้ง "คุณไม่มีสิทธิ์ดูแผนงานนี้"):
@@ -1589,21 +1589,23 @@ function EventCalendar() {
         const id = String(t._id);
         const hit = isSalesView
           ? String(event.userId || "") === id
-          : event.resPerson === t._id || (!event.resPerson && t.fname && event.team === t.fname)
-            || members.some((mm) => String(mm?.userId || "") === id || (t.fname && mm?.name === t.fname));
+          // 🔁 (19 ธ.ค. 2569) ชื่อซ้ำ: t.fname = ชื่อเต็ม · งานเก่าลงชื่อต้นไว้ (rawFname) ยังนับได้เมื่อไม่มีรหัส
+          : event.resPerson === t._id || (!event.resPerson && nameIsPerson(event.team, t))
+            || members.some((mm) => String(mm?.userId || "") === id || (!mm?.userId && nameIsPerson(mm?.name, t)));
         if (hit) m.set(id, (m.get(id) || 0) + 1);
       });
     });
     return m;
   }, [events, technicianOptions, salespersonOptions, isSalesView]);
   const personOptionsFor = (list) => list
-    .map((t) => ({ id: t._id, name: t.fname ? `${t.fname} ${t.lname || ""}`.trim() : t.username, avatar: t.imageUrl, count: personCounts.get(String(t._id)) || 0 }))
+    .map((t) => ({ id: t._id, name: t.fname ? `${t.rawFname || t.fname} ${t.lname || ""}`.trim() : t.username, avatar: t.imageUrl, count: personCounts.get(String(t._id)) || 0 }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "th"));
 
   const filteredCalendarEvents = useMemo(() => {
     const keyword = searchTerm.toLowerCase();
     // เผื่องานเก่าที่ยังไม่มี resPerson (ผูกด้วยชื่อ team แทน) ให้ยังกรองเจอได้เหมือนกัน
-    const selectedTechnicianName = technicianOptions.find((t) => t._id === selectedTechnician)?.fname;
+    const selectedTech = technicianOptions.find((t) => t._id === selectedTechnician);
+    const selectedTechnicianName = selectedTech?.fname;
 
     return events.filter((event) => {
       // ✅ (10 ธ.ค. 2569) ใบลา — เลือกช่างแล้วเห็นเฉพาะวันลาของคนนั้น · ตัวกรองเชิงงาน (สถานะ/ประเภท/ระบบ/อนุมัติ) ซ่อนใบลา
@@ -1645,8 +1647,8 @@ function EventCalendar() {
         ? !selectedTechnician || String(event.userId || "") === String(selectedTechnician)
         : !selectedTechnician ||
           event.resPerson === selectedTechnician ||
-          (!event.resPerson && selectedTechnicianName && event.team === selectedTechnicianName) ||
-          members.some((m) => String(m?.userId || "") === String(selectedTechnician) || (selectedTechnicianName && m?.name === selectedTechnicianName));
+          (!event.resPerson && selectedTechnicianName && nameIsPerson(event.team, selectedTech)) ||
+          members.some((m) => String(m?.userId || "") === String(selectedTechnician) || (!m?.userId && selectedTechnicianName && nameIsPerson(m?.name, selectedTech)));
 
       const matchesStatus = isSalesView
         ? !selectedStatus || toSalesStatus(event.status) === selectedStatus

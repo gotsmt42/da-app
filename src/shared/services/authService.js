@@ -1,18 +1,27 @@
 // authService.js
 import API from '../api/axiosInstance';
+import { registerPeople, withDisplayNames } from '../utils/personDirectory';
 
 /** คำขอ /auth/user ที่กำลังวิ่ง/เพิ่งได้ผล — ใช้ร่วมกันทุกคอมโพเนนต์ */
 const userCache = { promise: null, token: null, at: 0 };
 
 const AuthService = {
-  async getAllUserData() {
+  /**
+   * รายชื่อผู้ใช้ทั้งหมด
+   * 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ค่าเริ่มต้น: fname = ชื่อที่ใช้อ้างถึงคนในงาน (คนชื่อต้นซ้ำได้ชื่อต้น + นามสกุล · rawFname = ชื่อจริง)
+   *    → ทุกช่องเลือกคนได้ค่าไม่ซ้ำ ผูกรหัสถูกคน โดยไม่ต้องแก้ทีละหน้า
+   * @param {{ raw?: boolean }} [opts] raw = ชื่อจริงตามทะเบียน (หน้าที่แก้ข้อมูลผู้ใช้ต้องใช้)
+   */
+  async getAllUserData({ raw = false } = {}) {
     const token = localStorage.getItem('token');
     if (token) {
       try {
         API.defaults.headers.common['Authorization'] = `Bearer ${token}`;
         const response = await API.get('/auth/alluser');
-        
-        return response.data;
+        // 🔎 (19 ธ.ค. 2569) สมุดรายชื่อกลาง — ช่องค้นหาชื่อทุกจุดค้นด้วยนามสกุล/ชื่อผู้ใช้ได้ (utils/personDirectory.js)
+        registerPeople(response.data?.allUser || []);
+        if (raw || !Array.isArray(response.data?.allUser)) return response.data;
+        return { ...response.data, allUser: withDisplayNames(response.data.allUser) };
       } catch (error) {
         console.error('Error fetching user data:', error);
         throw error;

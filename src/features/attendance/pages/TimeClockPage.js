@@ -28,11 +28,11 @@ import EventService from "@/shared/services/EventService";
 import { PageHeader, PAGE_SX } from "@/shared/ui/PageKit";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { C, FW, FS } from "@/shared/theme";
-import { fmtDuration, locationBadge, resultOf, TONE, RESULT_TONE } from "../attendanceMeta";
+import { fmtDuration, locationBadge, outMatchBadge, resultOf, TONE, RESULT_TONE } from "../attendanceMeta";
 import CheckDialog from "../components/CheckDialog";
 import CheckOutDialog from "../components/CheckOutDialog";
 import { AttendanceDetailDialog } from "../components/AttendanceList";
-import { canEditCheckOut, dailyVisits, openEarlier } from "../utils/dailyVisits";
+import { canEditCheckOut, dailyVisits, openEarlier, planDay } from "../utils/dailyVisits";
 
 const LOOKBACK_DAYS = 30;
 const bkk = (d) => moment(d).utcOffset(7);
@@ -41,6 +41,76 @@ const time = (at) => bkk(at).format("HH:mm");
 
 const card = { bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, p: { xs: 1.75, sm: 2.25 } };
 const jobTitle = (event, row) => [event?.title || row?.job?.title, event?.system || row?.job?.system].filter(Boolean).join(" · ") || row?.jobLabel || "งานหน้างาน";
+// ✅ (19 ธ.ค. 2569 ผู้ใช้: "งานนี้มันต้องเข้าหลายวัน จะทำยังไงให้ดูง่าย เวลาจะกดลงเวลาออกของแต่ละวัน") — ดู planDay
+const PENDING_GROUPS = 4; // ลืมออกงาน: แสดงทีละไม่กี่งาน ที่เหลือกดดูทั้งหมด
+
+/**
+ * ลืมกดออกงาน — จัดกลุ่มตามงาน · แต่ละวันเป็นแถวเล็ก (วัน · เวลาเข้า · ปุ่มลงเวลาออก)
+ * 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ลงเวลาออกงานย้อนหลังให้ทำง่ายกว่านี้ · ปรับให้ดูง่าย ไม่ดูรก") เดิมปุ่มน้ำเงินเต็มแถวทีละรายการ 30 ปุ่ม
+ */
+function PendingOut({ rows, events, onPick, onBulk }) {
+  const [all, setAll] = useState(false);
+  const groups = [];
+  const byKey = new Map();
+  rows.forEach((r) => {
+    const k = String(r.jobGroupId || r.eventId);
+    if (!byKey.has(k)) { byKey.set(k, { key: k, rows: [] }); groups.push(byKey.get(k)); }
+    byKey.get(k).rows.push(r);
+  });
+  groups.forEach((g) => g.rows.sort((a, b) => new Date(a.checkIn.at) - new Date(b.checkIn.at)));
+  const shown = all ? groups : groups.slice(0, PENDING_GROUPS);
+  return (
+    <Box sx={{ ...card, p: { xs: 1.25, sm: 1.75 } }}>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
+        <LogoutRounded sx={{ color: C.amber, fontSize: 20 }} />
+        <Typography component="h2" sx={{ flex: 1, fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>ลืมกดออกงาน</Typography>
+        <Pill tone={TONE.amber}>{rows.length} วัน · {groups.length} งาน</Pill>
+      </Stack>
+      <Stack spacing={1}>
+        {shown.map((g) => {
+          const r0 = g.rows[0];
+          return (
+            <Box key={g.key} sx={{ borderRadius: 2.5, border: `1px solid ${C.line}`, overflow: "hidden" }}>
+              <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.85, bgcolor: C.surface, borderBottom: `1px solid ${C.line}` }}>
+                <Box sx={{ flex: 1, minWidth: 0 }}>
+                  <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>{jobTitle(null, r0)}</Typography>
+                  <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{[r0.jobNo, r0.job?.site || r0.job?.company, g.rows.length > 1 ? `ลืมออก ${g.rows.length} วัน` : ""].filter(Boolean).join(" · ")}</Typography>
+                </Box>
+                {/* ✅ (19 ธ.ค. 2569) งานเดียวกันลืมหลายวัน → ลงพร้อมกันได้ (เวลาออก/ผล/สรุปเดียวกัน) */}
+                {g.rows.length > 1 && (
+                  <Button variant="outlined" size="small" onClick={() => onBulk(g.rows)}
+                    sx={{ flexShrink: 0, height: 32, borderRadius: 2, fontWeight: FW.semi, whiteSpace: "nowrap", bgcolor: C.white }}>ลงพร้อมกัน {g.rows.length} วัน</Button>
+                )}
+              </Stack>
+              {g.rows.map((r) => {
+                const plan = planDay(r.eventId, r.jobGroupId, events, bkk(r.checkIn.at).format("YYYY-MM-DD"));
+                const label = plan.label;
+                return (
+                  <Stack key={r._id} direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.75, "& + &": { borderTop: `1px solid ${C.line}` } }}>
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
+                        {formatThai(bkk(r.checkIn.at), "ddd D MMM")} · เข้า {time(r.checkIn.at)} น.
+                      </Typography>
+                      {label && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{label}</Typography>}
+                    </Box>
+                    <Button variant="contained" disableElevation size="small" startIcon={<LogoutRounded sx={{ fontSize: 16 }} />} onClick={() => onPick(r, plan)}
+                      sx={{ flexShrink: 0, height: 34, borderRadius: 2, fontWeight: FW.semi, whiteSpace: "nowrap" }}>ลงเวลาออก</Button>
+                  </Stack>
+                );
+              })}
+            </Box>
+          );
+        })}
+      </Stack>
+      {groups.length > PENDING_GROUPS && (
+        <ButtonBase onClick={() => setAll((v) => !v)} sx={{ ...linkSx, width: "100%", mt: 1, justifyContent: "center" }}>
+          {all ? "ย่อรายการ" : `ดูทั้งหมด ${groups.length} งาน (${rows.length} วัน)`}
+        </ButtonBase>
+      )}
+    </Box>
+  );
+}
+
 const linkSx = { fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, gap: 0.4, minHeight: 36, px: 1, borderRadius: 2, "&:hover": { bgcolor: C.blueSoft } };
 
 /** ป้ายสถานะ — จุดเดียวในการ์ดที่ใช้สี · พื้นเฉดอ่อน + ตัวอักษรเฉดเข้ม (TONE ใน attendanceMeta) */
@@ -75,11 +145,11 @@ const Line = ({ label, children }) => (
   </Box>
 );
 
-function VisitCard({ event, row, blocked, onCheckIn, onCheckOut, onDetail }) {
+function VisitCard({ event, row, blocked, dayLabel, onCheckIn, onCheckOut, onDetail }) {
   const out = row?.checkOut?.at ? row.checkOut : null;
   const r = out ? resultOf(out.result) : null;
   const inLoc = row?.checkIn ? locationBadge(row.checkIn) : null;
-  const outLoc = out && !out.late && out.gps ? locationBadge(out) : null;
+  const outLoc = out ? outMatchBadge(out, row?.checkIn) : null;
   const mins = row?.durationMin > 0 ? row.durationMin : row && out ? (new Date(out.at) - new Date(row.checkIn.at)) / 60000 : null;
   const files = [...(out?.photos || []), ...(out?.reports || [])].length;
   const inPhotos = row?.checkIn?.photos?.length || 0;
@@ -94,7 +164,7 @@ function VisitCard({ event, row, blocked, onCheckIn, onCheckOut, onDetail }) {
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35, overflowWrap: "anywhere" }}>{jobTitle(event, row)}</Typography>
           <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.5 }}>
-            {[event?.site || event?.company || row?.job?.site, event?.jobNo || row?.jobNo, event?.startTime && `นัด ${event.startTime} น.`].filter(Boolean).join(" · ")}
+            {[dayLabel, event?.site || event?.company || row?.job?.site, event?.jobNo || row?.jobNo, event?.startTime && `นัด ${event.startTime} น.`].filter(Boolean).join(" · ")}
           </Typography>
         </Box>
         <Pill tone={status[0]}>{status[1]}</Pill>
@@ -107,7 +177,7 @@ function VisitCard({ event, row, blocked, onCheckIn, onCheckOut, onDetail }) {
             ? <Typography sx={{ fontSize: FS.sm, color: C.text, mt: 0.5, lineHeight: 1.5 }}>{blocked}</Typography>
             : <Button variant="contained" disableElevation startIcon={<LoginRounded />} onClick={onCheckIn} sx={btn}>เข้างาน</Button>)} />
         <TimeSlot label="ออกงาน" Icon={LogoutRounded} at={out?.at}
-          meta={out ? [mins > 0 ? `ทำงาน ${fmtDuration(mins)}` : "", outLoc?.text, out.late ? "ลงย้อนหลัง" : ""].filter(Boolean).join(" · ") : row ? "" : "เข้างานก่อน"}
+          meta={out ? [mins > 0 ? `ทำงาน ${fmtDuration(mins)}` : "", outLoc?.text].filter(Boolean).join(" · ") : row ? "" : "เข้างานก่อน"}
           action={row && !out && (
             <Button variant="contained" disableElevation startIcon={<LogoutRounded />} onClick={onCheckOut} sx={btn}>ออกงาน<Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>&nbsp;· สรุปงาน</Box></Button>
           )} />
@@ -209,31 +279,8 @@ export default function TimeClockPage() {
             {data.visitsFailed ? "โหลดเวลาเข้า–ออกไม่สำเร็จ กรุณาโหลดใหม่ก่อนลงเวลา" : "โหลดตารางงานไม่สำเร็จ แสดงเฉพาะงานที่ลงเวลาแล้ว"}
           </Alert>}
 
-          {pending.length > 0 && (
-            <Box sx={{ ...card, borderColor: C.amberLine }}>
-              <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-                <LogoutRounded sx={{ color: C.amber }} />
-                <Typography component="h2" sx={{ flex: 1, fontSize: FS.lg, fontWeight: FW.bold, color: C.ink }}>ลืมกดออกงาน</Typography>
-                <Pill tone={TONE.amber}>{pending.length} รายการ</Pill>
-              </Stack>
-              <Typography sx={{ fontSize: FS.sm, color: C.muted, mb: 1.25 }}>เข้างานแล้วแต่ยังไม่ได้กดออก — ใส่เวลาออกจริงของวันนั้นพร้อมสรุปงาน ให้หัวหน้าเห็นผลครบ</Typography>
-              <Stack spacing={1}>
-                {pending.map((r) => (
-                  <Stack key={r._id} direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}
-                    sx={{ p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>{jobTitle(null, r)}</Typography>
-                      <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>
-                        {[r.jobNo, `เข้า ${formatThai(bkk(r.checkIn.at), "ddd D MMM")} · ${time(r.checkIn.at)} น.`].filter(Boolean).join(" · ")}
-                      </Typography>
-                    </Box>
-                    <Button variant="contained" disableElevation startIcon={<LogoutRounded />} onClick={() => setDialog({ row: r })}
-                      sx={{ minHeight: 44, borderRadius: 2, fontWeight: FW.bold, flexShrink: 0 }}>ลงเวลาออกย้อนหลัง</Button>
-                  </Stack>
-                ))}
-              </Stack>
-            </Box>
-          )}
+          {pending.length > 0 && <PendingOut rows={pending} events={data.events} onPick={(row, plan) => setDialog({ row, plan })}
+            onBulk={(list) => setDialog({ row: list[0], bulk: list })} />}
 
           {visits.length > 0 && (
             <Stack direction="row" alignItems="center" gap={1} sx={{ px: 0.5 }}>
@@ -253,15 +300,15 @@ export default function TimeClockPage() {
           {visits.length > 0 && (
             <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", xl: visits.length > 1 ? "1fr 1fr" : "1fr" }, alignItems: "start" }}>
               {visits.map(({ id, event, row, blocked }) => (
-                <VisitCard key={id} event={event} row={row} blocked={blocked}
-                  onCheckIn={() => setDialog({ event })} onCheckOut={() => setDialog({ row })} onDetail={() => setDetail(row)} />
+                <VisitCard key={id} event={event} row={row} blocked={blocked} dayLabel={planDay(event?._id || row?.eventId, event?.jobGroupId || row?.jobGroupId, data.events).label}
+                  onCheckIn={() => setDialog({ event })} onCheckOut={() => setDialog({ row, plan: planDay(event?._id || row?.eventId, event?.jobGroupId || row?.jobGroupId, data.events, date) })} onDetail={() => setDetail(row)} />
               ))}
             </Box>
           )}
         </>}
       </Stack>
       {dialog?.event && <CheckDialog open event={dialog.event} onClose={() => setDialog(null)} onDone={done} />}
-      {dialog?.row && <CheckOutDialog row={dialog.row} onClose={() => setDialog(null)} onDone={done} />}
+      {dialog?.row && <CheckOutDialog row={dialog.row} bulkRows={dialog.bulk || null} dayLabel={dialog.plan?.label || ""} nextDay={dialog.bulk ? null : dialog.plan?.next || null} onClose={() => setDialog(null)} onDone={done} />}
       <AttendanceDetailDialog row={detail} me={me} isApprover={false} onClose={() => setDetail(null)}
         initialTab={detail?.checkOut?.at ? "out" : "in"}
         onChanged={(r) => { if (r?._id) setDetail(r); refresh(); }} />

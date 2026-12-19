@@ -39,6 +39,7 @@ import {
   PAGE_SX,
 } from "@/shared/ui/PageKit";
 import fitTable from "@/shared/utils/fitTable";
+import { duplicateNames } from "@/shared/utils/personDirectory";
 
 /** สีจุดของ Rank — ไล่ระดับเข้มตามลำดับชั้น (ใช้เป็นจุดเล็กๆ เท่านั้น) */
 const RANK_DOT = {
@@ -216,6 +217,7 @@ const Employee = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [rankFilter, setRankFilter] = useState("all");
   const [users, setUsers] = useState([]);
+  const dupNames = useMemo(() => duplicateNames(users), [users]);
   const [loading, setLoading] = useState(false);
 
   const [modalOpenInsert, setModalOpenInsert] = useState(false);
@@ -244,7 +246,7 @@ const Employee = () => {
   const fetchUsers = async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const getAllUser = await AuthService.getAllUserData();
+      const getAllUser = await AuthService.getAllUserData({ raw: true }); // ⚠️ ชื่อจริงตามทะเบียน (หน้านี้แก้ข้อมูลผู้ใช้)
       setUsers(getAllUser.allUser || []);
     } catch (error) {
       console.error("Error fetching user data:", error);
@@ -583,6 +585,19 @@ const Employee = () => {
           )}
         />
 
+        {/* 🐛 (19 ธ.ค. 2569 ผู้ใช้: "ชื่อซ้ำแล้วระบบงง") งานผูกคนด้วยชื่อต้น — ชื่อซ้ำ = แยกไม่ออกว่าใคร → เตือนให้แก้ (server ไม่ให้ตั้งซ้ำเพิ่มแล้ว) */}
+        {dupNames.length > 0 && (
+          <Box sx={{ display: "flex", gap: 1.25, alignItems: "flex-start", mb: 1.5, px: 1.75, py: 1.25, borderRadius: 2.5, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
+            <WarningAmber sx={{ color: C.amber, fontSize: 22, mt: 0.1 }} />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.amberDark }}>มีชื่อพนักงานซ้ำกัน {dupNames.length} ชื่อ — ระบบแยกคนในงานไม่ได้</Typography>
+              <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.6 }}>
+                {dupNames.map((d) => `${d.name}: ${d.people.map((p) => [p.lname, p.username && `@${p.username}`].filter(Boolean).join(" ")).join(" / ")}`).join(" · ")}
+              </Typography>
+              <Typography sx={{ fontSize: FS.xs, color: C.muted, mt: 0.25 }}>กด “แก้ไข” แล้วเปลี่ยนชื่อของคนใดคนหนึ่งให้ไม่ซ้ำ (เช่น เติมชื่อเล่นหรืออักษรย่อนามสกุล) — งานเก่าที่ลงชื่อเดิมไว้ต้องเลือกผู้ปฏิบัติงานใหม่</Typography>
+            </Box>
+          </Box>
+        )}
         {/* ✅ มือถือ: ตัวเลขสรุป/ค้นหา/ตัวกรองอยู่ในแผ่นล่าง (FilterArea) — จอไม่รก (ผู้ใช้สั่ง 3 ต.ค. 2569) */}
         <FilterArea count={(searchTerm.trim() ? 1 : 0) + (rankFilter !== "all" ? 1 : 0)} summary={`ผู้ใช้ ${stats.total} คน`}
           onClear={() => { setSearchTerm(""); setRankFilter("all"); }}

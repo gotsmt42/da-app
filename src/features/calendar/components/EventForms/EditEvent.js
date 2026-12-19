@@ -35,6 +35,7 @@ import { getFormLookups, hasFormLookups, refreshFormLookups, showOpeningLoader }
 import { autoGrowTextarea } from "./autoGrow";
 import { mountLeaveWarning } from "./leaveWarning";
 import { docsUnlocked } from "@/shared/utils/jobFlow";
+import { personKeywords, slotIsMe } from "@/shared/utils/personDirectory";
 import {
   colorPickerHtml,
   mountColorPicker,
@@ -1712,7 +1713,10 @@ function enhanceSelect(sel, { host, title, renderItem, btnClass = "", search = f
       const t = q.value.trim().toLowerCase();
       let shown = 0;
       layer.querySelectorAll(".ee-pick-item").forEach((b) => {
-        const ok = !t || opts[Number(b.dataset.i)].label.toLowerCase().includes(t);
+        // 🔎 (19 ธ.ค. 2569 "ค้นหาช่างไม่เจอ") ค้นด้วยนามสกุล/ชื่อเต็ม/ชื่อผู้ใช้ได้ (ทีละคำ)
+        const o = opts[Number(b.dataset.i)];
+        const hay = `${o.label} ${personKeywords(o.value)}`.toLowerCase();
+        const ok = !t || t.split(/\s+/).every((w) => hay.includes(w));
         b.style.display = ok ? "" : "none";
         if (ok) shown += 1;
       });
@@ -2007,14 +2011,11 @@ export const getEditEvent = async ({
   const overviewResponsible = overviewResponsibleOf(ev, events);
   const headerResponsibleName = overviewResponsible.name;
   const headerResponsibleIsInferred = false;
-  const isEffectiveResponsiblePerson =
-    (effectiveResponsibleId && effectiveResponsibleId === userData?.userId) ||
-    (effectiveResponsibleName && effectiveResponsibleName === userData?.fname);
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+  const isEffectiveResponsiblePerson = slotIsMe(effectiveResponsibleId, effectiveResponsibleName, userData);
   // ✅ "ผู้รับผิดชอบ" ตัวจริงที่ถูกตั้งค่าไว้ชัดเจนเท่านั้น (ไม่ fallback ไปที่ทีมที่เข้างาน) — ใช้กับสิทธิ์
   // ใหม่ที่ต้องมอบหมายให้ "ผู้รับผิดชอบ" โดยเฉพาะเท่านั้น เช่น แก้ไขหัวหน้าทีม/ลูกทีม ด้านล่าง
-  const isRawResponsiblePerson =
-    (eventResponsiblePersonId && eventResponsiblePersonId === userData?.userId) ||
-    (eventResponsiblePerson && eventResponsiblePerson === userData?.fname);
+  const isRawResponsiblePerson = slotIsMe(eventResponsiblePersonId, eventResponsiblePerson, userData);
   // ✅ (17 พ.ย. 2569 ผู้ใช้: "มูลค่างานรวมถ้ามี เช่นงาน PM ที่ต้องเข้าหลายรอบ ให้ผู้รับผิดชอบ แอดมินระบุ" ·
   //    "แต่ละงานมีมูลค่าครั้งนี้ 1 ค่า") มูลค่างานรวม (งานทั่วไป) + มูลค่าครั้งนี้ของงาน — ผู้รับผิดชอบหรือแอดมิน
   //    งานสัญญา: มูลค่าทั้งสัญญาแก้ที่หน้าภาพรวมงาน/การ์ดงาน (บันทึกทั้งสัญญาทีเดียว)
@@ -2024,8 +2025,7 @@ export const getEditEvent = async ({
   // (คนสร้างงาน)/ผู้รับผิดชอบ (แบบ fallback ด้านบน)/admin/manager กดดูได้
   // 🔁 (21 ต.ค. 2569 ผู้ใช้: "ทำให้ทุกๆ สถานะเปิดดำเนินงานได้") เปิดได้ทุกสถานะ (รอยืนยัน · ยืนยันแล้ว · กำลังดำเนินการ · เสร็จสิ้น)
   //    + หัวหน้าทีมเข้างานด้วย (งานของฉันแสดงงานที่เป็นหัวหน้าทีม) · ยกเว้นนัดฝ่ายขาย/งานยังไม่ลงวัน (ไม่มีในหน้าการดำเนินงาน)
-  const isTeamHeadUser = Boolean(userData?.userId && String(ev.extendedProps?.resPerson || "") === String(userData.userId))
-    || Boolean(userData?.fname && ev.extendedProps?.team === userData.fname);
+  const isTeamHeadUser = slotIsMe(ev.extendedProps?.resPerson, ev.extendedProps?.team, userData);
   const canViewOperation =
     (isAdminOrManagerUser || isOwnerUser || isEffectiveResponsiblePerson || isTeamHeadUser)
     && ev.extendedProps?.department !== "sales" && !ev.extendedProps?.unscheduled;
@@ -2044,15 +2044,12 @@ export const getEditEvent = async ({
   // ⚠️ ต้องเช็คว่า "ไม่มีสิทธิ์ทางอื่น" ด้วย — คนคนเดียวอาจเป็นทั้งลูกทีมของงานนี้และเป็นเจ้าของงาน/
   // ผู้รับผิดชอบ/หัวหน้าทีมไปพร้อมกันได้ ถ้าเช็คแค่ว่ามีชื่อในลูกทีมแล้วล็อกทันที จะไปตัดสิทธิ์ที่เขา
   // มีอยู่เดิมทิ้งโดยไม่ตั้งใจ (เช่นหัวหน้าทีมที่ใส่ชื่อตัวเองไว้ในลูกทีมด้วย จะแก้งานตัวเองไม่ได้อีกเลย)
-  const isListedTeamMember = (eventTeamMembers || []).some(
-    (m) => (m?.userId && m.userId === userData?.userId) || (m?.name && m.name === userData?.fname)
-  );
+  const isListedTeamMember = (eventTeamMembers || []).some((m) => slotIsMe(m?.userId, m?.name, userData));
   const hasAnyEditRight =
     isAdminOrManagerUser ||
     isOwnerUser ||
     isEffectiveResponsiblePerson ||
-    (eventTeam && eventTeam === userData?.fname) ||
-    (eventResPerson && eventResPerson === userData?.userId);
+    slotIsMe(eventResPerson, eventTeam, userData);
   const isTeamMemberViewer = isListedTeamMember && !hasAnyEditRight;
 
   // ✅ รวมสองกรณี "เปิดดูได้อย่างเดียว" เข้าเป็นตัวเดียว ใช้ล็อกทุกช่อง/ปุ่มที่แก้ข้อมูลได้ทั้งฟอร์ม —
@@ -2220,7 +2217,13 @@ export const getEditEvent = async ({
   const employeeList = employees?.allUser || [];
   // ใช้ผูก resPerson (ID จริง) จากชื่อที่เลือกใน dropdown ทีม
   // เพื่อให้ technician มองเห็น/จัดการงานของตัวเองในหน้า Operation ได้ถูกต้อง
-  const teamToId = new Map(employeeList.map((e) => [e.fname, e._id]));
+  // 🐛 (19 ธ.ค. 2569 ผู้ใช้: "ชื่อซ้ำแล้วระบบงง") เดิมชื่อต้นซ้ำ = คนหลังสุดในรายชื่อทับคนแรกเงียบๆ → ผูก ID ผิดคน
+  //    → ชื่อซ้ำ: ใช้ ID ที่ผูกกับงานนี้อยู่แล้วก่อน (ไม่สลับคนเองตอนกดบันทึก) · ไม่งั้นคนแรกในรายชื่อ
+  const knownIds = new Set([eventResPerson, ...(ev.extendedProps?.teamMembers || []).map((m) => m?.userId)].filter(Boolean).map(String));
+  const teamToId = new Map();
+  employeeList.forEach((e) => { if (e.fname && (!teamToId.has(e.fname) || knownIds.has(String(e._id)))) teamToId.set(e.fname, e._id); });
+  // รายชื่อสำหรับช่องเลือก: ชื่อเดียวกันแสดงครั้งเดียว (เดิมขึ้น "Santisuk" 2 แถวหน้าตาเหมือนกัน เลือกแถวไหนก็ได้ค่าเดียวกัน)
+  const pickPeople = [...new Map(employeeList.filter((e) => e.fname).map((e) => [e.fname, e])).values()].sort((a, b) => a.fname.localeCompare(b.fname, "th"));
 
   const eventOwner = employeeList.find(
     (e) => e?._id?.toString() === userId?.toString(),
@@ -2278,8 +2281,7 @@ export const getEditEvent = async ({
   // ✅ หัวหน้าทีมเข้างานเลือกจากหัวกล่องได้เลย (ผู้ใช้สั่ง 9 ต.ค. 2569) — ของ "ช่วงวันนี้" (team/resPerson) ไม่ใช่ทั้งงาน
   const headTeamOpts = [
     `<option value=""${eventTeam ? "" : " selected"}>— ยังไม่ระบุ —</option>`,
-    ...[...employeeList].filter((e) => e.fname).sort((a, b) => a.fname.localeCompare(b.fname, "th"))
-      .map((e) => optionHtml(e.fname, eventTeam === e.fname)),
+    ...pickPeople.map((e) => optionHtml(e.fname, eventTeam === e.fname)),
     // ชื่อทีมเดิมที่ไม่ได้อยู่ในรายชื่อพนักงาน (ข้อมูลเก่า) ยังต้องเห็นอยู่
     ...(eventTeam && !employeeList.some((e) => e.fname === eventTeam) ? [optionHtml(eventTeam, true)] : []),
   ].join("");
@@ -2291,8 +2293,7 @@ export const getEditEvent = async ({
   const responsibleOpts = canAssignResponsible
     ? [
         `<option value=""${overviewResponsibleOf(ev, events).name ? "" : " selected"}>— ยังไม่ได้มอบหมาย —</option>`,
-        ...[...employeeList].filter((e) => e.fname).sort((a, b) => a.fname.localeCompare(b.fname, "th"))
-          .map((e) => optionHtml(e.fname, overviewResponsibleOf(ev, events).name === e.fname)),
+        ...pickPeople.map((e) => optionHtml(e.fname, overviewResponsibleOf(ev, events).name === e.fname)),
       ].join("")
     : "";
 

@@ -10,6 +10,7 @@ import { jobInfoSectionHtml, bindJobInfo, readJobInfo } from "./jobInfoSection";
 import { autoGrowTextarea } from "./autoGrow";
 import { domFormDraft } from "@/shared/utils/formDraft";
 import { fileKindOf, fileSizeText } from "@/shared/utils/fileKind";
+import { slotIsMe, myDisplayName } from "@/shared/utils/personDirectory";
 // ✅ (10 ต.ค. 2569) ข้อมูลที่กรอกค้างไม่หายเมื่อฟอร์มหลุด/ปิด — ดู shared/utils/formDraft.js
 let formDraftCtl = null;
 
@@ -433,11 +434,8 @@ export const getAddDraftEvent = async ({
     c.visits.some((v) => {
       const effectiveId = v.responsiblePersonId || v.resPerson;
       const effectiveName = v.responsiblePerson || v.team;
-      return (
-        (effectiveId && effectiveId === userData?.userId) ||
-        (effectiveName && effectiveName === userData?.fname) ||
-        v.userId === userData?.userId
-      );
+      // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+      return slotIsMe(effectiveId, effectiveName, userData) || v.userId === userData?.userId;
     });
   const contractListForUser = contractList.filter(isMyContract);
   const selectableContracts = contractListForUser.filter((c) => c.usedVisits < c.visitCount);
@@ -469,7 +467,7 @@ export const getAddDraftEvent = async ({
   //    มอบหมายตอน "ส่งลงตาราง" (ScheduleDialog ในหน้างานใหม่) แทน · ตัวแปรคงไว้เผื่อเปิดกลับ
   const canAssignResp = false;
   const respUsers = (usersRes?.allUser || []).filter((u) => u.fname).sort((a, b) => a.fname.localeCompare(b.fname, "th"));
-  const initialResp = isEditMode ? (existingDraft?.responsiblePerson || "") : (userData?.fname || "");
+  const initialResp = isEditMode ? (existingDraft?.responsiblePerson || "") : (myDisplayName(userData) || ""); // 🔁 (19 ธ.ค. 2569) ชื่อซ้ำ = ชื่อเต็ม
   // ⚠️ ตัวเลือกจริงใส่ผ่าน TomSelect (มีรูป/ตำแหน่ง) — select เก็บแค่ค่าเริ่มต้นไว้ ไม่ให้รายการซ้ำ
   const respOpts = `<option value="${escapeHtml(initialResp)}" selected>${escapeHtml(initialResp || "ยังไม่มอบหมาย")}</option>`;
 
@@ -1200,7 +1198,7 @@ export const getAddDraftEvent = async ({
                   payload.responsiblePerson = pick || "";
                   payload.responsiblePersonId = u?._id ? String(u._id) : "";
                 } else if (!isIntakeForm) {
-                  payload.responsiblePerson = userData?.fname || "";
+                  payload.responsiblePerson = myDisplayName(userData) || "";
                   payload.responsiblePersonId = userData?.userId || "";
                 }
               }

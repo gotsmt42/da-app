@@ -9,6 +9,7 @@
  */
 import { FS, FW, C } from "@/shared/theme";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
+import { personKeywords } from "@/shared/utils/personDirectory";
 import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 
 const CSS = `
@@ -157,7 +158,8 @@ export function openSheetPicker({ host, title, items, current = "", allowCreate 
   const draw = () => {
     const q = input.value.trim();
     const ql = q.toLowerCase();
-    const rows = items.filter((it) => !ql || ql.split(/\s+/).every((w) => it.search.includes(w)));
+    // 🔎 (19 ธ.ค. 2569 "ค้นหาช่างไม่เจอ") รายการที่เป็นชื่อพนักงาน ค้นด้วยนามสกุล/ชื่อเต็ม/ชื่อผู้ใช้ได้ด้วย
+    const rows = items.filter((it) => !ql || ql.split(/\s+/).every((w) => it.search.includes(w) || personKeywords(it.value).includes(w)));
     const exact = items.some((it) => it.value.toLowerCase() === ql);
     list.innerHTML = (allowCreate && q && !exact
       ? `<button type="button" class="tt-sheet-item is-new" data-new="1" data-v="${escapeHtml(q)}"><span class="tt-si-av" aria-hidden="true">+</span><span class="tt-si-txt">ใช้ “${escapeHtml(q)}” (ชื่อใหม่)</span></button>` : "")

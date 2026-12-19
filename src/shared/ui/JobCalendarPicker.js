@@ -9,7 +9,7 @@
  *
  *   • ปฏิทินเดือน: จุด = จำนวนงานในวันนั้น · วันหยุดนักขัตฤกษ์สีแดง · กดวัน = การ์ดงานของวันนั้น (รูป+ชื่อผู้ปฏิบัติงาน)
  *   • ค้นหางานวันอื่นได้ · มือถือ: กดวันแล้วแผ่นรายการเด้งทับปฏิทิน
- *   • onlyMine "auto" = ช่าง/หัวหน้าช่างเห็นเฉพาะงานที่มีชื่อเป็นผู้ปฏิบัติงาน
+ *   • onlyMine "auto" = ช่าง/หัวหน้าช่างเห็นเฉพาะงานที่มีชื่อเป็นผู้ปฏิบัติงาน หรือเป็นผู้รับผิดชอบงาน (includeResponsible · OT ปิดไว้)
  *   • ล็อกงานที่เลือกไม่ได้พร้อมบอกเหตุผล: blocked (Map "id|วัน" → ข้อความ) · loadDayLocks(วัน) → Map(id → ข้อความ) เช่น "ช่วงนี้มีใบ Advance แล้ว"
  *   • lockedIds = งานที่เอาออกไม่ได้ (เช่น เปิดฟอร์มจากเมนู "เบิก Advance งานนี้")
  *
@@ -60,6 +60,7 @@ import { thaiDate } from "@/shared/utils/thaiDate";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import { jobText, jobRangeText } from "@/features/expenses/expenseMeta";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 const TEXT_MAIN = C.ink;
 const TEXT_SUB = C.muted;
 const BORDER_MAIN = C.line;
@@ -87,7 +88,8 @@ export const jobDays = (job) => {
 /** งานจาก event-op → รูปเดียวกับที่ช่องเลือกงานเดิมใช้ (round = ครั้งที่) */
 const toJob = (e) => ({
   _id: e._id, title: e.title, system: e.system, company: e.company, site: e.site, start: e.start, end: e.end,
-  status: e.status, team: e.team, teamMembers: e.teamMembers || [], visitCount: e.visitCount, round: e.time === undefined || e.time === null ? "" : String(e.time),
+  status: e.status, team: e.team, teamMembers: e.teamMembers || [],
+  resPerson: e.resPerson || "", responsiblePersonId: e.responsiblePersonId || "", responsiblePerson: e.responsiblePerson || "", visitCount: e.visitCount, round: e.time === undefined || e.time === null ? "" : String(e.time),
   backgroundColor: e.backgroundColor, groupKey: e.jobGroupId || "",
   teamNames: [...new Set([e.team, ...(e.teamMembers || []).map((m) => m?.name)].map((n) => String(n || "").trim()).filter(Boolean))],
 });
@@ -101,7 +103,7 @@ const workersOf = (j) => {
     if (out.some((w) => (userId && w.userId === String(userId)) || (n && w.name === n))) return;
     out.push({ userId: userId ? String(userId) : "", name: n, lead });
   };
-  add("", j.team, true);
+  add(j.resPerson || "", j.team, true);
   (j.teamMembers || []).forEach((m) => add(m?.userId, m?.name, false));
   return out;
 };
@@ -125,6 +127,8 @@ export default function JobCalendarPicker({
   open, date, jobs = [], markedDates = [], blocked = new Map(), cfg, holidays, onPick, onClose,
   mode = "day", title = "เลือกวันและงาน", subtitle, accent = DEF_ACCENT, accentDark = DEF_DARK,
   onlyMine = "auto", lockedIds = [], max = 20, loadDayLocks = null, canPick = null,
+  // นับ "ผู้รับผิดชอบงาน" เป็นงานของฉันด้วย (เบิกเงิน/จัดซื้อ/เอกสาร) · OT ส่ง false — ลง OT ได้เฉพาะงานที่ไปทำจริง
+  includeResponsible = true,
 }) {
   const OT_ACCENT = accent;
   const OT_DARK = accentDark;
@@ -138,7 +142,12 @@ export default function JobCalendarPicker({
   const [users, setUsers] = useState([]);
   useEffect(() => { if (open) loadUsers().then(setUsers); }, [open]);
   const userOf = (w) => users.find((u) => (w.userId && String(u._id) === w.userId) || (!w.userId && w.name && String(u.fname || "").trim() === w.name));
-  const isMine = (j) => workersOf(j).some((w) => (myId && w.userId === myId) || (myName && w.name === myName));
+  // 🐛 (19 ธ.ค. 2569 ผู้ใช้: "ให้ผู้รับผิดชอบงานทำการเบิกงานนั้นๆ ได้ด้วย ตอนนี้ค้นหาแล้วไม่ขึ้น ทั้งที่มีชื่อเป็นผู้รับผิดชอบ")
+  //    เดิมนับแค่หัวหน้าทีม/ลูกทีม — ผู้รับผิดชอบงาน (ไม่ได้เข้าหน้างานเอง) จึงหางานของตัวเองไม่เจอ
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส · งานเก่าไม่มีรหัส = ดูชื่อ (utils/personDirectory.js)
+  const meRef = { userId: myId, fname: myName };
+  const isResponsible = (j) => slotIsMe(j.responsiblePersonId, String(j.responsiblePerson || "").trim(), meRef);
+  const isMine = (j) => (includeResponsible && isResponsible(j)) || workersOf(j).some((w) => slotIsMe(w.userId, w.name, meRef));
   const isMobile = useMediaQuery("(max-width:700px)");
   const today = moment().format("YYYY-MM-DD");
   const [events, setEvents] = useState(null);
@@ -446,7 +455,7 @@ export default function JobCalendarPicker({
                         </Stack>
                         <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, minWidth: 0, lineHeight: 1.4 }}>
                           {workers.map((w, k) => {
-                            const me = (myId && w.userId === myId) || (myName && w.name === myName);
+                            const me = slotIsMe(w.userId, w.name, meRef);
                             return (
                               <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me || w.lead ? FW.semi : FW.regular, color: me || w.lead ? C.text : TEXT_SUB }}>
                                 {k ? ", " : ""}{w.name}{me ? " (คุณ)" : ""}
@@ -620,7 +629,7 @@ export function WorkersRow({ job, users = [], myId = "", myName = "", accentDark
       </Stack>
       <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, minWidth: 0, lineHeight: 1.4 }}>
         {workers.map((w, k) => {
-          const me = (myId && w.userId === myId) || (myName && w.name === myName);
+          const me = slotIsMe(w.userId, w.name, { userId: myId, fname: myName });
           return (
             <Box key={w.userId || w.name} component="span" sx={{ fontWeight: me ? FW.bold : w.lead ? FW.semi : FW.medium, color: me ? accentDark : w.lead ? TEXT_MAIN : TEXT_SUB }}>
               {k ? ", " : ""}{w.name}{me ? " (คุณ)" : ""}

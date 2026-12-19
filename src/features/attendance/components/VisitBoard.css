@@ -55,6 +55,8 @@
 .visit-pill.done { color: var(--c-green-dark); background: var(--c-green-tint); }
 .visit-pill.continue { color: var(--c-amber-dark); background: var(--c-amber-tint); }
 .visit-pill.parts { color: var(--c-red-dark); background: var(--c-red-tint); }
+/* (19 ธ.ค. 2569) ทำต่อตามแผน — งานหลายวัน ไม่ใช่งานค้าง */
+.visit-pill.plan { color: var(--c-blue-dark); background: var(--c-blue-tint); }
 .visit-summary > div {
   display: -webkit-box;
   -webkit-box-orient: vertical;

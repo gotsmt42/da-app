@@ -33,7 +33,7 @@ import { PageHeader, EmptyState, INK, MUTED, PAGE_SX, ICON_BTN_SX } from "@/shar
 import AttendanceList, { AttendanceTable, AttendanceDetailDialog, AttendanceAvatarContext } from "../components/AttendanceList";
 import { hasValidAvatar } from "@/shared/utils/user";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
-import { ON_SITE_M } from "../attendanceMeta";
+import { ON_SITE_M, outMatchBadge } from "../attendanceMeta";
 import { initialViewMode } from "@/shared/ui/ViewToggle";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 
@@ -49,7 +49,14 @@ const PLACE_TEST = {
   gps: (r) => r.checkIn?.gps !== "ok",
   offsched: (r) => Boolean(r.offSchedule),
   pend: (r) => Boolean(r.hasPendingCorrection),
+  // ✅ (19 ธ.ค. 2569 ผู้ใช้: "หน้าสรุปของหัวหน้า: ใครออกงานห่างจุดเข้างาน ใครลงย้อนหลัง ใครยังไม่จบ")
+  outfar: (r) => r.checkOut?.gps === "ok" && outMatchBadge(r.checkOut, r.checkIn)?.tone === "warn",
+  late: (r) => Boolean(r.checkOut?.late),
 };
+/** แถบ "ต้องตรวจ" (หัวหน้า) — เฉพาะเรื่องที่มีจริง · กดแล้วกรองรายการ */
+const REVIEW = [
+  ["outfar", "ออกห่างจุดเข้างาน"], ["late", "ลงออกย้อนหลัง"], ["far", "เข้าห่างหน้างาน"], ["gps", "ไม่มี GPS"], ["pend", "รอแก้เวลา"],
+];
 
 /** 🎨 (17 ธ.ค. 2569 ผู้ใช้: "ดูโล่งๆ โล้นๆ … รวมทั้งหน้า" → "ใส่สีมาก็ดูรกไป") มือถือ: การ์ดสรุปพื้นขาวมีเงา
  *  บอกช่วงวัน + จำนวนคน/งาน · ตัวเลข 4 ช่องกดกรองได้ (แทนแถบป้ายเลื่อนข้างที่ตกขอบจอ) · ช่องที่เลือก = ฟ้าอ่อน ตัวน้ำเงิน (สีเลือกมาตรฐาน) */
@@ -77,8 +84,8 @@ function SummaryHero({ title, meta, items, value, onChange }) {
   );
 }
 
-const SHORT_RESULT = { all: "ทั้งหมด", open: "ยังไม่ออก", continue: "ยังไม่จบ", done: "งานจบ" };
-const RESULTS = [["all", "ทั้งหมด"], ["open", "ยังไม่ลงเวลาออก"], ["continue", "งานยังไม่จบ"], ["done", "งานจบ"]];
+const SHORT_RESULT = { all: "ทั้งหมด", open: "ยังไม่ออก", continue: "ยังไม่จบ", on_plan: "ตามแผน", done: "งานจบ" };
+const RESULTS = [["all", "ทั้งหมด"], ["open", "ยังไม่ลงเวลาออก"], ["continue", "งานยังไม่จบ"], ["on_plan", "ทำต่อตามแผน"], ["done", "งานจบ"]];
 function resultKey(row) {
   if (!row.checkOut?.at) return "open";
   return row.checkOut.result === "waiting_parts" ? "continue" : row.checkOut.result;
@@ -256,7 +263,7 @@ export default function AttendancePage() {
   const periodLabel = jobId ? "ทุกวันของงานนี้" : periodText(period.preset, from, to);
   const personName = person !== "all" ? (people.find((p) => p.id === person)?.name || "") : "";
   const filterLabel = [result !== "all" && RESULTS.find(([key]) => key === result)?.[1], personName ? `ผู้บันทึก: ${personName}` : (seeAll ? "ทุกคน" : ""), q.trim() ? `ค้นหา: ${q.trim()}` : "",
-    ({ on: "เฉพาะตรงหน้างาน", off: "เฉพาะตำแหน่งไม่ตรง", far: "เฉพาะห่างหน้างาน", gps: "เฉพาะไม่มี GPS", offsched: "เฉพาะนอกวันที่ลงตาราง", pend: "เฉพาะรอแก้เวลา" })[place] || "", includeClosed ? "รวมงานที่ปิดแล้ว" : ""].filter(Boolean).join(" · ");
+    ({ outfar: "เฉพาะออกห่างจุดเข้างาน", late: "เฉพาะลงออกย้อนหลัง", on: "เฉพาะตรงหน้างาน", off: "เฉพาะตำแหน่งไม่ตรง", far: "เฉพาะห่างหน้างาน", gps: "เฉพาะไม่มี GPS", offsched: "เฉพาะนอกวันที่ลงตาราง", pend: "เฉพาะรอแก้เวลา" })[place] || "", includeClosed ? "รวมงานที่ปิดแล้ว" : ""].filter(Boolean).join(" · ");
   const doExport = async () => {
     setExporting(true);
     try {
@@ -346,6 +353,8 @@ export default function AttendancePage() {
               <option value="gps">ไม่มี GPS ({matches.gps.length})</option>
               <option value="offsched">นอกวันนัด ({matches.offsched.length})</option>
               <option value="pend">รอแก้เวลา ({matches.pend.length})</option>
+              <option value="outfar">ออกงานห่างจุดเข้างาน ({matches.outfar.length})</option>
+              <option value="late">ลงเวลาออกย้อนหลัง ({matches.late.length})</option>
             </SelectField>
             <SelectField label="งานที่ปิดแล้ว" value={includeClosed ? "1" : "0"} onChange={(e) => setIncludeClosed(e.target.value === "1")} sx={{ minWidth: 150 }}>
               <option value="0">ไม่รวม</option>
@@ -372,6 +381,21 @@ export default function AttendancePage() {
             // 🎨 (17 ธ.ค. 2569 ผู้ใช้: "สีดูยาก ทับๆ กัน · จัดวางให้ดูง่าย") กล่องตัวเลขใหญ่ 4 สี → แถบป้ายแถวเดียว แบบเดียวกับหน้างานค้าง
             <FilterPills label="กรองผลหน้างาน" value={result} onChange={(key) => setResult(key === result ? "all" : key)} sx={{ mb: 1.5 }}
               items={RESULTS.map(([key, label]) => ({ key, label, count: totals[key] || 0 }))} />
+          )}
+          {rows !== null && seeAll && REVIEW.some(([k]) => matches[k].length) && (
+            <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 1.25, flexWrap: "wrap" }}>
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK, mr: 0.25 }}>ต้องตรวจ</Typography>
+              {REVIEW.filter(([k]) => matches[k].length).map(([k, label]) => {
+                const on = place === k;
+                return (
+                  <ButtonBase key={k} aria-pressed={on} onClick={() => setPlace(on ? "all" : k)}
+                    sx={{ height: 30, px: 1.1, gap: 0.6, borderRadius: 99, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi,
+                      border: `1px solid ${on ? C.blue : C.line}`, bgcolor: on ? C.blueSoft : C.white, color: on ? C.blue : C.text }}>
+                    {label}<Box component="span" sx={{ fontWeight: FW.bold, color: on ? C.blue : C.amberDark, fontVariantNumeric: "tabular-nums" }}>{matches[k].length}</Box>
+                  </ButtonBase>
+                );
+              })}
+            </Stack>
           )}
           <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} sx={{ mb: 1.25 }}>
             <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.sm, sm: FS.lg }, color: INK }} aria-live="polite">

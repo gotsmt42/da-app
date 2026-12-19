@@ -1,12 +1,44 @@
+import moment from "moment";
 import { isTodayJob } from "@/shared/utils/myJobAttention";
 import { isLegacyPreconfirmed } from "@/shared/utils/jobFlow";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 
 export function onTeam(e, me, fname) {
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+  const u = { userId: me, fname };
   return Boolean(me && (
-    String(e.resPerson || "") === me || (fname && e.team === fname) ||
-    (!e.team && !e.resPerson && (String(e.responsiblePersonId || "") === me || (fname && e.responsiblePerson === fname))) ||
-    (e.teamMembers || []).some(m => String(m?.userId || "") === me || (fname && m?.name === fname))
+    slotIsMe(e.resPerson, e.team, u) ||
+    (!e.team && !e.resPerson && slotIsMe(e.responsiblePersonId, e.responsiblePerson, u)) ||
+    (e.teamMembers || []).some((m) => slotIsMe(m?.userId, m?.name, u))
   ));
+}
+
+/**
+ * งานหลายวัน: ลำดับวันนี้ในแผน + วันเข้างานถัดไป (นับจากงานทุกวันในกลุ่มเดียวกัน jobGroupId เรียงตามวันเริ่ม)
+ * ✅ (19 ธ.ค. 2569 ผู้ใช้: "งานนี้ต้องเข้าหลายวัน ทำยังไงให้ดูง่าย" · "ต้องเข้าต่อตามแผน") — { label: "วันที่ 2 จาก 3", next: Date | null }
+ */
+export function planDay(eventId, groupId, events = [], onDay = "") {
+  // งานเดียวที่ลงช่วงหลายวัน (ไม่ได้แยกเป็นหลายงาน) — วันถัดไป = วันถัดจากวันที่เข้างาน ถ้ายังอยู่ในช่วงงาน
+  const self = events.find((e) => e && String(e._id) === String(eventId));
+  const span = () => {
+    if (!self?.end || !onDay) return { label: "", next: null };
+    // กติกาเดียวกับ scheduledAttendanceDays (CheckInOutPanel): งานทั้งวัน end = วันถัดจากวันสุดท้าย
+    const first = moment(self.start).utcOffset(7).startOf("day");
+    const last = moment(self.end).utcOffset(7).subtract(self.allDay ? 1 : 0, "day").startOf("day");
+    const total = last.diff(first, "days") + 1;
+    if (!(total > 1)) return { label: "", next: null };
+    const no = moment(`${onDay}T00:00:00+07:00`).diff(first, "days") + 1;
+    const next = moment(`${onDay}T00:00:00+07:00`).add(1, "day");
+    return {
+      label: no >= 1 && no <= total ? `วันที่ ${no} จาก ${total}` : "",
+      next: next.format("YYYY-MM-DD") <= last.format("YYYY-MM-DD") ? next.toDate() : null,
+    };
+  };
+  if (!groupId) return span();
+  const days = events.filter((e) => e && e.jobGroupId === groupId && !e.cancelledAt && !e.unscheduled).sort((a, b) => new Date(a.start) - new Date(b.start));
+  const i = days.findIndex((e) => String(e._id) === String(eventId));
+  if (days.length < 2 || i < 0) return span();
+  return { label: `วันที่ ${i + 1} จาก ${days.length}`, next: days[i + 1]?.start ? new Date(days[i + 1].start) : null };
 }
 
 export function dailyVisits(events, rows, user) {

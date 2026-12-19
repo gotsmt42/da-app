@@ -10,6 +10,7 @@ import AuthService from "@/shared/services/authService";
 import { startRealtime, stopRealtime } from "@/shared/realtime/realtimeClient";
 import useRealtime from "@/shared/realtime/useRealtime";
 import PermissionService from "@/shared/services/PermissionService";
+import { loadUsers } from "@/shared/utils/userDirectory";
 
 const AuthContext = createContext();
 
@@ -68,6 +69,8 @@ export const AuthProvider = ({ children }) => {
         if (!pushSyncedRef.current) {
           pushSyncedRef.current = true;
           PushService.syncSubscription();
+          // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") โหลดสมุดรายชื่อครั้งเดียวตอนเปิดแอป — ทุกหน้ารู้ว่าชื่อไหนซ้ำ (utils/personDirectory.js)
+          loadUsers();
         }
       }
     } else {

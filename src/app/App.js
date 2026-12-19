@@ -7,7 +7,10 @@ import "react-toastify/dist/ReactToastify.css";
 // ✅ ครอบทั้งแอปด้วยธีม MUI เพื่อบังคับให้คอมโพเนนต์ MUI ทุกตัวใช้ฟอนต์เดียวกับที่ตั้งไว้ใน index.css
 // (เดิมไม่มี ThemeProvider เลย คอมโพเนนต์ MUI จึงใช้ Roboto ของตัวเองอยู่ ดูเหตุผลเต็มที่ src/theme.js)
 import { ThemeProvider } from "@mui/material/styles";
+import { installSwipeDismiss } from "@/shared/ui/swipeDismiss";
 import theme from "./theme";
+
+installSwipeDismiss(); // ปัดแจ้งเตือนทิ้งได้ทั้งแอป
 
 /**
  * ⚠️ 3 ฟังก์ชันนี้ต้องอยู่ "นอกคอมโพเนนต์" — เดิมประกาศไว้ข้างในด้วย const ซึ่ง:
@@ -61,11 +64,15 @@ const App = () => {
   return (
     <ThemeProvider theme={theme}>
       <div className="dark">
+        {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "เมนูเด้งแจ้งเตือนให้ปัดเพื่อปิดได้ ไม่ใช่แค่กดปุ่ม x · ไม่บดบัง") ปัดซ้าย/ขวาปิดได้ · ปิดเองใน 4 วิ
+            (เดิมค้างจนกว่าจะกด ×) · แตะค้าง/ชี้ = หยุดนับ · แจ้งเตือนแบบอื่นปัดได้ด้วย shared/ui/swipeDismiss.js */}
         <ToastContainer
           position="top-center"
-          autoClose={false}
-          closeOnClick={false}
-          draggable={false}
+          autoClose={4000}
+          closeOnClick
+          pauseOnHover
+          draggable
+          draggablePercent={25}
           theme="colored"
           newestOnTop
         />

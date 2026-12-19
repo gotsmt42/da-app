@@ -10,6 +10,7 @@
 import { C } from "@/shared/theme";
 import moment from "moment";
 import { ackTracked } from "@/shared/utils/jobFlow";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 import { formatThai } from "@/shared/utils/thaiDate";
 
 const OPEN = ["กำลังรอยืนยัน", "ยืนยันแล้ว", "กำลังดำเนินการ"];
@@ -38,8 +39,10 @@ export function attentionOf(e, { userId, fname, todayCheckedIds }) {
   if (!e || e.unscheduled || e.department === "sales" || e.cancelledAt || !OPEN.includes(e.status) || e.closeRequested) return null;
   if (["pending", "rejected"].includes(e.approvalStatus)) return null;
   const me = String(userId || "");
-  const isResp = String(e.responsiblePersonId || "") === me || (fname && e.responsiblePerson === fname);
-  const isHead = String(e.resPerson || "") === me || (fname && e.team === fname);
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+  const u = { userId: me, fname };
+  const isResp = Boolean(me) && slotIsMe(e.responsiblePersonId, e.responsiblePerson, u);
+  const isHead = Boolean(me) && slotIsMe(e.resPerson, e.team, u);
   const hasResp = Boolean(e.responsiblePersonId || e.responsiblePerson);
   const canAck = hasResp ? isResp : isHead;
   if (canAck && e.status === "กำลังรอยืนยัน" && !e.ackDeclined?.userId) {
@@ -47,7 +50,7 @@ export function attentionOf(e, { userId, fname, todayCheckedIds }) {
     return acked ? "confirm" : "ack";
   }
   // 🔁 (4 พ.ย. 2569 ผู้ใช้: "ทุกคนต้องกดเข้างานเอง แยกเป็นบุคคล") ผู้ปฏิบัติงานทุกคน (หัวหน้าทีม + ลูกทีม) ได้รับการเตือนให้กดของตัวเอง
-  const isMember = (e.teamMembers || []).some((m) => String(m?.userId || "") === me || (fname && m?.name === fname));
+  const isMember = Boolean(me) && (e.teamMembers || []).some((m) => slotIsMe(m?.userId, m?.name, u));
   const headish = isHead || isMember || (!e.team && !e.resPerson && isResp);
   if (headish && ["ยืนยันแล้ว", "กำลังดำเนินการ"].includes(e.status) && todayCheckedIds && isTodayJob(e) && !todayCheckedIds.has(String(e._id))) {
     return "checkin";

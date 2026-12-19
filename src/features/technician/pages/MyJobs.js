@@ -570,9 +570,12 @@ export default function MyJobs() {
     try {
       await EventService.UpdateEvent(id, data);
       setEvents((prev) => prev.map((e) => (e._id !== id ? e : { ...e, ...data, activityLog: data.activityLog ?? e.activityLog })));
+      return true;
     } catch (err) {
       console.error(err);
-      setSnackbar({ open: true, msg: "บันทึกไม่สำเร็จ", severity: "error" });
+      // ✅ (19 ธ.ค. 2569) โชว์เหตุผลจริงจาก server (เดิม "บันทึกไม่สำเร็จ" เฉยๆ) · คืน false ให้ผู้เรียกไม่ทำขั้นต่อ
+      setSnackbar({ open: true, msg: err?.response?.data?.message || "บันทึกไม่สำเร็จ", severity: "error" });
+      return false;
     }
   }, []);
 
@@ -586,14 +589,31 @@ export default function MyJobs() {
   }, [events]);
 
   const handleStatusUpdate = useCallback(async (id, updates) => {
+    // 🐛 (19 ธ.ค. 2569 ผู้ใช้: "บางทีช่างกดขอปิดงานไม่ได้ ขึ้นไม่สำเร็จ")
+    //    • เดิมยิงทุกวันพร้อมกัน (Promise.all) — วันหนึ่งไม่ผ่าน = บางวันขอปิดแล้ว บางวันยังไม่ สถานะงานเดียวกันไม่ตรงกัน
+    //    • เดิมโชว์แค่ "บันทึกไม่สำเร็จ" — ช่างไม่รู้ว่าติดอะไร (เช่น ลูกทีมยังไม่บันทึกเข้างาน) · ตอนนี้โชว์เหตุผลจาก server
+    //    ทำวันที่กดก่อน ไม่ผ่าน = หยุด (คืน false ให้ผู้เรียกไม่ทำขั้นต่อ) · ผ่าน = ทำวันที่เหลือ
+    const ids = getGroupEventIds(id);
+    const ordered = [id, ...ids.filter((x) => x !== id)];
+    const done = [];
+    let errMsg = "";
     try {
-      const ids = getGroupEventIds(id);
-      await Promise.all(ids.map((gid) => EventService.UpdateEvent(gid, updates)));
-      setEvents((prev) => prev.map((e) => (ids.includes(e._id) ? { ...e, ...updates } : e)));
+      await EventService.UpdateEvent(ordered[0], updates);
+      done.push(ordered[0]);
     } catch (err) {
       console.error(err);
-      setSnackbar({ open: true, msg: "บันทึกไม่สำเร็จ", severity: "error" });
+      errMsg = err?.response?.data?.message || "บันทึกไม่สำเร็จ";
     }
+    if (done.length && ordered.length > 1) {
+      const rest = await Promise.allSettled(ordered.slice(1).map((gid) => EventService.UpdateEvent(gid, updates)));
+      rest.forEach((r, i) => {
+        if (r.status === "fulfilled") done.push(ordered[i + 1]);
+        else if (!errMsg) errMsg = `บางวันของงานนี้บันทึกไม่สำเร็จ — ${r.reason?.response?.data?.message || "ลองใหม่อีกครั้ง"}`;
+      });
+    }
+    if (done.length) setEvents((prev) => prev.map((e) => (done.includes(e._id) ? { ...e, ...updates } : e)));
+    if (errMsg) setSnackbar({ open: true, msg: errMsg, severity: "error" });
+    return done.includes(id);
   }, [getGroupEventIds]);
 
   const handleDeleteFile = useCallback(async (eventId, type, fileId) => {
@@ -730,10 +750,8 @@ export default function MyJobs() {
                 </Box>
               ))}
             </Stack>
-            {/* 🔁 (17 ธ.ค. 2569 ทบทวนเมนู) ปุ่มลงเวลาอยู่บนหัวเพจ (เดิมเป็นแถวปุ่มเหนือหัวเพจ ดูหลุดชุด) ·
-                "งานค้างและยังไม่จบ" เปิดจากเมนูงาน — หน้านี้มีแถบ "ค้าง" ของตัวเองอยู่แล้ว */}
-            <Button component={Link} to="/time-clock" variant="contained" disableElevation startIcon={<AppIcon.TimeClock sx={{ fontSize: 18 }} />}
-              sx={{ height: 36, px: 1.5, borderRadius: 2, fontWeight: FW.bold, whiteSpace: "nowrap" }}>ลงเวลา</Button>
+            {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปุ่มลงเวลาคืออะไร จำเป็นต้องมีไหม") เอาปุ่ม "ลงเวลา" ออก — ซ้ำกับปุ่มบนหัวเว็บ/เมนูล่าง
+                และแต่ละงานมีปุ่มรับทราบ/เข้างาน/ออกงานของตัวเองอยู่แล้ว */}
             <Tooltip title="ประวัติเข้างาน"><IconButton component={Link} to="/attendance" aria-label="ประวัติเข้างาน" sx={ICON_BTN_SX}><AppIcon.Attendance sx={{ fontSize: 18 }} /></IconButton></Tooltip>
             <Tooltip title="รีเฟรช"><IconButton onClick={() => fetchJobs()} sx={ICON_BTN_SX}><Refresh sx={{ fontSize: 18 }} /></IconButton></Tooltip>
           </>

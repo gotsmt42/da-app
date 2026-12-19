@@ -95,8 +95,11 @@ export function buildWorkerEntries(events = [], attendance = []) {
       });
       const ids = new Set(x.sessions.map((r) => String(r._id)));
       const member = x.sessions.flatMap((r) => r.teamMembers || []).find((m) => m?.name === name);
+      // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") คนที่ผูกรหัส (ลูกทีม หรือหัวหน้าทีม) = ดูรหัสอย่างเดียว · ไม่มีรหัสค่อยเทียบชื่อ
+      const headId = x.sessions.find((r) => r.team === name && r.resPerson)?.resPerson;
+      const pid = member?.userId || headId || "";
       const checkIns = [...ids].flatMap((id) => attByEvent.get(id) || [])
-        .filter((a) => a.checkIn?.at && ((member?.userId && String(a.userId) === String(member.userId)) || sameName(a.userName, name)))
+        .filter((a) => a.checkIn?.at && (pid ? String(a.userId) === String(pid) : sameName(a.userName, name)))
         .map((a) => a.checkIn.at)
         .sort();
       out.push({

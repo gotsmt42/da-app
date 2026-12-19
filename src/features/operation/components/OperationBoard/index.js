@@ -125,6 +125,7 @@ import { initialViewMode } from "@/shared/ui/ViewToggle";
 import ExportExcelButton, { ExcelIcon } from "@/shared/ui/ExportExcelButton";
 import InvoiceBillingBar from "@/features/finance/components/InvoiceBillingBar";
 import MentionInput from "@/shared/components/comments/MentionInput";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 import { MentionText } from "@/shared/components/comments/RecordComments";
 
 /** แถวใบเสนอราคาแยกที่อิงงานนี้ (เต็มความกว้างของกริดการ์ดเอกสาร) — ไม่มีใบ = ไม่วาดแถว (ไม่เหลือช่องว่าง) */
@@ -1900,8 +1901,8 @@ const EventRowCard = ({
                     </InfoLine>
                   )}
                   {event.department !== "sales" && (() => {
-                    const responsible = (currentUser?.userId && String(event.responsiblePersonId || "") === String(currentUser.userId))
-                      || (currentUser?.fname && event.responsiblePerson === currentUser.fname);
+                    // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+                    const responsible = slotIsMe(event.responsiblePersonId, event.responsiblePerson, currentUser);
                     const canVisit = Boolean(onStatusUpdate) && (isAdminOrManager || (responsible && event.status !== "ดำเนินการเสร็จสิ้น"));
                     const hasWorkers = workersOfRows([event]).length > 0;
                     return (
@@ -3538,18 +3539,31 @@ const Operation = () => {
   }, [events]);
 
   const handleStatusUpdate = useCallback(async (id, updates) => {
+    // 🐛 (19 ธ.ค. 2569 ผู้ใช้: "บางทีช่างกดขอปิดงานไม่ได้ ขึ้นไม่สำเร็จ")
+    //    • เดิมยิงทุกวันพร้อมกัน (Promise.all) — วันหนึ่งไม่ผ่าน = บางวันขอปิดแล้ว บางวันยังไม่ สถานะงานเดียวกันไม่ตรงกัน
+    //    • เดิมโชว์แค่ "เปลี่ยนสถานะไม่สำเร็จ" — ช่างไม่รู้ว่าติดอะไร (เช่น ลูกทีมยังไม่บันทึกเข้างาน) · ตอนนี้โชว์เหตุผลจาก server
+    //    ทำวันที่กดก่อน ไม่ผ่าน = หยุด (คืน false ให้ผู้เรียกไม่ทำขั้นต่อ) · ผ่าน = ทำวันที่เหลือ
+    const ids = getGroupEventIds(id);
+    const ordered = [id, ...ids.filter((x) => x !== id)];
+    const done = [];
+    let errMsg = "";
     try {
-      const ids = getGroupEventIds(id);
-      await Promise.all(ids.map(gid => EventService.UpdateEvent(gid, updates)));
-      setEvents(prev => prev.map(e => (ids.includes(e._id) ? { ...e, ...updates } : e)));
-      return true;
+      await EventService.UpdateEvent(ordered[0], updates);
+      done.push(ordered[0]);
     } catch (err) {
       console.error(err);
-      // ✅ ตอนนี้ backend ปฏิเสธ (403) การเปลี่ยนเป็น "ดำเนินการเสร็จสิ้น" สำหรับงานที่ยังรออนุมัติ
-      // (ดู PUT /:id operational guard) — เดิม error หายเงียบๆ ไม่มีอะไรบอกผู้ใช้เลยว่าทำไมสถานะไม่เปลี่ยน
-      setSnackbar({ open: true, msg: err?.response?.data?.message || "เปลี่ยนสถานะไม่สำเร็จ", severity: "error" });
-      return false;
+      errMsg = err?.response?.data?.message || "เปลี่ยนสถานะไม่สำเร็จ";
     }
+    if (done.length && ordered.length > 1) {
+      const rest = await Promise.allSettled(ordered.slice(1).map((gid) => EventService.UpdateEvent(gid, updates)));
+      rest.forEach((r, i) => {
+        if (r.status === "fulfilled") done.push(ordered[i + 1]);
+        else if (!errMsg) errMsg = `บางวันของงานนี้บันทึกไม่สำเร็จ — ${r.reason?.response?.data?.message || "ลองใหม่อีกครั้ง"}`;
+      });
+    }
+    if (done.length) setEvents((prev) => prev.map((e) => (done.includes(e._id) ? { ...e, ...updates } : e)));
+    if (errMsg) setSnackbar({ open: true, msg: errMsg, severity: "error" });
+    return done.includes(id);
   }, [getGroupEventIds]);
 
   // ✅ แก้ไขวันที่เข้างาน — ต่างจาก handleStatusUpdate ตรงที่แก้ "เฉพาะวันนั้น" (id เดียว) ไม่ใช่ทั้งกลุ่ม

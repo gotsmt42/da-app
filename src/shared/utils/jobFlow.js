@@ -5,6 +5,14 @@
  * ฝั่ง server: routes/calendarEvent/jobflow.js · models/Events.js
  */
 import moment from "moment";
+import { slotIsMe } from "@/shared/utils/personDirectory";
+
+// 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ชื่อซ้ำแล้วระบบงง … เปลี่ยนเลยให้มันสมบูรณ์") ทุกตัวเช็ค "ช่องคนในงานคือฉันไหม" ใช้กติกาเดียวกับ server
+//    ช่องที่ผูกรหัส = ดูรหัส · งานเก่าไม่มีรหัส = ดูชื่อ (utils/personDirectory.js · server: utils/personMatch.js)
+const meOf = (userId, fname) => ({ userId: String(userId || ""), fname });
+const headIs = (ev, userId, fname) => slotIsMe(ev?.resPerson, ev?.team, meOf(userId, fname));
+const respIs = (ev, userId, fname) => slotIsMe(ev?.responsiblePersonId, ev?.responsiblePerson, meOf(userId, fname));
+const memberIs = (ev, userId, fname) => (ev?.teamMembers || []).some((m) => slotIsMe(m?.userId, m?.name, meOf(userId, fname)));
 
 export const FOLLOW_UP_REASONS = [
   { key: "รออะไหล่", hint: "ต้องสั่งของ/รอของเข้า", owner: "แอดมิน/ผู้ประสานงาน" },
@@ -74,8 +82,8 @@ export const isAckedBy = (ev, userId) => acksOf(ev).some((a) => String(a.userId)
 export const needsMyAction = (ev, userId, fname) => {
   if (!ev || ev.unscheduled || isClosedJob(ev) || ev.closeRequested || ["pending", "rejected"].includes(ev.approvalStatus)) return false;
   const uid = String(userId || "");
-  const isResp = String(ev.responsiblePersonId || "") === uid || (fname && ev.responsiblePerson === fname);
-  const isHead = String(ev.resPerson || "") === uid || (fname && ev.team === fname);
+  const isResp = Boolean(uid) && respIs(ev, uid, fname);
+  const isHead = Boolean(uid) && headIs(ev, uid, fname);
   const hasResp = Boolean(ev.responsiblePersonId || ev.responsiblePerson);
   const canAck = hasResp ? isResp : isHead;
   if (canAck && ev.status === "กำลังรอยืนยัน" && ackTracked(ev) && !ev.ackDeclined?.userId) return true;
@@ -87,26 +95,20 @@ export const needsMyAction = (ev, userId, fname) => {
  * ✅ (11 ต.ค. 2569 ผู้ใช้: "ภาพรวมงาน/รอบเข้างานที่ต้องนัด ให้แสดงแค่ของผู้รับผิดชอบ")
  * ฉันเป็น "ผู้รับผิดชอบงาน" นี้ไหม (ไม่นับหัวหน้าทีม/ลูกทีม) — ใช้กับสรุปความรับผิดชอบ (สัญญา/รอบเข้างาน)
  */
-export const isResponsibleOf = (ev, userId, fname) =>
-  Boolean(ev) && (String(ev.responsiblePersonId || "") === String(userId || "x") || (Boolean(fname) && ev.responsiblePerson === fname));
+export const isResponsibleOf = (ev, userId, fname) => Boolean(ev) && respIs(ev, userId, fname);
 
 /**
  * ✅ (11 ต.ค. 2569 ผู้ใช้: "หน้างานของฉัน ให้แสดงตามเงื่อนไข มีชื่อเป็นผู้รับผิดชอบ หรือ หัวหน้าทีม")
  * ฉันเป็นผู้รับผิดชอบ หรือหัวหน้าทีมเข้างาน (ไม่นับลูกทีม)
  */
 export const isRespOrHead = (ev, userId, fname) =>
-  isResponsibleOf(ev, userId, fname) || (Boolean(ev) && (String(ev.resPerson || "") === String(userId || "x") || (Boolean(fname) && ev.team === fname)));
+  isResponsibleOf(ev, userId, fname) || (Boolean(ev) && headIs(ev, userId, fname));
 
 /** คนที่ได้รับมอบหมายงานนี้ (หัวหน้าทีม · ลูกทีม · ผู้รับผิดชอบ) */
 export const isParticipant = (ev, userId, fname) => {
   const uid = String(userId || "");
   if (!ev || !uid) return false;
-  return (
-    String(ev.resPerson || "") === uid ||
-    String(ev.responsiblePersonId || "") === uid ||
-    (fname && (ev.team === fname || ev.responsiblePerson === fname)) ||
-    (ev.teamMembers || []).some((m) => String(m?.userId || "") === uid || (fname && m?.name === fname))
-  );
+  return headIs(ev, uid, fname) || respIs(ev, uid, fname) || memberIs(ev, uid, fname);
 };
 
 /** ครบกำหนด: { label, overdue, daysLeft } หรือ null */

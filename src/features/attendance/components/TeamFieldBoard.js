@@ -30,7 +30,7 @@ const time = (d) => bkk(d).format("HH:mm");
 
 /** จัดกลุ่มบันทึกเป็นสถานะสำหรับหัวหน้า — แยกออกมาให้ทดสอบได้ */
 export function fieldStatus(rows = [], today = bkk(new Date()).format("YYYY-MM-DD")) {
-  const groups = { working: [], done: [], continue: [], waiting_parts: [], forgot: [] };
+  const groups = { working: [], done: [], on_plan: [], continue: [], waiting_parts: [], forgot: [] };
   rows.forEach((r) => {
     if (!r?.checkIn?.at) return;
     const day = bkk(r.checkIn.at).format("YYYY-MM-DD");
@@ -40,6 +40,7 @@ export function fieldStatus(rows = [], today = bkk(new Date()).format("YYYY-MM-D
     if (!out) groups.working.push(r);
     else if (r.checkOut.result === "continue") groups.continue.push(r);
     else if (r.checkOut.result === "waiting_parts") groups.waiting_parts.push(r);
+    else if (r.checkOut.result === "on_plan") groups.on_plan.push(r);
     else groups.done.push(r);
   });
   return groups;
@@ -50,6 +51,7 @@ const TILES = [
   { key: "continue", label: "ยังไม่จบ", color: C.amber },
   { key: "forgot", label: "ลืมออกงาน", color: C.amber },
   { key: "working", label: "ทำงานอยู่", color: C.blue },
+  { key: "on_plan", label: "ทำต่อตามแผน", color: C.blue },
   { key: "done", label: "งานจบ", color: C.green },
 ];
 const ATTENTION = ["waiting_parts", "continue", "forgot"];
@@ -62,7 +64,7 @@ function statusOf(r, key) {
   return { color: res?.color || C.sub, label: res?.label || "ออกงานแล้ว", note };
 }
 
-function Row({ r, k, onOpen }) {
+function Row({ r, k, onOpen, pill = true, desk = false }) {
   const s = statusOf(r, k);
   const job = [r.job?.title, r.job?.system].filter(Boolean).join(" · ") || (r.jobLabel || "งาน").split(" · ")[0];
   return (
@@ -74,18 +76,21 @@ function Row({ r, k, onOpen }) {
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{r.userName || "ช่าง"}</Typography>
         <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.4 }}>
-          {time(r.checkIn.at)}{r.checkOut?.at ? ` → ${time(r.checkOut.at)}` : ""} · {r.job?.site || r.job?.company || job}
+          {desk && k === "forgot" ? `เข้า ${bkk(r.checkIn.at).format("D MMM HH:mm")}` : time(r.checkIn.at)}{r.checkOut?.at ? ` → ${time(r.checkOut.at)}` : ""} · {r.job?.site || r.job?.company || job}
         </Typography>
       </Box>
-      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", height: 22, px: 0.9, borderRadius: 99, flexShrink: 0,
-        bgcolor: alpha(s.color, 0.1), color: s.color, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
-        {s.label}
-      </Box>
+      {pill && (
+        <Box component="span" sx={{ display: "inline-flex", alignItems: "center", height: 22, px: 0.9, borderRadius: 99, flexShrink: 0,
+          bgcolor: alpha(s.color, 0.1), color: s.color, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
+          {s.label}
+        </Box>
+      )}
     </ButtonBase>
   );
 }
 
-export default function TeamFieldBoard({ userData, sx }) {
+/** @param desk 🔁 (19 ธ.ค. 2569 ผู้ใช้: "แก้แค่ของหน้าจอคอมก่อน") หน้าแรกจอคอม — ป้ายไม่ซ้ำทุกแถว · ลืมออกงานบอกวันที่ · หัวไม่ขึ้น "0 คน" (มือถือคงเดิม) */
+export default function TeamFieldBoard({ userData, sx, desk = false }) {
   const allowed = can(userData, "viewAllJobs") || can(userData, "approveJobs");
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -116,9 +121,11 @@ export default function TeamFieldBoard({ userData, sx }) {
   const attention = ATTENTION.flatMap((k) => g[k].map((r) => [r, k]));
   const active = pick || (attention.length ? "attention" : "all");
   const list = active === "attention" ? attention
-    : active === "all" ? [...ATTENTION, "working", "done"].flatMap((k) => g[k].map((r) => [r, k]))
+    : active === "all" ? [...ATTENTION, "working", "on_plan", "done"].flatMap((k) => g[k].map((r) => [r, k]))
       : g[active].map((r) => [r, active]);
 
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "หน้าแรกดูรก") ทุกแถวสถานะเดียวกัน (เช่น ลืมออกงานล้วน) = ไม่ต้องมีป้ายซ้ำทุกแถว — ป้ายกรองด้านบนบอกแล้ว
+  const mixed = !desk || new Set(list.slice(0, SHOW).map(([, k]) => k)).size > 1;
   return (
     // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ปรับหน้าแรกด้วย มันดูรก กินพื้นที่ไป") หัวบรรทัดเดียว (ไม่มีไอคอนวงกลม/คำอธิบาย)
     //    ตัวเลข 5 กล่องใหญ่ → ป้ายเล็กแถวเดียว เฉพาะสถานะที่มีจริง (กดกรองได้) · รายการแค่ 3 คน
@@ -126,7 +133,12 @@ export default function TeamFieldBoard({ userData, sx }) {
       <Stack direction="row" alignItems="center" gap={1}>
         <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>หน้างานวันนี้</Typography>
         <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.muted }}>
-          {total ? `${new Set([...g.working, ...g.done, ...g.continue, ...g.waiting_parts].map((r) => String(r.userId))).size} คน` : "ยังไม่มีช่างลงเวลา"}
+          {/* 🔁 (19 ธ.ค. 2569) เดิมขึ้น "0 คน" ทั้งที่มีรายการลืมออกงานเต็ม — ดูขัดกัน */}
+          {(() => {
+            const n = new Set([...g.working, ...g.done, ...g.continue, ...g.waiting_parts, ...g.on_plan].map((r) => String(r.userId))).size;
+            if (!desk) return total ? `${n} คน` : "ยังไม่มีช่างลงเวลา";
+            return n ? `ลงเวลาวันนี้ ${n} คน` : "วันนี้ยังไม่มีช่างลงเวลา";
+          })()}
         </Typography>
         <ButtonBase component={Link} to="/attendance" sx={{ flexShrink: 0, gap: 0.1, pl: 0.75, pr: 0.25, minHeight: 30, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, "&:hover": { bgcolor: C.blueSoft } }}>
           ทั้งหมด<ChevronRightRounded sx={{ fontSize: 18 }} />
@@ -151,7 +163,7 @@ export default function TeamFieldBoard({ userData, sx }) {
           </Stack>
           {list.length > 0 && (
             <Box sx={{ mt: 0.75 }}>
-              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
+              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} pill={mixed} desk={desk} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
               {list.length > SHOW && (
                 <ButtonBase component={Link} to="/attendance" sx={{ width: "100%", minHeight: 36, mt: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, "&:hover": { bgcolor: C.blueSoft } }}>
                   ดูอีก {list.length - SHOW} คน

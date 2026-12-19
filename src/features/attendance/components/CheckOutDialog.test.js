@@ -82,10 +82,10 @@ it("forgotten check-out from an earlier day asks for the real time on that day",
   fireEvent.change(screen.getByLabelText(/วันนี้ทำอะไร/), { target: { value: "ตรวจปั๊ม" } });
   fireEvent.click(screen.getByText("งานจบ"));
   expect(confirm("ยืนยันเวลาออกงาน").disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText(/เวลาออกงานจริง/), { target: { value: "08:00" } });
-  expect(screen.getAllByText(/ต้องหลังเวลาเข้างาน/).length).toBeGreaterThan(0);
-  expect(confirm("ยืนยันเวลาออกงาน").disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText(/เวลาออกงานจริง/), { target: { value: "17:30" } });
+  // 🔁 (19 ธ.ค. 2569) เลือกเวลาแบบไทย 24 ชม. (ThaiTimePicker) — ปุ่มเวลาด่วนแสดงเฉพาะเวลาหลังเข้างาน
+  expect(screen.getAllByText(/เวลาออกงานจริง/).length).toBeGreaterThan(0);
+  expect(screen.queryByRole("button", { name: "08:00" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "17:30" }));
   fireEvent.click(confirm("ยืนยันเวลาออกงาน"));
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   const body = AttendanceService.checkOut.mock.calls[0][1];

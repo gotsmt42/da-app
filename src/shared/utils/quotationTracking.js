@@ -85,6 +85,8 @@ export const getFollowUpInfo = (event) => {
 // sent:         ส่ง/ติดตามไปแล้ว ยังไม่ถึงกำหนดติดตามรอบถัดไป
 // approved / rejected / revising: ตรงกับ quotationStatus
 export const resolveQuotationGroup = (event) => {
+  // 🆕 (19 ธ.ค. 2569) ยกเลิกการติดตาม — ตัดสินก่อนทุกอย่าง (แม้ยังไม่มีไฟล์) · ไม่นับติดตาม/ไม่เตือน
+  if (event.quotationStatus === "cancelled") return "cancelled";
   // 🔗 (11 ธ.ค. 2569) ผูกใบเสนอราคาในระบบ (เอกสารขาย) แล้ว = มีใบแล้ว เท่ากับแนบไฟล์
   const hasFiles = (event.quotationFiles?.length || 0) > 0 || Boolean(event.quotationLinked);
   if (!hasFiles) return event.quotationApplicable === true ? "waiting_file" : "";
@@ -108,6 +110,8 @@ export const QUOTE_STATUS = {
   revising: { label: "รอแนบใบเสนอราคาฉบับแก้ไข", short: "รอฉบับแก้ไข", color: C.purple },
   approved: { label: "ได้งาน", short: "ได้งาน", color: C.green },
   rejected: { label: "ไม่ได้งาน", short: "ไม่ได้งาน", color: C.red }, // ผู้ใช้: ไม่ได้งาน = แดง · ได้งาน = เขียว
+  // 🆕 (19 ธ.ค. 2569 ผู้ใช้: "ให้มีปุ่มลบหรือยกเลิกรายการ เพราะบางทีการอัพเดตไม่ทัน") — กู้คืนได้
+  cancelled: { label: "ยกเลิกการติดตาม", short: "ยกเลิก", color: C.muted },
 };
 
 /**

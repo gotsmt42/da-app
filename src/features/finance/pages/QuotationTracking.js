@@ -24,9 +24,9 @@ import { alpha } from "@mui/material/styles";
 import {
   Box, Stack, Typography, TextField, InputAdornment, IconButton, Chip, Avatar, Tooltip, Skeleton, CircularProgress, Snackbar, Alert,
   Button, Dialog, DialogTitle, DialogContent, DialogActions, useMediaQuery, Pagination, Checkbox, FormControlLabel,
-  Collapse, Drawer, 
+  Collapse, Drawer, Menu, MenuItem, ListItemIcon, ListItemText, Divider,
 } from "@mui/material";
-import { SearchRounded as Search, CloseRounded as Close, RefreshRounded as Refresh, RequestQuoteRounded as RequestQuote, SendRounded as Send, CheckCircleRounded as CheckCircle, CancelRounded as Cancel, AutorenewRounded as Autorenew, HourglassTopRounded as HourglassTop, WarningAmberRounded as WarningAmber, ChevronRightRounded as ChevronRight, AttachFileRounded as AttachFile, ChatRounded as Chat, OpenInNewRounded as OpenInNew, HistoryRounded as History, AppsRounded as Apps, DescriptionRounded as Description, EditRounded as Edit, PhoneRounded as Phone, EmailRounded as Email, EventRepeatRounded as EventRepeat, UndoRounded as Undo, SaveRounded as Save, InsightsRounded as Insights, ExpandMoreRounded as ExpandMore, CheckRounded as Check } from "@mui/icons-material";
+import { SearchRounded as Search, CloseRounded as Close, RefreshRounded as Refresh, RequestQuoteRounded as RequestQuote, SendRounded as Send, CheckCircleRounded as CheckCircle, CancelRounded as Cancel, AutorenewRounded as Autorenew, HourglassTopRounded as HourglassTop, WarningAmberRounded as WarningAmber, ChevronRightRounded as ChevronRight, AttachFileRounded as AttachFile, ChatRounded as Chat, OpenInNewRounded as OpenInNew, HistoryRounded as History, AppsRounded as Apps, DescriptionRounded as Description, EditRounded as Edit, PhoneRounded as Phone, EmailRounded as Email, EventRepeatRounded as EventRepeat, UndoRounded as Undo, SaveRounded as Save, InsightsRounded as Insights, ExpandMoreRounded as ExpandMore, CheckRounded as Check, BlockRounded as Block, RestoreRounded as Restore, MoreHorizRounded as MoreHoriz, VisibilityRounded as Visibility, FactCheckRounded as FactCheckIcon } from "@mui/icons-material";
 
 import useRealtime from "@/shared/realtime/useRealtime";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -79,8 +79,9 @@ const STATUS = {
   waiting_file: { ...QUOTE_STATUS.waiting_file, short: "รอไฟล์", icon: AttachFile },
   approved: { ...QUOTE_STATUS.approved, icon: CheckCircle },
   rejected: { ...QUOTE_STATUS.rejected, icon: Cancel },
+  cancelled: { ...QUOTE_STATUS.cancelled, icon: Block },
 };
-const STATUS_ORDER = ["follow_up", "sent", "revising", "not_sent", "waiting_file", "approved", "rejected"];
+const STATUS_ORDER = ["follow_up", "sent", "revising", "not_sent", "waiting_file", "approved", "rejected", "cancelled"];
 const OPEN = ["follow_up", "sent", "revising", "not_sent", "waiting_file"];
 const CHANNELS = [
   { value: "phone", label: "โทรศัพท์" },
@@ -314,6 +315,7 @@ const ACTION = {
   waiting_file: { label: "แนบไฟล์", primary: true },
   approved: { label: "ดู" },
   rejected: { label: "ดู" },
+  cancelled: { label: "ดู" },
 };
 // 🔁 (29 พ.ย. 2569 ผู้ใช้: "แก้ไขสีสันให้มันดูคลีน มองง่าย และจัดวางให้ใช้ง่าย สวยงาม")
 //    เดิม 9 คอลัมน์ · แดงซ้ำ 3 จุดต่อแถว (ขอบซ้าย + "เลยกำหนด" + ป้ายสถานะ) · ปุ่มฟ้าทุกแถว · "ยังไม่ระบุ" ส้ม → ทั้งตารางดูรก
@@ -327,6 +329,55 @@ const QuoteFileBtn = ({ files, onPreview, sx }) => (
     <AttachFile sx={{ fontSize: 13 }} />เปิดไฟล์{files.length > 1 ? ` (${files.length})` : ""}
   </Box>
 );
+// ─── เมนู ⋯ ต่อแถว (ตาราง + การ์ดมือถือ ชุดเดียวกัน) ────────────────────────────────
+// 🆕 (19 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมทำให้มันมีปุ่ม more ให้มีรายการที่สามารถดำเนินการได้ง่าย สอดคล้อง และครบถ้วน")
+//    รายการตามสถานะ = ปุ่มเดียวกับในหน้ารายละเอียด (กดแล้วเปิดหน้ารายละเอียดตรงขั้นนั้นเลย) · ยกเลิก/กู้คืน 🔒 เฉพาะ admin ขึ้นไป
+//    ⚠️ Menu อยู่ใน portal แต่ event ยัง bubble ถึงแถว (React) → หยุดที่ตัว Menu ไม่ให้แถวเปิดหน้ารายละเอียดซ้อน
+const RowMenu = ({ job, isFinance, onOpen, onPreview, onCancel, onRestore, sx }) => {
+  const navigate = useNavigate();
+  const [el, setEl] = useState(null);
+  const a = job.anchor;
+  const k = job.groupKey;
+  const req = reqOf(a);
+  const files = quoteFilesOf(a);
+  const go = (fn) => () => { setEl(null); fn(); };
+  const items = [];
+  const add = (key, icon, label, fn, color) => items.push({ key, icon, label, fn, color });
+  if (req) add("req", <FactCheckIcon />, isFinance ? `ตรวจคำขอ: ${reqLabel(req)}` : "ดูคำขอที่ส่งไว้", () => onOpen(job), REQ_COLOR);
+  if ((k === "sent" || k === "follow_up") && !req) {
+    add("follow", <EventRepeat />, "บันทึกการติดตาม", () => onOpen(job, { focus: "follow" }));
+    add("approve", <CheckCircle sx={{ color: C.green }} />, isFinance ? "บันทึกผล: ได้งาน" : "ขอบันทึก ได้งาน", () => onOpen(job, { decision: "approve" }));
+    add("reject", <Cancel sx={{ color: C.red }} />, isFinance ? "บันทึกผล: ไม่ได้งาน" : "ขอบันทึก ไม่ได้งาน", () => onOpen(job, { decision: "reject" }));
+  }
+  if (k === "waiting_file" || k === "revising") add("attach", <AttachFile />, k === "revising" ? "แนบใบเสนอราคาฉบับแก้ไข" : "แนบไฟล์ใบเสนอราคา", () => onOpen(job, { focus: "files" }));
+  if ((k === "approved" || k === "rejected") && isFinance) add("reset", <Undo />, "แก้ผล (ย้อนกลับไปติดตาม)", () => onOpen(job, { decision: "reset" }));
+  const main = items.length;
+  add("detail", <Visibility />, "ดูรายละเอียด", () => onOpen(job));
+  if (files.length && onPreview) add("file", <Description />, `เปิดไฟล์ใบเสนอราคา${files.length > 1 ? ` (${files.length})` : ""}`, () => onPreview(files[files.length - 1].fileUrl, files[files.length - 1].fileName));
+  if (!a.quoteOnly) add("job", <OpenInNew />, "เปิดงานในหน้าการดำเนินงาน", () => navigate(`/operation/${a._id}`));
+  const view = items.length;
+  if (isFinance && !a.quoteOnly && k === "cancelled" && onRestore) add("restore", <Restore />, "กู้คืนการติดตาม", () => onRestore(job), C.blue);
+  if (isFinance && !a.quoteOnly && k !== "cancelled" && onCancel) add("cancel", <Block />, "ยกเลิกการติดตาม", () => onCancel(job), C.red);
+  return (
+    <>
+      <IconButton size="small" aria-label="ตัวเลือกเพิ่มเติม" aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); setEl(e.currentTarget); }}
+        sx={{ color: el ? C.blue : TEXT_SUB, bgcolor: el ? C.fill : "transparent", "&:hover": { bgcolor: C.fill, color: C.text }, ...sx }}>
+        <MoreHoriz sx={{ fontSize: 20 }} />
+      </IconButton>
+      <Menu anchorEl={el} open={!!el} onClose={() => setEl(null)} onClick={(e) => e.stopPropagation()}
+        anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
+        slotProps={{ paper: { sx: { mt: 0.5, minWidth: 236, borderRadius: 2.5, border: `1px solid ${BORDER}`, boxShadow: SOFT_SHADOW } } }}>
+        {items.flatMap((it, i) => [
+          (i === main && main > 0) || (i === view && view < items.length) ? <Divider key={`d${i}`} sx={{ my: "4px !important" }} /> : null,
+          <MenuItem key={it.key} onClick={go(it.fn)} sx={{ minHeight: 40, px: 1.75, color: it.color || C.text, "& .MuiListItemIcon-root": { minWidth: 32, color: it.color || TEXT_SUB }, "& svg": { fontSize: 19 } }}>
+            <ListItemIcon>{it.icon}</ListItemIcon>
+            <ListItemText primaryTypographyProps={{ fontSize: FS.base, fontWeight: it.color ? FW.semi : FW.medium }}>{it.label}</ListItemText>
+          </MenuItem>,
+        ])}
+      </Menu>
+    </>
+  );
+};
 const StatusPill = ({ m, sx }) => (
   <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, height: 24, px: 1, borderRadius: 99, whiteSpace: "nowrap",
     bgcolor: alpha(m.color, 0.08), color: m.color, fontSize: FS.xs, fontWeight: FW.semi, ...sx }}>
@@ -339,7 +390,7 @@ const ownNos = (a) => {
   return quoteNos(a).filter((n) => !sys.has(n));
 };
 const sysQuotes = (a) => (a?.salesDocLinks || []).filter((l) => l.docType === "quotation" && l.status !== "cancelled");
-const DesktopTable = ({ jobs, onOpen, onPreview, onPeek }) => {
+const DesktopTable = ({ jobs, onOpen, onPreview, onPeek, isFinance, onCancel, onRestore }) => {
   const th = { textAlign: "left", fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB, px: 1.5, py: 1, borderBottom: `1px solid ${BORDER}`, whiteSpace: "nowrap", bgcolor: C.surface };
   const td = { fontSize: FS.base, color: C.text, px: 1.5, py: 1.25, borderBottom: `1px solid ${C.fill}`, verticalAlign: "top" };
   const sub = { fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.5 };
@@ -423,7 +474,8 @@ const DesktopTable = ({ jobs, onOpen, onPreview, onPeek }) => {
                         ...(act.primary ? { color: actColor, "&:hover": { bgcolor: alpha(actColor, 0.14) } } : { color: TEXT_SUB, border: "1px solid transparent", "&:hover": { bgcolor: C.fill } }) }}>
                       {act.label}
                     </Button>
-                    <ChevronRight sx={{ color: C.lineStrong, fontSize: 20 }} />
+                    {/* 🆕 (19 ธ.ค. 2569) ⋯ ทุกการทำงานของแถว — แทนไอคอนยกเลิก + ลูกศรเดิม */}
+                    <RowMenu job={job} isFinance={isFinance} onOpen={onOpen} onPreview={onPreview} onCancel={onCancel} onRestore={onRestore} />
                   </Stack>
                 </Box>
               </Box>
@@ -438,7 +490,7 @@ const DesktopTable = ({ jobs, onOpen, onPreview, onPeek }) => {
 // ─── การ์ด (มือถือ) ───────────────────────────────────────────────────────────
 // 🔁 (19 ต.ค. 2569 ผู้ใช้: "หน้าจอมือถือด้วย ให้สอดคล้อง") — ข้อมูลชุดเดียวกับตาราง เรียงสำหรับจอแคบ:
 //    ผู้รับผิดชอบ + สถานะ → ประเภทงาน · ลูกค้า · งาน/วันที่ | มูลค่า → ใบเสนอราคา (เลขที่ · เปิดไฟล์) → การติดตาม + ปุ่ม
-const MobileCard = ({ job, onOpen, onPreview, onPeek }) => {
+const MobileCard = ({ job, onOpen, onPreview, onPeek, isFinance, onCancel, onRestore }) => {
   const a = job.anchor;
   const m = STATUS[job.groupKey] || STATUS.not_sent;
   const req = reqOf(a);
@@ -457,6 +509,7 @@ const MobileCard = ({ job, onOpen, onPreview, onPeek }) => {
           <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{req ? `รออนุมัติผล: ${reqLabel(req)}` : m.label}</Typography>
         </Stack>
         <Box sx={{ flexShrink: 0, maxWidth: "45%", "& .MuiTypography-root": { fontSize: FS.sm, fontWeight: FW.regular, color: TEXT_SUB } }}><Owner name={ownerOf(a)} size={20} /></Box>
+        <RowMenu job={job} isFinance={isFinance} onOpen={onOpen} onPreview={onPreview} onCancel={onCancel} onRestore={onRestore} sx={{ mr: -1, my: -0.75 }} />
       </Stack>
       <Stack direction="row" gap={1.5} alignItems="flex-start" sx={{ mt: 1 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -490,6 +543,7 @@ const MobileCard = ({ job, onOpen, onPreview, onPeek }) => {
           <Typography component="div" sx={{ minWidth: 0, color: C.text }}>
             {info ? <><DueChip info={info} /><Box component="span" sx={{ color: TEXT_SUB }}> · {info.followUpCount ? `ติดตามแล้ว ${info.followUpCount} ครั้ง` : "ยังไม่เคยติดตาม"}</Box></>
               : a.quotationDecisionAt ? `ลูกค้าตอบ ${thaiDate(a.quotationDecisionAt)}${a.quotationPoNo ? ` · PO ${a.quotationPoNo}` : ""}`
+                : job.groupKey === "cancelled" ? `ยกเลิกการติดตาม${a.quotationCancel?.reason ? ` — ${a.quotationCancel.reason}` : ""}`
                 : job.groupKey === "waiting_file" ? "แนบไฟล์แล้วเริ่มนับเอง" : formatEventDateRange(a) || "—"}
           </Typography>
         </Stack>
@@ -1379,7 +1433,7 @@ const MiniStat = ({ label, value, color }) => (
 );
 
 const DetailDialog = ({
-  job, currentUser, onClose, onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onPreview, upload, onRevise, onEditQuote, onCancelQuote, onRefresh,
+  job, currentUser, onClose, onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onPreview, upload, onRevise, onEditQuote, onCancelQuote, onRefresh, intent,
 }) => {
   const fullScreen = useMediaQuery("(max-width:600px)");
   const navigate = useNavigate();
@@ -1391,6 +1445,17 @@ const DetailDialog = ({
   const [revising, setRevising] = useState(false);
   const followRef = useRef(null);
   const filesRef = useRef(null);
+  // 🆕 (19 ธ.ค. 2569) เปิดจากเมนู ⋯ ของแถว → ไปขั้นที่เลือกเลย (กล่องบันทึกผล / ช่องบันทึกติดตาม / กล่องแนบไฟล์)
+  useEffect(() => {
+    if (!intent) return undefined;
+    if (intent.decision) { setDecision(intent.decision); return undefined; }
+    const t = setTimeout(() => {
+      const el = (intent.focus === "files" ? filesRef : followRef).current;
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (intent.focus === "follow") setTimeout(() => el?.querySelector("textarea")?.focus(), 350);
+    }, 250);
+    return () => clearTimeout(t);
+  }, [intent]);
   if (!job) return null;
   const a = job.anchor;
   const k = job.groupKey;
@@ -1417,6 +1482,27 @@ const DetailDialog = ({
     if (ok && files.length) await onFileUpload(files, a._id, "quotationResult");
     setBusy(false);
     if (ok) setDecision(null);
+  };
+  // 🆕 ยกเลิก/กู้คืนการติดตาม — 🔒 (19 ธ.ค. 2569 ผู้ใช้: "ยกเลิกให้ทำได้แค่ admin ขึ้นไป ช่างทำเองไม่ได้")
+  //    เฉพาะฝ่ายบริหาร (editFinance: แอดมิน · ผู้อำนวยการ · ผู้จัดการ) — server บังคับซ้ำ
+  const canCancelTracking = isFinance;
+  const cancelTracking = async () => {
+    const r = await Swal.fire({
+      title: "ยกเลิกการติดตามใบเสนอราคานี้?",
+      html: `<div style="font-size:.86rem;line-height:1.55;color:${C.muted}">เอาออกจากรายการที่ต้องติดตาม และหยุดแจ้งเตือน<br/>งานและไฟล์ยังอยู่ครบ · กู้คืนได้ภายหลัง</div>`,
+      input: "textarea", inputPlaceholder: "เหตุผล เช่น ลูกค้ายกเลิกโครงการ / อัปเดตไม่ทัน ปิดเรื่องไปแล้ว / บันทึกซ้ำ",
+      inputValidator: (v) => (!String(v || "").trim() ? "กรุณาระบุเหตุผล" : undefined),
+      showCancelButton: true, confirmButtonText: "ยกเลิกการติดตาม", cancelButtonText: "ไม่ยกเลิก", confirmButtonColor: C.red, reverseButtons: true,
+    });
+    if (!r.isConfirmed) return;
+    setBusy(true);
+    await onQuotation(job, { action: "cancel", reason: String(r.value || "").trim() });
+    setBusy(false);
+  };
+  const restoreTracking = async () => {
+    setBusy(true);
+    await onQuotation(job, { action: "restore" });
+    setBusy(false);
   };
   const goFollow = () => {
     const el = followRef.current;
@@ -1478,6 +1564,24 @@ const DetailDialog = ({
                 ? [jobText(a), `เพิ่มเมื่อ ${thaiDate(a.createdAt || a.start)}`, ownerOf(a) ? `ผู้รับผิดชอบ ${ownerOf(a)}` : ""].filter(Boolean).join(" · ")
                 : [jobText(a), a.time ? `ครั้งที่ ${formatRoundLabel(a.time, a.visitCount, a)}` : "", formatEventDateRange(a), ownerOf(a) ? `ผู้รับผิดชอบ ${ownerOf(a)}` : ""].filter(Boolean).join(" · ")}
             </Typography>
+            {/* 🆕 (19 ธ.ค. 2569 ผู้ใช้: "ให้มีปุ่มลบ หรือยกเลิกรายการได้ด้วย เนื่องจากบางทีการอัพเดตมันไม่ทัน")
+                รายการจากงาน → ยกเลิกการติดตาม (ไม่ลบงาน/ไฟล์ · กู้คืนได้) · ใบแยก (quoteOnly) ใช้ปุ่ม "ยกเลิกใบนี้" เดิม */}
+            {!a.quoteOnly && canCancelTracking && (
+              <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
+                {k === "cancelled" ? (
+                  <>
+                    <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
+                      ยกเลิกการติดตามแล้ว{a.quotationCancel?.reason ? ` — ${a.quotationCancel.reason}` : ""}{a.quotationCancel?.by ? ` · โดย ${a.quotationCancel.by}` : ""}
+                    </Typography>
+                    <Button size="small" startIcon={<Restore sx={{ fontSize: 15 }} />} onClick={restoreTracking} disabled={busy}
+                      sx={{ textTransform: "none", fontWeight: FW.bold, py: 0, minHeight: 0, fontSize: FS.xs, color: C.blue }}>กู้คืนการติดตาม</Button>
+                  </>
+                ) : (
+                  <Button size="small" startIcon={<Block sx={{ fontSize: 15 }} />} onClick={cancelTracking} disabled={busy}
+                    sx={{ textTransform: "none", fontWeight: FW.semi, py: 0, minHeight: 0, fontSize: FS.xs, color: TEXT_SUB, "&:hover": { color: C.red } }}>ยกเลิกการติดตาม</Button>
+                )}
+              </Stack>
+            )}
             {a.quoteOnly && (
               <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
                 <QuoteRefLine a={a} />
@@ -1775,7 +1879,8 @@ function useQuotationActions(fetchJobs, toast, userData) {
       toast(body.action === "approve" ? (fin ? "บันทึกแล้ว: ได้งาน" : "ส่งคำขอ “ได้งาน” แล้ว — รอแอดมินอนุมัติ")
         : body.action === "reject" ? (fin ? "บันทึกแล้ว: ไม่ได้งาน" : "ส่งคำขอ “ไม่ได้งาน” แล้ว — รอแอดมินอนุมัติ")
         : body.action === "approveRequest" ? "อนุมัติผลแล้ว" : body.action === "rejectRequest" ? "ไม่อนุมัติ — ส่งกลับผู้ขอแล้ว" : body.action === "cancelRequest" ? "ยกเลิกคำขอแล้ว"
-        : body.action === "send" ? "เริ่มนับวันติดตามแล้ว" : body.action === "reset" ? "แก้ผลแล้ว — กลับไปรอลูกค้าตอบ" : "บันทึกข้อมูลใบเสนอราคาแล้ว");
+        : body.action === "send" ? "เริ่มนับวันติดตามแล้ว" : body.action === "reset" ? "แก้ผลแล้ว — กลับไปรอลูกค้าตอบ"
+        : body.action === "cancel" ? "ยกเลิกการติดตามแล้ว — ไม่นับติดตาม/ไม่เตือนอีก (กู้คืนได้ที่หมวด “ยกเลิกการติดตาม”)" : body.action === "restore" ? "กู้คืนการติดตามแล้ว" : "บันทึกข้อมูลใบเสนอราคาแล้ว");
       return true;
     } catch (err) {
       toast(errMsg(err, "บันทึกไม่สำเร็จ"), "error");
@@ -1964,6 +2069,7 @@ export default function QuotationTracking() {
   const [exporting, setExporting] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [detailId, setDetailId] = useState("");
+  const [detailIntent, setDetailIntent] = useState(null); // เปิดจากเมนู ⋯ → { decision } | { focus }
   // ✅ (10 พ.ย. 2569) เพิ่ม/แก้ใบเสนอราคาแยก · ลิงก์ ?newQuote=contract:<id> | event:<id> | 1 (เช่น จากหน้าภาพรวมงาน "เสนอราคาต่อสัญญา")
   const [quoteDlg, setQuoteDlg] = useState({ open: false, initial: null, edit: null });
   const [preview, setPreview] = useState({ url: null, name: "" });
@@ -2012,6 +2118,21 @@ export default function QuotationTracking() {
     setQuoteDlg({ open: true, edit: null, initial: kind === "contract" && id ? { kind: "contract", contractGroupId: id } : kind === "event" && id ? { kind: "event", eventId: id } : null });
     setSearchParams((prev) => { const next = new URLSearchParams(prev); next.delete("newQuote"); return next; }, { replace: true });
   }, [searchParams, setSearchParams, loading]);
+  // 🆕 (19 ธ.ค. 2569) ยกเลิกการติดตามจากแถวตาราง — 🔒 เฉพาะฝ่ายบริหาร (admin ขึ้นไป) · server บังคับซ้ำ
+  const isFinanceUser = can(userData, "editFinance");
+  const cancelRow = async (job) => {
+    const r = await Swal.fire({
+      title: "ยกเลิกการติดตามใบเสนอราคานี้?",
+      html: `<div style="font-size:.86rem;line-height:1.55;color:${C.muted}">${siteText(job.anchor) || "รายการนี้"}<br/>เอาออกจากรายการที่ต้องติดตาม และหยุดแจ้งเตือน · งานและไฟล์ยังอยู่ครบ · กู้คืนได้ภายหลัง</div>`,
+      input: "textarea", inputPlaceholder: "เหตุผล เช่น ลูกค้ายกเลิกโครงการ / อัปเดตไม่ทัน ปิดเรื่องไปแล้ว / บันทึกซ้ำ",
+      inputValidator: (v) => (!String(v || "").trim() ? "กรุณาระบุเหตุผล" : undefined),
+      showCancelButton: true, confirmButtonText: "ยกเลิกการติดตาม", cancelButtonText: "ไม่ยกเลิก", confirmButtonColor: C.red, reverseButtons: true,
+    });
+    if (!r.isConfirmed) return;
+    await onQuotation(job, { action: "cancel", reason: String(r.value || "").trim() });
+  };
+  const restoreRow = (job) => onQuotation(job, { action: "restore" });
+  const openRow = (job, intent = null) => { setDetailIntent(intent); setDetailId(job.anchor._id); };
   const cancelQuote = async (a) => {
     const r = await Swal.fire({ title: "ยกเลิกใบเสนอราคานี้?", input: "text", inputLabel: "เหตุผล (ถ้ามี)", inputPlaceholder: "เช่น เพิ่มซ้ำ / ลูกค้าไม่ต้องการแล้ว",
       showCancelButton: true, confirmButtonText: "ยกเลิกใบนี้", cancelButtonText: "ไม่ยกเลิก", confirmButtonColor: C.red, reverseButtons: true });
@@ -2285,8 +2406,10 @@ export default function QuotationTracking() {
       ) : (
         <>
           {isDesktop
-            ? <DesktopTable jobs={pageRows} onOpen={(j) => setDetailId(j.anchor._id)} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc} />
-            : <Stack spacing={1.25} sx={MOBILE_GUTTER}>{pageRows.map((j) => <MobileCard key={j.anchor._id} job={j} onOpen={(x) => setDetailId(x.anchor._id)} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc} />)}</Stack>}
+            ? <DesktopTable jobs={pageRows} onOpen={openRow} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc}
+                isFinance={isFinanceUser} onCancel={cancelRow} onRestore={restoreRow} />
+            : <Stack spacing={1.25} sx={MOBILE_GUTTER}>{pageRows.map((j) => <MobileCard key={j.anchor._id} job={j} onOpen={openRow} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc}
+              isFinance={isFinanceUser} onCancel={cancelRow} onRestore={restoreRow} />)}</Stack>}
           <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
             <Typography sx={{ flex: 1, fontSize: FS.sm, color: TEXT_SUB }}>
               {pageCount > 1 ? `แสดง ${(cur - 1) * PAGE_SIZE + 1}–${(cur - 1) * PAGE_SIZE + pageRows.length} จาก ` : ""}{visible.length} ใบ · มูลค่ารวม {baht(visible.reduce((s, j) => s + (Number(j.anchor.quotationAmount) || 0), 0))}
@@ -2302,7 +2425,7 @@ export default function QuotationTracking() {
 
       {detailJob && (
         <DetailDialog
-          job={detailJob} currentUser={userData} onClose={() => setDetailId("")}
+          job={detailJob} currentUser={userData} intent={detailIntent} onClose={() => { setDetailId(""); setDetailIntent(null); }}
           onQuotation={onQuotation} onFollowUp={onFollowUp} onComment={onComment}
           onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onRevise={onRevise} onRefresh={onRefresh} onPreview={(url, name) => setPreview({ url, name })} upload={upload}
           onEditQuote={(a) => setQuoteDlg({ open: true, initial: null, edit: a })} onCancelQuote={cancelQuote}

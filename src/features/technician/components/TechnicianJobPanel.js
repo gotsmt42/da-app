@@ -50,6 +50,7 @@ import { closeCheckHtml } from "@/shared/utils/closeCheckHtml";
 import { JobDocChecklist, DOCUMENT_TYPES } from "./JobDocChecklist";
 import RefQuotesBar from "@/shared/ui/RefQuotesBar";
 import MentionInput from "@/shared/components/comments/MentionInput";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 import { MentionText } from "@/shared/components/comments/RecordComments";
 
 /**
@@ -342,8 +343,8 @@ const TechnicianJobCard = ({
   //    ลงแทนคนอื่นได้เฉพาะแอดมิน (approveJobs) — ผู้รับผิดชอบที่ไม่ได้อยู่ในทีมไม่ลงแทน (จัดการ "มูลค่างานรวม" แทน)
   const valueManager = can(userData || payload, "approveJobs");
   // 🔁 (17 พ.ย. 2569 ผู้ใช้: "แต่ละงานมีมูลค่าครั้งนี้ 1 ค่า") มูลค่าครั้งนี้ของงาน — แอดมินหรือผู้รับผิดชอบงานลง
-  const isResponsibleUser = Boolean((me.userId && String(event.responsiblePersonId || "") === String(me.userId))
-    || (me.fname && event.responsiblePerson === me.fname));
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+  const isResponsibleUser = slotIsMe(event.responsiblePersonId, event.responsiblePerson, me);
   const canEditVisitValue = valueManager || isResponsibleUser;
 
   // ── push activityLog ─────────────────────────────────────────────
@@ -487,7 +488,9 @@ const TechnicianJobCard = ({
 
     setRequestingClose(true);
     const now = new Date().toISOString();
-    await (onStatusUpdate || onInputUpdate)(event._id, {
+    // 🐛 (19 ธ.ค. 2569 ผู้ใช้: "บางทีช่างกดขอปิดงานไม่ได้") ไม่สำเร็จ = หยุดตรงนี้ (ผู้เรียกโชว์เหตุผลจาก server แล้ว)
+    //    เดิมทำต่อทั้งที่ไม่สำเร็จ → บันทึกประวัติ "ขอปิดงาน" ทั้งที่งานยังไม่ได้ขอปิดจริง
+    const requested = await (onStatusUpdate || onInputUpdate)(event._id, {
       closeRequested: true,
       closeRequestedAt: now,
       closeRequestedBy: userName,
@@ -497,6 +500,10 @@ const TechnicianJobCard = ({
       ...(workValue !== null && !askMine ? { workValue } : {}),
       ...(overrideReason ? { closeOverrideReason: overrideReason } : {}),
     });
+    if (requested === false) {
+      setRequestingClose(false);
+      return;
+    }
     if (workValue !== null && askMine) {
       // มูลค่ารายคน — บันทึกเฉพาะของคนนี้ (ไม่แตะยอดของคนอื่น/ของงาน)
       try {
@@ -760,8 +767,7 @@ const TechnicianJobCard = ({
                     แสดงเป็นชิปรูปคน: ผู้รับผิดชอบ (เสมอ — ยังไม่มอบหมายก็บอก) · ทีม = หัวหน้า (ป้ายหัวหน้า) + ลูกทีม */}
                 {(() => {
                   const head = event.team || "";
-                  const isResponsible = (event.responsiblePersonId && String(event.responsiblePersonId) === String(userData?.userId))
-                    || (userData?.fname && event.responsiblePerson === userData.fname);
+                  const isResponsible = slotIsMe(event.responsiblePersonId, event.responsiblePerson, userData);
                   const members = [...new Set((event.teamMembers || []).map(m => m?.name).filter((n) => n && n !== head))];
                   return (
                     <>

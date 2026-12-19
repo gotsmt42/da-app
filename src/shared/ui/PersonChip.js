@@ -6,6 +6,7 @@ import { SORTER } from "@/shared/utils/sheetPicker";
 import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
+import { personKeywords } from "@/shared/utils/personDirectory";
 
 /**
  * ชิปแสดง "คน" — รูป/อักษรย่อสีประจำตัว + ชื่อ (สีเดียวกับทุกหน้าที่ใช้ personColor)
@@ -137,7 +138,12 @@ export function AssignResponsibleMenu({ anchorEl, onClose, employees = [], value
     () => [...new Set((employees || []).map((e) => e?.fname).filter(Boolean))].sort((a, b) => SORTER.compare(a, b)),
     [employees],
   );
-  const shown = names.filter((n) => !q.trim() || n.toLowerCase().includes(q.trim().toLowerCase()));
+  // 🔎 (19 ธ.ค. 2569) ค้นด้วยนามสกุล/ชื่อเต็ม/ชื่อผู้ใช้ได้ด้วย (utils/personDirectory.js)
+  const shown = names.filter((n) => {
+    const t = q.trim().toLowerCase();
+    const hay = `${n} ${personKeywords(n)}`.toLowerCase();
+    return !t || t.split(/\s+/).every((w) => hay.includes(w));
+  });
   const [askClear, setAskClear] = useState(false);
   const pick = (n) => { onPick(n); setQ(""); setAskClear(false); };
   const mobile = useMediaQuery("(max-width:600px)");

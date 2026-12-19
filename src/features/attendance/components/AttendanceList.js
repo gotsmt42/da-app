@@ -22,7 +22,7 @@ import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import AttendanceService from "@/shared/services/AttendanceService";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT } from "@/shared/ui/PageKit";
 import {
-  fmtTime, fmtDayTime, RESULT_LABEL, TONE as PILL, RESULT_TONE, locationBadge, CORRECTION_STATUS, FIELD_LABEL, ON_SITE_M, fmtDistance, fmtDuration, resultOf,
+  fmtTime, fmtDayTime, RESULT_LABEL, TONE as PILL, RESULT_TONE, locationBadge, outMatchBadge, CORRECTION_STATUS, FIELD_LABEL, ON_SITE_M, fmtDistance, fmtDuration, resultOf,
 } from "../attendanceMeta";
 import CorrectionDialog from "./CorrectionDialog";
 import { PersonChip } from "@/shared/ui/PersonChip";
@@ -253,7 +253,7 @@ function Row({ row, me, isApprover, showJob, onPreview, onChanged, defaultOpen =
         )}
         <Stack direction="row" alignItems="center" gap={0.5} sx={{ mt: 1 }}>
           <Stack direction="row" sx={{ flex: 1, minWidth: 0, flexWrap: "wrap", gap: 0.5 }}>
-            {row.checkOut?.at && <Tag tone={row.checkOut.result === "done" ? C.green : row.checkOut.result === "waiting_parts" ? C.red : C.orange}>{RESULT_LABEL[row.checkOut.result] || "ออกงานแล้ว"}</Tag>}
+            {row.checkOut?.at && <Tag tone={row.checkOut.result === "done" ? C.green : row.checkOut.result === "on_plan" ? C.blue : row.checkOut.result === "waiting_parts" ? C.red : C.orange}>{RESULT_LABEL[row.checkOut.result] || "ออกงานแล้ว"}</Tag>}
             {inLoc && <Tag tone={locTone} icon={row.checkIn?.gps === "ok" ? <PlaceRounded /> : <LocationOffRounded />}>{shortLoc(row.checkIn, inLoc)}</Tag>}
             {row.checkOut?.late && <Tag tone={C.amber} icon={<EditCalendarRounded />}>ออกงานลงย้อนหลัง</Tag>}
             {row.offSchedule && <Tag tone={C.orange} icon={<EventBusyRounded />}>นอกวันนัด</Tag>}
@@ -468,6 +468,8 @@ function AttendanceDetail({ row, me, isApprover, onPreview, onChanged, onClose, 
   const dateShort = at ? at.toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "short", day: "numeric", month: "short", year: "2-digit" }) : "";
   const R = out ? resultOf(out.result) : null;
   const outLoc = out && !out.late && out.gps ? locationBadge(out) : null;
+  // 📍 (19 ธ.ค. 2569 ผู้ใช้: "รายงานว่าตรงกันกับจุดเข้างานไหม ให้ติดตามได้ง่าย")
+  const outMatch = out ? outMatchBadge(out, row.checkIn) : null;
   const mins = row.durationMin > 0 ? row.durationMin : null;
   const [allChecks, setAllChecks] = useState(false);
   const [showMap, setShowMap] = useState(false);
@@ -553,6 +555,9 @@ function AttendanceDetail({ row, me, isApprover, onPreview, onChanged, onClose, 
                 {out.editedAt && <Typography sx={subSx}>แก้สรุปล่าสุด {fmtDayTime(out.editedAt)}</Typography>}
               </InfoRow>
               {outLoc && <InfoRow icon={PlaceRounded} label="ตำแหน่ง">{outLoc.text}</InfoRow>}
+              {outMatch && <InfoRow icon={PlaceRounded} label="เทียบจุดเข้างาน">
+                <Box component="span" sx={{ color: outMatch.tone === "warn" ? C.amberDark : outMatch.tone === "ok" ? C.greenDark : "inherit", fontWeight: FW.semi }}>{outMatch.text}</Box>
+              </InfoRow>}
               <InfoRow strong={Boolean(out.summary)} icon={AssignmentTurnedInRounded} label="สรุปงาน"><Typography sx={{ ...valSx, color: out.summary ? INK : FAINT }}>{out.summary || "ไม่ได้กรอก"}</Typography></InfoRow>
               {out.issues && (
                 <InfoRow strong={out.result !== "done"} icon={ErrorOutlineRounded} label={out.result === "done" ? "หมายเหตุ" : "ยังไม่จบเพราะ"}><Typography sx={valSx}>{out.issues}</Typography></InfoRow>
@@ -669,7 +674,7 @@ export default function AttendanceList({ rows = [], me, isApprover, showJob = fa
 /** ✅ (17 ธ.ค. 2569 ผู้ใช้: "เวลามีพนักงานเยอะๆ จะทำยังไง ให้ไม่ทำงานยาก และดูยาก") มือถือแบบย่อ (ค่าตั้งต้น):
  *  รายการเดียวคั่นเส้นบาง · คนละ 2–3 บรรทัด: ชื่อ + เวลาเข้า→ออก · โครงการ + ผล · เหตุผลที่ยังไม่จบ (บรรทัดเดียว ถ้ามี)
  *  เห็นได้ ~6–8 คนต่อจอ (การ์ดเต็มเห็นแค่ 1–2) · แตะแถว = เปิดรายละเอียดเต็ม */
-const COMPACT_PILL = { done: PILL.green, continue: PILL.amber, waiting_parts: PILL.red };
+const COMPACT_PILL = { done: PILL.green, continue: PILL.amber, waiting_parts: PILL.red, on_plan: PILL.blue };
 function CompactList({ rows, onOpen }) {
   return (
     <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: "16px", overflow: "hidden", boxShadow: SOFT_SHADOW }}>
@@ -734,7 +739,7 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
           const title = [job.title, job.system].filter(Boolean).join(" · ") || label || "งานหน้างาน";
           const project = job.site || job.company || site.join(" · ");
           const out = row.checkOut;
-          const state = !out?.at ? "open" : out.result === "done" ? "done" : out.result === "waiting_parts" ? "parts" : out.result ? "continue" : "recorded";
+          const state = !out?.at ? "open" : out.result === "done" ? "done" : out.result === "on_plan" ? "plan" : out.result === "waiting_parts" ? "parts" : out.result ? "continue" : "recorded";
           const files = [...(row.checkIn?.photos || []), ...(out?.photos || []), ...(out?.reports || [])];
           const pending = row.hasPendingCorrection || row.corrections?.some(c => c.status === "pending");
           const issues = attendanceChecks(row).filter(c => c.level !== "ok");
@@ -769,7 +774,7 @@ export function AttendanceTable({ rows = [], me, isApprover, onPreview, onChange
                   <span aria-label="เวลาออก">{out?.at ? fmtTime(out.at) : "—"}</span>
                 </strong>
                 <small>{out?.at && Number.isFinite(duration)
-                  ? "ทำงาน " + fmtDuration(duration)
+                  ? ["ทำงาน " + fmtDuration(duration), outMatchBadge(out, row.checkIn)?.tone === "warn" ? outMatchBadge(out, row.checkIn).text : ""].filter(Boolean).join(" · ")
                   : row.checkIn?.at && !out?.at ? locationBadge(row.checkIn)?.text : ""}</small>
               </div>
               <div className="visit-state">

@@ -9,6 +9,7 @@
  */
 import { perRoundAmount, round2, baht } from "./billing";
 import { totalRoundsOf } from "./contractRounds";
+import { slotIsMe } from "./personDirectory";
 
 export const VAT_RATE = 7;
 
@@ -173,7 +174,12 @@ export function myWorkerName(rows, me) {
   const uid = me.userId ? String(me.userId) : "";
   const byId = uid && (rows || []).flatMap((r) => r?.teamMembers || []).find((m) => m?.userId && String(m.userId) === uid);
   if (byId?.name) return byId.name;
-  return workersOfRows(rows).find((n) => n === me.fname) || "";
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") หัวหน้าทีมผูกรหัส → ชื่อในช่องนั้น · งานเก่าไม่มีรหัส → เทียบชื่อ (utils/personDirectory.js)
+  const head = uid && (rows || []).find((r) => r?.resPerson && String(r.resPerson) === uid && r.team);
+  if (head) return head.team;
+  const slots = (rows || []).flatMap((r) => [{ id: r?.resPerson, name: r?.team }, ...(r?.teamMembers || []).map((m) => ({ id: m?.userId, name: m?.name }))]);
+  const mine = slots.find((x) => x.name && slotIsMe(x.id, x.name, me));
+  return mine && workersOfRows(rows).includes(mine.name) ? mine.name : "";
 }
 
 /**

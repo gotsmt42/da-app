@@ -37,6 +37,7 @@ import UserAvatar from "@/shared/ui/UserAvatar";
 import TelLink from "@/shared/components/TelLink";
 import CheckInOutPanel from "@/features/attendance/components/CheckInOutPanel";
 import { JOB_ACTIONS, JOB_ACTION_GROUPS, JobActionIcon } from "./jobMoreActions";
+import { slotIsMe } from "@/shared/utils/personDirectory";
 
 const EditEventDocs = lazy(() => import("./EventForms/EditEventDocs"));
 
@@ -148,7 +149,8 @@ export default function ServiceJobDialog({ eventId, userData, canEdit = true, is
   const jobUrl = seesOperationBoard(userData) ? `/operation/${eventId}` : `/technician/jobs?job=${eventId}`;
   // ── เมนูเพิ่มเติม: สิทธิ์ชุดเดียวกับฟอร์มแก้ไข (EditEvent: canRequestAdvance / canRequestOt / canEditDocFields / canDeleteEvent …) ──
   const uid = String(userData?.userId || userData?._id || "");
-  const isMe = (id, name) => Boolean((id && String(id) === uid) || (name && name === userData?.fname));
+  // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") ช่องที่ผูกรหัส = ดูรหัส (utils/personDirectory.js)
+  const isMe = (id, name) => Boolean(uid) && slotIsMe(id, name, userData);
   const participant = Boolean(ev) && (isMe(ev.responsiblePersonId, ev.responsiblePerson) || isMe(ev.teamId, ev.team)
     || (ev.teamMembers || []).some((m) => (typeof m === "string" ? isMe(null, m) : isMe(m?.id || m?._id || m?.userId, m?.name))));
   const pendingForTech = Boolean(ev) && getApprovalState(ev) === "pending" && !isAdminOrManager;
