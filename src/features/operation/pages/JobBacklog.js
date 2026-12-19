@@ -10,7 +10,7 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import moment from "moment";
-import { Alert, Box, Button, ButtonBase, CircularProgress, Skeleton, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, CircularProgress, Collapse, Skeleton, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
 import { AppIcon } from "@/shared/ui/appIcons";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import PrintRounded from "@mui/icons-material/PrintRounded";
@@ -31,9 +31,10 @@ import usePaged, { PageBar } from "@/shared/ui/usePaged";
 import { escapeHtml, printHtml } from "@/shared/utils/printHtml";
 import { resultOf, RESULT_TONE, TONE as BASE_TONE } from "@/features/attendance/attendanceMeta";
 import { AttendanceDetailDialog } from "@/features/attendance/components/AttendanceList";
-import { buildBacklog, backlogTabs, groupByPlace } from "../utils/jobBacklog";
+import { buildBacklog, backlogTabs, groupByOwner } from "../utils/jobBacklog";
 import { backlogPeople } from "../utils/backlogPeople";
-import OwnerRow, { shortRange } from "@/shared/ui/OwnerRow";
+import { shortRange } from "@/shared/ui/OwnerRow";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import { attendanceLink } from "@/features/calendar/components/jobMoreActions";
 import SegTabs from "@/shared/ui/SegTabs";
 import { MobileSearch, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
@@ -42,6 +43,27 @@ const JobQuickView = lazy(() => import("@/shared/ui/JobQuickView"));
 
 const bkk = value => moment(value).utcOffset(7);
 const dayText = value => formatThai(bkk(value), "D MMM YY");
+
+/**
+ * 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ให้เอาปัญหาที่ช่างกรอกลงมาแสดง ไม่ต้องเอาที่ระบบแจ้ง ให้แยกกันจากระบบ และปัญหาที่ลง")
+ * techProblem = ข้อความที่ช่างพิมพ์ตอนออกงาน (ล่าสุดที่มีข้อความ) · ไม่มี = null
+ * systemStatus = สิ่งที่ระบบรู้ (ยังไม่มีใครเข้างาน / ยังไม่ลงเวลาออก / ผลออกงาน + สิ่งที่ต้องทำต่อ)
+ */
+function techProblem(visits) {
+  const sorted = [...visits].filter(r => r.checkIn?.at).sort((x, y) => new Date(y.checkIn.at) - new Date(x.checkIn.at));
+  const hit = sorted.find(r => { const o = r.checkOut || {}; return o.issues || o.partsNeeded || o.solution; });
+  if (!hit) return null;
+  const o = hit.checkOut;
+  return { by: hit.userName || "ช่าง", day: dayText(hit.checkIn.at), issues: o.issues || "", parts: o.partsNeeded || "", solution: o.solution || "" };
+}
+function systemStatus(job, visits) {
+  const sorted = [...visits].filter(r => r.checkIn?.at).sort((x, y) => new Date(y.checkIn.at) - new Date(x.checkIn.at));
+  const last = sorted[0];
+  const head = !last ? "ยังไม่มีใครเข้างาน"
+    : !last.checkOut?.at ? `ยังไม่ลงเวลาออก (${dayText(last.checkIn.at)} · ${last.userName || "ช่าง"})`
+      : `ออกงานล่าสุด: ${resultOf(last.checkOut.result)?.label || "บันทึกแล้ว"} (${dayText(last.checkIn.at)})`;
+  return [head, job.action, job.note && `ตีกลับ: ${job.note}`].filter(Boolean);
+}
 const time = value => bkk(value).format("HH:mm");
 
 // 🎨 (17 ธ.ค. 2569 ผู้ใช้: "สีดูยาก เหมือนทับๆ กัน ศึกษาการแบ่งเฉดสี")
@@ -162,9 +184,18 @@ function PhoneJob({ job, today, opening, onOpen, onJob }) {
     <Box sx={{ py: 1.25, "& + &": { borderTop: "1px solid " + C.line } }}>
       <ButtonBase onClick={() => onJob(e._id)} aria-label={"ดูรายละเอียดงาน " + (e.jobNo || kind)}
         sx={{ width: "100%", display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, color: "inherit" }}>
-        <OwnerRow name={job.owner} right={job.flags.includes("late") ? `ค้าง ${job.days} วัน` : ""} rightColor={C.red} sub={kind} date={shortRange(job.start, job.date)} />
+        <Stack direction="row" alignItems="baseline" gap={1.25}>
+          <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: 1.45, overflowWrap: "anywhere" }}>
+            {[e.site, e.company].map(x => String(x || "").trim()).find(x => x && x !== "-") || "ไม่ได้ระบุโครงการ"}
+          </Typography>
+          {job.flags.includes("late") && <Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: lateLevel(job.days).color }}>ค้าง {job.days} วัน</Typography>}
+        </Stack>
+        <Stack direction="row" alignItems="baseline" gap={1.25}>
+          <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.muted }}>{[kind, e.jobNo].filter(Boolean).join(" · ")}</Typography>
+          <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: C.muted }}>{shortRange(job.start, job.date)}</Typography>
+        </Stack>
       </ButtonBase>
-      <Box sx={{ pl: "46px" }}>
+      <Box>
         {job.flags.includes("review") && <Typography sx={{ mt: 0.5, fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, lineHeight: 1.5 }}>{job.action}</Typography>}
         {reports.map(r => {
           const s = reportState(r, today);
@@ -186,42 +217,83 @@ function PhoneJob({ job, today, opening, onOpen, onJob }) {
   );
 }
 
+/**
+ * หัวกลุ่มผู้รับผิดชอบ: ป้าย "ผู้รับผิดชอบ" · รูป · ชื่อตัวใหญ่ · จำนวนงานตัวเลขใหญ่ชิดขวา
+ * 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ชื่อมันไปดูกลมกลืนกับงานต่างๆ ทำให้แยกยาก และอาจจะสับสน") หัวกลุ่มอยู่บนแถบพื้นสีอ่อน (ดู HEAD_SX) แยกจากแถวงานชัดเจน
+ */
+function OwnerHead({ name, jobs }) {
+  const maxDays = Math.max(0, ...jobs.filter(j => j.flags.includes("late")).map(j => j.days || 0));
+  return (
+    <Stack direction="row" alignItems="center" gap={1.25}>
+      {name ? <UserAvatar name={name} size={32} />
+        : <Box sx={{ width: 32, height: 32, borderRadius: "50%", bgcolor: C.amberSoft, color: C.amber, display: "grid", placeItems: "center", flexShrink: 0, fontWeight: FW.bold }}>?</Box>}
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: name ? C.ink : C.amberDark, lineHeight: 1.35 }}>{name || "ยังไม่มอบหมาย"}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.35 }}>ผู้รับผิดชอบ{maxDays > 0 ? ` · ค้างนานสุด ${maxDays} วัน` : ""}</Typography>
+      </Box>
+      <Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: C.sub }}>{jobs.length} งาน</Typography>
+    </Stack>
+  );
+}
+// 🔁 (19 ธ.ค. 2569 ผู้ใช้: "มันดูเข้ม ดูรกเกินไป") แถบหัวกลุ่มเทาอ่อนแทนฟ้า
+const HEAD_SX = { bgcolor: C.surface, borderBottom: "1px solid " + C.line };
+
 function ProjectCardPhone({ name, jobs, ...rest }) {
   return (
-    <Box component="article" sx={{ ...SOFT_CARD_XS, px: 1.75, pt: 1.5, pb: 0.5 }}>
-      <Stack direction="row" alignItems="baseline" gap={1.25}>
-        <Typography component="h2" sx={{ flex: 1, minWidth: 0, m: 0, fontWeight: FW.bold, fontSize: FS.lg, color: C.ink, lineHeight: 1.35, overflowWrap: "anywhere" }}>{name}</Typography>
-        {jobs.length > 1 && <Typography sx={{ flexShrink: 0, fontSize: FS.base, color: C.muted }}>{jobs.length} งาน</Typography>}
-      </Stack>
+    <Box component="article" sx={{ ...SOFT_CARD_XS, px: 1.75, pt: 0, pb: 0.5, overflow: "hidden" }}>
+      <Box sx={{ ...HEAD_SX, mx: -1.75, px: 1.75, py: 1 }}><OwnerHead name={name} jobs={jobs} /></Box>
       {jobs.map(job => <PhoneJob key={job.key} job={job} {...rest} />)}
     </Box>
   );
 }
 
-function JobRow({ job, today, opening, onOpen, onJob }) {
+/**
+ * 🎨 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงเรื่องการใช้สี และจุดไหนที่ควรเน้น ให้สังเกตง่าย ดูมืออาชีพ" + ภาพตัวอย่างแบบรายการโรงแรม)
+ *    ค้างกี่วันชิดขวา สีไล่ตามความรุนแรง (🔁 19 ธ.ค. 2569 ผู้ใช้: "มันดูเข้ม ดูรกเกินไป" → ตัวอักษรสี ไม่มีกล่องทึบ)
+ *    ≥ 90 วัน แดง "ค้างนานมาก" · 30–89 ส้ม "ค้างนาน" · < 30 เหลือง "เพิ่งค้าง"
+ */
+const lateLevel = (days) => (days >= 90 ? { color: C.red, label: "ค้างนานมาก" } : days >= 30 ? { color: C.orange, label: "ค้างนาน" } : { color: C.amber, label: "เพิ่งค้าง" });
+
+function JobRow({ job, today, opening, onOpen, onJob, grouped = false }) {
   const e = job.focus;
   // 🔁 (18 ธ.ค. 2569 ผู้ใช้: "ให้เน้นไปที่ชื่อโครงการ ไม่ต้องเน้นเลข Job") ชื่อหน้างานเป็นหัว · เลขงานไว้ท้ายบรรทัดรอง
   const kind = [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ";
   const place = e.site || e.company;
-  const meta = [place && kind, job.owner, e.jobNo].filter(Boolean).join(" · ");
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูว่างานของใครให้ชัดเจน") ผู้รับผิดชอบแยกบรรทัดของตัวเอง (รูป + ชื่อตัวหนา) — ไม่ซ่อนในบรรทัดเล็ก
+  const meta = [place && kind, e.jobNo].filter(Boolean).join(" · ");
   const late = job.flags.includes("late");
   const [showLog, setShowLog] = useState(false);
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "เวลากดเปิดแล้วดูเด้งๆ ไม่สมูท") เริ่มโหลดตั้งแต่ชี้/แตะปุ่ม (warm) แล้วกางด้วย Collapse
+  //    → ตอนกดข้อมูลพร้อมแล้ว ความสูงไม่กระโดดจากกล่องโหลดเป็นรายการ · หุบ/กางเลื่อนนุ่มทั้งสองทาง
+  const [warm, setWarm] = useState(false);
   // บันทึกช่าง: แสดงเฉพาะเรื่องที่ต้องตาม · ถ้างานรอตรวจก่อนปิด แสดงสรุปงานจบด้วย
   const reports = job.reports.filter(r => reportState(r, today).problem || job.flags.includes("review"));
   const review = job.flags.includes("review") && !job.flags.some(f => f === "unfinished" || f === "missing");
   const spans = job.sessionDays || [];
   const when = job.start ? range(job.start, job.date) : "";
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "มันดูโล่งๆ ปรับให้ดูดีกว่านี้ ดูง่าย สวยงาม") จอคอม: งาน | ผู้รับผิดชอบ | สถานะล่าสุด | ค้าง
+  //    สถานะล่าสุด = ติดปัญหาอะไร (จากบันทึกออกงานล่าสุดของช่าง) — ข้อมูลที่ต้องรู้อยู่กลางแถว ไม่ต้องกางดู
+  const tech = techProblem(job.reports);
+  const sys = systemStatus(job, job.reports);
   const timeText = spans.length === 1 && spans[0].startTime ? ` · ${spans[0].startTime}${spans[0].endTime ? "–" + spans[0].endTime : ""} น.` : "";
   return (
+    // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "แถบแดงข้างหน้าทำให้ดูรก เพราะหน้านี้รู้อยู่แล้วว่าต้องแดงหมด") ไม่มีแถบสีซ้าย — เหลือกล่องตัวเลขขวาที่เดียว
     <Box component="article" sx={{ px: { xs: 1.5, md: 2 }, py: 1.5, "& + &": { borderTop: "1px solid " + C.line } }}>
       <Stack direction="row" alignItems="flex-start" gap={1.5}>
         {/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "งานค้างพอกดแล้วไปหน้าติดตามงานอยู่ดี ดูเหมือนเดิม") กดชื่องาน = เด้งรายละเอียดงานขึ้นในหน้านี้
             (JobQuickView ตัวเดียวกับหน้ารายงาน) ไม่ย้ายหน้า · อยากแก้ไขค่อยกด "เปิดหน้าการดำเนินงาน" ในหน้าต่างนั้น */}
         <ButtonBase onClick={() => onJob(e._id)} aria-label={"ดูรายละเอียดงาน " + (e.jobNo || "")}
-          sx={{ flex: 1, minWidth: 0, display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, color: "inherit", "&:hover .bl-title": { color: C.blue } }}>
+          sx={{ flex: { xs: 1, md: "0 0 34%" }, minWidth: 0, display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, color: "inherit", "&:hover .bl-title": { color: C.blue } }}>
           <Typography className="bl-title" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.4 }}>
             {place || kind}
           </Typography>
+          <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.5, minWidth: 0, display: { xs: grouped ? "none" : "flex", md: "none" } }}>
+            {job.owner ? <>
+              <UserAvatar name={job.owner} size={24} />
+              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, minWidth: 0 }}>{job.owner}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, flexShrink: 0 }}>ผู้รับผิดชอบ</Typography>
+            </> : <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amberDark }}>ยังไม่มอบหมายผู้รับผิดชอบ</Typography>}
+          </Stack>
           <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, mt: 0.25 }}>{meta}</Typography>
           {/* วันเริ่ม – สิ้นสุดของงาน (+ จำนวนช่วง ถ้าเข้าหลายช่วงไม่ติดกัน) */}
           {when && (
@@ -232,21 +304,53 @@ function JobRow({ job, today, opening, onOpen, onJob }) {
           )}
           {review && <Typography sx={{ fontSize: FS.sm, color: C.ink, fontWeight: FW.semi, mt: 0.25 }}>{job.action}</Typography>}
         </ButtonBase>
+        <Stack direction="row" alignItems="center" gap={1} sx={{ display: { xs: "none", md: grouped ? "none" : "flex" }, flex: "0 0 18%", minWidth: 0, pt: 0.25 }}>
+          {job.owner ? <>
+            <UserAvatar name={job.owner} size={32} />
+            <Box sx={{ minWidth: 0 }}>
+              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>{job.owner}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>ผู้รับผิดชอบ</Typography>
+            </Box>
+          </> : <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amberDark }}>ยังไม่มอบหมายผู้รับผิดชอบ</Typography>}
+        </Stack>
+        <Box sx={{ display: { xs: "none", md: "block" }, flex: 1, minWidth: 0, pt: 0.25, pl: 1.5, borderLeft: `1px solid ${C.line}` }}>
+          {tech && (
+            <Typography sx={{ fontSize: FS.sm, color: C.ink, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>
+              <Box component="span" sx={{ color: C.muted }}>ช่างแจ้ง: </Box>
+              {[tech.issues, tech.parts && `อะไหล่: ${tech.parts}`, tech.solution && `แนวทางแก้ไข: ${tech.solution}`].filter(Boolean).join(" · ")}
+              <Box component="span" sx={{ color: C.muted }}> — {tech.by} · {tech.day}</Box>
+            </Typography>
+          )}
+          <Typography noWrap sx={{ mt: tech ? 0.5 : 0, fontSize: FS.sm, color: C.muted }} title={sys.join(" · ")}>{sys[0]}</Typography>
+        </Box>
         <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-          {late
-            ? <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: C.red, lineHeight: 1.4 }}>ค้าง {job.days} วัน</Typography>
-            : null}
-          <Button size="small" onClick={() => setShowLog(v => !v)} aria-expanded={showLog}
-            endIcon={<ChevronRightRounded sx={{ transform: showLog ? "rotate(90deg)" : "none", transition: "transform .15s" }} />}
-            sx={{ mt: 0.25, minHeight: 28, px: 1, fontSize: FS.sm, whiteSpace: "nowrap" }}>
+          {late && (() => {
+            const lv = lateLevel(job.days);
+            return (
+              <Typography title={lv.label} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: lv.color, lineHeight: 1.4, fontVariantNumeric: "tabular-nums" }}>
+                ค้าง {job.days} วัน
+              </Typography>
+            );
+          })()}
+          <Button size="small" onClick={() => { setWarm(true); setShowLog(v => !v); }} aria-expanded={showLog}
+            onMouseEnter={() => setWarm(true)} onFocus={() => setWarm(true)} onTouchStart={() => setWarm(true)}
+            endIcon={<ChevronRightRounded sx={{ transform: showLog ? "rotate(90deg)" : "none", transition: "transform .22s ease" }} />}
+            sx={{ mt: 0.5, mr: -1, minHeight: 26, px: 1, fontSize: FS.xs, fontWeight: FW.medium, whiteSpace: "nowrap", color: C.muted, "&:hover": { color: C.blue, bgcolor: C.blueSoft } }}>
             เวลาเข้า–ออกทุกวัน
           </Button>
         </Box>
       </Stack>
-      {showLog ? <DailyLog job={job} today={today} opening={opening} onOpen={onOpen} /> : reports.length > 0 && (
-        <Stack gap={0.75} sx={{ mt: 1 }}>
-          {reports.map(row => <Report key={row._id} row={row} today={today} busy={opening === row._id} onOpen={r => onOpen(r, job)} />)}
-        </Stack>
+      {warm && (
+        <Collapse in={showLog} timeout={240} easing="cubic-bezier(.2,.8,.2,1)">
+          <DailyLog job={job} today={today} opening={opening} onOpen={onOpen} />
+        </Collapse>
+      )}
+      {reports.length > 0 && (
+        <Collapse in={!showLog} timeout={240} easing="cubic-bezier(.2,.8,.2,1)">
+          <Stack gap={0.75} sx={{ mt: 1 }}>
+            {reports.map(row => <Report key={row._id} row={row} today={today} busy={opening === row._id} onOpen={r => onOpen(r, job)} />)}
+          </Stack>
+        </Collapse>
       )}
     </Box>
   );
@@ -337,7 +441,8 @@ export default function JobBacklog() {
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "th"));
   const personName = person ? personKeys.who.get(person)?.name || person : "";
   const list = filter === "all" ? base : base.filter(job => job.flags.includes(filter));
-  const pg = usePaged(isPhone ? groupByPlace(list) : list, 20);
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ให้แบ่งหมวดไปเลย ว่าใครรับผิดชอบ") ทุกขนาดจอจัดกลุ่มตามผู้รับผิดชอบ · แบ่งหน้าทีละกลุ่ม
+  const pg = usePaged(groupByOwner(list), isPhone ? 20 : 10);
   const { setPage } = pg;
   useEffect(() => { setPage(1); }, [filter, scope, keyword, person, system, days, setPage]);
   const filtered = Boolean(q || person || system || days || scope !== "all" || filter !== "all");
@@ -365,46 +470,55 @@ export default function JobBacklog() {
     const conds = [filter !== "all" && tabLabel(filter), scope === "mine" && "งานที่ฉันมีชื่อ",
       person && `คน: ${personName}`, system && `ระบบ: ${system}`, days && `ค้างเกิน ${days} วัน`, q && `ค้นหา: “${q}”`].filter(Boolean);
     const count = key => list.filter(j => j.flags.includes(key)).length;
-    // 1 บรรทัด = ช่าง 1 คน 1 วัน: วันที่ · ชื่อ · เข้า–ออก · ผล แล้วตามด้วยสรุป/เหตุผล/อะไหล่
-    const note = r => {
-      const st = reportState(r, today);
-      const out = r.checkOut || {};
-      const lines = [out.at ? `สรุป: ${out.summary || "ไม่ได้กรอก"}` : "",
-        out.issues && `${out.result === "done" ? "หมายเหตุ" : "ยังไม่จบเพราะ"}: ${out.issues}`,
-        out.solution && `แนวทางแก้ไข: ${out.solution}`,
-        (out.partsNeeded || out.result === "waiting_parts") && `อะไหล่: ${out.partsNeeded || "ไม่ได้ระบุ"}`].filter(Boolean);
-      return `<div class="note"><b>${escapeHtml(dayText(r.checkIn.at))}</b> · ${escapeHtml(r.userName || "ช่าง")} · เข้า ${time(r.checkIn.at)} · ${out.at ? `ออก ${time(out.at)}` : "ยังไม่ลงเวลาออก"} · <b>${escapeHtml(st.label)}</b>${lines.map(l => "<br>" + escapeHtml(l)).join("")}</div>`;
+    /**
+     * 🔁 (19 ธ.ค. 2569 ผู้ใช้: "แก้ไขการส่งออกรายงานของหน้างานค้าง เอาแค่เนื้อๆ ให้ดูง่าย อยากรู้ว่างานนี้ติดปัญหาอะไร ที่ยังไม่จบ")
+     *    เดิม: บันทึกเข้า–ออกทุกวันทุกคน + รายละเอียดงาน + ผู้ติดต่อ → 3 หน้า อ่านไม่ออกว่าติดอะไร
+     *    ใหม่: 1 แถว = 1 งาน · งาน/ผู้รับผิดชอบ · ค้างกี่วัน · ติดปัญหาอะไร (จากบันทึกออกงานล่าสุดที่บอกปัญหา) · ต้องทำต่อ
+     */
+    const techCell = (visits) => {
+      const t = techProblem(visits);
+      if (!t) return '<div style="text-align:center" class="muted">—</div>';
+      return [t.issues && escapeHtml(t.issues), t.parts && `อะไหล่: ${escapeHtml(t.parts)}`, t.solution && `แนวทางแก้ไข: ${escapeHtml(t.solution)}`]
+        .filter(Boolean).join("<br>") + `<br><span class="muted">— ${escapeHtml(t.by)} · ${escapeHtml(t.day)}</span>`;
     };
-    const rows = list.map((job, i) => {
+    // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ให้แบ่งหมวดไปเลย ว่าใครรับผิดชอบ") หมวดละ 1 คน — คนงานค้างมากสุดขึ้นก่อน · ยังไม่มอบหมายไว้ท้าย
+    const NONE = "ยังไม่มอบหมายผู้รับผิดชอบ";
+    const groups = [];
+    const byOwner = new Map();
+    list.forEach((job) => {
+      const k = job.owner || NONE;
+      if (!byOwner.has(k)) { byOwner.set(k, []); groups.push(k); }
+      byOwner.get(k).push(job);
+    });
+    groups.sort((a, b) => (a === NONE) - (b === NONE) || byOwner.get(b).length - byOwner.get(a).length);
+    let no = 0;
+    const rowOf = (job) => {
+      const i = no++;
       const e = job.focus;
-      const visits = byEvent
-        ? (job.sessionIds || []).flatMap(id => byEvent.get(id) || []).filter(r => r.checkIn?.at).sort((x, y) => new Date(x.checkIn.at) - new Date(y.checkIn.at))
-        : job.reports;
-      const spans = job.sessionDays || [];
-      const desc = String(e.description || "").trim();
-      // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "หน้าปริ้นงานค้าง ทำไมดูไม่เต็มแผ่น") เดิมตั้ง A4 แนวนอน 8 คอลัมน์แคบ — มือถือพิมพ์ออกแนวตั้ง
-      //    จึงย่อทั้งหน้าเหลือครึ่งแผ่น และคอลัมน์สถานะแคบจนตัวหนังสือเรียงทีละคำ
-      //    → A4 แนวตั้ง 4 คอลัมน์: # · งาน (เลขงาน/โครงการ/ผู้รับผิดชอบ/วันที่) · สถานะ · บันทึกเข้า–ออก (เต็มความกว้างแผ่น)
-      const dates = `${job.start ? `เริ่ม ${escapeHtml(dayText(job.start))}` : ""}${job.date ? ` – สิ้นสุด ${escapeHtml(dayText(job.date))}` : ""}`
-        + (spans.length > 1 ? ` <span class="muted">(${spans.length} ช่วง: ${spans.slice(0, 8).map((sp) => `${escapeHtml(range(sp.first, sp.last))}${sp.startTime ? ` ${escapeHtml(sp.startTime)}${sp.endTime ? "–" + escapeHtml(sp.endTime) : ""}` : ""}`).join(", ")}${spans.length > 8 ? ", …" : ""})</span>`
-          : spans[0]?.startTime ? ` <span class="muted">เวลา ${escapeHtml(spans[0].startTime)}${spans[0].endTime ? "–" + escapeHtml(spans[0].endTime) : ""}</span>` : "");
+      const visits = (byEvent
+        ? (job.sessionIds || []).flatMap(id => byEvent.get(id) || [])
+        : job.reports).filter(r => r.checkIn?.at);
+      const place = [e.site, e.company && e.company !== e.site ? e.company : ""].filter(Boolean).join(" · ") || [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ";
       return `<tr><td class="num">${i + 1}</td>
-        <td><b>${escapeHtml([e.site, e.company && e.company !== e.site ? e.company : ""].filter(Boolean).join(" · ") || [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ")}</b>
-          <br>${escapeHtml([e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ")} <span class="muted">· ${escapeHtml(e.jobNo || "-")}</span>
-          ${dates ? `<br>${dates}` : ""}
-          <br><span class="muted">ผู้รับผิดชอบ</span> ${escapeHtml(job.owner || "-")}${job.team.length ? ` <span class="muted">· ทีม ${escapeHtml(job.team.join(", "))}</span>` : ""}
-          ${desc ? `<br><span class="muted">รายละเอียด:</span> ${escapeHtml(desc.length > 220 ? desc.slice(0, 220) + "…" : desc)}` : ""}
-          ${e.contactName || e.contactTel ? `<br><span class="muted">ผู้ติดต่อ ${escapeHtml([e.contactName, e.contactTel].filter(Boolean).join(" "))}</span>` : ""}</td>
-        <td>${job.flags.map(f => `<span class="tag">${escapeHtml(tabLabel(f))}</span>`).join("")}${job.flags.includes("late") ? `<br><b>ค้าง ${job.days} วัน</b>` : ""}<br><span class="muted">${escapeHtml(job.action)}</span>${job.note ? `<br>เหตุผล: ${escapeHtml(job.note)}` : ""}</td>
-        <td>${visits.map(note).join("") || '<span class="muted">ยังไม่มีบันทึกเข้างาน</span>'}</td></tr>`;
+        <td><b>${escapeHtml(place)}</b>
+          <br><span class="muted">${escapeHtml([[e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ", e.jobNo].filter(Boolean).join(" · "))}</span></td>
+        <td class="c">${job.flags.includes("late") ? `<b class="days">${job.days}</b><br><span class="muted">วัน</span>` : '<span class="muted">-</span>'}</td>
+        <td>${techCell(visits)}</td>
+        <td class="muted">${systemStatus(job, visits).map(escapeHtml).join("<br>")}</td></tr>`;
+    };
+    const rows = groups.map((owner) => {
+      const jobs = byOwner.get(owner);
+      const maxDays = Math.max(0, ...jobs.filter(j => j.flags.includes("late")).map(j => j.days || 0));
+      return `<tr class="grp"><td colspan="5"><b>${escapeHtml(owner)}</b> · ${jobs.length} งาน${maxDays ? ` · ค้างนานสุด ${maxDays} วัน` : ""}</td></tr>` + jobs.map(rowOf).join("");
     }).join("");
     printHtml({
       title: "รายงานงานค้างและยังไม่จบ",
-      body: `<h1>รายงานงานค้างและยังไม่จบ</h1>
-        <div class="sub">พิมพ์ ${escapeHtml(formatThai(bkk(new Date()), "D MMMM YYYY HH:mm"))} น. · ${escapeHtml(conds.join(" · ") || "ทุกงาน")}${byEvent ? "" : " · ⚠️ โหลดบันทึกทุกวันไม่ได้ แสดงเฉพาะบันทึกล่าสุดของช่างแต่ละคน"}</div>
+      body: `<style>.days{font-size:15px} td{vertical-align:middle} td.c,th.c{text-align:center} tr.grp td{background:${C.fill};border-top:2px solid ${C.lineStrong};padding-top:8px;padding-bottom:6px;font-size:13px;break-after:avoid}</style>
+        <h1>รายงานงานค้างและยังไม่จบ</h1>
+        <div class="sub">พิมพ์ ${escapeHtml(formatThai(bkk(new Date()), "D MMMM YYYY HH:mm"))} น. · ${escapeHtml(conds.join(" · ") || "ทุกงาน")}${byEvent ? "" : " · ⚠️ โหลดบันทึกทุกวันไม่ได้ ใช้บันทึกล่าสุดของช่างแต่ละคน"}</div>
         <div class="sum"><span>ทั้งหมด <b>${list.length}</b> งาน</span>${backlogTabs.slice(1).map(([k, l]) => `<span>${escapeHtml(l)} <b>${count(k)}</b></span>`).join("")}</div>
-        <table><thead><tr><th style="width:4%">#</th><th style="width:38%">โครงการ / งาน</th><th style="width:20%">สถานะ / ต้องทำต่อ</th><th>บันทึกเข้า–ออกงาน (ทุกวัน)</th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="4" class="muted">ไม่มีรายการ</td></tr>'}</tbody></table>`,
+        <table><thead><tr><th style="width:4%">#</th><th style="width:34%">งาน</th><th class="c" style="width:9%">ค้าง</th><th class="c" style="width:28%">ปัญหาที่ช่างแจ้ง</th><th style="width:25%">สถานะจากระบบ</th></tr></thead>
+        <tbody>${rows || '<tr><td colspan="5" class="muted">ไม่มีรายการ</td></tr>'}</tbody></table>`,
       landscape: false,
     });
   };
@@ -483,11 +597,16 @@ export default function JobBacklog() {
               {pg.rows.map(g => <ProjectCardPhone key={g.key} name={g.name} jobs={g.jobs} today={today} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
             </Stack>
           ) : (
-            <Box sx={{ bgcolor: C.white, borderRadius: 3, border: "1px solid " + C.line, overflow: "hidden" }}>
-              {pg.rows.map(job => <JobRow key={job.key} job={job} today={today} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
-            </Box>
+            <Stack gap={1.5}>
+              {pg.rows.map(g => (
+                <Box key={g.key} component="section" sx={{ bgcolor: C.white, borderRadius: 3, border: "1px solid " + C.line, overflow: "hidden" }}>
+                  <Box sx={{ ...HEAD_SX, px: 2, py: 1 }}><OwnerHead name={g.name} jobs={g.jobs} /></Box>
+                  {g.jobs.map(job => <JobRow key={job.key} job={job} grouped today={today} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
+                </Box>
+              ))}
+            </Stack>
           )}
-          <PageBar {...pg} unit={isPhone ? "โครงการ" : "งาน"} />
+          <PageBar {...pg} unit="คน" />
         </>}
       </Stack>
       {quickId && (

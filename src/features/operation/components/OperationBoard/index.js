@@ -979,6 +979,9 @@ export const FileUploadSection = ({
       : required || applicable === true
         ? { text: "ยังไม่แนบ", fg: C.amberDark, bg: C.amberSoft, dot: C.amber }
         : { text: "รอช่างตอบ", fg: MUTED, bg: C.fill, dot: FAINT };
+  // 🎨 (19 ธ.ค. 2569 ผู้ใช้: "ปรับเรื่องการใช้สี จุดไหนควรเน้น ให้สังเกตง่าย") ปุ่มแนบเด่น (น้ำเงินทึบ) เฉพาะเอกสารบังคับที่ยังไม่มี
+  //    ช่องอื่น (ถ้ามี / แนบแล้ว) เป็นปุ่มขาวขอบเทา — เดิมน้ำเงินทุกแถว ตาไม่รู้ว่าต้องทำช่องไหนก่อน
+  const urgentAttach = required && !hasFiles && !sysIssued && !notApplicable;
 
   return (
     // ✅ (10 ต.ค. 2569 ผู้ใช้: "หน้านี้ยังไม่ค่อยสวย การจัดวางยังดูมั่วๆ รกๆ")
@@ -1034,7 +1037,9 @@ export const FileUploadSection = ({
               onChange={e => { if (e.target.files?.length) onUpload(e.target.files, eventId, type); }} />
             <Button size="small" startIcon={<Add sx={{ fontSize: roomy ? "19px !important" : "17px !important" }} />} onClick={() => inputRef.current?.click()}
               sx={{ flexShrink: 0, minHeight: roomy ? 40 : 32, px: roomy ? 1.75 : 1.25, borderRadius: "10px", textTransform: "none", fontWeight: FW.bold, fontSize: roomy ? FS.md : FS.sm,
-                color: ACCENT, bgcolor: dragging ? C.blueTint : ACCENT_SOFT, "&:hover": { bgcolor: C.blueTint },
+                ...(urgentAttach && !dragging
+                  ? { color: C.white, bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark } }
+                  : { color: dragging ? ACCENT : C.text, bgcolor: dragging ? C.blueTint : C.white, border: `1px solid ${dragging ? ACCENT : C.line}`, "&:hover": { bgcolor: C.surface, borderColor: C.lineStrong } }),
                 "& .MuiButton-startIcon": { mr: 0.4 } }}>
               {dragging ? "วางไฟล์" : hasFiles ? "เพิ่ม" : "แนบ"}
             </Button>

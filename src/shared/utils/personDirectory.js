@@ -40,6 +40,12 @@ export function displayNameOf(u) {
   return l ? `${f} ${l}` : `${f} (@${str(u?.username)})`;
 }
 
+/** ชื่อที่ใช้อ้างถึงคนจากรหัส — ไม่รู้จักรหัส (ยังไม่โหลดรายชื่อ/คนถูกลบ) = ชื่อที่เขียนไว้ในงาน */
+export function nameById(id, fallback = "") {
+  const u = id ? byId.get(str(id)) : null;
+  return u ? displayNameOf(u) : str(fallback).trim();
+}
+
 /**
  * รายชื่อสำหรับช่องเลือกคน: fname = ชื่อที่ใช้อ้างถึง (คนชื่อซ้ำได้ชื่อเต็ม) · rawFname/rawLname = ชื่อจริง
  * ⚠️ คนชื่อซ้ำ: ย้ายนามสกุลเข้าไปใน fname แล้ว → lname ว่าง (ทุกจุดที่ต่อ "fname lname" จะไม่ขึ้นนามสกุลซ้ำสองรอบ)

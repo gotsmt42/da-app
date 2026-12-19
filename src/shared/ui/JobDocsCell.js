@@ -72,7 +72,8 @@ export default function JobDocsCell({ event }) {
     const required = isDocRequired(event, t.key);
     return { t, n, ok, notNeeded, required, tone: notNeeded ? C.line : ok ? C.green : required ? C.amber : C.fill };
   });
-  const shown = rows.filter((r) => !r.ok || (r.t.key === "quotation" && q));
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรกไป") เดิมไล่ทุกเอกสารที่ยังไม่แนบ (4 บรรทัดต่อแถว) → เฉพาะที่ต้องมีแต่ยังขาด + ใบเสนอราคาที่ต้องติดตาม
+  const shown = rows.filter((r) => (!r.ok && r.required) || (r.t.key === "quotation" && q));
   return (
     <Box onClick={(e) => e.stopPropagation()} sx={{ cursor: "default", minWidth: 0 }}>
       <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: shown.length ? 0.5 : 0 }}>

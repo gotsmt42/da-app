@@ -21,6 +21,11 @@ import { hasValidAvatar } from "@/shared/utils/user";
 export const RADIUS = "16px";
 export const R_CARD = { bgcolor: C.white, border: { xs: 0, sm: `1px solid ${LINE}` }, borderRadius: { xs: "18px", sm: RADIUS }, boxShadow: { xs: SOFT_SHADOW, sm: "none" }, overflow: "hidden" };
 
+/**
+ * 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ขนาดตัวอักษรต่างๆ ดูไม่ลงตัว ไม่สวย") ลำดับชั้นเดียวทั้งหน้ารายงาน
+ *    ชื่อหน้า xxl > หัวข้อส่วน xl > ยอดรวมหลัก 1.75rem (ตัวเดียวในหน้า) > ตัวเลขในกล่อง lg > ชื่อแถว/ค่าในแถว md > ข้อความรอง sm
+ *    เดิมหัวข้อส่วนใหญ่เท่าชื่อหน้า · ยอดรวม 2.4rem · ชื่อแถว lg — ทุกอย่างใหญ่แข่งกัน
+ */
 export const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`;
 
 /** หัวข้อส่วน + เนื้อหา */
@@ -31,8 +36,8 @@ export function ReportSection({ title, hint, right, children, sx }) {
           เดิมวางคู่กันบรรทัดเดียว ตัวสลับ 4 ช่องดันหัวข้อจนเหลือคำละบรรทัด */}
       <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "flex-end" }, gap: { xs: 1, sm: 1.5 }, mb: 1.25, px: { xs: 0.5, sm: 0 } }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: INK, lineHeight: 1.3 }}>{title}</Typography>
-          {hint && <Typography sx={{ fontSize: { xs: FS.sm, sm: FS.base }, color: MUTED, mt: 0.25 }}>{hint}</Typography>}
+          <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, color: INK, lineHeight: 1.35 }}>{title}</Typography>
+          {hint && <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.25 }}>{hint}</Typography>}
         </Box>
         {right && (
           <Box sx={{ minWidth: 0, maxWidth: "100%", overflowX: "auto", flexShrink: 0, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
@@ -53,7 +58,7 @@ export function Segmented({ value, onChange, options, sx }) {
         const on = value === k;
         return (
           <ButtonBase key={k} onClick={() => onChange(k)}
-            sx={{ flexShrink: 0, px: { xs: 1.5, sm: 2 }, height: 32, borderRadius: 99, fontFamily: "inherit", fontSize: FS.base, whiteSpace: "nowrap",
+            sx={{ flexShrink: 0, px: { xs: 1.5, sm: 2 }, height: 32, borderRadius: 99, fontFamily: "inherit", fontSize: FS.sm, whiteSpace: "nowrap",
               fontWeight: on ? FW.bold : FW.semi, color: on ? ACCENT : MUTED, bgcolor: on ? C.white : "transparent",
               boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none", transition: "all .15s" }}>
             {label}
@@ -79,15 +84,15 @@ export function RankRow({ rank, leading, title, sub, value, valueSub, onClick, a
         fontFamily: "inherit", borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 },
         bgcolor: active ? alpha(ACCENT, 0.06) : C.white, "&:hover": onClick ? { bgcolor: alpha(ACCENT, 0.04) } : {} }}>
       {rank !== undefined && (
-        <Typography sx={{ width: 22, flexShrink: 0, textAlign: "center", fontSize: { xs: FS.base, sm: FS.xl }, fontWeight: FW.semi, color: rank <= 3 ? INK : FAINT }}>{rank}</Typography>
+        <Typography sx={{ width: 22, flexShrink: 0, textAlign: "center", fontSize: FS.base, fontWeight: FW.semi, color: rank <= 3 ? INK : FAINT, fontVariantNumeric: "tabular-nums" }}>{rank}</Typography>
       )}
       {leading}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: { xs: FS.md, sm: FS.lg }, fontWeight: FW.semi, color: INK, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{title}</Typography>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{title}</Typography>
         {sub && <Typography component="div" sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>{sub}</Typography>}
       </Box>
       <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-        <Typography sx={{ fontSize: { xs: FS.md, sm: FS.lg }, fontWeight: FW.bold, color: valueTone || INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{value}</Typography>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: valueTone || INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{value}</Typography>
         {valueSub && <Typography sx={{ fontSize: FS.sm, color: MUTED, whiteSpace: "nowrap" }}>{valueSub}</Typography>}
       </Box>
       {onClick && <ChevronRightRounded sx={{ color: C.lineStrong, fontSize: 20, flexShrink: 0, display: { xs: "none", sm: "block" } }} />}
@@ -99,9 +104,9 @@ export function RankRow({ rank, leading, title, sub, value, valueSub, onClick, a
 export function TotalRow({ label, value, valueSub }) {
   return (
     <Stack direction="row" alignItems="center" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.4, bgcolor: C.surface, borderTop: `1px solid ${LINE}` }}>
-      <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.md, color: INK }}>{label}</Typography>
+      <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.base, color: INK }}>{label}</Typography>
       <Box sx={{ textAlign: "right" }}>
-        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
         {valueSub && <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{valueSub}</Typography>}
       </Box>
     </Stack>
@@ -137,8 +142,8 @@ export function Stat({ label, value, tone, onClick, active, icon: Icon, color = 
         </Box>
       )}
       <Box sx={{ minWidth: 0 }}>
-      <Typography noWrap sx={{ fontSize: FS.sm, color: active ? ACCENT : MUTED, fontWeight: FW.semi, pr: onClick ? 1.5 : 0 }}>{label}</Typography>
-      <Typography noWrap sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: tone || INK, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 }}>{value}</Typography>
+      <Typography noWrap sx={{ fontSize: FS.sm, color: active ? ACCENT : MUTED, fontWeight: FW.medium, pr: onClick ? 1.5 : 0 }}>{label}</Typography>
+      <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: tone || INK, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 }}>{value}</Typography>
       </Box>
       {onClick && <Box component="span" sx={{ position: "absolute", top: 8, right: 10, fontSize: FS.sm, color: active ? ACCENT : C.lineStrong, fontWeight: FW.bold }}>{active ? "✓" : "›"}</Box>}
     </ButtonBase>
@@ -181,9 +186,9 @@ export function TotalHero({ label, value, sub, note, stats }) {
   }
   return (
     <Box sx={{ ...R_CARD, p: { xs: 2, sm: 2.5 }, mb: { xs: 2.5, sm: 3 } }}>
-      <Typography sx={{ fontSize: FS.base, color: MUTED }}>{label}</Typography>
-      <Typography sx={{ fontSize: { xs: "2rem", sm: "2.4rem" }, fontWeight: FW.bold, color: INK, lineHeight: 1.15, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-      {sub && <Typography sx={{ fontSize: FS.base, color: MUTED, mt: 0.5 }}>{sub}</Typography>}
+      <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{label}</Typography>
+      <Typography sx={{ fontSize: "1.75rem", fontWeight: FW.bold, color: INK, lineHeight: 1.2, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+      {sub && <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.5 }}>{sub}</Typography>}
       {stats && (
         <Box sx={{ display: "grid", gap: 1, mt: 2, gridTemplateColumns: { xs: "repeat(2, minmax(0,1fr))", sm: `repeat(${Math.min(stats.length, 6)}, minmax(0,1fr))` } }}>
           {stats}
@@ -230,7 +235,7 @@ export function FilterCard({ children, footer, label = "ตัวกรอง", 
 export function BarRow({ label, value, sub, pct, color = ACCENT }) {
   return (
     <Stack direction="row" alignItems="center" spacing={1.5} sx={{ px: { xs: 1.5, sm: 2 }, py: 1.2, borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 } }}>
-      <Typography sx={{ width: { xs: 74, sm: 110 }, flexShrink: 0, fontSize: { xs: FS.base, sm: FS.md }, fontWeight: FW.semi, color: INK }}>{label}</Typography>
+      <Typography sx={{ width: { xs: 74, sm: 110 }, flexShrink: 0, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{label}</Typography>
       <Box sx={{ flex: 1, minWidth: 0, height: { xs: 6, sm: 10 }, borderRadius: 5, bgcolor: C.fill, overflow: "hidden" }}>
         <Box sx={{ width: `${Math.max(0, Math.min(100, pct))}%`, height: "100%", bgcolor: color, borderRadius: 5 }} />
       </Box>

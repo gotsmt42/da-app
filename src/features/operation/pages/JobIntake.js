@@ -341,10 +341,12 @@ function JobTable({ rows, readOnlyOf, requestMode, onSchedule, onDeliver, onUplo
   const td = { fontSize: FS.base, color: C.text, px: 1.25, py: 1.1, borderBottom: `1px solid ${LINE}`, verticalAlign: "top" };
   const sub = { fontSize: FS.xs, color: MUTED, lineHeight: 1.45, overflowWrap: "anywhere" };
   // เอกสารอ้างอิง (ตอนรับงาน) กับ ใบเสนอราคา (ติดตามภายหลัง) แยกคนละคอลัมน์เสมอ · แท็บรอดำเนินการยังไม่มีใบเสนอราคา
-  const COLS = ["", "กำหนดการ", "เลขที่งาน", "งาน / โครงการ", "รายละเอียดงาน", "รับงานจาก", "ผู้ติดต่อ", "สถานะงาน", "เอกสารอ้างอิง", ...(refMode ? [] : ["ติดตาม (ใบเสนอราคาเพิ่ม · วางบิล)"]), "ผู้รับผิดชอบ", ""];
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "การจัดวาง การแสดงผล ให้มันดูง่าย สวยงาม") 12 คอลัมน์ → 10: เลขที่งาน + รับงานจาก รวมไว้ในช่องงาน
+  //    (เดิมแยกคอลัมน์ที่มีแต่ "—" / "ตารางงาน (ลงตรง)" ซ้ำทุกแถว ตารางกว้างจนต้องเลื่อนข้าง)
+  const COLS = ["", "กำหนดการ", "งาน / โครงการ", "รายละเอียดงาน", "ผู้ติดต่อ", "สถานะงาน", "เอกสารอ้างอิง", ...(refMode ? [] : ["ติดตามต่อ"]), "ผู้รับผิดชอบ", ""];
   return (
     <Box ref={fitTable} sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto" }}>
-      <Box component="table" sx={{ width: "100%", minWidth: 1400, borderCollapse: "collapse" }}>
+      <Box component="table" sx={{ width: "100%", minWidth: refMode ? 1080 : 1240, borderCollapse: "collapse" }}>
         <thead>
           <tr>{COLS.map((h, i) => (
             // ✅ (26 ต.ค. 2569 ผู้ใช้: "ให้สามารถกดหัวตารางเพื่อเรียงวันที่มากไปน้อย หรือน้อยไปมากได้") หัว "กำหนดการ" กดสลับ ใหม่→เก่า / เก่า→ใหม่
@@ -417,17 +419,22 @@ function JobTable({ rows, readOnlyOf, requestMode, onSchedule, onDeliver, onUplo
                     )}
                   </DateCell>
                 </Box>
-                <Box component="td" sx={{ ...td, whiteSpace: "nowrap" }}>
-                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK }}>{j.jobNo || "—"}</Typography>
-                  <Typography sx={sub}>{j.intakeNote ? "บันทึก" : j.noVisit ? "ส่งของ" : "เข้าหน้างาน"}</Typography>
-                  {j.dispatchNo && <Typography sx={{ ...sub, color: C.faint }} title="เลขที่ใบแจ้งงาน">ใบแจ้ง {j.dispatchNo}</Typography>}
-                </Box>
-                <Box component="td" sx={{ ...td, minWidth: 160, maxWidth: 220 }}>
-                  {!j.intakeNote && <JobKindTag event={j} sx={{ mb: 0.5 }} />}
+                <Box component="td" sx={{ ...td, minWidth: 220, maxWidth: 280 }}>
+                  {/* บรรทัดบน: เลขที่งาน · รูปแบบงาน · ประเภท (ตัวเล็ก) → ชื่องาน (ตัวหนา) → โครงการ → รับงานจาก */}
+                  <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 0.35, flexWrap: "wrap" }}>
+                    {j.jobNo && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: C.sub, whiteSpace: "nowrap" }}>{j.jobNo}</Typography>}
+                    {!j.intakeNote && <JobKindTag event={j} />}
+                  </Stack>
                   <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK, overflowWrap: "anywhere" }}>
                     {j.intakeNote ? "บันทึกงาน" : [j.title, j.system].filter(Boolean).join(" · ") || "งาน"}
                   </Typography>
                   <Typography sx={sub}>{[j.site && j.site !== "-" ? j.site : "", j.company && j.company !== j.site ? j.company : ""].filter(Boolean).join(" · ")}</Typography>
+                  {/* ลงตรงจากตารางงาน = ค่าปกติ ไม่ต้องบอกทุกแถว */}
+                  {((j.intakeSource && j.intakeSource !== "calendar") || j.dispatchNo) && (
+                    <Typography sx={{ ...sub, color: C.faint }}>
+                      {[j.intakeSource ? `รับจาก${SOURCE_LABEL[j.intakeSource] || j.intakeSource}${j.dispatchNo && j.intakeBy ? ` · ${j.intakeBy}` : ""}` : "", j.dispatchNo ? `ใบแจ้ง ${j.dispatchNo}` : ""].filter(Boolean).join(" · ")}
+                    </Typography>
+                  )}
                   <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.5, mt: 0.4 }}>
                     {isUrgent(j) && s.i < 4 && <Chip color={C.white} bg={RED} border={RED}>⚡ ด่วน</Chip>}
                     {stall > 0 && <Chip color={RED} bg={alpha(RED, 0.08)} border="transparent">ค้าง {stall} วัน</Chip>}
@@ -451,12 +458,6 @@ function JobTable({ rows, readOnlyOf, requestMode, onSchedule, onDeliver, onUplo
                   {j.equipment && <Typography sx={{ ...sub, mt: 0.3 }}>อุปกรณ์: {String(j.equipment).split(/\n+/).filter(Boolean).join(", ")}</Typography>}
                   {j.infoPending && j.infoPendingNote && <Typography sx={{ ...sub, color: AMBER, fontWeight: FW.semi }}>ขาด: {j.infoPendingNote}</Typography>}
                 </Box>
-                <Box component="td" sx={td}>
-                  {j.intakeSource
-                    ? <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text, whiteSpace: "nowrap" }}>{SOURCE_LABEL[j.intakeSource] || j.intakeSource}</Typography>
-                    : <Typography sx={{ fontSize: FS.sm, color: C.lineStrong }}>—</Typography>}
-                  {j.intakeSource && j.dispatchNo && j.intakeBy && <Typography sx={sub}>{j.intakeBy}</Typography>}
-                </Box>
                 {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "แยก col ผู้ติดต่อ · ทีมช่างไม่ต้องใส่ แค่ผู้รับผิดชอบก็พอ แต่ให้มีรูป") */}
                 <Box component="td" sx={{ ...td, minWidth: 130, maxWidth: 180 }}>
                   {j.contactName || j.contactTel ? (
@@ -476,16 +477,16 @@ function JobTable({ rows, readOnlyOf, requestMode, onSchedule, onDeliver, onUplo
                 </Box>
                 {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "ยังดูล้นๆ ไม่สวย · กดเปิดฟอร์มติดตามใบเสนอราคาได้เลย ดำเนินการในหน้านี้")
                     บรรทัดเดียวไม่ตัดคำ · ไฟล์กดเปิดได้ · กดช่องนี้ = เปิดกล่องใบเสนอราคา (ตัวเดียวกับหน้าติดตาม) ทับหน้านี้ */}
-                <Box component="td" sx={{ ...td, width: 210, minWidth: 210, maxWidth: 210 }}>
+                <Box component="td" sx={{ ...td, width: 180, minWidth: 160, maxWidth: 200 }}>
                   {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "หน้ารอดำเนินการเปลี่ยนจากใบเสนอราคาเป็นเอกสารอ้างอิง") — งานยังไม่เริ่ม: โชว์เอกสารที่แนบมาตอนรับงาน */}
                   <RefDoc event={j} />
                 </Box>
                 {!refMode && (
-                  <Box component="td" sx={{ ...td, width: 190, minWidth: 190, maxWidth: 190 }}>
+                  <Box component="td" sx={{ ...td, width: 170, minWidth: 160, maxWidth: 190 }}>
                     {j.noVisit ? <BillingSlot job={j} /> : <QuoteSlot oc={oc} />}
                   </Box>
                 )}
-                <Box component="td" sx={{ ...td, minWidth: 170, whiteSpace: "nowrap" }}>
+                <Box component="td" sx={{ ...td, minWidth: 150, whiteSpace: "nowrap" }}>
                   {j.responsiblePerson ? (
                     <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
                       <Avatar src={hasValidAvatar(owner?.imageUrl) ? owner.imageUrl : undefined}
@@ -505,10 +506,12 @@ function JobTable({ rows, readOnlyOf, requestMode, onSchedule, onDeliver, onUplo
           })}
         </tbody>
       </Box>
+      {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "การจัดวาง การแสดงผล ให้ดูง่าย สวยงาม") ปุ่มดำเนินการอยู่แถบล่างของหน้าต่าง (แบบเดียวกับการ์ดมือถือ) */}
       <MobileSheet open={Boolean(openRow)} onClose={() => setOpenId(null)} maxWidth="lg"
+        footer={shownRow ? renderCard(shownRow.j, shownRow.oc, () => setOpenId(null), { actionsOnly: true }) : null}
         title={shownRow ? (shownRow.j.intakeNote ? "บันทึกงาน" : (shownRow.j.site && shownRow.j.site !== "-" ? shownRow.j.site : shownRow.j.company) || `${shownRow.j.title || "งาน"}${shownRow.j.system ? ` · ${shownRow.j.system}` : ""}`) : ""}
         subtitle={shownRow ? [[shownRow.j.title || "งาน", shownRow.j.system].filter(Boolean).join(" · "), shownRow.j.company && shownRow.j.company !== shownRow.j.site ? shownRow.j.company : "", shownRow.j.jobNo].filter(Boolean).join(" · ") : ""}>
-        {shownRow && <Box sx={{ p: { xs: 1.25, sm: 2 } }}>{renderCard(shownRow.j, shownRow.oc, () => setOpenId(null))}</Box>}
+        {shownRow && <Box sx={{ p: { xs: 1.25, sm: 2 } }}>{renderCard(shownRow.j, shownRow.oc, () => setOpenId(null), { hideActions: true })}</Box>}
       </MobileSheet>
     </Box>
   );
@@ -2186,7 +2189,13 @@ export default function JobIntake() {
   }, [canManage]);
   useEffect(() => { load(); }, [load]);
   useEffect(() => { AuthService.getAllUserData().then((r) => setEmployees(r?.allUser || [])).catch(() => {}); }, []);
-  useRealtime("events", () => { load(); });
+  // ⚡ (19 ธ.ค. 2569 ผู้ใช้: "การทำงานดูหน่วงช้ามาก") อนุมัติ/แก้งาน 1 ครั้งส่งสัญญาณหลายครั้ง → รวมเป็นโหลดครั้งเดียวหลังเงียบ 1.5 วิ
+  const rtTimer = useRef(null);
+  useRealtime("events", () => {
+    clearTimeout(rtTimer.current);
+    rtTimer.current = setTimeout(() => load(), 1500);
+  });
+  useEffect(() => () => clearTimeout(rtTimer.current), []);
 
   const openForm = (existingDraft) => getAddDraftEvent({
     intake: true,
@@ -2459,8 +2468,10 @@ export default function JobIntake() {
               allLabel="ผู้รับผิดชอบทุกคน" allCount={ownerOptions.total} unit="งาน" options={ownerOptions.list} sx={{ width: "100%" }} />
           </Box>
         )}
-        <ExportExcelButton onClick={exportExcel} loading={exporting} disabled={!canExport} count={list.length} unit="งาน" />
-        <Stack direction="row" sx={{ flexShrink: 0, p: 0.4, borderRadius: 2.5, border: `1px solid ${LINE}`, bgcolor: C.white, display: { xs: "none", sm: "flex" } }}>
+        {/* 🐛 (19 ธ.ค. 2569 ผู้ใช้: "ดูซ้ำซ้อน · การจัดการทำงานถูกไหม เหมือนมีไรผิดอยู่") แท็บคำขอเป็นการ์ดตัดสินใจอย่างเดียว —
+            ปุ่มส่งออก Excel (กดไม่ได้) และสลับการ์ด/ตาราง (กดแล้วไม่เปลี่ยนอะไร) ไม่ต้องแสดง */}
+        {tab !== "requests" && <ExportExcelButton onClick={exportExcel} loading={exporting} disabled={!canExport} count={list.length} unit="งาน" />}
+        <Stack direction="row" sx={{ flexShrink: 0, p: 0.4, borderRadius: 2.5, border: `1px solid ${LINE}`, bgcolor: C.white, display: { xs: "none", sm: tab === "requests" ? "none" : "flex" } }}>
           {[["card", ViewAgendaRounded, "การ์ด"], ["table", TableRowsRounded, "ตาราง"]].map(([k, Ico, label]) => (
             <ButtonBase key={k} onClick={() => changeView(k)} aria-label={`มุมมอง${label}`}
               sx={{ height: 30, px: 1.1, gap: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold,
@@ -2502,7 +2513,7 @@ export default function JobIntake() {
           <>
           <Typography sx={{ fontSize: FS.sm, color: MUTED, mb: 0.75, px: 0.5 }}>กดที่แถวเพื่อดูรายละเอียดทั้งหมด</Typography>
           <JobTable rows={pg.rows} employees={employees} refMode={tab === "waiting"} dateDir={dateDir} onDateSort={toggleDateDir} readOnlyOf={(j) => !canManage && !isMine(j)} requestMode={!canManage} onSchedule={setScheduling} onDeliver={setDelivering} onUploadInvoice={uploadInvoice} onNoteDone={noteDone}
-            renderCard={(j, oc, close) => <JobCard inRow inSheet employees={employees} job={j} outcome={oc} readOnly={!canManage && !isMine(j)} requestMode={!canManage}
+            renderCard={(j, oc, close, extra = {}) => <JobCard {...extra} inRow inSheet employees={employees} job={j} outcome={oc} readOnly={!canManage && !isMine(j)} requestMode={!canManage}
               onSchedule={(x) => { close?.(); setScheduling(x); }} onDeliver={(x) => { close?.(); setDelivering(x); }} onUploadInvoice={uploadInvoice} onNoteDone={noteDone} onNoteChanged={load}
               onEdit={(x) => { close?.(); openForm(x); }} onCancel={(x) => { close?.(); cancelJob(x); }} onRestore={restoreJob} />} />
           <PageBar {...pg} setPage={goPage} unit="งาน" />

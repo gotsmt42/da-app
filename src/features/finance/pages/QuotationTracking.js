@@ -259,7 +259,9 @@ const Kpi = ({ label, value, sub, color = TEXT_MAIN, onClick, active, alert }) =
     // 🔁 (26 ต.ค. 2569 ผู้ใช้: "ส่วนเมนูด้านบนมันใหญ่ไป ลดขนาดให้กระทัดรัด พอดี") ตัวเลขสรุปเตี้ยลง
     px: { xs: 1.25, sm: 1.4 }, py: { xs: 0.9, sm: 0.85 }, borderRadius: 2.5,
     // 🔁 (29 พ.ย. 2569) การ์ดที่เลือก = ขอบน้ำเงินธีมหลัก (เดิมขอบดำหนา ดูแข็ง)
-    border: `1px solid ${active ? C.blueMid : BORDER}`, boxShadow: active ? `inset 0 -2px 0 ${C.blue}` : "none", bgcolor: active ? C.surface : C.white,
+    // 🎨 (19 ธ.ค. 2569 ผู้ใช้: "จุดไหนที่ควรเน้น ให้สังเกตง่าย") ตัวเลขที่ต้องจัดการ (alert) = พื้นสีอ่อน + ขอบสีเดียวกัน · ที่เหลือขาวเรียบ
+    border: `1px solid ${active ? C.blueMid : alert ? alpha(color, 0.35) : BORDER}`, boxShadow: active ? `inset 0 -2px 0 ${C.blue}` : "none",
+    bgcolor: active ? C.surface : alert ? alpha(color, 0.06) : C.white,
     transition: "border-color .15s", "&:hover": onClick ? { borderColor: C.faint } : {},
   }}>
     <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi }}>{label}</Typography>
@@ -413,6 +415,8 @@ const DesktopTable = ({ jobs, onOpen, onPreview, onPeek, isFinance, onCancel, on
             const req = reqOf(a);
             const act = req ? { label: "ตรวจคำขอ", primary: true, color: REQ_COLOR } : ACTION[job.groupKey] || { label: "เปิด" };
             const actColor = act.color || C.blue;
+            // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "หน้านี้เอาปุ่มบันทึกติดตามออก") ใบที่ถึงเวลาติดตามไม่มีปุ่ม — กดแถวหรือเมนู ⋯ "บันทึกการติดตาม" แทน
+            const noAct = job.groupKey === "follow_up" && !req;
             return (
               <Box component="tr" key={a._id} onClick={() => onOpen(job)}
                 sx={{ cursor: "pointer", transition: "background-color .12s", "&:hover": { bgcolor: C.surface }, "&:hover .qt-act": act.primary ? { bgcolor: alpha(actColor, 0.1) } : { borderColor: C.lineStrong },
@@ -469,11 +473,11 @@ const DesktopTable = ({ jobs, onOpen, onPreview, onPeek, isFinance, onCancel, on
                 <Box component="td" sx={{ ...td, width: 165, minWidth: 120, maxWidth: 200 }}><Owner name={ownerOf(a)} size={28} /></Box>
                 <Box component="td" sx={{ ...td, textAlign: "right", whiteSpace: "nowrap", width: "1%" }}>
                   <Stack direction="row" alignItems="center" gap={0.25} justifyContent="flex-end">
-                    <Button size="small" className="qt-act" onClick={(e) => { e.stopPropagation(); onOpen(job); }}
+                    {!noAct && <Button size="small" className="qt-act" onClick={(e) => { e.stopPropagation(); onOpen(job); }}
                       sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, height: 30, px: 1.25, boxShadow: "none", transition: "all .12s",
                         ...(act.primary ? { color: actColor, "&:hover": { bgcolor: alpha(actColor, 0.14) } } : { color: TEXT_SUB, border: "1px solid transparent", "&:hover": { bgcolor: C.fill } }) }}>
                       {act.label}
-                    </Button>
+                    </Button>}
                     {/* 🆕 (19 ธ.ค. 2569) ⋯ ทุกการทำงานของแถว — แทนไอคอนยกเลิก + ลูกศรเดิม */}
                     <RowMenu job={job} isFinance={isFinance} onOpen={onOpen} onPreview={onPreview} onCancel={onCancel} onRestore={onRestore} />
                   </Stack>
@@ -552,11 +556,11 @@ const MobileCard = ({ job, onOpen, onPreview, onPeek, isFinance, onCancel, onRes
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {files.length > 0 && onPreview && <QuoteFileBtn files={files} onPreview={onPreview} sx={{ height: 36, px: 0, border: 0, bgcolor: "transparent", color: C.blue, fontSize: FS.base, fontWeight: FW.medium, "&:hover": { bgcolor: "transparent", textDecoration: "underline" } }} />}
         </Box>
-        <Button disableElevation onClick={(e) => { e.stopPropagation(); onOpen(job); }}
+        {!(job.groupKey === "follow_up" && !req) && <Button disableElevation onClick={(e) => { e.stopPropagation(); onOpen(job); }}
           sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.semi, fontSize: FS.md, borderRadius: 99, height: 40, px: 2.5,
             ...(act.primary ? { bgcolor: actColor, color: C.white, "&:hover": { bgcolor: actColor } } : { color: C.text, border: `1px solid ${C.lineStrong}`, bgcolor: C.white }) }}>
           {act.label}
-        </Button>
+        </Button>}
       </Stack>
     </Box>
   );

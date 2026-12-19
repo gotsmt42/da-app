@@ -328,6 +328,9 @@ const DepartmentPill = ({ value }) => {
 
 // ✅ ช่องว่างเดิมใช้ "-" สีเทาเฉยๆ แต่ปนกับ "-" ที่เป็นลิงก์ (สีแดง) ในคอลัมน์ครั้งที่ N ดูแยกยาก
 // ว่าอันไหนกดได้ — ใช้ตัวกลมจางๆ แทน ให้ต่างจากลิงก์ชัดเจนขึ้น
+const hasCompany = (c) => !!(c.company && c.company !== "-");
+// ปุ่มตัวอักษรเล็กสำหรับช่องที่ยังว่าง (ซ่อนจนชี้ที่แถวบนจอมีเมาส์ — ดู .co-empty)
+const EMPTY_BTN_SX = { p: 0, border: 0, bgcolor: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: FS.xs, color: C.blue, whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } };
 const Dash = () => <Box component="span" sx={{ color: "text.disabled", opacity: 0.6 }}>–</Box>;
 
 // ✅ ตัวเลขเงินทุกจุดในหน้านี้ต้องมี "฿" นำหน้าเสมอ — ในตารางเดียวกันมีทั้ง "จำนวนครั้ง" "ครั้งที่ N"
@@ -4984,7 +4987,9 @@ export default function ContractOverview() {
                                 แบบหน้าอื่นจะดันความกว้างจนตารางเสียทรง · เหลือหมุดเล็กๆ: เขียว = มีพิกัดแล้ว
                                 กดเปิดนำทางทันที · เทา = ยังไม่มี กดแล้วไปค้นหาใน Maps ให้เลย
                                 ⚠️ สิทธิ์แก้ = editContracts ของหน้านี้เอง ไม่ตั้งเกณฑ์ใหม่ */}
-                            <EditableCell
+                            {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงให้มันดูง่าย ไม่รก ให้สมมาตร") ช่องที่ยังว่างเคยจองบรรทัดของตัวเองไว้ (ซ่อนจนชี้แถว)
+                                → ช่องว่างลอยใต้ชื่อโครงการ แต่ละแถวไม่เท่ากัน · ตอนนี้บริษัท/ผู้ติดต่อที่ว่าง รวมไปเป็นปุ่ม + ท้ายบรรทัดที่ตั้ง */}
+                            {(hasCompany(c) || (tableEditingCell?.key === c.key && tableEditingCell?.field === "company")) && <EditableCell
                               Wrapper={Box}
                               editable={canEditBasicField(c, "company")} columnKey="company"
                               editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "company"}
@@ -4996,7 +5001,7 @@ export default function ContractOverview() {
                               onStartEdit={() => beginEdit(c, "company")}
                               onCommit={(v) => commitEdit(c, v)}
                               onCancel={cancelEdit}
-                            />
+                            />}
                             {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ข้อมูลงาน 2 ช่องนี้ให้รวมกันไปเลยไหม จะได้ไม่กินพื้นที่ และจัดการได้ง่ายขึ้น")
                                 ประเภทงาน · ระบบ ย้ายมาอยู่ใต้ชื่อโครงการ (เลิกคอลัมน์ "งาน" แยก) — แตะแก้ได้เหมือนเดิม */}
                             <Stack direction="row" alignItems="center" spacing={0.6} sx={{ minWidth: 0, mt: 0.2 }}>
@@ -5031,7 +5036,7 @@ export default function ContractOverview() {
                                 ที่ตั้งรวมบรรทัดเดียว: หมุดแผนที่ (กดนำทาง) · จังหวัด · เมือง — เดิม 2 บรรทัด + หมุดลอยอยู่กลางช่อง
                                 กำลังแก้จังหวัด/เมือง = แยกบรรทัดให้ช่องกรอกกว้างพอ */}
                             {(() => {
-                              const editingLoc = tableEditingCell?.key === c.key && ["province", "city"].includes(tableEditingCell?.field);
+                              const editingLoc = tableEditingCell?.key === c.key && ["province", "city", "company"].includes(tableEditingCell?.field);
                               const locSx = { fontSize: FS.xs, color: C.muted };
                               return (
                                 <Stack direction={editingLoc ? "column" : "row"} alignItems={editingLoc ? "stretch" : "center"} spacing={0.4} sx={{ minWidth: 0, mt: 0.15 }}>
@@ -5060,6 +5065,12 @@ export default function ContractOverview() {
                                     onCommit={(v) => commitEdit(c, v)}
                                     onCancel={cancelEdit}
                                   />
+                                  {!editingLoc && !hasCompany(c) && canEditBasicField(c, "company") && (
+                                    <Box component="button" type="button" className="co-empty" onClick={() => beginEdit(c, "company")} sx={EMPTY_BTN_SX}>+ บริษัท</Box>
+                                  )}
+                                  {!editingLoc && !c.contactName && !c.contactTel && isAdminOrManager && canEditField(c, "contactName") && (
+                                    <Box component="button" type="button" className="co-empty" onClick={(e) => setContactEdit({ anchor: e.currentTarget, row: c })} sx={EMPTY_BTN_SX}>+ ผู้ติดต่อ</Box>
+                                  )}
                                 </Stack>
                               );
                             })()}
@@ -5097,18 +5108,6 @@ export default function ContractOverview() {
                                     <TelLink tel={c.contactTel} />
                                   </Box>
                                 )}
-                              </Box>
-                            ) : (isAdminOrManager && canEditField(c, "contactName")) ? (
-                              <Box
-                                component="button" type="button" className="co-empty" onClick={(e) => setContactEdit({ anchor: e.currentTarget, row: c })}
-                                sx={{
-                                  mt: 0.4, p: 0, border: 0, bgcolor: "transparent", cursor: "pointer", width: "fit-content",
-                                  display: "inline-flex", alignItems: "center", gap: 0.4,
-                                  fontSize: FS.micro, fontFamily: "inherit", color: C.faint,
-                                  "&:hover": { color: ACCENT },
-                                }}
-                              >
-                                <PersonOutlineIcon sx={{ fontSize: 13 }} /> + ผู้ติดต่อหน้างาน
                               </Box>
                             ) : null}
                           </Stack>
@@ -5170,7 +5169,12 @@ export default function ContractOverview() {
                         {!hideContractOnlyColumns && (
                           <TableCell data-col-key="period" sx={{ width: colVar("period"), maxWidth: colVar("period") }}>
                             <Stack spacing={0.15}>
-                              {[
+                              {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงให้มันดูง่าย ไม่รก") ยังไม่มีทั้งวันเริ่ม/วันสิ้นสุด = บรรทัดเดียว (เดิม 2 บรรทัดตัวเอียง "ระบุวันที่") */}
+                              {!c.contractStart && !c.contractEnd && !(tableEditingCell?.key === c.key && ["contractStart", "contractEnd"].includes(tableEditingCell?.field)) ? (
+                                isAdminOrManager && c.isRealContract
+                                  ? <Box component="button" type="button" onClick={() => beginEdit(c, "contractStart")} sx={{ ...EMPTY_BTN_SX, alignSelf: "flex-start", textAlign: "left", color: C.muted, "&:hover": { color: C.blue, textDecoration: "underline" } }}>+ ระบุวันเริ่ม–สิ้นสุดสัญญา</Box>
+                                  : null
+                              ) : [
                                 { field: "contractStart", label: "เริ่ม", value: c.contractStart, tip: "วันเริ่มสัญญา — คลิกเพื่อแก้ไข", start: true },
                                 { field: "contractEnd", label: "ถึง", value: c.contractEnd, tip: "วันสิ้นสุดสัญญา — คลิกเพื่อแก้ไข", start: false },
                               // alignItems="stretch" — ให้แถบคลิกสูงเต็มบรรทัด (ไม่ใช่สูงเท่าตัวหนังสือ)
@@ -5455,33 +5459,9 @@ export default function ContractOverview() {
                               return (
                                 <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
                                   <Typography component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: info.color === C.faint || !info.color ? C.muted : info.color, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                                    {info.label}
+                                    {c.isRealContract ? `เข้าแล้ว ${info.label}` : info.label}
                                   </Typography>
-                                  {/* ✅ สีตามสถานะจริง — แดง = ถึงเดือนที่ต้องเข้างานแล้ว/เลยมาแล้ว · ส้ม = จะถึง
-                                      ในอีก 1 เดือน (ดู nextVisitOverdueInfo) ⚠️ กะพริบเฉพาะสีแดงเท่านั้น สีส้มเป็น
-                                      การเตือนล่วงหน้าที่ยังไม่ต้องรีบ ถ้ากะพริบด้วยจะกลายเป็นจุดกะพริบเต็มหน้าจน
-                                      คนเลิกสนใจของที่เลยกำหนดจริงไปด้วย */}
-                                  {overdueInfo && (
-                                    <Tooltip title={`รอบล่าสุด ${thaiDateNumeric(overdueInfo.lastVisitDate)} — ต้องเข้ารอบถัดไปภายใน ${overdueInfo.intervalMonths} เดือน (ครบกำหนด ${thaiDateNumeric(overdueInfo.dueDate)}) · ${overdueInfo.label} ยังไม่ได้ลงแผนงานครั้งถัดไป`}>
-                                      <Box
-                                        component="span"
-                                        sx={{
-                                          display: "inline-flex", alignItems: "center", justifyContent: "center",
-                                          width: 18, height: 18, borderRadius: "50%", flexShrink: 0,
-                                          bgcolor: overdueInfo.color, color: C.white,
-                                          ...(overdueInfo.state === "overdue" ? {
-                                            animation: "contractOverviewPulse 1.6s ease-in-out infinite",
-                                            "@keyframes contractOverviewPulse": {
-                                              "0%, 100%": { boxShadow: `0 0 0 0 ${alpha(overdueInfo.color, 0.5)}` },
-                                              "50%": { boxShadow: `0 0 0 4px ${alpha(overdueInfo.color, 0)}` },
-                                            },
-                                          } : {}),
-                                        }}
-                                      >
-                                        <WarningAmber sx={{ fontSize: 12 }} />
-                                      </Box>
-                                    </Tooltip>
-                                  )}
+                                  {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ไม่รก") เคยมีวงแดงกะพริบตรงนี้ — ซ้ำกับป้ายเลยกำหนดใต้ชื่อโครงการ จึงเอาออก */}
                                 </Stack>
                               );
                             })()}
@@ -5680,25 +5660,17 @@ export default function ContractOverview() {
                                 <Tooltip title={overdueInfo ? `${overdueInfo.label} — กดเพื่อเพิ่มครั้งที่ ${n}` : `เพิ่มครั้งที่ ${n}`}>
                                   <Badge
                                     color={overdueInfo?.state === "due_soon" ? "warning" : "error"}
-                                    variant="dot" invisible={!overdueInfo}
-                                    sx={{
-                                      "& .MuiBadge-dot": {
-                                        animation: "contractOverviewPulse 1.4s ease-in-out infinite",
-                                        "@keyframes contractOverviewPulse": {
-                                          "0%, 100%": { transform: "scale(1)", opacity: 1 },
-                                          "50%": { transform: "scale(1.5)", opacity: 0.6 },
-                                        },
-                                      },
-                                    }}
+                                    variant="dot" invisible
                                   >
                                     <IconButton
                                       size="small" onClick={() => openAddVisitDialog(c)}
                                       // ⚠️ พื้นทึบเฉพาะตอนเลยกำหนดจริง — สีส้มใช้แค่ย้อมตัวไอคอน ไม่ทำเป็นปุ่มทึบ
                                       // เพราะปุ่มทึบคือ "ต้องกดเดี๋ยวนี้" ซึ่งยังไม่ใช่สำหรับรอบที่จะถึงเดือนหน้า
-                                      sx={overdueInfo?.state === "overdue" ? {
-                                        color: C.white, bgcolor: overdueInfo.color,
-                                        "&:hover": { bgcolor: C.blueDark },
-                                      } : { color: overdueInfo?.color || ACCENT }}
+                                      // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ไม่รก") วงแดงทึบ + จุดกะพริบ → พื้นอ่อนสีเดียวกับป้ายเลยกำหนด
+                                      sx={overdueInfo ? {
+                                        color: overdueInfo.color, bgcolor: alpha(overdueInfo.color, 0.1),
+                                        "&:hover": { bgcolor: alpha(overdueInfo.color, 0.18) },
+                                      } : { color: ACCENT }}
                                     >
                                       <PlaylistAdd fontSize="small" />
                                     </IconButton>
@@ -7720,15 +7692,12 @@ export default function ContractOverview() {
             )}
             {!useMobileTable && (
               <>
-                <Box component="span" sx={{ color: C.sub, fontWeight: FW.semi }}>ปรับตารางได้:</Box>
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, px: 0.75, py: 0.15, borderRadius: 1, bgcolor: C.fill, color: C.text }}>
-                  <DragIndicator sx={{ fontSize: 14, color: C.blue }} />ลากหัวคอลัมน์ = ย้ายตำแหน่ง
-                </Box>
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 0.75, py: 0.15, borderRadius: 1, bgcolor: C.fill, color: C.text }}>
-                  <Box component="span" sx={{ width: 3, height: 12, borderRadius: 2, bgcolor: C.blue }} />ลากเส้นขอบ = ขยาย · ดับเบิลคลิก = พอดี
-                </Box>
-                <Box component="span" sx={{ display: "inline-flex", alignItems: "center", px: 0.75, py: 0.15, borderRadius: 1, bgcolor: C.fill, color: C.text }}>
-                  คลิกขวา = ซ่อน/ย้าย</Box>
+                {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ไม่รก") คำแนะนำ 3 ป้ายเหนือตาราง → ข้อความเล็กบรรทัดเดียว รายละเอียดเมื่อชี้ */}
+                <Tooltip title="ลากหัวคอลัมน์ = ย้ายตำแหน่ง · ลากเส้นขอบ = ขยาย · ดับเบิลคลิก = พอดี · คลิกขวา = ซ่อน/ย้าย">
+                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, color: C.faint, cursor: "help" }}>
+                    <DragIndicator sx={{ fontSize: 14 }} />ปรับคอลัมน์ได้
+                  </Box>
+                </Tooltip>
               </>
             )}
           </Typography>

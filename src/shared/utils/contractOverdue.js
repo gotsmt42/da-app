@@ -267,10 +267,13 @@ export const isRoundDueSoon = (c) => nextVisitOverdueInfo(c)?.state === "due_soo
 
 // ✅ จำนวนสัญญาที่เกินกำหนดวางแผนรอบถัดไป — ใช้เป็นป้ายสรุปจำนวนแบบเบาๆ (เช่น badge บน Header)
 // โดยไม่ต้องดึง/จัดกลุ่มข้อมูลซ้ำเองที่ปลายทาง
+// 🐛 (19 ธ.ค. 2569 ผู้ใช้: "ตรวจสอบการเชื่อมโยงต่อส่วนอื่นๆ ว่าสมบูรณ์ไหม") ป้ายบนเมนูนับสัญญาที่หมดอายุแล้วด้วย (3) แต่หน้าภาพรวมงาน
+//    แท็บ "เลยกำหนดเข้ารอบ" นับเฉพาะสัญญาที่ยังไม่หมดอายุ (2) — สัญญาหมดอายุต้อง "ต่อสัญญา" ไม่ใช่ลงรอบถัดไป → ไม่นับ
+const notExpired = (c) => contractStatusInfo(c)?.state !== "expired";
 export const countOverdueContracts = (events) =>
-  groupEventsByContract(events).filter(isRoundOverdue).length;
+  groupEventsByContract(events).filter((c) => notExpired(c) && isRoundOverdue(c)).length;
 export const countDueSoonContracts = (events) =>
-  groupEventsByContract(events).filter(isRoundDueSoon).length;
+  groupEventsByContract(events).filter((c) => notExpired(c) && isRoundDueSoon(c)).length;
 
 // ✅ "สถานะสัญญา" — เทียบวันสิ้นสุดสัญญากับวันนี้ ใช้ร่วมกันทั้งตาราง "ภาพรวมงาน", ไฟล์ Excel ที่ส่งออก,
 // แท็บ "สัญญาหมดอายุ" และหน้า "ภาพรวมลูกค้า"

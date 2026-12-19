@@ -139,11 +139,13 @@ export function ActionCard({ date, dateEnd, dateTone, dateLabel, top, title, sub
       boxShadow: "0 1px 2px rgba(15,23,42,.05)", transition: "box-shadow .15s, border-color .15s",
       "&:hover": { borderColor: alpha(edge, 0.45), boxShadow: `0 6px 18px -10px ${alpha(edge, 0.5)}` },
     }}>
-      <Box sx={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, bgcolor: edge }} />
-      <Stack direction={{ xs: "column", md: "row" }} spacing={{ xs: 1, md: 2 }} sx={{ pl: 2, pr: 1.5, py: 1.25 }}>
+      {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงให้ลงตัวอีกหน่อย") แถบสีซ้ายเหลือเฉพาะงานด่วน — การ์ดทั่วไปบอกสถานะด้วยป้ายบนการ์ดแล้ว */}
+      {urgent && <Box sx={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, bgcolor: edge }} />}
+      <Stack direction={{ xs: "column", md: "row" }} spacing={{ xs: 1.25, md: 2.5 }} alignItems={{ md: "center" }} sx={{ pl: 2, pr: 2, py: 1.5 }}>
         <Stack direction="row" spacing={1.25} sx={{ flex: 1, minWidth: 0, cursor: onOpen ? "pointer" : "default" }} onClick={onOpen}>
           {/* 🔁 (21 ต.ค. 2569) กล่องวันที่แบบเดียวกับหน้ารับงาน/การดำเนินงาน (DateCell) */}
-          <Box sx={{ flexShrink: 0 }}><DateCell start={date} end={dateEnd} label={dateLabel || "ยังไม่กำหนด"} /></Box>
+          {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูซ้ำซ้อน") ยังไม่มีวัน = ไม่ต้องมีกล่องวันที่ว่าง "ยังไม่กำหนด" (หัวหมวด/ป้ายบอกแล้ว) */}
+          {(date || dateLabel) && <Box sx={{ flexShrink: 0 }}><DateCell start={date} end={dateEnd} label={dateLabel || "ยังไม่กำหนด"} /></Box>}
           <Box sx={{ flex: 1, minWidth: 0 }}>
             {top && <Stack direction="row" spacing={0.6} useFlexGap alignItems="center" sx={{ flexWrap: "wrap", mb: 0.5 }}>{top}</Stack>}
             <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: INK, lineHeight: 1.35 }}>{title}</Typography>
@@ -160,11 +162,11 @@ export function ActionCard({ date, dateEnd, dateTone, dateLabel, top, title, sub
                 {note}
               </Typography>
             )}
-            {people && <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 0.85, flexWrap: "wrap", alignItems: "center" }}>{people}</Stack>}
+            {people && <Stack direction="row" spacing={1.25} useFlexGap sx={{ mt: 1, pt: 1, borderTop: `1px dashed ${LINE}`, flexWrap: "wrap", alignItems: "center" }}>{people}</Stack>}
           </Box>
         </Stack>
         {(actions || extra) && (
-          <Stack spacing={0.75} sx={{ width: { xs: "100%", md: 240 }, flexShrink: 0, justifyContent: "center" }}>
+          <Stack spacing={1} sx={{ width: { xs: "100%", md: 260 }, flexShrink: 0, justifyContent: "center" }}>
             {extra}
             {actions}
           </Stack>

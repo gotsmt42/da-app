@@ -27,18 +27,19 @@ import LeaveFormDialog from "../components/LeaveFormDialog";
 import LeaveDetailDialog, { StatusPill, TypeTag } from "../components/LeaveDetailDialog";
 import LeaveCalendarView from "../components/LeaveCalendarView";
 import LeaveBalances, { BalanceCards } from "../components/LeaveBalances";
-import { LEAVE_STATUS, rangeText, daysText, thDate, dayKey, isOnLeaveToday } from "../leaveMeta";
+import { LEAVE_STATUS, rangeText, daysText, thDate, dayKey, isOnLeaveToday, typeLabel } from "../leaveMeta";
+import Swal from "@/shared/ui/swal";
 
 const VIEW_PATH = { mine: "/leave", approvals: "/leave/approvals", calendar: "/leave/calendar", balances: "/leave/balances" };
 const STATUS_KEYS = ["pending", "approved", "rejected", "cancelled"];
 
 /** หนึ่งแถวใบลา — ใช้ทั้งจอคอมและมือถือ (ข้อมูลน้อย ไม่ต้องเป็นตาราง) */
-function LeaveRow({ r, showPerson, onOpen }) {
+function LeaveRow({ r, showPerson, onOpen, onApprove, busy }) {
   const today = dayKey(new Date());
   const ongoing = r.status === "approved" && isOnLeaveToday(r);
   const upcoming = r.status === "approved" && dayKey(r.startDate) > today;
   return (
-    <ButtonBase onClick={() => onOpen(r._id)} sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1.25, px: 1.5, py: 1.1, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
+    <ButtonBase component="div" role="button" tabIndex={0} onClick={() => onOpen(r._id)} sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1.25, px: 1.5, py: 1.1, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
       {showPerson && <UserAvatar name={r.person?.name} userId={r.person?.userId} size={36} />}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap">
@@ -54,7 +55,17 @@ function LeaveRow({ r, showPerson, onOpen }) {
           {[r.docNo, r.substitute?.name && `คนแทน ${r.substitute.name}`, r.status === "rejected" && r.rejectedReason && `เหตุผล: ${r.rejectedReason}`, `ยื่น ${thDate(r.createdAt)}`].filter(Boolean).join(" · ")}
         </Typography>
       </Box>
-      <StatusPill status={r.status} />
+      {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "หน้าใบลา ปรับปรุงให้สวยงาม ใช้งานง่าย") ใบรออนุมัติ: อนุมัติได้จากแถว (ไม่อนุมัติ/แก้ไข ต้องเปิดใบ เพราะต้องใส่เหตุผล) */}
+      {onApprove ? (
+        <Stack direction="row" gap={0.75} alignItems="center" sx={{ flexShrink: 0 }}>
+          <Box component="span" sx={{ display: { xs: "none", sm: "inline-flex" } }}><StatusPill status={r.status} /></Box>
+          <Button size="small" variant="contained" disableElevation disabled={busy}
+            onClick={(e) => { e.stopPropagation(); onApprove(r); }} onMouseDown={(e) => e.stopPropagation()}
+            sx={{ height: 32, px: 1.75, borderRadius: 2, textTransform: "none", fontWeight: FW.bold, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
+            อนุมัติ
+          </Button>
+        </Stack>
+      ) : <StatusPill status={r.status} />}
     </ButtonBase>
   );
 }
@@ -75,6 +86,7 @@ export default function LeavePage({ view = "mine" }) {
   const [detailId, setDetailId] = useState(routeId || "");
   const [form, setForm] = useState({ open: false, request: null });
   const [tick, setTick] = useState(0);
+  const [approving, setApproving] = useState("");
   const can = config?.can || {};
   const me = useMemo(() => (userData ? { ...userData, userId: String(userData.userId || "") } : null), [userData]);
 
@@ -119,6 +131,25 @@ export default function LeavePage({ view = "mine" }) {
   const openDetail = (id) => { setDetailId(id); navigate(`/leave/${id}`, { replace: Boolean(routeId), state: { fromView: view } }); };
   const closeDetail = () => { setDetailId(""); if (routeId) navigate(VIEW_PATH[view] || "/leave", { replace: true }); };
   const openForm = (request = null) => setForm({ open: true, request });
+  /** อนุมัติจากแถว — ยืนยันก่อน (ใส่หมายเหตุได้) · ใบหายจาก "รออนุมัติ" ทันทีหลังบันทึก */
+  const quickApprove = async (r) => {
+    const res = await Swal.fire({
+      icon: "question", title: `อนุมัติใบลา ${r.person?.fullName || r.person?.name || ""}?`, text: `${typeLabel(r.type)} · ${rangeText(r)} · ${daysText(r.days)}`,
+      input: "text", inputPlaceholder: "หมายเหตุ (ไม่บังคับ)", showCancelButton: true, confirmButtonText: "อนุมัติ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.blue,
+    });
+    if (!res.isConfirmed) return;
+    setApproving(r._id);
+    try {
+      await LeaveService.approve(r._id, res.value || "");
+      setRows((list) => (list || []).map((x) => (x._id === r._id ? { ...x, status: "approved" } : x)));
+      Swal.fire({ toast: true, position: "top", icon: "success", title: "อนุมัติแล้ว", timer: 1500, showConfirmButton: false });
+      refresh();
+    } catch (e) {
+      Swal.fire({ icon: "error", title: "อนุมัติไม่สำเร็จ", text: errorText(e) });
+    } finally {
+      setApproving("");
+    }
+  };
 
   const tabs = [
     { key: "mine", label: "ใบลาของฉัน", to: "/leave" },
@@ -207,7 +238,9 @@ export default function LeavePage({ view = "mine" }) {
                     {g.title && <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.muted, mb: 0.75, px: 0.5 }}>{g.title} · {g.list.length}</Typography>}
                     <Panel>
                       <Box sx={{ "& > * + *": { borderTop: `1px solid ${C.fill}` } }}>
-                        {g.list.map((r) => <LeaveRow key={r._id} r={r} showPerson={view === "approvals" || r.person?.userId !== me?.userId} onOpen={openDetail} />)}
+                        {g.list.map((r) => <LeaveRow key={r._id} r={r} showPerson={view === "approvals" || r.person?.userId !== me?.userId} onOpen={openDetail}
+                          busy={approving === r._id}
+                          onApprove={view === "approvals" && r.status === "pending" && can.approve && (r.person?.userId !== me?.userId || can.approveOwn) ? quickApprove : undefined} />)}
                       </Box>
                     </Panel>
                   </Box>

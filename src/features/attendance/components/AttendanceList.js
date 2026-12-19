@@ -420,8 +420,9 @@ function InfoRow({ label, icon: Icon, strong, right, children }) {
   return (
     <Box sx={{ py: 1.25, "& + &": { borderTop: `1px solid ${LINE}` } }}>
       <Stack direction="row" alignItems="center" gap={0.75}>
-        {Icon && <Icon sx={{ fontSize: 17, color: strong ? C.red : FAINT, flexShrink: 0 }} />}
-        <Typography sx={{ fontSize: FS.sm, fontWeight: strong ? FW.bold : FW.medium, color: strong ? C.redDark : MUTED, lineHeight: 1.4 }}>{label}</Typography>
+        {/* 🎨 (19 ธ.ค. 2569 ผู้ใช้: "ปรับเรื่องการใช้สี จุดไหนควรเน้น") หัวข้อเน้น (strong) = ดำหนา ไม่ใช่แดง — แดงเก็บไว้สำหรับปัญหาจริงเท่านั้น */}
+        {Icon && <Icon sx={{ fontSize: 17, color: strong ? C.sub : FAINT, flexShrink: 0 }} />}
+        <Typography sx={{ fontSize: FS.sm, fontWeight: strong ? FW.bold : FW.medium, color: strong ? INK : MUTED, lineHeight: 1.4 }}>{label}</Typography>
       </Stack>
       <Stack direction="row" alignItems="center" flexWrap="wrap" columnGap={1.5} rowGap={0.5} sx={{ mt: 0.5, pl: Icon ? "25px" : 0 }}>
         <Box sx={{ minWidth: 0, maxWidth: "100%", flex: "0 1 auto", fontSize: FS.base, color: INK, lineHeight: 1.6, overflowWrap: "anywhere", fontWeight: strong ? FW.semi : undefined }}>{children}</Box>

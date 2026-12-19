@@ -27,6 +27,7 @@ import { ReportSection, PersonAvatar, R_CARD, baht } from "./ReportKit";
 import MobileSheet from "@/shared/ui/MobileSheet";
 import useElementWidth from "@/shared/hooks/useElementWidth";
 import { monthLabel } from "../utils/reportPeriod";
+import usePaged, { PageBar } from "@/shared/ui/usePaged";
 import { buildPersonKpis, sortPeople, formatKpi, RATE_KPIS, KPI_DEFS, KPI_GUIDE, ISSUE_DEFS } from "../utils/workerKpi";
 
 /* 🔁 (20 พ.ย. 2569 ผู้ใช้: "หน้าผลงานรายบุคคล สีสันมันยังดูไม่สวย ไม่สดใส ไม่คลีน ทื่อๆ และดูแล้วยังมองยาก")
@@ -52,27 +53,28 @@ const NUM = { fontVariantNumeric: "tabular-nums" };
 const FADE_IN = { "@keyframes kpiIn": { from: { opacity: 0, transform: "translateY(6px)" }, to: { opacity: 1, transform: "none" } }, animation: "kpiIn .28s ease-out" };
 const ROW_HOVER = { transition: "background-color .15s ease", "&:hover": { bgcolor: C.surface } };
 
-/** ป้ายเม็ดยาพื้นอ่อน (ไม่มีขอบ) */
-const Pill = ({ tone = "slate", children, sx }) => {
-  const t = { ok: [OK, OK_SOFT], warn: [WARN, WARN_SOFT], blue: [ACCENT, ACCENT_SOFT], slate: [C.sub, C.fill] }[tone] || [C.sub, C.fill];
-  return (
-    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.9, borderRadius: 99, whiteSpace: "nowrap",
-      fontSize: FS.micro, fontWeight: FW.bold, color: t[0], bgcolor: t[1], ...sx }}>
-      {children}
-    </Box>
-  );
-};
-
-/** สถานะข้อมูลของคน — ใช้ทั้งตารางและแผงรายละเอียด */
+/**
+ * สถานะข้อมูลของคน — ใช้ทั้งตารางและแผงรายละเอียด
+ * 🎨 (19 ธ.ค. 2569 ผู้ใช้: "ปรับให้สีสันดูลงตัวกว่านี้ สวยงาม มืออาชีพ") ตารางเดิมมีป้ายส้มทึบ + ป้ายเทาซ้อนทุกแถว
+ *    → ตารางใช้ข้อความสี + จุด (เบา อ่านง่าย) · แผงรายละเอียด (lg) ยังเป็นป้ายพื้นอ่อนเหมือนเดิม
+ */
 function DataStatus({ p, size = "sm" }) {
   const big = size === "lg";
   if (!p.past) return <Typography component="span" sx={{ fontSize: big ? FS.base : FS.sm, color: FAINT }}>ยังไม่มีงานที่ผ่านไป</Typography>;
   const ok = p.issueCount === 0;
+  if (!big) {
+    return (
+      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, fontSize: FS.sm, fontWeight: FW.semi, color: ok ? OK : C.amberDark, whiteSpace: "nowrap" }}>
+        <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: ok ? OK : WARN }} />
+        {ok ? "ข้อมูลครบ" : `ต้องแก้ ${p.issueCount} รายการ`}
+      </Box>
+    );
+  }
   return (
-    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: big ? 1.1 : 0.9, height: big ? 28 : 24, borderRadius: 99,
+    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, px: 1.1, height: 28, borderRadius: 99,
       bgcolor: ok ? OK_SOFT : WARN_SOFT, color: ok ? OK : WARN,
-      fontSize: big ? FS.sm : FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap" }}>
-      {ok ? <CheckCircleRounded sx={{ fontSize: big ? 17 : 15 }} /> : <ErrorRounded sx={{ fontSize: big ? 17 : 15 }} />}
+      fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" }}>
+      {ok ? <CheckCircleRounded sx={{ fontSize: 17 }} /> : <ErrorRounded sx={{ fontSize: 17 }} />}
       {ok ? "ข้อมูลครบ" : `ต้องแก้ ${p.issueCount}`}
     </Box>
   );
@@ -120,15 +122,9 @@ function IssueChips({ p, max = 3, justify = "center" }) {
   if (!items.length) return null;
   const shown = items.slice(0, max);
   return (
-    <Stack direction="row" title={issueTitle(p)} sx={{ mt: 0.5, gap: 0.4, flexWrap: "wrap", justifyContent: justify }}>
-      {shown.map((x) => (
-        <Box key={x.k} component="span" sx={{ height: 20, px: 0.7, borderRadius: "6px", display: "inline-flex", alignItems: "center", gap: 0.35, whiteSpace: "nowrap",
-          fontSize: FS.micro, fontWeight: FW.semi, color: C.sub, bgcolor: C.fill }}>
-          {x.label}<Box component="span" sx={{ fontWeight: FW.bold, ...NUM }}>{x.n}</Box>
-        </Box>
-      ))}
-      {items.length > max && <Box component="span" sx={{ height: 20, px: 0.6, display: "inline-flex", alignItems: "center", fontSize: FS.micro, fontWeight: FW.bold, color: FAINT }}>+{items.length - max}</Box>}
-    </Stack>
+    <Typography title={issueTitle(p)} sx={{ mt: 0.3, fontSize: FS.xs, color: MUTED, textAlign: justify === "center" ? "center" : "left", lineHeight: 1.45 }}>
+      {shown.map((x) => `${x.label} ${x.n}`).join(" · ")}{items.length > max ? ` · +${items.length - max}` : ""}
+    </Typography>
   );
 }
 
@@ -155,7 +151,7 @@ const Head = ({ children, sub, align = "left" }) => (
 /** มูลค่างานที่ทำ — ยังไม่ลงสักครั้ง = "ยังไม่ลง" (ไม่ใช่ ฿0) */
 const ValueText = ({ p, size = "1rem" }) => (p.valued
   ? <Typography sx={{ fontSize: size, fontWeight: FW.bold, color: INK, ...NUM }}>{baht(p.total)}</Typography>
-  : <Pill tone="slate" sx={{ color: FAINT }}>ยังไม่ลง</Pill>);
+  : <Typography component="span" sx={{ fontSize: FS.sm, color: FAINT }}>ยังไม่ลง</Typography>);
 
 /** สถานะข้อมูล + ขาดอะไร */
 const DataCell = ({ p, align = "center" }) => (
@@ -165,10 +161,10 @@ const DataCell = ({ p, align = "center" }) => (
   </Box>
 );
 
-/** อันดับ — 1–3 วงสีฟ้า */
+/** อันดับ — 1–3 ตัวเข้ม · ที่เหลือจาง */
 const Rank = ({ n }) => (
   <Box sx={{ width: 26, height: 26, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: FS.sm, fontWeight: FW.bold, ...NUM,
-    ...(n <= 3 ? { bgcolor: n === 1 ? ACCENT : ACCENT_SOFT, color: n === 1 ? C.white : ACCENT } : { color: FAINT }) }}>
+    ...(n <= 3 ? { color: INK } : { color: FAINT, fontWeight: FW.medium }) }}>
     {n}
   </Box>
 );
@@ -216,7 +212,6 @@ function KpiTable({ rows, total, team, sortBy, onSort, avatarOf, onPick }) {
             <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{total} คน · เข้างานรวม {team.visits} ครั้ง</Typography>
           </Stack>
         </Box>
-        <Typography sx={{ mt: 0.75, px: 0.5, fontSize: FS.micro, color: FAINT, lineHeight: 1.5 }}>{TABLE_LEGEND}</Typography>
       </Box>
     );
   }
@@ -262,7 +257,7 @@ function KpiTable({ rows, total, team, sortBy, onSort, avatarOf, onPick }) {
               <Box sx={{ minWidth: 0 }}>
                 <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK }}>{p.name}</Typography>
                 <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>
-                  {p.lead ? <><Box component="span" sx={{ color: ACCENT, fontWeight: FW.semi }}>หัวหน้าทีม {p.lead} ครั้ง</Box> · </> : ""}{p.last ? `ล่าสุด ${thaiDate(p.last)}` : ""}
+                  {p.lead ? <><Box component="span" sx={{ color: C.sub, fontWeight: FW.semi }}>หัวหน้าทีม {p.lead} ครั้ง</Box> · </> : ""}{p.last ? `ล่าสุด ${thaiDate(p.last)}` : ""}
                 </Typography>
               </Box>
             </Box>
@@ -291,7 +286,7 @@ function KpiTable({ rows, total, team, sortBy, onSort, avatarOf, onPick }) {
           <Box />
         </Box>
       </Box>
-      <Typography sx={{ mt: 0.75, px: 0.5, fontSize: FS.xs, color: FAINT, lineHeight: 1.5 }}>{TABLE_LEGEND}</Typography>
+      {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรกๆ ดูซ้ำซ้อน") คำอธิบายคอลัมน์ย่อหน้ายาวใต้ตาราง → ย้ายไปอยู่ใน "วิธีเช็ค KPI และอ่านตาราง" ท้ายหน้า */}
     </Box>
   );
 }
@@ -351,21 +346,15 @@ function EntryRow({ r, issues, first, onOpen }) {
           {" · "}{st.tone === "ok" ? <Box component="span" sx={{ color: OK, fontWeight: FW.bold }}>✓ {st.text}</Box> : st.text}
         </Typography>
         {issues?.length > 0 && (
-          <Stack direction="row" alignItems="center" sx={{ mt: 0.6, flexWrap: "wrap", gap: 0.5 }}>
-            <Box component="span" sx={{ height: 21, px: 0.75, borderRadius: "6px", display: "inline-flex", alignItems: "center", gap: 0.35, whiteSpace: "nowrap",
-              fontSize: FS.micro, fontWeight: FW.bold, color: WARN, bgcolor: WARN_SOFT }}>
-              <ErrorRounded sx={{ fontSize: 13 }} />ต้องแก้
-            </Box>
-            {issues.map((t) => (
-              <Box key={t} component="span" sx={{ height: 21, px: 0.75, borderRadius: "6px", display: "inline-flex", alignItems: "center", whiteSpace: "nowrap",
-                fontSize: FS.micro, fontWeight: FW.semi, color: C.sub, bgcolor: C.fill }}>{t}</Box>
-            ))}
-          </Stack>
+          // 🎨 (19 ธ.ค. 2569 ผู้ใช้: "ยังดูสีสัน รกๆ ไม่ลงตัว สีไม่สวย") ป้ายส้ม + ป้ายเทาหลายอัน → ข้อความบรรทัดเดียว
+          <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: C.amberDark, lineHeight: 1.5 }}>
+            <Box component="span" sx={{ fontWeight: FW.bold }}>ต้องแก้: </Box>{issues.join(" · ")}
+          </Typography>
         )}
       </Box>
       <Box sx={{ textAlign: "right", flexShrink: 0, pt: 0.2 }}>
         {r.value === null || r.value === undefined
-          ? <Pill tone="slate" sx={{ color: FAINT }}>ยังไม่ลง</Pill>
+          ? <Typography sx={{ fontSize: FS.sm, color: FAINT }}>ยังไม่ลง</Typography>
           : <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: INK, ...NUM }}>{baht(r.value)}</Typography>}
         {r.valueLegacy && <Typography sx={{ mt: 0.25, fontSize: FS.micro, color: FAINT }}>ยอดเดิม</Typography>}
       </Box>
@@ -406,9 +395,10 @@ function PersonDetail({ p, avatar, teamSize, onOpenJob, months, entries = [], de
   const sorted = useMemo(() => entries.slice().sort((a, b) => b.date.localeCompare(a.date)), [entries]);
   const issueRows = sorted.filter((r) => issuesById.has(r.id));
   const [filter, setFilter] = useState(defaultFilter === "issues" && issueRows.length ? "issues" : "all");
-  const [showAll, setShowAll] = useState(false);
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ให้งานแสดงแค่ 5 งานแล้วแบ่งหน้าเอา ให้มันดูลงตัว ดูง่าย")
   const list = filter === "issues" ? issueRows : sorted;
-  const shown = showAll ? list : list.slice(0, 8);
+  const jobPg = usePaged(list, 5);
+  const shown = jobPg.rows;
   // 🔁 (17 พ.ย. 2569 ผู้ใช้: "จัดให้ดูง่าย ลงตัว สวยงามกว่านี้") จัดตามความกว้างจริงของกล่อง
   //    กว้าง = คอลัมน์ซ้ายแคบ (ความครบของข้อมูล) · ขวากว้าง (งานที่เข้า)
   const [boxRef, boxW] = useElementWidth();
@@ -426,7 +416,7 @@ function PersonDetail({ p, avatar, teamSize, onOpenJob, months, entries = [], de
           <Box sx={{ minWidth: 0 }}>
             <Typography noWrap sx={{ fontSize: FS.xxl, fontWeight: FW.bold, color: INK }}>{p.name}</Typography>
             <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>
-              {p.jobs} งาน · <Box component="span" sx={{ color: ACCENT, fontWeight: FW.semi }}>หัวหน้าทีม {p.lead} ครั้ง</Box>{p.last ? ` · เข้างานล่าสุด ${thaiDate(p.last)}` : ""}
+              {p.jobs} งาน · <Box component="span" sx={{ color: C.sub, fontWeight: FW.semi }}>หัวหน้าทีม {p.lead} ครั้ง</Box>{p.last ? ` · เข้างานล่าสุด ${thaiDate(p.last)}` : ""}
             </Typography>
           </Box>
         </Stack>
@@ -467,12 +457,14 @@ function PersonDetail({ p, avatar, teamSize, onOpenJob, months, entries = [], de
                   const pct = base ? Math.round((done / base) * 100) : 0;
                   const hit = base > 0 && pct >= d.good;
                   const full = base > 0 && done === base;
-                  const c = !base ? FAINT : hit ? OK : ACCENT; // ถึงเป้า = เขียว · ยังไม่ถึง = น้ำเงิน (สถานะดูจากไอคอนหน้าแถว)
+                  const c = !base ? FAINT : hit ? OK : alpha(ACCENT, 0.55); // ถึงเป้า = เขียว · ยังไม่ถึง = น้ำเงินอ่อน
                   return (
                     <Box key={d.key} title={d.desc} sx={{ px: 1.35, py: 1.05, borderTop: i ? `1px solid ${LINE}` : 0 }}>
                       <Stack direction="row" alignItems="center" gap={1}>
-                        {!base ? <CheckCircleRounded sx={{ fontSize: 18, color: C.line }} />
-                          : full || hit ? <CheckCircleRounded sx={{ fontSize: 18, color: OK }} /> : <ErrorRounded sx={{ fontSize: 18, color: C.amber }} />}
+                        <Box sx={{ width: 18, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                          {base > 0 && (full || hit) ? <CheckCircleRounded sx={{ fontSize: 17, color: OK }} />
+                            : <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: base ? WARN : C.line }} />}
+                        </Box>
                         <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: C.text }}>{d.label}</Typography>
                         {base > 0
                           ? <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: hit ? OK : INK, ...NUM }}>{pct}%</Typography>
@@ -528,8 +520,8 @@ function PersonDetail({ p, avatar, teamSize, onOpenJob, months, entries = [], de
         <Box sx={{ minWidth: 0 }}>
           <SubTitle right={(
             <Stack direction="row" gap={0.75}>
-              <FilterPill active={filter === "all"} count={sorted.length} onClick={() => { setFilter("all"); setShowAll(false); }}>ทั้งหมด</FilterPill>
-              <FilterPill warn active={filter === "issues"} count={issueRows.length} onClick={() => { setFilter("issues"); setShowAll(false); }}>ต้องแก้</FilterPill>
+              <FilterPill active={filter === "all"} count={sorted.length} onClick={() => setFilter("all")}>ทั้งหมด</FilterPill>
+              <FilterPill warn active={filter === "issues"} count={issueRows.length} onClick={() => setFilter("issues")}>ต้องแก้</FilterPill>
             </Stack>
           )}>
             งานที่เข้า
@@ -544,14 +536,9 @@ function PersonDetail({ p, avatar, teamSize, onOpenJob, months, entries = [], de
               {shown.map((r, i) => (
                 <EntryRow key={r.id} r={r} issues={issuesById.get(r.id)} first={i === 0} onOpen={() => onOpenJob?.(r.eventId)} />
               ))}
-              {list.length > 8 && (
-                <Button fullWidth size="small" onClick={() => setShowAll((v) => !v)}
-                  sx={{ height: 40, borderTop: `1px solid ${LINE}`, borderRadius: 0, textTransform: "none", fontWeight: FW.bold, color: ACCENT, bgcolor: C.white, "&:hover": { bgcolor: ACCENT_SOFT } }}>
-                  {showAll ? "แสดงน้อยลง" : `ดูทั้งหมด ${list.length} งาน`}
-                </Button>
-              )}
             </Box>
           )}
+          {list.length > 5 && <PageBar {...jobPg} unit="งาน" />}
           <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: FAINT }}>กดงานเพื่อเปิดดู/แก้ไข · มูลค่าในรายการ = มูลค่างานที่คนนี้ทำ (ก่อน VAT)</Typography>
         </Box>
       </Box>
@@ -567,7 +554,7 @@ export function KpiGuide({ defaultOpen = false }) {
     <Box sx={{ ...R_CARD, mb: { xs: 2.5, sm: 3 } }}>
       <ButtonBase onClick={() => setOpen((v) => !v)} sx={{ display: "flex", alignItems: "center", gap: 1.25, width: "100%", px: 1.75, py: 1.25, textAlign: "left", fontFamily: "inherit", ...ROW_HOVER }}>
         <MenuBookRounded sx={{ fontSize: 20, color: MUTED }} />
-        <Typography sx={{ flex: 1, fontSize: FS.md, fontWeight: FW.bold, color: INK }}>วิธีเช็ค KPI ช่าง (4 ข้อ)</Typography>
+        <Typography sx={{ flex: 1, fontSize: FS.md, fontWeight: FW.bold, color: INK }}>วิธีเช็ค KPI และอ่านตาราง</Typography>
         <ExpandMoreRounded sx={{ color: MUTED, transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
       </ButtonBase>
       <Collapse in={open} unmountOnExit>
@@ -592,6 +579,8 @@ export function KpiGuide({ defaultOpen = false }) {
                 </Typography>
               ))}
             </Stack>
+            <Typography sx={{ mt: 1.5, fontSize: FS.sm, fontWeight: FW.bold, color: MUTED, mb: 0.5 }}>คอลัมน์ในตาราง</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: C.sub, lineHeight: 1.55 }}>{TABLE_LEGEND}</Typography>
           </Box>
         </Box>
       </Collapse>

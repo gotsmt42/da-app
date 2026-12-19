@@ -12,20 +12,21 @@
  */
 
 import { C, FW, FS } from "@/shared/theme";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { initialViewMode } from "@/shared/ui/ViewToggle";
 import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import {
-  Box, Stack, Typography, Chip, Button, IconButton, Tooltip, Skeleton,
+  Box, Stack, Typography, Chip, Button, Skeleton,
   Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, TextField, MenuItem,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { HourglassTopRounded as HourglassTop, CancelRounded as Cancel, EventNoteRounded as EventNote, CalendarMonthRounded as CalendarMonth, ArrowForwardIosRounded as ArrowForwardIos, TaskAltRounded as TaskAlt, AttachFileRounded as AttachFile } from "@mui/icons-material";
 import Swal from "@/shared/ui/swal";
+import { toast } from "react-toastify";
 import EventService from "@/shared/services/EventService";
 import AuthService from "@/shared/services/authService";
 import { isPendingApproval, isRejected } from "@/shared/utils/approvalStatus";
@@ -52,10 +53,10 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
   const [lastRefreshed, setLastRefreshed] = useState(null);
   const [viewMode, setViewMode] = useState(() => initialViewMode("pendingApprovals.viewMode"));
   const [showRejected] = useState(false);
-  const [busyKey, setBusyKey] = useState(null);
+  const busyKey = null; // ⚡ อนุมัติแบบทันที (patchLocal) — ไม่มีสถานะรอแล้ว
   const [rejectTarget, setRejectTarget] = useState(null); // sessions[] ของกลุ่มที่กำลังจะไม่อนุมัติ
   const [rejectReason, setRejectReason] = useState("");
-  const [rejecting, setRejecting] = useState(false);
+  const rejecting = false; // ⚡ ไม่อนุมัติแบบทันที — กล่องปิดเลย
   // ✅ รายชื่อพนักงาน — ใช้เป็นตัวเลือกช่อง "ผู้รับผิดชอบ" ที่มอบหมายได้ตรงจากการ์ดนี้เลย
   const [employees, setEmployees] = useState([]);
   const [assigningKey, setAssigningKey] = useState(null);
@@ -87,7 +88,24 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
   useEffect(() => { if (refreshKey) fetchData(true); }, [refreshKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ✅ เรียลไทม์: มีคำขอใหม่/อนุมัติไปแล้วจากเครื่องอื่น → ตัวเลขและรายการอัปเดตทันที
-  useRealtime("events", () => { fetchData(true); });
+  // ⚡ (19 ธ.ค. 2569 ผู้ใช้: "การทำงานดูหน่วงช้ามาก โดยเฉพาะเวลากดอนุมัติ") สัญญาณมาติดๆ กัน (อนุมัติ 1 ครั้ง = หลายสัญญาณ)
+  //    → รวมเป็นการโหลดครั้งเดียวหลังเงียบ 1.5 วิ · เดิมโหลดงานทั้งระบบทุกสัญญาณ
+  const rtTimer = useRef(null);
+  useRealtime("events", () => {
+    clearTimeout(rtTimer.current);
+    rtTimer.current = setTimeout(() => fetchData(true), 1500);
+  });
+  useEffect(() => () => clearTimeout(rtTimer.current), []);
+
+  /** แก้แถวในเครื่องทันที (ทุกช่วงของงานเดียวกัน) — คืนฟังก์ชันย้อนกลับเมื่อบันทึกไม่สำเร็จ */
+  const patchLocal = (sessions, patch) => {
+    const ids = new Set(sessions.map((s) => String(s._id)));
+    const prev = { events, drafts };
+    const apply = (list) => list.map((e) => (ids.has(String(e._id)) ? { ...e, ...patch } : e));
+    setEvents(apply);
+    setDrafts(apply);
+    return () => { setEvents(prev.events); setDrafts(prev.drafts); };
+  };
 
   // ⚠️ จำมุมมองที่เลือกไว้ข้ามการเปิดหน้า (แบบแผนเดียวกับคิวคำขอจากฝ่ายขาย)
   useEffect(() => {
@@ -164,16 +182,16 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
   // ✅ DecideApproval ตัดสินทั้ง jobGroupId ให้ในครั้งเดียวฝั่ง backend อยู่แล้ว → ยิงแค่ id เดียว
   // (ตัวแรกของกลุ่ม) พอ ไม่ต้อง loop ทีละวัน ไม่งั้นตัวที่ 2 เป็นต้นไปจะโดน 400 "งานนี้ไม่ได้อยู่
   // ระหว่างรออนุมัติ" เพราะตัวแรกเปลี่ยนสถานะทั้งกลุ่มไปแล้ว
+  // ⚡ (19 ธ.ค. 2569 "กดอนุมัติหน่วงช้ามาก") เดิมรอ server + โหลดงานทั้งระบบใหม่ทั้งก้อนก่อนการ์ดจะหาย
+  //    → การ์ดหายทันทีที่กด · บันทึกเบื้องหลัง · ไม่สำเร็จ = การ์ดกลับมาพร้อมแจ้งเหตุผล · รายการจริงตามมาทางเรียลไทม์
   const handleApprove = async (sessions) => {
-    const key = getOverdueGroupKey(sessions[0]);
-    setBusyKey(key);
+    const undo = patchLocal(sessions, { approvalStatus: "approved" });
     try {
       await EventService.DecideApproval(sessions[0]._id, "approve");
-      await fetchData(true);
+      toast.success("อนุมัติแล้ว", { autoClose: 2000 });
     } catch (err) {
+      undo();
       Swal.fire({ icon: "error", title: "อนุมัติไม่สำเร็จ", text: err?.response?.data?.message || err.message });
-    } finally {
-      setBusyKey(null);
     }
   };
 
@@ -185,15 +203,17 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
   // แอดมิน/manager เท่านั้น ซึ่งแผงนี้เปิดให้เฉพาะสองบทบาทนี้อยู่แล้ว)
   const handleAssignResponsible = async (sessions, name) => {
     const key = getOverdueGroupKey(sessions[0]);
+    const emp = employees.find((e) => e.fname === name);
+    // ⚡ ชื่อขึ้นในช่องทันที · ระหว่างบันทึกยังกดอนุมัติไม่ได้ (กันอนุมัติก่อนผู้รับผิดชอบถูกบันทึก)
+    const undo = patchLocal(sessions, { responsiblePerson: name || "", responsiblePersonId: emp?._id || "" });
     setAssigningKey(key);
     try {
-      const emp = employees.find((e) => e.fname === name);
       await EventService.UpdateBasicInfo(
         sessions.map((s) => s._id),
         { responsiblePerson: name || "", responsiblePersonId: emp?._id || "" }
       );
-      await fetchData(true);
     } catch (err) {
+      undo();
       Swal.fire({ icon: "error", title: "มอบหมายไม่สำเร็จ", text: err?.response?.data?.message || err.message });
     } finally {
       setAssigningKey(null);
@@ -202,16 +222,17 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
 
   const handleRejectConfirm = async () => {
     if (!rejectTarget) return;
-    setRejecting(true);
+    // ⚡ ปิดกล่องและย้ายการ์ดไป "ไม่อนุมัติล่าสุด" ทันที · บันทึกเบื้องหลัง
+    const target = rejectTarget;
+    const reason = rejectReason.trim();
+    const undo = patchLocal(target, { approvalStatus: "rejected", approvalRejectReason: reason, approvalDecidedAt: new Date().toISOString() });
+    setRejectTarget(null);
+    setRejectReason("");
     try {
-      await EventService.DecideApproval(rejectTarget[0]._id, "reject", rejectReason.trim());
-      setRejectTarget(null);
-      setRejectReason("");
-      await fetchData(true);
+      await EventService.DecideApproval(target[0]._id, "reject", reason);
     } catch (err) {
+      undo();
       Swal.fire({ icon: "error", title: "ดำเนินการไม่สำเร็จ", text: err?.response?.data?.message || err.message });
-    } finally {
-      setRejecting(false);
     }
   };
 
@@ -385,15 +406,17 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                 </>}
                 title={[head.company, head.site].filter(Boolean).join(" · ") || "ไม่ระบุโครงการ"}
                 sub={[head.title, head.system, head.time ? `ครั้งที่ ${formatRoundLabel(head.time, head.visitCount, head)}` : ""].filter(Boolean).join(" · ")}
-                detail={`📅 ${dateLabelOf(sessions)}${team.length ? `  ·  ทีม ${team.join(", ")}` : ""}`}
+                detail={`${dateLabelOf(sessions)}${team.length ? ` · ทีม ${team.join(", ")}` : ""}`}
                 note={head.description || ""}
+                // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงให้ลงตัวอีกหน่อย") ผู้ส่ง · เมื่อไหร่ อ่านเป็นบรรทัดเดียว · ไอคอนลอย 2 อัน → ลิงก์ตัวอักษรชิดขวา
                 people={<>
-                  <PeopleField label="ผู้ส่ง">{head.approvalRequestedBy ? <PersonChip name={head.approvalRequestedBy} size={20} /> : "-"}</PeopleField>
-                  {head.approvalRequestedAt && <Typography sx={{ fontSize: FS.xs, color: "text.secondary" }}>ส่ง {moment(head.approvalRequestedAt).locale("th").fromNow()}</Typography>}
-                  <Stack direction="row" spacing={0.25}>
-                    <Tooltip title="ดูในปฏิทิน"><IconButton size="small" onClick={(e) => { e.stopPropagation(); goToCalendar(head); }}><CalendarMonth sx={{ fontSize: 16 }} /></IconButton></Tooltip>
-                    <Tooltip title="ดูรายละเอียดงาน"><IconButton size="small" onClick={(e) => { e.stopPropagation(); goToDetail(head); }}><ArrowForwardIos sx={{ fontSize: 13 }} /></IconButton></Tooltip>
-                  </Stack>
+                  <PeopleField label="ส่งโดย">{head.approvalRequestedBy ? <PersonChip name={head.approvalRequestedBy} size={20} /> : "-"}</PeopleField>
+                  {head.approvalRequestedAt && <Typography sx={{ fontSize: FS.xs, color: "text.secondary" }}>{moment(head.approvalRequestedAt).locale("th").fromNow()}</Typography>}
+                  <Box sx={{ flex: 1 }} />
+                  {!head.unscheduled && <Button size="small" startIcon={<CalendarMonth sx={{ fontSize: 16 }} />} onClick={(e) => { e.stopPropagation(); goToCalendar(head); }}
+                    sx={{ minHeight: 28, px: 1, textTransform: "none", fontSize: FS.sm, color: C.sub, "&:hover": { color: C.blue } }}>ดูในตาราง</Button>}
+                  <Button size="small" endIcon={<ArrowForwardIos sx={{ fontSize: "11px !important" }} />} onClick={(e) => { e.stopPropagation(); goToDetail(head); }}
+                    sx={{ minHeight: 28, px: 1, textTransform: "none", fontSize: FS.sm }}>ดูงาน</Button>
                 </>}
                 extra={
                   <TextField
@@ -416,7 +439,7 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                       onClick={() => handleApprove(sessions)} disabled={busy || isAssigning}
                       sx={{ flex: 1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.green, "&:hover": { bgcolor: C.greenDark, boxShadow: "none" } }}
                     >
-                      {busy ? "กำลังอนุมัติ..." : "อนุมัติ"}
+                      อนุมัติ
                     </Button>
                     <Button
                       variant="outlined" color="error" startIcon={<Cancel sx={{ fontSize: 17 }} />}

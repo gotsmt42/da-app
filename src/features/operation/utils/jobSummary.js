@@ -2,6 +2,8 @@ import { C } from "@/shared/theme";
 import { jobWorkValueNet, jobTotalNet, jobTotalKey, visitValueKey, jobWorkValueHit, isWholeJobValue } from "@/shared/utils/workValue";
 import { jobDayStart as dayStart, jobDayEnd as dayEnd } from "@/shared/utils/jobDays";
 import { getOverdueGroupKey, isFlaggedDays, isSevereDays } from "@/shared/utils/overdueJobs";
+import { nameById } from "@/shared/utils/personDirectory";
+import { slotsOfRow } from "./workerLog";
 
 /**
  * jobSummary.js — "สรุปผลการดำเนินงาน" (แทน jobReport.js เดิม)
@@ -39,7 +41,8 @@ export const GROUP_BY_KEY = Object.fromEntries(STATUS_GROUPS.map((g) => [g.key, 
  *    ยอดที่ช่างแต่ละคนลง (workerValues) ไม่อยู่ในไฟล์นี้ — ดูผลงานรายบุคคล
  */
 const valueOf = jobWorkValueNet;
-const workersOf = (rows) => [...new Set(rows.flatMap((r) => [r.team, ...((r.teamMembers || []).map((m) => m?.name))]).filter(Boolean))];
+// 🐛 (19 ธ.ค. 2569 "ข้อมูลไม่ถูกต้อง ดูมั่ว") คนในงานใช้รหัสตัดสิน — คนชื่อต้นซ้ำได้ชื่อเต็ม ไม่ปนกัน (ดู slotsOfRow)
+const workersOf = (rows) => [...new Set(rows.flatMap((r) => slotsOfRow(r).map((s) => s.name)))];
 
 /** แปลงแถวดิบ → รายการงาน (1 รายการ = 1 งาน) พร้อมกลุ่มสถานะ */
 export function buildJobs(events = [], daysPastDueMap = new Map()) {
@@ -86,7 +89,7 @@ export function buildJobs(events = [], daysPastDueMap = new Map()) {
       title: latest.title || "",
       system: latest.system || "",
       time: latest.time || "",
-      responsible: latest.responsiblePerson || "",
+      responsible: nameById(latest.responsiblePersonId, latest.responsiblePerson),
       workers: workersOf(rows),
     });
   });

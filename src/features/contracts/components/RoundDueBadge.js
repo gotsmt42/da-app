@@ -10,13 +10,8 @@
  */
 import { FS, FW, C } from "@/shared/theme";
 import { Box, Button, Stack, Typography } from "@mui/material";
-import { alpha, keyframes } from "@mui/material/styles";
+import { alpha } from "@mui/material/styles";
 import { ScheduleRounded, NotificationsActiveRounded, ErrorOutlineRounded as ErrorOutline, AddRounded as Add } from "@mui/icons-material";
-
-const pulse = keyframes`
-  0%, 100% { box-shadow: 0 0 0 0 rgba(185,28,28, .45); }
-  50% { box-shadow: 0 0 0 5px rgba(185,28,28, 0); }
-`;
 
 const ICON = { due_soon: ScheduleRounded, due_now: NotificationsActiveRounded, overdue: ErrorOutline };
 const HEAD = { due_soon: "ใกล้ถึงรอบ", due_now: "ถึงรอบเดือนนี้" };
@@ -25,15 +20,15 @@ const HEAD = { due_soon: "ใกล้ถึงรอบ", due_now: "ถึง�
 export function RoundDueChip({ info, sx }) {
   if (!info) return null;
   const Icon = ICON[info.state] || ScheduleRounded;
-  const solid = info.state === "overdue";
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงให้มันดูง่าย ไม่รก") เลยกำหนดเคยเป็นป้ายแดงทึบกะพริบ — หนักกว่าข้อมูลอื่นทั้งแถว
+  //    → พื้นอ่อน + ขอบสีเดียวกันทุกระดับ (ระดับยังต่างกันด้วยสัญลักษณ์และสี)
   return (
     <Box component="span" title={info.label}
       sx={{
         display: "inline-flex", alignItems: "center", gap: 0.5, maxWidth: "100%", height: 22, px: 0.9, borderRadius: 99,
         fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-        color: solid ? C.white : info.color, bgcolor: solid ? info.color : alpha(info.color, 0.1),
-        border: `1px solid ${solid ? info.color : alpha(info.color, 0.3)}`,
-        ...(solid ? { animation: `${pulse} 2s ease-in-out infinite` } : {}),
+        color: info.color, bgcolor: alpha(info.color, 0.08),
+        border: `1px solid ${alpha(info.color, 0.3)}`,
         ...sx,
       }}>
       <Icon sx={{ fontSize: 14, flexShrink: 0 }} />

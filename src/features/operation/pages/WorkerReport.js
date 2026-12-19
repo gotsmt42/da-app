@@ -90,7 +90,8 @@ export default function WorkerReport() {
     return (n) => m.get(n);
   }, [employees]);
 
-  const allEntries = useMemo(() => (events ? buildWorkerEntries(events, attendance) : []), [events, attendance]);
+  // employees ในรายการ deps: ชื่อคนคิดจากสมุดรายชื่อ (รหัส → ชื่อ) ซึ่งเติมตอนโหลดรายชื่อเสร็จ
+  const allEntries = useMemo(() => (events ? buildWorkerEntries(events, attendance) : []), [events, attendance, employees]); // eslint-disable-line react-hooks/exhaustive-deps
   const [rFrom, rTo] = periodRange(period.preset, period);
   const effPerson = viewAll ? person : (myName || "__none__");
 
@@ -151,7 +152,7 @@ export default function WorkerReport() {
         <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ บริษัท เลขที่งาน">{exportBtn}</MobileSearch>
       ) : (
       <PageHeader icon={<EngineeringRounded />} title="ผลงานรายบุคคล"
-        subtitle="มูลค่างานที่แต่ละคนทำ แยกรายคน · KPI ช่าง · รายเดือน/รายปี"
+        subtitle="งานและมูลค่างานที่แต่ละคนทำ · KPI ช่าง"
         actions={exportBtn} />
       )}
       {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "2 แท็บนี้ข้อมูลเหมือนกันไหม") หน้านี้นับอะไร + เทียบกับสรุปผลการดำเนินงาน */}
@@ -163,7 +164,7 @@ export default function WorkerReport() {
           <PersonSelectField dense label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={person} onChange={setPerson} allLabel="ทุกคน" allCount={personOptions.total} unit="ครั้ง"
             options={personOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: avatarOf(name) }))} />
         ) : null}
-        footer={`${periodLabel} · ${filterLabel} · นับตามวันแรกที่เข้างาน`}>
+        footer={filterLabel !== "ทุกคน" ? `${periodLabel} · ${filterLabel}` : undefined}>
         <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} years={years} />
         {viewAll ? (
           <PersonSelectField label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={person} onChange={setPerson}
@@ -208,7 +209,6 @@ export default function WorkerReport() {
             <Stat key="d" icon={CalendarMonthRounded} label="วันทำงานรวม" value={`${t.days} วัน`} />,
             <Stat key="m" icon={PaymentsRounded} label="บันทึกมูลค่าแล้ว" value={`${t.valued} / ${t.visits}`} tone={t.missing ? C.amberDark : undefined} />,
           ]}
-          note={<>"มูลค่าครั้งนี้" ที่ช่างแต่ละคนลง = ผลงานของคนนั้น ไม่นำมารวมกัน — ดูยอดของแต่ละคนในตารางด้านล่าง</>}
         />
       )}
 
@@ -226,8 +226,8 @@ export default function WorkerReport() {
           <WorkerKpiPanel entries={entries} avatarOf={avatarOf} activePerson={person}
             onPickPerson={viewAll ? setPerson : undefined} onOpenJob={setQuickId} />
 
-          {/* ── รายเดือน / รายปี ── */}
-          <ReportSection title={periodBy === "year" ? "แนวโน้มรายปี" : "แนวโน้มรายเดือน"}
+          {/* ── รายเดือน / รายปี ── 🔁 (19 ธ.ค. 2569 "ดูซ้ำซ้อน") มีช่วงเดียว = ซ้ำกับภาพรวม → ไม่แสดง */}
+          {(summary.byMonth.length > 1 || periodBy === "year") && <ReportSection title={periodBy === "year" ? "แนวโน้มรายปี" : "แนวโน้มรายเดือน"}
             hint={effPerson !== "all" ? `${effPerson} · มูลค่างานที่ทำ และจำนวนครั้งที่เข้างาน` : "จำนวนครั้งที่เข้างาน และจำนวนคน (ยอดเงินดูรายคน)"}
             right={<Segmented value={periodBy} onChange={setPeriodBy} options={[["month", "รายเดือน"], ["year", "รายปี"]]} />}>
             <Box sx={R_CARD}>
@@ -238,9 +238,9 @@ export default function WorkerReport() {
                   value={single ? baht(p.total) : `${p.visits} ครั้ง`}
                   sub={single ? `${p.visits} ครั้ง${p.missing ? ` · ยังไม่ลง ${p.missing}` : ""}` : `${p.people} คน${p.missing ? ` · ยังไม่ลงมูลค่า ${p.missing}` : ""}`} />
               ))}
-              <TotalRow label="รวม" value={single ? baht(t.total) : `${t.visits} ครั้ง`} valueSub={single ? `${t.visits} ครั้ง` : `${t.people} คน`} />
+              {periodRows.length > 1 && <TotalRow label="รวม" value={single ? baht(t.total) : `${t.visits} ครั้ง`} valueSub={single ? `${t.visits} ครั้ง` : `${t.people} คน`} />}
             </Box>
-          </ReportSection>
+          </ReportSection>}
 
           {/* 🔁 (17 พ.ย. 2569 ผู้ใช้: "ตรงนี้ควรตัดออกไหม มีหน้าบันทึกงานอยู่แล้ว") ตัดรายการเข้างานทั้งหมดออก —
               ซ้ำกับแท็บ "ประวัติเข้างาน" และแผงรายละเอียดรายคน (กดชื่อ = เห็นงานที่เข้าทุกงานของคนนั้น) · Excel ยังมีชีตบันทึกเข้างานครบ */}

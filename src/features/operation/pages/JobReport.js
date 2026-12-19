@@ -11,7 +11,7 @@
  * ⚠️ "ค้างงาน" ต้องคิดจากงานทั้งหมดก่อนกรองช่วงวัน (buildDaysPastDueMap) — งานหลายวันจะไม่ถูกหั่น
  */
 import { DateTile } from "@/shared/ui/MobileJobSummary";
-import { MobileSearch, MobileStatusPills } from "@/shared/ui/MobileListKit";
+import { MobileSearch } from "@/shared/ui/MobileListKit";
 import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
@@ -54,8 +54,8 @@ function JobRow({ j, avatarOf, onClick, showValue }) {
         borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 }, bgcolor: C.white, "&:hover": { bgcolor: alpha(ACCENT, 0.035) } }}>
       <DateTile head={`${THAI_MONTHS_SHORT[d.month()]} ${String(d.year() + 543).slice(-2)}`} big={d.date()} foot={j.visits > 1 ? `${j.visits} ช่วง` : formatThai(d, "ddd")} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: { xs: FS.md, sm: FS.lg }, fontWeight: FW.semi, color: INK, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{j.site || j.company || "-"}</Typography>
-        <Typography noWrap sx={{ fontSize: { xs: FS.sm, sm: FS.base }, color: MUTED }}>{[j.title, j.system, j.time ? `ครั้งที่ ${j.time}` : "", j.jobNo].filter(Boolean).join(" · ")}</Typography>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK, lineHeight: 1.4, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{j.site || j.company || "-"}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{[j.title, j.system, j.time ? `ครั้งที่ ${j.time}` : "", j.jobNo].filter(Boolean).join(" · ")}</Typography>
         {/* 🔁 (4 ธ.ค. 2569) สถานะ = จุดสี + คำ (แบบเดียวกับการ์ดงาน) · มือถือไม่วางรูปซ้อนให้เบียดชื่อ */}
         <Stack direction="row" gap={0.75} alignItems="center" sx={{ mt: 0.4 }}>
           <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: g.color, flexShrink: 0 }} />
@@ -78,7 +78,7 @@ function JobRow({ j, avatarOf, onClick, showValue }) {
                 ใส่เท่ามูลค่างานรวม
               </Typography>
             ) : (
-              <Typography sx={{ fontSize: j.value === null ? FS.sm : FS.md, fontWeight: j.value === null ? FW.regular : FW.bold, color: j.value === null ? C.faint : INK, fontVariantNumeric: "tabular-nums" }}>
+              <Typography sx={{ fontSize: j.value === null ? FS.xs : FS.md, fontWeight: j.value === null ? FW.regular : FW.bold, color: j.value === null ? C.faint : INK, fontVariantNumeric: "tabular-nums" }}>
                 {j.value === null ? "ยังไม่ใส่" : baht(j.value)}
               </Typography>
             )}
@@ -130,7 +130,8 @@ export default function JobReport() {
   }, [employees]);
 
   // ⚠️ วันค้างคิดจากงานทั้งหมดก่อนกรอง
-  const allJobs = useMemo(() => (events ? buildJobs(events, buildDaysPastDueMap(events)) : []), [events]);
+  // employees ในรายการ deps: ชื่อคนคิดจากสมุดรายชื่อ (รหัส → ชื่อ) ซึ่งเติมตอนโหลดรายชื่อเสร็จ
+  const allJobs = useMemo(() => (events ? buildJobs(events, buildDaysPastDueMap(events)) : []), [events, employees]); // eslint-disable-line react-hooks/exhaustive-deps
   const [rFrom, rTo] = periodRange(period.preset, period);
   const inPeriod = useMemo(() => filterJobs(allJobs, { from: rFrom, to: rTo }), [allJobs, rFrom, rTo]);
   const jobs = useMemo(() => filterJobs(inPeriod, { responsible, system, title, q }), [inPeriod, responsible, system, title, q]);
@@ -193,7 +194,7 @@ export default function JobReport() {
         <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ บริษัท เลขที่งาน">{exportBtn}</MobileSearch>
       ) : (
       <PageHeader icon={<AssessmentRounded />} title="รายงานสรุปงาน"
-        subtitle="จำนวนงาน สถานะ งานค้าง · มูลค่าครั้งนี้ของแต่ละงาน เทียบมูลค่างานรวม — ใช้กติกาเดียวกับหน้าการดำเนินงาน"
+        subtitle="จำนวนงานและสถานะ แยกตามโครงการ ระบบ และผู้รับผิดชอบ"
         actions={exportBtn} />
       )}
       {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "2 แท็บนี้ข้อมูลเหมือนกันไหม") หน้านี้นับอะไร + เทียบกับผลงานรายบุคคล */}
@@ -203,7 +204,7 @@ export default function JobReport() {
       <FilterCard label={periodLabel} count={(system !== "all" ? 1 : 0) + (title !== "all" ? 1 : 0)} onClear={() => { setSystem("all"); setTitle("all"); }}
         quick={<PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsible} onChange={setResponsible} allLabel="ทุกคน" allCount={inPeriod.length} unit="งาน"
           options={respOptions.map(([name, n]) => (name === "__none__" ? { id: name, name: "ยังไม่มอบหมาย", count: n, unassigned: true } : { id: name, name, count: n, avatar: avatarOf(name) }))} />}
-        footer={`${periodLabel} · ${filterLabel} · นับตามวันเริ่มงาน · งานที่เข้าหลายวันนับเป็น 1 งาน`}>
+        footer={filterLabel !== "ทุกงาน" ? `${periodLabel} · ${filterLabel}` : undefined}>
         <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} years={years} />
         <PersonSelectField label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsible} onChange={setResponsible}
           allLabel="ทุกคน" allCount={inPeriod.length} unit="งาน"
@@ -230,12 +231,13 @@ export default function JobReport() {
       <TotalHero
         label="งานทั้งหมดตามตัวกรอง"
         value={`${t.total} งาน`}
-        sub={`เสร็จสิ้น ${t.closed} งาน (${t.closeRate}%) · ยังไม่ปิด ${t.open} งาน · เข้างาน ${t.visits} ช่วง${showValue ? ` · มูลค่าครั้งนี้ ${baht(t.value)}${t.wholeCount ? ` (ไม่รวม ${t.wholeCount} งานที่ใส่เท่ามูลค่างานรวม)` : ""}${t.jobTotal ? ` · มูลค่างานรวม ${baht(t.jobTotal)}` : ""}` : ""}`}
+        sub={`${periodLabel} · ปิดงานแล้ว ${t.closeRate}%${showValue && t.value ? ` · มูลค่าครั้งนี้ ${baht(t.value)}${t.jobTotal ? ` จากมูลค่างานรวม ${baht(t.jobTotal)}` : ""}` : ""}`}
         stats={summary.statusRows.map((g) => (
           <Stat key={g.key} label={g.label} value={`${g.count} งาน`} tone={g.count ? g.color : undefined}
             active={listGroup === g.key} onClick={() => setListGroup(listGroup === g.key ? "all" : g.key)} />
         ))}
-        note={<>1 งานอยู่สถานะเดียว ผลรวมทุกสถานะ = {t.total} งาน · ค้างงาน = เลยวันเข้างานเกิน 1 สัปดาห์{t.severe ? <> (เกิน 2 สัปดาห์ <b style={{ color: C.red }}>{t.severe}</b> งาน)</> : ""} · กดสถานะเพื่อดูรายการ{showValue && t.missing ? ` · ยังไม่ใส่มูลค่าครั้งนี้ ${t.missing} งาน` : ""}</>}
+        // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรก ดูซ้ำซ้อน") คำอธิบายยาวใต้กล่องสถานะ → เหลือเฉพาะเรื่องที่ต้องรู้
+        note={<>กดกล่องสถานะเพื่อดูรายการงาน{t.severe || (showValue && t.missing) ? " · " : ""}{t.severe ? <>ค้างเกิน 2 สัปดาห์ <b style={{ color: C.red }}>{t.severe}</b> งาน</> : ""}{t.severe && showValue && t.missing ? " · " : ""}{showValue && t.missing ? `ยังไม่ใส่มูลค่าครั้งนี้ ${t.missing} งาน` : ""}</>}
       />
 
       {jobs.length === 0 ? (
@@ -255,8 +257,8 @@ export default function JobReport() {
             </ReportSection>
           )}
 
-          {/* ── รายเดือน / รายปี ── */}
-          <ReportSection title={periodBy === "year" ? "สรุปรายปี" : "สรุปรายเดือน"} hint="จำนวนงาน · เสร็จสิ้น · ค้าง (ตามวันเริ่มงาน)"
+          {/* ── รายเดือน / รายปี ── 🔁 (19 ธ.ค. 2569 "ดูซ้ำซ้อน") มีช่วงเดียว = ซ้ำกับภาพรวม → ไม่แสดง */}
+          {(summary.byMonth.length > 1 || periodBy === "year") && <ReportSection title={periodBy === "year" ? "สรุปรายปี" : "สรุปรายเดือน"} hint="จำนวนงาน · เสร็จสิ้น · ค้าง (ตามวันเริ่มงาน)"
             right={<Segmented value={periodBy} onChange={setPeriodBy} options={[["month", "รายเดือน"], ["year", "รายปี"]]} />}>
             <Box sx={R_CARD}>
               {periodRows.map((p) => (
@@ -264,9 +266,9 @@ export default function JobReport() {
                   pct={(p.total / periodMax) * 100} value={`${p.total} งาน`}
                   sub={`เสร็จสิ้น ${p.closed} (${p.closeRate}%)${p.overdue ? ` · ค้าง ${p.overdue}` : ""}${showValue && p.value ? ` · ${baht(p.value)}` : ""}`} />
               ))}
-              <TotalRow label="รวม" value={`${t.total} งาน`} valueSub={`เสร็จสิ้น ${t.closed} (${t.closeRate}%)${showValue ? ` · ${baht(t.value)}` : ""}`} />
+              {periodRows.length > 1 && <TotalRow label="รวม" value={`${t.total} งาน`} valueSub={`เสร็จสิ้น ${t.closed} (${t.closeRate}%)${showValue ? ` · ${baht(t.value)}` : ""}`} />}
             </Box>
-          </ReportSection>
+          </ReportSection>}
 
           {/* ── สรุปตามกลุ่ม ── */}
           <ReportSection title={`สรุปตาม${dimMeta[1]}`} hint="เรียงตามจำนวนงาน · อัตราปิดงาน = เสร็จสิ้น ÷ งานทั้งหมด"
@@ -280,21 +282,22 @@ export default function JobReport() {
                   value={`${r.total} งาน`}
                   valueSub={showValue && r.value ? baht(r.value) : ""} />
               ))}
-              <TotalRow label={`รวม ${dimRows.length} รายการ`} value={`${t.total} งาน`} valueSub={showValue ? baht(t.value) : ""} />
+              {dimRows.length > 1 && <TotalRow label={`รวม ${dimRows.length} รายการ`} value={`${t.total} งาน`} valueSub={showValue && t.value ? baht(t.value) : ""} />}
             </Box>
             <PageBar {...dimPg} unit="รายการ" />
           </ReportSection>
 
-          {/* ── รายการงาน ── */}
-          <ReportSection title="รายการงาน" hint={`${listJobs.length} งาน · กดเพื่อดูรายละเอียดงาน`}
-            right={listGroup !== "all" ? <Button size="small" onClick={() => setListGroup("all")} sx={{ textTransform: "none", fontWeight: FW.bold }}>ดูทุกสถานะ</Button> : null}>
-            <MobileStatusPills value={listGroup} onChange={setListGroup} items={[{ value: "all", label: "ทั้งหมด", count: t.total }, ...summary.statusRows.map((g) => ({ value: g.key, label: g.label, count: g.count, alert: g.key === "overdue" }))]} />
+          {/* ── รายการงาน ── 🔁 (19 ธ.ค. 2569 ผู้ใช้: "รายการงานจำเป็นต้องเอามาแสดงหน้านี้ไหม เหมือนจะซ้ำซ้อน")
+              รายการเต็มอยู่หน้าติดตามงานแล้ว → หน้านี้แสดงเฉพาะตอนกดกล่องสถานะเพื่อเจาะดู */}
+          {listGroup !== "all" && <ReportSection title={listGroup === "all" ? "รายการงาน" : `รายการงาน · ${GROUP_BY_KEY[listGroup]?.label}`} hint={`${listJobs.length} งาน · กดเพื่อดูรายละเอียดงาน`}
+            right={<Button size="small" onClick={() => setListGroup("all")} sx={{ textTransform: "none", fontWeight: FW.bold }}>ปิดรายการ</Button>}>
+            {/* 🔁 (19 ธ.ค. 2569 "ดูซ้ำซ้อน") เม็ดสถานะตรงนี้ซ้ำกับกล่องสถานะด้านบน (กดกรองได้เหมือนกัน) จึงเอาออก */}
             <Box sx={R_CARD}>
               {listPg.rows.map((j) => <JobRow key={j.key} j={j} avatarOf={avatarOf} showValue={showValue} onClick={() => setQuickId(j.eventId)} />)}
               {!listJobs.length && <Typography sx={{ p: 3, textAlign: "center", color: MUTED }}>ไม่มีงานในสถานะนี้</Typography>}
             </Box>
             <PageBar {...listPg} unit="งาน" />
-          </ReportSection>
+          </ReportSection>}
         </>
       )}
       <JobQuickView eventId={quickId} onClose={() => setQuickId(null)} employees={employees} showValue={showValue} />

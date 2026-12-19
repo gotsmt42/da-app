@@ -88,6 +88,21 @@ export function buildBacklog(events, visits, user, now = new Date()) {
   return jobs.sort((a, b) => b.days - a.days || a.key.localeCompare(b.key));
 }
 
+/**
+ * รวมงานของผู้รับผิดชอบคนเดียวกันไว้ด้วยกัน — ลำดับคนตามงานที่ค้างนานสุดของแต่ละคน · ยังไม่มอบหมายไว้ท้าย
+ * ✅ (19 ธ.ค. 2569 ผู้ใช้: "ให้แบ่งหมวดไปเลย ว่าใครรับผิดชอบ" · "เหมือนแบบนี้ แต่ให้หัวข้อเป็นผู้รับผิดชอบ")
+ */
+export function groupByOwner(jobs) {
+  const groups = new Map();
+  for (const job of jobs) {
+    const name = String(job.owner || "").trim();
+    const key = name.toLowerCase() || "__none__";
+    if (!groups.has(key)) groups.set(key, { key, name, jobs: [] });
+    groups.get(key).jobs.push(job);
+  }
+  return [...groups.values()].sort((a, b) => (!a.name) - (!b.name));
+}
+
 /** รวมงานของโครงการเดียวกันไว้ด้วยกัน (มือถือ) — ลำดับโครงการ/งานคงตามรายการเดิม: ค้างนานก่อน */
 export function groupByPlace(jobs) {
   const groups = new Map();

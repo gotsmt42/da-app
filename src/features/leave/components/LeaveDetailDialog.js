@@ -9,7 +9,7 @@
 import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
-  Box, Button, Dialog, DialogContent, DialogTitle, Divider, IconButton, Skeleton, Stack, Typography, useMediaQuery,
+  Box, Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Skeleton, Stack, Typography, useMediaQuery,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { AttachFileRounded, CloseRounded, DeleteOutlineRounded, EditRounded, PersonOffRounded, SwapHorizRounded } from "@mui/icons-material";
@@ -33,8 +33,8 @@ export const TypeTag = ({ type }) => {
 };
 
 const Row = ({ label, children }) => (
-  <Stack direction="row" gap={1.5} sx={{ py: 0.6 }}>
-    <Typography sx={{ width: 104, flexShrink: 0, fontSize: FS.sm, color: C.muted }}>{label}</Typography>
+  <Stack direction="row" gap={1.5} sx={{ py: 0.65, "& + &": { borderTop: `1px solid ${C.fill}` } }}>
+    <Typography sx={{ width: { xs: 92, sm: 112 }, flexShrink: 0, fontSize: FS.sm, color: C.muted }}>{label}</Typography>
     <Box sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.ink }}>{children}</Box>
   </Stack>
 );
@@ -91,6 +91,7 @@ export default function LeaveDetailDialog({ id, open, can = {}, me, people = [],
   }, [id, onClose]);
   useEffect(() => { if (open) { setData(null); load(); } }, [open, load]);
 
+  const [showLog, setShowLog] = useState(false);
   const r = data?.request;
   const myId = String(me?.userId || "");
   const mine = r && (r.person?.userId === myId || r.createdBy?.userId === myId);
@@ -171,6 +172,9 @@ export default function LeaveDetailDialog({ id, open, can = {}, me, people = [],
           <Stack spacing={1}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} height={28} />)}</Stack>
         ) : (
           <>
+            {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "หน้าใบลา ปรับปรุงให้ดูสวยงาม ใช้งานง่าย เข้าธีมระบบ ทุกขนาดหน้าจอ")
+                ข้อมูลหลักของใบอยู่ในกล่องเดียว (เดิมเป็นบรรทัดลอยต่อกันยาวถึงประวัติ) */}
+            <Box sx={{ px: 1.5, py: 0.5, borderRadius: 2.5, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
             <Row label="ประเภท"><Stack direction="row" gap={1} alignItems="center"><TypeTag type={r.type} />{r.overQuota && <Typography sx={{ fontSize: FS.xs, color: C.amberDark }}>เกินโควตา (ผู้อนุมัติยืนยัน)</Typography>}</Stack></Row>
             <Row label="วันที่ลา"><b>{rangeText(r)}</b> · {daysText(r.days)}</Row>
             {bal?.quota != null && (
@@ -185,6 +189,7 @@ export default function LeaveDetailDialog({ id, open, can = {}, me, people = [],
             {r.status === "approved" && <Row label="อนุมัติโดย">{r.approvedBy?.name} · {thDate(r.approvedAt)}{r.approveNote ? ` · ${r.approveNote}` : ""}</Row>}
             {r.status === "rejected" && <Row label="ไม่อนุมัติ"><Box sx={{ color: C.red }}>{r.rejectReason}</Box><Typography sx={{ fontSize: FS.xs, color: C.muted }}>{r.rejectedBy?.name} · {thDate(r.rejectedAt)}</Typography></Row>}
             {r.status === "cancelled" && <Row label="ยกเลิก">{r.cancelledBy?.name} · {thDate(r.cancelledAt)}{r.cancelReason ? ` · ${r.cancelReason}` : ""}</Row>}
+            </Box>
 
             {(r.attachments?.length > 0 || canEdit || mine) && r.status !== "cancelled" && (
               <Section title="เอกสารประกอบ" hint={r.type === "sick" ? "ใบรับรองแพทย์" : ""}>
@@ -228,33 +233,37 @@ export default function LeaveDetailDialog({ id, open, can = {}, me, people = [],
             )}
 
             {r.activityLog?.length > 0 && (
-              <Section title="ประวัติ">
+              <Section title="ประวัติ" hint={r.activityLog.length > 3 && !showLog ? `${r.activityLog.length} รายการ` : ""}>
                 <Stack gap={0.4}>
-                  {[...r.activityLog].reverse().map((l, i) => (
+                  {[...r.activityLog].reverse().slice(0, showLog ? undefined : 3).map((l, i) => (
                     <Typography key={i} sx={{ fontSize: FS.xs, color: C.muted }}>
                       <Box component="span" sx={{ color: C.text, fontWeight: FW.semi }}>{ACTION_LABEL[l.action] || l.action}</Box> · {l.userName} · {thDateLong(l.timestamp)}{l.detail ? ` — ${l.detail}` : ""}
                     </Typography>
                   ))}
+                  {r.activityLog.length > 3 && (
+                    <ButtonBase onClick={() => setShowLog((v) => !v)} sx={{ alignSelf: "flex-start", fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: C.blue }}>
+                      {showLog ? "ย่อ" : `ดูทั้งหมด ${r.activityLog.length} รายการ`}
+                    </ButtonBase>
+                  )}
                 </Stack>
               </Section>
             )}
 
             {/* 💬 (ERP เฟส 5) คุยเรื่องใบลา/การฝากงาน */}
             <RecordComments refType="leave" refId={r._id} url={`/leave/${r._id}`} sx={{ mt: 2 }} />
-            {(canDecide || canEdit || canCancel) && (
-              <>
-                <Divider sx={{ my: 2 }} />
-                <Stack direction="row" gap={1} flexWrap="wrap" justifyContent="flex-end">
-                  {canCancel && <Button disabled={busy} onClick={cancel} sx={{ textTransform: "none", color: C.red, mr: "auto" }}>ยกเลิกใบลา</Button>}
-                  {canEdit && <Button disabled={busy} startIcon={<EditRounded />} onClick={() => onEdit?.(r)} sx={{ textTransform: "none", borderRadius: 2, border: `1px solid ${C.line}`, color: C.text, px: 2 }}>{r.status === "rejected" ? "แก้แล้วส่งใหม่" : "แก้ไข"}</Button>}
-                  {canDecide && <Button disabled={busy} onClick={reject} sx={{ textTransform: "none", borderRadius: 2, border: `1px solid ${C.redLine}`, color: C.red, px: 2 }}>ไม่อนุมัติ</Button>}
-                  {canDecide && <Button variant="contained" disableElevation disabled={busy} onClick={approve} sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 3, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>อนุมัติ</Button>}
-                </Stack>
-              </>
-            )}
           </>
         )}
       </DialogContent>
+      {r && (canDecide || canEdit || canCancel) && (
+        <DialogActions sx={{ px: { xs: 2, sm: 3 }, py: 1.25, gap: 1, borderTop: `1px solid ${C.line}`, flexWrap: "wrap", "& > :not(style) ~ :not(style)": { ml: 0 } }}>
+          {canCancel && <Button size="small" disabled={busy} onClick={cancel} sx={{ textTransform: "none", color: C.red, mr: "auto", px: 1 }}>ยกเลิกใบลา</Button>}
+          <Stack direction="row" gap={1} sx={{ flex: { xs: "1 1 100%", sm: "0 0 auto" }, order: { xs: -1, sm: 0 } }}>
+            {canEdit && <Button disabled={busy} startIcon={<EditRounded />} onClick={() => onEdit?.(r)} sx={{ flex: { xs: 1, sm: "0 0 auto" }, height: 40, textTransform: "none", borderRadius: 2, border: `1px solid ${C.line}`, color: C.text, px: 2, whiteSpace: "nowrap" }}>{r.status === "rejected" ? "แก้แล้วส่งใหม่" : "แก้ไข"}</Button>}
+            {canDecide && <Button disabled={busy} onClick={reject} sx={{ flex: { xs: 1, sm: "0 0 auto" }, height: 40, textTransform: "none", borderRadius: 2, border: `1px solid ${C.redLine}`, color: C.red, px: 2, whiteSpace: "nowrap" }}>ไม่อนุมัติ</Button>}
+            {canDecide && <Button variant="contained" disableElevation disabled={busy} onClick={approve} sx={{ flex: { xs: 1.4, sm: "0 0 auto" }, height: 40, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 3, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>อนุมัติ</Button>}
+          </Stack>
+        </DialogActions>
+      )}
     </Dialog>
   );
 }

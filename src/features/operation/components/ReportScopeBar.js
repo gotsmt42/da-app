@@ -31,13 +31,14 @@ export default function ReportScopeBar({ scope }) {
   const cols = [me, other];
   return (
     // 🔁 (4 ธ.ค. 2569) มือถือ: เหลือลิงก์บรรทัดเดียว (รายละเอียดอยู่ตอนกาง) ไม่กินพื้นที่ก่อนถึงตัวเลข
-    <Box sx={{ ...R_CARD, mb: { xs: 1.5, sm: 2 }, ...(open ? {} : { bgcolor: { xs: "transparent", sm: C.white }, boxShadow: "none" }) }}>
+    // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรกๆ ดูซ้ำซ้อน") จอคอมเคยเป็นการ์ดเต็มแถวเหนือตัวกรอง → ลิงก์บรรทัดเดียวทุกขนาดจอ กางดูรายละเอียด
+    <Box sx={{ ...R_CARD, mb: { xs: 1.5, sm: 1.5 }, ...(open ? {} : { bgcolor: "transparent", border: 0, boxShadow: "none" }) }}>
       <ButtonBase onClick={() => setOpen((v) => !v)} aria-expanded={open}
-        sx={{ display: { xs: "inline-flex", sm: "none" }, gap: 0.5, px: open ? 1.5 : 0.5, py: 0.5, fontFamily: "inherit", fontSize: FS.sm, color: MUTED }}>
-        <InfoOutlined sx={{ fontSize: 17 }} />นับเป็น{me.unit} ตาม{me.date}
+        sx={{ display: "inline-flex", gap: 0.5, px: open ? 1.5 : 0.5, py: 0.5, fontFamily: "inherit", fontSize: FS.sm, color: MUTED, "&:hover": { color: ACCENT } }}>
+        <InfoOutlined sx={{ fontSize: 17 }} />นับเป็น{me.unit} · เข้าเดือนตาม{me.date} · ต่างจาก “{other.tab}” อย่างไร
         <ExpandMoreRounded sx={{ fontSize: 18, transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
       </ButtonBase>
-      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} gap={{ xs: 0.75, sm: 1.5 }} sx={{ px: 1.5, py: 1, display: { xs: open ? "flex" : "none", sm: "flex" } }}>
+      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} gap={{ xs: 0.75, sm: 1.5 }} sx={{ px: 1.5, py: 1, display: open ? "flex" : "none" }}>
         <Stack direction="row" alignItems="center" gap={1} sx={{ flex: 1, minWidth: 0, flexWrap: "wrap", rowGap: 0.5 }}>
           <InfoOutlined sx={{ fontSize: 17, color: ACCENT }} />
           <Tag label="นับเป็น" value={me.unit} />

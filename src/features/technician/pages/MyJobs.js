@@ -37,6 +37,9 @@ import { JobFlowFlags } from "@/shared/ui/JobFlow";
 import DateCell from "@/shared/ui/DateCell";
 import JobKindTag from "@/shared/ui/JobKindTag";
 import useTodayCheckins from "@/shared/hooks/useTodayCheckins";
+import UserAvatar from "@/shared/ui/UserAvatar";
+import { slotsOfRow } from "@/features/operation/utils/workerLog";
+import { myDisplayName } from "@/shared/utils/personDirectory";
 import { attentionOf, ATTENTION_META, attentionDayText, isTodayJob } from "@/shared/utils/myJobAttention";
 import JobDocsCell from "@/shared/ui/JobDocsCell";
 import RefDoc, { hasRefDoc } from "@/shared/ui/RefDoc";
@@ -44,8 +47,7 @@ import { PersonChip } from "@/shared/ui/PersonChip";
 import {
   Box, Stack, Typography, TextField, InputAdornment, IconButton,
   Chip, Skeleton, Dialog, DialogContent,
-  Tooltip, Button, Snackbar, Alert, Collapse,
-} from "@mui/material";
+  Tooltip, Button, Snackbar, Alert, Collapse, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { SearchRounded as Search, ClearRounded as Clear, RefreshRounded as Refresh, WorkOutlineRounded as WorkOutline, HourglassTopRounded as HourglassTop, TaskAltRounded as TaskAlt, WarningRounded as Warning, ViewAgendaRounded, TableRowsRounded, CloseRounded as Close, TodayRounded as Today } from "@mui/icons-material";
 import fitTable from "@/shared/utils/fitTable";
@@ -120,7 +122,8 @@ function MyJobsTable({ sort, onSort, groups, allGroups, overdueOf, renderCard, h
             const isOpen = openId === id;
             const od = overdueOf(sessions);
             const tone = STATUS_TONE[a.status] || MUTED;
-            const team = [a.team, ...(a.teamMembers || []).map((m) => m?.name)].filter(Boolean).filter((x, k, arr) => arr.indexOf(x) === k);
+            // 🐛 (19 ธ.ค. 2569 "เหมือนมีไรผิดอยู่") ชื่อคนในทีมใช้รหัสตัดสิน — คนชื่อต้นซ้ำได้ชื่อเต็ม (ดู slotsOfRow)
+            const team = slotsOfRow(a).map((x) => x.name);
             return [
               <Box component="tr" key={id} onClick={() => toggle(id)}
                 id={sessions.some((x) => String(x._id) === highlightJob) ? `myjob-${highlightJob}` : undefined}
@@ -274,41 +277,39 @@ const SUBS = [
 ];
 
 /**
- * แถบสรุปงานวันนี้ — วันที่ · จำนวนงาน · ความคืบหน้า (เข้างานแล้ว/ขอปิดงานแล้ว จากทั้งหมด)
- * ตัวเลขชัด สีน้อย: ตัวเลขดำ · สีเดียวคือแถบความคืบหน้า
+ * หัวหน้าส่วนตัว — รูป · สวัสดี ชื่อ · วันนี้ · ความคืบหน้างานวันนี้
+ * 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ให้ดูลงตัวและไม่รก ให้รู้สึกว่าต่างจากหน้าติดตามงาน เปิดมาจะได้ไม่สับสน และดำเนินการได้ง่าย")
+ *    หน้าติดตามงาน = ตารางงานของทั้งทีม (พื้นขาวเรียบ) · หน้านี้ = งานของฉันคนเดียว → กล่องต้อนรับพื้นฟ้าอ่อนพร้อมรูปตัวเอง
+ *    แสดงทุกแท็บ (เดิมเฉพาะแท็บวันนี้) · ตัวเลขเหลือบรรทัดเดียว
  */
-function TodaySummary({ s }) {
+function MyDayHero({ s, name, userId }) {
   const done = s.checked + s.requested;
   const pct = s.total ? Math.round((done / s.total) * 100) : 0;
   const now = moment().utcOffset(7);
-  const items = [
-    // 🎨 (17 ธ.ค. 2569) ตัวเลขสีดำทั้งหมด (เดิม ส้ม/น้ำเงิน/ฟ้า ปนกัน) — สีมีที่เดียวคือแถบความคืบหน้า
-    { n: s.waiting, t: "ยังไม่เข้างาน", c: C.ink },
-    { n: s.checked, t: "เข้างานแล้ว", c: C.ink },
-    { n: s.requested, t: "ขอปิดงานแล้ว", c: C.ink },
-  ];
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรกไป") เหลือบรรทัดเดียว + แถบบาง — ตัวเลขย่อยรวมในบรรทัดวันที่
+  const extra = [s.waiting ? `ยังไม่เข้า ${s.waiting}` : "", s.requested ? `ขอปิดงานแล้ว ${s.requested}` : ""].filter(Boolean).join(" · ");
   return (
-    <Box sx={{ mb: 1.25, p: { xs: 1.25, md: 1.5 }, borderRadius: 3, bgcolor: C.white, border: `1px solid ${C.line}` }}>
-      <Stack direction="row" alignItems="baseline" gap={1} sx={{ mb: 1 }}>
-        <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, md: FS.lg }, color: C.ink }}>
-          วัน{now.format("dddd")}ที่ {now.format("D MMMM")} {now.year() + 543}
-        </Typography>
-        <Box sx={{ flex: 1 }} />
-        <Typography sx={{ fontSize: FS.sm, color: C.muted, whiteSpace: "nowrap" }}>
-          เข้างานแล้ว <Box component="span" sx={{ fontWeight: FW.bold, color: C.ink }}>{done}/{s.total}</Box>
-        </Typography>
-      </Stack>
-      <Box sx={{ height: 6, borderRadius: 99, bgcolor: C.fill, overflow: "hidden", mb: 1 }}>
-        <Box sx={{ width: `${pct}%`, height: "100%", borderRadius: 99, bgcolor: C.blue, transition: "width .4s ease" }} />
-      </Box>
-      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 0.75 }}>
-        {items.map((x) => (
-          <Box key={x.t} sx={{ px: 1, py: 0.6, borderRadius: 2, bgcolor: C.surface, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, lineHeight: 1.2, color: x.n ? x.c : C.faint }}>{x.n}</Typography>
-            <Typography noWrap sx={{ fontSize: FS.micro, color: C.muted }}>{x.t}</Typography>
+    <Box sx={{ mb: 1.25, px: { xs: 1.25, md: 1.5 }, py: 1, borderRadius: 3, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}` }}>
+      <Stack direction="row" alignItems="center" gap={1.25}>
+        <UserAvatar name={name} userId={userId} size={34} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.ink, lineHeight: 1.3 }}>สวัสดี {name || ""}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.xs, color: C.sub }}>
+            {now.format("ddd D MMM")} · {s.total ? `วันนี้ ${s.total} งาน${extra ? ` · ${extra}` : ""}` : "วันนี้ไม่มีงานเข้า"}
+          </Typography>
+        </Box>
+        {s.total > 0 && (
+          <Box sx={{ textAlign: "right", flexShrink: 0 }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: C.blueDark, lineHeight: 1.1, fontVariantNumeric: "tabular-nums" }}>{done}/{s.total}</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: C.sub }}>เข้างานแล้ว</Typography>
           </Box>
-        ))}
-      </Box>
+        )}
+      </Stack>
+      {s.total > 0 && (
+        <Box sx={{ height: 4, borderRadius: 99, bgcolor: alpha(C.blue, 0.15), overflow: "hidden", mt: 0.9 }}>
+          <Box sx={{ width: `${pct}%`, height: "100%", borderRadius: 99, bgcolor: C.blue, transition: "width .4s ease" }} />
+        </Box>
+      )}
     </Box>
   );
 }
@@ -488,7 +489,10 @@ export default function MyJobs() {
   const [searchParams] = useSearchParams();
   const focusJobId = searchParams.get("job") || "";
   const [highlightJob, setHighlightJob] = useState("");
-  const [view, setView] = useState(() => initialViewMode("tt-myjobs-view"));
+  const [savedView, setView] = useState(() => initialViewMode("tt-myjobs-view"));
+  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรกไป") จอแคบเป็นการ์ดเสมอ — ตารางเลื่อนข้างบนมือถืออ่านไม่ออก (ค่าที่เลือกไว้ยังจำสำหรับจอคอม)
+  const wideScreen = useMediaQuery("(min-width:900px)");
+  const view = wideScreen ? savedView : "card";
   const changeView = (v) => { setView(v); try { localStorage.setItem("tt-myjobs-view", v); } catch { /* ignore */ } };
   useEffect(() => {
     if (autoPickedRef.current || loading || !events.length) return;
@@ -686,7 +690,8 @@ export default function MyJobs() {
                 id={sessions.some((x) => String(x._id) === highlightJob) ? `myjob-${highlightJob}` : undefined}
                 sx={sessions.some((x) => String(x._id) === highlightJob) ? { borderRadius: "18px", outline: `3px solid ${C.blue}`, outlineOffset: 2, scrollMarginTop: "80px" } : undefined}>
                 {/* ✅ (20 ต.ค. 2569) ป้ายกันลืมเหนือการ์ด: ยังไม่บันทึกเข้างานวันนี้ / ยังไม่รับทราบ / ยังไม่ยืนยันนัด */}
-                {attMeta && (
+                {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ไม่รก") ป้ายแดง "คุณยังไม่บันทึกเข้างานวันนี้" ซ้ำกับปุ่มใหญ่ในการ์ด → ขึ้นเฉพาะงานที่ค้างเกินกำหนดด้วย */}
+                {attMeta && daysPastDue !== null && (
                   <Stack direction="row" alignItems="center" gap={0.75}
                     sx={{ mb: -1.5, pb: 2, pt: 0.75, px: 1.75, borderRadius: "16px 16px 0 0",
                       bgcolor: alpha(attMeta.color, 0.08), border: `1px solid ${alpha(attMeta.color, 0.3)}`, borderBottom: 0 }}>
@@ -734,11 +739,7 @@ export default function MyJobs() {
       <PageHeader
         icon={<WorkOutline />}
         title="งานของฉัน"
-        subtitle={loading ? "กำลังโหลดงาน…" : [
-          groupCounts.today > 0 ? `วันนี้ ${groupCounts.today} งาน` : "วันนี้ไม่มีงานเข้า",
-          groupCounts.active > 0 ? `ต้องทำทั้งหมด ${groupCounts.active}` : "",
-          groupCounts.overdue > 0 ? `งานค้าง ${groupCounts.overdue}` : "",
-        ].filter(Boolean).join(" · ")}
+        subtitle="งานที่มอบหมายให้คุณ — รับทราบ · เข้างาน · ออกงาน ได้จากการ์ดงาน"
         actions={(
           <>
             <Stack direction="row" sx={{ display: { xs: "none", md: "flex" }, p: 0.4, borderRadius: 2.5, border: `1px solid ${C.line}`, bgcolor: C.white }}>
@@ -785,15 +786,15 @@ export default function MyJobs() {
         })}
       </Stack>
 
-      {group === "today" && !loading && todaySummary.total > 0 && <TodaySummary s={todaySummary} />}
+      {!loading && <MyDayHero s={todaySummary} name={myDisplayName(userData) || userData?.fname} userId={userData?.userId} />}
 
       {group === "active" && subCounts.all > 0 && (
         <MobileStatusPills value={sub} onChange={setSub} items={SUBS.map((x) => ({ value: x.key, label: x.label, count: subCounts[x.key] || 0 }))} />
       )}
 
-      <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "flex-start", sm: "center" }} gap={1} sx={{ mb: 1.5 }}>
+      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5 }}>
         <TextField
-          fullWidth size="small" placeholder="ค้นหาโครงการ / ไซต์ / ประเภทงาน / เลขเอกสาร"
+          fullWidth size="small" placeholder="ค้นหาโครงการ ไซต์ หรือเลขงาน"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.white, height: { xs: 38, md: 40 }, fontSize: FS.md } }}
@@ -806,7 +807,7 @@ export default function MyJobs() {
             ) : null,
           }}
         />
-        <JobSortSelect value={sort} onChange={setSort} />
+        <JobSortSelect value={sort} onChange={setSort} sx={{ flexShrink: 0, height: { xs: 38, md: 40 } }} />
       </Stack>
 
       {/* ── รายการงาน ── */}
@@ -895,7 +896,7 @@ export default function MyJobs() {
               const sec = (ss) => { const r = rankOfGroup(ss); return r <= 2 ? "urgent" : r === 3 ? "today" : "later"; };
               const cur = sec(sessions);
               const prev = i > 0 ? sec(pg.rows[i - 1]) : null;
-              const SEC = { urgent: { t: "ต้องทำก่อน · กันลืม", c: C.red }, today: { t: "งานวันนี้", c: C.blue }, later: { t: "งานถัดไป", c: C.muted } };
+              const SEC = { urgent: { t: "ต้องทำตอนนี้", c: C.red }, today: { t: "งานวันนี้", c: C.blue }, later: { t: "งานถัดไป", c: C.muted } };
               const n = pg.rows.filter((ss) => sec(ss) === cur).length;
               return (
                 <Box key={sessions[0].jobGroupId || sessions[0]._id}>

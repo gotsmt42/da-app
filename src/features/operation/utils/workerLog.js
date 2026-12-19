@@ -2,6 +2,7 @@ import { getOverdueGroupKey } from "@/shared/utils/overdueJobs";
 import { personValueOf, jobWorkValueNet } from "@/shared/utils/workValue";
 import { JOB_DOC_TYPES, isDocRequired, isDocComplete } from "@/shared/utils/jobDocTypes";
 import { jobDayStart as dayStart, jobDayEnd as dayEnd, jobDayCount } from "@/shared/utils/jobDays";
+import { nameById } from "@/shared/utils/personDirectory";
 
 /**
  * ✅ (17 พ.ย. 2569 ผู้ใช้: "ความครบของข้อมูลควรมีมากกว่านี้ ให้สมบูรณ์") ความครบของ "งาน" (ทั้งทีม)
@@ -43,6 +44,26 @@ export const DONE_STATUS = "ดำเนินการเสร็จสิ้�
 /** ผู้ปฏิบัติงานของแถวหนึ่ง — คนที่ 1 = หัวหน้าทีม (ตัดชื่อซ้ำ) */
 export const workersOfRow = (e) => [...new Set([e.team, ...((e.teamMembers || []).map((m) => m?.name))].filter(Boolean))];
 
+/**
+ * 🐛 (19 ธ.ค. 2569 ผู้ใช้: "ข้อมูลไม่ถูกต้อง ดูมั่ว") ช่องคนในงาน → { key, id, raw, name }
+ *    เดิมนับคนตามชื่อที่พิมพ์ไว้ในงาน — คนชื่อต้นซ้ำ (Santisuk Srimanta / Santisuk sp) ขึ้นเป็น "Santisuk" ปนกัน
+ *    ตอนนี้: มีรหัส = รหัสตัดสิน (ชื่อที่ใช้อ้างถึงจากสมุดรายชื่อ) · ไม่มีรหัส (งานเก่า) = ชื่อที่เขียนไว้
+ *    raw = ชื่อที่เขียนไว้ในงาน (ใช้หามูลค่ารายคน workerValues ซึ่งเก็บตามชื่อเดิม)
+ */
+export const slotsOfRow = (e) => {
+  const out = [];
+  const seen = new Set();
+  [[e.resPerson, e.team], ...(e.teamMembers || []).map((m) => [m?.userId, m?.name])].forEach(([id, raw]) => {
+    const name = nameById(id, raw);
+    if (!name) return;
+    const key = id ? `id:${id}` : `n:${String(raw).trim().toLowerCase()}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({ key, id: id ? String(id) : "", raw: String(raw || "").trim(), name });
+  });
+  return out;
+};
+
 /** มูลค่างานของงาน (ก่อน VAT) — ทุกวันในกลุ่มเก็บค่าเดียวกัน ใช้ค่าแรกที่มี · null = ยังไม่ใส่ */
 export const workValueOfRows = jobWorkValueNet;
 
@@ -77,14 +98,16 @@ export function buildWorkerEntries(events = [], attendance = []) {
     const complete = jobCompleteness(rows);
     const teamAll = new Set();
     const per = new Map();
-    rows.forEach((r) => workersOfRow(r).forEach((name, i) => {
-      teamAll.add(name);
-      const x = per.get(name) || { sessions: [], lead: false };
+    rows.forEach((r) => slotsOfRow(r).forEach((s, i) => {
+      teamAll.add(s.key);
+      const x = per.get(s.key) || { sessions: [], lead: false, name: s.name, id: s.id, raws: new Set() };
       x.sessions.push(r);
-      if (i === 0) x.lead = true;
-      per.set(name, x);
+      if (s.raw) x.raws.add(s.raw);
+      if (i === 0 && r.team && s.raw === String(r.team).trim()) x.lead = true;
+      per.set(s.key, x);
     }));
-    per.forEach((x, name) => {
+    per.forEach((x) => {
+      const name = x.name;
       const first = dayStart(x.sessions[0]);
       let last = dayEnd(x.sessions[0]);
       let days = 0;
@@ -94,12 +117,11 @@ export function buildWorkerEntries(events = [], attendance = []) {
         days += jobDayCount(r);
       });
       const ids = new Set(x.sessions.map((r) => String(r._id)));
-      const member = x.sessions.flatMap((r) => r.teamMembers || []).find((m) => m?.name === name);
       // 🔁 (19 ธ.ค. 2569 "ชื่อซ้ำแล้วระบบงง") คนที่ผูกรหัส (ลูกทีม หรือหัวหน้าทีม) = ดูรหัสอย่างเดียว · ไม่มีรหัสค่อยเทียบชื่อ
-      const headId = x.sessions.find((r) => r.team === name && r.resPerson)?.resPerson;
-      const pid = member?.userId || headId || "";
+      const pid = x.id;
+      const raw = [...x.raws][0] || name;
       const checkIns = [...ids].flatMap((id) => attByEvent.get(id) || [])
-        .filter((a) => a.checkIn?.at && (pid ? String(a.userId) === String(pid) : sameName(a.userName, name)))
+        .filter((a) => a.checkIn?.at && (pid ? String(a.userId) === String(pid) : sameName(a.userName, raw)))
         .map((a) => a.checkIn.at)
         .sort();
       out.push({
@@ -113,7 +135,8 @@ export function buildWorkerEntries(events = [], attendance = []) {
         sessions: x.sessions.length,
         days,
         ...(() => {
-          const pv = personValueOf(rows, name);
+          // มูลค่ารายคนเก็บตามชื่อที่เขียนไว้ในงาน — ลองทุกชื่อที่คนนี้ถูกเขียนไว้
+          const pv = [...x.raws].map((n) => personValueOf(rows, n)).find(Boolean) || personValueOf(rows, name);
           return { value: pv ? pv.net : null, valueLegacy: Boolean(pv?.legacy) };
         })(),
         jobValue,
@@ -129,7 +152,7 @@ export function buildWorkerEntries(events = [], attendance = []) {
         time: latest.time || "",
         jobNo: latest.jobNo || "",
         eventId: latest._id,
-        responsible: latest.responsiblePerson || "",
+        responsible: nameById(latest.responsiblePersonId, latest.responsiblePerson),
         teamSize: teamAll.size,
       });
     });

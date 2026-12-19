@@ -305,19 +305,6 @@ export default function AttendancePage() {
       {tab === "pending" && (
         <Button size="small" onClick={() => setTab("list")} sx={{ mb: 1, px: 1 }}>← กลับไปรายการเข้า–ออกงาน</Button>
       )}
-      <Stack direction="row" justifyContent="flex-end" alignItems="center" gap={1} sx={{ mb: 1.5, display: tab === "list" && wide ? "flex" : "none" }}>
-        {tab === "list" && wide && (
-          <Stack direction="row" sx={{ p: 0.4, borderRadius: 2.5, border: "1px solid " + C.line, bgcolor: C.white }}>
-            {[["card", ViewAgendaRounded, "การ์ด"], ["table", TableRowsRounded, "ตาราง"]].map(([k, Ico, label]) => (
-              <ButtonBase key={k} onClick={() => changeView(k)} aria-label={`มุมมอง${label}`} aria-pressed={view === k}
-                sx={{ height: 30, px: 1.1, gap: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold,
-                  color: view === k ? C.white : C.sub, bgcolor: view === k ? C.blue : "transparent" }}>
-                <Ico sx={{ fontSize: 17 }} />{label}
-              </ButtonBase>
-            ))}
-          </Stack>
-        )}
-      </Stack>
       {failed && !loading ? <Alert severity="error" action={<Button onClick={load}>ลองใหม่</Button>}>โหลดข้อมูลลงเวลาไม่สำเร็จ</Alert> :
       tab === "pending" ? (
         pendingRows === null ? <Skeleton variant="rounded" height={120} /> : (
@@ -404,17 +391,30 @@ export default function AttendancePage() {
             {!isPhone && <Typography sx={{ color: MUTED, fontSize: FS.sm }}>{periodLabel} · {byPerson.length} คน · {jobs} งาน</Typography>}
             <Box sx={{ flex: 1 }} />
             {/* 🔁 (17 ธ.ค. 2569) มือถือ: "ล้างตัวกรอง" อยู่แถวเดียวกับจำนวน (เดิมตกไปอยู่บรรทัดของตัวเอง) · ช่องเรียงไม่มีป้ายลอย สูงเท่าแถวป้ายกรอง */}
-            {(!isPhone || q || person !== "all" || extraCount > 0 || result !== "all" || period.preset !== "today") && <Button size="small" onClick={clear} sx={{ minWidth: 0, px: 1 }}>ล้างตัวกรอง</Button>}
+            {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงหน้านี้จัดวางให้ดูลงตัว") ล้างตัวกรองขึ้นเฉพาะตอนมีตัวกรองจริง (จอคอมเคยขึ้นตลอด) */}
+            {(q || person !== "all" || extraCount > 0 || result !== "all" || period.preset !== "today") && <Button size="small" onClick={clear} sx={{ minWidth: 0, px: 1 }}>ล้างตัวกรอง</Button>}
             {isPhone && <ButtonBase onClick={toggleDense} aria-pressed={!dense}
               sx={{ height: 32, px: 1, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>
               {dense ? "แบบเต็ม" : "แบบย่อ"}
             </ButtonBase>}
-            <SelectField label={isPhone ? undefined : "เรียงตาม"} aria-label="เรียงตาม" value={sort} onChange={e => setSort(e.target.value)}
-              sx={{ minWidth: isPhone ? 104 : 124, ...(isPhone ? { "& .MuiInputBase-root": { height: 32, fontSize: FS.sm, color: MUTED, bgcolor: "transparent" }, "& .MuiOutlinedInput-notchedOutline": { border: 0 } } : {}) }}>
+            <SelectField aria-label="เรียงตาม" value={sort} onChange={e => setSort(e.target.value)}
+              sx={{ minWidth: isPhone ? 104 : 124, ...(isPhone ? { "& .MuiInputBase-root": { height: 32, fontSize: FS.sm, color: MUTED, bgcolor: "transparent" }, "& .MuiOutlinedInput-notchedOutline": { border: 0 } } : { "& .MuiInputBase-root": { height: 38, fontSize: FS.sm } }) }}>
               <option value="newest">ล่าสุดก่อน</option>
               <option value="oldest">เก่าสุดก่อน</option>
               <option value="person">ชื่อช่าง</option>
             </SelectField>
+            {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "จัดวางให้ดูลงตัว") ปุ่มสลับการ์ด/ตาราง เคยลอยอยู่แถวของตัวเองเหนือตัวกรอง → อยู่ท้ายแถวเดียวกับเรียงตาม */}
+            {wide && (
+          <Stack direction="row" sx={{ p: 0.4, flexShrink: 0, borderRadius: 2.5, border: "1px solid " + C.line, bgcolor: C.white }}>
+            {[["card", ViewAgendaRounded, "การ์ด"], ["table", TableRowsRounded, "ตาราง"]].map(([k, Ico, label]) => (
+              <ButtonBase key={k} onClick={() => changeView(k)} aria-label={`มุมมอง${label}`} aria-pressed={view === k}
+                sx={{ height: 30, px: 1.1, gap: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold,
+                  color: view === k ? C.white : C.sub, bgcolor: view === k ? C.blue : "transparent" }}>
+                <Ico sx={{ fontSize: 17 }} />{label}
+              </ButtonBase>
+            ))}
+          </Stack>
+            )}
           </Stack>
           {!includeClosed && closedHidden > 0 && <ButtonBase onClick={() => setIncludeClosed(true)}
             sx={{ mb: 1.5, color: C.blue, fontFamily: "inherit", fontSize: FS.sm }}>รวมงานที่ปิดแล้วอีก {closedHidden} รายการ</ButtonBase>}
