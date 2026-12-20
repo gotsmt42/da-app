@@ -28,6 +28,7 @@ import {
 } from "../taxMeta";
 import { generateWhtCertPdf } from "../utils/whtCertPdf";
 import RecordComments from "@/shared/components/comments/RecordComments";
+import { MoneyHistory } from "@/shared/components/MoneyChanges";
 
 const errText = (e) => e?.response?.data?.message || e?.message || "ลองใหม่อีกครั้ง";
 const newLine = (key = "hire", over = {}) => { const t = incomeType(key); return { type: t.key, row: t.row, label: t.label, rate: t.rate, amount: "", tax: "", ...over }; };
@@ -423,6 +424,7 @@ export default function WhtCertDialog({ open, certId, seed, external = false, on
             )}
           </Stack>
           <input ref={fileRef} type="file" hidden accept="image/*,application/pdf" onChange={attach} />
+          {cert?._id && <MoneyHistory refId={cert._id} sx={{ mt: 2.5 }} />}
           {cert?._id && <RecordComments refType="wht" refId={cert._id} url={`/tax/wht?id=${cert._id}`} maxHeight={260} sx={{ mt: 2.5 }} />}
         </DialogContent>
         <DialogActions sx={{ px: 3, py: 1.5, gap: 1, flexWrap: "wrap", borderTop: `1px solid ${C.line}` }}>

@@ -98,11 +98,10 @@ function buildIndex(list) {
 function useSiteMapIndex() {
   const [index, setIndex] = useState(cache);
   useEffect(() => {
-    if (cache) return undefined;
     let alive = true;
     const onDone = (m) => { if (alive) setIndex(m); };
     subs.add(onDone);
-    if (!inflight) {
+    if (!cache && !inflight) {
       inflight = CustomerService.getCustomers()
         .then((d) => {
           cache = buildIndex(d?.userCustomers);
@@ -128,6 +127,15 @@ export function writeCache(company, site, mapUrl) {
   cache.set(keyOf(company, site), mapUrl);
   cache.set(keyOf("", site), mapUrl);
   subs.forEach((fn) => fn(new Map(cache)));
+}
+
+/** รวม/ผูกรายชื่อลูกค้าแล้วชื่อในงานเปลี่ยน — ดึงพิกัดใหม่ให้ตรงกับชื่อหลัก (ยังไม่เคยโหลด = ไม่ต้องทำอะไร) */
+export async function refreshSiteMaps() {
+  if (!cache) return;
+  try {
+    cache = buildIndex((await CustomerService.getCustomers())?.userCustomers);
+    subs.forEach((fn) => fn(cache));
+  } catch { /* ใช้ค่าเดิมไปก่อน */ }
 }
 
 /**

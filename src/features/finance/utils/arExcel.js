@@ -5,6 +5,7 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { addTable } from "@/features/operation/utils/workerLogExcel";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const MONEY = "#,##0.00";
 
@@ -35,8 +36,8 @@ export async function exportArAging(data, { fileName, asOfLabel }) {
       { key: "invoiceNo", header: "เลขที่ใบวางบิล", width: 18 },
       { key: "src", header: "ที่มา", width: 10, align: "center" },
       { key: "job", header: "งาน / โครงการ", width: 36, wrap: true },
-      { key: "invoicedAt", header: "วันที่วางบิล", width: 13, align: "center", fmt: "dd/mm/yyyy" },
-      { key: "dueAt", header: "ครบกำหนด", width: 13, align: "center", fmt: "dd/mm/yyyy" },
+      { key: "invoicedAt", header: "วันที่วางบิล", width: 13, align: "center", fmt: XL_DATE },
+      { key: "dueAt", header: "ครบกำหนด", width: 13, align: "center", fmt: XL_DATE },
       { key: "net", header: "ยอดบิล", width: 14, fmt: MONEY },
       { key: "paid", header: "รับแล้ว", width: 14, fmt: MONEY },
       { key: "outstanding", header: "ค้างรับ", width: 14, fmt: MONEY, bold: true },
@@ -46,7 +47,7 @@ export async function exportArAging(data, { fileName, asOfLabel }) {
     rows: data.customers.flatMap((c) => c.invoices.map((iv) => ({
       name: c.name, invoiceNo: iv.invoiceNo || "-", src: iv.invoiceSource === "system" ? "ระบบ" : "ภายนอก",
       job: [iv.jobNo, iv.title, iv.site].filter(Boolean).join(" · "),
-      invoicedAt: iv.invoicedAt ? new Date(iv.invoicedAt) : "", dueAt: iv.dueAt ? new Date(iv.dueAt) : "",
+      invoicedAt: excelDate(iv.invoicedAt), dueAt: excelDate(iv.dueAt),
       net: iv.net, paid: iv.paid, outstanding: iv.outstanding, days: iv.overdueDays > 0 ? iv.overdueDays : "", bucket: label[iv.bucket] || "",
     }))),
   });

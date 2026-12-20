@@ -86,6 +86,7 @@ export function buildJobs(events = [], daysPastDueMap = new Map()) {
       jobNo: latest.jobNo || "",
       company: (latest.company || "").trim(),
       site: (latest.site || "").trim(),
+      customerId: latest.customerId ? String(latest.customerId) : "",
       title: latest.title || "",
       system: latest.system || "",
       time: latest.time || "",

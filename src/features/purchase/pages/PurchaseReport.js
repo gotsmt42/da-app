@@ -43,6 +43,7 @@ import { buildPrReport, isLate, pendingReceiveOf, amountOf } from "../utils/prRe
 import { PAGE_SX } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import fitTable from "@/shared/utils/fitTable";
+import { fileStamp } from "@/shared/utils/excelDate";
 
 const PRESETS = [
   { value: "month", label: "เดือนนี้", range: () => [moment().startOf("month"), moment()] },
@@ -611,7 +612,7 @@ export default function PurchaseReport() {
       const { exportPrReport } = await import("../utils/prExcelExport");
       await exportPrReport(report, rows, {
         periodLabel: catText ? `${periodLabel} · เฉพาะ${catText}` : periodLabel,
-        fileName: `รายงานใบขอซื้อ${catText ? ` (${catText})` : ""} ${moment().format("YYYY-MM-DD")}`,
+        fileName: `รายงานใบขอซื้อ${catText ? ` (${catText})` : ""} ${fileStamp("YYYY-MM-DD")}`,
       });
     } catch (err) {
       setError(errorText(err, "ส่งออก Excel ไม่สำเร็จ"));

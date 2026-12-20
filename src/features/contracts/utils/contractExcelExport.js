@@ -6,6 +6,7 @@ import { contractBillingSummary, roundBillingStatus, baht as bahtText } from "@/
 import { JOB_DOC_TYPES, roundDocs } from "@/shared/utils/jobDocTypes";
 // ✅ ป้ายแผนกชุดเดียวกับหน้าจอ — ไฟล์ที่ส่งออกต้องเรียกชื่อแผนกเหมือนที่คนกรอกเห็นบนจอเป๊ะๆ
 import { DEPARTMENT, DEPARTMENT_LABEL } from "@/shared/utils/roles";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 // ✅ รูปแบบตัวเลขของช่องจำนวนเงินทุกช่องในไฟล์ที่ส่งออก — เก็บเป็น "ตัวเลขจริง" ใน cell (บวก/ลบ/SUM ต่อ
 // ในไฟล์ได้ตามปกติ) แต่ให้ Excel แสดงผลพร้อมสัญลักษณ์ ฿ นำหน้าเสมอ ตรงกับที่แสดงบนหน้าจอ — เดิมเป็น
@@ -301,8 +302,8 @@ export async function exportContractsToExcel({
       title: c.title || "",
       // ⚠️ ส่งเป็น Date จริง ไม่ใช่ string — Excel จะเรียง/กรอง/คำนวณวันที่ได้จริง (CSV เดิมเป็นข้อความ
       // ล้วน เรียงตามตัวอักษรเท่านั้น) รูปแบบการแสดงผลกำหนดผ่าน numFmt ด้านล่าง
-      contractStart: c.contractStart ? new Date(c.contractStart) : "",
-      contractEnd: c.contractEnd ? new Date(c.contractEnd) : "",
+      contractStart: excelDate(c.contractStart),
+      contractEnd: excelDate(c.contractEnd),
       // ⚠️ เว้นว่างเมื่อคำนวณไม่ได้ (ยังไม่กรอกวันเริ่ม/สิ้นสุด) ไม่ใส่ 0 — 0 ปีไม่มีความหมายและจะไป
       // กวนค่าเฉลี่ย/การกรองใน Excel เหมือนกรณีคอลัมน์ยอดเงินที่เว้นว่างไว้ด้วยเหตุผลเดียวกัน
       durationYears: durationYears ? (durationYears(c) ?? "") : "",
@@ -444,7 +445,7 @@ export async function exportContractsToExcel({
       };
       if (isZebra) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.zebra } };
       if (colDef.numFmt) cell.numFmt = colDef.numFmt;
-      if (colDef.key === "contractStart" || colDef.key === "contractEnd") cell.numFmt = "dd/mm/yyyy";
+      if (colDef.key === "contractStart" || colDef.key === "contractEnd") cell.numFmt = XL_DATE;
 
       // 🎨 ระบายสีตามความหมายของข้อมูล — จุดที่ CSV ทำไม่ได้เลย และเป็นเหตุผลหลักที่ต้องเปลี่ยนรูปแบบไฟล์
       // 🎨 สีของช่องสถานะ — ⚠️ ตัดสินจาก st (ค่าคำนวณ) ไม่ใช่จากข้อความในเซลล์ เพราะข้อความอาจเป็น

@@ -33,7 +33,8 @@ import CustomerService from "@/shared/services/CustomerService";
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
 import { groupEventsByContract, isRoundOverdue, contractStatusInfo, renewalMap, contractLifecycle } from "@/shared/utils/contractOverdue";
 import { getFollowUpInfo } from "@/shared/utils/quotationTracking";
-import { buildAllJobs, jobsByCustomer } from "../utils/customerJobs";
+import { buildAllJobs, lastActivityOf, recordFinder } from "../utils/customerJobs";
+import { customerFromRegistry } from "@/features/salesDocs/components/CustomerPicker";
 import CustomerJobsSection from "../components/CustomerJobsSection";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import CustomerSalesDocs from "@/features/salesDocs/components/CustomerSalesDocs";
@@ -166,6 +167,12 @@ export default function CustomerOverview() {
       return map.get(key);
     };
 
+    // 🐛 (20 ธ.ค. 2569 ผู้ใช้: "ผูกรวมกันแล้วการแสดงผลไม่ถูกต้อง") งาน/สัญญา/เอกสารที่ผูกทะเบียนแล้ว (หรือใช้ชื่อเดิมที่เคยรวม)
+    //    เข้าลูกค้าตาม "ชื่อในทะเบียน" เสมอ — เดิมเทียบชื่อบนงานอย่างเดียว ชื่อเดิมจึงโผล่เป็นลูกค้าอีกราย
+    const recordOf = recordFinder(registry);
+    const bucketOf = (x) => { const r = recordOf(x); return r ? bucket(nameOf(r.cCompany, r.cSite)) : bucket(nameOf(x.company, x.site)); };
+    const siteOf = (x) => norm(recordOf(x)?.cSite || x.site);
+
     // ทะเบียนลูกค้า — ทุกรายต้องขึ้น แม้ยังไม่มีงานในระบบ
     registry.forEach((c) => {
       const b = bucket(nameOf(c.cCompany, c.cSite));
@@ -178,7 +185,7 @@ export default function CustomerOverview() {
       const contracts = groupEventsByContract(events);
       const renewed = renewalMap(contracts); // ต่อสัญญาแล้ว = ไม่นับเป็นหมดอายุ/ใกล้หมด (ตรงกับหน้าภาพรวมงานและแจ้งเตือน)
       contracts.forEach((c) => {
-        const b = bucket(nameOf(c.company, c.site));
+        const b = bucketOf({ company: c.company, site: c.site, customerId: (c.visits || []).find((v) => v.customerId)?.customerId });
         if (!b) return;
         b.totalValue += Number(c.jobValue) || 0;
         if (c.isRealContract) {
@@ -192,27 +199,28 @@ export default function CustomerOverview() {
         }
       });
       events.forEach((e) => {
-        const b = bucket(nameOf(e.company, e.site));
+        const b = bucketOf(e);
         if (!b) return;
-        if (norm(e.site)) b.sites.add(norm(e.site));
+        if (siteOf(e)) b.sites.add(siteOf(e));
         // 🐛 (7 ธ.ค. 2569) งานหลายวัน/หลายช่วง = ใบเสนอราคาใบเดียว — เดิมนับซ้ำทุกช่วง (JOB เดียวกันขึ้น 4 แถว)
         if (e.quotationStatus === "sent") {
           const qk = e.jobGroupId || e.jobNo || e._id;
           if (!b.quotationPending.some((x) => (x.jobGroupId || x.jobNo || x._id) === qk)) b.quotationPending.push(e);
         }
-        const stamp = e.updatedAt || e.end || e.start || e.date;
-        if (stamp && moment(stamp).isValid() && (!b.lastActivity || moment(stamp).isAfter(b.lastActivity))) b.lastActivity = moment(stamp);
+        const at = lastActivityOf(e);
+        if (at && (!b.lastActivity || at > b.lastActivity.valueOf())) b.lastActivity = moment(at);
       });
       // 🔁 (17 พ.ย. 2569 ผู้ใช้: "ข้อมูลสอดคล้อง") งาน/ค้างงาน นับกติกาเดียวกับหน้าการดำเนินงาน (utils/customerJobs)
       //    1 งาน = 1 กลุ่มงาน · ไม่นับนัดฝ่ายขาย · ค้างงาน = กลุ่ม "ค้างงาน" (ขอปิดแล้ว = รอตรวจ ไม่ใช่ค้าง)
-      jobsByCustomer(buildAllJobs(events)).forEach((list, key) => {
-        const b = map.get(key) || bucket(list[0].company || list[0].site);
-        if (b) b.jobs = list;
-      });
+      buildAllJobs(events).forEach((j) => { bucketOf(j)?.jobs.push(j); });
     }
 
+    // เอกสารที่ออกแล้วเก็บชื่อตามวันที่ออก (ไม่แก้ย้อนหลัง) — หาเจ้าของจากงานที่ผูกก่อน แล้วค่อยดูชื่อ
+    const eventById = new Map(events.map((e) => [String(e._id), e]));
     docs.forEach((d) => {
-      const b = map.get(norm(d.customerCompany).toLowerCase());
+      const from = eventById.get(String(d.eventId || "")) || { company: d.customerCompany, site: d.site };
+      const r = recordOf(from);
+      const b = map.get((r ? nameOf(r.cCompany, r.cSite) : nameOf(from.company, from.site)).toLowerCase());
       if (b) b.docs.push(d);
     });
 
@@ -224,6 +232,8 @@ export default function CustomerOverview() {
         // 🔁 (7 ธ.ค. 2569 "ลดความกำกวม") ชื่อโครงการที่ต่างกันแค่ตัวพิมพ์เล็ก-ใหญ่/ช่องว่าง นับเป็นโครงการเดียว
         //    (เช่น "Holiday Inn Pattaya Ex Tower" กับ "Holiday inn pattaya Ex Tower") — ไม่ให้ดูเหมือนคนละที่
         siteList: [...new Map([...b.sites].map((x) => [x.toLowerCase().replace(/\s+/g, " "), x])).values()],
+        // ชื่อเดิมที่ถูกรวมเข้ามา — ค้นด้วยชื่อเดิมก็ต้องเจอ
+        oldNames: b.records.flatMap((r) => (r.aliases || []).flatMap((a) => [a.company, a.site])).filter(Boolean),
         jobCount: b.jobs.length,
         overdueJobCount: b.jobs.filter((j) => j.group === "overdue").length,
         // ✅ "คะแนนต้องดูก่อน" ถ่วงตามความเสียหายถ้าปล่อยไว้: สัญญาหมดอายุ > ใกล้หมด > งานค้าง > รอบยังไม่วางแผน > ใบเสนอราคาค้าง
@@ -238,7 +248,7 @@ export default function CustomerOverview() {
       if (filter === "attention" && !c.attention) return false;
       if (filter === "contract" && !c.contracts.length) return false;
       if (filter === "idle" && c.jobCount) return false;
-      return !kw || [c.name, ...c.siteList, c.contact?.cName, c.contact?.tel, c.contact?.cEmail].some((v) => String(v || "").toLowerCase().includes(kw));
+      return !kw || [c.name, ...c.siteList, ...c.oldNames, c.contact?.cName, c.contact?.tel, c.contact?.cEmail].some((v) => String(v || "").toLowerCase().includes(kw));
     });
     return list.slice().sort((a, b) => {
       if (sortBy === "value") return b.totalValue - a.totalValue || a.name.localeCompare(b.name, "th");
@@ -320,7 +330,7 @@ export default function CustomerOverview() {
               onClick={() => setFilter("attention")} active={filter === "attention"} />
             <Kpi label="สัญญาหมดอายุ" value={`${totals.expired} ฉบับ`} sub={totals.expiring ? `ใกล้หมดอีก ${totals.expiring} ฉบับ` : "ไม่มีสัญญาใกล้หมด"} alert={totals.expired > 0}
               onClick={() => setFilter("contract")} active={filter === "contract"} />
-            <Kpi label="ยังไม่มีงานในระบบ" value={`${totals.customers - totals.active} ราย`} sub="มีในทะเบียนแต่ยังไม่เคยลงงาน" onClick={() => setFilter("idle")} active={filter === "idle"} />
+            <Kpi label="ยังไม่มีงานในระบบ" value={`${totals.customers - totals.active} ราย`} sub="มีในทะเบียนแต่ยังไม่มีงานที่ลงวัน" onClick={() => setFilter("idle")} active={filter === "idle"} />
           </KpiRow>
         )}
   
@@ -519,7 +529,7 @@ export default function CustomerOverview() {
                 </Box>
 
                 {/* 🔗 (14 ธ.ค. 2569) เอกสารขายของลูกค้านี้ — บิลรอเก็บเงิน · ใบล่าสุด (ดู PDF ทับหน้า) · ออกใบใหม่ให้ลูกค้านี้ */}
-                <CustomerSalesDocs name={selected.name} zIndex={1400} />
+                <CustomerSalesDocs name={selected.name} customer={selected.records.length === 1 ? customerFromRegistry(selected.records[0]) : undefined} zIndex={1400} />
 
                 <Section title="สิ่งที่ต้องติดตาม">
                   <Stack spacing={0.75}>

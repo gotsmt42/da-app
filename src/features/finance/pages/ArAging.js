@@ -21,6 +21,7 @@ import useRealtime from "@/shared/realtime/useRealtime";
 import { baht } from "@/shared/utils/billing";
 import { formatThai, thaiDateFull } from "@/shared/utils/thaiDate";
 import Swal from "@/shared/ui/swal";
+import { fileStamp } from "@/shared/utils/excelDate";
 
 /** สีช่วงอายุหนี้ — ยิ่งค้างนานยิ่งเข้ม (ยังไม่ถึงกำหนด = น้ำเงิน) */
 const BUCKET_COLOR = { current: C.blue, d1_30: C.amber, d31_60: C.orange, d61_90: C.red, d90p: C.redDark };
@@ -116,7 +117,7 @@ export default function ArAging() {
     setXls(true);
     try {
       const { exportArAging } = await import("../utils/arExcel");
-      await exportArAging(data, { fileName: `ลูกหนี้ค้างชำระ ${moment().format("YYYY-MM-DD")}.xlsx`, asOfLabel: thaiDateFull(new Date()) });
+      await exportArAging(data, { fileName: `ลูกหนี้ค้างชำระ ${fileStamp("YYYY-MM-DD")}.xlsx`, asOfLabel: thaiDateFull(new Date()) });
     } catch { Swal.fire({ icon: "error", title: "ส่งออก Excel ไม่สำเร็จ" }); }
     setXls(false);
   };

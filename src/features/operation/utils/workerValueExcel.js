@@ -10,7 +10,7 @@
  *    กติกา: ผลงานรายคน = personValueOf (ยอดที่คนนั้นลงเอง/แอดมินลงแทน · ยอดเดิมก่อนแยกช่องที่ช่างในทีมลง)
  *    รวมได้เฉพาะ "ของคนเดียวกัน" ข้ามงาน — ไม่บวกรวมระหว่างคน (ไม่มีแถวรวมทุกคน)
  */
-import { excelDate } from "@/shared/utils/excelDate";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 import { personValueOf, workersOfRows, jobWorkValueNet, jobTotalNet, sameWorkerName } from "@/shared/utils/workValue";
 
 export const SUMMARY_SHEET = "ผลงานรายช่าง (สรุป)";
@@ -203,7 +203,7 @@ export function addWorkerValueSheets(wb, jobs, meta, opts = {}) {
         cell.border = border;
         cell.alignment = { vertical: "middle", horizontal: c.align || "left", wrapText: c.key === "work" || c.key === "site" };
         if (i % 2 === 1) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.zebra } };
-        if (c.key === "start" || c.key === "at") cell.numFmt = "dd/mm/yyyy";
+        if (c.key === "start" || c.key === "at") cell.numFmt = XL_DATE;
         if (["amount", "net", "jobValue", "jobTotal"].includes(c.key) && typeof cell.value === "number") cell.numFmt = MONEY;
         if (["jobValue", "jobTotal"].includes(c.key)) cell.font = { name: F, size: 10, color: { argb: C.sub } };
         if (c.key === "net") {

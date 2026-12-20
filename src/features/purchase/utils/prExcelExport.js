@@ -4,9 +4,9 @@
  */
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
-import { thaiDate } from "@/shared/utils/thaiDate";
 import { prStatus, priorityMeta, prJobText } from "../prMeta";
 import { pendingReceiveOf } from "./prReport";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const HEAD_FILL = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6E9EF" } };
 
@@ -17,11 +17,13 @@ const sheet = (wb, name, title, headers, rows, widths, moneyCols = []) => {
   const head = ws.addRow(headers);
   head.font = { bold: true };
   head.eachCell((c) => { c.fill = HEAD_FILL; });
-  rows.forEach((r) => ws.addRow(r));
+  const body = rows.map((r) => ws.addRow(r));
   ws.columns.forEach((col, i) => {
     col.width = widths[i] || 14;
     if (moneyCols.includes(i)) col.numFmt = "#,##0.00";
   });
+  // หลังตั้งรูปแบบคอลัมน์ — ไม่งั้นรูปแบบของคอลัมน์ทับวันที่
+  body.forEach((row) => row.eachCell((cell) => { if (cell.value instanceof Date) cell.numFmt = XL_DATE; }));
   ws.views = [{ state: "frozen", ySplit: 3 }];
   return ws;
 };
@@ -50,9 +52,9 @@ export async function exportPrReport(report, rows, { periodLabel, fileName }) {
   sheet(wb, "รายใบ", `รายใบขอซื้อ · ${periodLabel}`,
     ["เลขที่", "วันที่", "ผู้ขอซื้อ", "เรื่อง", "งาน / โครงการ", "ความเร่งด่วน", "ต้องใช้ภายใน", "ร้านค้า", "เลขที่ PO", "ยอดประมาณการ", "ยอดสั่งซื้อจริง", "ของค้างรับ (มูลค่า)", "สถานะ"],
     rows.map((r) => [
-      r.docNo, thaiDate(r.docDate), r.requester?.name || "-", r.subject,
+      r.docNo, excelDate(r.docDate), r.requester?.name || "-", r.subject,
       r.eventId ? prJobText(r.job) : "ไม่ผูกงาน", priorityMeta(r.priority).label,
-      r.neededBy ? thaiDate(r.neededBy) : "", r.order?.supplier || "", r.order?.poNo || "",
+      excelDate(r.neededBy), r.order?.supplier || "", r.order?.poNo || "",
       r.status === "cancelled" ? 0 : Number(r.estTotal) || 0, Number(r.actualTotal) || 0, pendingReceiveOf(r), prStatus(r.status).label,
     ]),
     [16, 14, 22, 36, 32, 12, 14, 24, 14, 16, 16, 16, 22], [9, 10, 11]);

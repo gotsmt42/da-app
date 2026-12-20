@@ -41,6 +41,7 @@ import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import ExpenseBulkPrint from "../components/ExpenseBulkPrint";
 import ExportPdfButton from "@/shared/ui/ExportPdfButton";
 import fitTable from "@/shared/utils/fitTable";
+import { fileStamp } from "@/shared/utils/excelDate";
 
 const PRESETS = [
   { value: "month", label: "เดือนนี้", range: () => [moment().startOf("month"), moment()] },
@@ -909,7 +910,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
     try {
       const { exportExpenseReport } = await import("../utils/expenseExcelExport");
       // ⚠️ เลือกดูคนเดียว: ชีตหมวด/รายเดือนในไฟล์ต้องเหมือนบนจอ (ตามชื่อในรายการ)
-      await exportExpenseReport({ ...report, byCategory: viewByCategory, byMonth: viewByMonth }, { periodLabel: `${categoryLabel ? `${periodLabel} · เฉพาะหมวด ${categoryLabel}` : periodLabel} · นับยอดใช้จริงตามวันที่${basis === "claim" ? "ใบเคลม" : "ใบ Advance"}`, ledger, fileName: `รายงานเบิก-เคลม${categoryLabel ? ` (${categoryLabel})` : ""} ${moment().format("YYYY-MM-DD")}` });
+      await exportExpenseReport({ ...report, byCategory: viewByCategory, byMonth: viewByMonth }, { periodLabel: `${categoryLabel ? `${periodLabel} · เฉพาะหมวด ${categoryLabel}` : periodLabel} · นับยอดใช้จริงตามวันที่${basis === "claim" ? "ใบเคลม" : "ใบ Advance"}`, ledger, fileName: `รายงานเบิก-เคลม${categoryLabel ? ` (${categoryLabel})` : ""} ${fileStamp("YYYY-MM-DD")}` });
     } catch (err) {
       setError(errorText(err, "ส่งออก Excel ไม่สำเร็จ"));
     } finally {

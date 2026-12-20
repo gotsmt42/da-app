@@ -10,6 +10,7 @@ import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { THAI_MONTHS_SHORT } from "@/shared/utils/thaiDate";
 import { buildPersonKpis, KPI_DEFS, KPI_GUIDE, ISSUE_DEFS, RATE_KPIS } from "./workerKpi";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const C = {
   headerBg: "FF0F172A", headerText: "FFFFFFFF", titleText: "FF0F172A", subtitleText: "FF64748B",
@@ -22,7 +23,6 @@ export const monthName = (key) => {
   const [y, m] = String(key).split("-");
   return `${THAI_MONTHS_SHORT[Number(m) - 1]} ${Number(y) + 543}`;
 };
-const toDate = (s) => (s ? new Date(`${s}T00:00:00`) : "");
 
 /** ชีตตารางมาตรฐาน: หัวเรื่อง · บรรทัดรอง · หัวตาราง · แถวข้อมูล · แถวรวม(ถ้ามี) */
 /**
@@ -90,7 +90,7 @@ function addPersonDetailSheet(wb, entries, summary, sub, note) {
     { key: "no", header: "ลำดับ", width: 7, align: "center" },
     // ✅ (4 พ.ย. 2569 ผู้ใช้: "ให้แสดงชื่อผู้ปฏิบัติงานให้ดูง่ายชัดเจน") ชื่ออยู่ทุกแถว ไม่ใช่แค่แถบหัวของคน — กรอง/เรียงใน Excel ได้
     { key: "name", header: "ผู้ปฏิบัติงาน", width: 20, bold: true },
-    { key: "date", header: "วันที่เข้างาน", width: 13, align: "center", fmt: "dd/mm/yyyy" },
+    { key: "date", header: "วันที่เข้างาน", width: 13, align: "center", fmt: XL_DATE },
     { key: "days", header: "จำนวนวัน", width: 9, align: "center" },
     { key: "site", header: "โครงการ (สถานที่)", width: 32, wrap: true, bold: true },
     { key: "company", header: "บริษัท / ลูกค้า", width: 28, wrap: true },
@@ -133,7 +133,7 @@ function addPersonDetailSheet(wb, entries, summary, sub, note) {
     list.forEach((r, i) => {
       const row = ws.getRow(rowIdx);
       const vals = {
-        no: i + 1, name: r.name, date: toDate(r.date), days: r.days, site: r.site || "-", company: r.company || "-",
+        no: i + 1, name: r.name, date: excelDate(r.date), days: r.days, site: r.site || "-", company: r.company || "-",
         job: [r.title, r.system, r.time ? `ครั้งที่ ${r.time}` : ""].filter(Boolean).join(" · ") || "-",
         jobNo: r.jobNo || "", role: r.lead ? "หัวหน้าทีม" : "ทีม",
         checkIn: r.checkIns?.length ? r.checkIns.map((d) => new Date(d).toLocaleString("th-TH", { timeZone: "Asia/Bangkok", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })).join("\n") : "ยังไม่กด",
@@ -229,7 +229,7 @@ ${note}
 
   // 1b) รายการที่ต้องแก้ก่อนสรุป KPI — ไล่แก้ทีละรายการได้
   const fixRows = kpi.people.flatMap((p) => p.issueList.flatMap((x) => x.entries.map((r) => ({
-    name: p.name, issue: ISSUE_DEFS[x.key].label, date: toDate(r.date), site: r.site || r.company || "-",
+    name: p.name, issue: ISSUE_DEFS[x.key].label, date: excelDate(r.date), site: r.site || r.company || "-",
     job: [r.title, r.system, r.time ? `ครั้งที่ ${r.time}` : ""].filter(Boolean).join(" · "), jobNo: r.jobNo || "", fix: ISSUE_DEFS[x.key].hint,
   }))));
   if (fixRows.length) {
@@ -239,7 +239,7 @@ ${fixRows.length} รายการ · แก้แล้วส่งออก�
       cols: [
         { key: "name", header: "ผู้ปฏิบัติงาน", width: 20, bold: true },
         { key: "issue", header: "ปัญหา", width: 24, color: () => C.warn },
-        { key: "date", header: "วันที่เข้างาน", width: 13, align: "center", fmt: "dd/mm/yyyy" },
+        { key: "date", header: "วันที่เข้างาน", width: 13, align: "center", fmt: XL_DATE },
         { key: "site", header: "โครงการ (สถานที่)", width: 30, wrap: true },
         { key: "job", header: "งาน", width: 24, wrap: true },
         { key: "jobNo", header: "เลขที่งาน", width: 15 },
@@ -290,7 +290,7 @@ ${note}`,
 ${note}`,
     cols: [
       { key: "name", header: "ผู้ปฏิบัติงาน", width: 20, bold: true },
-      { key: "date", header: "วันที่เข้างาน", width: 13, align: "center", fmt: "dd/mm/yyyy" },
+      { key: "date", header: "วันที่เข้างาน", width: 13, align: "center", fmt: XL_DATE },
       { key: "site", header: "โครงการ (สถานที่)", width: 30, wrap: true },
       { key: "company", header: "บริษัท / ลูกค้า", width: 26, wrap: true },
       { key: "job", header: "งานที่เข้าไปทำ", width: 24, wrap: true },
@@ -299,7 +299,7 @@ ${note}`,
       { key: "value", header: "มูลค่ารายคน (บาท · ก่อน VAT)", width: 18, align: "right", fmt: MONEY, bold: true, color: (v) => (typeof v === "number" ? C.titleText : C.warn) },
     ],
     rows: log.map((r) => ({
-      name: r.name, date: toDate(r.date), site: r.site || "-", company: r.company || "-",
+      name: r.name, date: excelDate(r.date), site: r.site || "-", company: r.company || "-",
       job: [r.title, r.system, r.time ? `ครั้งที่ ${r.time}` : ""].filter(Boolean).join(" · "),
       role: r.lead ? "หัวหน้าทีม" : "ทีม", status: r.status, value: r.value === null ? "ยังไม่ใส่" : r.value,
     })),

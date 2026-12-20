@@ -9,7 +9,7 @@
  * ⚠️ เอกสารที่ออกไปแล้ว (ใบแจ้งเข้างาน/ใบส่งมอบงาน) ไม่ถูกแก้ — เป็นหลักฐานตามที่ออกจริง
  */
 import { C, FW, FS } from "@/shared/theme";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, ButtonBase, Checkbox, Chip, CircularProgress, Radio, Stack, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { MergeTypeRounded, AddBusinessRounded, LinkRounded, PlaceRounded, PhoneRounded, CheckCircleRounded, RefreshRounded, FactCheckRounded } from "@mui/icons-material";
@@ -19,8 +19,13 @@ import { SheetPicker, SheetPickerRow } from "@/shared/ui/SheetPicker";
 import Swal from "@/shared/ui/swal";
 import CustomerService from "@/shared/services/CustomerService";
 import { thaiDate } from "@/shared/utils/thaiDate";
+import useRealtime from "@/shared/realtime/useRealtime";
+import { refreshSiteMaps } from "@/shared/ui/SiteMapLink";
+import { adoptableCompany, defaultPicked, defaultPrimary, pairJobsText } from "../utils/customerMerge";
 
 const nameOf = (c) => [c.cCompany ?? c.company, c.cSite ?? c.site].filter(Boolean).join(" · ") || "-";
+/** คีย์ของชื่อที่ยังไม่อยู่ในทะเบียน */
+const keyOf = (p) => `${p.company}\u0001${p.site}`;
 const match = (q, ...parts) => !q || parts.join(" ").toLowerCase().includes(q.toLowerCase());
 const errText = (e) => e?.response?.data?.message || "ทำรายการไม่สำเร็จ ลองใหม่อีกครั้ง";
 const movedText = (m) => {
@@ -33,8 +38,9 @@ const CARD_SX = { bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius:
 
 /** กลุ่มรายชื่อที่น่าจะซ้ำ — เลือกชื่อหลัก (วงกลม) + รายชื่อที่จะรวม (ติ๊ก) */
 function DuplicateGroup({ group, busy, onMerge, onDismiss }) {
-  const [primary, setPrimary] = useState(String(group.list[0]._id));
-  const [picked, setPicked] = useState(() => new Set(group.list.map((c) => String(c._id))));
+  const [primary, setPrimary] = useState(() => defaultPrimary(group.list));
+  const [picked, setPicked] = useState(() => defaultPicked(group, primary));
+  const choosePrimary = (id) => { setPrimary(id); setPicked(defaultPicked(group, id)); };
   const sure = group.level === "sure";
   const sources = group.list.filter((c) => String(c._id) !== primary && picked.has(String(c._id)));
   const toggle = (id) => setPicked((p) => { const n = new Set(p); if (n.has(id)) n.delete(id); else n.add(id); return n; });
@@ -50,7 +56,7 @@ function DuplicateGroup({ group, busy, onMerge, onDismiss }) {
           const isPrimary = id === primary;
           return (
             <Stack key={id} direction="row" alignItems="center" gap={0.5} sx={{ px: 1, py: 0.5, bgcolor: isPrimary ? alpha(C.blue, 0.04) : "transparent" }}>
-              <Tooltip title="ใช้เป็นชื่อหลัก"><Radio size="small" checked={isPrimary} onChange={() => { setPrimary(id); setPicked((p) => new Set(p).add(id)); }} /></Tooltip>
+              <Tooltip title="ใช้เป็นชื่อหลัก"><Radio size="small" checked={isPrimary} onChange={() => choosePrimary(id)} /></Tooltip>
               <Box sx={{ flex: 1, minWidth: 0, py: 0.5 }}>
                 <Typography sx={{ fontSize: FS.md, fontWeight: isPrimary ? FW.bold : FW.semi, color: C.ink, lineHeight: 1.4 }}>{nameOf(c)}</Typography>
                 <Stack direction="row" alignItems="center" gap={1.25} flexWrap="wrap" sx={{ fontSize: FS.sm, color: C.muted }}>
@@ -88,43 +94,64 @@ export default function CustomerQuality() {
   const [allCustomers, setAllCustomers] = useState([]);
   const [pq, setPq] = useState("");
 
-  const load = useCallback(async () => {
+  const busyRef = useRef(false);
+  const load = useCallback(async ({ sync = false } = {}) => {
     setLoading(true);
     try {
+      if (sync) await CustomerService.syncJobs();
       const d = await CustomerService.getQuality();
       setData(d);
-      setPicked(new Set());
+      setAllCustomers([]); // รายชื่อในแผ่น "ผูกกับรายอื่น" ต้องโหลดใหม่ — รายที่ถูกรวมไปแล้วไม่มีอยู่แล้ว
+      const alive = new Set((d?.unlinked || []).map(keyOf));
+      setPicked((prev) => new Set([...prev].filter((k) => alive.has(k))));
       if (d && !d.duplicates?.length && d.unlinked?.length) setTab((t) => (t === "dup" ? "unlinked" : t));
     } catch (e) {
       Swal.fire({ icon: "error", title: "โหลดข้อมูลไม่สำเร็จ", text: errText(e) });
     } finally { setLoading(false); }
   }, []);
   useEffect(() => { load(); }, [load]);
+  // เครื่องอื่นรวม/เพิ่มลูกค้า → ตัวเลขหน้านี้ตามทันที (ระหว่างที่เรากำลังทำรายการอยู่ run() โหลดให้เอง)
+  useRealtime(["customers", "events"], () => { if (!busyRef.current) load(); });
 
   const run = async (fn, okTitle) => {
     setBusy(true);
+    busyRef.current = true;
     try {
       const res = await fn();
-      Swal.fire({ icon: "success", title: okTitle, text: movedText(res?.moved), timer: 2200, showConfirmButton: false });
+      Swal.fire({ icon: "success", title: okTitle, text: movedText(res?.moved) || (res?.joined ? `${res.joined} ชื่อเป็นลูกค้าที่มีอยู่แล้ว จึงผูกเข้ารายเดิมให้` : ""), timer: 2200, showConfirmButton: false });
+      refreshSiteMaps();
       await load();
     } catch (e) {
       Swal.fire({ icon: "error", title: "ทำรายการไม่สำเร็จ", text: errText(e) });
-    } finally { setBusy(false); }
+    } finally { setBusy(false); busyRef.current = false; }
+  };
+
+  /**
+   * กล่องยืนยันก่อนเปลี่ยนชื่อในงาน — บอกชื่อหลัก + จำนวนงานหลังรวม
+   * ชื่อหลักไม่มีบริษัท แต่ชื่อที่รวมเข้ามามี → ให้เลือกเติมชื่อบริษัท (ไม่งั้นชื่อบริษัทในงานเดิมจะหาย)
+   * @returns {Promise<null|{company:string}>} null = ยกเลิก
+   */
+  const confirmJoin = async ({ title, target, names, incoming, confirmText }) => {
+    const { company, checked, lost } = adoptableCompany(target, names);
+    const before = target.jobs || 0;
+    const line = (l, v) => `<div style="display:flex;gap:10px"><span style="flex:0 0 78px;color:${C.muted}">${l}</span><span style="flex:1;min-width:0">${v}</span></div>`;
+    const res = await Swal.fire({
+      icon: "question", title, showCancelButton: true, confirmButtonText: confirmText, cancelButtonText: "ยกเลิก",
+      html: `<div style="text-align:left;display:grid;gap:6px">${line("ชื่อหลัก", `<b>${escapeHtml(nameOf(target))}</b>`)}${line("รวมเข้ามา", names.map((c) => escapeHtml(nameOf(c))).join("<br/>"))}${line("จำนวนงาน", `${before} + ${incoming} = <b>${before + incoming} งาน</b>`)}${lost ? `<div style="color:${C.amberDark}">${escapeHtml(lost)}</div>` : ""}</div>`,
+      ...(company ? { input: "checkbox", inputValue: checked ? 1 : 0, inputPlaceholder: `เติมบริษัท "${escapeHtml(company)}" ให้ชื่อหลัก` } : {}),
+    });
+    return res.isConfirmed ? { company: company && res.value ? company : "" } : null;
   };
 
   const onMerge = async (target, sources) => {
-    const jobs = sources.reduce((s, c) => s + (c.jobs || 0), 0);
-    const ok = await Swal.fire({
-      icon: "question", title: "รวมรายชื่อ?", showCancelButton: true, confirmButtonText: "รวมเลย", cancelButtonText: "ยกเลิก",
-      html: `<div style="text-align:left;font-size:14px;line-height:1.7">ชื่อหลัก: <b>${escapeHtml(nameOf(target))}</b><br/>รวมเข้ามา: ${sources.map((c) => escapeHtml(nameOf(c))).join("<br/>")}<br/><br/>งาน ${jobs} รายการ และใบแจ้งงาน/ใบเบิก/ใบขอซื้อที่ใช้ชื่อเหล่านี้ จะเปลี่ยนเป็นชื่อหลัก<br/><span style="color:${C.muted}">ชื่อเดิมถูกจำไว้ — พิมพ์ชื่อแบบเดิมมาอีกจะเข้ารายชื่อหลักให้เอง</span></div>`,
-    });
-    if (!ok.isConfirmed) return;
-    run(() => CustomerService.merge(target._id, sources.map((c) => c._id)), "รวมรายชื่อแล้ว");
+    const ok = await confirmJoin({ title: "รวมรายชื่อ?", confirmText: "รวมเลย", target, names: sources, incoming: sources.reduce((n, c) => n + (c.jobs || 0), 0) });
+    if (ok) run(() => CustomerService.merge(target._id, sources.map((c) => c._id), ok.company), "รวมรายชื่อแล้ว");
   };
   const onDismiss = (group) => run(() => CustomerService.markNotDuplicate(group.list.map((c) => c._id)), "บันทึกแล้วว่าเป็นคนละราย");
-  const onLink = (pair, customer) => {
+  const onLink = async (pair, customer) => {
     setLinkFor(null);
-    run(() => CustomerService.link(customer._id, [{ company: pair.company, site: pair.site }]), `ผูกกับ ${nameOf(customer)} แล้ว`);
+    const ok = await confirmJoin({ title: "ผูกกับลูกค้ารายนี้?", confirmText: "ผูกเลย", target: customer, names: [pair], incoming: pair.count });
+    if (ok) run(() => CustomerService.link(customer._id, [{ company: pair.company, site: pair.site }], ok.company), "ผูกกับลูกค้าแล้ว");
   };
   const onAdopt = (pairs) => run(() => CustomerService.adopt(pairs.map((p) => ({ company: p.company, site: p.site }))), `เพิ่มเข้าทะเบียน ${pairs.length} รายชื่อแล้ว`);
 
@@ -132,12 +159,14 @@ export default function CustomerQuality() {
     setPq(pair.site || "");
     setLinkFor(pair);
     if (!allCustomers.length) {
-      try { setAllCustomers((await CustomerService.getCustomers())?.userCustomers || []); } catch { /* แผ่นจะว่าง */ }
+      try {
+        const jobsOf = data?.jobsByCustomer || {};
+        setAllCustomers(((await CustomerService.getCustomers())?.userCustomers || []).map((c) => ({ ...c, jobs: jobsOf[c._id] || 0 })));
+      } catch { /* แผ่นจะว่าง */ }
     }
   };
 
-  const keyOf = (p) => `${p.company}\u0001${p.site}`;
-  const dups = useMemo(() => (data?.duplicates || []).filter((g) => match(q, ...g.list.map(nameOf))), [data, q]);
+  const dups = useMemo(() => (data?.duplicates || []).filter((g) => match(q, ...g.list.map(nameOf), ...g.list.flatMap((c) => (c.aliases || []).map(nameOf)))), [data, q]);
   const unlinked = useMemo(() => (data?.unlinked || []).filter((p) => match(q, p.company, p.site)), [data, q]);
   const pickedPairs = unlinked.filter((p) => picked.has(keyOf(p)));
   const pickList = useMemo(() => allCustomers.filter((c) => match(pq, c.cCompany, c.cSite)).slice(0, 80), [allCustomers, pq]);
@@ -151,10 +180,10 @@ export default function CustomerQuality() {
     <PageShell>
       {header}
       <KpiRow columns={4}>
-        <Kpi label="ลูกค้าในทะเบียน" value={s?.customers ?? "-"} sub={s ? `ไม่มีพิกัด ${s.noMap} · ไม่มีผู้ติดต่อ ${s.noContact}` : ""} />
-        <Kpi label="งานที่ผูกกับทะเบียนแล้ว" value={`${linkedPct}%`} sub={s ? `${s.jobsLinked} จาก ${s.jobsLinked + s.jobsUnlinked} งาน` : ""} />
+        <Kpi label="ลูกค้าในทะเบียน" value={s?.customers ?? "-"} sub={s ? `ไม่มีพิกัด ${s.noMap} · ไม่มีข้อมูลติดต่อ ${s.noContact}` : ""} />
+        <Kpi label="งานที่ผูกกับทะเบียนแล้ว" value={s ? `${s.jobsLinked} จาก ${s.jobsLinked + s.jobsUnlinked} งาน` : "-"} sub={`${linkedPct}% ของงานทั้งหมด`} />
         <Kpi label="รายชื่อที่น่าจะซ้ำ" value={s?.duplicateGroups ?? 0} alert={s?.duplicateGroups > 0} onClick={() => setTab("dup")} active={tab === "dup"} sub="รวมให้เหลือรายเดียว" />
-        <Kpi label="ชื่อในงานที่ยังไม่อยู่ในทะเบียน" value={s?.unlinkedPairs ?? 0} alert={s?.unlinkedPairs > 0} onClick={() => setTab("unlinked")} active={tab === "unlinked"} sub={s ? `${s.jobsUnlinked} งาน` : ""} />
+        <Kpi label="ชื่อในงานที่ยังไม่อยู่ในทะเบียน" value={s?.unlinkedPairs ?? 0} alert={s?.unlinkedPairs > 0} onClick={() => setTab("unlinked")} active={tab === "unlinked"} sub={s ? `ใช้อยู่ใน ${s.jobsUnlinked} งาน` : ""} />
       </KpiRow>
 
       <TabStrip items={[
@@ -163,7 +192,7 @@ export default function CustomerQuality() {
       ]} />
 
       <FilterBar search={q} onSearch={setQ} placeholder="ค้นหาบริษัท / โครงการ">
-        <Tooltip title="ตรวจใหม่"><span><Button onClick={load} disabled={loading || busy} startIcon={loading ? <CircularProgress size={16} /> : <RefreshRounded />} sx={{ textTransform: "none", fontWeight: FW.semi, whiteSpace: "nowrap" }}>ตรวจใหม่</Button></span></Tooltip>
+        <Tooltip title="ตรวจใหม่"><span><Button onClick={() => load({ sync: true })} disabled={loading || busy} startIcon={loading ? <CircularProgress size={16} /> : <RefreshRounded />} sx={{ textTransform: "none", fontWeight: FW.semi, whiteSpace: "nowrap" }}>ตรวจใหม่</Button></span></Tooltip>
       </FilterBar>
 
       {tab === "dup" && (
@@ -190,7 +219,7 @@ export default function CustomerQuality() {
                     <Checkbox size="small" checked={picked.has(keyOf(p))} onChange={() => setPicked((prev) => { const n = new Set(prev); const k = keyOf(p); if (n.has(k)) n.delete(k); else n.add(k); return n; })} />
                     <Box sx={{ minWidth: 0 }}>
                       <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: 1.4 }}>{p.site}</Typography>
-                      <Typography sx={{ fontSize: FS.sm, color: C.muted }}>{p.company || "ไม่ระบุบริษัท"} · {p.count} งาน{p.last ? ` · ล่าสุด ${thaiDate(p.last)}` : ""}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: C.muted }}>{p.company || "ไม่ระบุบริษัท"} · {pairJobsText(p)}{p.last ? ` · ล่าสุด ${thaiDate(p.last)}` : ""}</Typography>
                     </Box>
                   </Stack>
                   <Stack direction="row" gap={0.75} flexWrap="wrap" alignItems="center" sx={{ pl: { xs: 5, md: 0 } }}>

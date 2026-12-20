@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
-import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
+import { excelDate, fileStamp, XL_DATE } from "@/shared/utils/excelDate";
 
 // ✅ รูปแบบตัวเลขของช่องจำนวนเงินทุกช่องในไฟล์ที่ส่งออก — เก็บเป็น "ตัวเลขจริง" ใน cell (บวก/ลบ/SUM ต่อ
 // ในไฟล์ได้ตามปกติ) แต่ให้ Excel แสดงผลพร้อมสัญลักษณ์ ฿ นำหน้าเสมอ ตรงกับที่แสดงบนหน้าจอ — เดิมเป็น
@@ -168,9 +168,9 @@ export async function exportQuotationsToExcel({ jobs, meta, getFollowUpInfo, for
     const row = ws.addRow({
       status: STATUS_LABEL[job.groupKey] || job.groupKey,
       qNo: a.quotationNo || "",
-      qDate: a.quotationDate ? new Date(a.quotationDate) : "",
+      qDate: excelDate(a.quotationDate),
       vat: a.quotationAmount ? (a.quotationVatIncluded ? "รวม VAT" : "ก่อน VAT") : "",
-      validUntil: a.quotationValidUntil ? new Date(a.quotationValidUntil) : "",
+      validUntil: excelDate(a.quotationValidUntil),
       contact: [a.quotationContact?.name || a.contactName, a.quotationContact?.phone || a.contactTel, a.quotationContact?.email].filter(Boolean).join(" · "),
       poNo: a.quotationPoNo || "",
       approvedAmount: job.groupKey === "approved" ? (a.quotationApprovedAmount != null ? Number(a.quotationApprovedAmount) : (a.quotationAmount != null && a.quotationAmount !== "" ? Number(a.quotationAmount) : "")) : "",
@@ -188,13 +188,13 @@ export async function exportQuotationsToExcel({ jobs, meta, getFollowUpInfo, for
       jobNo: a.jobNo || "",
       origin: a.intakeNote ? "บันทึกงาน" : a.unscheduled ? "ยังไม่ลงตาราง" : "งานในตาราง",
       jobDate: a.intakeNote ? (a.noteDoneAt ? `ทำเสร็จ ${new Date(a.noteDoneAt).toLocaleDateString("th-TH")}` : "") : formatEventDateRange(a),
-      sentAt: a.quotationSentAt ? new Date(a.quotationSentAt) : "",
+      sentAt: excelDate(a.quotationSentAt),
       followUpCount: followUps.length,
       lastContact: info ? info.lastContactAt.toDate() : "",
       silentDays: info ? info.daysSinceLastContact : "",
       dueAt: info ? info.dueAt.toDate() : "",
       lastNote: lastFu?.note || "",
-      decidedAt: a.quotationDecisionAt ? new Date(a.quotationDecisionAt) : "",
+      decidedAt: excelDate(a.quotationDecisionAt),
       decidedBy: a.quotationDecisionBy || "",
       team: a.team || "",
       responsible: a.responsiblePerson || "",
@@ -211,7 +211,7 @@ export async function exportQuotationsToExcel({ jobs, meta, getFollowUpInfo, for
       cell.alignment = { vertical: "middle", horizontal: colDef.align || "left", wrapText: Boolean(colDef.wrap) };
       if (zebra) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.zebra } };
       if (colDef.numFmt) cell.numFmt = colDef.numFmt;
-      if (["sentAt", "lastContact", "dueAt", "decidedAt", "qDate", "validUntil"].includes(colDef.key)) cell.numFmt = "dd/mm/yyyy";
+      if (["sentAt", "lastContact", "dueAt", "decidedAt", "qDate", "validUntil"].includes(colDef.key)) cell.numFmt = XL_DATE;
 
       // 🎨 ระบายสีตามความหมาย — จุดที่ CSV ทำไม่ได้
       if (colDef.key === "status") {
@@ -268,4 +268,4 @@ export async function exportQuotationsToExcel({ jobs, meta, getFollowUpInfo, for
 
 // ✅ ชื่อไฟล์บอกได้ในตัวว่าเป็นข้อมูลชุดไหน ณ วันไหน (กันไฟล์ทับกันเองในโฟลเดอร์ดาวน์โหลด)
 export const buildQuotationFileName = (tabLabel) =>
-  `ติดตามใบเสนอราคา-${tabLabel}-${moment().format("YYYYMMDD")}.xlsx`;
+  `ติดตามใบเสนอราคา-${tabLabel}-${fileStamp()}.xlsx`;

@@ -97,6 +97,7 @@ import { isRole, ROLES, DEPARTMENT, TECHNICIAN_ROLES } from "@/shared/utils/role
 import { can, isServiceCalendarObserver } from "@/shared/utils/roles";
 import { slotIsMe } from "@/shared/utils/personDirectory";
 import lazyWithRetry from "@/shared/utils/lazyWithRetry";
+import { fileStamp } from "@/shared/utils/excelDate";
 // ชื่อในงานตรงกับคนนี้ไหม — ชื่อที่ใช้อ้างถึง (คนชื่อซ้ำ = ชื่อเต็ม) หรือชื่อต้นจริง (งานเก่า)
 const nameIsPerson = (n, t) => Boolean(n && t && (n === t.fname || (t.rawFname && n === t.rawFname)));
 
@@ -1433,7 +1434,7 @@ function EventCalendar() {
         rows: [...filteredCalendarEvents].sort((a, b) => new Date(a.start) - new Date(b.start)),
         meta: {
           title: isSalesView ? (viewingSalesCalendar ? "ตารางนัดหมายฝ่ายขาย" : "นัดหมายของฉัน") : "ตารางงานช่าง",
-          fileName: `${isSalesView ? "นัดหมายฝ่ายขาย" : "ตารางงานช่าง"}-${moment().format("YYYYMMDD-HHmm")}.xlsx`,
+          fileName: `${isSalesView ? "นัดหมายฝ่ายขาย" : "ตารางงานช่าง"}-${fileStamp("YYYYMMDD-HHmm")}.xlsx`,
           filterSummary: filterParts.length > 0 ? `ตัวกรอง: ${filterParts.join(" · ")}` : "ทุกรายการ (ไม่ได้กรอง)",
           exportedAt: formatThai(moment(), "DD/MM/YYYY HH:mm"),
           exportedBy: [userData?.fname, userData?.lname].filter(Boolean).join(" "),

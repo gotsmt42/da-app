@@ -61,6 +61,7 @@ const SalesItemsPage = lazyWithRetry(() => import("@/features/salesDocs/pages/Sa
 const WhtCertsPage = lazyWithRetry(() => import("@/features/tax/pages/WhtCertsPage.js"));
 const PurchaseVatPage = lazyWithRetry(() => import("@/features/tax/pages/PurchaseVatPage.js"));
 const TaxReportsPage = lazyWithRetry(() => import("@/features/tax/pages/TaxReportsPage.js"));
+const MoneyLogPage = lazyWithRetry(() => import("@/features/finance/pages/MoneyLogPage.js")); // 💰 ประวัติแก้ไขรายการเงิน (ERP เฟส 7)
 const SalesDocReports = lazyWithRetry(() => import("@/features/salesDocs/pages/SalesDocReports.js"));
 // ⚠️ ลบหน้า demo ของ template MaterialPro ออกแล้ว (Alerts/Badges/Buttons/Cards/Grid/Forms/
 // Breadcrumbs) — เป็นหน้าตัวอย่างที่ติดมากับ template ตั้งแต่ตอนสร้างโปรเจกต์ ไม่เกี่ยวกับธุรกิจ
@@ -185,6 +186,15 @@ const ThemeRoutes = [
           </Suspense>
         ),
         title: "ภาษีซื้อ",
+      },
+      {
+        path: "money-log",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <MoneyLogPage />
+          </Suspense>
+        ),
+        title: "ประวัติแก้ไขรายการเงิน",
       },
       {
         path: "tax/reports",

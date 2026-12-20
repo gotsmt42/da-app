@@ -6,7 +6,8 @@ import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import moment from "moment";
 import { OT_TYPES, periodLabel, otStatus, typeMeta, lineJobs, lineJobText } from "../otMeta";
-import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
+import { thaiDateTime } from "@/shared/utils/thaiDate";
+import { beMonth, excelDate, fileStamp, XL_DATE } from "@/shared/utils/excelDate";
 
 export async function exportOtReport(report) {
   const wb = new ExcelJS.Workbook();
@@ -46,7 +47,7 @@ export async function exportOtReport(report) {
   ws.views = [{ state: "frozen", ySplit: head.number, xSplit: 1 }];
   ws.columns.forEach((col, i) => { col.width = i === 0 ? 28 : 16; if (i > 0) col.numFmt = "#,##0.00"; });
   const buf = await wb.xlsx.writeBuffer();
-  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `รายงาน OT ${report.period}.xlsx`);
+  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `รายงาน OT ${beMonth(report.period)}.xlsx`);
 }
 
 /* ══ ส่งออกใบ OT ทั้งหมดจากหน้ารายการ ════════════════════════════════════════
@@ -84,6 +85,7 @@ const sheet = (wb, name, title, sub, columns, rows, { totals = [] } = {}) => {
       if (i % 2) cell.fill = ZEBRA;
       if (c?.num) { cell.numFmt = "#,##0.00"; cell.alignment = { horizontal: "right" }; }
       if (c?.center) cell.alignment = { horizontal: "center" };
+      if (cell.value instanceof Date) { cell.numFmt = XL_DATE; cell.alignment = { horizontal: "center" }; }
       if (c?.wrap) cell.alignment = { wrapText: true, vertical: "top" };
     });
   });
@@ -151,12 +153,12 @@ export async function exportOtList({ requests = [], holidays = null, scopeLabel 
     { k: "approvedBy", h: "ผู้อนุมัติ" }, { k: "approvedAt", h: "วันที่อนุมัติ", center: true }, { k: "files", h: "หลักฐาน (ไฟล์)", center: true },
     { k: "note", h: "หมายเหตุ / เหตุผลตีกลับ", wrap: true, max: 50 },
   ], requests.map((r) => ({
-    docNo: r.docNo, date: thaiDate(r.docDate), month: periodLabel(monthOf(r)), requester: r.requester?.name,
+    docNo: r.docNo, date: excelDate(r.docDate), month: periodLabel(monthOf(r)), requester: r.requester?.name,
     people: [...new Set((r.lines || []).map((l) => l.person?.name).filter(Boolean))].join(", "),
     lines: (r.lines || []).length, hours: LIVE(r) ? round2(r.totalHours) : 0, status: otStatus(r.status).label,
     jobs: [...new Set((r.lines || []).flatMap((l) => lineJobs(l).map((j) => j.jobTitle)).filter(Boolean))].join(" / "),
-    reviewedBy: r.reviewedBy?.name || "", reviewedAt: r.reviewedAt ? thaiDate(r.reviewedAt) : "",
-    approvedBy: r.approvedBy?.name || "", approvedAt: r.approvedAt ? thaiDate(r.approvedAt) : "",
+    reviewedBy: r.reviewedBy?.name || "", reviewedAt: excelDate(r.reviewedAt),
+    approvedBy: r.approvedBy?.name || "", approvedAt: excelDate(r.approvedAt),
     files: (r.attachments || []).length || "",
     note: [r.note, r.status === "rejected" && r.rejectReason ? `ตีกลับ: ${r.rejectReason}` : ""].filter(Boolean).join(" · "),
   })), { totals: ["lines", "hours"] });
@@ -165,7 +167,7 @@ export async function exportOtList({ requests = [], holidays = null, scopeLabel 
   const rows = requests.flatMap((r) => (r.lines || []).map((l) => {
     const d = String(l.date).slice(0, 10);
     return {
-      sort: `${d} ${l.start}`, docNo: r.docNo, month: periodLabel(monthOf(r)), person: l.person?.name, date: thaiDate(l.date), day: DAY[moment(d).day()],
+      sort: `${d} ${l.start}`, docNo: r.docNo, month: periodLabel(monthOf(r)), person: l.person?.name, date: excelDate(l.date), day: DAY[moment(d).day()],
       holiday: holidays?.get?.(d)?.name || "", start: l.start, end: l.end, type: typeMeta(l.type).label, mult: `×${l.multiplier}`,
       hours: LIVE(r) ? round2(l.hours) : 0, job: lineJobText(l), task: l.task || "", status: otStatus(r.status).label,
     };
@@ -179,5 +181,5 @@ export async function exportOtList({ requests = [], holidays = null, scopeLabel 
   ], rows, { totals: ["hours"] });
 
   const buf = await wb.xlsx.writeBuffer();
-  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `OT-${moment().format("YYYYMMDD-HHmm")}.xlsx`);
+  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `OT-${fileStamp("YYYYMMDD-HHmm")}.xlsx`);
 }

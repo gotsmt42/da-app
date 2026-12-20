@@ -6,6 +6,7 @@ import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { addTable } from "@/features/operation/utils/workerLogExcel";
 import { ON_SITE_M, RESULT_LABEL } from "../attendanceMeta";
+import { excelDate, XL_DATETIME } from "@/shared/utils/excelDate";
 
 export const placeOf = (r) => {
   const c = r.checkIn || {};
@@ -29,9 +30,9 @@ export async function exportAttendance(rows, byPerson, { periodLabel, filterLabe
       { key: "jobs", header: "จำนวนงาน", width: 11, align: "center" },
       { key: "days", header: "จำนวนวัน", width: 11, align: "center" },
       { key: "far", header: "ตำแหน่งไม่ตรง", width: 14, align: "center", color: (v) => (v ? "FFB45309" : "FF94A3B8") },
-      { key: "last", header: "เข้างานล่าสุด", width: 18, align: "center", fmt: "dd/mm/yyyy hh:mm" },
+      { key: "last", header: "เข้างานล่าสุด", width: 18, align: "center", fmt: XL_DATETIME },
     ],
-    rows: byPerson.map((p, i) => ({ no: i + 1, name: p.name, visits: p.visits, jobs: p.jobs, days: p.days, far: p.far || "", last: p.last ? new Date(p.last) : "" })),
+    rows: byPerson.map((p, i) => ({ no: i + 1, name: p.name, visits: p.visits, jobs: p.jobs, days: p.days, far: p.far || "", last: excelDate(p.last) })),
     total: { no: "", name: `รวม ${byPerson.length} คน`, visits: rows.length, jobs: "", days: "", far: byPerson.reduce((s, p) => s + p.far, 0) || "", last: "" },
   });
 
@@ -40,12 +41,12 @@ export async function exportAttendance(rows, byPerson, { periodLabel, filterLabe
     title: "บันทึกเข้างาน", sub: `${sub}\nเวลาจากเซิร์ฟเวอร์ · ตำแหน่งเทียบพิกัดหน้างาน (ตรงหน้างาน = ไม่เกิน ${ON_SITE_M} ม.)`,
     cols: [
       { key: "name", header: "ผู้บันทึกเข้างาน", width: 20, bold: true },
-      { key: "at", header: "วันเวลาเข้างาน", width: 18, align: "center", fmt: "dd/mm/yyyy hh:mm" },
+      { key: "at", header: "วันเวลาเข้างาน", width: 18, align: "center", fmt: XL_DATETIME },
       { key: "site", header: "โครงการ", width: 28, wrap: true },
       { key: "job", header: "งาน", width: 24, wrap: true },
       { key: "team", header: "ทีม", width: 24, wrap: true },
       { key: "place", header: "ตำแหน่ง", width: 22, color: (v) => (String(v).startsWith("ตรง") ? "FF16A34A" : String(v).startsWith("มี GPS") ? "FF0F172A" : "FFB45309") },
-      { key: "out", header: "วันเวลาออกงาน", width: 18, fmt: "dd/mm/yyyy hh:mm" },
+      { key: "out", header: "วันเวลาออกงาน", width: 18, fmt: XL_DATETIME },
       { key: "minutes", header: "นาทีทำงาน", width: 14 },
       { key: "result", header: "ผลของวัน", width: 18 },
       { key: "summary", header: "สรุปงาน", width: 32, wrap: true },
@@ -55,12 +56,12 @@ export async function exportAttendance(rows, byPerson, { periodLabel, filterLabe
       { key: "note", header: "หมายเหตุ", width: 24, wrap: true },
     ],
     rows: sorted.map((r) => ({
-      name: r.userName || "-", at: r.checkIn?.at ? new Date(r.checkIn.at) : "",
+      name: r.userName || "-", at: excelDate(r.checkIn?.at),
       site: r.job?.site || r.job?.company || r.jobLabel || "-",
       job: [r.job?.title, r.job?.system, r.jobNo].filter(Boolean).join(" · "),
       team: [r.team?.head, ...(r.team?.members || [])].filter(Boolean).filter((n, i, a) => a.indexOf(n) === i).join(", "),
       place: placeOf(r).label,
-      out: r.checkOut?.at ? new Date(r.checkOut.at) : "",
+      out: excelDate(r.checkOut?.at),
       minutes: r.checkOut?.at ? r.durationMin : "",
       result: RESULT_LABEL[r.checkOut?.result] || "",
       summary: r.checkOut?.summary || "", issues: r.checkOut?.issues || "", solution: r.checkOut?.solution || "", parts: r.checkOut?.partsNeeded || "",

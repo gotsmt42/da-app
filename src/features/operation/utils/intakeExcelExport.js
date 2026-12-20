@@ -3,6 +3,8 @@ import { saveAs } from "file-saver";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { isUrgent } from "@/shared/utils/jobFlow";
+import { excelDate, fileStamp, XL_DATE } from "@/shared/utils/excelDate";
+import { formatThai } from "@/shared/utils/thaiDate";
 
 /**
  * intakeExcelExport.js — ส่งออกรายการหน้า "งานเข้า · รับงาน" เป็น Excel (.xlsx)
@@ -119,7 +121,7 @@ export async function exportIntakeToExcel({ rows, meta, sourceText, scheduleText
     const note = [
       j.cancelledAt ? `ยกเลิก${j.cancelReason ? `: ${j.cancelReason}` : ""}${j.cancelledBy ? ` (${j.cancelledBy})` : ""}` : "",
       j.infoPending ? `รอข้อมูล${j.infoPendingNote ? `: ${j.infoPendingNote}` : ""}` : "",
-      j.noteDoneAt ? `ทำเสร็จ ${moment(j.noteDoneAt).format("DD/MM/YY")}${j.noteDoneBy ? ` · ${j.noteDoneBy}` : ""}` : "",
+      j.noteDoneAt ? `ทำเสร็จ ${formatThai(j.noteDoneAt, "DD/MM/YY")}${j.noteDoneBy ? ` · ${j.noteDoneBy}` : ""}` : "",
       j.approvalStatus === "pending" ? "รออนุมัติแผนงาน" : j.approvalStatus === "rejected" ? "ไม่อนุมัติแผนงาน" : "",
     ].filter(Boolean).join("\n");
     const row = ws.addRow({
@@ -133,12 +135,12 @@ export async function exportIntakeToExcel({ rows, meta, sourceText, scheduleText
       description: j.description || "",
       source: sourceText(j) || "",
       dispatchNo: j.dispatchNo || "",
-      intakeAt: j.intakeAt ? new Date(j.intakeAt) : "",
+      intakeAt: excelDate(j.intakeAt),
       docType: DOC_TYPE[j.intakeDocType] || "",
       docNo: j.intakeDocNo || "",
       schedule: scheduleText(j) || "",
-      start: scheduled ? new Date(j.start) : "",
-      due: j.dueDate ? new Date(j.dueDate) : "",
+      start: scheduled ? excelDate(j.start) : "",
+      due: excelDate(j.dueDate),
       responsible: j.responsiblePerson || "",
       head: j.team || "",
       contact: [j.contactName, j.contactTel].filter(Boolean).join(" · "),
@@ -155,7 +157,7 @@ export async function exportIntakeToExcel({ rows, meta, sourceText, scheduleText
       cell.border = thinBorder;
       cell.alignment = { vertical: "middle", horizontal: c.align || "left", wrapText: Boolean(c.wrap) };
       if (rIdx % 2 === 1) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.zebra } };
-      if (["intakeAt", "start", "due"].includes(c.key)) cell.numFmt = "dd/mm/yyyy";
+      if (["intakeAt", "start", "due"].includes(c.key)) cell.numFmt = XL_DATE;
       if (c.key === "quoteAmount") cell.numFmt = "#,##0.00";
       if (c.key === "stage") cell.font = { name: "Tahoma", size: 10, bold: true, color: { argb: argb(s?.color) } };
       if (c.key === "urgent" && isUrgent(j)) cell.font = { name: "Tahoma", size: 10, bold: true, color: { argb: C.danger } };
@@ -168,5 +170,5 @@ export async function exportIntakeToExcel({ rows, meta, sourceText, scheduleText
 
   const buf = await wb.xlsx.writeBuffer();
   saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
-    `งานเข้า-${meta.tabLabel}-${moment().format("YYYYMMDD")}.xlsx`);
+    `งานเข้า-${meta.tabLabel}-${fileStamp()}.xlsx`);
 }

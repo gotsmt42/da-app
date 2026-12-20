@@ -8,9 +8,9 @@ import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { addTable, monthName } from "./workerLogExcel";
 import { GROUP_BY_KEY } from "./jobSummary";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const MONEY = "#,##0.00";
-const toDate = (s) => (s ? new Date(`${s}T00:00:00`) : "");
 
 /** @param showValue แสดงมูลค่างาน (แอดมิน/ผู้จัดการ) */
 export async function exportJobSummary(jobs, summary, { periodLabel, filterLabel, fileName, showValue }) {
@@ -53,7 +53,7 @@ export async function exportJobSummary(jobs, summary, { periodLabel, filterLabel
   addTable(wb, "รายการงาน", {
     title: "รายการงาน", sub: `${sub}\n1 แถว = 1 งาน (งานที่เข้าหลายวันรวมเป็นแถวเดียว)`,
     cols: [
-      { key: "start", header: "วันเริ่มงาน", width: 12, align: "center", fmt: "dd/mm/yyyy" },
+      { key: "start", header: "วันเริ่มงาน", width: 12, align: "center", fmt: XL_DATE },
       { key: "site", header: "โครงการ", width: 30, wrap: true, bold: true },
       { key: "job", header: "งาน", width: 24, wrap: true },
       { key: "responsible", header: "ผู้รับผิดชอบ", width: 16 },
@@ -63,7 +63,7 @@ export async function exportJobSummary(jobs, summary, { periodLabel, filterLabel
       ...valCol,
     ],
     rows: jobs.map((j) => ({
-      start: toDate(j.start), site: j.site || j.company,
+      start: excelDate(j.start), site: j.site || j.company,
       job: [j.title, j.system, j.time ? `ครั้งที่ ${j.time}` : ""].filter(Boolean).join(" · "),
       responsible: j.responsible || "ยังไม่มอบหมาย", workers: j.workers.join(", "),
       status: GROUP_BY_KEY[j.group].label, overdue: j.overdueDays ?? "", value: j.value ?? "",

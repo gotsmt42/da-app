@@ -99,6 +99,7 @@ import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import { personValuesOf } from "@/shared/utils/workValue";
 import { slotIsMe } from "@/shared/utils/personDirectory";
 import JobQuickView from "@/shared/ui/JobQuickView";
+import { fileStamp } from "@/shared/utils/excelDate";
 
 // 🔁 (25 พ.ย. 2569) กล่องเอกสารประจำงานใช้ชิ้นส่วนชุดเดียวกับหน้าการดำเนินงาน (ไฟล์ใหญ่) — โหลดตอนเปิดครั้งแรก ไม่ถ่วงการเปิดหน้านี้
 const JobDocsDialog = lazyWithRetry(() => import("@/features/documents/components/JobDocsDialog"));
@@ -3299,7 +3300,7 @@ export default function ContractOverview() {
         rows: sortedFiltered, // ✅ ใช้ลำดับเดียวกับที่เรียงอยู่บนจอ ไม่ใช่ลำดับดิบ
         visitColumns: exportVisitColumns, // ⚠️ ของทั้งชุด ไม่ใช่ของหน้าที่เปิดอยู่ (ดู exportVisitColumns)
         meta: {
-          fileName: `ภาพรวมงาน-${exportLabels.viewLabel}-${exportLabels.yearLabel}-${moment().format("YYYYMMDD")}.xlsx`,
+          fileName: `ภาพรวมงาน-${exportLabels.viewLabel}-${exportLabels.yearLabel}-${fileStamp()}.xlsx`,
           viewLabel: exportLabels.viewLabel,
           yearLabel: exportLabels.yearLabel,
           filterSummary: hasActiveFilters ? `ตัวกรอง: ${activeFilterLabels.join(" · ")}` : "ไม่ได้กรองเพิ่มเติม",

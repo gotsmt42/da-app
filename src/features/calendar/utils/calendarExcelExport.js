@@ -2,7 +2,7 @@ import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
-import { excelDate } from "@/shared/utils/excelDate";
+import { excelDate, XL_DATE, XL_DATETIME } from "@/shared/utils/excelDate";
 
 /**
  * calendarExcelExport.js — ส่งออกตารางงานช่าง / ตารางนัดหมายฝ่ายขาย เป็นไฟล์ Excel (.xlsx)
@@ -20,8 +20,8 @@ import { excelDate } from "@/shared/utils/excelDate";
  */
 
 const MONEY_FMT = '"฿"#,##0';
-const DATE_FMT = "dd/mm/yyyy";
-const DT_FMT = "dd/mm/yyyy hh:mm";
+const DATE_FMT = XL_DATE;
+const DT_FMT = XL_DATETIME;
 const FONT = "Tahoma";
 
 const THEMES = {

@@ -9,6 +9,7 @@
  */
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const HEAD_BG = "FF1E3A8A";
 const HEAD_TXT = "FFFFFFFF";
@@ -83,7 +84,7 @@ export async function exportCustomersExcel({ rows, jobCountOf, isDuplicate, filt
       tax: c.tax || "",
       map: c.mapUrl ? { text: "เปิดแผนที่", hyperlink: c.mapUrl } : "ยังไม่มีพิกัด",
       jobs: jobs || 0,
-      created: c.createdAt ? new Date(c.createdAt) : "",
+      created: excelDate(c.createdAt),
       note: [dup ? "ชื่อซ้ำในทะเบียน" : "", !c.tel && !c.cEmail ? "ยังไม่มีข้อมูลติดต่อ" : ""].filter(Boolean).join(" · "),
     };
     cols.forEach((col, i) => {
@@ -93,7 +94,7 @@ export async function exportCustomersExcel({ rows, jobCountOf, isDuplicate, filt
       cell.alignment = { vertical: "top", horizontal: col.align || "left", wrapText: Boolean(col.wrap) };
       cell.border = BOX;
       if (idx % 2 === 1) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: ZEBRA } };
-      if (col.key === "created") cell.numFmt = "dd/mm/yyyy";
+      if (col.key === "created") cell.numFmt = XL_DATE;
       if (col.key === "tel" || col.key === "tax") cell.numFmt = "@";
       if (col.key === "map") cell.font = { name: "Tahoma", size: 10, bold: true, underline: Boolean(c.mapUrl), color: { argb: c.mapUrl ? GREEN : AMBER } };
       if (col.key === "jobs" && !jobs) cell.font = { name: "Tahoma", size: 10, color: { argb: MUTED } };

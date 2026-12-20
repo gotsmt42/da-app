@@ -10,6 +10,7 @@ import { saveAs } from "file-saver";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import { statusMeta, categoryMeta, jobText, jobsOf, differenceMeta, personFullName, money } from "../expenseMeta";
 import { formatAccountNo, bankMeta } from "../bankMeta";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 // ✅ (24 ต.ค. 2569) ใบที่อ้างอิงหลายงาน — ทุกงานในช่องเดียว คั่นด้วย " | " (งานแรก = งานหลัก)
 const jobsCell = (doc) => {
@@ -58,6 +59,7 @@ const addTable = (ws, columns, rows, moneyKeys = [], { countKeys = [], totals = 
     row.eachCell({ includeEmpty: true }, (cell, col) => {
       cell.border = { bottom: BORDER };
       if (moneyKeys.includes(columns[col - 1].key)) cell.numFmt = MONEY;
+      else if (cell.value instanceof Date) { cell.numFmt = XL_DATE; cell.alignment = { horizontal: "center" }; }
       if (sub) {
         cell.font = { bold: true, color: { argb: "FF334155" } };
         cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FFE6E9EF" } };
@@ -225,7 +227,7 @@ export async function exportExpenseReport(report, { periodLabel = "", fileName =
       const lines = [...p.lines].sort((x, y) => (x.source === "claim") - (y.source === "claim"));
       const out = lines.map((l) => ({
         person: p.label,
-        date: thaiDate(l.date),
+        date: excelDate(l.date),
         source: SOURCE_LABEL[l.source] || l.source,
         docNo: l.docNo,
         pairNo: l.source === "claim" ? l.parentNo : "",
@@ -289,7 +291,7 @@ export async function exportExpenseReport(report, { periodLabel = "", fileName =
     const diff = claim ? money(claim.difference) : null;
     return {
       docNo: a.docNo,
-      date: thaiDate(a.docDate),
+      date: excelDate(a.docDate),
       person: personFullName(a.requester),
       subject: a.subject,
       job: jobsCell(a),
@@ -298,9 +300,9 @@ export async function exportExpenseReport(report, { periodLabel = "", fileName =
       reviewer: a.reviewedAt ? personFullName(a.reviewedBy) : "",
       approver: approverOf(a),
       disburser: disburserOf(a),
-      paidAt: a.payment?.at ? thaiDate(a.payment.at) : "",
+      paidAt: excelDate(a.payment?.at),
       payTo: payToText(a.payTo),
-      dueClearAt: a.dueClearAt ? thaiDate(a.dueClearAt) : "",
+      dueClearAt: excelDate(a.dueClearAt),
       claimNo: claim?.docNo || "",
       actual: claim ? claim.total : null,
       diff,
@@ -332,7 +334,7 @@ export async function exportExpenseReport(report, { periodLabel = "", fileName =
     { key: "paidAt", header: "วันที่จ่ายคืนพนักงาน", width: 16 },
   ], (report.reimburseRows || []).map((r) => ({
     docNo: r.docNo,
-    date: thaiDate(r.docDate),
+    date: excelDate(r.docDate),
     person: personFullName(r.requester),
     subject: r.subject,
     job: jobsCell(r),
@@ -343,7 +345,7 @@ export async function exportExpenseReport(report, { periodLabel = "", fileName =
     disburser: disburserOf(r),
     // ใบสำรองจ่าย = บริษัทจ่ายคืนให้ผู้เบิกเสมอ จึงมีบัญชีรับเงินได้ทุกใบ
     payTo: payToText(r.payTo),
-    paidAt: r.payment?.at ? thaiDate(r.payment.at) : "",
+    paidAt: excelDate(r.payment?.at),
   })), ["total"]);
 
   const groupSheet = (name, firstHeader, rows) => addTable(

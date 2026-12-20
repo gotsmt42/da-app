@@ -10,14 +10,15 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import { addTable } from "@/features/operation/utils/workerLogExcel";
+import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const MONEY = "#,##0.00";
-const FMT = { money: MONEY, date: "dd/mm/yyyy", pct: "0.0\"%\"" };
+const FMT = { money: MONEY, date: XL_DATE, pct: "0.0\"%\"" };
 const ALIGN = { money: "right", num: "center", pct: "right", date: "center" };
 
 const cellOf = (col, r, i) => {
   const v = col.value(r, i);
-  if (col.kind === "date") return v ? new Date(v) : "";
+  if (col.kind === "date") return excelDate(v);
   if (col.text && col.kind === "num" && col.key !== "rank" && col.key !== "no") return col.text(r);
   return v ?? "";
 };

@@ -128,7 +128,7 @@ export function buildNav(userData) {
         sec("รับเงิน", [canEditFinance && dest("sdReceipt"), canViewFinance && dest("arAging")]),
         // ภาษี — ฝ่ายบัญชี (editFinance) เห็นแม้ไม่มีสิทธิ์ระบบเบิก
         sec("ภาษี", canEditFinance ? [dest("taxWht"), dest("taxPurchaseVat")] : []),
-        sec("รายงาน", [canEditFinance && dest("taxReports")]),
+        sec("รายงาน", [canEditFinance && dest("taxReports"), (canEditFinance || can(userData, "viewAllExpenses")) && dest("moneyLog")]),
       ],
     },
     {

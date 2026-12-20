@@ -16,6 +16,7 @@ import TaxService from "@/shared/services/TaxService";
 import CompanySelect from "@/features/salesDocs/components/CompanySelect";
 import useSellerCompanies from "@/features/salesDocs/useSellerCompanies";
 import RecordComments from "@/shared/components/comments/RecordComments";
+import { MoneyHistory } from "@/shared/components/MoneyChanges";
 import { PV_KINDS, money, round2, fmtTaxId, validTaxId, todayIso, isoDate, monthKeyOf, addMonths, monthLabel, thDate, companyOfId, isVatCompany } from "../taxMeta";
 
 const errText = (e) => e?.response?.data?.message || e?.message || "ลองใหม่อีกครั้ง";
@@ -210,6 +211,7 @@ export default function PurchaseVatDialog({ open, item, seed, month, onClose, on
           </Stack>
           <input ref={fileRef} type="file" hidden accept="image/*,application/pdf" onChange={(e) => { setFile(e.target.files?.[0] || null); e.target.value = ""; }} />
         </Stack>
+        {doc?._id && <MoneyHistory refId={doc._id} sx={{ mt: 2.5 }} />}
         {doc?._id && <RecordComments refType="purchaseVat" refId={doc._id} url={`/tax/purchase-vat?month=${doc.taxMonth || ""}&id=${doc._id}`} maxHeight={260} sx={{ mt: 2.5 }} />}
       </DialogContent>
       <DialogActions sx={{ px: 3, py: 1.5, gap: 1, borderTop: `1px solid ${C.line}` }}>

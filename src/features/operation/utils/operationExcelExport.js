@@ -5,7 +5,8 @@ import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { addServiceReportSheets } from "@/features/documents/utils/serviceReportExcel";
 import { addWorkerValueSheets } from "./workerValueExcel";
-import { excelDate } from "@/shared/utils/excelDate";
+import { excelDate, fileStamp, XL_DATE, XL_DATETIME } from "@/shared/utils/excelDate";
+import { formatThai } from "@/shared/utils/thaiDate";
 import { jobInfoOf, issueStats } from "@/features/documents/utils/serviceReportData";
 
 const srUnreadable = (sr) => (sr?.data?.fileChecks || []).some((x) => x.status === "unreadable" || x.status === "partial");
@@ -206,7 +207,7 @@ export async function exportOperationToExcel({ jobs, meta, daysPastDueMap, isFla
         const pv = showValue ? personValueOf(sessions, n) : null;
         return [`worker${i + 1}`, pv ? `${n} (฿${pv.net.toLocaleString("th-TH", { maximumFractionDigits: 2 })})` : n];
       })),
-      ack: (a.acks || []).map((k) => `${k.name || ""}${k.at ? ` ${moment(k.at).format("DD/MM/YY HH:mm")}` : ""}`).filter((x) => x.trim()).join(", "),
+      ack: (a.acks || []).map((k) => `${k.name || ""}${k.at ? ` ${formatThai(k.at, "DD/MM/YY HH:mm")}` : ""}`).filter((x) => x.trim()).join(", "),
       overdue: isOverdue ? overdueDays : "",
       approval: approvalState,
       company: a.company || "",
@@ -242,8 +243,8 @@ export async function exportOperationToExcel({ jobs, meta, daysPastDueMap, isFla
       cell.border = thinBorder;
       cell.alignment = { vertical: "middle", horizontal: colDef.align || "left", wrapText: Boolean(colDef.wrap) };
       if (zebra) cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.zebra } };
-      if (["startDate", "endDate"].includes(colDef.key)) cell.numFmt = "dd/mm/yyyy";
-      if (["checkIn", "checkOut"].includes(colDef.key)) cell.numFmt = "dd/mm/yyyy hh:mm";
+      if (["startDate", "endDate"].includes(colDef.key)) cell.numFmt = XL_DATE;
+      if (["checkIn", "checkOut"].includes(colDef.key)) cell.numFmt = XL_DATETIME;
       if (colDef.key === "workValue") {
         if (typeof cell.value === "number") { cell.numFmt = "#,##0.00"; cell.font = { name: "Tahoma", size: 10, bold: true }; }
         else cell.font = { name: "Tahoma", size: 10, color: { argb: C.warn } };
@@ -312,4 +313,4 @@ export async function exportOperationToExcel({ jobs, meta, daysPastDueMap, isFla
 }
 
 export const buildOperationFileName = (groupLabel) =>
-  `แผนการดำเนินงาน-${groupLabel}-${moment().format("YYYYMMDD")}.xlsx`;
+  `แผนการดำเนินงาน-${groupLabel}-${fileStamp()}.xlsx`;

@@ -1,4 +1,19 @@
 import moment from "moment";
+import { formatThai, toBEYear } from "./thaiDate";
+
+/**
+ * รูปแบบวันที่ของทุกไฟล์ Excel — แสดงปี พ.ศ. แต่ช่องยังเป็น "วันที่จริง" (เรียง · กรอง · คำนวณได้)
+ * ✅ (20 ธ.ค. 2569 ERP เฟส 7 ผู้ใช้: "ใช้ปี ค.ศ./พ.ศ. ให้ตรงกันในไฟล์ส่งออก" → "เป็น พ.ศ.") เดิมบางไฟล์ 20/12/2026 บางไฟล์ "20 ธ.ค. 2569" (ข้อความ เรียงไม่ได้)
+ * [$-107041E] = เลขอารบิก (1) · ปฏิทินพุทธ (07) · ภาษาไทย (041E) — รูปแบบเดียวกับที่ Excel ภาษาไทยใช้ · ทดสอบกับ Excel จริงแล้ว
+ * ⚠️ ห้ามบวก 543 เข้าไปในตัววันที่ — Excel จะถือเป็นอีก 543 ปีข้างหน้า คำนวณผิดหมด และ 29 ก.พ. เพี้ยน
+ */
+export const XL_DATE = "[$-107041E]dd/mm/yyyy";
+export const XL_DATETIME = "[$-107041E]dd/mm/yyyy hh:mm";
+
+/** วันที่ในชื่อไฟล์ (พ.ศ.) — 25691220 */
+export const fileStamp = (pattern = "YYYYMMDD") => formatThai(moment(), pattern);
+/** "2026-12" / "2026-12-20" / 2026 → ปี พ.ศ. (ใช้ในชื่อไฟล์) */
+export const beMonth = (key) => String(key ?? "").replace(/^\d{4}/, (y) => String(toBEYear(y)));
 
 /**
  * excelDate — วันที่/เวลาสำหรับเขียนลง Excel (ExcelJS)

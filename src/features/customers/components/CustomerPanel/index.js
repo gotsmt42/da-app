@@ -19,7 +19,7 @@ import EventService from "@/shared/services/EventService";
 import Swal from "@/shared/ui/swal";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
-import { buildAllJobs, jobsByProject, projectKey, duplicateProjectKeys } from "../../utils/customerJobs";
+import { buildAllJobs, jobsByRecord, projectKey, duplicateProjectKeys } from "../../utils/customerJobs";
 import CustomerJobsSection from "../CustomerJobsSection";
 import CustomerSalesDocs from "@/features/salesDocs/components/CustomerSalesDocs";
 import { customerFromRegistry } from "@/features/salesDocs/components/CustomerPicker";
@@ -45,6 +45,7 @@ import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import RecordComments from "@/shared/components/comments/RecordComments";
 import RecordTimeline from "@/shared/components/comments/RecordTimeline";
+import { fileStamp } from "@/shared/utils/excelDate";
 
 const EMPTY_FORM = { cCompany: "", cSite: "", cEmail: "", cName: "", address: "", tel: "", tax: "" };
 const PAGE_SIZE = 15;
@@ -68,7 +69,7 @@ const FIELDS = [
 ];
 const FIELD_SX = { "& .MuiOutlinedInput-root": { borderRadius: 2 } };
 const titleOfRow = (r) => r.cSite || r.cCompany || "ไม่ระบุชื่อ";
-/** งานของโครงการนี้ — Event ไม่มี customerId จึงเทียบ company+site ตรงตัว (เหมือนตอนลงงานใน AddEvent) */
+const aliasText = (a) => [a.company, a.site].filter(Boolean).join(" · ");
 
 const CustomerFormDialog = ({ open, mode, data, errors, onChange, onClose, onSubmit, fullScreen }) => {
   const group = (key, title) => (
@@ -167,6 +168,9 @@ const CustomerDetailDialog = ({ row, jobs = [], duplicate = 0, showValue, onClos
                 </Stack>
               )) : <Typography sx={{ fontSize: FS.base, color: MUTED }}>ยังไม่ได้กรอกข้อมูลติดต่อ — กด "แก้ไข" เพื่อเพิ่ม</Typography>}
             </Box>
+            {row.aliases?.length > 0 && (
+              <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: MUTED }}>รวมชื่อเดิมไว้แล้ว: {row.aliases.map(aliasText).join(", ")}</Typography>
+            )}
           </Box>
 
           {/* ✅ (7 ธ.ค. 2569 ผู้ใช้: "ที่ว่าต้องบันทึกพิกัดของ map ในการใช้งานลงเข้างาน หรือนำทางด้วย ให้สอดคล้อง และสมบูรณ์")
@@ -189,7 +193,7 @@ const CustomerDetailDialog = ({ row, jobs = [], duplicate = 0, showValue, onClos
           {duplicate > 1 && (
             <Box sx={{ px: 1.5, py: 1, borderRadius: 2.5, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
               <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.amberDark }}>มีชื่อนี้ในทะเบียน {duplicate} รายการ</Typography>
-              <Typography sx={{ fontSize: FS.sm, color: C.amberDark }}>งานของโครงการนี้แสดงเหมือนกันทุกรายการ — เก็บรายการที่ข้อมูลครบไว้ แล้วลบรายการที่ซ้ำ</Typography>
+              <Typography sx={{ fontSize: FS.sm, color: C.amberDark }}>รวมให้เหลือรายการเดียวได้ที่แท็บ "ตรวจข้อมูลซ้ำ" — งานและข้อมูลติดต่อจะย้ายไปอยู่กับชื่อหลักให้</Typography>
             </Box>
           )}
           <CustomerJobsSection jobs={jobs} showValue={showValue} />
@@ -285,8 +289,9 @@ const Customer = () => {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(false);
   // ✅ งานทั้งหมด (CalendarEvent) — ใช้คำนวณ "โครงการนี้ทำงานอะไรไปบ้างแต่ละปี" ในแถวขยายรายละเอียด
-  // ผูกกับลูกค้าด้วยการเทียบ company+site ตรงๆ เพราะ Event ไม่มี customerId อ้างอิงโดยตรง
+  // ผูกกับลูกค้าด้วยรหัสทะเบียน (customerId) ก่อน แล้วค่อยเทียบชื่อ/ชื่อเดิม — ดู utils/customerJobs.jobsByRecord
   const [events, setEvents] = useState([]);
+  const [jobsReady, setJobsReady] = useState(false); // จำนวนงานยังไม่มา = แสดงโครงโหลด ไม่ขึ้น 0 หลอกตา
 
   const [modalOpenInsert, setModalOpenInsert] = useState(false);
   const [modalOpenEdit, setModalOpenEdit] = useState(false);
@@ -301,10 +306,14 @@ const Customer = () => {
 
   useEffect(() => {
     fetchCustomers();
-    EventService.getEvents()
-      .then((res) => setEvents(res?.userEvents || []))
-      .catch((error) => console.error("Error fetching events for customer history:", error));
+    fetchJobs();
   }, []);
+
+  // ⚠️ ชุดงานเดียวกับแท็บภาพรวมลูกค้า (getEventOp) — จำนวนงานสองแท็บต้องมาจากที่เดียวกัน
+  const fetchJobs = () => EventService.getEventOp()
+    .then((res) => setEvents(res?.userEvents || []))
+    .catch((error) => console.error("Error fetching events for customer history:", error))
+    .finally(() => setJobsReady(true));
 
   const fetchCustomers = async (silent = false) => {
     if (!silent) setLoading(true);
@@ -320,7 +329,8 @@ const Customer = () => {
   };
 
   // ✅ เรียลไทม์: เพิ่ม/แก้/ลบลูกค้าจากเครื่องอื่น → ทะเบียนอัปเดตทันที
-  useRealtime("customers", () => { fetchCustomers(true); });
+  // 🐛 (20 ธ.ค. 2569) งานต้องดึงใหม่ด้วย — รวม/ผูก/เปลี่ยนชื่อแล้วชื่อในงานเปลี่ยนตาม เดิมจำนวนงานจึงค้างเป็น "—"
+  useRealtime(["customers", "events"], () => { fetchCustomers(true); fetchJobs(); });
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -376,7 +386,7 @@ const Customer = () => {
       Swal.fire(mapErr
         ? { title: "เพิ่มลูกค้าแล้ว แต่พิกัดยังไม่บันทึก", text: mapErr, icon: "warning" }
         : { title: "สำเร็จ!", text: "เพิ่มลูกค้าเรียบร้อย", icon: "success" });
-      await fetchCustomers();
+      await Promise.all([fetchCustomers(), fetchJobs()]);
     } catch (error) {
       console.error("Error adding customer:", error);
       Swal.fire({ title: "เพิ่มลูกค้าไม่สำเร็จ", text: getSaveErrorMessage(error), icon: "error" });
@@ -394,7 +404,7 @@ const Customer = () => {
       Swal.fire(mapErr
         ? { title: "บันทึกข้อมูลแล้ว แต่พิกัดยังไม่บันทึก", text: mapErr, icon: "warning" }
         : { title: "สำเร็จ!", text: "แก้ไขข้อมูลลูกค้าเรียบร้อย", icon: "success" });
-      await fetchCustomers();
+      await Promise.all([fetchCustomers(), fetchJobs()]);
     } catch (error) {
       console.error("Error updating customer:", error);
       Swal.fire({ title: "แก้ไขข้อมูลไม่สำเร็จ", text: getSaveErrorMessage(error), icon: "error" });
@@ -416,7 +426,7 @@ const Customer = () => {
         try {
           await CustomerService.DeleteCustomer(customerId);
           Swal.fire("ลบสำเร็จ!", "", "success");
-          await fetchCustomers();
+          await Promise.all([fetchCustomers(), fetchJobs()]);
         } catch (error) {
           console.error("Error deleting customer:", error);
           Swal.fire("เกิดข้อผิดพลาด!", "", "error");
@@ -451,7 +461,7 @@ const Customer = () => {
         rows: sortedCustomers, jobCountOf, isDuplicate: (c) => dupKeys.has(projectKey(c.cCompany, c.cSite)),
         filterLabel: [showLabel, searchTerm.trim() ? `ค้นหา "${searchTerm.trim()}"` : ""].filter(Boolean).join(" · ") || "ทุกรายการ",
         exportedAt: moment().format("DD/MM/") + (moment().year() + 543) + moment().format(" HH:mm"),
-        fileName: `ทะเบียนลูกค้า-${moment().format("YYYYMMDD")}.xlsx`,
+        fileName: `ทะเบียนลูกค้า-${fileStamp()}.xlsx`,
       });
       setAlert({ open: true, message: "ส่งออก Excel เรียบร้อย", severity: "success" });
     } catch (e) {
@@ -465,19 +475,18 @@ const Customer = () => {
     // ✅ กรองตรงตัวเป๊ะๆ ตามโครงการที่กดมาจาก Dashboard — ทับตัวค้นหาข้อความปกติไว้ก่อน
     if (projectFilter) {
       // ⚠️ เทียบแบบตัดช่องว่าง/ไม่สนตัวพิมพ์ — ชื่อจากงานกับทะเบียนพิมพ์ต่างกันเล็กน้อยได้
-      return customers.filter((customer) =>
-        projectKey(customer.cCompany, customer.cSite) === projectKey(projectFilter.company, projectFilter.site)
-      );
+      const key = projectKey(projectFilter.company, projectFilter.site);
+      return customers.filter((c) => projectKey(c.cCompany, c.cSite) === key || (c.aliases || []).some((a) => projectKey(a.company, a.site) === key));
     }
     const lowerSearch = searchTerm.trim().toLowerCase();
     return customers.filter((c) => !lowerSearch
-      || [c.cCompany, c.cSite, c.cEmail, c.cName, c.tel, c.tax, c.address].some((v) => String(v || "").toLowerCase().includes(lowerSearch)));
+      || [c.cCompany, c.cSite, c.cEmail, c.cName, c.tel, c.tax, c.address, ...(c.aliases || []).map(aliasText)].some((v) => String(v || "").toLowerCase().includes(lowerSearch)));
   }, [customers, searchTerm, projectFilter]);
 
   // จำนวนงานต่อโครงการ (นับครั้งเดียว ใช้ทั้งตาราง/การ์ด/เรียงลำดับ)
   // 🔁 (17 พ.ย. 2569 ผู้ใช้: "ข้อมูลสอดคล้อง") นับเป็น "งาน" กติกาเดียวกับหน้าการดำเนินงาน — เดิมนับทุกแถว (เข้า 3 วัน = 3 · รวมนัดฝ่ายขาย)
-  const jobCounts = useMemo(() => jobsByProject(buildAllJobs(events)), [events]);
-  const jobsOfRow = (r) => jobCounts.get(projectKey(r.cCompany, r.cSite)) || [];
+  const jobCounts = useMemo(() => jobsByRecord(buildAllJobs(events), customers), [events, customers]);
+  const jobsOfRow = (r) => jobCounts.get(String(r._id)) || [];
   const jobCountOf = (r) => jobsOfRow(r).length;
   // ชื่อซ้ำในทะเบียน (บริษัท + โครงการเดียวกัน) — ติดป้ายให้เห็นแล้วลบรายการซ้ำ
   const dupKeys = useMemo(() => duplicateProjectKeys(customers), [customers]);
@@ -507,8 +516,7 @@ const Customer = () => {
     ).length;
     const companies = new Set(customers.map((c) => String(c.cCompany || "").trim().toLowerCase()).filter(Boolean)).size;
     const withJobs = customers.filter((c) => jobCountOf(c) > 0).length;
-    // งานรวม — นับโครงการละครั้ง (ทะเบียนชื่อซ้ำไม่นับงานซ้ำ)
-    const jobs = [...new Set(customers.map((c) => projectKey(c.cCompany, c.cSite)))].reduce((n, k) => n + (jobCounts.get(k) || []).length, 0);
+    const jobs = customers.reduce((n, c) => n + jobCountOf(c), 0); // 1 งานอยู่แถวเดียว — รวมแล้วไม่ซ้ำ
     const noContact = customers.filter((c) => !c.tel && !c.cEmail).length;
     const noMap = customers.filter((c) => !c.mapUrl).length;
     const noMapWithJobs = customers.filter((c) => !c.mapUrl && jobCountOf(c) > 0).length;
@@ -553,7 +561,7 @@ const Customer = () => {
         <FilterArea count={searchTerm.trim() ? 1 : 0} summary={`โครงการ ${stats.total} รายการ · ${stats.companies} บริษัท`}
           onClear={() => setSearchTerm("")}
           chips={[searchTerm.trim() && { key: "q", label: `ค้นหา: ${searchTerm.trim()}`, onDelete: () => setSearchTerm("") }]}>
-          {loading ? (
+          {loading || !jobsReady ? (
             <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, mb: 1.5 }}>
               {[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={76} sx={{ borderRadius: 2.5 }} />)}
             </Box>
@@ -583,12 +591,12 @@ const Customer = () => {
           </FilterBar>
         </FilterArea>
 
-        {loading ? (
+        {loading || !jobsReady ? (
           <Stack spacing={1}>{[1, 2, 3, 4].map((i) => <Skeleton key={i} variant="rounded" height={useCards ? 110 : 56} sx={{ borderRadius: 2.5 }} />)}</Stack>
         ) : filteredCustomers.length === 0 ? (
           <EmptyState icon={<Apartment />}
-            title={projectFilter ? "ไม่พบโครงการนี้ในระบบแล้ว" : searchTerm ? "ไม่พบลูกค้าที่ตรงกับการค้นหา" : "ยังไม่มีข้อมูลลูกค้า"}
-            hint={projectFilter ? "อาจถูกลบไปแล้ว" : searchTerm ? "ลองเปลี่ยนคำค้นหา" : "กด \"เพิ่มลูกค้า\" เพื่อเริ่มต้น"}
+            title={projectFilter ? "โครงการนี้ยังไม่อยู่ในทะเบียนลูกค้า" : searchTerm ? "ไม่พบลูกค้าที่ตรงกับการค้นหา" : "ยังไม่มีข้อมูลลูกค้า"}
+            hint={projectFilter ? "ผูกหรือเพิ่มเข้าทะเบียนได้ที่แท็บ \"ตรวจข้อมูลซ้ำ\" → ยังไม่อยู่ในทะเบียน" : searchTerm ? "ลองเปลี่ยนคำค้นหา" : "กด \"เพิ่มลูกค้า\" เพื่อเริ่มต้น"}
             action={!searchTerm && !projectFilter ? <Button variant="contained" startIcon={<Add />} onClick={openAdd} sx={PRIMARY_BTN_SX}>เพิ่มลูกค้า</Button> : null} />
         ) : useCards ? (
           <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
@@ -679,7 +687,7 @@ const Customer = () => {
           </Panel>
         )}
 
-        {!loading && filteredCustomers.length > 0 && (
+        {!loading && jobsReady && filteredCustomers.length > 0 && (
           <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
             <Typography sx={{ flex: 1, fontSize: FS.sm, color: MUTED }}>
               {pageCount > 1 ? `แสดง ${cur * PAGE_SIZE + 1}–${cur * PAGE_SIZE + pageRows.length} จาก ` : ""}{sortedCustomers.length} รายการ

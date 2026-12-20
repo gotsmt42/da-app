@@ -37,6 +37,7 @@ import CompanySelect from "../components/CompanySelect";
 import { switcherTitle } from "../components/SalesDocSwitcher";
 import useSellerCompanies from "../useSellerCompanies";
 import useDocColors from "../useDocColors";
+import { beMonth, fileStamp, excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const PAGE = 200;
 /** ซ่อนคอลัมน์รองตามความกว้างกล่องตารางจริง (จอใหญ่ที่มีเมนูข้าง 2 ชั้น กล่องก็แคบได้) */
@@ -109,10 +110,10 @@ function breakdownOf(kind, d) {
         title: "ยังไม่ได้รับ 50 ทวิ",
         cols: [
           { key: "customer", header: "ลูกค้า (ผู้หักภาษี)", width: 34, wrap: true }, { key: "taxId", header: "เลขผู้เสียภาษี", width: 16 },
-          { key: "docNumber", header: "เลขที่เอกสาร", width: 18 }, { key: "paidAt", header: "วันที่รับเงิน", width: 13, fmt: "dd/mm/yyyy", align: "center" },
+          { key: "docNumber", header: "เลขที่เอกสาร", width: 18 }, { key: "paidAt", header: "วันที่รับเงิน", width: 13, fmt: XL_DATE, align: "center" },
           { key: "wht", header: "ภาษีถูกหัก", width: 15, fmt: "#,##0.00", align: "right", bold: true },
         ],
-        rows: miss.map((r) => ({ customer: r.customer?.name || "-", taxId: r.customer?.taxId || "", docNumber: r.docNumber || "-", paidAt: r.paidAt ? new Date(r.paidAt) : "", wht: Number(r.wht) || 0 })),
+        rows: miss.map((r) => ({ customer: r.customer?.name || "-", taxId: r.customer?.taxId || "", docNumber: r.docNumber || "-", paidAt: excelDate(r.paidAt), wht: Number(r.wht) || 0 })),
         total: { customer: `รวม ${miss.length} ใบ`, wht: sum(miss) },
       } : null,
     };
@@ -361,7 +362,7 @@ export default function SalesDocReports() {
     setExporting(true);
     try {
       const { exportSalesReport } = await import("../utils/salesReportExcel");
-      const stamp = def.period === "asOf" ? new Date().toISOString().slice(0, 10) : `${range.from}_${range.to}`;
+      const stamp = def.period === "asOf" ? fileStamp("YYYY-MM-DD") : `${beMonth(range.from)}_${beMonth(range.to)}`;
       await exportSalesReport(def, data, rows, {
         fileName: `${def.title}_${stamp}.xlsx`,
         sub: [periodText, companyName, filtered ? `กรองแล้ว ${rows.length} แถว` : ""].filter(Boolean).join(" · "),
@@ -383,7 +384,7 @@ export default function SalesDocReports() {
         sub: [REPORTS[k].period === "asOf" ? asOf : range.label, companyName].filter(Boolean).join(" · "),
       }));
       const { exportAllSalesReports } = await import("../utils/salesReportExcel");
-      await exportAllSalesReports(entries, { fileName: `รายงานเอกสารขาย_${range.from}_${range.to}.xlsx`, sub: [range.label, companyName].filter(Boolean).join(" · ") });
+      await exportAllSalesReports(entries, { fileName: `รายงานเอกสารขาย_${beMonth(range.from)}_${beMonth(range.to)}.xlsx`, sub: [range.label, companyName].filter(Boolean).join(" · ") });
     } catch (e) { Swal.fire({ icon: "error", title: "ส่งออก Excel ไม่สำเร็จ", text: errText(e) || e?.message || "" }); }
     finally { setExporting(false); }
   };

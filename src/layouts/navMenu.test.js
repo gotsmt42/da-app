@@ -25,6 +25,13 @@ it("puts technician jobs first and respects the role-specific menu", () => {
   expect(service.sections.flatMap(s => s.items.map(i => i.key))).not.toContain("operation");
 });
 
+it("shows the money change log only to people who may see finance data", () => {
+  const keys = (user) => at("/dashboard", user).categories.flatMap(c => c.sections.flatMap(s => s.items.map(i => i.key)));
+  expect(keys(manager)).toContain("moneyLog");
+  expect(keys(tech)).not.toContain("moneyLog");
+  expect(at("/money-log").item.key).toBe("moneyLog");
+});
+
 it("offers each destination only once", () => {
   for (const user of [tech, manager]) {
     const links = at("/dashboard", user).categories.flatMap(c => c.sections.flatMap(s => s.items.map(i => i.href)));

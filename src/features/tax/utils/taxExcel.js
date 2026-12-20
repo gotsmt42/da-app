@@ -10,10 +10,11 @@ import { saveAs } from "file-saver";
 import { addTable } from "@/features/operation/utils/workerLogExcel";
 import { sheetName } from "@/features/salesDocs/utils/salesReportExcel";
 import { PND_REPORT, PND1_SECTIONS, PV_KINDS, fmtTaxId, monthLabel, pndRows, pnd1Rows, pnd1aRows, pvTotals, pvSigned, round2 } from "../taxMeta";
+import { beMonth, excelDate, XL_DATE } from "@/shared/utils/excelDate";
 
 const MONEY = "#,##0.00";
-const DATE = "dd/mm/yyyy";
-const d = (v) => (v ? new Date(v) : "");
+const DATE = XL_DATE;
+const d = excelDate;
 const branchText = (b) => (!b ? "" : /^\d+$/.test(b) ? (Number(b) === 0 ? "สำนักงานใหญ่" : `สาขาที่ ${b}`) : b);
 
 const save = async (wb, fileName) => {
@@ -85,13 +86,13 @@ function addPndSheet(wb, { pnd, month, year, company, certs }) {
 export async function exportPndBook({ month, company, certs, pnds = ["pnd3", "pnd53"] }) {
   const wb = book();
   pnds.forEach((pnd) => addPndSheet(wb, { pnd, month, company, certs: certs.filter((c) => c.pnd === PND_REPORT[pnd].cert) }));
-  await save(wb, `ใบแนบ ภ.ง.ด. ${month}.xlsx`);
+  await save(wb, `ใบแนบ ภ.ง.ด. ${beMonth(month)}.xlsx`);
 }
 
 export async function exportPnd({ pnd, month, year, company, certs }) {
   const wb = book();
   addPndSheet(wb, { pnd, month, year, company, certs });
-  await save(wb, `ใบแนบ ${PND_REPORT[pnd].label} ${PND_REPORT[pnd].annual ? year : month}.xlsx`);
+  await save(wb, `ใบแนบ ${PND_REPORT[pnd].label} ${beMonth(PND_REPORT[pnd].annual ? year : month)}.xlsx`);
 }
 
 /** ชีตรายงานภาษีซื้อ */
@@ -125,7 +126,7 @@ function addPurchaseSheet(wb, { month, company, items }) {
 export async function exportPurchaseVat({ month, company, items }) {
   const wb = book();
   addPurchaseSheet(wb, { month, company, items });
-  await save(wb, `รายงานภาษีซื้อ ${month}.xlsx`);
+  await save(wb, `รายงานภาษีซื้อ ${beMonth(month)}.xlsx`);
 }
 
 /** สรุป ภ.พ.30 + ภาษีขาย + ภาษีซื้อ (+ ใบแนบ ภ.ง.ด. ของเดือนเดียวกัน ถ้ามี) */
@@ -178,5 +179,5 @@ export async function exportPp30({ month, company, summary, sales, purchases, pn
   if (pnd53.length) addPndSheet(wb, { pnd: "pnd53", month, company, certs: pnd53 });
   if (pnd1.length) addPndSheet(wb, { pnd: "pnd1", month, company, certs: pnd1 });
   if (pnd2.length) addPndSheet(wb, { pnd: "pnd2", month, company, certs: pnd2 });
-  await save(wb, `สรุปภาษี ภ.พ.30 ${month}.xlsx`);
+  await save(wb, `สรุปภาษี ภ.พ.30 ${beMonth(month)}.xlsx`);
 }

@@ -14,7 +14,7 @@
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Navigate } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import {
   Autocomplete, Box, Button, ButtonBase, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, IconButton, InputAdornment,
   ListItemIcon, Menu, MenuItem, Stack, TextField, Tooltip, Typography, useMediaQuery,
@@ -33,9 +33,11 @@ import { can } from "@/shared/utils/roles";
 import { formatThai } from "@/shared/utils/thaiDate";
 import Swal from "@/shared/ui/swal";
 import SalesItemService from "@/shared/services/SalesItemService";
+import { MoneyHistory } from "@/shared/components/MoneyChanges";
 import SalesDocService from "@/shared/services/SalesDocService";
 import { refreshSalesItems } from "../useSalesItems";
 import { money } from "../salesDocMeta";
+import { excelDate, fileStamp, XL_DATE } from "@/shared/utils/excelDate";
 
 // ✅ (10 ธ.ค. 2569 ผู้ใช้: "เพิ่มสินค้าไม่นับสต๊อกด้วย") บริการ · สินค้านับสต๊อก · สินค้าไม่นับสต๊อก
 const KIND = { service: "บริการ", product: "สินค้านับสต๊อก", nonstock: "สินค้าไม่นับสต๊อก" };
@@ -215,6 +217,8 @@ function ItemDialog({ open, item, items, categories, canAll, onClose, onSaved })
             </Box>
           </Stack>
         </Box>
+        {/* 💰 (20 ธ.ค. 2569) ราคาขาย/ต้นทุนเคยเป็นเท่าไร ใครแก้ */}
+        {editing && <MoneyHistory refId={item._id} sx={{ mt: 2 }} />}
       </DialogContent>
       <DialogActions sx={{ px: 3, pb: 2.5, gap: 1 }}>
         <Button onClick={onClose} disabled={saving} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.text }}>ยกเลิก</Button>
@@ -232,17 +236,17 @@ async function exportItems(rows, salesOf, canAll) {
     { key: "code", header: "รหัส", width: 12 }, { key: "name", header: "ชื่อสินค้า / บริการ", width: 36, wrap: true }, { key: "kind", header: "ชนิด", width: 16 },
     { key: "category", header: "หมวด", width: 18 }, { key: "unit", header: "หน่วย", width: 10, align: "center" }, { key: "price", header: "ราคาขาย", width: 14, fmt: "#,##0.00", align: "right" },
     ...(canAll ? [{ key: "cost", header: "ต้นทุน", width: 14, fmt: "#,##0.00", align: "right" }, { key: "margin", header: "กำไรขั้นต้น %", width: 13, fmt: "0.0", align: "right" }, { key: "sales", header: "ยอดขาย 12 เดือน", width: 16, fmt: "#,##0.00", align: "right" }] : []),
-    { key: "usage", header: "ใช้แล้ว (ครั้ง)", width: 12, align: "center" }, { key: "last", header: "ใช้ล่าสุด", width: 13, fmt: "dd/mm/yyyy", align: "center" },
+    { key: "usage", header: "ใช้แล้ว (ครั้ง)", width: 12, align: "center" }, { key: "last", header: "ใช้ล่าสุด", width: 13, fmt: XL_DATE, align: "center" },
     { key: "status", header: "สถานะ", width: 12 }, { key: "detail", header: "รายละเอียด", width: 40, wrap: true },
   ];
   const body = rows.map((r) => ({
     code: r.code || "", name: r.name, kind: KIND[r.kind] || KIND.service, category: r.category || "", unit: r.unit || "", price: Number(r.price) || 0,
-    cost: Number(r.cost) || "", margin: marginOf(r) ?? "", sales: salesOf(r)?.amount || "", usage: r.usageCount || 0, last: r.lastUsedAt ? new Date(r.lastUsedAt) : "",
+    cost: Number(r.cost) || "", margin: marginOf(r) ?? "", sales: salesOf(r)?.amount || "", usage: r.usageCount || 0, last: excelDate(r.lastUsedAt),
     status: r.active === false ? "ปิดใช้งาน" : "ใช้งาน", detail: r.detail || "",
   }));
   addTable(wb, "สินค้าและบริการ", { title: "ทะเบียนสินค้า / บริการ", sub: `ณ วันที่ ${formatThai(moment(), "D MMMM YYYY")} · ${rows.length} รายการ`, cols, rows: body });
   const buf = await wb.xlsx.writeBuffer();
-  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `สินค้าและบริการ ${moment().format("YYYY-MM-DD")}.xlsx`);
+  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `สินค้าและบริการ ${fileStamp("YYYY-MM-DD")}.xlsx`);
 }
 
 export default function SalesItemsPage() {
@@ -256,7 +260,8 @@ export default function SalesItemsPage() {
   const [tab, setTab] = useState("");
   const [cat, setCat] = useState("");
   const [sort, setSort] = useState("usage");
-  const [q, setQ] = useState("");
+  const [sp] = useSearchParams(); // ?q= — ลิงก์จากประวัติแก้ไขรายการเงิน
+  const [q, setQ] = useState(sp.get("q") || "");
   const [dialog, setDialog] = useState(null); // { item } | { item: null } | { item: สำเนา (ไม่มี _id) }
   const [menu, setMenu] = useState(null); // { anchor, row }
   const [sales, setSales] = useState(null); // Map key → { amount, qty, count } (ยอดขาย 12 เดือน)
