@@ -18,7 +18,7 @@ import "@/shared/utils/momentThaiLocale";
 import {
   Box, Stack, Typography, Avatar, Switch, CircularProgress, Snackbar, Alert, Button, Collapse,
 } from "@mui/material";
-import { ChevronRightRounded as ChevronRight, DrawRounded, NotificationsActiveRounded, NotificationsOffRounded, BusinessRounded, GroupRounded, LocalOfferRounded, ImageRounded, AdminPanelSettingsRounded, InfoRounded, LogoutRounded as Logout, DevicesOtherRounded as DevicesOther, PersonOutlineRounded as PersonOutline, SendToMobileRounded, TuneRounded, ExpandMoreRounded as ExpandMore } from "@mui/icons-material";
+import { ChevronRightRounded as ChevronRight, DrawRounded, NotificationsActiveRounded, NotificationsOffRounded, BusinessRounded, GroupRounded, LocalOfferRounded, ImageRounded, AdminPanelSettingsRounded, InfoRounded, LogoutRounded as Logout, DevicesOtherRounded as DevicesOther, PersonOutlineRounded as PersonOutline, SendToMobileRounded, TuneRounded, ExpandMoreRounded as ExpandMore, EditNotificationsRounded, RuleRounded } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import PushService from "@/shared/services/PushService";
 import SessionService from "@/shared/services/SessionService";
@@ -32,6 +32,7 @@ import { APP_NAME, APP_VERSION_LABEL } from "@/shared/appInfo";
 import { dest, DEST } from "@/layouts/navConfig";
 import { ORG_FALLBACK } from "@/shared/services/OrgSettingService";
 import SignatureSettingsDialog from "../components/SignatureSettingsDialog";
+import { Group, Row } from "../components/SettingList";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, ACCENT_SOFT, ACCENT_LINE, PAGE_NARROW_SX } from "@/shared/ui/PageKit";
 
 const GREEN = C.green;
@@ -93,45 +94,6 @@ const openInChrome = () => {
   const { host, pathname, search } = window.location;
   window.location.href = `intent://${host}${pathname}${search}#Intent;scheme=https;package=com.android.chrome;end`;
 };
-
-/** หัวกลุ่ม + กล่องขาว */
-const Group = ({ title, hint, right, children }) => (
-  <Box sx={{ mb: 2.5 }}>
-    <Stack direction="row" alignItems="flex-end" spacing={1} sx={{ px: 0.5, mb: 0.75 }}>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: MUTED, letterSpacing: ".02em" }}>{title}</Typography>
-        {hint && <Typography sx={{ fontSize: FS.xs, color: FAINT }}>{hint}</Typography>}
-      </Box>
-      {right}
-    </Stack>
-    <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflow: "hidden", boxShadow: "none" }}>
-      {children}
-    </Box>
-  </Box>
-);
-
-/** แถวตั้งค่า 1 แถว — กดได้ (onClick) หรือมีตัวควบคุมทางขวา (right) */
-const Row = ({ icon, tone = ACCENT, title, desc, right, onClick, danger }) => (
-  <Stack
-    direction="row" alignItems="center" spacing={1.5} onClick={onClick}
-    role={onClick ? "button" : undefined} tabIndex={onClick ? 0 : undefined}
-    onKeyDown={onClick ? (e) => { if (e.key === "Enter") onClick(); } : undefined}
-    sx={{
-      px: 2, py: 1.4, borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 },
-      cursor: onClick ? "pointer" : "default", "&:hover": onClick ? { bgcolor: SURFACE } : undefined,
-      "&:focus-visible": { outline: `2px solid ${ACCENT}`, outlineOffset: -2 },
-    }}
-  >
-    <Box sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: `${tone}14`, color: tone, "& svg": { fontSize: 20 } }}>
-      {icon}
-    </Box>
-    <Box sx={{ flex: 1, minWidth: 0 }}>
-      <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: danger ? RED : INK }}>{title}</Typography>
-      {desc && <Typography component="div" sx={{ fontSize: FS.sm, color: MUTED, mt: 0.15, lineHeight: 1.45 }}>{desc}</Typography>}
-    </Box>
-    {right !== undefined ? right : onClick ? <ChevronRight sx={{ color: FAINT }} /> : null}
-  </Stack>
-);
 
 export default function Settings() {
   const { userData, logout } = useAuth();
@@ -317,6 +279,7 @@ export default function Settings() {
             )}
           />
         )}
+        <Row icon={<EditNotificationsRounded />} title={dest("notifySettings").title} desc={DEST.notifySettings.sub} onClick={() => navigate(dest("notifySettings").href)} />
         <Row
           icon={<TuneRounded />}
           title="วิธีตั้งค่าให้แจ้งเตือนเด้งทับหน้าจอ"
@@ -370,6 +333,7 @@ export default function Settings() {
       {isSuperAdmin && (
         <Group title="ตั้งค่าระบบ" hint="เฉพาะ Super Admin">
           <Row icon={<ImageRounded />} title={dest("orgSettings").title} desc={DEST.orgSettings.sub} onClick={() => navigate(dest("orgSettings").href)} />
+          <Row icon={<RuleRounded />} title={dest("followUp").title} desc={DEST.followUp.sub} onClick={() => navigate(dest("followUp").href)} />
           <Row icon={<AdminPanelSettingsRounded />} title={dest("permissions").title} desc={DEST.permissions.sub} onClick={() => navigate(dest("permissions").href)} />
         </Group>
       )}

@@ -64,6 +64,8 @@ import BadgeRounded from "@mui/icons-material/BadgeRounded";
 import StorageRounded from "@mui/icons-material/StorageRounded";
 import LanguageRounded from "@mui/icons-material/LanguageRounded";
 import HistoryRounded from "@mui/icons-material/HistoryRounded";
+import EditNotificationsRounded from "@mui/icons-material/EditNotificationsRounded";
+import RuleRounded from "@mui/icons-material/RuleRounded";
 
 /** ทำให้ไอคอน MUI รับ prop แบบ react-icons (size) และมีขนาดตั้งต้น 1em */
 export const asIcon = (Mui) => {
@@ -124,6 +126,8 @@ export const AppIcon = {
   Article: asIcon(ArticleRounded),
   Tune: asIcon(TuneRounded),
   Permissions: asIcon(AdminPanelSettingsRounded),
+  Notify: asIcon(EditNotificationsRounded),
+  Rule: asIcon(RuleRounded),
   Wallet: asIcon(AccountBalanceWalletRounded),
   // ภาษี (14 ธ.ค. 2569): 50 ทวิ · ภาษีซื้อ · รายงานภาษี
   TaxWht: asIcon(PercentRounded),

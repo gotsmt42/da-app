@@ -141,6 +141,8 @@ export const DEST = {
   webProjects: { title: "ผลงานบนเว็บ", sub: "โครงการที่ส่งมอบ", href: "/website/projects", icon: AppIcon.Gallery },
   webArticles: { title: "บทความ", sub: "ความรู้ · SEO", href: "/website/articles", icon: AppIcon.Article },
   webSettings: { title: "การแสดงผลเว็บไซต์", short: "การแสดงผล", sub: "ตัวเลข · ยี่ห้อ · เวลาทำการ", href: "/website/settings", icon: AppIcon.Tune },
+  notifySettings: { title: "การแจ้งเตือนของฉัน", sub: "เลือกเรื่องที่ให้เด้ง · ช่วงห้ามรบกวน · LINE", href: "/settings/notifications", icon: AppIcon.Notify },
+  followUp: { title: "กฎการเตือนงานค้าง", sub: "ค้างกี่วันเตือน · กี่วันส่งต่อหัวหน้า · ช่องทาง LINE", href: "/settings/follow-up", icon: AppIcon.Rule },
   permissions: { title: "ตั้งค่าสิทธิ์", sub: "สิทธิ์ในระบบ (ผู้ดูแลระบบ) · สิทธิ์ตามตำแหน่งในองค์กร", href: "/settings/permissions", icon: AppIcon.Permissions },
 };
 

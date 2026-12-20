@@ -100,6 +100,7 @@ const HISTORY_MAX = 50;
  * ⚠️ ป้ายของ FIELDS บางอันมีคำอธิบายยาวต่อท้าย ตัดที่วงเล็บ/ดอกจันออกให้อ่านง่ายในบรรทัดเดียว
  */
 const fieldLabelOf = (key) => {
+  if (String(key).startsWith("followUp.")) return `กฎการเตือน: ${key.slice(9)}`;
   const hit = FIELDS.find((f) => f.key === key);
   if (!hit) return key;
   return hit.label.replace(/\s*\(.*$/, "").replace(/\s*\*$/, "").trim();

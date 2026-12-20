@@ -70,6 +70,8 @@ const Account = lazyWithRetry(() => import("@/features/staff/pages/Account.js"))
 const LoginDevices = lazyWithRetry(() => import("@/features/settings/pages/LoginDevices.js"));
 const WorkTypeSystem = lazyWithRetry(() => import("@/features/settings/pages/WorkTypeSystem.js"));
 // ✅ ตั้งค่าองค์กร (โลโก้/ข้อมูลบริษัทบนเอกสาร/ค่าตั้งต้น) — ผู้ใช้ขอให้แก้เองได้
+const NotificationSettings = lazyWithRetry(() => import("@/features/settings/pages/NotificationSettings.js"));
+const FollowUpRules = lazyWithRetry(() => import("@/features/settings/pages/FollowUpRules.js"));
 const OrganizationSettings = lazyWithRetry(() => import("@/features/settings/pages/OrganizationSettings.js"));
 // ✅ ตั้งค่าสิทธิ์ (ใครเห็นเมนูอะไร/จัดการอะไรได้) — ผู้ใช้ขอให้ปรับเองได้
 const RolePermissions = lazyWithRetry(() => import("@/features/settings/pages/RolePermissions.js"));
@@ -249,6 +251,26 @@ const ThemeRoutes = [
           </Suspense>
         ),
         title: "อุปกรณ์ที่เข้าสู่ระบบ",
+      },
+      {
+        path: "settings/notifications",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <NotificationSettings />
+          </Suspense>
+        ),
+        title: "การแจ้งเตือนของฉัน",
+      },
+      {
+        path: "settings/follow-up",
+        element: (
+          <AdminRoute cap="manageSystem" fallback="/about">
+            <Suspense fallback={<PageLoader />}>
+              <FollowUpRules />
+            </Suspense>
+          </AdminRoute>
+        ),
+        title: "กฎการเตือนงานค้าง",
       },
       // ── หน้ารวม (ยุบหน้าที่เป็นข้อมูลประเภทเดียวกันให้เหลือหน้าเดียวต่อเรื่อง) ──────────
       // ⚠️ ไม่ห่อด้วย AdminRoute — แต่ละ Hub เช็ค role เองและ "ไม่สร้างแท็บ" ที่ผู้ใช้ไม่มีสิทธิ์เห็น
