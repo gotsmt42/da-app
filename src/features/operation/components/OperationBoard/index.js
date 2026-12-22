@@ -13,6 +13,7 @@
 
 import { JobSortSelect, SortHead, useJobSort } from "@/shared/ui/JobSort";
 import { sortJobGroups } from "@/shared/utils/jobSort";
+import { longPressProps, LONG_PRESS_SX } from "@/shared/utils/longPress";
 import { FS, C, FW } from "@/shared/theme";
 import MultiDayGroupHeader, { multiDayCardSx, useGroupAttendance, SessionList } from "@/shared/ui/MultiDayGroup";
 import React, { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from "react";
@@ -3511,6 +3512,12 @@ const Operation = () => {
   }, [events, navType, setDetailJobId]);
   const rowActions = useRef(null);
   const openRowMenu = useCallback((anchor, job, opts) => rowActions.current?.open(anchor, job, opts), []);
+  // กดแช่การ์ด (มือถือ) = กดปุ่ม ⋮ ตัวแรกของการ์ด — เมนูเดียวกันทุกประการ ไม่ต้องรู้ว่าการ์ดเป็นงานเดี่ยวหรือกลุ่ม
+  const openCardMenu = useCallback((card) => {
+    // ⚠️ ไม่ใช้ :has() — WebView รุ่นเก่า (Chrome < 105) โยน error
+    const icon = card.querySelector('button[aria-label="จัดการงาน"]') || card.querySelector('svg[data-testid="MoreVertRoundedIcon"]')?.closest("button");
+    icon?.click();
+  }, []);
   // ฟังก์ชันที่ส่งให้ตารางต้อง "ตัวเดิม" ทุกครั้ง ไม่งั้น memo ไม่ได้ผล (ดู OperationTable)
   const assignResponsibleStable = useCallback((...args) => assignRef.current?.(...args), []);
 
@@ -4265,6 +4272,8 @@ const Operation = () => {
                   หลายวันไม่ติดกัน) โชว์แถบวันที่ย่อย + "เข้างาน N วัน" เพิ่มมาตั้งแต่ตอนพับอยู่ ทำให้
                   สูงกว่าการ์ดงานวันเดียวเสมอ วางคู่กันแล้วดูไม่เท่ากัน/ไม่สวย คอลัมน์เดียวเรียงยาวลงมา
                   แทนจะเนียนตากว่า ไม่มีปัญหาความสูงไม่เท่ากันให้กวนตาอีก */}
+              {/* ✅ (22 ธ.ค. 2569 ผู้ใช้: "หน้านี้ยังเพี้ยน เพราะไปเลื่อนการ์ดด้วย") กล่องรายการ = ส่วนที่ปัดเปลี่ยนหน้าแล้วเลื่อนทั้งชุด (shared/utils/swipePaging.js) */}
+              <Box data-swipe-list="">
               {pagedGroups.map((sessions, idx) => {
                 const section = sectioned ? sectionOfGroup(sessions) : null;
                 const showSection = section && (idx === 0 || sectionOfGroup(pagedGroups[idx - 1]) !== section);
@@ -4283,7 +4292,10 @@ const Operation = () => {
                   {showSection && <SectionHeader section={section} count={sectionCounts[section] || 0} />}
                   <Box
                     id={isHighlighted ? `job-card-${highlightJobId}` : undefined}
+                    // ✅ (22 ธ.ค. 2569 ผู้ใช้: "จอมือถือทำให้กดแช่ตามงานนั้นๆ เพื่อเปิด more ได้ด้วย") กดแช่การ์ด = กดปุ่ม ⋮ ของการ์ดนั้น
+                    {...(isMobile ? longPressProps(openCardMenu) : {})}
                     sx={{
+                      ...(isMobile ? LONG_PRESS_SX : {}),
                       mb: { xs: 1.25, sm: 2 }, mx: { xs: 0.5, sm: 0 }, minWidth: 0,
                       ...(isHighlighted && {
                         borderRadius: 3,
@@ -4379,6 +4391,7 @@ const Operation = () => {
                   </React.Fragment>
                 );
               })}
+              </Box>
 
               {paginationBar}{closedBar}
             </>
