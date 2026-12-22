@@ -52,7 +52,8 @@ import SystemTypeService from "@/shared/services/SystemTypeService";
 import { provinceOptionsFor, THAILAND_PROVINCES } from "@/features/contracts/utils/thailandProvinces";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import { countUsedRounds, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf, contractYearsOf, perYearOf, MAX_CONTRACT_YEARS, formatRoundLabel, contractYearLabel } from "@/shared/utils/contractRounds";
-import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle } from "@/shared/utils/contractOverdue";
+import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle, renewalCandidates } from "@/shared/utils/contractOverdue";
+import LinkRenewalDialog, { LIKELY_SCORE } from "@/features/contracts/components/LinkRenewalDialog";
 // ✅ สถานะการวางบิล/รับเงิน — ของกลางชุดเดียวกับหน้า "วางบิล / รับเงิน" (/billing) ห้ามคำนวณซ้ำที่นี่
 import { contractBillingSummary, baht as bahtFmt } from "@/shared/utils/billing";
 import BillingDialog from "@/features/finance/components/BillingDialog";
@@ -2060,6 +2061,19 @@ export default function ContractOverview() {
     renewalOf.forEach((next, key) => { const prev = contracts.find((x) => x.key === key); if (prev && !m.has(next.key)) m.set(next.key, prev); });
     return m;
   }, [renewalOf, contracts]);
+  // 🔗 (22 ธ.ค. 2569 ผู้ใช้: "ออกสัญญาใหม่ไปแล้วโดยไม่ได้กดจากต่อสัญญา ไม่อยากให้ดูงงว่ายังไม่ต่อ")
+  //    สัญญาที่หมด/ใกล้หมด ยังไม่ผูกฉบับใหม่ → หาฉบับที่น่าจะใช่ไว้เสนอให้ผูก (ใต้ปุ่มต่อสัญญา) · กล่องเลือกผูกด้วยมือ
+  const likelyNextOf = useMemo(() => {
+    const m = new Map();
+    contracts.forEach((c) => {
+      const st = c.isRealContract && !c.renewDeclined && !renewalOf.has(c.key) ? contractStatusInfo(c)?.state : null;
+      if (st !== "expired" && st !== "expiring") return;
+      const best = renewalCandidates(c, contracts)[0];
+      if (best && best.score >= LIKELY_SCORE) m.set(c.key, best.c);
+    });
+    return m;
+  }, [contracts, renewalOf]);
+  const [linkRenewKey, setLinkRenewKey] = useState("");
   /**
    * ✅ (7 ธ.ค. 2569 ผู้ใช้: "งานที่ไหนเข้าครบแล้ว หมดสัญญา รวมถึงงานไหนที่ยังไม่หมดสัญญา แต่ต่อสัญญาแล้ว ... ให้เข้าใจง่าย")
    *    "สัญญานี้อยู่ขั้นไหน" ค่าเดียวต่อสัญญา — ป้ายเดียวกันทุกจุด (ตาราง · การ์ดมือถือ · หัวการ์ดรายละเอียด)
@@ -3702,7 +3716,23 @@ export default function ContractOverview() {
   };
   /** ป้าย/ปุ่มต่อสัญญา ใต้สถานะสัญญา — ต่อแล้ว = ป้ายเขียว · หมดอายุ/ใกล้หมด = "เสนอราคาต่อสัญญา" + "ต่อสัญญาปีถัดไป"
    *  🔁 (10 พ.ย. 2569) มีใบเสนอราคาต่อสัญญา = ป้ายสถานะ (รอตอบ/ได้งาน/ไม่ได้งาน) กดไปดูได้ · ได้งานแล้ว = ปุ่มต่อสัญญาเติมยอด/เลขที่ใบเสนอราคาให้ */
-  const renewWidget = (c, { block = false } = {}) => {
+  const renewWidget = (c, opts = {}) => {
+    const core = renewWidgetCore(c, opts);
+    if (!isAdminOrManager || !c.isRealContract || c.renewDeclined || renewalOf.has(c.key)) return core;
+    const st = contractStatusInfo(c)?.state;
+    if (st !== "expired" && st !== "expiring") return core;
+    // 🔗 ออกสัญญาใหม่ไปแล้วแต่ไม่ได้กดต่อจากที่นี่ → ผูกฉบับใหม่ (มีฉบับที่น่าจะใช่ = บอกเลขให้เลย)
+    const likely = likelyNextOf.get(c.key);
+    const hint = (
+      <ButtonBase onClick={(e) => { e.stopPropagation(); setLinkRenewKey(c.key); }}
+        sx={{ justifyContent: "flex-start", gap: 0.4, minHeight: 26, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: likely ? C.greenDark : C.sub, textAlign: "left", "&:hover": { textDecoration: "underline" } }}>
+        <AddLink sx={{ fontSize: 15 }} />
+        {likely ? `ผูกฉบับใหม่ ${likely.contractNo || ""}`.trim() : "ออกสัญญาใหม่แล้ว? ผูกฉบับใหม่"}
+      </ButtonBase>
+    );
+    return <Stack gap={0.5} alignItems={opts.block ? "stretch" : "flex-start"}>{core}{hint}</Stack>;
+  };
+  const renewWidgetCore = (c, { block = false } = {}) => {
     if (!c.isRealContract || c.renewDeclined) return null;
     const next = renewalOf.get(c.key);
     const q = quoteByContract.get(c.key);
@@ -3966,6 +3996,8 @@ export default function ContractOverview() {
           } catch { fileFails += 1; }
         }
       } else if (formFiles.length) fileFails = formFiles.length;
+      // 🔗 (22 ธ.ค. 2569) ต่อสัญญาจากฉบับเดิม = ผูกฉบับใหม่ไว้ตรงๆ ด้วย — แก้ชื่อโครงการทีหลังก็ยังรู้ว่าต่อแล้ว
+      if (renewFrom?.key && newGid) await EventService.UpdateContractFields(renewFrom.key, { renewedToGroupId: newGid }).catch(() => {});
       if (!renewFrom) discardContractDraft();
       setFormFiles([]);
 
@@ -6583,6 +6615,8 @@ export default function ContractOverview() {
               const r = await Swal.fire({ title: "ลูกค้าไม่ต่อสัญญา?", input: "text", inputPlaceholder: "เหตุผล (ไม่บังคับ)", showCancelButton: true, confirmButtonText: "บันทึกว่าไม่ต่อ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.ink });
               if (r.isConfirmed) saveContractForm(c, { renewDeclined: true, renewDeclinedReason: String(r.value || "").trim() });
             }),
+            c.isRealContract && !next && !c.renewDeclined && rowItem("linkrenew", <AddLink />, "ผูกกับสัญญาฉบับใหม่", "ออกสัญญาใหม่ไปแล้ว · ให้ระบบรู้ว่าต่อแล้ว", () => setLinkRenewKey(c.key)),
+            c.isRealContract && next && c.renewedToGroupId && rowItem("unlinkrenew", <LinkOff />, "ยกเลิกการผูกฉบับใหม่", `ผูกไว้กับ ${next.contractNo || "ฉบับใหม่"}`, () => saveContractForm(c, { renewedToGroupId: "" })),
             c.isRealContract && c.renewDeclined && rowItem("undecline", <Autorenew />, "ยกเลิก “ไม่ต่อสัญญา”", c.renewDeclinedReason || "กลับไปรอต่อสัญญาตามปกติ", () => saveContractForm(c, { renewDeclined: false })),
             c.isRealContract && rowItem("history", <History />, "ประวัติการแก้ไข", hist ? `${hist} ครั้ง` : "ยังไม่เคยแก้ไข", () => setHistoryContract(c), { disabled: hist === 0 }),
             rowItem("delete", inUse ? <LockIcon /> : <DeleteOutline />, c.isRealContract ? (inUse ? "ลบสัญญาไม่ได้" : "ลบสัญญา") : "ลบงาน",
@@ -8217,6 +8251,10 @@ export default function ContractOverview() {
             c.isRealContract && !c.renewDeclined && isAdminOrManager && item("renew", <Autorenew fontSize="small" sx={{ color: C.blue }} />, next ? "ทำสัญญาฉบับใหม่อีกครั้ง" : "ต่อสัญญาปีถัดไป",
               next ? `มีฉบับใหม่แล้ว (${next.contractNo || "ฉบับใหม่"})` : st?.state === "expired" ? "สร้างฉบับใหม่จากข้อมูลเดิม · สัญญานี้หมดอายุแล้ว" : "สร้างสัญญาใหม่จากข้อมูลเดิม", () => openRenewDialog(c)),
             c.isRealContract && !next && !c.renewDeclined && isAdminOrManager
+              && item("linkrenew", <AddLink fontSize="small" sx={{ color: C.blue }} />, "ผูกกับสัญญาฉบับใหม่", "ออกสัญญาใหม่ไปแล้ว · ให้ระบบรู้ว่าต่อแล้ว", () => setLinkRenewKey(c.key)),
+            c.isRealContract && next && c.renewedToGroupId && isAdminOrManager
+              && item("unlinkrenew", <LinkOff fontSize="small" sx={{ color: C.sub }} />, "ยกเลิกการผูกฉบับใหม่", `ผูกไว้กับ ${next.contractNo || "ฉบับใหม่"}`, () => saveContractForm(c, { renewedToGroupId: "" })),
+            c.isRealContract && !next && !c.renewDeclined && isAdminOrManager
               && item("decline", <LinkOff fontSize="small" sx={{ color: C.sub }} />, "ลูกค้าไม่ต่อสัญญา", "ย้ายออกจาก “รอต่อสัญญา” · หยุดแจ้งเตือน", declineRenew),
             c.isRealContract && c.renewDeclined && isAdminOrManager
               && item("undecline", <Autorenew fontSize="small" sx={{ color: C.sub }} />, "ยกเลิก “ไม่ต่อสัญญา”", c.renewDeclinedReason || "กลับไปรอต่อสัญญาตามปกติ", () => saveContractForm(c, { renewDeclined: false })),
@@ -9159,6 +9197,10 @@ export default function ContractOverview() {
           ชุดเดียวกับการ์ดงานหน้าการดำเนินงาน · แก้แล้วดึงข้อมูลหน้านี้ใหม่ ป้ายเอกสารในตารางเปลี่ยนตามทันที
           ⚠️ วาดค้างไว้หลังเปิดครั้งแรก — ปิดแล้วแผ่นได้เลื่อนลงจนสุด (ไม่หายวาบ) */}
       {peekVisitId && <JobQuickView eventId={peekVisitId} onClose={() => setPeekVisitId(null)} employees={lookups.employees} showValue={isAdminOrManager} zIndex={1400} />}
+      {linkRenewKey && (
+        <LinkRenewalDialog contract={contracts.find((x) => x.key === linkRenewKey) || null} contracts={contracts} onClose={() => setLinkRenewKey("")}
+          onLink={(target) => saveContractForm(contracts.find((x) => x.key === linkRenewKey), { renewedToGroupId: target.key })} />
+      )}
       {(planEverOpened || yearPlanOpen) && (
         <Suspense fallback={null}>
           {yearPlanOpen && (

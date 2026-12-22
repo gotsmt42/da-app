@@ -112,6 +112,8 @@ export const groupEventsByContract = (events) => {
       renewDeclined: Boolean(head.renewDeclined),
       renewDeclinedReason: head.renewDeclinedReason || "",
       renewDeclinedAt: head.renewDeclinedAt || null,
+      // 🔗 (22 ธ.ค. 2569) ผูกกับสัญญาฉบับใหม่ด้วยมือ — contractGroupId ของฉบับใหม่ (ดู renewalMap)
+      renewedToGroupId: head.renewedToGroupId || "",
       // ✅ ผู้ติดต่อหน้างาน — ชื่อ + เบอร์ของคนที่ช่างต้องโทรหาเมื่อไปถึง (ดู models/Events.js ฝั่ง server)
       // ⚠️ อ่านจาก head (ครั้งแรกสุดของสัญญา) เหมือนฟิลด์ระดับสัญญาอื่น — ทุกครั้งของสัญญาเดียวกัน
       // ติดต่อคนเดียวกันเป็นปกติ และการแก้จากหน้าภาพรวมงานก็อัปเดตทุกครั้งพร้อมกันอยู่แล้ว
@@ -304,8 +306,21 @@ export const isExpiredContract = (c) => contractStatusInfo(c)?.state === "expire
  *    ย้ายมาเป็นของกลาง — หน้าภาพรวมงาน · หน้าภาพรวมลูกค้า · แจ้งเตือนฝั่ง server (OverdueReminder.renewedGroups)
  *    ใช้เกณฑ์เดียวกันทั้งหมด ⚠️ แก้ที่นี่ต้องแก้ฝั่ง server ให้ตรงกันด้วย
  */
+/**
+ * 🔗 (22 ธ.ค. 2569 ผู้ใช้: "งานสัญญาที่ออกสัญญาใหม่ไปแล้ว โดยไม่ได้กดจากต่อสัญญา ไม่อยากให้ดูงงว่ายังไม่ต่อ")
+ *    1) ผูกด้วยมือ (renewedToGroupId) มาก่อนเสมอ — ใช้ได้แม้ชื่อโครงการ/บริษัทของฉบับใหม่สะกดต่างจากเดิม
+ *    2) ที่เหลือจับคู่อัตโนมัติ — เทียบโดยไม่สนช่องว่าง/ตัวพิมพ์ ("ดี โอเรียนท์" = "ดีโอเรียนท์")
+ *    ⚠️ ฝั่ง server (OverdueReminder.renewedGroups) ใช้เกณฑ์เดียวกัน
+ */
+export const normContractText = (v) => String(v || "").toLowerCase().replace(/\s+/g, "");
 export const renewalMap = (contracts) => {
-  const norm = (v) => String(v || "").trim().toLowerCase();
+  const norm = normContractText;
+  const byKey = new Map((contracts || []).filter((c) => c.isRealContract).map((c) => [String(c.key), c]));
+  const m = new Map();
+  (contracts || []).forEach((c) => {
+    const to = c.isRealContract && c.renewedToGroupId ? byKey.get(String(c.renewedToGroupId)) : null;
+    if (to && to.key !== c.key) m.set(c.key, to);
+  });
   const groups = new Map();
   (contracts || []).forEach((c) => {
     if (!c.isRealContract || !c.contractStart) return;
@@ -313,15 +328,27 @@ export const renewalMap = (contracts) => {
     if (!groups.has(k)) groups.set(k, []);
     groups.get(k).push(c);
   });
-  const m = new Map();
   groups.forEach((list) => {
     list.sort((a, b) => moment(a.contractStart).valueOf() - moment(b.contractStart).valueOf());
     list.forEach((c, i) => {
       const next = list.slice(i + 1).find((n) => moment(n.contractStart).isAfter(moment(c.contractStart), "day"));
-      if (next) m.set(c.key, next);
+      if (next && !m.has(c.key)) m.set(c.key, next); // ผูกด้วยมือไว้แล้ว = ใช้ตัวที่ผูก
     });
   });
   return m;
+};
+/**
+ * 🔗 สัญญาที่น่าจะเป็น "ฉบับใหม่" ของสัญญานี้ — ให้เลือกผูกด้วยมือ (เรียงจากที่ใกล้เคียงที่สุด)
+ *    ฉบับใหม่ต้องเริ่มหลังวันเริ่มของฉบับนี้ · คะแนน: โครงการเดียวกัน 4 · บริษัท 3 · ระบบ 2 · ประเภทงาน 1
+ */
+export const renewalCandidates = (c, contracts) => {
+  const startOf = (x) => (x.contractStart ? moment(x.contractStart).startOf("day") : null);
+  const s0 = startOf(c);
+  const same = (a, b) => normContractText(a) && normContractText(a) === normContractText(b);
+  return (contracts || [])
+    .filter((x) => x.isRealContract && x.key !== c.key && (!s0 || (startOf(x) && startOf(x).isAfter(s0, "day"))))
+    .map((x) => ({ c: x, score: (same(x.site, c.site) ? 4 : 0) + (same(x.company, c.company) ? 3 : 0) + (same(x.system, c.system) ? 2 : 0) + (same(x.title, c.title) ? 1 : 0) }))
+    .sort((a, b) => b.score - a.score || (startOf(a.c)?.valueOf() || 0) - (startOf(b.c)?.valueOf() || 0));
 };
 export const isExpiringContract = (c) => contractStatusInfo(c)?.state === "expiring";
 

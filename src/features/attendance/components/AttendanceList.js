@@ -12,7 +12,10 @@
  */
 import { SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { C, FW, FS } from "@/shared/theme";
-import { createContext, lazy, Suspense, useContext, useState } from "react";
+import { createContext, Fragment, lazy, Suspense, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useAuth } from "@/features/auth/AuthContext";
+import { can } from "@/shared/utils/roles";
+import useRealtime from "@/shared/realtime/useRealtime";
 import { Link, useInRouterContext } from "react-router-dom";
 import Swal from "@/shared/ui/swal";
 import { Box, Stack, Typography, Button, ButtonBase, Avatar, Dialog, IconButton, useMediaQuery } from "@mui/material";
@@ -669,6 +672,110 @@ export default function AttendanceList({ rows = [], me, isApprover, showJob = fa
         <Row key={r._id} row={r} me={me} isApprover={isApprover} showJob={showJob} onPreview={onPreview} onChanged={onChanged} />
       ))}
     </Box>
+  );
+}
+
+/**
+ * 🗓 (22 ธ.ค. 2569 ผู้ใช้: "งานที่เข้าไม่ต่อเนื่อง อยากให้แสดงรายละเอียดงานที่เข้าก่อนหน้าที่จำเป็นด้วย
+ *    ไม่ใช่แสดงแค่ช่วงล่าสุด เช่น รูปภาพเข้างานของแต่ละวันละช่วง หรือรายละเอียด")
+ *    บันทึกเข้า–ออกของงาน (ช่วงนี้) แยกตามวัน — หัววัน · คนละแถว: รูป ชื่อ เวลาเข้า→ออก ผล · สรุปงาน · รูปเข้า/ออกงานของคนนั้น
+ *    แตะแถว = รายละเอียดเต็ม (กล่องเดียวกับหน้าเข้า–ออกงาน) · โหลดเองจาก eventId
+ */
+const dayOf = (at) => (at ? new Date(at).toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" }) : "");
+const dayLabel = (at) => new Date(at).toLocaleDateString("th-TH", { timeZone: "Asia/Bangkok", weekday: "short", day: "numeric", month: "short", year: "2-digit" });
+export function AttendanceDayLog({ eventId, onPreview }) {
+  const { userData } = useAuth() || {};
+  const me = String(userData?.userId || "");
+  const isApprover = can(userData, "approveJobs");
+  const [rows, setRows] = useState(null);
+  const [openId, setOpenId] = useState("");
+  const load = useCallback(async () => {
+    if (!eventId) return;
+    try { setRows((await AttendanceService.ofEvent(eventId))?.attendance || []); } catch { setRows((p) => p || []); }
+  }, [eventId]);
+  useEffect(() => { load(); }, [load]);
+  useRealtime("attendance", () => { load(); });
+  const days = useMemo(() => {
+    const map = new Map();
+    [...(rows || [])].sort((a, b) => new Date(a.checkIn?.at || 0) - new Date(b.checkIn?.at || 0)).forEach((r) => {
+      const k = dayOf(r.checkIn?.at);
+      if (!map.has(k)) map.set(k, []);
+      map.get(k).push(r);
+    });
+    return [...map.entries()];
+  }, [rows]);
+  if (rows === null) return <Typography sx={{ py: 2, fontSize: FS.base, color: MUTED }}>กำลังโหลด…</Typography>;
+  if (!rows.length) return <Typography sx={{ py: 2, fontSize: FS.base, color: MUTED }}>ยังไม่มีบันทึกเข้า–ออกงานในช่วงนี้</Typography>;
+  const openRow = rows.find((r) => r._id === openId) || null;
+  const preview = (list, i) => (onPreview ? onPreview(list[i].fileUrl, list[i].fileName, list, i) : window.open(list[i].fileUrl, "_blank", "noopener"));
+  return (
+    <Stack gap={1.25}>
+      {days.map(([k, list]) => {
+        const photoCount = list.reduce((n, r) => n + [...(r.checkIn?.photos || []), ...(r.checkOut?.photos || [])].filter(isImg).length, 0);
+        return (
+          <Box key={k || "none"} sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: "14px", overflow: "hidden" }}>
+            <Stack direction="row" alignItems="baseline" gap={1} sx={{ px: 1.5, py: 1, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>
+              <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{k ? dayLabel(list[0].checkIn.at) : "ไม่ระบุวัน"}</Typography>
+              <Typography sx={{ fontSize: FS.sm, color: MUTED, whiteSpace: "nowrap" }}>{list.length} คน{photoCount ? ` · ${photoCount} รูป` : ""}</Typography>
+            </Stack>
+            {list.map((row, i) => {
+              const out = row.checkOut?.at ? row.checkOut : null;
+              const imgs = [
+                ...(row.checkIn?.photos || []).filter(isImg).map((p) => ({ ...p, tag: "ตอนเข้างาน" })),
+                ...(out?.photos || []).filter(isImg).map((p) => ({ ...p, tag: "ตอนออกงาน" })),
+              ];
+              // หัวข้อสั้นนำหน้า — อ่านได้ทันทีว่าทำอะไร ทำไมยังไม่จบ และจะแก้ยังไง (ไม่รวมเป็นประโยคเดียว)
+              const report = [["สรุป", out?.summary], ["ยังไม่จบเพราะ", out?.issues], ["แนวทางแก้ไข", out?.solution], ["อะไหล่", out?.partsNeeded], ["หมายเหตุ", row.checkIn?.note]].filter(([, v]) => v);
+              const pending = row.hasPendingCorrection || row.corrections?.some((c) => c.status === "pending");
+              return (
+                <Box key={row._id} sx={{ borderTop: i ? `1px solid ${LINE}` : 0 }}>
+                  <ButtonBase onClick={() => setOpenId(row._id)} aria-label={`ดูรายละเอียด ${row.userName || ""}`}
+                    sx={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 1.25, px: 1.5, pt: 1.25, pb: imgs.length ? 0.75 : 1.25, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: SURFACE } }}>
+                    <UserAvatar row={row} size={36} fontSize={FS.sm} />
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Stack direction="row" alignItems="baseline" gap={1}>
+                        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.35 }}>{row.userName || "-"}</Typography>
+                        <Typography sx={{ flexShrink: 0, fontSize: FS.md, fontWeight: FW.bold, color: INK, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 }}>
+                          {fmtTime(row.checkIn?.at)}<Box component="span" sx={{ color: FAINT, fontWeight: FW.regular, mx: 0.4 }}>→</Box>{out ? fmtTime(out.at) : <Box component="span" sx={{ color: FAINT }}>--:--</Box>}
+                        </Typography>
+                      </Stack>
+                      <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.35 }}>
+                        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: MUTED }}>{roleOf(row)}</Typography>
+                        {pending && <StatusPill tone={PILL.amber}>รอแก้เวลา</StatusPill>}
+                        <StatusPill tone={out ? COMPACT_PILL[out.result] || PILL.blue : PILL.gray}>{out ? RESULT_LABEL[out.result] || "ออกงานแล้ว" : "ยังไม่ออก"}</StatusPill>
+                      </Stack>
+                      {report.length > 0 && (
+                        <Box sx={{ mt: 0.75, display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 1.25, rowGap: 0.35 }}>
+                          {report.map(([label, v]) => (
+                            <Fragment key={label}>
+                              <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.6, whiteSpace: "nowrap" }}>{label}</Typography>
+                              <Typography sx={{ fontSize: FS.base, color: INK, lineHeight: 1.55, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{v}</Typography>
+                            </Fragment>
+                          ))}
+                        </Box>
+                      )}
+                    </Box>
+                  </ButtonBase>
+                  {imgs.length > 0 && (
+                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 0.75, pl: "62px", pr: 1.5, pb: 1.25 }}>
+                      {imgs.map((p, j) => (
+                        <Box key={p.fileId || j} sx={{ width: 64 }}>
+                          <Box component="img" src={thumbUrl(p.fileUrl, 200)} alt={p.fileName} loading="lazy" decoding="async" onClick={() => preview(imgs, j)}
+                            sx={{ display: "block", width: 64, height: 64, objectFit: "cover", borderRadius: "10px", cursor: "zoom-in", bgcolor: SURFACE, border: `1px solid ${LINE}` }} />
+                          <Typography noWrap sx={{ mt: 0.25, fontSize: FS.micro, color: p.tag === "ตอนออกงาน" ? C.sub : C.greenDark, fontWeight: FW.semi }}>{p.tag}</Typography>
+                        </Box>
+                      ))}
+                    </Box>
+                  )}
+                </Box>
+              );
+            })}
+          </Box>
+        );
+      })}
+      <AttendanceDetailDialog row={openRow} onClose={() => setOpenId("")} me={me} isApprover={isApprover} onPreview={onPreview} inJob
+        onChanged={(r) => setRows((prev) => (prev || []).map((x) => (x._id === r._id ? r : x)))} />
+    </Stack>
   );
 }
 

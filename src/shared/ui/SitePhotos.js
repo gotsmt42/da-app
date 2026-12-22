@@ -123,6 +123,14 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
           : { t: "แนบเพิ่ม", c: MUTED });
   const whenOf = (f) => (f.uploadedAt ? formatThai(moment(f.uploadedAt), "D MMM HH:mm") : "");
   const others = files.filter((f) => !isImg(f));
+  // 👤 (22 ธ.ค. 2569 ผู้ใช้: "อยากให้ระบุด้วยว่าใครอัพไฟล์ ตอนนี้ไม่รู้เลย") ชื่อผู้แนบใต้รูปทุกรูป — ชื่อต้น + อักษรแรกนามสกุล (ชื่อเต็มอยู่ใน title)
+  const shortName = (n) => { const [a, b] = String(n || "").trim().split(/\s+/); return b ? `${a} ${b.charAt(0)}.` : a || ""; };
+  // 🗓 (22 ธ.ค. 2569 ผู้ใช้: "รูปภาพเข้างานของแต่ละวันละช่วง") รูปหลายวัน → แยกหัวข้อตามวัน (ใต้รูปเหลือแค่เวลา)
+  const dayKey = (f) => (f.uploadedAt ? moment(f.uploadedAt).utcOffset(7).format("YYYY-MM-DD") : "");
+  const imageDays = [...new Set(images.map(dayKey))].sort();
+  const byDay = imageDays.length > 1;
+  const imageGroups = byDay ? imageDays.map((k) => ({ k, list: images.filter((f) => dayKey(f) === k) })) : [{ k: "", list: images }];
+  const tileWhen = (f) => (byDay && f.uploadedAt ? `${moment(f.uploadedAt).utcOffset(7).format("HH:mm")} น.` : whenOf(f));
 
   return (
     <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, ...sx }} onClick={(e) => e.stopPropagation()}>
@@ -167,9 +175,16 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
         </Box>
       ) : (
         <>
-          {images.length > 0 && (
-            <Box sx={{ mt: 1, display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(84px, 92px))" }}>
-              {images.map((f) => (
+          {images.length > 0 && imageGroups.map(({ k, list }) => (
+            <Box key={k || "all"}>
+            {byDay && (
+              <Typography sx={{ mt: 1.25, fontSize: FS.sm, fontWeight: FW.semi, color: INK, lineHeight: 1.4 }}>
+                {k ? formatThai(moment(k), "ddd D MMM YY") : "ไม่ระบุวัน"}
+                <Box component="span" sx={{ fontWeight: FW.regular, color: MUTED }}> · {list.length} รูป</Box>
+              </Typography>
+            )}
+            <Box sx={{ mt: byDay ? 0.5 : 1, display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(84px, 92px))" }}>
+              {list.map((f) => (
                 <Box key={f._id} sx={{ minWidth: 0 }}>
                 <Box sx={{ position: "relative", pt: "100%", borderRadius: 1.5, overflow: "hidden", border: `1px solid ${LINE}`, bgcolor: C.surface }}>
                   <Box component="img" src={thumbUrl(f.fileUrl)} decoding="async" alt={f.fileName} loading="lazy" onClick={() => open(f)} title={`${f.fileName}${f.uploadedBy ? ` · ${f.uploadedBy}` : ""}${f.uploadedAt ? ` · ${formatThai(moment(f.uploadedAt), "D MMM HH:mm")}` : ""}`}
@@ -182,11 +197,13 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
                   )}
                 </Box>
                 <Typography noWrap title={f.sourceLabel || originOf(f).t} sx={{ mt: 0.4, fontSize: FS.micro, fontWeight: FW.bold, color: originOf(f).c, lineHeight: 1.3 }}>{originOf(f).t}</Typography>
-                {whenOf(f) && <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED, lineHeight: 1.3 }}>{whenOf(f)}</Typography>}
+                {whenOf(f) && <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED, lineHeight: 1.3 }}>{tileWhen(f)}</Typography>}
+                {f.uploadedBy && <Typography noWrap title={`แนบโดย ${f.uploadedBy}`} sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: C.sub, lineHeight: 1.3 }}>{shortName(f.uploadedBy)}</Typography>}
                 </Box>
               ))}
             </Box>
-          )}
+            </Box>
+          ))}
           {others.length > 0 && (
             <Stack spacing={0.5} sx={{ mt: 1 }}>
               {others.map((f) => (

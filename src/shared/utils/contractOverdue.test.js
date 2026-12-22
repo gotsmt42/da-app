@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import moment from "moment";
-import { nextVisitOverdueInfo, isRoundOverdue, renewalMap } from "./contractOverdue";
+import { nextVisitOverdueInfo, isRoundOverdue, renewalMap, renewalCandidates } from "./contractOverdue";
 
 /**
  * เกณฑ์เตือน "รอบเข้างานถัดไป" — คิดเป็นเดือน ไม่ใช่วัน (ดู nextVisitOverdueInfo)
@@ -105,5 +105,26 @@ describe("renewalMap", () => {
     const old = { ...base, key: "g1", contractStart: "2025-11-01" };
     expect(renewalMap([old, { ...base, key: "g2", isRealContract: false, contractStart: "2026-11-01" }]).size).toBe(0);
     expect(renewalMap([old, { ...base, key: "g3", contractStart: null }]).size).toBe(0);
+  });
+  // 🔗 (22 ธ.ค. 2569) ออกสัญญาใหม่โดยไม่ได้กด "ต่อสัญญา" — ชื่อสะกดต่าง/เว้นวรรคต่าง
+  it("ช่องว่างกลางคำไม่มีผล (ดี โอเรียนท์ = ดีโอเรียนท์)", () => {
+    const old = { ...base, key: "g1", site: "ดี โอเรียนท์ รีสอร์ท", contractStart: "2025-10-01" };
+    expect(renewalMap([old, { ...base, key: "g2", site: "ดีโอเรียนท์ รีสอร์ท", contractStart: "2026-10-01" }]).get("g1")?.key).toBe("g2");
+  });
+  it("ผูกด้วยมือมาก่อนการจับคู่อัตโนมัติ — ใช้ได้แม้ชื่อโครงการต่างกัน", () => {
+    const old = { ...base, key: "g1", contractStart: "2025-10-01", renewedToGroupId: "g9" };
+    const auto = { ...base, key: "g2", contractStart: "2026-10-01" };
+    const manual = { ...base, key: "g9", site: "ชื่อใหม่", contractStart: "2026-10-01" };
+    expect(renewalMap([old, auto, manual]).get("g1")?.key).toBe("g9");
+    // ผูกกับฉบับที่ไม่มีอยู่ (ถูกลบ) → กลับไปใช้การจับคู่อัตโนมัติ
+    expect(renewalMap([{ ...old, renewedToGroupId: "gone" }, auto]).get("g1")?.key).toBe("g2");
+  });
+  it("รายการให้เลือกผูก: เฉพาะสัญญาที่เริ่มทีหลัง · โครงการเดียวกันขึ้นก่อน", () => {
+    const old = { ...base, key: "g1", contractStart: "2025-10-01" };
+    const list = renewalCandidates(old, [old,
+      { ...base, key: "g0", contractStart: "2024-10-01" },
+      { ...base, key: "gx", site: "อื่น", company: "B", contractStart: "2026-01-01" },
+      { ...base, key: "g2", contractStart: "2026-10-01" }]);
+    expect(list.map((x) => x.c.key)).toEqual(["g2", "gx"]);
   });
 });

@@ -86,6 +86,7 @@ import JobRowActions from "@/features/operation/components/JobRowActions";
 import { printFile, shareFile, isMobileDevice } from "@/shared/utils/fileActions";
 import { JobFlowChips, JobFlowPanel, JobFlowFlags, nextStepOf } from "@/shared/ui/JobFlow";
 import SitePhotos from "@/shared/ui/SitePhotos";
+import { AttendanceDayLog } from "@/features/attendance/components/AttendanceList";
 import CheckInOutPanel, { MiniSteps, jobStepOf } from "@/features/attendance/components/CheckInOutPanel";
 import TodayBoard, { isTodayJob } from "@/features/operation/components/TodayBoard";
 import { docsUnlocked } from "@/shared/utils/jobFlow";
@@ -1597,15 +1598,20 @@ const EventRowCard = ({
   //    (รายละเอียดอยู่บน · รูป/ไฟล์ต่อด้านล่าง) · แถบเก่า "files" ที่จำไว้ → เปิดแถบรวมนี้แทน
   const fileCount = (event.sitePhotoFiles || []).length;
   // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ให้เอาแถบเอกสารขึ้นก่อน") แถบเอกสารอยู่แรกและเปิดก่อนเสมอ
-  const defaultDesktopTab = "docs";
+  // 🗓 (22 ธ.ค. 2569 ผู้ใช้: "งานที่เข้าไม่ต่อเนื่อง อยากให้แสดงรายละเอียดงานที่เข้าก่อนหน้า") แถบ "เข้า–ออกงาน" = บันทึกรายวัน
+  //    ของช่วงนี้ (รูป · เวลา · สรุปงาน) · การ์ดช่วงก่อนหน้า (hideDocuments) เปิดแถบนี้ก่อน — เอกสารหลักอยู่ช่วงล่าสุด แถบเอกสารจึงไปอยู่ท้าย
+  const defaultDesktopTab = hideDocuments ? "work" : "docs";
   const rawTab = detailTabRaw === "files" ? "job" : detailTabRaw;
   const detailTab = isDesktop ? (rawTab && rawTab !== "info" ? rawTab : defaultDesktopTab) : (rawTab || "info");
   const detailTabs = [
     ...(isDesktop ? [] : [{ key: "info", label: "ข้อมูลงาน", count: "" }]),
-    { key: "docs", label: "เอกสาร", count: hideDocuments ? "" : `${docDone}/${JOB_DOC_TYPES.length}`, ok: docsAll },
+    ...(hideDocuments ? [] : [{ key: "docs", label: "เอกสาร", count: `${docDone}/${JOB_DOC_TYPES.length}`, ok: docsAll }]),
+    ...(hideDocuments ? [{ key: "work", label: "เข้า–ออกงาน", count: "" }] : []),
     { key: "job", label: "รายละเอียดและไฟล์", count: fileCount || "" },
+    ...(hideDocuments ? [] : [{ key: "work", label: "เข้า–ออกงาน", count: "" }]),
     { key: "chat", label: "คุยกับช่าง", count: commentCount || "" },
     ...(logCount ? [{ key: "log", label: "ประวัติ", count: logCount }] : []),
+    ...(hideDocuments ? [{ key: "docs", label: "เอกสาร", count: "" }] : []),
   ];
   const docsPane = (
     <>
@@ -1635,6 +1641,7 @@ const EventRowCard = ({
       <Box sx={{ px: { xs: 1.5, sm: 2 }, py: detailTab === "docs" ? 0.5 : 1.5, display: detailTab === "info" ? "none" : "block" }}>
         {detailTab === "job" && <JobDetailPane event={event} canEdit={canEdit} onPreview={onPreview} />}
         {detailTab === "docs" && docsPane}
+        {detailTab === "work" && <AttendanceDayLog eventId={event._id} onPreview={onPreview} />}
         {detailTab === "chat" && <CommentThread comments={event.comments} onSend={handleSendComment} myRole={currentUser} />}
         {detailTab === "log" && <ActivityLogMini logs={event.activityLog} defaultOpen />}
       </Box>
