@@ -19,6 +19,7 @@
 import { pillSx, pillCountSx, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER } from "@/shared/ui/MobileListKit";
 import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
 import { Box, Stack, Typography, ButtonBase, Menu, MenuItem, useMediaQuery } from "@mui/material";
 import { CheckRounded as Check, DescriptionRounded as Description, BuildRounded as Build, EngineeringRounded as Engineering, HourglassEmptyRounded as HourglassEmpty, AppsRounded as Apps, PlayCircleOutlineRounded as PlayCircleOutline, Inventory2Rounded as Inventory2, EventBusyRounded as EventBusy, TaskAltRounded as TaskAlt, DoNotDisturbAltRounded as DoNotDisturb } from "@mui/icons-material";
 
@@ -40,6 +41,8 @@ export const STAGE_META = {
   // 🔁 (7 ธ.ค. 2569 ผู้ใช้: "อย่าให้ข้อมูลมันดูซ้ำซ้อน ให้สับสน") ชื่อไม่ซ้ำแถบปิดแล้ว — "ต่อล่วงหน้าแล้ว" ≠ "ต่อสัญญาแล้ว"
   expiring: { label: "ใกล้หมดอายุ", short: "ใกล้หมดอายุ", color: C.amber },
   renewing: { label: "ต่อล่วงหน้าแล้ว", short: "ต่อล่วงหน้า", color: C.green },
+  // 🆕 (22 ธ.ค. 2569 ผู้ใช้: "เพิ่มตัวเลือกแสดงผล สัญญาใหม่ … มีจุดแสดงว่าเป็นสัญญาที่เพิ่มเข้าระบบใหม่")
+  new: { label: "เพิ่มใหม่ 7 วัน", short: "เพิ่มใหม่", color: C.blue },
   expired: { label: "หมดอายุ · รอต่อสัญญา", short: "หมดอายุ", color: C.red },
   completed: { label: "เข้าครบแล้ว", short: "เข้าครบ", color: C.teal },
   renewed: { label: "ต่อสัญญาแล้ว", short: "ต่อแล้ว", color: C.green },
@@ -51,14 +54,53 @@ const STAGE_HINT = {
   overdue: "ถึงรอบแล้วแต่ยังไม่ลงแผนงาน",
   expiring: "หมดภายใน 90 วัน · ยังไม่มีฉบับใหม่",
   renewing: "มีฉบับใหม่แล้ว · ฉบับนี้ยังเหลือครั้งที่ต้องเข้า",
+  new: "เพิ่มเข้าระบบใน 7 วันล่าสุด · ใหม่สุดอยู่บน",
 };
 
 /** สถานะย่อยที่เลือกได้ของแต่ละหน้า — "เลยกำหนด/หมดอายุ" มีความหมายเฉพาะงานสัญญา */
 export const stagesFor = (scope, category) => (scope === "closed"
   ? [...(isContractish(category) ? ["expired"] : []), "completed", ...(isContractish(category) ? ["renewed", "declined"] : [])]
-  : ["open", ...(isContractish(category) ? ["overdue", "expiring", "renewing"] : [])]);
+  : ["open", ...(isContractish(category) ? ["overdue", "expiring", "renewing", "new"] : [])]);
 
-export default function ContractNav({ scope, category, stage, onScope, onCategory, onStage, counts, showUngrouped = true, isMobile = false, yearText = "", searchBox = null, mobileFilters = null, filterCount = 0, onOpenFilter }) {
+/**
+ * 📱 หัวหน้ามือถือ = ชื่อหมวดงานที่ดูอยู่ (แตะเพื่อเปลี่ยนหมวด) — แทนเม็ด "งานสัญญา 14 ▾" ที่ปนกับเม็ดสถานะ
+ *    (22 ธ.ค. 2569 ผู้ใช้: "รก ไม่สวย" ที่แถวเม็ดตัวกรอง 2 แถว)
+ */
+export function MobileCategoryTitle({ category, onCategory, counts, showUngrouped = true, caption = "ภาพรวมงาน" }) {
+  const cats = ["contracts", "general", "project", ...(showUngrouped ? ["ungrouped"] : []), "all"];
+  const [anchor, setAnchor] = useState(null);
+  const meta = CATEGORY_META[category] || CATEGORY_META.all;
+  return (
+    <>
+      <ButtonBase onClick={(e) => setAnchor(e.currentTarget)} aria-haspopup="menu" aria-label={`หมวดงาน: ${meta.label} — แตะเพื่อเปลี่ยน`}
+        sx={{ display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 2, minWidth: 0, maxWidth: "100%", px: 0.5, mx: -0.5 }}>
+        {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "หัวข้อตรงนี้ให้ดูชัดเจนกว่านี้ ดูเล็กๆ") ชื่อหมวดใหญ่ขึ้น (หัวข้อหน้า) · คำนำเล็กอ่านออก */}
+        <Typography component="span" sx={{ display: "block", fontSize: FS.sm, color: MUTED, fontWeight: FW.medium, lineHeight: 1.3 }}>{caption}</Typography>
+        <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 0.4, minWidth: 0 }}>
+          <Typography component="span" noWrap sx={{ fontSize: FS.xxl, fontWeight: FW.bold, color: INK, lineHeight: 1.25, letterSpacing: "-0.01em" }}>{meta.label}</Typography>
+          {/* จำนวนอยู่ที่หัวรายการ "สัญญา N" แล้ว — หัวหน้าไม่ใส่ซ้ำ (ชื่อหมวดไม่โดนตัด "…") */}
+          <ExpandMoreRounded sx={{ fontSize: 24, color: MUTED, flexShrink: 0 }} />
+        </Box>
+      </ButtonBase>
+      <Menu anchorEl={anchor} open={Boolean(anchor)} onClose={() => setAnchor(null)} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 230 } }}>
+        {cats.map((k) => {
+          const m = CATEGORY_META[k];
+          const on = category === k;
+          return (
+            <MenuItem key={k} selected={on} onClick={() => { setAnchor(null); if (!on) onCategory(k); }} sx={{ gap: 1, minHeight: 44, fontSize: FS.md, fontWeight: on ? FW.semi : FW.medium }}>
+              <Box component="span" sx={{ display: "inline-flex", "& svg": { fontSize: 18, color: m.color } }}>{m.icon}</Box>
+              <Box component="span" sx={{ flex: 1 }}>{m.label}</Box>
+              <Box component="span" sx={{ fontSize: FS.sm, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{(counts.byCat[k] ?? 0).toLocaleString()}</Box>
+              {on && <Check sx={{ fontSize: 16, color: m.color }} />}
+            </MenuItem>
+          );
+        })}
+      </Menu>
+    </>
+  );
+}
+
+export default function ContractNav({ scope, category, stage, onScope, onCategory, onStage, counts, showUngrouped = true, isMobile = false, yearText = "", searchBox = null, mobileFilters = null, filterCount = 0, onOpenFilter, categoryInTitle = false }) {
   const cats = ["contracts", "general", "project", ...(showUngrouped ? ["ungrouped"] : []), "all"];
   const stages = stagesFor(scope, category);
   const closed = scope === "closed";
@@ -171,9 +213,9 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
       {isMobile && (
         <Box sx={MOBILE_GUTTER}>
           {searchBox}
-          <MobileStatusPills value={closed ? (stage === "expired" ? "expired" : stage === "renewed" || stage === "declined" ? stage : "done") : ["overdue", "expiring"].includes(stage) ? stage : "active"}
+          <MobileStatusPills value={closed ? (stage === "expired" ? "expired" : stage === "renewed" || stage === "declined" ? stage : "done") : ["overdue", "expiring", "new"].includes(stage) ? stage : "active"}
             onChange={(v) => {
-              if (["overdue", "expiring", "renewing"].includes(v)) { if (closed) onScope("active"); onStage(v); return; }
+              if (["overdue", "expiring", "renewing", "new"].includes(v)) { if (closed) onScope("active"); onStage(v); return; }
               if (v === "active") { if (closed) onScope("active"); onStage("open"); return; }
               scopes.find((o) => o.k === v)?.go();
             }}
@@ -183,12 +225,13 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
               ...(isContractish(category) ? [
                 { value: "overdue", label: "เลยกำหนด", count: counts.byStage.overdue ?? 0, alert: true },
                 { value: "expiring", label: "ใกล้หมดอายุ", count: counts.byStage.expiring ?? 0, alert: true },
+                { value: "new", label: "เพิ่มใหม่", count: counts.byStage.new ?? 0 },
               ].filter((x) => x.count > 0 || stage === x.value) : []),
               ...scopes.slice(1).filter((o) => o.n > 0 || o.on).map((o) => ({ value: o.k, label: o.short, count: o.n })),
             ]} />
         </Box>
       )}
-      {isMobile && (
+      {isMobile && !categoryInTitle && (
         <Box sx={MOBILE_GUTTER}>
           <MobileFilterRow count={filterCount} onOpen={onOpenFilter}>
             <MobileFilterPill label={`${CATEGORY_META[category]?.label} ${(counts.byCat[category] ?? 0).toLocaleString()}`} onClick={(e) => setCatMenu(e.currentTarget)} />

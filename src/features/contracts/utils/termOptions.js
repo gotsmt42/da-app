@@ -31,3 +31,32 @@ export const optionsWith = (list, cur) => {
   if (v && !all.includes(v)) all.push(v);
   return all.every((x) => /^\d+(\.\d+)?$/.test(x)) ? all.sort((a, b) => Number(a) - Number(b)) : all;
 };
+
+/**
+ * เงื่อนไขตัวเลขในสัญญา จัดเป็นหมวด — ป้ายภาษาง่าย + หน่วย + ข้อที่อ้างถึง (แสดงแยกกัน อ่านง่าย)
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ทำให้ดูง่าย อ่านง่ายกว่านี้") เดิมช่องเรียง 3 คอลัมน์ ป้ายยาวมีเลขข้อปน
+ */
+export const TERM_GROUPS = [
+  { title: "การเข้าบริการ", items: [
+    { k: "respHoursBkk", label: "เข้าแก้ไขเมื่อระบบขัดข้อง — กรุงเทพฯ", unit: "ชม.", ref: "ข้อ 3.9" },
+    { k: "respHoursUp", label: "เข้าแก้ไขเมื่อระบบขัดข้อง — ต่างจังหวัด", unit: "ชม.", ref: "ข้อ 3.9" },
+    { k: "quoteDays", label: "เสนอราคาเปลี่ยนอะไหล่ภายใน", unit: "วันทำการ", ref: "ข้อ 3.8" },
+    { k: "partsDays", label: "จัดหาอุปกรณ์ที่ต้องนำเข้าภายใน", unit: "วัน", ref: "ข้อ 7" },
+  ] },
+  { title: "การรับประกัน", items: [
+    { k: "warrantyMonths", label: "รับประกันผลงาน", unit: "เดือน", ref: "ข้อ 9" },
+    { k: "defectDays", label: "แก้ไขข้อบกพร่องหลังได้รับแจ้ง", unit: "วัน", ref: "ข้อ 9" },
+  ] },
+  { title: "ค่าปรับ", items: [
+    { k: "respFine", label: "เข้าแก้ไขช้ากว่ากำหนด", unit: "บาท/วัน", ref: "ข้อ 3.9", money: true },
+    { k: "delayFine", label: "ส่งงานช้ากว่ากำหนด", unit: "บาท/วัน", ref: "ข้อ 11", money: true },
+    { k: "fineCapPct", label: "ค่าปรับรวมไม่เกิน (ของมูลค่าสัญญา)", unit: "%", ref: "ข้อ 11" },
+  ] },
+  { title: "การผิดสัญญา และการยกเลิก", items: [
+    { k: "cureDays", label: "ให้เวลาแก้ไขเมื่อผิดสัญญา", unit: "วัน", ref: "ข้อ 15–16" },
+    { k: "cancelNoticeDays", label: "แจ้งยกเลิกสัญญาล่วงหน้า", unit: "วัน", ref: "ข้อ 17" },
+  ] },
+];
+
+/** ป้ายเต็มของเงื่อนไขตัวเลข (ไฟล์ Excel/ข้อความสรุป) — [key, "ป้าย (หน่วย) · ข้อ"] */
+export const TERM_FIELDS = TERM_GROUPS.flatMap((g) => g.items.map((it) => [it.k, `${it.label} (${it.unit}) · ${it.ref}`]));

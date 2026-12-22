@@ -1,5 +1,6 @@
 import { FS, FW, C } from "@/shared/theme";
 import { countUsedRounds, formatRoundLabel, totalRoundsOf } from "@/shared/utils/contractRounds";
+import { prepareContractChoices, bundleTagOf } from "@/shared/utils/contractBundle";
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import SitePhotos from "@/shared/ui/SitePhotos";
@@ -798,6 +799,7 @@ export const getAddEvent = async ({
     if (!contractMap.has(e.contractGroupId)) {
       contractMap.set(e.contractGroupId, {
         key: e.contractGroupId,
+        contractBundleId: e.contractBundleId || "",
         company: e.company || "",
         site: e.site || "",
         system: e.system || "",
@@ -818,16 +820,21 @@ export const getAddEvent = async ({
         visits: [],
       });
     }
-    contractMap.get(e.contractGroupId).visits.push(e);
+    const cm = contractMap.get(e.contractGroupId);
+    if (!cm.contractBundleId && e.contractBundleId) cm.contractBundleId = e.contractBundleId;
+    cm.visits.push(e);
   });
   // ✅ นับจาก "จำนวนครั้งที่ไม่ซ้ำกัน" (countUsedRounds) ไม่ใช่นับจำนวน document ดิบ — ครั้งที่เข้างาน
   // ไม่ต่อเนื่อง (เว้นช่วงแล้วกลับมาเข้าอีก) จะมีหลาย document ต่อ 1 ครั้ง นับตรงๆ จะเกินจริง
   contractMap.forEach((c) => {
     c.usedVisits = countUsedRounds(c.visits);
   });
-  const contractList = [...contractMap.values()].sort((a, b) =>
+  // 🧩 (22 ธ.ค. 2569) สัญญาหลายระบบ — แต่ละระบบเป็นตัวเลือกของตัวเอง (ครั้งที่นับแยกระบบ) · ติดป้าย "ระบบ i/N" · อยู่ติดกัน
+  const contractList = prepareContractChoices([...contractMap.values()].sort((a, b) =>
     (a.company || "").localeCompare(b.company || "", "th") || (a.site || "").localeCompare(b.site || "", "th")
-  );
+  ));
+  // "ระบบ CCTV" · สัญญาหลายระบบ = "ระบบ CCTV (ระบบที่ 2 จาก 2 ในสัญญานี้)" — ครั้งที่/จำนวนที่เหลือ = ของระบบนั้นเท่านั้น
+  const sysOf = (c) => `ระบบ ${c.system || "ไม่ระบุ"}${bundleTagOf(c) ? ` (${bundleTagOf(c)} ในสัญญานี้)` : ""}`;
   // ✅ ช่างเลือกได้แค่สัญญาของตัวเองเท่านั้น — ผู้ใช้ต้องการให้เป็นสิทธิ์ของ "ผู้รับผิดชอบ" โดยเฉพาะแล้ว
   // (ไม่ใช่ "ทีมที่เข้างาน" เหมือนเดิมอีกต่อไป — หัวหน้าทีมเข้างานไม่มีสิทธิ์ค้นหา/เพิ่มครั้งใหม่ในสัญญา
   // ที่ตัวเองไม่ได้เป็นผู้รับผิดชอบ) — ใช้ "ผู้รับผิดชอบตัวจริง" (fallback ไปที่ resPerson/team เฉพาะครั้ง
@@ -894,7 +901,7 @@ export const getAddEvent = async ({
   // ที่ครบจำนวนครั้งแล้วออกไปแล้ว) ไม่ต้องกันด้วย disabled อีกชั้นเพราะไม่มีตัวไหนครบแล้วหลงเหลืออยู่
   const contractOpts = selectableContracts
     .map((c) => {
-      const label = `${escapeHtml(contractDisplayName(c))} · ${escapeHtml(c.title)} (${c.contractNo ? escapeHtml(c.contractNo) : "ไม่มีเลขที่"})`;
+      const label = `${escapeHtml(contractDisplayName(c))} · ${escapeHtml(c.title)} · ${escapeHtml(sysOf(c))} (${c.contractNo ? escapeHtml(c.contractNo) : "ไม่มีเลขที่"})`;
       return `<option value="${c.key}">${label}</option>`;
     })
     .join("");
@@ -1575,10 +1582,10 @@ export const getAddEvent = async ({
             return `<button type="button" class="ae-sheet-item${c.key === cur ? " is-cur" : ""}" data-key="${escapeHtml(c.key)}">
               <span class="ae-si-body">
                 <span class="ae-sheet-item-main">${escapeHtml(contractDisplayName(c))}</span>
-                <span class="ae-si-line">${escapeHtml([c.title, c.system, c.contractNo].filter(Boolean).join(" · "))}</span>
+                <span class="ae-si-line">${escapeHtml([c.title, sysOf(c), c.contractNo].filter(Boolean).join(" · "))}</span>
                 ${c.responsiblePerson ? `<span class="ae-si-line">ผู้รับผิดชอบ ${escapeHtml(c.responsiblePerson)}</span>` : ""}
               </span>
-              <span class="ae-si-left" title="${nx ? `ครั้งถัดไป ${nx}/${c.visitCount}` : ""}">เหลือ ${left}</span>
+              <span class="ae-si-left" title="${nx ? `ครั้งถัดไป ${nx}/${c.visitCount}` : ""}">เหลือ ${left}/${c.visitCount} ครั้ง</span>
               <span class="tt-si-radio" aria-hidden="true"></span>
             </button>`;
           }).join("")}</div>` : `<div class="ae-sheet-empty">ไม่พบสัญญาที่ตรงกับ “${escapeHtml(input.value)}”</div>`;
@@ -1605,7 +1612,7 @@ export const getAddEvent = async ({
       pickSelect?.addEventListener("change", () => {
         const c = contractMap.get(pickSelect.value);
         if (pickBtnTxt && c) {
-          pickBtnTxt.innerHTML = `<b>${escapeHtml(contractDisplayName(c))}</b><small>${escapeHtml([c.title, c.system, c.contractNo].filter(Boolean).join(" · "))}</small><span class="ae-cpick-meta"><span class="ae-sheet-badge">เหลือ ${c.visitCount - c.usedVisits} ครั้ง</span>${c.responsiblePerson ? `<span>ผู้รับผิดชอบ ${escapeHtml(c.responsiblePerson)}</span>` : ""}</span>`;
+          pickBtnTxt.innerHTML = `<b>${escapeHtml(contractDisplayName(c))}</b><small>${escapeHtml([c.title, sysOf(c), c.contractNo].filter(Boolean).join(" · "))}</small><span class="ae-cpick-meta"><span class="ae-sheet-badge">เหลือ ${c.visitCount - c.usedVisits} ครั้ง</span>${c.responsiblePerson ? `<span>ผู้รับผิดชอบ ${escapeHtml(c.responsiblePerson)}</span>` : ""}</span>`;
           pickBtnTxt.parentElement.classList.add("is-set");
         }
       });
@@ -1657,7 +1664,8 @@ export const getAddEvent = async ({
         let defaultOpen = null;
         const rounds = Array.from({ length: c.visitCount }, (_, i) => i + 1);
         roundGrid.innerHTML = rounds.map((n) => {
-          const scheduled = c.visits.find((v) => !v.unscheduled && Number(v.time) === n);
+          // 🧩 ครั้งที่ของ "ระบบนี้" เท่านั้น (c.visits = งานของ contractGroupId นี้) · ต้องมีวันที่จริงถึงนับว่าลงแล้ว
+          const scheduled = c.visits.find((v) => !v.unscheduled && (v.start || v.date) && Number(v.time) === n);
           if (scheduled) {
             const dateLabel = formatThai(moment(scheduled.start || scheduled.date), "DD MMM YY");
             return `<button type="button" class="ae-round-chip ae-round-chip--scheduled" data-round="${n}" data-extend="1" title="ลงตารางแล้ว — ${dateLabel} · กดเพื่อเพิ่มวันที่ไม่ต่อเนื่องให้ครั้งนี้"><b>ครั้งที่ ${n}</b><small>ลงแล้ว ${formatThai(moment(scheduled.start || scheduled.date), "D MMM YY")}</small></button>`;
@@ -1692,7 +1700,7 @@ export const getAddEvent = async ({
         if (!c) { contractPickInfo.style.display = "none"; renderRoundGrid(null); return; }
         contractPickInfo.innerHTML = `
           <div><b>${escapeHtml(contractDisplayName(c))}</b></div>
-          <div class="ae-cpi-sub">${escapeHtml(c.title)} · ${escapeHtml(c.system)}${c.contractNo ? ` · เลขที่สัญญา ${escapeHtml(c.contractNo)}` : ""}<span class="ae-cpi-badge">เหลือ ${c.visitCount - c.usedVisits} ครั้ง</span></div>
+          <div class="ae-cpi-sub">${escapeHtml(c.title)} · ${escapeHtml(sysOf(c))}${c.contractNo ? ` · เลขที่สัญญา ${escapeHtml(c.contractNo)}` : ""}<span class="ae-cpi-badge">เหลือ ${c.visitCount - c.usedVisits} ครั้ง</span></div>
           <div class="ae-cpi-sub">หัวหน้าทีมเข้างานเดิม: ${c.team ? escapeHtml(c.team) : "ไม่ระบุ"}${c.responsiblePerson ? ` · ผู้รับผิดชอบ: ${escapeHtml(c.responsiblePerson)}` : ""}</div>
         `;
         contractPickInfo.style.display = "block";

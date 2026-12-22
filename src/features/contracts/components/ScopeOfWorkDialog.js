@@ -36,6 +36,8 @@ import { DURATIONS, FREQS } from "../utils/termOptions";
 import {
   buildScopeDefaults, checkScope, generateScopePdf, visitsOf, contractRespHours, defaultPlanFor, DEFAULT_SERVICES, SOW_REQUIRED,
 } from "../utils/scopeOfWorkPdf";
+import { docExportsFor } from "../utils/contractDocExport";
+import { QuotationLink } from "./QuotationPicker";
 
 const ACCENT = C.blue;
 const fieldSx = { bgcolor: C.white };
@@ -105,7 +107,8 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
   const noLocked = Boolean(doc) || Boolean(String(c?.contractNo || "").trim());
   const n = form ? visitsOf(form) : 0;
 
-  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }));
+  // พิมพ์เลขที่ใบเสนอราคาเอง = เลิกผูกใบเดิมในระบบ (กันผูกผิดใบ)
+  const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v, ...(k === "quotationNo" && f.quotationDocId ? { quotationDocId: "" } : {}) }));
   // ⚡ ตัวตั้งค่าแผนที่ไม่เปลี่ยนตัวตน → ตารางแผน (memo) ไม่วาดใหม่ทั้งชุดเมื่อพิมพ์ช่องอื่น · รับ updater ได้
   const setPlan = useCallback((v) => setForm((f) => ({ ...f, plan: typeof v === "function" ? v(f.plan || []) : v })), []);
   const setList = (k, fn) => setForm((f) => ({ ...f, [k]: fn([...(f[k] || [])]) }));
@@ -128,7 +131,9 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
     <Button size="small" startIcon={<Add />} onClick={onClick} sx={{ ...OUTLINE_BTN_SX, alignSelf: "flex-start" }}>{label}</Button>
   );
 
-  const buildPdf = (f) => generateScopePdf({ jsPDF, thSarabunFont, form: f, mode: "blob" });
+  // ฟอร์มของไฟล์ที่กำลังแสดง — ปุ่ม Word/Excel ออกจากข้อมูลชุดเดียวกับ PDF ที่เห็น
+  const previewFormRef = useRef(null);
+  const buildPdf = (f) => { previewFormRef.current = f; return generateScopePdf({ jsPDF, thSarabunFont, form: f, mode: "blob" }); };
   const handlePreview = () => {
     setShowCheck(true);
     if (check.errors.length) { document.querySelector("[data-sow-top]")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
@@ -242,7 +247,7 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
               </Stack>
             )}
 
-            <FoldSection step={1} title="ข้อมูลเอกสาร" defaultOpen alert={showCheck && ["contractNo", "projectName", "employerName", "systemName", "durationText", "visitsPerYear"].some((k) => missing.has(k))}
+            <FoldSection step={1} title="ข้อมูลสัญญาและโครงการ" defaultOpen alert={showCheck && ["contractNo", "projectName", "employerName", "systemName", "durationText", "visitsPerYear"].some((k) => missing.has(k))}
               summary={[form.contractNo, form.projectName, form.durationText, n && `ปีละ ${n} ครั้ง`].filter(Boolean).join(" · ")}>
               <Stack spacing={1.75}>
                 {row(field("contractNo", "เลขที่สัญญา", { disabled: noLocked, helperText: doc ? "เลขที่เดิม แก้ไม่ได้" : noLocked ? "ตามข้อมูลสัญญา" : "ยังไม่มีเลขในระบบ" }), dateField("issueDate", "วันที่ออกเอกสาร"))}
@@ -271,11 +276,15 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
                     </TextField>,
                   );
                 })()}
-                {field("quotationNo", "อ้างอิงใบเสนอราคา (ไม่บังคับ)")}
+                <Box>
+                  {field("quotationNo", "อ้างอิงใบเสนอราคา (ไม่บังคับ)")}
+                  {/* 🔗 (22 ธ.ค. 2569 ผู้ใช้: "หน้า scope ด้วยนะให้อิงใบเสนอราคาในระบบได้") */}
+                  <QuotationLink form={form} setForm={setForm} editable={editable} dateKey="" />
+                </Box>
               </Stack>
             </FoldSection>
 
-            <FoldSection step={2} title="อุปกรณ์ในระบบ (ข้อ 1.1)" alert={showCheck && !(form.equipment || []).some((e) => String(e.name || "").trim())}
+            <FoldSection step={2} title="อุปกรณ์ที่ดูแลในโครงการ" alert={showCheck && !(form.equipment || []).some((e) => String(e.name || "").trim())}
               summary={`${(form.equipment || []).filter((e) => String(e.name || "").trim()).length} รายการ${form.buildingInfo ? ` · ${form.buildingInfo}` : ""}`}>
               <Stack spacing={1.25}>
                 {(form.equipment || []).map((e, i) => (
@@ -296,7 +305,7 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={3} title="การบริการบำรุงรักษา (ข้อ 1.2)" summary={`${(form.services || []).filter((s) => String(s || "").trim()).length} รายการ`}
+            <FoldSection step={3} title="งานบริการที่รวมในสัญญา" summary={`${(form.services || []).filter((s) => String(s || "").trim()).length} บริการ`}
               action={<Button size="small" startIcon={<Reset />} onClick={() => set("services")([...DEFAULT_SERVICES])} sx={{ textTransform: "none" }}>ค่ามาตรฐาน</Button>}>
               <Typography sx={{ mb: 1.25, fontSize: FS.xs, color: MUTED }}>4 รายการ = แผนผังวงจรบริการในเอกสาร · พิมพ์แบบ “ข้อความไทย (English)”</Typography>
               <Stack spacing={1.25}>
@@ -313,14 +322,14 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={4} title="แผนการบำรุงรักษา (ข้อ 2)" alert={showCheck && !(form.plan || []).length}
-              summary={`${(form.plan || []).length} หัวข้อ · ${(form.plan || []).reduce((sum, g) => sum + (g.items || []).length, 0)} รายการ · ปีละ ${n || "?"} ครั้ง`}
+            <FoldSection step={4} title="รายการตรวจในแต่ละครั้งที่เข้าบำรุงรักษา" alert={showCheck && !(form.plan || []).length}
+              summary={`${(form.plan || []).length} หมวด · ${(form.plan || []).reduce((sum, g) => sum + (g.items || []).length, 0)} รายการตรวจ · เข้าปีละ ${n || "?"} ครั้ง`}
               action={<Button size="small" startIcon={<Reset />} onClick={() => set("plan")(defaultPlanFor(c.system))} sx={{ textTransform: "none" }}>แผนมาตรฐาน</Button>}>
               <ScopePlanEditor plan={form.plan || []} visits={n} onChange={setPlan} />
             </FoldSection>
 
-            <FoldSection step={5} title="การบริการฉุกเฉิน (ข้อ 3)" alert={showCheck && missing.has("emergencyHours")}
-              summary={form.emergencyHours ? `เข้าดำเนินการภายใน ${form.emergencyHours} ชม.` : "ยังไม่ระบุ"}>
+            <FoldSection step={5} title="เรียกช่างกรณีฉุกเฉิน" alert={showCheck && missing.has("emergencyHours")}
+              summary={form.emergencyHours ? `ช่างเข้าถึงภายใน ${form.emergencyHours} ชม. หลังรับแจ้ง` : "ยังไม่ระบุ"}>
               <Stack spacing={1.75}>
                 {field("emergencyHours", "เข้าดำเนินการภายใน (ชั่วโมง)", { type: "number", inputProps: { min: 1 },
                   helperText: respInContract ? `ตามสัญญา ${respInContract} ชม. — ไม่ควรนานกว่านี้` : "ยังไม่มีเอกสารสัญญา — ใช้ค่ามาตรฐานของสัญญา" })}
@@ -349,6 +358,7 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
         issued={issued}
         docNumber={doc?.docNumber || form?.contractNo}
         pagesView
+        exports={issued ? docExportsFor("scope", previewFormRef.current) : null}
         confirmLabel={doc ? "บันทึกการแก้ไข" : "ยืนยันออก Scope of Work"}
         headerSub={!issued ? (doc ? `เลขที่เดิม ${doc.docNumber} · ยังไม่บันทึกจนกว่าจะยืนยัน` : "ยังไม่ออกจนกว่าจะยืนยัน · ตรวจทุกหน้าก่อน") : undefined}
         busy={busy} error={previewOpen ? error : ""}

@@ -167,7 +167,7 @@ export const buildScopeDefaults = (c, { customer = null, quote = null, saved = n
     issueDate: ymd(today),
     projectName: str(cd.projectName || c?.site || customer?.cSite),
     employerName: str(cd.employerName || c?.company || customer?.cCompany),
-    systemName: str(cd.systemName) || systemThaiName(c?.system),
+    systemName: str(cd.systemName) || (c?.bundleSystems?.length > 1 ? c.bundleSystems.map((s) => systemThaiName(s.system)).filter(Boolean).join(" · ") : systemThaiName(c?.system)),
     systemEn: systemEnName(c?.system),
     systemAbbr: systemAbbr(c?.system),
     startDate: start,
@@ -176,6 +176,8 @@ export const buildScopeDefaults = (c, { customer = null, quote = null, saved = n
     visitsPerYear: perYear ? String(perYear) : "",
     intervalMonths: perYear && 12 % perYear === 0 ? String(12 / perYear) : interval ? String(interval) : "",
     quotationNo: str(cd.quotationNo || c?.quotationNo || quote?.quotationNo),
+    // 🔗 ใบเสนอราคาในระบบที่ผูกไว้ (ยกจากสัญญาถ้าเลขที่มาจากสัญญา) — ว่าง = ลองผูกให้เองจากเลขที่
+    quotationDocId: cd.quotationNo && cd.quotationDocId !== "-" ? str(cd.quotationDocId) : "",
     contractorName: ISSUER.nameTh,
     equipment: defaultEquipmentFor(c?.system),
     buildingInfo: "",
@@ -242,12 +244,52 @@ export const marksOf = (item, n) => {
   return Array.from({ length: n }, () => "check");
 };
 
-const freqText = (f) => {
+export const freqText = (f) => {
   const n = visitsOf(f); const iv = num(f.intervalMonths);
   // อ่านง่าย: "ปีละ 4 ครั้ง (ทุก 3 เดือน)" · ปีละครั้งเดียวไม่ต้องวงเล็บ
   if (!n) return iv ? `ทุก ${iv} เดือน` : "-";
   if (!iv || iv >= 12) return `ปีละ ${n} ครั้ง`;
   return `ปีละ ${n} ครั้ง (${iv === 1 ? "ทุกเดือน" : `ทุก ${iv} เดือน`})`;
+};
+
+/**
+ * ถ้อยคำของเอกสาร (ชุดเดียว ใช้ทั้ง PDF / Word / Excel — แก้ที่เดียว ไฟล์ทุกแบบตรงกัน)
+ */
+export const scopeTexts = (f) => {
+  const abbr = f.systemAbbr ? ` (${f.systemAbbr})` : "";
+  const n = visitsOf(f);
+  const iv = num(f.intervalMonths);
+  const period = f.startDate && f.endDate ? `ตั้งแต่ ${thaiDateFull(f.startDate)} ถึง ${thaiDateFull(f.endDate)}` : "";
+  return {
+    title: "ขอบเขตการดำเนินงาน (Scope of Work)",
+    subtitle: `การบำรุงรักษา${f.systemName}เชิงป้องกัน${abbr} ระยะเวลา ${f.durationText}`,
+    info: [
+      ["โครงการ", f.projectName],
+      ["ผู้ว่าจ้าง", f.employerName],
+      ["สัญญาเลขที่", [str(f.contractNo), str(f.quotationNo) && `(อ้างอิงใบเสนอราคาเลขที่ ${str(f.quotationNo)})`].filter(Boolean).join("  ")],
+      ["ระยะเวลาสัญญา", [f.durationText, period].filter(Boolean).join("  ")],
+      ["การเข้าบำรุงรักษา", freqText(f)],
+    ],
+    h1: ["1.", "ขอบเขตการดำเนินการ", "Scope of Works"],
+    scope: `${f.contractorName} จะดำเนินการบำรุงรักษา${f.systemName}เชิงป้องกัน${abbr} ที่ติดตั้งอยู่ ณ โครงการ ${f.projectName} ให้สามารถใช้งานได้ตามปกติอย่างเต็มประสิทธิภาพ โดยจัดให้มีช่างผู้ชำนาญงานพร้อมเครื่องมือและอุปกรณ์ที่ทันสมัย เข้าตรวจสอบระบบเป็นประจำ${iv ? `ทุก ${iv} เดือน` : ""} รวม ${n} ครั้งต่อปี ตลอดระยะเวลา ${f.durationText} ตามขอบเขตการดำเนินการดังต่อไปนี้`,
+    h11: ["1.1", "อุปกรณ์ในระบบที่ใช้ในโครงการ"],
+    h12: ["1.2", `การบริการบำรุงรักษา${f.systemName}`],
+    h2: ["2.", `แผนการดำเนินการบำรุงรักษา${f.systemName}`, "Preventive Maintenance Planning"],
+    h3: ["3.", "การบริการฉุกเฉิน", "Emergency Service"],
+    emergency: [
+      `${f.contractorName} จัดให้มีการบริการฉุกเฉินนอกเหนือจากการบริการตามกำหนดการปกติ โดยโครงการฯ สามารถเรียกใช้บริการฉุกเฉินได้ตลอดระยะเวลาที่สัญญามีผลบังคับใช้`,
+      `เมื่อได้รับแจ้งอย่างเป็นทางการจากเจ้าหน้าที่ของโครงการฯ กรณีตู้ควบคุมเกิดปัญหาจนระบบไม่สามารถใช้งานได้ บริษัทฯ จะจัดส่งเจ้าหน้าที่เข้าดำเนินการภายใน ${num(f.emergencyHours)} ชั่วโมง หลังจากได้รับแจ้ง${str(f.emergencyExclude) ? ` ${str(f.emergencyExclude)}` : ""}`,
+    ],
+    footer: `Scope of Work · สัญญาเลขที่ ${f.contractNo} · ${f.projectName}`,
+    fileName: `Scope of Work ${f.contractNo} ${f.projectName || ""}`.trim(),
+  };
+};
+/** คำอธิบายสัญลักษณ์ใต้ตารางแผน (ข้อความหลังเครื่องหมาย ✓) */
+export const planLegend = (f) => {
+  const n = visitsOf(f) || 1;
+  const hasRot = n >= 2 && (f.plan || []).some((g) => str(g.title) && (g.items || []).some((it) => it.freq === "rotate" && str(it.text)));
+  const p0 = rotatePercents(n)[0];
+  return `= ดำเนินการในครั้งนั้น${hasRot ? `      ${p0}% = ตรวจสอบหมุนเวียนครั้งละประมาณ ${p0}% ของจำนวนอุปกรณ์ทั้งหมด ครบ 100% ภายในรอบ ${n} ครั้ง` : ""}`;
 };
 
 // ── วาด PDF ────────────────────────────────────────────────────────────────
@@ -356,6 +398,7 @@ const drawServiceCycle = (doc, { services, f, ensure, getY, head, headH = 0 }) =
 export const generateScopePdf = ({ jsPDF, thSarabunFont, form: f, mode = "blob" }) => {
   const doc = createDocument(jsPDF, thSarabunFont);
   const n = visitsOf(f) || 1;
+  const T = scopeTexts(f);
   const ink = (c = INK) => doc.setTextColor(c[0], c[1], c[2]);
   const body = (bold = false, size = FS_BODY) => { setBold(doc, bold); doc.setFontSize(size); ink(); };
   let y = 0;
@@ -389,23 +432,16 @@ export const generateScopePdf = ({ jsPDF, thSarabunFont, form: f, mode = "blob" 
   startPage();
   // ชื่อเอกสาร
   body(true, 20);
-  doc.text("ขอบเขตการดำเนินงาน (Scope of Work)", 105, y + 2, { align: "center" });
+  doc.text(T.title, 105, y + 2, { align: "center" });
   y += 9;
   body(true, 15);
-  wrapParagraph(doc, spaceThaiLatin(`การบำรุงรักษา${f.systemName}เชิงป้องกัน${f.systemAbbr ? ` (${f.systemAbbr})` : ""} ระยะเวลา ${f.durationText}`), CW, CW)
+  wrapParagraph(doc, spaceThaiLatin(T.subtitle), CW, CW)
     .forEach((ln) => { doc.text(ln, 105, y, { align: "center" }); y += 6.4; });
   y += 1.5;
 
   // กล่องข้อมูลสัญญา (2 คอลัมน์)
   // ข้อมูลสัญญา: อ่านบนลงล่างคอลัมน์เดียว ป้ายชัด ไม่มีคำซ้ำ
-  const period = f.startDate && f.endDate ? `ตั้งแต่ ${thaiDateFull(f.startDate)} ถึง ${thaiDateFull(f.endDate)}` : "";
-  const info = [
-    ["โครงการ", f.projectName],
-    ["ผู้ว่าจ้าง", f.employerName],
-    ["สัญญาเลขที่", [str(f.contractNo), str(f.quotationNo) && `(อ้างอิงใบเสนอราคาเลขที่ ${str(f.quotationNo)})`].filter(Boolean).join("  ")],
-    ["ระยะเวลาสัญญา", [f.durationText, period].filter(Boolean).join("  ")],
-    ["การเข้าบำรุงรักษา", freqText(f)],
-  ];
+  const info = T.info;
   {
     // ตารางข้อมูล 2 ช่อง: ป้าย (พื้นเทาอ่อน) | ค่า — แถวสูงเท่ากัน เส้นแบ่งบาง ข้อความกึ่งกลางแถว
     const labW = 36; const padX = 3; const valW = CW - labW - padX * 2; const LHI = 5.6; const ROW = 7.6;
@@ -431,10 +467,10 @@ export const generateScopePdf = ({ jsPDF, thSarabunFont, form: f, mode = "blob" 
   }
 
   // 1) ขอบเขตการดำเนินการ
-  heading("1.", "ขอบเขตการดำเนินการ", "Scope of Works");
-  para(`${f.contractorName} จะดำเนินการบำรุงรักษา${f.systemName}เชิงป้องกัน${f.systemAbbr ? ` (${f.systemAbbr})` : ""} ที่ติดตั้งอยู่ ณ โครงการ ${f.projectName} ให้สามารถใช้งานได้ตามปกติอย่างเต็มประสิทธิภาพ โดยจัดให้มีช่างผู้ชำนาญงานพร้อมเครื่องมือและอุปกรณ์ที่ทันสมัย เข้าตรวจสอบระบบเป็นประจำ${num(f.intervalMonths) ? `ทุก ${num(f.intervalMonths)} เดือน` : ""} รวม ${visitsOf(f)} ครั้งต่อปี ตลอดระยะเวลา ${f.durationText} ตามขอบเขตการดำเนินการดังต่อไปนี้`, { x0: LM + 12.7 });
+  heading(...T.h1);
+  para(T.scope, { x0: LM + 12.7 });
   y += 3;
-  sub("1.1", "อุปกรณ์ในระบบที่ใช้ในโครงการ");
+  sub(...T.h11);
   {
     const eq = (f.equipment || []).filter((e) => str(e.name));
     const noW = 10; const qtyW = 26; const nameW = CW - 4 - noW - qtyW; const x0 = LM + 4;
@@ -458,7 +494,7 @@ export const generateScopePdf = ({ jsPDF, thSarabunFont, form: f, mode = "blob" 
   }
   y += 3;
   const svc = (f.services || []).filter(str);
-  const head12 = () => sub("1.2", `การบริการบำรุงรักษา${f.systemName}`);
+  const head12 = () => sub(...T.h12);
   if (svc.length === 4) {
     y = drawServiceCycle(doc, { services: svc.map(splitService), f, ensure, getY: () => y, head: () => { head12(); y += 1; }, headH: LH + 1 }) + 2;
   } else head12();
@@ -472,7 +508,7 @@ export const generateScopePdf = ({ jsPDF, thSarabunFont, form: f, mode = "blob" 
   });
   // 2) แผนการบำรุงรักษา (ตาราง) — ขึ้นหน้าใหม่เสมอ (ตารางเริ่มต้นหน้า อ่านต่อเนื่อง ไม่ค้างครึ่งหัวข้อท้ายหน้าแรก)
   newPage();
-  heading("2.", `แผนการดำเนินการบำรุงรักษา${f.systemName}`, "Preventive Maintenance Planning");
+  heading(...T.h2);
   {
     const noW = 13;
     const vW = n <= 4 ? 11 : n <= 6 ? 9.5 : Math.max(6.4, 60 / n);
@@ -537,22 +573,20 @@ export const generateScopePdf = ({ jsPDF, thSarabunFont, form: f, mode = "blob" 
     closeSeg();
     y += 4.5;
     // คำอธิบายสัญลักษณ์
-    const hasRot = n >= 2 && groups.some((g) => (g.items || []).some((it) => it.freq === "rotate" && str(it.text)));
     ensure(6);
     check(LM + 2.2, y - 0.6);
     body(false, 12); ink(SUB);
-    const p0 = rotatePercents(n)[0];
-    doc.text(`= ดำเนินการในครั้งนั้น${hasRot ? `      ${p0}% = ตรวจสอบหมุนเวียนครั้งละประมาณ ${p0}% ของจำนวนอุปกรณ์ทั้งหมด ครบ 100% ภายในรอบ ${n} ครั้ง` : ""}`, LM + 5.5, y);
+    doc.text(planLegend(f), LM + 5.5, y);
     ink();
     y += 9;
   }
 
   // 3) การบริการฉุกเฉิน
   ensure(LH * 6);
-  heading("3.", "การบริการฉุกเฉิน", "Emergency Service");
-  para(`${f.contractorName} จัดให้มีการบริการฉุกเฉินนอกเหนือจากการบริการตามกำหนดการปกติ โดยโครงการฯ สามารถเรียกใช้บริการฉุกเฉินได้ตลอดระยะเวลาที่สัญญามีผลบังคับใช้`, { x0: LM + 12.7 });
+  heading(...T.h3);
+  para(T.emergency[0], { x0: LM + 12.7 });
   y += 2;
-  para(`เมื่อได้รับแจ้งอย่างเป็นทางการจากเจ้าหน้าที่ของโครงการฯ กรณีตู้ควบคุมเกิดปัญหาจนระบบไม่สามารถใช้งานได้ บริษัทฯ จะจัดส่งเจ้าหน้าที่เข้าดำเนินการภายใน ${num(f.emergencyHours)} ชั่วโมง หลังจากได้รับแจ้ง${str(f.emergencyExclude) ? ` ${str(f.emergencyExclude)}` : ""}`, { x0: LM + 12.7 });
+  para(T.emergency[1], { x0: LM + 12.7 });
 
   // ท้ายกระดาษทุกหน้า
   const pages = doc.getNumberOfPages();
@@ -560,11 +594,11 @@ export const generateScopePdf = ({ jsPDF, thSarabunFont, form: f, mode = "blob" 
     doc.setPage(p);
     doc.setDrawColor(LINE[0], LINE[1], LINE[2]); doc.setLineWidth(0.2); doc.line(LM, 297 - 13, 210 - RM, 297 - 13);
     setBold(doc, false); doc.setFontSize(10.5); ink(SUB);
-    doc.text(spaceThaiLatin(`Scope of Work · สัญญาเลขที่ ${f.contractNo} · ${f.projectName}`), LM, 297 - 8.5);
+    doc.text(spaceThaiLatin(T.footer), LM, 297 - 8.5);
     doc.text(`หน้า ${p} / ${pages}`, 210 - RM, 297 - 8.5, { align: "right" });
   }
   ink();
-  return outputDocument(doc, `Scope of Work ${f.contractNo} ${f.projectName || ""}`.trim(), mode);
+  return outputDocument(doc, T.fileName, mode);
 };
 
 /** "1 ปี" → "1 Year" · "18 เดือน" → "18 Months" (ใช้ในบรรทัดภาษาอังกฤษ) */

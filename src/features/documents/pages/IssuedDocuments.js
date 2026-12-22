@@ -20,7 +20,7 @@ import {
   Chip, MenuItem, Menu, Pagination, useMediaQuery, Collapse, Divider, Alert, CircularProgress, Checkbox, TextField, InputAdornment,
 } from "@mui/material";
 import { HistoryEduRounded as HistoryEdu, AssignmentRounded as AssignmentIcon } from "@mui/icons-material";
-import { RefreshRounded as Refresh, TuneRounded as Tune, DescriptionRounded as Description, EventAvailableRounded as EventAvailable, MoreVertRounded as MoreVert, EditNoteRounded as EditNote, OpenInNewRounded as OpenInNew, Inventory2Rounded as Inventory2, VisibilityRounded as Visibility, VisibilityOffRounded as VisibilityOff, EditRounded as EditIcon, FiberNewRounded, DownloadRounded as Download, SwapHorizRounded as SwapHoriz, CloseRounded as CloseIcon, AddRounded, SearchRounded } from "@mui/icons-material";
+import { RefreshRounded as Refresh, TuneRounded as Tune, DescriptionRounded as Description, EventAvailableRounded as EventAvailable, MoreVertRounded as MoreVert, EditNoteRounded as EditNote, OpenInNewRounded as OpenInNew, Inventory2Rounded as Inventory2, VisibilityRounded as Visibility, VisibilityOffRounded as VisibilityOff, EditRounded as EditIcon, FiberNewRounded, DownloadRounded as Download, SwapHorizRounded as SwapHoriz, CloseRounded as CloseIcon, AddRounded, SearchRounded, GridOnRounded } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
 import JobCalendarPicker from "@/shared/ui/JobCalendarPicker";
 import { useHolidays } from "@/features/ot/components/OtDayInfo";
@@ -75,6 +75,16 @@ const pdfGenOf = async (docType) => {
   if (docType === "contract") return (await import("@/features/contracts/utils/contractDocPdf")).generateContractPdf;
   if (docType === "scope") return (await import("@/features/contracts/utils/scopeOfWorkPdf")).generateScopePdf;
   return generateDeliveryNotePdf;
+};
+/**
+ * ✅ (22 ธ.ค. 2569 ผู้ใช้: "หน้านี้ด้วยนะให้ทำได้ง่าย") สัญญา / Scope of Work ดาวน์โหลดเป็น Word / Excel ได้จากหน้านี้
+ *    (เมนู ⋮ ของแถว + ปุ่มในกล่องดูเอกสาร) — สร้างจาก formSnapshot ชุดเดียวกับ PDF · โหลดตัวสร้างไฟล์ตอนกดเท่านั้น
+ */
+const fileExportsOf = (row) => {
+  const form = row?.formSnapshot;
+  if (!CONTRACT_DOC[row?.docType] || !form || !Object.keys(form).length) return null;
+  const go = (i) => async () => (await import("@/features/contracts/utils/contractDocExport")).docExportsFor(row.docType, form)[i].run();
+  return [{ key: "word", label: "Word", run: go(0) }, { key: "excel", label: "Excel", run: go(1) }];
 };
 
 // ✅ สถานะไล่ตามลำดับการใช้งานจริงหลังออกเอกสาร — สีไล่จาก "เพิ่งออก" (เทา) ไปจนถึง "จบแล้ว" (เขียว)
@@ -139,6 +149,21 @@ const IssuedDocuments = () => {
   // 🐛 (26 พ.ย. 2569 ผู้ใช้: "more กดแล้วไปขึ้นมุมจอ") เดิมยึดปุ่มที่กด (anchorEl) — แถวถูกวาดใหม่ตอนเปิดเมนู ปุ่มเดิมหลุดจากหน้า
   //    เมนูจึงเด้งไปมุมซ้ายบน → จำ "ตำแหน่งบนจอ" ของปุ่มแทน (anchorPosition) ไม่ขึ้นกับการวาดใหม่
   const [menu, setMenu] = useState(null); // { pos: {top,left}, row }
+  const [fileBusy, setFileBusy] = useState(""); // กำลังสร้างไฟล์ Word/Excel (key)
+  const downloadFile = async (row, x) => {
+    setFileBusy(x.key);
+    try {
+      const { blob, fileName } = await x.run();
+      saveAs(blob, fileName);
+      setMenu(null);
+    } catch (err) {
+      console.error("สร้างไฟล์ไม่สำเร็จ:", err);
+      setMenu(null);
+      Swal.fire({ title: `สร้างไฟล์ ${x.label} ไม่สำเร็จ`, text: "ลองใหม่อีกครั้ง", icon: "error", confirmButtonColor: ACCENT });
+    } finally {
+      setFileBusy("");
+    }
+  };
   /**
    * ✅ (26 พ.ย. 2569 ผู้ใช้: "ขอเพิ่มเมนูสำหรับออกใบแจ้งงาน ใบส่งมอบงานแยกออกมา ไม่ใช่ออกได้แค่ใน event ของงาน")
    * ออกเอกสารจากหน้านี้ได้เลย: เลือกงานจากปฏิทิน (หรือไม่ผูกงาน — ผู้มีสิทธิ์แก้เอกสาร) → กล่องออกเอกสารตัวเดิม
@@ -815,6 +840,19 @@ const IssuedDocuments = () => {
           </MenuItem>,
           <Divider key="cd0" sx={{ my: 0.5 }} />,
         ]}
+        {menu?.row && menu.row.status !== "cancelled" && fileExportsOf(menu.row) && [
+          ...fileExportsOf(menu.row).map((x) => (
+            <MenuItem key={`x-${x.key}`} disabled={Boolean(fileBusy)} onClick={() => downloadFile(menu.row, x)} sx={{ fontSize: FS.base, py: 1 }}>
+              {fileBusy === x.key ? <CircularProgress size={16} sx={{ mr: 1.4, color: ACCENT }} />
+                : x.key === "word" ? <Description sx={{ fontSize: 18, mr: 1.25, color: C.blueDark }} /> : <GridOnRounded sx={{ fontSize: 18, mr: 1.25, color: C.greenDark }} />}
+              <Box>
+                <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ดาวน์โหลดเป็น {x.label}</Typography>
+                <Typography sx={{ fontSize: FS.xs, color: MUTED }}>{x.key === "word" ? "ไฟล์ .docx แก้ไขต่อได้" : "ไฟล์ .xlsx"}</Typography>
+              </Box>
+            </MenuItem>
+          )),
+          <Divider key="xd" sx={{ my: 0.5 }} />,
+        ]}
         {menu?.row && !CONTRACT_DOC[menu.row.docType] && menu.row.status !== "cancelled" && [
           <MenuItem key="edit" onClick={() => startChangeDoc(menu.row, "edit")} sx={{ fontSize: FS.base, py: 1 }}>
             <EditIcon sx={{ fontSize: 18, mr: 1.25, color: ACCENT }} />
@@ -892,6 +930,7 @@ const IssuedDocuments = () => {
           accent={DOC_TYPE_META[previewRow.docType]?.color || ACCENT}
           preview={preview}
           issued
+          exports={previewRow.status !== "cancelled" ? fileExportsOf(previewRow) : null}
           docNumber={previewRow.docNumber}
           busy={previewBusy}
           onClose={() => { setPreviewRow(null); setPreview(null); }}

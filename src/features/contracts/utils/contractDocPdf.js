@@ -7,7 +7,8 @@
  * ส่วนที่เปลี่ยนตามสัญญา (ช่องในฟอร์ม): เลขที่สัญญา · ระบบ · วันที่/สถานที่ทำสัญญา · ผู้ว่าจ้าง (ชื่อ ผู้มีอำนาจ ที่อยู่)
  *   · ผู้รับจ้าง · โครงการ + ที่ตั้ง · อายุสัญญา เริ่ม–สิ้นสุด · ใบเสนอราคา เลขที่/ลงวันที่ · ปีละกี่ครั้ง
  *   · ตัวเลขในเงื่อนไข (ชั่วโมงเข้าแก้ไข ค่าปรับ รับประกัน ฯลฯ) · ผู้ลงนาม + พยาน 2 ฝ่าย
- * ถ้อยคำที่แก้จากต้นแบบ: “ดังต่อ่ไปนี้” · “สำนักงานแห่งใหญ่” · ข้อ 3.9 “ที่อยู่ของโรงแรม” → “สถานที่ดำเนินการ” · ข้อ 15 “แจ้งให้ว่าจ้าง” → “แจ้งให้ผู้ว่าจ้าง”
+ * ถ้อยคำที่แก้จากต้นแบบ: “โดยและระหว่าง” → “ระหว่าง” (แปลตรงจาก by and between ฟังแปลก — ผู้ใช้ทักเมื่อ 22 ธ.ค. 2569)
+ *   · “ว่าจ้างผู้รับจ้างตกลงรับจ้าง” → “ว่าจ้าง และผู้รับจ้างตกลงรับจ้าง” · คำจำกัดความใช้ “หมายถึง” · “ดังต่อ่ไปนี้” · “สำนักงานแห่งใหญ่” · ข้อ 3.9 “ที่อยู่ของโรงแรม” → “สถานที่ดำเนินการ” · ข้อ 15 “แจ้งให้ว่าจ้าง” → “แจ้งให้ผู้ว่าจ้าง”
  *
  * ⚠️ พิกัดเป็นมิลลิเมตร (A4 210 × 297) · ตัดบรรทัดไทยด้วย wrapParagraph (ตัดตามคำ ไม่ตัดกลางคำ)
  */
@@ -83,6 +84,11 @@ export const signPlaceOf = (f) => {
   if (mode === "custom") return String(f.signPlace || "").trim();
   return [f.projectName, String(f.projectAddress || "").trim() && addrText(f.projectAddress)].filter(Boolean).join(" ");
 };
+/** ["ก","ข","ค"] → "ก ข และ ค" (ตัดชื่อซ้ำ) */
+export const joinThai = (list) => {
+  const xs = [...new Set(list.map((x) => String(x || "").trim()).filter(Boolean))];
+  return xs.length > 1 ? `${xs.slice(0, -1).join(" ")} และ${xs[xs.length - 1]}` : xs[0] || "";
+};
 const juristicWord = (name) => (/^(บริษัท|บจก|ห้างหุ้นส่วน|หจก)/.test(String(name || "").trim()) ? "บริษัท" : "นิติบุคคล");
 
 /**
@@ -104,7 +110,8 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
   const projectName = c?.site || customer?.cSite || "";
   const base = {
     contractNo: c?.contractNo || "",
-    systemName: systemThaiName(c?.system),
+    // 🧩 สัญญาหลายระบบ — ชื่อทุกระบบในสัญญา ("ระบบ ก ระบบ ข และระบบ ค")
+    systemName: c?.bundleSystems?.length > 1 ? joinThai(c.bundleSystems.map((s) => systemThaiName(s.system))) : systemThaiName(c?.system),
     systemClause: SYSTEM_CLAUSE[sysKey(c?.system)] || "",
     signDate: ymd(today),
     projectName,
@@ -122,6 +129,8 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
     durationText: durationOf(start, end),
     quotationNo: c?.quotationNo || quote?.quotationNo || "",
     quotationDate: ymd(quote?.quotationDate),
+    // 🔗 ใบเสนอราคาในระบบ (เอกสารขาย) ที่ผูกไว้ — ว่าง = พิมพ์เลขที่เอง
+    quotationDocId: "",
     visitsPerYear: perYear ? String(perYear) : "",
     employerSigner: "", employerSignerPos: "",
     empWit1: "", empWit1Pos: "", empWit2: "", empWit2Pos: "",
@@ -203,13 +212,13 @@ export const buildContractBlocks = (f) => {
   const t = (k) => num(f[k]);
   const B = [];
   B.push({ type: "title", text: `สัญญาบริการและดูแลบำรุงรักษาเชิงป้องกัน${sys}และอุปกรณ์` });
-  B.push({ type: "para", text: `สัญญาฉบับนี้ทำขึ้น ณ ${blank(signPlaceOf(f), DOTS + DOTS)} เมื่อวันที่ ${dateOrBlank(f.signDate)} โดยและระหว่าง` });
-  B.push({ type: "para", text: `${blank(f.employerName, DOTS + DOTS)} โดย ${blank(f.employerRep)} ผู้มีอำนาจกระทำการแทน${juristicWord(f.employerName)} สำนักงานใหญ่ตั้งอยู่${addrOrBlank(f.employerAddress)} ในสัญญานี้เรียกว่า “ผู้ว่าจ้าง” ฝ่ายหนึ่ง กับ${f.contractorName} โดย ${f.contractorRep} ผู้มีอำนาจกระทำการแทนบริษัท สำนักงานใหญ่ตั้งอยู่${addrText(f.contractorAddress)} ซึ่งต่อไปในสัญญานี้เรียกว่า “ผู้รับจ้าง” อีกฝ่ายหนึ่ง` });
-  B.push({ type: "head", text: "คู่สัญญาทั้งสองฝ่าย จึงตกลงกันทำสัญญาฉบับนี้โดยมีเงื่อนไข และรายละเอียดดังต่อไปนี้" });
+  B.push({ type: "para", text: `สัญญาฉบับนี้ทำขึ้น ณ ${blank(signPlaceOf(f), DOTS + DOTS)} เมื่อวันที่ ${dateOrBlank(f.signDate)} ระหว่าง` });
+  B.push({ type: "para", text: `${blank(f.employerName, DOTS + DOTS)} โดย ${blank(f.employerRep)} ผู้มีอำนาจกระทำการแทน${juristicWord(f.employerName)} สำนักงานใหญ่ตั้งอยู่${addrOrBlank(f.employerAddress)} ซึ่งต่อไปในสัญญานี้เรียกว่า “ผู้ว่าจ้าง” ฝ่ายหนึ่ง กับ${f.contractorName} โดย ${f.contractorRep} ผู้มีอำนาจกระทำการแทนบริษัท สำนักงานใหญ่ตั้งอยู่${addrText(f.contractorAddress)} ซึ่งต่อไปในสัญญานี้เรียกว่า “ผู้รับจ้าง” อีกฝ่ายหนึ่ง` });
+  B.push({ type: "head", text: "คู่สัญญาทั้งสองฝ่ายจึงตกลงทำสัญญาฉบับนี้ โดยมีเงื่อนไขและรายละเอียดดังต่อไปนี้" });
   B.push({ type: "head", text: "วัตถุประสงค์ของสัญญา" });
-  B.push({ type: "plain", text: `ผู้ว่าจ้างตกลงว่าจ้างผู้รับจ้างตกลงรับจ้าง ทำการให้บริการและดูแลบำรุงรักษาเชิงป้องกัน${sys}และอุปกรณ์ของโครงการ ${f.projectName} ตามแบบข้อกำหนดและขอบเขตงานดำเนินการ ที่ปรากฏในสัญญานี้โดยที่มีข้อความดังต่อไปนี้` });
+  B.push({ type: "plain", text: `ผู้ว่าจ้างตกลงว่าจ้าง และผู้รับจ้างตกลงรับจ้าง ให้บริการและดูแลบำรุงรักษาเชิงป้องกัน${sys}และอุปกรณ์ของโครงการ ${f.projectName} ตามข้อกำหนดและขอบเขตการดำเนินงานที่ปรากฏในสัญญานี้ โดยมีรายละเอียดดังต่อไปนี้` });
   B.push({ type: "head", text: "คำจำกัดความในสัญญานี้" });
-  B.push({ type: "plain", text: `สถานที่ดำเนินการโครงการ ${f.projectName} ตั้งอยู่${addrOrBlank(f.projectAddress)} และตามที่ปรากฏในสัญญานี้` });
+  B.push({ type: "plain", text: `“สถานที่ดำเนินการ” หมายถึง โครงการ ${f.projectName} ตั้งอยู่${addrOrBlank(f.projectAddress)}` });
   B.push({ type: "item", no: "1.", text: `อายุสัญญา ${f.durationText} เริ่มตั้งแต่วันที่ ${thaiDateFull(f.startDate)} สิ้นสุดวันที่ ${thaiDateFull(f.endDate)} ข้อตกลงนี้จะมีผลบังคับใช้ในวันที่ข้อตกลงฉบับนี้ลงนามโดยสมบูรณ์โดยทั้งสองฝ่าย` });
   B.push({ type: "stamp" });
   B.push({ type: "page" });

@@ -1,5 +1,6 @@
 import { FS, FW, C } from "@/shared/theme";
 import { countUsedRounds, totalRoundsOf } from "@/shared/utils/contractRounds";
+import { prepareContractChoices, bundleTagOf } from "@/shared/utils/contractBundle";
 import { attachSheetPicker } from "@/shared/utils/sheetPicker";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 import { formatThai } from "@/shared/utils/thaiDate";
@@ -401,6 +402,7 @@ export const getAddDraftEvent = async ({
     if (!contractMap.has(e.contractGroupId)) {
       contractMap.set(e.contractGroupId, {
         key: e.contractGroupId,
+        contractBundleId: e.contractBundleId || "",
         company: e.company || "",
         site: e.site || "",
         system: e.system || "",
@@ -417,16 +419,21 @@ export const getAddDraftEvent = async ({
         visits: [],
       });
     }
-    contractMap.get(e.contractGroupId).visits.push(e);
+    const cm = contractMap.get(e.contractGroupId);
+    if (!cm.contractBundleId && e.contractBundleId) cm.contractBundleId = e.contractBundleId;
+    cm.visits.push(e);
   });
   // ✅ นับจาก "จำนวนครั้งที่ไม่ซ้ำกัน" (countUsedRounds) ไม่ใช่นับจำนวน document ดิบ — ครั้งที่เข้างาน
   // ไม่ต่อเนื่อง (เว้นช่วงแล้วกลับมาเข้าอีก) จะมีหลาย document ต่อ 1 ครั้ง นับตรงๆ จะเกินจริง
   contractMap.forEach((c) => {
     c.usedVisits = countUsedRounds(c.visits);
   });
-  const contractList = [...contractMap.values()].sort((a, b) =>
+  // 🧩 (22 ธ.ค. 2569) สัญญาหลายระบบ — แต่ละระบบเป็นตัวเลือกของตัวเอง (ครั้งที่นับแยกระบบ) · ติดป้าย "ระบบ i/N" · อยู่ติดกัน
+  const contractList = prepareContractChoices([...contractMap.values()].sort((a, b) =>
     (a.company || "").localeCompare(b.company || "", "th") || (a.site || "").localeCompare(b.site || "", "th")
-  );
+  ));
+  // "ระบบ CCTV" · สัญญาหลายระบบ = "ระบบ CCTV (ระบบที่ 2 จาก 2 ในสัญญานี้)" — ครั้งที่/จำนวนที่เหลือ = ของระบบนั้นเท่านั้น
+  const sysOf = (c) => `ระบบ ${c.system || "ไม่ระบุ"}${bundleTagOf(c) ? ` (${bundleTagOf(c)} ในสัญญานี้)` : ""}`;
   // ✅ ช่างเลือกได้แค่สัญญาของตัวเองเท่านั้น — เป็นสิทธิ์ของ "ผู้รับผิดชอบ" โดยเฉพาะ ไม่ใช่ "ทีมที่เข้างาน"
   // เทียบ pattern เดียวกับ AddEvent.js เป๊ะๆ (ดูคอมเมนต์ละเอียดที่นั่น)
   const isMyContract = (c) =>
@@ -441,7 +448,7 @@ export const getAddDraftEvent = async ({
   const selectableContracts = contractListForUser.filter((c) => c.usedVisits < c.visitCount);
   const contractOpts = selectableContracts
     .map((c) => {
-      const label = `${escapeHtml(c.company) || "-"} · ${escapeHtml(c.site) || "-"} · ${escapeHtml(c.title)} (${c.contractNo ? escapeHtml(c.contractNo) : "ไม่มีเลขที่"}) — ${c.usedVisits}/${c.visitCount} ครั้ง`;
+      const label = `${escapeHtml(c.company) || "-"} · ${escapeHtml(c.site) || "-"} · ${escapeHtml(c.title)} · ${escapeHtml(sysOf(c))} (${c.contractNo ? escapeHtml(c.contractNo) : "ไม่มีเลขที่"}) — ${c.usedVisits}/${c.visitCount} ครั้ง`;
       return `<option value="${c.key}">${label}</option>`;
     })
     .join("");
@@ -1010,7 +1017,7 @@ export const getAddDraftEvent = async ({
             <div class="ade-contract-option">
               <div class="ade-contract-option-main">${escape(c.company || "-")} · ${escape(c.site || "-")}</div>
               <div class="ade-contract-option-sub">
-                <span>${escape(c.title)} · ${escape(c.system)}${c.contractNo ? ` · เลขที่ ${escape(c.contractNo)}` : ""}</span>
+                <span>${escape(c.title)} · ${escape(sysOf(c))}${c.contractNo ? ` · เลขที่ ${escape(c.contractNo)}` : ""}</span>
                 <span class="ade-contract-option-badge">เหลือ ${remaining} ครั้ง</span>
               </div>
             </div>`;
@@ -1020,7 +1027,7 @@ export const getAddDraftEvent = async ({
         const renderContractItem = (data, escape) => {
           const c = contractMap.get(data.value);
           if (!c) return `<div>${escape(data.text)}</div>`;
-          return `<div>${escape(c.company || "-")} · ${escape(c.site || "-")}${c.contractNo ? ` · ${escape(c.contractNo)}` : ""}</div>`;
+          return `<div>${escape(c.company || "-")} · ${escape(c.site || "-")} · ${escape(sysOf(c))}${c.contractNo ? ` · ${escape(c.contractNo)}` : ""}</div>`;
         };
         let contractTs = null;
         try {

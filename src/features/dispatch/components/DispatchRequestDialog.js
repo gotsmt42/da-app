@@ -15,6 +15,7 @@
  * ✅ เพิ่ม: ลิงก์ตำแหน่งจริงบน Google Maps — ที่อยู่ที่พิมพ์เป็นตัวหนังสือพาช่างไปผิดที่ได้บ่อยมาก
  */
 import { C, FW, FS } from "@/shared/theme";
+import { bundleTagOf } from "@/shared/utils/contractBundle";
 import { useEffect, useMemo, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography,
@@ -401,7 +402,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                       value={pickedContract}
                       onChange={(_, v) => pickContract(v)}
                       getOptionLabel={(c) =>
-                        contractLabel(c) + " · " + (c.title || "") + " (" + (c.contractNo || "ไม่มีเลขที่") + ")"
+                        contractLabel(c) + " · " + (c.title || "") + " · ระบบ " + (c.system || "-") + (bundleTagOf(c) ? " (" + bundleTagOf(c) + ")" : "") + " (" + (c.contractNo || "ไม่มีเลขที่") + ")"
                       }
                       isOptionEqualToValue={(o, v) => o.key === v?.key}
                       noOptionsText={contractsLoading ? "กำลังโหลดสัญญา..." : "ไม่มีสัญญาที่ยังเพิ่มครั้งได้"}
@@ -419,6 +420,8 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                               />
                               {c.title && <Typography variant="caption" sx={{ color: TEXT_SUB }}>{c.title}</Typography>}
                               {c.system && <Typography variant="caption" sx={{ color: TEXT_SUB }}>· {c.system}</Typography>}
+                              {/* 🧩 สัญญาหลายระบบ — ครั้งที่นับแยกของแต่ละระบบ */}
+                              {bundleTagOf(c) && <Typography variant="caption" sx={{ color: C.blueDark, fontWeight: FW.semi }}>({bundleTagOf(c)} ในสัญญานี้)</Typography>}
                               <Box sx={{ flex: 1 }} />
                               {/* จำนวนครั้งที่เหลือ — ตัวเลขที่ตัดสินใจได้ทันทีว่าสัญญานี้ยังใส่งานได้ไหม */}
                               <Typography variant="caption" sx={{ fontWeight: FW.bold, color: C.cyan }}>
@@ -463,7 +466,7 @@ export default function DispatchRequestDialog({ open = true, onClose, onCreated 
                           />
                         </Stack>
                         <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
-                          เลขที่ {pickedContract.contractNo || "—"} · ลงไปแล้ว {pickedContract.usedVisits || 0} จาก {pickedContract.visitCount || 0} ครั้ง
+                          {pickedContract.system ? `${pickedContract.system}${bundleTagOf(pickedContract) ? ` (${bundleTagOf(pickedContract)})` : ""} · ` : ""}เลขที่ {pickedContract.contractNo || "—"} · ลงไปแล้ว {pickedContract.usedVisits || 0} จาก {pickedContract.visitCount || 0} ครั้ง
                           {pickedContract.responsiblePerson ? " · ผู้รับผิดชอบ " + pickedContract.responsiblePerson : ""}
                         </Typography>
                       </Box>

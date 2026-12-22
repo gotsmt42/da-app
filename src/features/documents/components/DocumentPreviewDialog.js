@@ -19,9 +19,10 @@ import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography,
-  Button, IconButton, Alert, useMediaQuery, CircularProgress,
+  Button, IconButton, Alert, useMediaQuery, CircularProgress, Menu, MenuItem, ListItemIcon, ListItemText,
 } from "@mui/material";
-import { CloseRounded as Close, ArrowBackRounded as ArrowBack, DownloadRounded as Download, ShareRounded as Share, OpenInNewRounded as OpenInNew, TaskAltRounded as TaskAlt, MailOutlineRounded as MailOutline, PrintRounded as Print, PictureAsPdfRounded as PictureAsPdf, InfoRounded } from "@mui/icons-material";
+import { CloseRounded as Close, ArrowBackRounded as ArrowBack, DownloadRounded as Download, ShareRounded as Share, OpenInNewRounded as OpenInNew, TaskAltRounded as TaskAlt, MailOutlineRounded as MailOutline, PrintRounded as Print, PictureAsPdfRounded as PictureAsPdf, InfoRounded, DescriptionRounded, GridOnRounded } from "@mui/icons-material";
+import { saveAs } from "file-saver";
 
 import EmailDocumentDialog from "@/shared/components/EmailDocumentDialog";
 import { renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, isInAppBrowser } from "@/shared/utils/pdfRaster";
@@ -74,6 +75,9 @@ const DocumentPreviewDialog = ({
   // 🔁 (11 ธ.ค. 2569 ผู้ใช้: "หน้าพรีวิว ยังไม่สมูท และดูแล้วยังไม่ลงตัว") true = จอคอมก็แสดงเป็นหน้ากระดาษ (ภาพ) แทนโปรแกรมอ่าน PDF ของเบราว์เซอร์
   //    (แถบดำ ชื่อไฟล์ blob ยาวๆ ปุ่มดาวน์โหลด/พิมพ์ซ้ำกับของเรา) — พื้นเทาอ่อนตามธีม หน้ากระดาษอยู่กลาง มีปุ่มซูมของเราเอง
   pagesView = false,
+  // ✅ (22 ธ.ค. 2569 ผู้ใช้: "เพิ่มปุ่มให้สามารถ ออกเอกสารเป็นไฟล์ word หรือ excel ได้ด้วย") ไฟล์แบบอื่นของเอกสารเดียวกัน
+  //    [{ key: "word"|"excel", label, run: () => Promise<{ blob, fileName }> }] · แสดงเฉพาะเอกสารที่บันทึกแล้ว (เหมือนปุ่มดาวน์โหลด)
+  exports = null,
   /* 🔒 (15 ธ.ค. 2569 ผู้ใช้: "ป้องกันกันพลาด การส่งออก และพิมพ์เอกสารโดยที่เอกสารยังไม่ได้บันทึก จะทำให้เอกสารหาย และเลขที่หาย และผิดพลาด")
      ร่าง/ยังไม่ออกเลขที่ = ดูได้อย่างเดียว — ไม่มีปุ่ม พิมพ์ · ดาวน์โหลด · แชร์ · อีเมล · เปิดแท็บใหม่
      { actions } = ปุ่มของหน้าที่เรียก (เช่น "ออกเอกสาร") วางข้างปุ่ม "กลับไปแก้ไข" */
@@ -92,6 +96,8 @@ const DocumentPreviewDialog = ({
   const [rasterFailed, setRasterFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [mailOpen, setMailOpen] = useState(false);
+  const [exporting, setExporting] = useState("");     // key ของไฟล์ที่กำลังสร้าง
+  const [exportMenu, setExportMenu] = useState(null); // มือถือ: เมนูเลือก Word / Excel
   const printFrameRef = useRef(null);
   const printerRef = useRef(null);
 
@@ -162,6 +168,27 @@ const DocumentPreviewDialog = ({
     link.href = preview.url;
     link.download = preview.fileName;
     link.click();
+  };
+
+  const exportList = issued && !viewOnly && Array.isArray(exports) ? exports.filter(Boolean) : [];
+  // 🎨 (22 ธ.ค. 2569 ผู้ใช้: "เพิ่มสีสัน icon ของเอกสารนั้นๆ ให้ดูมืออาชีพ") สีประจำชนิดไฟล์ที่คนคุ้นตา — PDF แดง · Word น้ำเงิน · Excel เขียว
+  //    (สีอยู่ที่ไอคอนเท่านั้น ตัวหนังสือปุ่มสีเดียวกันหมด) · เอกสารที่มีไฟล์หลายแบบ ปุ่มดาวน์โหลดเขียนว่า "PDF" ให้รู้ว่าได้ไฟล์อะไร
+  const EXPORT_ICON = { word: <DescriptionRounded />, excel: <GridOnRounded /> };
+  const FILE_TONE = { pdf: [C.red, C.redSoft], word: [C.blueDark, C.blueSoft], excel: [C.greenDark, C.greenSoft] };
+  const multiFile = exportList.length > 0;
+  const handleExport = async (x) => {
+    setExportMenu(null);
+    if (exporting) return;
+    setExporting(x.key);
+    try {
+      const { blob, fileName } = await x.run();
+      saveAs(blob, fileName);
+    } catch (err) {
+      console.error("สร้างไฟล์ไม่สำเร็จ:", err);
+      setNotice(`สร้างไฟล์ ${x.label} ไม่สำเร็จ — ลองใหม่อีกครั้ง`);
+    } finally {
+      setExporting("");
+    }
   };
 
   // 🔁 (4 พ.ย. 2569) ตัวกลาง shared/utils/pdfShare — ลองแชร์จริงก่อน · ไม่ได้ = ดาวน์โหลดให้ + บอกตรงๆ
@@ -267,8 +294,9 @@ const DocumentPreviewDialog = ({
         </DialogActions>
       ) : isMobile && issued ? (
         <PdfActionBar actions={[
-          { key: "dl", label: "ดาวน์โหลด", icon: <Download />, onClick: handleDownload, disabled: !preview?.url },
+          { key: "dl", label: multiFile ? "PDF" : "ดาวน์โหลด", icon: multiFile ? <PictureAsPdf /> : <Download />, tone: multiFile ? FILE_TONE.pdf : undefined, onClick: handleDownload, disabled: !preview?.url },
           { key: "share", label: "แชร์", icon: <Share />, onClick: handleShare, disabled: !preview?.blob },
+          multiFile && { key: "export", label: exportList.map((x) => x.label).join("/"), icon: <DescriptionRounded />, tone: FILE_TONE.word, onClick: (e) => setExportMenu(e.currentTarget), busy: Boolean(exporting) },
           email && { key: "mail", label: "อีเมล", icon: <MailOutline />, onClick: () => setMailOpen(true), disabled: !preview?.blob },
           { key: "print", label: preparing ? "กำลังเตรียม" : "พิมพ์", icon: <Print />, onClick: handlePrint, disabled: !printReady, busy: preparing, primary: true },
         ]} />
@@ -278,7 +306,15 @@ const DocumentPreviewDialog = ({
           <>
             <Button onClick={openTab} disabled={!preview?.url} startIcon={<OpenInNew sx={{ fontSize: 18 }} />}
               sx={{ ...BTN_SX, color: MUTED, mr: "auto", display: { xs: "none", sm: "inline-flex" } }}>เปิดแท็บใหม่</Button>
-            <Button onClick={handleDownload} disabled={!preview?.url} startIcon={<Download sx={{ fontSize: 18 }} />} sx={BTN_SX}>ดาวน์โหลด</Button>
+            <Button onClick={handleDownload} disabled={!preview?.url}
+              startIcon={multiFile ? <PictureAsPdf sx={{ fontSize: 18, color: FILE_TONE.pdf[0] }} /> : <Download sx={{ fontSize: 18 }} />} sx={BTN_SX}>
+              {multiFile ? "PDF" : "ดาวน์โหลด"}
+            </Button>
+            {exportList.map((x) => (
+              <Button key={x.key} onClick={() => handleExport(x)} disabled={Boolean(exporting)}
+                startIcon={exporting === x.key ? <CircularProgress size={15} color="inherit" /> : (EXPORT_ICON[x.key] && <Box component="span" sx={{ display: "inline-flex", "& svg": { fontSize: 18, color: FILE_TONE[x.key]?.[0] } }}>{EXPORT_ICON[x.key]}</Box>)}
+                sx={BTN_SX}>{x.label}</Button>
+            ))}
             <Button onClick={handleShare} disabled={!preview?.blob} startIcon={<Share sx={{ fontSize: 18 }} />} sx={BTN_SX}>แชร์</Button>
             {email && (
               <Button onClick={() => setMailOpen(true)} disabled={!preview?.blob} startIcon={<MailOutline sx={{ fontSize: 18 }} />} sx={BTN_SX}>อีเมล</Button>
@@ -304,6 +340,17 @@ const DocumentPreviewDialog = ({
         )}
       </DialogActions>
       )}
+      <Menu anchorEl={exportMenu} open={Boolean(exportMenu)} onClose={() => setExportMenu(null)}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }} transformOrigin={{ vertical: "bottom", horizontal: "center" }}
+        sx={{ zIndex: zIndex ? zIndex + 1 : undefined }}>
+        {exportList.map((x) => (
+          <MenuItem key={x.key} onClick={() => handleExport(x)} sx={{ minWidth: 200 }}>
+            <ListItemIcon sx={{ color: FILE_TONE[x.key]?.[0] || C.blue }}>{EXPORT_ICON[x.key]}</ListItemIcon>
+            <ListItemText primary={`ดาวน์โหลดเป็น ${x.label}`} secondary={x.key === "word" ? "ไฟล์ .docx แก้ไขต่อได้" : x.key === "excel" ? "ไฟล์ .xlsx" : undefined}
+              primaryTypographyProps={{ fontSize: FS.sm, fontWeight: FW.semi }} secondaryTypographyProps={{ fontSize: FS.xs }} />
+          </MenuItem>
+        ))}
+      </Menu>
       {email && issued && !viewOnly && (
         <EmailDocumentDialog
           open={mailOpen} onClose={() => setMailOpen(false)}

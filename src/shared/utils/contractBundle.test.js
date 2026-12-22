@@ -1,0 +1,86 @@
+import { describe, it, expect } from "vitest";
+import { annotateBundles, keepBundlesTogether, bundleKeyOf, validateSystemLines, perYearOf, bundleSystemsText, bundleTagOf, prepareContractChoices } from "./contractBundle";
+import { contractCompleteness, isNewContract } from "./contractOverdue";
+
+const row = (key, extra = {}) => ({ key, isRealContract: true, contractBundleId: "", system: "", visits: [], ...extra });
+
+describe("contractBundle", () => {
+  const make = () => [
+    row("a", { system: "Fire Pump", intervalMonths: 12, contractBundleId: "B" }),
+    row("x", { system: "Lone" }),
+    row("B", { system: "Fire Alarm", intervalMonths: 3, contractBundleId: "B", jobValue: 199500 }),
+    row("c", { system: "ANSUL", intervalMonths: 6, contractBundleId: "B" }),
+  ];
+
+  it("marks the bundle, main line = the one holding the value, others sorted by name", () => {
+    const list = annotateBundles(make());
+    const b = list.find((c) => c.key === "B").bundle;
+    expect(b.isMain).toBe(true);
+    expect(b.size).toBe(3);
+    expect(b.value).toBe(199500);
+    expect(b.systems.map((s) => s.system)).toEqual(["Fire Alarm", "ANSUL", "Fire Pump"]);
+    expect(b.systems.map((s) => s.perYear)).toEqual([4, 2, 1]);
+    expect(list.find((c) => c.key === "x").bundle).toBeNull();
+    expect(bundleSystemsText(b)).toBe("Fire Alarm ปีละ 4 · ANSUL ปีละ 2 · Fire Pump ปีละ 1");
+  });
+
+  it("keeps bundle lines together at the first line's position, main first", () => {
+    const list = keepBundlesTogether(annotateBundles(make()));
+    expect(list.map((c) => c.key)).toEqual(["B", "c", "a", "x"]);
+  });
+
+  it("a lone line left in a bundle is shown as a normal contract but keeps the bundle doc key", () => {
+    const [lone] = annotateBundles([row("k2", { contractBundleId: "OLD" })]);
+    expect(lone.bundle).toBeNull();
+    expect(bundleKeyOf(lone)).toBe("OLD");
+    expect(bundleKeyOf(row("solo"))).toBe("solo");
+  });
+
+  it("only the main line needs a value", () => {
+    const list = annotateBundles(make());
+    const sub = list.find((c) => c.key === "a");
+    expect(contractCompleteness(sub).missing).not.toContain("มูลค่างาน");
+    const main = list.find((c) => c.key === "B");
+    main.jobValue = 0;
+    expect(contractCompleteness(main).missing).toContain("มูลค่างาน");
+  });
+
+  it("perYearOf falls back to visits ÷ years", () => {
+    expect(perYearOf({ intervalMonths: 4 })).toBe(3);
+    expect(perYearOf({ visitCount: 8, contractYears: 2 })).toBe(4);
+    expect(perYearOf({})).toBe(0);
+  });
+
+  it("validateSystemLines catches the usual mistakes", () => {
+    const ok = { system: "Fire Alarm", visitCount: 4 };
+    expect(validateSystemLines([ok, { system: "Fire Pump", visitCount: 1 }])).toBe("");
+    expect(validateSystemLines([ok, { system: " fire  alarm", visitCount: 1 }])).toMatch(/ซ้ำ/);
+    expect(validateSystemLines([ok, { system: "", visitCount: 1 }])).toMatch(/ระบบที่ 2/);
+    expect(validateSystemLines([ok, { system: "Pump", visitCount: 0 }])).toMatch(/ปีละ/);
+    expect(validateSystemLines([ok, { system: "Pump", visitCount: 72 }], { maxVisits: 60 })).toMatch(/เกิน 60/);
+    expect(validateSystemLines([ok, { system: "Pump", visitCount: 1, firstVisitStart: "2027-02-02", firstVisitEnd: "2027-02-01" }])).toMatch(/ไม่ก่อน/);
+    expect(validateSystemLines([ok, { system: "Pump", visitCount: 1, estimatedDaysPerVisit: "1.5" }])).toMatch(/จำนวนเต็ม/);
+  });
+
+  it("event-form pickers tag each system of a bundle and keep them adjacent", () => {
+    const list = prepareContractChoices([
+      { key: "x", system: "Office" },
+      { key: "cctv", contractBundleId: "fa", system: "CCTV" },
+      { key: "y", system: "Lift" },
+      { key: "fa", contractBundleId: "fa", system: "Fire Alarm" },
+    ]);
+    expect(list.map((c) => c.key)).toEqual(["x", "fa", "cctv", "y"]);
+    expect(bundleTagOf(list[1])).toBe("ระบบที่ 1 จาก 2");
+    expect(bundleTagOf(list[2])).toBe("ระบบที่ 2 จาก 2");
+    expect(bundleTagOf(list[0])).toBe("");
+    expect(bundleTagOf({ bundleIndex: 3, bundleSize: 7 })).toBe("ระบบที่ 3 จาก 7");
+  });
+
+  it("isNewContract = real contract added within 7 days", () => {
+    const now = Date.UTC(2026, 11, 22);
+    expect(isNewContract({ isRealContract: true, createdAt: now - 2 * 86400000 }, now)).toBe(true);
+    expect(isNewContract({ isRealContract: true, createdAt: now - 8 * 86400000 }, now)).toBe(false);
+    expect(isNewContract({ isRealContract: false, createdAt: now }, now)).toBe(false);
+    expect(isNewContract({ isRealContract: true }, now)).toBe(false);
+  });
+});

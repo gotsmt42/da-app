@@ -22,6 +22,7 @@ import { StyleSheetManager } from "styled-components";
 // ทั้งหมดที่ src/shared/utils/tomSelectFixes.js — เรียกที่นี่เพราะ TomSelect ถูกสร้างจากหลายไฟล์/หลายจังหวะ
 import { installTomSelectFixes } from "./shared/utils/tomSelectFixes";
 import { installSwipeToClose } from "./shared/utils/swipeToClose";
+import { installSwipePaging } from "./shared/utils/swipePaging";
 import { installTapToType } from "./shared/utils/tapToType";
 import { installKeyboardInset } from "./shared/utils/keyboardInset";
 import { installNativeBridge, hideSplash } from "./native/nativeBridge";
@@ -56,6 +57,8 @@ installTapToType();
 installKeyboardInset();
 // ✅ (21 ต.ค. 2569) มือถือ: ลากหน้าต่าง/ลิ้นชัก/กล่องฟอร์มลงเพื่อปิด ได้ทุกหน้า (shared/utils/swipeToClose.js)
 installSwipeToClose();
+// ✅ (22 ธ.ค. 2569) มือถือ: ปัดซ้าย/ขวาที่รายการ = หน้าถัดไป/ก่อนหน้า ทุกหน้าที่มีแถบเลขหน้า (shared/utils/swipePaging.js)
+installSwipePaging();
 
 // ✅ แอปมือถือ (Capacitor) — ดาวน์โหลดไฟล์ / ลิงก์ภายนอก / ปุ่มย้อนกลับ Android ให้ทำงานเหมือนเว็บ
 //    เว็บปกติไม่มีผลอะไร (ฟังก์ชันออกทันทีถ้าไม่ได้อยู่ในแอป) ดู src/native/nativeBridge.js

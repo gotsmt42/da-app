@@ -16,7 +16,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography, Button, TextField, Alert,
   CircularProgress, useMediaQuery, Autocomplete, ButtonBase, MenuItem,
 } from "@mui/material";
-import { DURATIONS, FREQS, TERM_CHOICES, optionsWith } from "../utils/termOptions";
+import { DURATIONS, FREQS, TERM_CHOICES, TERM_GROUPS, optionsWith } from "../utils/termOptions";
 import { SearchRounded as Search, CheckCircleRounded as CheckCircle, RadioButtonUncheckedRounded as RadioOff } from "@mui/icons-material";
 import { EditNoteRounded as EditNote, TaskAltRounded as TaskAlt, EditRounded } from "@mui/icons-material";
 import { HistoryEduRounded as HistoryEdu, VisibilityRounded as Visibility, ErrorOutlineRounded as ErrorOutline, WarningAmberRounded as WarningAmber } from "@mui/icons-material";
@@ -31,6 +31,8 @@ import { preparePrintAssets } from "@/features/documents/utils/deliveryNotePdf";
 import { INK_2, MUTED, LINE, SURFACE, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { buildContractDocDefaults, checkContractDoc, generateContractPdf, durationOf, REQUIRED_FIELDS, FILL_LATER_FIELDS, isDraftDoc, SIGN_PLACE_MODES, signPlaceOf } from "../utils/contractDocPdf";
+import { docExportsFor } from "../utils/contractDocExport";
+import { QuotationLink } from "./QuotationPicker";
 
 const ACCENT = C.blue;
 const fieldSx = { bgcolor: C.white };
@@ -52,12 +54,6 @@ const SECTION_KEYS = {
   contractor: ["contractorName", "contractorRep", "contractorAddress"],
   sign: ["employerSigner", "contractorSigner"],
 };
-const TERM_FIELDS = [
-  ["quoteDays", "เสนอราคาอะไหล่ภายใน (วันทำการ) · ข้อ 3.8"], ["respHoursBkk", "เข้าแก้ไข กทม. (ชม.) · ข้อ 3.9"], ["respHoursUp", "เข้าแก้ไข ต่างจังหวัด (ชม.)"],
-  ["respFine", "ค่าปรับเข้าช้า (บาท/วัน)"], ["partsDays", "จัดหาอุปกรณ์นำเข้า (วัน) · ข้อ 7"], ["warrantyMonths", "รับประกันผลงาน (เดือน) · ข้อ 9"],
-  ["defectDays", "แก้ไขข้อบกพร่องภายใน (วัน)"], ["delayFine", "ค่าปรับส่งงานช้า (บาท/วัน) · ข้อ 11"], ["fineCapPct", "ค่าปรับสูงสุด (% ของมูลค่า)"],
-  ["cureDays", "แก้ไขเมื่อผิดสัญญา (วัน) · ข้อ 15–16"], ["cancelNoticeDays", "แจ้งยกเลิกล่วงหน้า (วัน) · ข้อ 17"],
-];
 
 // 💾 จำสิ่งที่กรอกค้างไว้ (ใช้ระบบเดียวกับฟอร์มอื่น: formDraft) — เผลอปิด/รีเฟรช แล้วเปิดใหม่ได้ข้อมูลเดิม
 //    กุญแจผูกกับ "ฉบับที่กำลังแก้" (เลขครั้งที่แก้) — ฉบับในทะเบียนเปลี่ยนไปแล้ว (คนอื่นแก้/ออกก่อน) = ไม่เอาข้อมูลเก่ามาทับ
@@ -126,7 +122,10 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
 
   // ผู้ลงนามฝั่งลูกค้าตามผู้มีอำนาจ (ถ้ายังไม่ได้แก้แยก) — พิมพ์ครั้งเดียวได้ทั้งสองที่
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v,
-    ...(k === "employerRep" && (!f.employerSigner || f.employerSigner === f.employerRep) ? { employerSigner: v } : {}) }));
+    ...(k === "employerRep" && (!f.employerSigner || f.employerSigner === f.employerRep) ? { employerSigner: v } : {}),
+    // พิมพ์เลขที่ใบเสนอราคาเอง = เลิกผูกใบเดิมในระบบ (กันผูกผิดใบ)
+    ...(k === "quotationNo" && f.quotationDocId ? { quotationDocId: "" } : {}) }));
+
   const pickCustomer = (x) => {
     if (!x) return;
     setForm((f) => ({ ...f,
@@ -163,7 +162,9 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
     </Stack>
   );
 
-  const buildPdf = (f) => generateContractPdf({ jsPDF, thSarabunFont, form: f, mode: "blob" });
+  // ฟอร์มของไฟล์ที่กำลังแสดง — ปุ่ม Word/Excel ออกจากข้อมูลชุดเดียวกับ PDF ที่เห็น
+  const previewFormRef = useRef(null);
+  const buildPdf = (f) => { previewFormRef.current = f; return generateContractPdf({ jsPDF, thSarabunFont, form: f, mode: "blob" }); };
 
   const handlePreview = () => {
     setShowCheck(true);
@@ -375,7 +376,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={4} title="อายุสัญญา · จำนวนครั้ง (ข้อ 1, 3.2)" alert={sectionAlert("term")}
+            <FoldSection step={4} title="อายุสัญญา และจำนวนครั้งที่เข้าบริการ" alert={sectionAlert("term")}
               summary={[form.durationText, form.startDate && `${thaiDateFull(form.startDate)} – ${thaiDateFull(form.endDate, "?")}`, form.visitsPerYear && `ปีละ ${form.visitsPerYear} ครั้ง`].filter(Boolean).join(" · ")}>
               <Stack spacing={1.75}>
                 {row(dateField("startDate", "เริ่มสัญญา"), dateField("endDate", "สิ้นสุดสัญญา"))}
@@ -393,9 +394,10 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={5} title="ใบเสนอราคาแนบท้าย (ข้อ 2.2)" alert={sectionAlert("quote")}
+            <FoldSection step={5} title="ใบเสนอราคาที่แนบท้ายสัญญา" alert={sectionAlert("quote")}
               summary={[form.quotationNo, form.quotationDate && `ลงวันที่ ${thaiDateFull(form.quotationDate)}`].filter(Boolean).join(" · ") || "ยังไม่ระบุ"}>
               {row(field("quotationNo", "เลขที่ใบเสนอราคา"), dateField("quotationDate", "ลงวันที่"))}
+              <QuotationLink form={form} setForm={setForm} editable={editable} />
             </FoldSection>
 
             <FoldSection step={6} title="ผู้รับจ้าง (บริษัทเรา)" alert={sectionAlert("contractor")}
@@ -407,19 +409,42 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={7} title="เงื่อนไขตัวเลข · ข้อเฉพาะระบบ"
-              summary={`ตอบสนอง ${form.respHoursBkk}/${form.respHoursUp} ชม. · ค่าปรับ ${Number(form.delayFine || 0).toLocaleString()} บาท/วัน · รับประกัน ${form.warrantyMonths} เดือน`}>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" }, gap: 1.75 }}>
-                {TERM_FIELDS.map(([k, label]) => (
-                  <Box key={k}>{TERM_CHOICES[k] ? pick(k, label, optionsWith(TERM_CHOICES[k], form[k])) : field(k, label, { type: "number", inputProps: { min: 0 } })}</Box>
+            <FoldSection step={7} title="ระยะเวลา ค่าปรับ และการรับประกัน"
+              summary={`เข้าแก้ไขภายใน ${form.respHoursBkk} ชม. (กทม.) / ${form.respHoursUp} ชม. (ต่างจังหวัด) · ปรับ ${Number(form.delayFine || 0).toLocaleString()} บาท/วัน · รับประกัน ${form.warrantyMonths} เดือน`}>
+              {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ทำให้ดูง่าย อ่านง่ายกว่านี้") แบ่งหมวด · แถวละรายการ: ชื่อ (+ ข้อที่อ้างถึง ตัวเล็ก) | ค่า + หน่วย */}
+              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
+                {TERM_GROUPS.map((g) => (
+                  <Box key={g.title} sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white }}>
+                    <Typography sx={{ px: 1.5, py: 0.9, fontSize: FS.sm, fontWeight: FW.bold, color: INK_2, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>{g.title}</Typography>
+                    {g.items.map((it, i) => (
+                      <Stack key={it.k} direction="row" alignItems="center" spacing={1.25}
+                        sx={{ px: 1.5, py: 0.9, borderTop: i ? `1px solid ${LINE}` : "none" }}>
+                        <Box sx={{ flex: 1, minWidth: 0 }}>
+                          <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.35 }}>{it.label}</Typography>
+                          <Typography sx={{ fontSize: FS.xs, color: MUTED }}>{it.ref}</Typography>
+                        </Box>
+                        {/* ค่า (กว้างพอเห็นตัวเลขครบ) + หน่วยอยู่นอกช่อง — ไม่เบียดตัวเลขจนถูกตัด */}
+                        <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
+                          <Box sx={{ width: it.money ? 112 : 88 }}>
+                            {TERM_CHOICES[it.k]
+                              ? pick(it.k, "", optionsWith(TERM_CHOICES[it.k], form[it.k]), { hiddenLabel: true, inputProps: { "aria-label": it.label } })
+                              : field(it.k, "", { type: "number", hiddenLabel: true, inputProps: { min: 0, "aria-label": it.label } })}
+                          </Box>
+                          <Typography sx={{ width: 58, fontSize: FS.xs, color: MUTED, lineHeight: 1.25 }}>{it.unit}</Typography>
+                        </Stack>
+                      </Stack>
+                    ))}
+                  </Box>
                 ))}
               </Box>
-              <Box sx={{ mt: 1.75 }}>
-                {field("systemClause", "ข้อ 3.3 เฉพาะระบบ (เว้นว่าง = ไม่มีข้อนี้ · เลขข้อถัดไปเลื่อนให้เอง)", { multiline: true, minRows: 2 })}
+              <Box sx={{ mt: 2 }}>
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK_2 }}>งานเฉพาะของระบบนี้ (ข้อ 3.3)</Typography>
+                <Typography sx={{ fontSize: FS.xs, color: MUTED, mb: 0.75 }}>เช่น งานทดสอบอุปกรณ์ที่ระบบนี้ต้องทำ · ไม่มี = เว้นว่างไว้ (ระบบเรียงเลขข้อให้เอง)</Typography>
+                {field("systemClause", "", { multiline: true, minRows: 2, hiddenLabel: true, inputProps: { "aria-label": "ข้อ 3.3 เฉพาะระบบ" } })}
               </Box>
             </FoldSection>
 
-            <FoldSection step={8} title="ผู้ลงนาม · พยาน" alert={sectionAlert("sign")}
+            <FoldSection step={8} title="ผู้ลงนาม และพยาน" alert={sectionAlert("sign")}
               summary={[form.employerSigner || "ผู้ว่าจ้าง ?", form.contractorSigner].filter(Boolean).join(" · ")}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2.5 }}>
                 {[
@@ -453,6 +478,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
         )}
       </DialogActions>
 
+
       <DocumentPreviewDialog
         open={previewOpen}
         title={(issued && doc ? isDraftDoc(doc.formSnapshot) : draft) ? "ร่างสัญญา" : "สัญญาฉบับจริง"}
@@ -461,6 +487,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
         issued={issued}
         docNumber={doc?.docNumber || form?.contractNo}
         pagesView
+        exports={issued ? docExportsFor("contract", previewFormRef.current) : null}
         confirmLabel={doc ? "บันทึกการแก้ไข" : draft ? "บันทึกร่างสัญญา" : "ยืนยันออกสัญญา"}
         headerSub={!issued ? (doc ? `เลขที่เดิม ${doc.docNumber} · ยังไม่บันทึกจนกว่าจะยืนยัน` : "ยังไม่ออกจนกว่าจะยืนยัน · ตรวจทุกหน้าก่อน") : undefined}
         busy={busy} error={previewOpen ? error : ""}

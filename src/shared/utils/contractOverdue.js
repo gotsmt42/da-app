@@ -83,9 +83,15 @@ export const groupEventsByContract = (events) => {
     // fallback มาอ่านค่าเก่านี้ด้วยถ้า jobClassification ยังไม่เคยถูกตั้งเลย กันข้อมูลที่ยืนยันไปแล้ว
     // ก่อนหน้านี้หายไป
     const jobClassification = head.jobClassification || (head.isConfirmedGeneral ? "general" : "");
+    // 🆕 (22 ธ.ค. 2569) วันที่เพิ่มสัญญาเข้าระบบ = งานที่สร้างก่อนสุดของกลุ่ม (createdAt · ไม่มี = เวลาใน _id ของ MongoDB)
+    const createdAt = visits.reduce((min, v) => {
+      const t = v.createdAt ? new Date(v.createdAt).getTime() : /^[0-9a-f]{24}$/i.test(String(v._id || "")) ? parseInt(String(v._id).slice(0, 8), 16) * 1000 : NaN;
+      return Number.isFinite(t) && (min == null || t < min) ? t : min;
+    }, null);
     return {
       key,
       isRealContract: Boolean(head.contractGroupId),
+      createdAt,
       jobClassification,
       isConfirmedGeneral: jobClassification === "general",
       isConfirmedProject: jobClassification === "project",
@@ -114,6 +120,8 @@ export const groupEventsByContract = (events) => {
       renewDeclinedAt: head.renewDeclinedAt || null,
       // 🔗 (22 ธ.ค. 2569) ผูกกับสัญญาฉบับใหม่ด้วยมือ — contractGroupId ของฉบับใหม่ (ดู renewalMap)
       renewedToGroupId: head.renewedToGroupId || "",
+      // 🧩 สัญญาหลายระบบ — ทุกระบบในสัญญาเดียวกันมีค่านี้ตรงกัน (ดู shared/utils/contractBundle.js)
+      contractBundleId: head.contractGroupId ? (head.contractBundleId || "") : "",
       // ✅ ผู้ติดต่อหน้างาน — ชื่อ + เบอร์ของคนที่ช่างต้องโทรหาเมื่อไปถึง (ดู models/Events.js ฝั่ง server)
       // ⚠️ อ่านจาก head (ครั้งแรกสุดของสัญญา) เหมือนฟิลด์ระดับสัญญาอื่น — ทุกครั้งของสัญญาเดียวกัน
       // ติดต่อคนเดียวกันเป็นปกติ และการแก้จากหน้าภาพรวมงานก็อัปเดตทุกครั้งพร้อมกันอยู่แล้ว
@@ -430,7 +438,8 @@ const REQUIRED_CONTRACT = [
     // ✅ สัญญาหลายปี: ถูกต้องเมื่อ = ปีละ N × จำนวนปี (หรือ = ปีละ N ของข้อมูลเก่าก่อนมีจำนวนปี — ระบบคิดรวมให้เองแล้ว)
     return n >= 1 && 12 % n === 0 && stored > 0 && stored !== 12 / n && stored !== totalRoundsOf(c);
   } },
-  { key: "jobValue", label: "มูลค่างาน", missing: (c) => !(Number(c.jobValue) > 0) },
+  // 🧩 สัญญาหลายระบบ: มูลค่าอยู่ที่ระบบหลักที่เดียว — ระบบอื่นไม่ต้องมี (ดู contractBundle.js)
+  { key: "jobValue", label: "มูลค่างาน", missing: (c) => !(Number(c.jobValue) > 0) && !(c.bundle && !c.bundle.isMain) },
   { key: "responsiblePerson", label: "ผู้รับผิดชอบงาน", missing: (c) => !c.responsiblePerson },
 ];
 // งานทั่วไป/โปรเจค — เหลือเฉพาะ 2 ช่องที่ต้องมีจริงๆ ไม่ว่างานชนิดไหน (ใครดูแล และคิดเงินเท่าไหร่)
@@ -484,3 +493,8 @@ export const contractLifecycle = (c, next = null) => {
   if (st.state === "expiring") return { k: "expiring", label: `ใกล้หมดอายุ · ${st.daysLeft} วัน`, color: C.amber, soft: C.amberSoft, dark: C.amberDark, sub: "" };
   return { k: "active", label: "กำลังดำเนินการ", color: C.blue, soft: C.blueSoft, dark: C.blueDark, sub: "" };
 };
+
+/** 🆕 สัญญาที่เพิ่งเพิ่มเข้าระบบ (ภายใน NEW_CONTRACT_DAYS วัน) — ป้าย "ใหม่" + ตัวกรอง "เพิ่มใหม่" ในหน้าภาพรวมงาน */
+export const NEW_CONTRACT_DAYS = 7;
+export const isNewContract = (c, now = Date.now()) =>
+  Boolean(c?.isRealContract && c.createdAt && now - c.createdAt >= 0 && now - c.createdAt < NEW_CONTRACT_DAYS * 86400000);
