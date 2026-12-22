@@ -19,7 +19,7 @@ import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography,
-  Button, IconButton, Alert, useMediaQuery, CircularProgress, Menu, MenuItem, ListItemIcon, ListItemText,
+  Button, IconButton, Alert, useMediaQuery, CircularProgress, Menu, MenuItem, ListItemIcon, ListItemText, Fade,
 } from "@mui/material";
 import { CloseRounded as Close, ArrowBackRounded as ArrowBack, DownloadRounded as Download, ShareRounded as Share, OpenInNewRounded as OpenInNew, TaskAltRounded as TaskAlt, MailOutlineRounded as MailOutline, PrintRounded as Print, PictureAsPdfRounded as PictureAsPdf, InfoRounded, DescriptionRounded, GridOnRounded } from "@mui/icons-material";
 import { saveAs } from "file-saver";
@@ -93,6 +93,7 @@ const DocumentPreviewDialog = ({
   const [pages, setPages] = useState(null);
   // ✅ (25 ต.ค. 2569 "แก้อาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") หน้าที่วาดเสร็จแล้วแสดงทันทีทีละหน้า — ปุ่มพิมพ์ยังรอ pages (ครบ + เตรียมพิมพ์แล้ว)
   const [shown, setShown] = useState(null);
+  const [layout, setLayout] = useState(null); // ขนาดทุกหน้า — จองพื้นที่ครบตั้งแต่แรก (หน้าไม่งอกทีละหน้า)
   const [rasterFailed, setRasterFailed] = useState(false);
   const [notice, setNotice] = useState("");
   const [mailOpen, setMailOpen] = useState(false);
@@ -114,15 +115,15 @@ const DocumentPreviewDialog = ({
   //    เดิมล้างเป็นโครงหน้าว่างก่อน → เห็นวาบขาว + ตำแหน่งเลื่อนกลับบนสุดทุกครั้งที่สลับ
   useEffect(() => {
     setNotice("");
-    if (!open || !imageMode || !preview?.blob) { releaseLive(); setPages(null); setShown(null); setRasterFailed(false); setSwapping(false); return undefined; }
+    if (!open || !imageMode || !preview?.blob) { releaseLive(); setPages(null); setShown(null); setLayout(null); setRasterFailed(false); setSwapping(false); return undefined; }
     let alive = true;
     let mine = null;
     const keepOld = Boolean(liveRef.current?.pages?.length);
     setRasterFailed(false);
-    if (keepOld) setSwapping(true); else { setPages(null); setShown(null); }
+    if (keepOld) setSwapping(true); else { setPages(null); setShown(null); setLayout(null); }
     (async () => {
       try {
-        const imgs = await renderPdfToImages(preview.blob, { startDelay: keepOld ? 0 : 260, isCancelled: () => !alive, onPage: (soFar) => { mine = soFar; if (progressive && !keepOld) setShown(soFar); } });
+        const imgs = await renderPdfToImages(preview.blob, { startDelay: keepOld ? 0 : 260, isCancelled: () => !alive, onLayout: keepOld ? undefined : setLayout, onPage: (soFar) => { mine = soFar; if (progressive && !keepOld) setShown(soFar); } });
         mine = imgs;
         if (!alive) { revokePageImages(imgs); mine = null; return; }
         const printer = await preparePagePrint(imgs, { title: preview.fileName });
@@ -264,9 +265,9 @@ const DocumentPreviewDialog = ({
         <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
           {imageMode && !rasterFailed ? (
             // มือถือ: ยังวาดไม่เสร็จ = โครงหน้ากระดาษจางๆ ตำแหน่งเดียวกับหน้าจริง (ไม่สลับวงหมุน → หน้า ให้เห็นวาบ)
-            <PdfPagesView pages={pages || shown || []} placeholder maxWidth={isMobile ? 820 : 760}
+            <PdfPagesView pages={pages || shown || []} layout={layout} placeholder maxWidth={isMobile ? 820 : 760}
               footer={pages ? `${pages.length} หน้า · ${isMobile ? "ถ่างนิ้ว/แตะสองครั้งเพื่อซูม" : "ปุ่ม + / − หรือดับเบิลคลิกเพื่อซูม"}` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
-              sx={{ position: "absolute", inset: 0, height: "auto", opacity: swapping ? 0.55 : 1, transition: "opacity .18s ease", pointerEvents: swapping ? "none" : undefined }} />
+              sx={{ position: "absolute", inset: 0, height: "auto", pointerEvents: swapping ? "none" : undefined }} />
           ) : (!imageMode || rasterFailed) && preview?.url ? (
             // ยังไม่บันทึก (ภาพวาดไม่ได้) = ซ่อนแถบเครื่องมือของโปรแกรมอ่าน PDF (ปุ่มพิมพ์/ดาวน์โหลด)
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={issued ? preview.url : `${preview.url}#toolbar=0&navpanes=0`} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
@@ -276,13 +277,16 @@ const DocumentPreviewDialog = ({
               <Typography variant="caption">{preparing ? "กำลังจัดหน้าเอกสาร..." : "กำลังสร้างตัวอย่างเอกสาร..."}</Typography>
             </Stack>
           )}
-          {busy && preview?.url && (
-            <Stack alignItems="center" justifyContent="center" spacing={1.5}
-              sx={{ position: "absolute", inset: 0, bgcolor: "rgba(15,23,42,.55)", color: C.white }}>
-              <CircularProgress size={30} sx={{ color: C.white }} />
-              <Typography variant="caption" sx={{ fontWeight: FW.semi }}>กำลังออกเลขที่เอกสาร...</Typography>
+          {/* 🔁 (22 ธ.ค. 2569 "preview ดูเด้งๆ วาบๆ") เดิมม่านดำ 55% ทับทั้งเอกสารโผล่/หายทันที = วาบมืดทุกครั้งที่กดยืนยัน
+              → ม่านขาวบางๆ จางเข้า + การ์ดเล็กกลางจอ เอกสารยังเห็นอยู่ */}
+          <Fade in={Boolean(busy && preview?.url)} timeout={{ enter: 180, exit: 220 }} unmountOnExit>
+            <Stack alignItems="center" justifyContent="center" sx={{ position: "absolute", inset: 0, zIndex: 3, bgcolor: alpha(C.white, 0.45) }}>
+              <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: 2, py: 1.25, borderRadius: 3, bgcolor: C.white, boxShadow: "0 6px 24px rgba(15,23,42,.16)" }}>
+                <CircularProgress size={20} thickness={5} sx={{ color: C.blue }} />
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK }}>กำลังออกเลขที่เอกสาร…</Typography>
+              </Stack>
             </Stack>
-          )}
+          </Fade>
         </Box>
         {!imageMode && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
       </DialogContent>

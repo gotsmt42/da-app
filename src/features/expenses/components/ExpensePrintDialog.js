@@ -68,6 +68,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
   const [pages, setPages] = useState(null);
   // ✅ (25 ต.ค. 2569 "แก้อาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") หน้าที่วาดเสร็จแล้วแสดงทันทีทีละหน้า — ปุ่มพิมพ์ยังรอ pages (ครบ + เตรียมพิมพ์แล้ว)
   const [shown, setShown] = useState(null);
+  const [layout, setLayout] = useState(null); // ขนาดทุกหน้า — จองพื้นที่ครบตั้งแต่แรก (22 ธ.ค. 2569 "preview ดูเด้งๆ")
   const [rasterFailed, setRasterFailed] = useState(false);
   const [formInfo, setFormInfo] = useState(null);
   const [error, setError] = useState("");
@@ -104,7 +105,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
     if (!open || (!expense && !blank && !bulk)) return undefined;
     let alive = true;
     const owned = { url: "", pages: null, printer: null };
-    setPdf(null); setPages(null); setShown(null); setRasterFailed(false); setFormInfo(null); setError(""); setNotice(""); setProgress(null); setSheetCount(0);
+    setPdf(null); setPages(null); setShown(null); setLayout(null); setRasterFailed(false); setFormInfo(null); setError(""); setNotice(""); setProgress(null); setSheetCount(0);
 
     (async () => {
       let out;
@@ -179,7 +180,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
 
       if (!imageMode) return;
       try {
-        const imgs = await renderPdfToImages(out.blob, { startDelay: 260, isCancelled: () => !alive, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
+        const imgs = await renderPdfToImages(out.blob, { startDelay: 260, isCancelled: () => !alive, onLayout: setLayout, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
         owned.pages = imgs;
         if (!alive) { revokePageImages(imgs); return; }
         const printer = await preparePagePrint(imgs, { title: out.safeName });
@@ -305,7 +306,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
         <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
           {imageMode && (pages || shown)?.length ? (
             // ✅ มือถือ: แสดงภาพหน้าเอกสาร (iframe PDF เป็นหน้าว่างบน Android) — ซูมด้วยนิ้วได้ตามปกติ
-            <PdfPagesView pages={pages || shown} footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : "กำลังเปิดหน้าถัดไป…"}
+            <PdfPagesView pages={pages || shown} layout={layout} footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : "กำลังเปิดหน้าถัดไป…"}
               sx={{ position: "absolute", inset: 0, height: "auto" }} />
           ) : !imageMode && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />

@@ -121,15 +121,28 @@ function onStart(e) {
  *    ตัวฟัง touchmove แบบกันเลื่อนได้ (passive: false) ติดที่ document ตลอดเวลา = เบราว์เซอร์ต้องรอ JS ก่อนเลื่อน
  *    ทุกครั้งที่นิ้วขยับ ทั้งแอป → ติดเฉพาะ "ตอนมีหน้าต่างเปิดอยู่" (หน้าหลังถูกล็อกอยู่แล้ว)
  *    ⚠️ ต้องติดไว้ก่อนนิ้วแตะ ไม่ใช่ติดตอนแตะ — ไม่งั้นเบราว์เซอร์ไม่ยอมให้กันการเลื่อน (ลากลงอาจกลายเป็นดึงรีเฟรชหน้า)
+ *
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "หน้าพวก preview ต่างๆ ดูเด้งๆ วาบๆ ไม่มีความสมูท โดยเฉพาะเวลาดูจอมือถือ")
+ *    หน้าต่างดูเอกสาร (มีกล่อง [data-pdf-viewer]) ลากปิดได้จากหัวหน้าต่างเท่านั้นอยู่แล้ว (เนื้อหาข้ามด้วย [data-no-swipe])
+ *    แต่ตัวฟังที่ document ทำให้การเลื่อนดูเอกสารต้องรอ JS ทุกครั้ง — ระหว่างเครื่องกำลังวาดหน้าถัดไปจึงเลื่อนค้าง/กระตุก
+ *    → หน้าต่างแบบนี้ติดตัวฟังที่ "หัวหน้าต่าง" อย่างเดียว ส่วนเอกสารเลื่อนได้ทันทีไม่ต้องรอ
  */
 const MODAL_SEL = ".MuiModal-root:not(.MuiModal-hidden), .swal2-container";
-let moveOn = false;
+let moveTarget = null; // document | หัวหน้าต่าง | null
+const moveTargetNow = () => {
+  const open = document.querySelectorAll(MODAL_SEL);
+  if (!open.length) return null;
+  const top = open[open.length - 1];
+  if (!top.querySelector("[data-pdf-viewer]")) return document;
+  const paper = top.querySelector(PAPER_SEL);
+  return paper?.querySelector(":scope > .MuiDialogTitle-root") || paper?.firstElementChild || document;
+};
 const syncMoveListener = () => {
-  const on = Boolean(document.querySelector(MODAL_SEL));
-  if (on === moveOn) return;
-  moveOn = on;
-  if (on) document.addEventListener("touchmove", onMove, { passive: false, capture: true });
-  else document.removeEventListener("touchmove", onMove, { capture: true });
+  const target = moveTargetNow();
+  if (target === moveTarget) return;
+  moveTarget?.removeEventListener("touchmove", onMove, { capture: true });
+  moveTarget = target;
+  target?.addEventListener("touchmove", onMove, { passive: false, capture: true });
 };
 
 /** พื้นหลังมืดของหน้าต่าง (MUI) — จางตามระยะลาก ให้รู้สึกว่าหน้าต่างกำลังจะปิด */
@@ -231,6 +244,8 @@ export function installSwipeToClose() {
   // หน้าต่างทุกแบบ (MUI/SweetAlert) ถูกวางเป็นลูกตรงของ body — เฝ้าแค่ชั้นนั้น ราคาถูก
   syncMoveListener();
   new MutationObserver(() => syncMoveListener()).observe(document.body, { childList: true });
+  // กล่องดูเอกสารอาจโผล่ทีหลังในหน้าต่างที่เปิดอยู่แล้ว — ตรวจซ้ำตอนนิ้วยกขึ้น (มีผลกับการแตะครั้งถัดไป)
+  document.addEventListener("touchend", syncMoveListener, { passive: true });
   document.addEventListener("touchend", onEnd, { passive: true, capture: true });
   document.addEventListener("touchcancel", onEnd, { passive: true, capture: true });
   document.addEventListener("click", onClickCapture, true);

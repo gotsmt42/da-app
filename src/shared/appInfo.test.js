@@ -10,7 +10,7 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, it, expect } from "vitest";
-import { APP_NAME, APP_VERSION } from "./appInfo";
+import { APP_NAME, APP_VERSION, formatVersionLabel } from "./appInfo";
 
 // ⚠️ อ่านจากรากโปรเจกต์ (vitest รันจากที่นั่นเสมอ) ไม่ใช่อิง import.meta.url —
 // ไฟล์เทสต์ถูกแปลงก่อนรัน ทำให้ path ที่อิงตัวไฟล์ชี้ผิดที่
@@ -38,5 +38,16 @@ describe("ตัวตนของแอป", () => {
   it("ไม่มีใครอ่านเลขเวอร์ชันจาก .env อีกแล้ว", () => {
     // 🐛 เคยอ่านจาก REACT_APP_VERSION ซึ่งไม่ได้อยู่ใน git ทำให้ที่ deploy ต้องตั้งเองซ้ำ
     expect(import.meta.env.REACT_APP_VERSION).toBeUndefined();
+  });
+});
+
+describe("formatVersionLabel", () => {
+  it("แสดงเลขรุ่นแบบทศนิยม 2 ตำแหน่ง", () => {
+    expect(formatVersionLabel("3.0.0-beta")).toBe("3.00 Beta");
+    expect(formatVersionLabel("3.1.0-beta")).toBe("3.01 Beta");
+    expect(formatVersionLabel("2.96.0-beta")).toBe("2.96 Beta");
+    expect(formatVersionLabel("2.89.2-beta")).toBe("2.89.2 Beta");
+    expect(formatVersionLabel("3.0.0")).toBe("3.00");
+    expect(formatVersionLabel("3.0.0-beta.2")).toBe("3.00 Beta 2");
   });
 });

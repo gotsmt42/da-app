@@ -21,7 +21,15 @@ export { APP_VERSION };
 /**
  * เลขเวอร์ชันสำหรับแสดงผล — ตัด ".0" ท้ายออก (2.35.0 → 2.35) · package.json ยังต้องเป็น semver 3 ท่อน
  * ✅ (27 ต.ค. 2569 ผู้ใช้: "อัพเดตเวอร์ชั่นเป็น 2.50 Beta") รองรับ prerelease: 2.50.0-beta → "2.50 Beta"
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "version แอพต้องเป็น 3.00 แล้ว ไม่ใช่ 2.100") ผู้ใช้นับรุ่นแบบทศนิยม 2 ตำแหน่ง (2.99 → 3.00 → 3.01)
+ *    package.json เขียน 3.0.0 (semver ห้ามเลข 0 นำหน้า) → แสดง "3.00" · เลขรุ่นกลางเติม 0 ให้ครบ 2 หลักเสมอ (3.1.0 → "3.01")
+ *    ⚠️ รุ่นถัดจาก x.99 ให้ขึ้นเลขหน้า (npm version major) ไม่ใช่ x.100
  */
-export const APP_VERSION_LABEL = String(APP_VERSION || "")
-  .replace(/\.0(?=$|-)/, "")
-  .replace(/-([a-z]+)(\.\d+)?$/i, (_, tag, n) => ` ${tag.charAt(0).toUpperCase()}${tag.slice(1)}${n ? ` ${n.slice(1)}` : ""}`);
+export const formatVersionLabel = (v) => {
+  const m = String(v || "").match(/^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)(?:\.(\d+))?)?$/i);
+  if (!m) return String(v || "");
+  const [, major, minor, patch, tag, n] = m;
+  const num = `${major}.${minor.padStart(2, "0")}${patch === "0" ? "" : `.${patch}`}`;
+  return tag ? `${num} ${tag.charAt(0).toUpperCase()}${tag.slice(1)}${n ? ` ${n}` : ""}` : num;
+};
+export const APP_VERSION_LABEL = formatVersionLabel(APP_VERSION);

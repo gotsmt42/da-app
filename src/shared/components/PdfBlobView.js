@@ -25,6 +25,7 @@ const OPEN_DELAY = 280; // ≈ ท่าเปิดกล่อง (Dialog/แ�
 export default function PdfBlobView({ url, height = 780, title = "PDF" }) {
   const imageMode = useMemo(() => prefersImagePrint(), []);
   const [pages, setPages] = useState(null);
+  const [layout, setLayout] = useState(null);
   const [done, setDone] = useState(false);
   const [failed, setFailed] = useState(false);
   const [frameOn, setFrameOn] = useState(false);
@@ -40,13 +41,14 @@ export default function PdfBlobView({ url, height = 780, title = "PDF" }) {
     if (!imageMode || !url) return undefined;
     let alive = true;
     let owned = null;
-    setPages(null); setDone(false); setFailed(false);
+    setPages(null); setLayout(null); setDone(false); setFailed(false);
     (async () => {
       try {
         const blob = await (await fetch(url)).blob();
         const imgs = await renderPdfToImages(blob, {
           dpi: 150, type: "image/jpeg", quality: 0.88, startDelay: OPEN_DELAY,
           isCancelled: () => !alive,
+          onLayout: setLayout,
           onPage: (soFar) => { owned = soFar; setPages(soFar); },
         });
         owned = imgs;
@@ -74,11 +76,11 @@ export default function PdfBlobView({ url, height = 780, title = "PDF" }) {
       </Stack>
     );
   }
-  if (!pages) return <PageLoader variant="inline" label="กำลังเปิดไฟล์ PDF…" />;
+  if (!pages && !layout) return <PageLoader variant="inline" label="กำลังเปิดไฟล์ PDF…" />;
   // ✅ ซูมในกล่องเอง (PdfPagesView) — ไม่ปล่อยให้ทั้งหน้าเว็บซูม (ภาพซ้อน/ช่องเทาบนมือถือ)
   return (
-    <PdfPagesView pages={pages} maxWidth={900}
-      footer={done ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : `กำลังเปิดหน้าถัดไป… (${pages.length} หน้าแล้ว)`}
+    <PdfPagesView pages={pages || []} layout={layout} maxWidth={900}
+      footer={done ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : `กำลังเปิดหน้าถัดไป… (${pages?.length || 0}/${layout?.length || "?"} หน้า)`}
       sx={{ height: { xs: "calc(100dvh - 72px)", sm: "80vh" } }} />
   );
 }

@@ -51,12 +51,22 @@ const yieldFrame = () => new Promise((r) => {
   else setTimeout(r, 0);
 });
 
+/** ถอดภาพล่วงหน้า (ไม่ได้ก็ข้าม — เบราว์เซอร์จะถอดเองตอนแสดง) */
+const decodeImage = (url) => {
+  if (typeof Image === "undefined") return Promise.resolve();
+  const im = new Image();
+  im.src = url;
+  return typeof im.decode === "function" ? im.decode().catch(() => {}) : Promise.resolve();
+};
+
 /**
  * @param {Blob} blob  ไฟล์ PDF
  * @param {object} [opt]
  * @param {number}   [opt.dpi=200]         ความละเอียด (ดูอย่างเดียวใช้ 150 ก็คมพอ และเร็วกว่าเกือบเท่าตัว)
  * @param {number}   [opt.startDelay=0]    รอก่อนเริ่ม (ms) — ให้ท่าเปิดกล่องเลื่อนขึ้นจบก่อน ไม่แย่งเครื่องกัน (กระตุก)
  * @param {Function} [opt.onPage]          (pagesSoFar) เรียกทุกครั้งที่วาดเสร็จ 1 หน้า — แสดงหน้าแรกได้ทันที ไม่ต้องรอทั้งไฟล์
+ * @param {Function} [opt.onLayout]        ([{ width, height }]) ขนาดทุกหน้า รู้ก่อนเริ่มวาด — จองพื้นที่ครบทุกหน้าได้ทันที
+ *        (22 ธ.ค. 2569 ผู้ใช้: "หน้าพวก preview ต่างๆ ดูเด้งๆ วาบๆ") เดิมหน้าต่อท้ายทีละหน้า ความสูงงอกระหว่างกำลังเลื่อนดู
  * @param {Function} [opt.isCancelled]     () => true เมื่อกล่องถูกปิดแล้ว — หยุดวาดหน้าที่เหลือทันที
  * @param {string}   [opt.type="image/jpeg"] ชนิดภาพ — 🔁 (25 ต.ค. 2569 ผู้ใช้: "หน้า pdf ยังกระตุก โดดๆ วาบๆ เวลาเลื่อนดู")
  *        เดิม PNG: ภาพ A4 200 dpi ถอดช้า (หลายร้อย ms/หน้า) มือถือทิ้งภาพที่เลื่อนพ้นจอแล้วต้องถอดใหม่ตอนเลื่อนกลับ
@@ -66,7 +76,7 @@ const yieldFrame = () => new Promise((r) => {
  * ✅ (25 ต.ค. 2569 ผู้ใช้: "แก้ไขอาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") — เดิมเริ่มวาดทันทีพร้อมท่าเปิดกล่อง
  *    และวาดครบทุกหน้าก่อนแสดง (ไฟล์หลายหน้าเห็นแต่ตัวหมุนนาน แล้วภาพทุกหน้าโผล่พร้อมกันจนจอสะดุด)
  */
-export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 0, onPage, isCancelled, type = "image/jpeg", quality = 0.92 } = {}) {
+export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 0, onPage, onLayout, isCancelled, type = "image/jpeg", quality = 0.92 } = {}) {
   const stop = () => Boolean(isCancelled?.());
   if (startDelay) await wait(startDelay);
   if (stop()) return [];
@@ -77,6 +87,15 @@ export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 
   const pdf = await task.promise;
   const pages = [];
   try {
+    if (onLayout && !stop()) {
+      const sizes = [];
+      for (let n = 1; n <= pdf.numPages; n += 1) {
+        // eslint-disable-next-line no-await-in-loop -- อ่านแค่ขนาดหน้า (เร็ว ไม่วาด)
+        const vp = (await pdf.getPage(n)).getViewport({ scale: 1 });
+        sizes.push({ width: vp.width, height: vp.height });
+      }
+      if (!stop()) onLayout(sizes);
+    }
     for (let n = 1; n <= pdf.numPages; n += 1) {
       if (stop()) break;
       // eslint-disable-next-line no-await-in-loop -- วาดทีละหน้าโดยตั้งใจ ไม่ให้ canvas หลายหน้ากินแรมพร้อมกัน
@@ -91,7 +110,11 @@ export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 
       const img = await new Promise((resolve, reject) => {
         canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("แปลงหน้าเอกสารเป็นภาพไม่สำเร็จ"))), type, quality);
       });
-      pages.push({ url: URL.createObjectURL(img), blob: img, width: canvas.width, height: canvas.height });
+      const url = URL.createObjectURL(img);
+      // ✅ ถอดภาพให้เสร็จก่อนส่งให้หน้าจอ — <img> โผล่มาพร้อมภาพทันที ไม่มีจังหวะหน้าขาวแล้วภาพเด้งขึ้น (วาบ)
+      // eslint-disable-next-line no-await-in-loop
+      await decodeImage(url);
+      pages.push({ url, blob: img, width: canvas.width, height: canvas.height });
       page.cleanup();
       // ✅ คืนแรมของ canvas ทันที — Safari ไม่คืนเองจนกว่า GC จะมาเก็บ ซึ่งบนมือถือแรมน้อยอาจไม่ทัน
       canvas.width = 0;

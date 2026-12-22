@@ -37,6 +37,7 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
   const [pages, setPages] = useState(null);
   // ✅ (25 ต.ค. 2569 "แก้อาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") หน้าที่วาดเสร็จแล้วแสดงทันทีทีละหน้า — ปุ่มพิมพ์ยังรอ pages (ครบ + เตรียมพิมพ์แล้ว)
   const [shown, setShown] = useState(null);
+  const [layout, setLayout] = useState(null); // ขนาดทุกหน้า — จองพื้นที่ครบตั้งแต่แรก (22 ธ.ค. 2569 "preview ดูเด้งๆ")
   const [rasterFailed, setRasterFailed] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -47,7 +48,7 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
     if (!open) return undefined;
     let alive = true;
     const owned = { url: "", pages: null, printer: null };
-    setPdf(null); setPages(null); setShown(null); setRasterFailed(false); setError(""); setNotice("");
+    setPdf(null); setPages(null); setShown(null); setLayout(null); setRasterFailed(false); setError(""); setNotice("");
     (async () => {
       let out;
       try {
@@ -62,7 +63,7 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
       setPdf(out);
       if (!imageMode) return;
       try {
-        const imgs = await renderPdfToImages(out.blob, { startDelay: 260, isCancelled: () => !alive, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
+        const imgs = await renderPdfToImages(out.blob, { startDelay: 260, isCancelled: () => !alive, onLayout: setLayout, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
         owned.pages = imgs;
         if (!alive) { revokePageImages(imgs); return; }
         const printer = await preparePagePrint(imgs, { title: out.safeName });
@@ -144,7 +145,7 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
         <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
           {imageMode && !error && !rasterFailed ? (
             // 🔁 (10 ธ.ค. 2569) ระหว่างรอ = โครงหน้ากระดาษ (PdfPagesView placeholder) แทนวงหมุนบนพื้นมืด
-            <PdfPagesView pages={pages || shown || []} placeholder footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
+            <PdfPagesView pages={pages || shown || []} layout={layout} placeholder footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
               sx={{ position: "absolute", inset: 0, height: "auto" }} />
           ) : !imageMode && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
