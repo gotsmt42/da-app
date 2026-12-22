@@ -19,6 +19,7 @@ import {
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Skeleton,
   Chip, MenuItem, Menu, Pagination, useMediaQuery, Collapse, Divider, Alert, CircularProgress, Checkbox, TextField, InputAdornment,
 } from "@mui/material";
+import { HistoryEduRounded as HistoryEdu, AssignmentRounded as AssignmentIcon } from "@mui/icons-material";
 import { RefreshRounded as Refresh, TuneRounded as Tune, DescriptionRounded as Description, EventAvailableRounded as EventAvailable, MoreVertRounded as MoreVert, EditNoteRounded as EditNote, OpenInNewRounded as OpenInNew, Inventory2Rounded as Inventory2, VisibilityRounded as Visibility, VisibilityOffRounded as VisibilityOff, EditRounded as EditIcon, FiberNewRounded, DownloadRounded as Download, SwapHorizRounded as SwapHoriz, CloseRounded as CloseIcon, AddRounded, SearchRounded } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
 import JobCalendarPicker from "@/shared/ui/JobCalendarPicker";
@@ -61,6 +62,19 @@ const OUTLINE_SX = { textTransform: "none", fontWeight: FW.semi, borderRadius: 2
 const DOC_TYPE_META = {
   notice: { label: "ใบแจ้งเข้างาน", color: C.cyan, icon: <EventAvailable sx={{ fontSize: 15 }} /> },
   delivery: { label: "ใบส่งมอบงาน", color: C.red, icon: <Description sx={{ fontSize: 15 }} /> },
+  // 📜 (22 ธ.ค. 2569) สัญญาที่ออกจากหน้าภาพรวมงาน — เลขที่ = เลขที่สัญญา · แก้ไขที่หน้าภาพรวมงาน (ฉบับเดิม)
+  contract: { label: "สัญญา", color: C.blue, icon: <HistoryEdu sx={{ fontSize: 15 }} /> },
+  // 📋 (22 ธ.ค. 2569) Scope of Work ของสัญญา — เลขที่ = เลขที่สัญญา · แก้ไขที่หน้าภาพรวมงาน (ฉบับเดิม)
+  scope: { label: "Scope of Work", color: C.blue, icon: <AssignmentIcon sx={{ fontSize: 15 }} /> },
+};
+/** เอกสารที่ผูกกับสัญญา (ไม่ใช่งานครั้งเดียว) — แก้ไข/เปิดที่หน้าภาพรวมงาน */
+const CONTRACT_DOC = { contract: { edit: "แก้ไขสัญญา", q: "1" }, scope: { edit: "แก้ไข Scope of Work", q: "scope" } };
+/** ตัวสร้าง PDF ตามชนิด — สัญญาโหลดเมื่อใช้ (ไม่ถ่วงหน้าทะเบียน) */
+const pdfGenOf = async (docType) => {
+  if (docType === "notice") return generateWorkNoticePdf;
+  if (docType === "contract") return (await import("@/features/contracts/utils/contractDocPdf")).generateContractPdf;
+  if (docType === "scope") return (await import("@/features/contracts/utils/scopeOfWorkPdf")).generateScopePdf;
+  return generateDeliveryNotePdf;
 };
 
 // ✅ สถานะไล่ตามลำดับการใช้งานจริงหลังออกเอกสาร — สีไล่จาก "เพิ่งออก" (เทา) ไปจนถึง "จบแล้ว" (เขียว)
@@ -252,7 +266,7 @@ const IssuedDocuments = () => {
     setPreview(null);
     setPreviewBusy(true);
     try {
-      const gen = row.docType === "notice" ? generateWorkNoticePdf : generateDeliveryNotePdf;
+      const gen = await pdfGenOf(row.docType);
       const { url, blob, fileName } = await gen({ jsPDF, thSarabunFont, form, mode: "blob" });
       setPreview({ url, blob, fileName });
     } catch {
@@ -353,7 +367,8 @@ const IssuedDocuments = () => {
     let failed = 0;
     for (const r of ready) {
       try {
-        const gen = r.docType === "notice" ? generateWorkNoticePdf : generateDeliveryNotePdf;
+        // eslint-disable-next-line no-await-in-loop
+        const gen = await pdfGenOf(r.docType);
         // eslint-disable-next-line no-await-in-loop
         const { url, blob, fileName } = await gen({ jsPDF, thSarabunFont, form: r.formSnapshot, mode: "blob" });
         if (url) URL.revokeObjectURL(url);
@@ -790,7 +805,17 @@ const IssuedDocuments = () => {
       {/* ── เมนูจัดการแต่ละแถว ── */}
       <Menu open={Boolean(menu)} onClose={() => setMenu(null)} anchorReference="anchorPosition" anchorPosition={menu?.pos}
         transformOrigin={{ vertical: "top", horizontal: "right" }} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 240 } }}>
-        {menu?.row && menu.row.status !== "cancelled" && [
+        {CONTRACT_DOC[menu?.row?.docType] && menu.row.status !== "cancelled" && menu.row.contractGroupId && [
+          <MenuItem key="cedit" component={Link} to={`/contracts?find=${encodeURIComponent(menu.row.contractGroupId)}&doc=${CONTRACT_DOC[menu.row.docType].q}`} onClick={() => setMenu(null)} sx={{ fontSize: FS.base, py: 1 }}>
+            <EditIcon sx={{ fontSize: 18, mr: 1.25, color: ACCENT }} />
+            <Box>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{CONTRACT_DOC[menu.row.docType].edit}</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: MUTED }}>ที่หน้าภาพรวมงาน · เลขที่เดิม · เก็บฉบับก่อนแก้ไว้</Typography>
+            </Box>
+          </MenuItem>,
+          <Divider key="cd0" sx={{ my: 0.5 }} />,
+        ]}
+        {menu?.row && !CONTRACT_DOC[menu.row.docType] && menu.row.status !== "cancelled" && [
           <MenuItem key="edit" onClick={() => startChangeDoc(menu.row, "edit")} sx={{ fontSize: FS.base, py: 1 }}>
             <EditIcon sx={{ fontSize: 18, mr: 1.25, color: ACCENT }} />
             <Box>
@@ -825,7 +850,12 @@ const IssuedDocuments = () => {
         <MenuItem onClick={() => editNote(menu.row)} sx={{ fontSize: FS.base }}>
           <EditNote sx={{ fontSize: 18, mr: 1.25, color: MUTED }} /> บันทึกเพิ่มเติม
         </MenuItem>
-        {menu?.row?.eventId && (
+        {CONTRACT_DOC[menu?.row?.docType] && menu.row.contractGroupId && (
+          <MenuItem component={Link} to={`/contracts?find=${encodeURIComponent(menu.row.contractGroupId)}`} onClick={() => setMenu(null)} sx={{ fontSize: FS.base }}>
+            <OpenInNew sx={{ fontSize: 17, mr: 1.25, color: MUTED }} /> เปิดสัญญาในภาพรวมงาน
+          </MenuItem>
+        )}
+        {menu?.row?.eventId && !CONTRACT_DOC[menu.row.docType] && (
           <MenuItem component={Link} to={`/operation/${menu.row.eventId}`} onClick={() => setMenu(null)} sx={{ fontSize: FS.base }}>
             <OpenInNew sx={{ fontSize: 17, mr: 1.25, color: MUTED }} /> เปิดงานต้นทาง
           </MenuItem>

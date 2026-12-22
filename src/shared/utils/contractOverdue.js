@@ -286,8 +286,20 @@ export const countDueSoonContracts = (events) =>
 // 🔁 (15 ต.ค. 2569 ผู้ใช้: "แจ้งเตือนสัญญาที่ใกล้หมดอายุ ก่อน 3 เดือน") 60 → 90 วัน
 export const CONTRACT_EXPIRY_WARN_DAYS = 90;
 
+// ⚡ (22 ธ.ค. 2569 "หน้านี้โหลดช้า") ถูกเรียกหลายพันครั้งต่อการวาดหน้า (ตัวนับ ตัวกรอง ป้าย ทุกแถว) — จำผลไว้ต่อแถวต่อวัน
+//    แถวมาจาก groupEventsByContract ใหม่ทุกครั้งที่ข้อมูลเปลี่ยน (object ใหม่ = คำนวณใหม่) · ข้ามวัน = คำนวณใหม่
+const statusCache = new WeakMap();
+const todayKey = () => { const d = new Date(); return d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate(); };
 export const contractStatusInfo = (c) => {
-  if (!c.isRealContract || !c.contractEnd) return null;
+  if (!c || !c.isRealContract || !c.contractEnd) return null;
+  const day = todayKey();
+  const hit = statusCache.get(c);
+  if (hit && hit.day === day && hit.end === c.contractEnd) return hit.v;
+  const v = computeStatusInfo(c);
+  statusCache.set(c, { day, end: c.contractEnd, v });
+  return v;
+};
+const computeStatusInfo = (c) => {
   const daysLeft = moment(c.contractEnd).startOf("day").diff(moment().startOf("day"), "days");
   if (daysLeft < 0) return { state: "expired", label: "หมดอายุแล้ว", color: C.red, daysLeft };
   if (daysLeft <= CONTRACT_EXPIRY_WARN_DAYS) return { state: "expiring", label: `ใกล้หมดอายุ · ${daysLeft} วัน`, color: C.amber, daysLeft };
@@ -341,14 +353,54 @@ export const renewalMap = (contracts) => {
  * 🔗 สัญญาที่น่าจะเป็น "ฉบับใหม่" ของสัญญานี้ — ให้เลือกผูกด้วยมือ (เรียงจากที่ใกล้เคียงที่สุด)
  *    ฉบับใหม่ต้องเริ่มหลังวันเริ่มของฉบับนี้ · คะแนน: โครงการเดียวกัน 4 · บริษัท 3 · ระบบ 2 · ประเภทงาน 1
  */
+// ⚡ (22 ธ.ค. 2569 ผู้ใช้: "หน้านี้เวลากดเปิดมันโหลดช้า ไม่สมูทเลย") เดิมแปลงวันที่ด้วย moment ใหม่ทุกครั้งที่เทียบ
+//    (ทุกสัญญา × ทุกสัญญา) = หลายหมื่นครั้งตอนเปิดหน้า → จำค่าไว้ต่อแถว (แถวใหม่จากการโหลดใหม่ = คำนวณใหม่เอง)
+const startDayCache = new WeakMap();
+const startDayOf = (x) => {
+  if (!x || typeof x !== "object") return null;
+  if (startDayCache.has(x)) return startDayCache.get(x);
+  const v = x.contractStart ? moment(x.contractStart).startOf("day").valueOf() : null;
+  const out = Number.isFinite(v) ? v : null;
+  startDayCache.set(x, out);
+  return out;
+};
+const scoreRenewal = (x, c) => {
+  const same = (a, b) => { const na = normContractText(a); return Boolean(na) && na === normContractText(b); };
+  return (same(x.site, c.site) ? 4 : 0) + (same(x.company, c.company) ? 3 : 0) + (same(x.system, c.system) ? 2 : 0) + (same(x.title, c.title) ? 1 : 0);
+};
 export const renewalCandidates = (c, contracts) => {
-  const startOf = (x) => (x.contractStart ? moment(x.contractStart).startOf("day") : null);
-  const s0 = startOf(c);
-  const same = (a, b) => normContractText(a) && normContractText(a) === normContractText(b);
+  const s0 = startDayOf(c);
   return (contracts || [])
-    .filter((x) => x.isRealContract && x.key !== c.key && (!s0 || (startOf(x) && startOf(x).isAfter(s0, "day"))))
-    .map((x) => ({ c: x, score: (same(x.site, c.site) ? 4 : 0) + (same(x.company, c.company) ? 3 : 0) + (same(x.system, c.system) ? 2 : 0) + (same(x.title, c.title) ? 1 : 0) }))
-    .sort((a, b) => b.score - a.score || (startOf(a.c)?.valueOf() || 0) - (startOf(b.c)?.valueOf() || 0));
+    .filter((x) => x.isRealContract && x.key !== c.key && (s0 === null || (startDayOf(x) !== null && startDayOf(x) > s0)))
+    .map((x) => ({ c: x, score: scoreRenewal(x, c) }))
+    .sort((a, b) => b.score - a.score || (startDayOf(a.c) || 0) - (startDayOf(b.c) || 0));
+};
+/**
+ * ⚡ ฉบับที่ "น่าจะใช่" ของหลายสัญญาพร้อมกัน — ผลเท่ากับ renewalCandidates(c)[0] (คะแนน ≥ minScore) แต่ไม่ไล่เทียบทุกคู่:
+ *    คะแนน ≥ 6 ต้องโครงการตรงกัน (4) หรือ บริษัท+ระบบ+ประเภทงานตรงกัน (3+2+1) → เทียบเฉพาะกลุ่มนั้น
+ * @param sources สัญญาที่ต้องหาฉบับใหม่ · @returns Map(key → สัญญาฉบับที่น่าจะใช่)
+ */
+export const likelyRenewalMap = (sources, contracts, minScore = 6) => {
+  const out = new Map();
+  if (!sources?.length) return out;
+  const bySite = new Map(); const byCst = new Map();
+  const push = (m, k, x) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); };
+  const cstKey = (x) => { const parts = [x.company, x.system, x.title].map(normContractText); return parts.every(Boolean) ? parts.join("|") : ""; };
+  (contracts || []).forEach((x) => { if (!x.isRealContract) return; push(bySite, normContractText(x.site), x); push(byCst, cstKey(x), x); });
+  sources.forEach((c) => {
+    const s0 = startDayOf(c);
+    const pool = new Set([...(bySite.get(normContractText(c.site)) || []), ...(byCst.get(cstKey(c)) || [])]);
+    let best = null; let bestScore = -1; let bestStart = 0;
+    pool.forEach((x) => {
+      if (x.key === c.key) return;
+      const sx = startDayOf(x);
+      if (s0 !== null && (sx === null || sx <= s0)) return;
+      const sc = scoreRenewal(x, c);
+      if (sc > bestScore || (sc === bestScore && (sx || 0) < bestStart)) { best = x; bestScore = sc; bestStart = sx || 0; }
+    });
+    if (best && bestScore >= minScore) out.set(c.key, best);
+  });
+  return out;
 };
 export const isExpiringContract = (c) => contractStatusInfo(c)?.state === "expiring";
 

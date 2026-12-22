@@ -652,7 +652,7 @@ export const drawLetterhead = (doc, { left = 16, right = 16, compact = false } =
     const hb = Boolean(doc.getFontList?.()?.THSarabun?.includes?.("bold"));
     doc.setFont("THSarabun", hb ? "bold" : "normal"); doc.setFontSize(14);
     doc.text(ISSUER.nameTh, tx, cy);
-    doc.setFont("THSarabun", "normal"); doc.setFontSize(9); doc.setTextColor(100, 116, 139);
+    doc.setFont("THSarabun", "normal"); doc.setFontSize(9); doc.setTextColor(51, 65, 85);
     doc.splitTextToSize(`${ISSUER.address}  ${ISSUER.taxId || ""}`.trim(), tw).forEach((ln) => { cy += 3.8; doc.text(ln, tx, cy); });
     doc.setTextColor(0, 0, 0);
     return Math.max(top + logoH, cy + 1);
@@ -663,7 +663,7 @@ export const drawLetterhead = (doc, { left = 16, right = 16, compact = false } =
   const hasBold = Boolean(doc.getFontList?.()?.THSarabun?.includes?.("bold"));
   doc.setFont("THSarabun", hasBold ? "bold" : "normal"); doc.setFontSize(16.5);
   doc.text(ISSUER.nameTh, tx, y);
-  doc.setFont("THSarabun", "normal"); doc.setFontSize(10.5); doc.setTextColor(100, 116, 139);
+  doc.setFont("THSarabun", "normal"); doc.setFontSize(10.5); doc.setTextColor(51, 65, 85);
   y += 4.8; doc.text(ISSUER.nameEn, tx, y);
   doc.setFontSize(10);
   doc.splitTextToSize(ISSUER.address, tw).forEach((ln) => { y += 4.3; doc.text(ln, tx, y); });
@@ -718,7 +718,7 @@ export const LM = 20;
 export const RM = 20;
 export const CW = 210 - LM - RM;
 const INK_RGB = [30, 41, 59];
-const SUB_RGB = [100, 116, 139];
+const SUB_RGB = [51, 65, 85]; // 🖨️ (22 ธ.ค. 2569 ผู้ใช้: "ตัวหนังสือจางๆ เวลาปริ้นออกมามันดูไม่ชัด") เทาเข้มขึ้น พิมพ์แล้วอ่านชัด
 const LINE_RGB = [203, 213, 225];
 const HEAD_FILL = [241, 245, 249];
 const BRAND_RGB = [185, 28, 28];

@@ -52,12 +52,15 @@ const errMsg = (e, fb) => e?.response?.data?.message || e?.message || fb;
  * ป้ายเอกสารสัญญาในตาราง/การ์ด — มีสัญญาฉบับเซ็น = "สัญญา ✓ · N ไฟล์" (เขียว) · ยังไม่มี = "ยังไม่แนบสัญญา" (อำพัน)
  * กดแล้วเปิดกล่องเอกสารของสัญญา
  */
-export function ContractDocsChip({ contract: c, onOpen, canEdit = false }) {
+/** @param issued 📜 (22 ธ.ค. 2569) ออกสัญญาจากระบบแล้ว (ดู ContractDocChip) — ยังไม่แนบฉบับเซ็น = "รอแนบฉบับเซ็น" สีส้ม (ขั้นถัดไปที่ต้องทำ) */
+export function ContractDocsChip({ contract: c, onOpen, canEdit = false, issued = false }) {
   const s = contractDocSummary(c);
-  if (!s.total && !canEdit) return null;
+  if (!s.total && !canEdit && !issued) return null;
   const tone = s.hasSigned ? OK : WARN;
+  const waiting = issued && !s.hasSigned;
   const label = s.hasSigned
     ? `สัญญา ✓${s.total > 1 ? ` · ${s.total} ไฟล์` : ""}`
+    : waiting ? "รอแนบฉบับเซ็น"
     : s.total ? `ยังไม่มีสัญญาฉบับเซ็น · ${s.total} ไฟล์` : "ยังไม่แนบสัญญา";
   return (
     <Box
@@ -83,7 +86,7 @@ sx={{
   // มีสัญญาแล้ว = เขียวอ่อน
   fontSize: FS.micro,
   fontWeight: s.hasSigned ? FW.semi : FW.medium,
-  color: s.hasSigned ? tone : C.muted,
+  color: s.hasSigned ? tone : waiting ? C.amberDark : C.muted,
   bgcolor: s.hasSigned ? C.greenSoft : "transparent",
   px: s.hasSigned ? 0.85 : 0,
 

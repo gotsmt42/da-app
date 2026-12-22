@@ -24,7 +24,7 @@
 
 import { MobileSearch, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { C, FW, FS } from "@/shared/theme";
-import { Children, Fragment, Suspense, cloneElement, createContext, isValidElement, memo, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import { Children, Fragment, Suspense, cloneElement, createContext, forwardRef, isValidElement, memo, useCallback, useContext, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { Navigate, Link, useSearchParams, useNavigate } from "react-router-dom";
@@ -37,7 +37,7 @@ import {
   Dialog, DialogTitle, DialogContent, DialogActions, ToggleButtonGroup, ToggleButton,
   Button, Autocomplete, Alert, Chip, Checkbox, Pagination, useMediaQuery, Badge,
   TableSortLabel, Menu, MenuItem, ListItemIcon, ListItemText, Collapse, CircularProgress, Portal, Divider, Avatar, Popover,
- Drawer, ListSubheader,
+ Drawer, ListSubheader, MenuList,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { SearchRounded as Search, FolderOpenRounded as FolderOpen, AddRounded as Add, CloseRounded as Close, PlaylistAddRounded as PlaylistAdd, MergeTypeRounded as MergeType, GroupWorkRounded as GroupWork, DeleteOutlineRounded as DeleteOutline, WarningAmberRounded as WarningAmber, AddLinkRounded as AddLink, LinkOffRounded as LinkOff, BuildRounded as Build, EngineeringRounded as Engineering, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, CalendarMonthRounded as CalendarMonth, CategoryRounded as Category, AssignmentRounded as Assignment, DescriptionRounded as Description, HourglassEmptyRounded as HourglassEmpty, DeviceHubRounded as DeviceHub, SwapHorizRounded as SwapHoriz, FilterListRounded as FilterList, ViewAgendaRounded as ViewAgenda, TableRowsRounded as TableRows, SwipeLeftRounded as SwipeLeft, ChevronLeftRounded as ChevronLeft, ChevronRightRounded as ChevronRight, AddCircleOutlineRounded as AddCircleOutline, CheckRounded as Check, AutorenewRounded as Autorenew, HistoryRounded as History, ApartmentRounded as Apartment, TimelapseRounded as Timelapse } from "@mui/icons-material";
@@ -52,8 +52,11 @@ import SystemTypeService from "@/shared/services/SystemTypeService";
 import { provinceOptionsFor, THAILAND_PROVINCES } from "@/features/contracts/utils/thailandProvinces";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import { countUsedRounds, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf, contractYearsOf, perYearOf, MAX_CONTRACT_YEARS, formatRoundLabel, contractYearLabel } from "@/shared/utils/contractRounds";
-import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle, renewalCandidates } from "@/shared/utils/contractOverdue";
+import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle, likelyRenewalMap } from "@/shared/utils/contractOverdue";
 import LinkRenewalDialog, { LIKELY_SCORE } from "@/features/contracts/components/LinkRenewalDialog";
+import ContractDocChip, { contractDocLine, ScopeDocChip } from "@/features/contracts/components/ContractDocChip";
+import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
+import { HistoryEduRounded as HistoryEdu } from "@mui/icons-material";
 // ✅ สถานะการวางบิล/รับเงิน — ของกลางชุดเดียวกับหน้า "วางบิล / รับเงิน" (/billing) ห้ามคำนวณซ้ำที่นี่
 import { contractBillingSummary, baht as bahtFmt } from "@/shared/utils/billing";
 import BillingDialog from "@/features/finance/components/BillingDialog";
@@ -90,13 +93,13 @@ import RestartAlt from "@mui/icons-material/RestartAltRounded";
 import { OVERVIEW_COLUMNS, isLockedColumn } from "@/features/contracts/hooks/useColumnLayout";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 import { openSheetPicker, SORTER } from "@/shared/utils/sheetPicker";
-import DeliveryNoteDialog from "@/features/documents/components/DeliveryNoteDialog";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import TelLink from "@/shared/components/TelLink";
 import { thaiDateNumeric, formatThai } from "@/shared/utils/thaiDate";
 import { can, DEPARTMENT, DEPARTMENT_LABEL } from "@/shared/utils/roles";
 import { resolveQuotationGroup, QUOTE_STATUS } from "@/shared/utils/quotationTracking";
-import ExportExcelButton from "@/shared/ui/ExportExcelButton";
+import ExportExcelButton, { ExcelIcon } from "@/shared/ui/ExportExcelButton";
+import TuneRounded from "@mui/icons-material/TuneRounded";
 import { personValuesOf } from "@/shared/utils/workValue";
 import { slotIsMe } from "@/shared/utils/personDirectory";
 import JobQuickView from "@/shared/ui/JobQuickView";
@@ -107,6 +110,13 @@ const JobDocsDialog = lazyWithRetry(() => import("@/features/documents/component
 // ✅ (26 พ.ย. 2569) แผนงานทั้งปี — รายสัญญา (เมนู ⋮) และทุกสัญญา (ปุ่มหัวหน้า)
 const AnnualPlanDialog = lazyWithRetry(() => import("../components/AnnualPlanDialog"));
 const YearPlanDialog = lazyWithRetry(() => import("../components/YearPlanDialog"));
+// 📜 (22 ธ.ค. 2569) กล่องออกสัญญา — โหลดเมื่อเปิดเท่านั้น (มีฟอนต์ PDF ฝังในตัว ไฟล์ใหญ่)
+const ContractDocDialog = lazyWithRetry(() => import("../components/ContractDocDialog"));
+// 📋 (22 ธ.ค. 2569) กล่องออก Scope of Work — โหลดเมื่อเปิดเท่านั้น (เหตุผลเดียวกัน)
+const ScopeOfWorkDialog = lazyWithRetry(() => import("../components/ScopeOfWorkDialog"));
+// ⚡ (22 ธ.ค. 2569 ผู้ใช้: "หน้านี้เวลากดเปิดมันโหลดช้า ไม่สมูทเลย") เดิม import ตรง — ลากฟอนต์ PDF 2 ตัว (~1.1 MB) + jsPDF
+//    มากับหน้าภาพรวมงานทุกครั้งที่เปิด ทั้งที่ใช้แค่ตอนกด "ออกใบส่งมอบงาน" → โหลดเมื่อกดเท่านั้น
+const DeliveryNoteDialog = lazyWithRetry(() => import("@/features/documents/components/DeliveryNoteDialog"));
 
 // ✅ (9 ต.ค. 2569 ผู้ใช้: "ปรับสีสันให้ดูง่าย ทันสมัย ไม่รก รวมถึงปุ่มต่างๆ") สีหลักของหน้านี้เปลี่ยนเป็นน้ำเงินชุดเดียวกับทั้งแอป
 //    แดงเหลือไว้เฉพาะเรื่องที่อันตราย/เร่งด่วนจริง (ลบ · เลยกำหนด · หมดอายุ) — DANGER
@@ -479,6 +489,87 @@ const contractEditHistory = (c) => {
 
 /** 1 แถวของตาราง = 1 คอมโพเนนต์ (memo) — วาดซ้ำเฉพาะแถวที่ข้อมูล/ตัววาดเปลี่ยน · React แบ่งงานเป็นช่วงได้ */
 const TableRowShell = memo(({ render, c, idx }) => render(c, idx));
+
+/**
+ * ⚡ เมนู ⋮ ท้ายแถว — เก็บสถานะเปิด/ปิดเอง (ไม่ทำให้ทั้งหน้าวาดใหม่) · render(rowMenu, close) = เนื้อเมนูจากหน้าหลัก
+ *    rowMenu = { anchor, row } · ปิดเมนูก่อนทำคำสั่งเสมอ (คำสั่งเปิดกล่องอื่นต่อได้ทันที)
+ */
+/**
+ * 📱 ปุ่มเครื่องมือหัวหน้า (มือถือ) — ไอคอน + คำสั้นใต้ไอคอน ขนาดเท่ากันทุกปุ่ม
+ *    (22 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวก็ยังดูไม่เป็นระเบียบ รก ดูยาก" · "อันไหนย่อเป็นไอคอนได้ให้ย่อ แต่ให้สังเกตุ และเข้าใจง่าย")
+ */
+const MobileTool = ({ icon, label, onClick, primary = false, active = false, disabled = false, dot = false, ariaLabel }) => (
+  <ButtonBase onClick={onClick} disabled={disabled} aria-label={ariaLabel || label} aria-pressed={active || undefined}
+    sx={{ position: "relative", flexShrink: 0, width: 50, height: 50, borderRadius: "14px", flexDirection: "column", gap: "3px", fontFamily: "inherit",
+      bgcolor: primary ? ACCENT : active ? C.blueSoft : C.white, color: primary ? C.white : ACCENT,
+      border: `1px solid ${active ? C.blueLine : "transparent"}`, boxShadow: primary ? "none" : SOFT_SHADOW, opacity: disabled ? 0.5 : 1,
+      "& svg": { fontSize: 21 }, "&:active": { filter: "brightness(.96)" } }}>
+    {icon}
+    <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, lineHeight: 1, color: primary ? C.white : active ? ACCENT : C.sub }}>{label}</Box>
+    {dot && <Box component="span" sx={{ position: "absolute", top: -3, right: -3, width: 12, height: 12, borderRadius: "50%", bgcolor: C.amber, border: `2px solid ${C.white}` }} />}
+  </ButtonBase>
+);
+
+const RowMenuHost = forwardRef(({ render, paperSx, mobile = false }, ref) => {
+  const [st, setSt] = useState(null);
+  const close = useCallback(() => setSt(null), []);
+  useImperativeHandle(ref, () => ({ open: (anchor, row) => setSt({ anchor, row }), close }), [close]);
+  // 📱 (22 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือ…หาปุ่มการออกอะไรไม่เจอ ทำให้มันกดค้างเพื่อที่จะเหมือนกด more ในคอม")
+  //    มือถือ = เมนูเดียวกับ ⋮ บนคอม แต่ขึ้นเป็นแผ่นจากด้านล่าง (นิ้วกดถึง · ปุ่มสูงกดง่าย) · หัวแผ่นบอกว่ากำลังสั่งงานไหน
+  if (mobile) {
+    const row = st?.row;
+    return (
+      <Drawer anchor="bottom" open={Boolean(st)} onClose={close}
+        PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: "85vh", display: "flex", flexDirection: "column", pb: "env(safe-area-inset-bottom)" } }}>
+        <Box sx={{ display: "flex", justifyContent: "center", pt: 1 }}>
+          <Box sx={{ width: 36, height: 4, borderRadius: 2, bgcolor: C.line }} />
+        </Box>
+        {row && (
+          <Box sx={{ px: 2.25, pt: 1.25, pb: 1, borderBottom: `1px solid ${C.fill}` }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.ink, lineHeight: 1.35 }} noWrap>{row.site || "-"}</Typography>
+            {(row.contractNo || (row.company && row.company !== "-")) && (
+              <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{[row.contractNo, row.company && row.company !== "-" ? row.company : ""].filter(Boolean).join(" · ")}</Typography>
+            )}
+          </Box>
+        )}
+        <MenuList dense={false} sx={{ overflowY: "auto", py: 0.5, "& .MuiMenuItem-root": { minHeight: 48 } }}>
+          {st && render(st, close)}
+        </MenuList>
+      </Drawer>
+    );
+  }
+  return (
+    <Menu disableScrollLock open={Boolean(st)} anchorEl={st?.anchor} onClose={close}
+      anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
+      slotProps={{ paper: { sx: paperSx } }}>
+      {st && render(st, close)}
+    </Menu>
+  );
+});
+RowMenuHost.displayName = "RowMenuHost";
+
+/**
+ * 👆 กดค้างที่การ์ด (มือถือ) = เปิดเมนูคำสั่ง — ค้าง ~0.45 วิ · ลากนิ้ว (เลื่อนจอ) = ยกเลิก
+ *    กดค้างแล้วไม่นับเป็น "แตะ" (ไม่เปิดการ์ดรายละเอียดซ้อน) · ปิดเมนูคัดลอกข้อความของเบราว์เซอร์บนการ์ด
+ */
+const LP = { t: 0, fired: false, x: 0, y: 0 };
+const longPressProps = (onLong) => {
+  const clear = () => { if (LP.t) { clearTimeout(LP.t); LP.t = 0; } };
+  return {
+    onTouchStart: (e) => {
+      clear(); LP.fired = false;
+      const tch = e.touches[0]; LP.x = tch.clientX; LP.y = tch.clientY;
+      const el = e.currentTarget;
+      LP.t = setTimeout(() => { LP.t = 0; LP.fired = true; try { navigator.vibrate?.(12); } catch { /* ไม่รองรับ */ } onLong(el); }, 450);
+    },
+    onTouchMove: (e) => { const tch = e.touches[0]; if (Math.abs(tch.clientX - LP.x) > 10 || Math.abs(tch.clientY - LP.y) > 10) clear(); },
+    onTouchEnd: (e) => { clear(); if (LP.fired) e.preventDefault(); },
+    onTouchCancel: clear,
+    onContextMenu: (e) => { e.preventDefault(); if (!LP.fired) { clear(); LP.fired = true; onLong(e.currentTarget); } },
+    onClickCapture: (e) => { if (LP.fired) { LP.fired = false; e.stopPropagation(); e.preventDefault(); } },
+  };
+};
+const LONG_PRESS_SX = { WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" };
 
 const VIEW_FILTER_VALUES = ["contracts", "overdue", "expiring", "renewing", "expired", "completed", "renewed", "declined", "closed", "general", "project", "ungrouped", "all"];
 // ✅ (8 ต.ค. 2569) มุมมอง = "หมวดงาน" × "สถานะ" — 2 มิติแยกกัน ไม่ปนเป็นแท็บเดียวอีกต่อไป (ดู ContractNav.js)
@@ -1989,7 +2080,18 @@ export default function ContractOverview() {
     }
   };
 
+  /**
+   * 📜 (22 ธ.ค. 2569 ผู้ใช้: "ให้มีสัญลักษณ์บอกให้ชัดเจนว่าสัญญาไหนออกเอกสารไปแล้ว") สัญญาที่ออกเอกสารแล้ว (ทะเบียนเอกสาร)
+   *    Map(contractGroupId → ฉบับที่ใช้อยู่) — ป้าย "ออกสัญญาแล้ว" ในตาราง/การ์ด · เมนู ⋮ · กล่องเอกสารของสัญญา ใช้ชุดเดียวกัน
+   */
+  const [contractDocFlags, setContractDocFlags] = useState(() => new Map());
+  const [contractDocKey, setContractDocKey] = useState("");
+  // 📋 Scope of Work ของสัญญา (ทะเบียนเดียวกัน · คำขอเดียวกัน) — ป้าย "SOW" · เมนู ⋮ · กล่องเอกสารของสัญญา
+  const [scopeDocFlags, setScopeDocFlags] = useState(() => new Map());
+  const [scopeDocKey, setScopeDocKey] = useState("");
+  const loadContractDocFlags = useCallback(() => IssuedDocumentService.contractFlags().then(({ contract, scope }) => { setContractDocFlags(contract); setScopeDocFlags(scope); }), []);
   useEffect(() => { fetchData(); fetchLookups(); }, []);
+  useEffect(() => { loadContractDocFlags(); }, [loadContractDocFlags]);
 
   // ✅ ข้อมูลอัพเดตเรียลไทม์โดยไม่ต้องกดรีเฟรชเอง — เทียบ pattern เดียวกับ Operation/index.js (15s)
   // ใช้ fetchData(true) (silent — ไม่ตั้ง loading จึงไม่มี <Skeleton> วาบทับตาราง) เหมือนที่ใช้อยู่แล้ว
@@ -2063,16 +2165,10 @@ export default function ContractOverview() {
   }, [renewalOf, contracts]);
   // 🔗 (22 ธ.ค. 2569 ผู้ใช้: "ออกสัญญาใหม่ไปแล้วโดยไม่ได้กดจากต่อสัญญา ไม่อยากให้ดูงงว่ายังไม่ต่อ")
   //    สัญญาที่หมด/ใกล้หมด ยังไม่ผูกฉบับใหม่ → หาฉบับที่น่าจะใช่ไว้เสนอให้ผูก (ใต้ปุ่มต่อสัญญา) · กล่องเลือกผูกด้วยมือ
-  const likelyNextOf = useMemo(() => {
-    const m = new Map();
-    contracts.forEach((c) => {
-      const st = c.isRealContract && !c.renewDeclined && !renewalOf.has(c.key) ? contractStatusInfo(c)?.state : null;
-      if (st !== "expired" && st !== "expiring") return;
-      const best = renewalCandidates(c, contracts)[0];
-      if (best && best.score >= LIKELY_SCORE) m.set(c.key, best.c);
-    });
-    return m;
-  }, [contracts, renewalOf]);
+  const likelyNextOf = useMemo(() => likelyRenewalMap(contracts.filter((c) => {
+    const st = c.isRealContract && !c.renewDeclined && !renewalOf.has(c.key) ? contractStatusInfo(c)?.state : null;
+    return st === "expired" || st === "expiring";
+  }), contracts, LIKELY_SCORE), [contracts, renewalOf]);
   const [linkRenewKey, setLinkRenewKey] = useState("");
   /**
    * ✅ (7 ธ.ค. 2569 ผู้ใช้: "งานที่ไหนเข้าครบแล้ว หมดสัญญา รวมถึงงานไหนที่ยังไม่หมดสัญญา แต่ต่อสัญญาแล้ว ... ให้เข้าใจง่าย")
@@ -2934,7 +3030,11 @@ export default function ContractOverview() {
   //    ตัวที่หนักคือ "วาดตาราง" (แถวละหลายสิบช่อง) ไม่ใช่การกรอง — เลื่อนการวาดตารางไปทำเบื้องหลัง (useDeferredValue)
   //    เลือกตัวกรอง/แท็บแล้วช่อง/ตัวเลขเปลี่ยนทันที ตารางตามมาโดยไม่ค้างจอ (ระหว่างนั้นตารางจางลงเล็กน้อย)
   //    กดเปลี่ยนรัวๆ ระบบข้ามรอบที่ไม่ทันใช้ไปเอง ไม่ต้องวาดทุกรอบ
-  const pagedRows = useDeferredValue(pagedRowsLive);
+  // ⚡ (22 ธ.ค. 2569 ผู้ใช้: "มันจะค้างแบบนี้ก่อนตลอด" — เปิดหน้าแล้วตารางว่างค้างไว้ก่อนทุกครั้ง)
+  //    เลื่อนเฉพาะ "การเปลี่ยน" ตาราง — ครั้งแรกที่มีข้อมูล (ตารางยังว่าง) วาดทันที ไม่รอรอบเบื้องหลัง
+  //    ซึ่งถูกขัดจังหวะทุกครั้งที่มีข้อมูลประกอบโหลดเสร็จ (ลูกค้า/พนักงาน/ใบเสนอราคา…) จนตารางว่างค้างหลายวินาที
+  const deferredRows = useDeferredValue(pagedRowsLive);
+  const pagedRows = deferredRows.length === 0 && pagedRowsLive.length > 0 ? pagedRowsLive : deferredRows;
   const tableStaleRows = pagedRows !== pagedRowsLive;
 
   // ✅ นับจากแถวที่แสดงอยู่จริง (ไม่ใช่ `contracts` ทั้งก้อนแบบเดิม) — เดิมถ้ามีสัญญาไหนสักอันในระบบที่มี
@@ -3592,11 +3692,14 @@ export default function ContractOverview() {
     if (row) {
       revealContract(row);
       setFlashKey(row.key);
+      if (searchParams.get("doc") === "1") setContractDocKey(row.key); // 📜 จากทะเบียนเอกสาร › เปิดสัญญาที่ออก
+      if (searchParams.get("doc") === "scope") setScopeDocKey(row.key); // 📋 จากทะเบียนเอกสาร › เปิด Scope of Work
     } else {
       Swal.fire({ icon: "info", title: "ไม่พบสัญญานี้ในรายการของคุณ", timer: 2500, showConfirmButton: false });
     }
     const next = new URLSearchParams(searchParams);
     next.delete("find");
+    next.delete("doc");
     setSearchParams(next, { replace: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ทำครั้งเดียวต่อลิงก์ เมื่อข้อมูลพร้อม
   }, [findParam, loading, contracts]);
@@ -3690,6 +3793,14 @@ export default function ContractOverview() {
         <Check sx={{ fontSize: 12 }} />{label}{yearTxt ? ` · ${yearTxt}` : ""}
       </Box>
     );
+  };
+  /** 📜 ใบเสนอราคาที่สัญญานี้อ้างอิง (ข้อ 2.2) — ตามเลขที่ใบเสนอราคาของสัญญา · ไม่มี = ใบเสนอราคาต่อสัญญาของฉบับก่อน (ที่ทำให้เกิดฉบับนี้) */
+  const quoteOfContract = (c) => {
+    const n = (v) => String(v || "").replace(/\s+/g, "").toLowerCase();
+    const q = n(c.quotationNo) ? refQuotes.find((x) => n(x.quotationNo) === n(c.quotationNo)) : null;
+    const viaPrev = quoteByContract.get(prevOf.get(c.key)?.key);
+    const hit = q || viaPrev || null;
+    return hit ? { ...hit, quotationDate: hit.quotationDate || hit.quotationSentAt || hit.createdAt } : null;
   };
   const quoteByContract = useMemo(() => {
     const m = new Map();
@@ -4956,8 +5067,14 @@ export default function ContractOverview() {
                               {/* 🔁 (26 พ.ย. 2569) ใบเสนอราคา + ป้ายเอกสารสัญญา บรรทัดเดียวกัน (ล้นค่อยขึ้นบรรทัด) — แถวเตี้ยลง อ่านง่ายขึ้น */}
                               <Stack direction="row" alignItems="center" sx={{ flexWrap: "wrap", columnGap: 0.75, rowGap: 0.4, minWidth: 0 }}>
                                 {/* 🔁 (7 ธ.ค. 2569) ป้ายเอกสารขึ้นก่อน — ช่องใบเสนอราคาที่ว่าง (ซ่อนจนชี้ที่แถว) จะได้ไม่ดันป้ายไปกลางช่อง · (25 พ.ย. 2569) เอกสาร/หลักฐานของสัญญา — เห็นทันทีว่ามีสัญญาฉบับเซ็นหรือยัง กดแนบ/ดูได้ */}
+                                {c.isRealContract && contractDocFlags.has(c.key) && (
+                                  <Box sx={{ flexShrink: 0 }}><ContractDocChip flag={contractDocFlags.get(c.key)} onOpen={() => setContractDocKey(c.key)} /></Box>
+                                )}
+                                {c.isRealContract && scopeDocFlags.has(c.key) && (
+                                  <Box sx={{ flexShrink: 0 }}><ScopeDocChip flag={scopeDocFlags.get(c.key)} onOpen={() => setScopeDocKey(c.key)} /></Box>
+                                )}
                                 {c.isRealContract && (
-                                  <Box sx={{ flexShrink: 0 }}><ContractDocsChip contract={c} canEdit={isAdminOrManager} onOpen={() => setDocsContractKey(c.key)} /></Box>
+                                  <Box sx={{ flexShrink: 0 }}><ContractDocsChip contract={c} canEdit={isAdminOrManager} issued={Boolean(contractDocFlags.get(c.key) && !contractDocFlags.get(c.key).isDraft)} onOpen={() => setDocsContractKey(c.key)} /></Box>
                                 )}
                                 <EditableCell
                                   Wrapper={Box}
@@ -5765,7 +5882,7 @@ export default function ContractOverview() {
                       <Stack direction="row" alignItems="center" justifyContent="center" gap={0.25}>
                         <Tooltip title="คำสั่งเพิ่มเติม">
                           <IconButton
-                            size="small" onClick={(e) => setRowMenu({ anchor: e.currentTarget, row: c })} aria-label="คำสั่งเพิ่มเติม"
+                            size="small" onClick={(e) => rowMenuRef.current?.open(e.currentTarget, c)} aria-label="คำสั่งเพิ่มเติม"
                             sx={{ color: C.muted, width: 30, height: 30, "&:hover": { bgcolor: C.fill, color: C.ink } }}
                           >
                             <MoreVertIcon sx={{ fontSize: 18 }} />
@@ -5782,7 +5899,7 @@ export default function ContractOverview() {
   // เงื่อนไขคุมแล้ว และ roundTeamEdit เริ่มต้นเป็น null → TypeError ตั้งแต่ render แรก
   // ⚠️ ทุก dep ที่เป็นการเข้าถึงสมาชิกของ state ที่มีโอกาสเป็น null ต้องใช้ ?. เสมอ
   // eslint-disable-next-line react-hooks/exhaustive-deps -- renewWidget สร้างใหม่ทุก render · ผูกกับ renewalOf แทน
-  }, [renewalOf, rowEditorKey, renderColumns, responsibleDisplay, beginEdit, beginRoundTeamEdit, canEditBasicField, canEditField, canEditRoundTeam, colWidth, commitEdit, commitRoundTeamEdit, editSaving, editValue, tableEditingCell?.field, tableEditingCell?.key, expandedVisitCells, handleDetachRound, handleOpenBilling, handleOpenDocs, hideContractOnlyColumns, isAdminOrManager, pendingDraftChip, roundTeamEdit?.value, roundTeamEdit?.visitId, roundTeamSaving, selectedIds, showCheckboxes, systemOptions, teamOptions, titleOptions, useMobileTable, visitColumns]);
+  }, [renewalOf, contractDocFlags, scopeDocFlags, rowEditorKey, renderColumns, responsibleDisplay, beginEdit, beginRoundTeamEdit, canEditBasicField, canEditField, canEditRoundTeam, colWidth, commitEdit, commitRoundTeamEdit, editSaving, editValue, tableEditingCell?.field, tableEditingCell?.key, expandedVisitCells, handleDetachRound, handleOpenBilling, handleOpenDocs, hideContractOnlyColumns, isAdminOrManager, pendingDraftChip, roundTeamEdit?.value, roundTeamEdit?.visitId, roundTeamSaving, selectedIds, showCheckboxes, systemOptions, teamOptions, titleOptions, useMobileTable, visitColumns]);
   // ✅ ตัววาดแถวก็เลื่อนไปเบื้องหลังด้วย (สลับแท็บ/หมวดทำให้คอลัมน์เปลี่ยน = ตัววาดใหม่) — รอบด่วนใช้แถวเดิมที่วาดไว้แล้ว
   //    ⚠️ ยกเว้นตอนกำลังแก้ไขช่องในตาราง: ต้องใช้ตัววาดล่าสุดทันที ไม่งั้นค่าที่พิมพ์จะตามไม่ทัน
   const deferredRenderRow = useDeferredValue(renderTableRow);
@@ -5895,7 +6012,7 @@ export default function ContractOverview() {
   };
 
   // ── เมนู ⋮ ท้ายแถว + กล่อง "แก้ไขข้อมูล" ──
-  const [rowMenu, setRowMenu] = useState(null); // { anchor, row } | null
+  const rowMenuRef = useRef(null); // เมนู ⋮ ท้ายแถว — เปิดด้วย rowMenuRef.current.open(anchor, row) (ดู RowMenuHost)
   // ⚠️ เก็บแค่ key — อ่านแถวสดจาก contracts ทุกครั้ง ค่าที่เพิ่งแก้ในกล่องจะเห็นทันที ไม่ค้างค่าเก่า
   const rowEditorRow = rowEditorKey ? contracts.find((x) => x.key === rowEditorKey) || null : null;
   const valueDialogRow = valueDialogKey ? contracts.find((x) => x.key === valueDialogKey) || null : null;
@@ -6122,8 +6239,10 @@ export default function ContractOverview() {
     const statLabelSx = { fontSize: FS.sm, color: TEXT_SUB };
     const summaryCard = (
       <Paper key={c.key} data-row-key={sheet ? undefined : c.key} variant="outlined" onClick={sheet ? undefined : openSheet}
+        {...(!sheet && isAdminOrManager ? longPressProps((el) => rowMenuRef.current?.open(el, c)) : {})}
         sx={{ position: "relative", overflow: "hidden", borderRadius: "18px", border: 0, boxShadow: SOFT_SHADOW,
-          ...(sheet ? {} : { cursor: "pointer", transition: "border-color .15s, box-shadow .15s", "&:active": { bgcolor: C.surface } }) }}>
+          ...(sheet ? {} : { cursor: "pointer", transition: "border-color .15s, box-shadow .15s", "&:active": { bgcolor: C.surface } }),
+          ...(!sheet && isAdminOrManager ? LONG_PRESS_SX : {}) }}>
 
         {/* ชื่องาน + ป้ายสถานะ */}
         <Box sx={{ px: 2, pt: 2 }}>
@@ -6204,7 +6323,13 @@ export default function ContractOverview() {
                 <Box sx={{ width: `${pct}%`, height: "100%", bgcolor: pct >= 100 ? C.teal : C.blue, borderRadius: 9 }} />
               </Box>
             )}
-            {c.isRealContract && <Box sx={{ mt: 0.75, "& > *": { mt: "0 !important" } }}><ContractDocsChip contract={c} canEdit={isAdminOrManager} onOpen={() => setDocsContractKey(c.key)} /></Box>}
+            {c.isRealContract && (
+              <Stack direction="row" alignItems="center" sx={{ mt: 0.75, flexWrap: "wrap", columnGap: 0.75, rowGap: 0.4, "& > *": { mt: "0 !important" } }}>
+                <ContractDocChip flag={contractDocFlags.get(c.key)} onOpen={() => setContractDocKey(c.key)} />
+                <ScopeDocChip flag={scopeDocFlags.get(c.key)} onOpen={() => setScopeDocKey(c.key)} />
+                <ContractDocsChip contract={c} canEdit={isAdminOrManager} issued={Boolean(contractDocFlags.get(c.key) && !contractDocFlags.get(c.key).isDraft)} onOpen={() => setDocsContractKey(c.key)} />
+              </Stack>
+            )}
           </Box>
         )}
         {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "การจัดวางส่วนแรกด้วย ให้ดูแล้วเข้าใจง่าย และชัดเจนสวยงาม")
@@ -6288,6 +6413,14 @@ export default function ContractOverview() {
               {c.isRealContract ? "รายละเอียดสัญญา" : "รายละเอียดงาน"}<ChevronRight sx={{ fontSize: 17 }} />
             </Box>
           )}
+          {/* ⋮ = เมนูคำสั่งเดียวกับบนคอม (ออกเอกสาร · ต่อสัญญา · ฯลฯ) — หรือกดค้างที่การ์ดก็ได้ */}
+          {!sheet && isAdminOrManager && (
+            <IconButton size="small" aria-label="คำสั่งเพิ่มเติม"
+              onClick={(e) => { e.stopPropagation(); rowMenuRef.current?.open(e.currentTarget, c); }}
+              sx={{ flexShrink: 0, width: 34, height: 34, color: C.muted, bgcolor: C.fill, "&:active": { bgcolor: C.line } }}>
+              <MoreVertIcon sx={{ fontSize: 19 }} />
+            </IconButton>
+          )}
         </Stack>
       </Paper>
     );
@@ -6348,7 +6481,13 @@ export default function ContractOverview() {
                 <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: sd.color }} />{sd.label}
               </Box>
             )}
-            {c.isRealContract && <Box sx={{ "& > *": { mt: "0 !important" } }}><ContractDocsChip contract={c} canEdit={isAdminOrManager} onOpen={() => setDocsContractKey(c.key)} /></Box>}
+            {c.isRealContract && (
+              <Stack direction="row" alignItems="center" justifyContent="flex-end" sx={{ flexWrap: "wrap", columnGap: 0.75, rowGap: 0.4, "& > *": { mt: "0 !important" } }}>
+                <ContractDocChip flag={contractDocFlags.get(c.key)} onOpen={() => setContractDocKey(c.key)} />
+                <ScopeDocChip flag={scopeDocFlags.get(c.key)} onOpen={() => setScopeDocKey(c.key)} />
+                <ContractDocsChip contract={c} canEdit={isAdminOrManager} issued={Boolean(contractDocFlags.get(c.key) && !contractDocFlags.get(c.key).isDraft)} onOpen={() => setDocsContractKey(c.key)} />
+              </Stack>
+            )}
           </Stack>
         </Box>
         {(overdueInfo || renewWidget(c, { block: true }) || doneChip(c)) && (
@@ -6609,7 +6748,13 @@ export default function ContractOverview() {
               c.isConfirmedGeneral ? "ตอนนี้: งานทั่วไป" : c.isConfirmedProject ? "ตอนนี้: งานโปรเจค" : "ยังไม่จัดหมวด", (e) => openClassifyMenu(e, c)),
             !c.isRealContract && rowItem("attach", <AddLink />, "ย้ายเข้างานสัญญา", "ผูกกับสัญญาที่มีอยู่ หรือสร้างสัญญาใหม่", () => openAttachDialog(c)),
             c.isRealContract && rowItem("plan", <EventNote />, "แผนงานทั้งปี", "เดือนที่ต้องเข้าแต่ละครั้ง · PDF / Excel", () => openPlan(c)),
-            c.isRealContract && rowItem("docs", <AttachFileIcon />, "เอกสารสัญญา", contractDocSummary(c).hasSigned ? "แนบสัญญาฉบับเซ็นแล้ว" : "ยังไม่แนบสัญญาฉบับเซ็น", () => setDocsContractKey(c.key)),
+            c.isRealContract && rowItem("contractdoc", <HistoryEdu />, contractDocFlags.has(c.key) ? "สัญญาที่ออกแล้ว" : "ออกสัญญา",
+              contractDocFlags.has(c.key) ? `${contractDocFlags.get(c.key).docNumber} · ${contractDocLine(contractDocFlags.get(c.key))}` : "สร้างจากข้อมูลสัญญา · ตรวจช่องที่ต้องกรอก", () => setContractDocKey(c.key),
+              { color: contractDocFlags.has(c.key) ? C.blueDark : C.ink }),
+            c.isRealContract && rowItem("scopedoc", <Assignment />, scopeDocFlags.has(c.key) ? "Scope of Work ที่ออกแล้ว" : "ออก Scope of Work",
+              scopeDocFlags.has(c.key) ? `${scopeDocFlags.get(c.key).docNumber} · ${contractDocLine(scopeDocFlags.get(c.key))}` : "ขอบเขตงาน · แผนบำรุงรักษา · บริการฉุกเฉิน", () => setScopeDocKey(c.key),
+              { color: scopeDocFlags.has(c.key) ? C.blueDark : C.ink }),
+            c.isRealContract && rowItem("docs", <AttachFileIcon />, "เอกสารสัญญา", contractDocSummary(c).hasSigned ? "แนบสัญญาฉบับเซ็นแล้ว" : contractDocFlags.has(c.key) ? "รอแนบสัญญาฉบับเซ็น" : "ยังไม่แนบสัญญาฉบับเซ็น", () => setDocsContractKey(c.key)),
             next && rowItem("gonext", <ChevronRight />, "เปิดสัญญาฉบับใหม่", next.contractNo || "ฉบับใหม่", async () => { await closeRowEditor(); revealContract(next); }, { color: C.greenDark }),
             c.isRealContract && !next && !c.renewDeclined && rowItem("decline", <LinkOff />, "ลูกค้าไม่ต่อสัญญา", "ย้ายออกจาก “รอต่อสัญญา” · หยุดแจ้งเตือน", async () => {
               const r = await Swal.fire({ title: "ลูกค้าไม่ต่อสัญญา?", input: "text", inputPlaceholder: "เหตุผล (ไม่บังคับ)", showCancelButton: true, confirmButtonText: "บันทึกว่าไม่ต่อ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.ink });
@@ -6983,13 +7128,22 @@ export default function ContractOverview() {
             {/* ✅ แท็บ "เลยกำหนด/คงค้าง" กรองเฉพาะ isRealContract เหมือนแท็บ "งานสัญญา" ทุกประการ (ดู
                 filtered) แถวทั้งหมดจึงเป็นสัญญา ไม่ใช่ "งาน" — เดิมเช็คแค่ viewFilter==="contracts"
                 ทำให้แท็บนี้ขึ้นหน่วยผิดเป็น "งาน" */}
-            <Typography variant="caption" color="text.secondary" sx={{ display: "block" }}>
+            <Typography variant="caption" color="text.secondary" sx={{ display: { xs: "none", sm: "block" } }}>
               {loading
                 ? "กำลังโหลด..."
                 : `${viewTitle} · ${filtered.length.toLocaleString()} ${unitLabel}${hasActiveFilters ? " (กรองอยู่)" : ""}`}
             </Typography>
           </Box>
         </Stack>
+        {isMobile ? (
+          <Stack direction="row" gap={0.75} sx={{ flexShrink: 0 }}>
+            <MobileTool icon={<CalendarViewMonth />} label="แผนปี" ariaLabel="แผนงานทั้งปี" onClick={() => setYearPlanOpen(true)} />
+            <MobileTool icon={<Apartment />} label="จังหวัด" ariaLabel="สรุปวันเข้างานตามจังหวัด / เมือง" active={regionalSummaryOpen} onClick={() => setRegionalSummaryOpen((o) => !o)} />
+            <MobileTool icon={exporting ? <CircularProgress size={18} sx={{ color: C.green }} /> : <ExcelIcon size={19} />} label="Excel" ariaLabel="ส่งออก Excel"
+              onClick={handleExportExcel} disabled={exporting || filtered.length === 0} />
+            {isAdminOrManager && <MobileTool primary icon={<Add />} label="เพิ่ม" ariaLabel="เพิ่มสัญญาใหม่" onClick={openAddDialog} dot={hasStoredDraft} />}
+          </Stack>
+        ) : (
         <Stack direction="row" gap={{ xs: 0.75, sm: 1 }} sx={{ flexShrink: 0 }}>
           {isAdminOrManager && (
             <Button
@@ -7030,6 +7184,7 @@ export default function ContractOverview() {
           <ExportExcelButton onClick={handleExportExcel} loading={exporting} disabled={filtered.length === 0} count={filtered.length} compact={isMobile} sx={isMobile ? { height: 44, width: 44, borderRadius: "14px", border: 0, boxShadow: SOFT_SHADOW } : undefined} />
           {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "เอาปุ่มค้นหาไว้ด้านนอก") ปุ่มค้นหา/ตัวกรองของมือถือย้ายไปแถวค้นหาใต้แถบหมวด */}
         </Stack>
+        )}
       </Stack>
 
       {/* ✅ บอกให้ชัดว่าโหมดนี้ดูอย่างเดียวตั้งใจ ไม่ใช่ปุ่มหาย/หน้าพัง — เทียบข้อความเดียวกับกล่อง
@@ -7055,8 +7210,17 @@ export default function ContractOverview() {
                 ...responsibleOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: lookups.employees.find((e) => e.fname === name)?.imageUrl })),
               ]} />
           ) : null}
-          filterCount={mobileFilterOnlyCount} onOpenFilter={() => setMobileSheetOpen(true)}
-          searchBox={isMobile ? <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหาโครงการ บริษัท เลขที่" /> : null}
+          filterCount={mobileFilterOnlyCount}
+          // 📱 ปุ่มตัวกรองอยู่ท้ายช่องค้นหา (แถวเดียวกัน) — แถวเม็ดตัวกรองด้านล่างเหลือแค่หมวดงาน/ผู้รับผิดชอบ
+          searchBox={isMobile ? (
+            <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหาโครงการ บริษัท เลขที่">
+              <ButtonBase aria-label="ตัวกรองเพิ่มเติม" onClick={() => setMobileSheetOpen(true)}
+                sx={{ flexShrink: 0, width: 46, height: 46, borderRadius: "14px", boxShadow: SOFT_SHADOW,
+                  bgcolor: mobileFilterOnlyCount ? C.blueSoft : C.white, color: mobileFilterOnlyCount ? C.blue : C.ink, border: `1px solid ${mobileFilterOnlyCount ? C.blueLine : "transparent"}` }}>
+                <Badge badgeContent={mobileFilterOnlyCount} color="primary" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}><TuneRounded sx={{ fontSize: 21 }} /></Badge>
+              </ButtonBase>
+            </MobileSearch>
+          ) : null}
           yearText={exportLabels.yearLabel === "ทุกช่วงเวลา" ? "ทุกปี" : /^\d+$/.test(exportLabels.yearLabel) ? `ปี ${exportLabels.yearLabel}` : exportLabels.yearLabel}
         />
       )}
@@ -7321,15 +7485,18 @@ export default function ContractOverview() {
         const noDates = real.filter((c) => !c.contractStart || !c.contractEnd);
         const yearsOff = real.filter((c) => c.contractStart && c.contractEnd && Number(c.contractYears) >= 1 && Number(c.contractYears) !== contractYearsOf(c));
         if (!noDates.length && !yearsOff.length) return null;
+        if (isMobile && !yearsOff.length) return null; // มือถือ: เป็นป้ายเล็กในแถว "สัญญา N" แทน (ไม่กินแถว)
         return (
           <Alert severity="warning" icon={<WarningAmber sx={{ fontSize: 18 }} />} sx={{ mb: 1.25, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}`, py: 0, alignItems: "center", "& .MuiAlert-icon": { color: C.amber, py: 0.75 }, "& .MuiAlert-message": { width: "100%", py: 0.75 } }}>
             <Stack direction="row" spacing={1} alignItems="center">
               <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.sub }}>
-                {noDates.length > 0 && <><b>{noDates.length} สัญญา</b> ยังไม่ระบุวันเริ่ม/สิ้นสุด{isMobile ? "" : " — ตัวกรองช่วงเวลา · อายุสัญญา และแผนงานทั้งปีจึงคำนวณได้ไม่ครบ"}</>}
-                {noDates.length > 0 && yearsOff.length > 0 && <br />}
-                {yearsOff.length > 0 && <><b>{yearsOff.length} สัญญา</b> ช่อง “สัญญากี่ปี” ไม่ตรงกับวันเริ่ม–สิ้นสุด — ระบบใช้ช่วงวันที่เป็นหลัก ({yearsOff.slice(0, 3).map((c) => c.contractNo || c.site).join(", ")}{yearsOff.length > 3 ? " …" : ""})</>}
+                {noDates.length > 0 && !isMobile && <><b>{noDates.length} สัญญา</b> ยังไม่ระบุวันเริ่ม/สิ้นสุด{isMobile ? "" : " — ตัวกรองช่วงเวลา · อายุสัญญา และแผนงานทั้งปีจึงคำนวณได้ไม่ครบ"}</>}
+                {noDates.length > 0 && yearsOff.length > 0 && !isMobile && <br />}
+                {yearsOff.length > 0 && (isMobile
+                  ? <><b>{yearsOff.length} สัญญา</b> จำนวนปีไม่ตรงกับวันเริ่ม–สิ้นสุด</>
+                  : <><b>{yearsOff.length} สัญญา</b> ช่อง “สัญญากี่ปี” ไม่ตรงกับวันเริ่ม–สิ้นสุด — ระบบใช้ช่วงวันที่เป็นหลัก ({yearsOff.slice(0, 3).map((c) => c.contractNo || c.site).join(", ")}{yearsOff.length > 3 ? " …" : ""})</>)}
               </Typography>
-              {real.some((c) => contractDurationYears(c) === null) && durationFilter !== "none" && (
+              {!isMobile && real.some((c) => contractDurationYears(c) === null) && durationFilter !== "none" && (
                 <Button size="small" onClick={() => setDurationFilter("none")} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.blue, whiteSpace: "nowrap", flexShrink: 0 }}>{isMobile ? "ดูรายการ" : "ดูสัญญาที่ยังไม่ระบุ"}</Button>
               )}
             </Stack>
@@ -7337,7 +7504,7 @@ export default function ContractOverview() {
         );
       })()}
 
-      {!loading && (
+      {!loading && (!isMobile || regionalSummaryOpen) && (
         <Paper variant="outlined" sx={{ mb: isMobile ? 1.25 : 2, mx: { xs: 0.5, sm: 0 }, borderRadius: { xs: "14px", sm: 3 }, overflow: "hidden", borderColor: { xs: "transparent", sm: BORDER_MAIN }, boxShadow: { xs: SOFT_SHADOW, sm: "none" } }}>
           {/* 🔁 (29 พ.ย. 2569) มือถือ: หัวแผงเหลือแถวเดียว (ชื่อสั้น + วันตามแผน) — จำนวนจังหวัด/พื้นที่ดูได้เมื่อกางแผง */}
           <Box sx={{ px: isMobile ? 1.25 : 1.75, py: isMobile ? 0.5 : 1, display: "flex", alignItems: "center", flexWrap: isMobile ? "nowrap" : "wrap", gap: 1, bgcolor: { xs: C.white, sm: C.surface } }}>
@@ -7576,6 +7743,18 @@ export default function ContractOverview() {
           <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: C.ink, flex: 1 }}>
             {unitLabel === "สัญญา" ? "สัญญา" : "งาน"} <Box component="span" sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: C.faint }}>{filtered.length.toLocaleString()}</Box>
           </Typography>
+          {/* ⚠️ สัญญาที่ยังไม่ระบุวันเริ่ม/สิ้นสุด — ป้ายเล็กแตะแล้วกรองดูเฉพาะรายการนั้น (มือถือ · แทนแถบเตือนเต็มแถว) */}
+          {(() => {
+            const nd = filtered.filter((c) => c.isRealContract && (!c.contractStart || !c.contractEnd)).length;
+            if (!nd || durationFilter === "none") return null;
+            return (
+              <ButtonBase onClick={() => setDurationFilter("none")} aria-label={`${nd} สัญญายังไม่ระบุวันเริ่ม/สิ้นสุด — แตะเพื่อดูรายการ`}
+                sx={{ mr: 0.75, height: 30, px: 1, gap: 0.5, borderRadius: 99, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap",
+                  color: C.amberDark, bgcolor: alpha(C.amber, 0.12), border: `1px solid ${alpha(C.amber, 0.3)}` }}>
+                <WarningAmber sx={{ fontSize: 15 }} />{nd} ไม่ระบุวันสัญญา
+              </ButtonBase>
+            );
+          })()}
           {/* มือถือ: เครื่องมือคอลัมน์อยู่แถวเดียวกับปุ่มสลับการ์ด/ตาราง (ไม่แยกอีกบรรทัด) */}
           {useMobileTable && (
             <Stack direction="row" alignItems="center" gap={0.75} sx={{ mr: 0.75 }}>
@@ -7597,10 +7776,10 @@ export default function ContractOverview() {
             sx={{ ...VIEW_TAB_GROUP_SX, "& .MuiToggleButton-root": { ...VIEW_TAB_SX, gap: 0.5, px: 1.25 } }}
           >
             <ToggleButton value="card" aria-label="มุมมองการ์ด">
-              <ViewAgenda sx={{ fontSize: 16 }} />{!useMobileTable && " การ์ด"}
+              <ViewAgenda sx={{ fontSize: 18 }} />
             </ToggleButton>
             <ToggleButton value="table" aria-label="มุมมองตาราง">
-              <TableRows sx={{ fontSize: 16 }} />{!useMobileTable && " ตาราง"}
+              <TableRows sx={{ fontSize: 18 }} />
             </ToggleButton>
           </ToggleButtonGroup>
         </Stack>
@@ -8142,11 +8321,13 @@ export default function ContractOverview() {
       </Menu>
 
       {deliveryNoteJob && (
-        <DeliveryNoteDialog
-          open
-          onClose={() => setDeliveryNoteJob(null)}
-          job={deliveryNoteJob}
-        />
+        <Suspense fallback={null}>
+          <DeliveryNoteDialog
+            open
+            onClose={() => setDeliveryNoteJob(null)}
+            job={deliveryNoteJob}
+          />
+        </Suspense>
       )}
 
       {/* ── กล่องแก้ไขผู้ติดต่อหน้างาน ── */}
@@ -8181,20 +8362,18 @@ export default function ContractOverview() {
         </Stack>
       </Popover>
 
-      {/* ── เมนู ⋮ ท้ายแถว ── */}
-      <Menu
-        open={Boolean(rowMenu)} anchorEl={rowMenu?.anchor} onClose={() => setRowMenu(null)}
-        anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-        slotProps={{ paper: { sx: { borderRadius: 2.5, minWidth: 230, mt: 0.5, border: `1px solid ${BORDER_MAIN}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" } } }}
-      >
-        {rowMenu && (() => {
+      {/* ── เมนู ⋮ ท้ายแถว ──
+          ⚡ (22 ธ.ค. 2569 ผู้ใช้: "เวลากดเปิดมาดูที่เมนู … หรือกดดำเนินการต่างๆหน้านี้ ไม่สมูท") สถานะเปิด/ปิดอยู่ใน RowMenuHost
+          — กด ⋮ แล้ววาดแค่เมนู ไม่วาดทั้งหน้า (เดิมทั้งหน้า ~9 พันบรรทัดวาดใหม่ทุกครั้งที่เปิด/ปิดเมนู) */}
+      <RowMenuHost ref={rowMenuRef} mobile={isMobile} paperSx={{ borderRadius: 2.5, minWidth: 230, mt: 0.5, border: `1px solid ${BORDER_MAIN}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" }}
+        render={(rowMenu, closeMenu) => {
           /**
            * 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ให้จัดการอะไรได้มากกว่านี้ที่จะทำได้ให้ครบถ้วน และสมบูรณ์")
            *    จัดเป็นหมวด: งานเข้า · ต่อสัญญา · ข้อมูลสัญญา · ลบ — ทุกเรื่องของสัญญาทำได้จากเมนูเดียว ไม่ต้องหาปุ่มในแถว
            */
           const c = rowMenu.row;
           const historyCount = c.isRealContract ? contractEditHistory(c).length : 0;
-          const close = () => setRowMenu(null);
+          const close = closeMenu;
           const next = c.isRealContract ? renewalOf.get(c.key) : null;
           const prev = c.isRealContract ? prevOf.get(c.key) : null;
           const quote = c.isRealContract ? quoteByContract.get(c.key) : null;
@@ -8269,7 +8448,13 @@ export default function ContractOverview() {
 
             // ── ข้อมูลสัญญา ──
             c.isRealContract && head("h-info", "ข้อมูลสัญญา"),
-            c.isRealContract && item("docs", <AttachFileIcon fontSize="small" sx={{ color: docs?.hasSigned ? C.green : C.amber }} />, "เอกสารสัญญา", docs?.hasSigned ? "แนบสัญญาฉบับเซ็นแล้ว" : "ยังไม่แนบสัญญาฉบับเซ็น", () => setDocsContractKey(c.key)),
+            c.isRealContract && (isAdminOrManager || contractDocFlags.has(c.key)) && (contractDocFlags.has(c.key)
+              ? item("contractdoc", <HistoryEdu fontSize="small" sx={{ color: C.blue }} />, "สัญญาที่ออกแล้ว", `${contractDocFlags.get(c.key).docNumber} · ${contractDocLine(contractDocFlags.get(c.key))}`, () => setContractDocKey(c.key))
+              : item("contractdoc", <HistoryEdu fontSize="small" sx={{ color: C.blue }} />, "ออกสัญญา", "สร้างจากข้อมูลสัญญา · ตรวจช่องที่ต้องกรอก", () => setContractDocKey(c.key))),
+            c.isRealContract && (isAdminOrManager || scopeDocFlags.has(c.key)) && (scopeDocFlags.has(c.key)
+              ? item("scopedoc", <Assignment fontSize="small" sx={{ color: C.blue }} />, "Scope of Work ที่ออกแล้ว", `${scopeDocFlags.get(c.key).docNumber} · ${contractDocLine(scopeDocFlags.get(c.key))}`, () => setScopeDocKey(c.key))
+              : item("scopedoc", <Assignment fontSize="small" sx={{ color: C.blue }} />, "ออก Scope of Work", "ขอบเขตงาน · แผนบำรุงรักษา · บริการฉุกเฉิน", () => setScopeDocKey(c.key))),
+            c.isRealContract && item("docs", <AttachFileIcon fontSize="small" sx={{ color: docs?.hasSigned ? C.green : C.amber }} />, "เอกสารสัญญา", docs?.hasSigned ? "แนบสัญญาฉบับเซ็นแล้ว" : contractDocFlags.has(c.key) ? "รอแนบสัญญาฉบับเซ็น" : "ยังไม่แนบสัญญาฉบับเซ็น", () => setDocsContractKey(c.key)),
             c.isRealContract && item("value", <ReceiptLong fontSize="small" />, "มูลค่าสัญญา · VAT", hasMoney(c.jobValue) ? formatBaht(c.jobValue) : "ยังไม่ระบุมูลค่า", () => setValueDialogKey(c.key)),
             isAdminOrManager && canEditField(c, "contactName") && (
               <MenuItem key="contact" onClick={() => { const anchor = rowMenu.anchor; close(); setContactEdit({ anchor, row: c }); }}>
@@ -8304,8 +8489,7 @@ export default function ContractOverview() {
               );
             })(),
           ].filter(Boolean);
-        })()}
-      </Menu>
+        }} />
 
       {/* ── กล่อง "แก้ไขข้อมูล" — การ์ดรายละเอียดตัวเดียวกับจอมือถือ: ทุกช่องคลิกแก้ได้ บันทึกทันทีเหมือนในตาราง ── */}
       {rowEditorRow && (
@@ -9148,6 +9332,38 @@ export default function ContractOverview() {
             sub={[docsDialogRow.contractNo, docsDialogRow.site || docsDialogRow.company].filter(Boolean).join(" · ")}
             onClose={() => setDocsContractKey(null)} />
           <DialogContent sx={{ p: 2, bgcolor: C.surface }}>
+            {/* 📜 สัญญาจากระบบ ↔ ไฟล์ฉบับเซ็น — เรื่องเดียวกัน อยู่ที่เดียวกัน (ออก/ดูสัญญาได้จากตรงนี้ด้วย) */}
+            {(isAdminOrManager || contractDocFlags.has(docsDialogRow.key)) && (() => {
+              const f = contractDocFlags.get(docsDialogRow.key);
+              return (
+                <ButtonBase onClick={() => { const k = docsDialogRow.key; setDocsContractKey(null); setContractDocKey(k); }}
+                  sx={{ mt: 2, width: "100%", display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2.5, textAlign: "left", fontFamily: "inherit",
+                    bgcolor: C.white, border: `1px solid ${f ? C.blueLine : BORDER_MAIN}`, "&:hover": { bgcolor: C.blueSoft } }}>
+                  <Box sx={{ width: 34, height: 34, borderRadius: 2, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: C.blue }}><HistoryEdu sx={{ fontSize: 19 }} /></Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{f ? `${f.isDraft ? "ร่างสัญญา" : "สัญญาที่ออกจากระบบ"} · ${f.docNumber}` : "ออกสัญญา / ร่างสัญญาจากระบบ"}</Typography>
+                    <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{f ? `${contractDocLine(f)} · ดู · พิมพ์ · แก้ไขฉบับเดิม` : "ยังไม่ได้ออก · สร้างจากข้อมูลสัญญา แล้วพิมพ์ให้ลูกค้าเซ็น"}</Typography>
+                  </Box>
+                  <ChevronRight sx={{ fontSize: 18, color: C.faint }} />
+                </ButtonBase>
+              );
+            })()}
+            {/* 📋 Scope of Work — เอกสารแนบสัญญา อยู่ที่เดียวกับสัญญา */}
+            {(isAdminOrManager || scopeDocFlags.has(docsDialogRow.key)) && (() => {
+              const f = scopeDocFlags.get(docsDialogRow.key);
+              return (
+                <ButtonBase onClick={() => { const k = docsDialogRow.key; setDocsContractKey(null); setScopeDocKey(k); }}
+                  sx={{ mt: 1, width: "100%", display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2.5, textAlign: "left", fontFamily: "inherit",
+                    bgcolor: C.white, border: `1px solid ${f ? C.blueLine : BORDER_MAIN}`, "&:hover": { bgcolor: C.blueSoft } }}>
+                  <Box sx={{ width: 34, height: 34, borderRadius: 2, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: C.blue }}><Assignment sx={{ fontSize: 19 }} /></Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{f ? `Scope of Work · ${f.docNumber}` : "ออก Scope of Work"}</Typography>
+                    <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{f ? `${contractDocLine(f)} · ดู · พิมพ์ · แก้ไขฉบับเดิม` : "ยังไม่ได้ออก · ขอบเขตงาน แผนบำรุงรักษา บริการฉุกเฉิน"}</Typography>
+                  </Box>
+                  <ChevronRight sx={{ fontSize: 18, color: C.faint }} />
+                </ButtonBase>
+              );
+            })()}
             <Box sx={{ pt: 2 }}>
               <ContractDocsPanel contract={docsDialogRow} canEdit={isAdminOrManager} onPatch={(f) => patchContractRows(docsDialogRow.key, f)} />
             </Box>
@@ -9197,6 +9413,26 @@ export default function ContractOverview() {
           ชุดเดียวกับการ์ดงานหน้าการดำเนินงาน · แก้แล้วดึงข้อมูลหน้านี้ใหม่ ป้ายเอกสารในตารางเปลี่ยนตามทันที
           ⚠️ วาดค้างไว้หลังเปิดครั้งแรก — ปิดแล้วแผ่นได้เลื่อนลงจนสุด (ไม่หายวาบ) */}
       {peekVisitId && <JobQuickView eventId={peekVisitId} onClose={() => setPeekVisitId(null)} employees={lookups.employees} showValue={isAdminOrManager} zIndex={1400} />}
+      {contractDocKey && (() => {
+        const row = contracts.find((x) => x.key === contractDocKey);
+        return row ? (
+          <Suspense fallback={null}>
+            <ContractDocDialog open contract={row} prevContract={prevOf.get(row.key) || null} customers={lookups.customers} quote={quoteOfContract(row)}
+              canEdit={isAdminOrManager} onClose={() => setContractDocKey("")}
+              onChanged={() => { loadContractDocFlags(); fetchData(true); }} />
+          </Suspense>
+        ) : null;
+      })()}
+      {scopeDocKey && (() => {
+        const row = contracts.find((x) => x.key === scopeDocKey);
+        return row ? (
+          <Suspense fallback={null}>
+            <ScopeOfWorkDialog open contract={row} prevContract={prevOf.get(row.key) || null} customers={lookups.customers} quote={quoteOfContract(row)}
+              canEdit={isAdminOrManager} onClose={() => setScopeDocKey("")}
+              onChanged={() => { loadContractDocFlags(); fetchData(true); }} />
+          </Suspense>
+        ) : null;
+      })()}
       {linkRenewKey && (
         <LinkRenewalDialog contract={contracts.find((x) => x.key === linkRenewKey) || null} contracts={contracts} onClose={() => setLinkRenewKey("")}
           onLink={(target) => saveContractForm(contracts.find((x) => x.key === linkRenewKey), { renewedToGroupId: target.key })} />

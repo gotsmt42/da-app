@@ -80,7 +80,10 @@ const DocumentPreviewDialog = ({
   viewOnly = null,
 }) => {
   const isMobile = useMediaQuery("(max-width:600px)", { noSsr: true });
-  const imageMode = useMemo(() => pagesView || prefersImagePrint(), [pagesView]);
+  /* 🔒 (22 ธ.ค. 2569 ผู้ใช้: "ป้องกันการปริ้นเอกสาร ทั้งที่ยังไม่บันทึกลงระบบด้วย เดี๋ยวหาเอกสารไม่เจอ")
+     ยังไม่บันทึก/ออกเลข = แสดงเป็นภาพหน้ากระดาษเสมอ — โปรแกรมอ่าน PDF ของเบราว์เซอร์มีปุ่มพิมพ์/ดาวน์โหลดในตัว
+     · ไม่มีปุ่ม "เปิดแท็บใหม่" ก่อนบันทึก · บันทึกแล้วจึงพิมพ์/ดาวน์โหลด/แชร์ได้ */
+  const imageMode = useMemo(() => pagesView || !issued || prefersImagePrint(), [pagesView, issued]);
   const [swapping, setSwapping] = useState(false); // กำลังวาดไฟล์ใหม่ทับหน้าที่แสดงอยู่ (สลับรูปแบบ)
   const liveRef = useRef(null); // { pages, printer } ที่แสดงอยู่ตอนนี้ — คืนหน่วยความจำตอนสลับเสร็จ/ปิดกล่อง
   const [pages, setPages] = useState(null);
@@ -227,7 +230,7 @@ const DocumentPreviewDialog = ({
         {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{notice}</Alert>}
         {rasterFailed && !notice && (
           <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>
-            แสดงตัวอย่างในเครื่องนี้ไม่ได้ — กด "เปิดแท็บใหม่" เพื่อดูไฟล์
+            {issued ? "แสดงตัวอย่างในเครื่องนี้ไม่ได้ — กด \"เปิดแท็บใหม่\" เพื่อดูไฟล์" : "แสดงเป็นภาพหน้ากระดาษไม่ได้ — แสดงไฟล์แทน (พิมพ์/ดาวน์โหลดได้หลังยืนยันบันทึก)"}
           </Alert>
         )}
 
@@ -237,8 +240,9 @@ const DocumentPreviewDialog = ({
             <PdfPagesView pages={pages || shown || []} placeholder maxWidth={isMobile ? 820 : 760}
               footer={pages ? `${pages.length} หน้า · ${isMobile ? "ถ่างนิ้ว/แตะสองครั้งเพื่อซูม" : "ปุ่ม + / − หรือดับเบิลคลิกเพื่อซูม"}` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
               sx={{ position: "absolute", inset: 0, height: "auto", opacity: swapping ? 0.55 : 1, transition: "opacity .18s ease", pointerEvents: swapping ? "none" : undefined }} />
-          ) : !imageMode && preview?.url ? (
-            <Box component="iframe" title="ตัวอย่างเอกสาร" src={preview.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
+          ) : (!imageMode || rasterFailed) && preview?.url ? (
+            // ยังไม่บันทึก (ภาพวาดไม่ได้) = ซ่อนแถบเครื่องมือของโปรแกรมอ่าน PDF (ปุ่มพิมพ์/ดาวน์โหลด)
+            <Box component="iframe" title="ตัวอย่างเอกสาร" src={issued ? preview.url : `${preview.url}#toolbar=0&navpanes=0`} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !rasterFailed && (
             <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: MUTED }} spacing={1.5}>
               <CircularProgress size={28} sx={{ color: C.blue }} />
@@ -291,8 +295,6 @@ const DocumentPreviewDialog = ({
             <Button onClick={onBack} disabled={busy} startIcon={<ArrowBack sx={{ fontSize: 18 }} />} sx={{ ...BTN_SX, color: MUTED, mr: "auto" }}>
               กลับไปแก้ไข
             </Button>
-            <Button onClick={openTab} disabled={busy || !preview?.url} startIcon={<OpenInNew sx={{ fontSize: 18 }} />}
-              sx={{ ...BTN_SX, color: MUTED, display: { xs: "none", sm: "inline-flex" } }}>เปิดแท็บใหม่</Button>
             <Button variant="contained" onClick={onConfirm} disabled={busy || !preview?.url}
               startIcon={busy ? <CircularProgress size={16} color="inherit" /> : <TaskAlt sx={{ fontSize: 18 }} />}
               sx={{ ...SUCCESS_BTN_SX, px: 2.25 }}>

@@ -51,6 +51,35 @@ const IssuedDocumentService = {
     return res.data;
   },
 
+  /**
+   * 📜 (22 ธ.ค. 2569) สัญญาที่ออกเอกสารแล้ว — Map(contractGroupId → { _id, docNumber, issuedAt, revisionNo, ... })
+   * ⚠️ server ยังไม่อัปเดต/เน็ตสะดุด = Map ว่าง (ไม่มีป้าย) ไม่ทำให้หน้าภาพรวมงานพัง
+   */
+  /** 📜 เอกสารของสัญญาที่ออกแล้ว → { contract: Map(gid → สัญญา), scope: Map(gid → Scope of Work) } (พลาด = ว่าง) */
+  async contractFlags() {
+    const out = { contract: new Map(), scope: new Map() };
+    try {
+      const res = await API.get("/issued-documents/contract-flags");
+      (res.data?.items || []).forEach((d) => {
+        if (!d.contractGroupId) return;
+        const m = out[d.docType === "scope" ? "scope" : "contract"];
+        // เรียงใหม่สุดก่อน — เก็บฉบับแรกที่เจอ
+        if (!m.has(String(d.contractGroupId))) m.set(String(d.contractGroupId), d);
+      });
+    } catch { /* ไม่มีป้าย ดีกว่าหน้าพัง */ }
+    return out;
+  },
+
+  /** 📜 ฉบับที่ใช้อยู่ของสัญญานี้ + ฉบับของสัญญาก่อนหน้า + ฉบับล่าสุดของบริษัท → { doc, prev, latest } */
+  async byContract(contractGroupId, prevGroupId = "", site = "", docType = "") {
+    const params = {};
+    if (docType) params.docType = docType;
+    if (prevGroupId) params.prev = prevGroupId;
+    if (site) params.site = site;
+    const res = await API.get(`/issued-documents/by-contract/${encodeURIComponent(contractGroupId)}`, { params });
+    return res.data || {};
+  },
+
   /** เปลี่ยนสถานะติดตาม / แก้บันทึกเพิ่มเติมของใบนั้น */
   async update(id, payload) {
     const res = await API.patch(`/issued-documents/${id}`, payload);

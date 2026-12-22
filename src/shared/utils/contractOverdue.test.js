@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import moment from "moment";
-import { nextVisitOverdueInfo, isRoundOverdue, renewalMap, renewalCandidates } from "./contractOverdue";
+import { nextVisitOverdueInfo, isRoundOverdue, renewalMap, renewalCandidates, likelyRenewalMap, contractStatusInfo } from "./contractOverdue";
 
 /**
  * เกณฑ์เตือน "รอบเข้างานถัดไป" — คิดเป็นเดือน ไม่ใช่วัน (ดู nextVisitOverdueInfo)
@@ -126,5 +126,43 @@ describe("renewalMap", () => {
       { ...base, key: "gx", site: "อื่น", company: "B", contractStart: "2026-01-01" },
       { ...base, key: "g2", contractStart: "2026-10-01" }]);
     expect(list.map((x) => x.c.key)).toEqual(["g2", "gx"]);
+  });
+});
+
+describe("likelyRenewalMap — ฉบับที่น่าจะใช่ (เร็ว) ต้องได้ผลเท่ากับ renewalCandidates", () => {
+  const base = { isRealContract: true, company: "A", site: "S1", title: "PM", system: "Fire Alarm" };
+  const all = [
+    { ...base, key: "g1", contractStart: "2025-10-01" },
+    { ...base, key: "g2", contractStart: "2026-10-01" },
+    { ...base, key: "g3", site: "S 1", contractStart: "2027-10-01" }, // เว้นวรรคต่าง = โครงการเดียวกัน
+    { ...base, key: "h1", site: "S9", company: "B", contractStart: "2025-01-01" },
+    { ...base, key: "h2", site: "S8", company: "C", system: "CCTV", contractStart: "2026-01-01" }, // ต่างหมด = ไม่ใช่
+    { ...base, key: "k1", site: "", company: "D", contractStart: "2025-01-01" },
+    { ...base, key: "k2", site: "อื่น", company: "D", contractStart: "2026-01-01" }, // บริษัท+ระบบ+ประเภท = 6
+  ];
+  it("ตรงกับ renewalCandidates()[0] ที่คะแนน ≥ 6 ทุกสัญญา", () => {
+    const fast = likelyRenewalMap(all, all);
+    all.forEach((c) => {
+      const top = renewalCandidates(c, all)[0];
+      const expected = top && top.score >= 6 ? top.c.key : undefined;
+      expect(fast.get(c.key)?.key).toBe(expected);
+    });
+    expect(fast.get("g1")?.key).toBe("g2");
+    expect(fast.get("k1")?.key).toBe("k2");
+    expect(fast.has("h1")).toBe(false);
+  });
+  it("ไม่มีสัญญาให้หา = Map ว่าง", () => {
+    expect(likelyRenewalMap([], all).size).toBe(0);
+  });
+});
+
+describe("contractStatusInfo — จำผลต่อวัน", () => {
+  it("เรียกซ้ำกับแถวเดิมได้ผลเดิม · แถวใหม่คำนวณใหม่", () => {
+    const row = { isRealContract: true, contractStart: "2020-01-01", contractEnd: "2021-01-01" };
+    const a = contractStatusInfo(row);
+    expect(contractStatusInfo(row)).toBe(a);
+    expect(a?.state).toBe("expired");
+    const fresh = contractStatusInfo({ ...row, contractEnd: "2999-01-01" });
+    expect(fresh?.state).not.toBe("expired");
   });
 });
