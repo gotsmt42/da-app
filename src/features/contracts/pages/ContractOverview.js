@@ -24,7 +24,7 @@
 
 import { MobileSearch, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { C, FW, FS } from "@/shared/theme";
-import { Children, Fragment, Suspense, cloneElement, createContext, forwardRef, isValidElement, memo, useCallback, useContext, useDeferredValue, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { Children, Fragment, Suspense, cloneElement, createContext, forwardRef, isValidElement, memo, useCallback, useContext, useDeferredValue, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { Navigate, Link, useSearchParams, useNavigate } from "react-router-dom";
@@ -34,26 +34,25 @@ import Swal from "@/shared/ui/swal";
 import {
   Box, ButtonBase, Stack, Typography, TextField, InputAdornment, IconButton, Tooltip,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper, Skeleton,
-  Dialog, DialogTitle, DialogContent, DialogActions, ToggleButtonGroup, ToggleButton,
+  Dialog, DialogTitle, DialogContent, DialogActions,
   Button, Autocomplete, Alert, Chip, Checkbox, Pagination, useMediaQuery, Badge,
   TableSortLabel, Menu, MenuItem, ListItemIcon, ListItemText, Collapse, CircularProgress, Portal, Divider, Avatar, Popover,
  Drawer, ListSubheader, MenuList,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { SearchRounded as Search, FolderOpenRounded as FolderOpen, AddRounded as Add, CloseRounded as Close, PlaylistAddRounded as PlaylistAdd, MergeTypeRounded as MergeType, GroupWorkRounded as GroupWork, DeleteOutlineRounded as DeleteOutline, WarningAmberRounded as WarningAmber, AddLinkRounded as AddLink, LinkOffRounded as LinkOff, BuildRounded as Build, EngineeringRounded as Engineering, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, CalendarMonthRounded as CalendarMonth, CategoryRounded as Category, AssignmentRounded as Assignment, DescriptionRounded as Description, HourglassEmptyRounded as HourglassEmpty, DeviceHubRounded as DeviceHub, SwapHorizRounded as SwapHoriz, FilterListRounded as FilterList, ViewAgendaRounded as ViewAgenda, TableRowsRounded as TableRows, SwipeLeftRounded as SwipeLeft, ChevronLeftRounded as ChevronLeft, ChevronRightRounded as ChevronRight, AddCircleOutlineRounded as AddCircleOutline, CheckRounded as Check, AutorenewRounded as Autorenew, HistoryRounded as History, ApartmentRounded as Apartment, TimelapseRounded as Timelapse, SortRounded as SortIcon, FilterListOffRounded as FilterListOff } from "@mui/icons-material";
+import { SearchRounded as Search, FolderOpenRounded as FolderOpen, AddRounded as Add, CloseRounded as Close, PlaylistAddRounded as PlaylistAdd, MergeTypeRounded as MergeType, GroupWorkRounded as GroupWork, DeleteOutlineRounded as DeleteOutline, WarningAmberRounded as WarningAmber, AddLinkRounded as AddLink, LinkOffRounded as LinkOff, BuildRounded as Build, EngineeringRounded as Engineering, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, CalendarMonthRounded as CalendarMonth, CategoryRounded as Category, AssignmentRounded as Assignment, DescriptionRounded as Description, HourglassEmptyRounded as HourglassEmpty, DeviceHubRounded as DeviceHub, SwapHorizRounded as SwapHoriz, FilterListRounded as FilterList, ViewAgendaRounded as ViewAgenda, TableRowsRounded as TableRows, ChevronLeftRounded as ChevronLeft, ChevronRightRounded as ChevronRight, AddCircleOutlineRounded as AddCircleOutline, CheckRounded as Check, AutorenewRounded as Autorenew, HistoryRounded as History, ApartmentRounded as Apartment, TimelapseRounded as Timelapse, SortRounded as SortIcon, FilterListOffRounded as FilterListOff } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import EventService from "@/shared/services/EventService";
 import CustomerService from "@/shared/services/CustomerService";
-// ✅ ตำแหน่งหน้างานบน Google Maps — ตัวเดียวกับหน้าการดำเนินงาน/ปฏิทิน (ดูหัวไฟล์ SiteMapLink.js)
-import SiteMapLink from "@/shared/ui/SiteMapLink";
 import AuthService from "@/shared/services/authService";
 import JobTypeService from "@/shared/services/JobTypeService";
 import SystemTypeService from "@/shared/services/SystemTypeService";
 import { provinceOptionsFor, THAILAND_PROVINCES } from "@/features/contracts/utils/thailandProvinces";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import { countUsedRounds, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf, contractYearsOf, perYearOf, MAX_CONTRACT_YEARS, formatRoundLabel, contractYearLabel } from "@/shared/utils/contractRounds";
-import { annotateBundles, keepBundlesTogether, bundleKeyOf, BUNDLE_SHARED_FIELDS, BUNDLE_SHARED_BASIC_FIELDS, validateSystemLines } from "@/shared/utils/contractBundle";
-import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle, likelyRenewalMap, isNewContract } from "@/shared/utils/contractOverdue";
+import { annotateBundles, keepBundlesTogether, bundleKeyOf, BUNDLE_SHARED_FIELDS, BUNDLE_SHARED_BASIC_FIELDS, validateSystemLines, contractValueOf, sumContractValue } from "@/shared/utils/contractBundle";
+import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle, likelyRenewalMap, isNewContract, contractAddedAt } from "@/shared/utils/contractOverdue";
+import ContractRowMenu, { rowMenuHeight } from "@/features/contracts/components/ContractRowMenu";
 import LinkRenewalDialog, { LIKELY_SCORE } from "@/features/contracts/components/LinkRenewalDialog";
 import ContractDocChip, { contractDocLine, ScopeDocChip } from "@/features/contracts/components/ContractDocChip";
 import ContractBundleTag, { NewContractTag } from "@/features/contracts/components/ContractBundleTag";
@@ -61,7 +60,7 @@ import ContractSystemLines from "@/features/contracts/components/ContractSystemL
 import { QuotationNoField } from "@/features/contracts/components/QuotationPicker";
 import AddBundleSystemDialog from "@/features/contracts/components/AddBundleSystemDialog";
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
-import { HistoryEduRounded as HistoryEdu, LayersOutlined } from "@mui/icons-material";
+import { HistoryEduRounded as HistoryEdu, LayersOutlined, HelpOutlineRounded as HelpOutline } from "@mui/icons-material";
 // ✅ สถานะการวางบิล/รับเงิน — ของกลางชุดเดียวกับหน้า "วางบิล / รับเงิน" (/billing) ห้ามคำนวณซ้ำที่นี่
 import { contractBillingSummary, baht as bahtFmt } from "@/shared/utils/billing";
 import BillingDialog from "@/features/finance/components/BillingDialog";
@@ -70,24 +69,34 @@ import BillingChip from "@/features/finance/components/BillingChip";
 import JobDocsChip from "@/features/documents/components/JobDocsChip";
 import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 import ContractValuePanel from "@/features/contracts/components/ContractValuePanel";
-import ContractDocsPanel, { ContractDocsChip, contractDocSummary } from "@/features/contracts/components/ContractDocsPanel";
-import { AttachFileRounded as AttachFileIcon, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, PaymentsRounded as Payments, ContactPhoneRounded as ContactPhone, EventAvailableRounded as EventAvailable, LockRounded as LockIcon, EventNoteRounded as EventNote, CalendarViewMonthRounded as CalendarViewMonth, SaveRounded as SaveIcon } from "@mui/icons-material";
+import { contractQuoteSeed } from "@/features/contracts/utils/contractQuote";
+import { setDupSeed } from "@/features/salesDocs/salesDocCache";
+import { docPath, statusColor as docStatusColor, statusLabel as docStatusLabel } from "@/features/salesDocs/salesDocMeta";
+import { canIssueSalesDoc } from "@/features/salesDocs/components/IssueSalesDocLinks";
+import { linkedDocsOf, QUOTE_LINK_TYPES } from "@/features/salesDocs/components/LinkedSalesDocs";
+import ContractDocsPanel, { ContractDocsChip, ContractFilesLink, ContractQuoteBox, contractDocSummary, signedDocText } from "@/features/contracts/components/ContractDocsPanel";
+import { AttachFileRounded as AttachFileIcon, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, PaymentsRounded as Payments, ContactPhoneRounded as ContactPhone, LockRounded as LockIcon, EventNoteRounded as EventNote, CalendarViewMonthRounded as CalendarViewMonth, SaveRounded as SaveIcon } from "@mui/icons-material";
 import ContractNav, { CATEGORY_META, STAGE_META, stagesFor, MobileCategoryTitle } from "@/features/contracts/components/ContractNav";
+import { TODO_BTN_SX } from "@/features/contracts/components/RoundDueBadge";
 import RoundDueBadge, { RoundDueChip } from "@/features/contracts/components/RoundDueBadge";
 import ColumnSettings from "@/features/contracts/components/ColumnSettings";
 import ResponsiblePicker from "@/features/contracts/components/ResponsiblePicker";
 import FormSection, { FieldGrid } from "@/shared/ui/FormSection";
 import SelectField from "@/shared/ui/SelectField";
 import SheetSelectField, { FORM_FIELD_SX } from "@/shared/ui/SheetSelectField";
-import JobTypeChip from "@/shared/ui/JobTypeChip";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
 import useColumnLayout from "@/features/contracts/hooks/useColumnLayout";
+import { clampColWidth, colLimits, mergeAutoWidths } from "@/features/contracts/utils/columnWidths";
+import { MOVE_CURSOR, RESIZE_CURSOR } from "@/shared/utils/cursors";
 import DragIndicator from "@mui/icons-material/DragIndicatorRounded";
 import EditOutlinedIcon from "@mui/icons-material/EditRounded";
 import MoreVertIcon from "@mui/icons-material/MoreVertRounded";
+import Apps from "@mui/icons-material/AppsRounded";
+import PlaceRounded from "@mui/icons-material/PlaceRounded";
+import LocationCity from "@mui/icons-material/LocationCityRounded";
 import PersonOutlineIcon from "@mui/icons-material/PersonOutlineRounded";
 import PhoneOutlinedIcon from "@mui/icons-material/PhoneRounded";
 import VisibilityOffRounded from "@mui/icons-material/VisibilityOffRounded";
@@ -95,6 +104,9 @@ import VisibilityRounded from "@mui/icons-material/VisibilityRounded";
 import FirstPage from "@mui/icons-material/FirstPageRounded";
 import LastPage from "@mui/icons-material/LastPageRounded";
 import RestartAlt from "@mui/icons-material/RestartAltRounded";
+import { ErrorOutline, MoreHorizRounded, HandymanOutlined, PlaceOutlined, PersonOutlineRounded, RequestQuoteOutlined, DescriptionOutlined, AttachFileRounded, TagRounded } from "@mui/icons-material";
+import FitWidth from "@mui/icons-material/SettingsEthernetRounded";
+import ViewColumn from "@mui/icons-material/ViewColumnRounded";
 import { OVERVIEW_COLUMNS, isLockedColumn } from "@/features/contracts/hooks/useColumnLayout";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
 import { openSheetPicker, SORTER } from "@/shared/utils/sheetPicker";
@@ -180,30 +192,6 @@ const VisitExtra = ({ visit, showValue, size = "0.62rem" }) => {
   );
 };
 
-// ✅ สไตล์แท็บสลับมุมมอง — เปลี่ยนจาก "ปุ่มมีกรอบเรียงติดกัน" (ลุคเก่า) เป็น segmented control แบบที่
-// iOS/แอปสมัยใหม่ใช้กัน: รางพื้นเทาอ่อนทรงแคปซูล ตัวที่เลือกอยู่เป็นการ์ดสีขาวลอยขึ้นมามีเงาบางๆ
-// อ่านง่ายกว่าเดิมมากเพราะ "ตัวที่เลือก" ต่างจากพื้นด้วยความสว่าง+เงา ไม่ใช่แค่สีพื้นแดงจางที่ต้องเพ่ง
-// ⚠️ "ตัวที่เลือกอยู่" ใช้สีเข้มเป็นกลาง (ไม่ใช่สีแดงแบรนด์) โดยตั้งใจ — แท็บคือ "ตอนนี้อยู่หน้าไหน"
-// ซึ่งเป็นสถานะการนำทาง ไม่ใช่คำเตือนหรือปุ่มที่อยากให้กด ถ้าย้อมแดงด้วยจะไปแข่งน้ำหนักสายตากับ
-// ปุ่ม "เพิ่มสัญญาใหม่" / ป้าย "หมดอายุแล้ว" / ยอดรวม ที่แดงอยู่แล้ว จนสุดท้ายไม่มีอะไรเด่นสักอย่าง
-// (ปัญหา "สีกลบกันเอง" ที่ผู้ใช้เจอ) — ความต่างระหว่างเลือก/ไม่เลือกมาจากพื้นขาว+เงา+ตัวหนาแทน
-// ซึ่งอ่านออกทันทีอยู่แล้วโดยไม่ต้องพึ่งสี
-const VIEW_TAB_SX = {
-  textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, px: 1.5, py: 0.6, whiteSpace: "nowrap",
-  border: "none !important", borderRadius: "999px !important", color: TEXT_SUB,
-  transition: "background-color .15s, color .15s, box-shadow .15s",
-  "&:hover": { bgcolor: alpha(C.ink, 0.04) },
-  "&.Mui-selected": {
-    color: C.ink, bgcolor: C.white, fontWeight: FW.semi,
-    boxShadow: "0 1px 2px rgba(15,23,42,0.14), 0 0 0 1px rgba(15,23,42,0.05)",
-    "&:hover": { bgcolor: C.white },
-  },
-};
-// ✅ รางของ segmented control — ครอบ ToggleButtonGroup ทั้งกลุ่มไว้
-const VIEW_TAB_GROUP_SX = {
-  flexWrap: "nowrap", bgcolor: C.fill, borderRadius: 999, p: "3px", gap: "2px",
-  "& .MuiToggleButtonGroup-grouped": { m: 0, border: "none" },
-};
 
 // ✅ สีเดียวกับ OP_COLOR ในหน้า Operation/index.js ให้ตรงกันทั้งแอป — ใช้ไล่สีลิงก์ "ครั้งที่ N"
 // ตามสถานะจริงของแต่ละครั้ง (ไม่ใช่สีแดงเดียวทุกอันเหมือนเดิม ซึ่งดูไม่ออกว่าครั้งไหนเสร็จหรือยัง)
@@ -213,6 +201,9 @@ const STATUS_COLOR = {
   "กำลังดำเนินการ": C.purple,
   "ดำเนินการเสร็จสิ้น": C.green,
 };
+
+/** ชื่อสถานะแบบสั้นในการ์ด "การเข้างาน" */
+const VISIT_STATUS_SHORT = { "กำลังรอยืนยัน": "รอยืนยัน", "กำลังดำเนินการ": "กำลังทำ", "ดำเนินการเสร็จสิ้น": "เสร็จแล้ว" };
 
 /**
  * 🏢 ป้ายกำกับแผนกเจ้าของสัญญา — สีประจำสายงานชุดเดียวกับที่ใช้ทั้งแอป (แดง = สายบริการ/ช่าง · ม่วง = สายขาย)
@@ -346,7 +337,87 @@ const DepartmentPill = ({ value }) => {
 // ✅ ช่องว่างเดิมใช้ "-" สีเทาเฉยๆ แต่ปนกับ "-" ที่เป็นลิงก์ (สีแดง) ในคอลัมน์ครั้งที่ N ดูแยกยาก
 // ว่าอันไหนกดได้ — ใช้ตัวกลมจางๆ แทน ให้ต่างจากลิงก์ชัดเจนขึ้น
 const hasCompany = (c) => !!(c.company && c.company !== "-");
+// แถวข้อมูลในช่องรวมของตาราง (โครงการ · สัญญา/สถานะ) = "ชื่อกำกับ – ค่า" แนวเดียวกันทุกแถว
+// สี: ข้อมูลหลัก = ตัวเข้ม · ชื่อกำกับ = เทา · สถานะและคำเตือน = มีสี
+// @param icon ช่องโครงการใช้ไอคอนแทนชื่อกำกับ (22 ธ.ค. 2569 ผู้ใช้: "ช่องนี้ให้ใช้ icon แทนตัวหนังสือ หัวข้อต่างๆ") — ชื่อยังอยู่เมื่อชี้/อ่านหน้าจอ
+//             ช่องสัญญา·สถานะยังใช้คำ (วันเริ่ม/สิ้นสุด แยกด้วยไอคอนไม่ออก)
+const FactRow = ({ label, icon: Icon, wrap = false, children }) => (
+  // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ยังดูกระจก สับสน อันไหนคืออะไร") ไอคอนอย่างเดียวเดาไม่ออกว่าเป็นข้อมูลอะไร
+  //    label ว่าง = เรื่องเดียวกับแถวบน
+  <Box sx={{ display: "grid", gridTemplateColumns: Icon ? "16px minmax(0, 1fr)" : "52px minmax(0, 1fr)", columnGap: 0.75, alignItems: wrap ? "start" : "center", minHeight: 22, lineHeight: "22px", textAlign: "left" }}>
+    {Icon
+      ? <Box component="span" role="img" aria-label={label} title={label} sx={{ height: 22, display: "flex", alignItems: "center", color: C.faint }}><Icon sx={{ fontSize: 16 }} /></Box>
+      : <Box component="span" sx={{ fontSize: FS.sm, color: C.muted, whiteSpace: "nowrap" }}>{label}</Box>}
+    <Box sx={{ minWidth: 0, display: "flex", alignItems: "center", flexWrap: wrap ? "wrap" : "nowrap", columnGap: wrap ? 0.3 : 0.6, fontSize: FS.sm, fontWeight: FW.medium, color: C.ink, "& > .MuiBox-root": { minWidth: 0 } }}>{children}</Box>
+  </Box>
+);
+/**
+ * ข้อมูลที่ขาดเตือนในคอลัมน์ของข้อมูลนั้นเอง (22 ธ.ค. 2569 ผู้ใช้: "ทำไมข้อมูลแสดงผิดช่อง" — เดิมรวมไว้ช่องสัญญาทั้งหมด)
+ * คอลัมน์นั้นถูกซ่อนอยู่ = เตือนที่ช่องโครงการ (ซ่อนไม่ได้) คำเตือนต้องไม่หาย
+ */
+const MISSING_COLUMN = {
+  contractNo: "customer",
+  contractStart: "contract", contractEnd: "contract", visitCount: "contract", visitCountMismatch: "contract",
+  jobValue: "jobValue", responsiblePerson: "responsiblePerson",
+};
+/** ข้อความเตือนของคอลัมน์หนึ่ง — "ยังไม่ได้กรอก …" กับ "กรอกแล้วแต่ขัดกัน" เป็นคนละบรรทัด */
+const missingNotices = (c, column, visibleCols, canEdit = false) => {
+  const items = contractCompleteness(c).items.filter(({ key }) => {
+    const own = MISSING_COLUMN[key];
+    // ผู้แก้ไขเห็นปุ่ม "+ วันเริ่ม–สิ้นสุด" / "+ ระบุวันที่" ในแถวนั้นอยู่แล้ว ไม่ต้องเตือนซ้ำอีกบรรทัด
+    if (canEdit && ["contractStart", "contractEnd"].includes(key) && visibleCols.includes(own)) return false;
+    return (visibleCols.includes(own) ? own : "customer") === column;
+  });
+  let empty = items.filter((m) => m.key !== "visitCountMismatch");
+  if (empty.some((m) => m.key === "contractStart") && empty.some((m) => m.key === "contractEnd")) {
+    empty = [{ key: "dates", label: "วันเริ่ม–สิ้นสุดสัญญา" }, ...empty.filter((m) => !["contractStart", "contractEnd"].includes(m.key))];
+  }
+  return [
+    empty.length > 0 && `ยังไม่ได้กรอก ${empty.map((m) => m.label).join(" · ")}`,
+    items.length > 0 && items.some((m) => m.key === "visitCountMismatch") && `จำนวนครั้งที่กรอก (${c.storedVisitCount}) ไม่ตรงรอบเข้า (${totalRoundsOf(c)})`,
+  ].filter(Boolean);
+};
+/** คำเตือนท้ายช่อง — ตัวเล็กกว่าข้อมูลหลัก ไอคอนและตัวหนังสือสีเดียวกัน (แดง/ส้ม) ให้แยกจากข้อมูลหลักที่เป็นตัวเข้ม (22 ธ.ค. 2569 ผู้ใช้: "ข้อมูลแจ้งเตือนอย่าทำให้ดูเหมือนเป็นข้อมูลหลัก") */
+/** @param indent ให้ข้อความตรงแนวกับแถวไอคอนของช่องโครงการ */
+const NoticeRow = ({ color, title, onClick, indent = false, children }) => (
+  <Box component={onClick ? "button" : "div"} type={onClick ? "button" : undefined} onClick={onClick} title={title}
+    sx={{ display: "flex", alignItems: "flex-start", gap: indent ? 0.75 : 0.4, maxWidth: "100%", border: 0, p: 0, bgcolor: "transparent", fontFamily: "inherit", fontSize: FS.micro, fontWeight: FW.medium, lineHeight: "17px", textAlign: "left", color, cursor: onClick ? "pointer" : "default", "&:hover": onClick ? { textDecoration: "underline" } : {} }}>
+    <ErrorOutline sx={{ fontSize: 12, mt: "2.5px", flexShrink: 0, ...(indent ? { mx: "2px" } : {}) }} />
+    <span>{children}</span>
+  </Box>
+);
+/** ยอดเงินในช่องมูลค่า — ตัวหนา เด่นกว่าบรรทัดกำกับใต้ยอด */
+const MoneyText = ({ v }) => (hasMoney(v)
+  ? <Box component="span" sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.45, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{formatBaht(v)}</Box>
+  : <Dash />);
+// ปุ่ม "+ ลงครั้งที่ N" ในตาราง — ปกติฟ้าเส้นประ · ใกล้ถึงรอบใช้สีอำพัน
+// ✅ (22 ธ.ค. 2569 ผู้ใช้: "ปุ่มที่มันเลยกำหนด มันไม่รู้สึกว่าต้องรีบลงเลย ทำจุดให้มันเด่นหน่อย") ถึงรอบ/เลยกำหนด = ปุ่มทึบแดง (ลองแบบแดงอ่อนแล้ว ผู้ใช้ให้กลับมาแบบเดิม)
+const visitAddSx = (color = C.blue, urgent = false) => ({
+  font: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color, whiteSpace: "nowrap", textDecoration: "none",
+  display: "inline-flex", alignItems: "center", px: 0.9, py: 0.3, borderRadius: 1.5,
+  bgcolor: C.white, border: "1px dashed", borderColor: alpha(color, 0.45), cursor: "pointer",
+  transition: "background-color .15s, border-color .15s",
+  "&:hover": { bgcolor: alpha(color, 0.08), borderColor: color },
+  ...(urgent ? {
+    color: C.white, bgcolor: C.red, border: "1px solid", borderColor: C.red, py: 0.5, boxShadow: `0 2px 6px ${alpha(C.red, 0.3)}`,
+    "&:hover": { bgcolor: C.redDark, borderColor: C.redDark },
+    // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "อยากให้มีอนิเมชันกระพริบให้สังเกตเห็นง่าย แต่ดูไม่รก") วงแสงแผ่จากขอบปุ่ม — ตัวหนังสือนิ่ง · ขยับแค่ opacity/transform
+    position: "relative",
+    "&::after": { content: '""', position: "absolute", inset: -1, borderRadius: "inherit", border: `2px solid ${C.red}`, opacity: 0, pointerEvents: "none", animation: "overdueRing 2s ease-out infinite" },
+    "&:hover::after": { animation: "none" },
+    "@keyframes overdueRing": { "0%": { transform: "scale(1)", opacity: 0.6 }, "70%, 100%": { transform: "scale(1.16, 1.5)", opacity: 0 } },
+    "@media (prefers-reduced-motion: reduce)": { "&::after": { display: "none" } },
+  } : {}),
+});
 // ปุ่มตัวอักษรเล็กสำหรับช่องที่ยังว่าง (ซ่อนจนชี้ที่แถวบนจอมีเมาส์ — ดู .co-empty)
+/** หมดอายุมานานเท่าไร "4 เดือน" — ไม่ถึงเดือนบอกเป็นวัน */
+const expiredFor = (c) => {
+  const days = -(contractStatusInfo(c)?.daysLeft || 0);
+  const months = moment().startOf("day").diff(moment(c.contractEnd).startOf("day"), "months");
+  return months > 0 ? `${months} เดือน` : `${days} วัน`;
+};
+/** เลขที่สัญญา — หน้าตาเดียวกันทุกจุด (ตาราง · การ์ดมือถือ · หัวหน้าต่างรายละเอียด) */
+const CONTRACT_NO_STYLE = { fontSize: FS.base, fontWeight: FW.semi, color: C.blue, fontVariantNumeric: "tabular-nums" };
 const EMPTY_BTN_SX = { p: 0, border: 0, bgcolor: "transparent", cursor: "pointer", fontFamily: "inherit", fontSize: FS.xs, color: C.blue, whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } };
 const Dash = () => <Box component="span" sx={{ color: "text.disabled", opacity: 0.6 }}>–</Box>;
 
@@ -363,7 +434,7 @@ const formatBaht = (v) => `฿${Number(v).toLocaleString()}`;
 // ให้รู้ว่าเป็นงานที่ยังต้องไปมอบหมายเพิ่ม ไม่ใช่ข้อมูลหาย
 const unassignedResponsibleDisplay = (v) =>
   v || (
-    <Box component="span" sx={{ color: C.faint, fontSize: FS.xs, fontWeight: FW.medium, whiteSpace: "nowrap" }}>
+    <Box component="span" sx={{ color: C.amberDark, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
       ยังไม่มอบหมาย
     </Box>
   );
@@ -402,6 +473,8 @@ const progressInfo = (c, countUsedRoundsFn) => {
   });
   let doneCount = 0;
   byRound.forEach((docs) => { if (docs.every((d) => d.status === "ดำเนินการเสร็จสิ้น")) doneCount += 1; });
+  // ครั้งที่ลงงาน/จองแผนไว้แล้วแต่ยังไม่ปิดงาน — ใช้อธิบายว่าทำไม "ครั้งถัดไป" ข้ามจากจำนวนที่เข้าแล้ว
+  const booked = Math.max(0, countUsedRoundsFn(c.visits) - doneCount);
   // 🐛 BUG ที่แก้ (ผู้ใช้แจ้งซ้ำ 2 รอบพร้อมภาพ: "ยังเพี้ยน...ทั้งที่จะเป็น 0/3" — รอบเข้าโชว์ "ปีละ 3
   // ครั้ง" (intervalMonths=4) ชัดเจน แต่คืบหน้ายังค้าง 0/4): เดิม total ยึด c.visitCount เป็นหลักเสมอ
   // ซึ่งเป็นค่าที่บันทึกแยกต่างหาก — sync ตอน commit แก้ intervalMonths ผ่านเซลล์นี้เท่านั้น (ดู
@@ -433,7 +506,7 @@ const progressInfo = (c, countUsedRoundsFn) => {
     return {
       label: `${doneInYear}/${per} · ${yl || `ปีที่ ${yearIdx}`}`,
       color: allDone ? STATUS_COLOR["ดำเนินการเสร็จสิ้น"] : doneInYear === 0 ? C.faint : C.amber,
-      done: doneInYear, total: per, year: yl || `ปีที่ ${yearIdx}`,
+      done: doneInYear, total: per, booked, year: yl || `ปีที่ ${yearIdx}`,
     };
   }
   // ✅ (9 ต.ค. 2569 ผู้ใช้: "ตัวอื่นที่ไม่ใช่ 2 ปี ควรแสดงปีด้วย") สัญญาปีเดียวก็บอกปีของสัญญา เช่น "2/4 · 2569-70"
@@ -441,7 +514,7 @@ const progressInfo = (c, countUsedRoundsFn) => {
   return {
     label: `${doneCount}/${total}${y1 ? ` · ${y1}` : ""}`,
     color: doneCount === 0 ? C.faint : doneCount >= total ? STATUS_COLOR["ดำเนินการเสร็จสิ้น"] : C.amber,
-    done: doneCount, total, year: y1 || "",
+    done: doneCount, total, booked, year: y1 || "",
   };
 };
 
@@ -500,24 +573,47 @@ const TableRowShell = memo(({ render, c, idx }) => render(c, idx));
  *    rowMenu = { anchor, row } · ปิดเมนูก่อนทำคำสั่งเสมอ (คำสั่งเปิดกล่องอื่นต่อได้ทันที)
  */
 /**
- * 📱 ปุ่มเครื่องมือหัวหน้า (มือถือ) — ไอคอน + คำสั้นใต้ไอคอน ขนาดเท่ากันทุกปุ่ม
- *    (22 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวก็ยังดูไม่เป็นระเบียบ รก ดูยาก" · "อันไหนย่อเป็นไอคอนได้ให้ย่อ แต่ให้สังเกตุ และเข้าใจง่าย")
+ * 📱 ปุ่มหัวหน้า (มือถือ) — สูงเท่ากันทุกปุ่ม · ปุ่มหลักมีคำกำกับข้างไอคอน ปุ่มรองเป็นไอคอนล้วน
+ *    🔁 (22 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวนี้ด้วย … ยังดูรกๆ") เดิมสองกล่องมีคำเล็กใต้ไอคอนชิดขอบ
  */
-const MobileTool = ({ icon, label, onClick, primary = false, active = false, disabled = false, dot = false, ariaLabel }) => (
-  <ButtonBase onClick={onClick} disabled={disabled} aria-label={ariaLabel || label} aria-pressed={active || undefined}
-    sx={{ position: "relative", flexShrink: 0, width: 46, height: 48, borderRadius: "13px", flexDirection: "column", gap: "3px", fontFamily: "inherit",
-      bgcolor: primary ? ACCENT : active ? C.blueSoft : C.white, color: primary ? C.white : ACCENT,
-      border: `1px solid ${active ? C.blueLine : "transparent"}`, boxShadow: primary ? "none" : SOFT_SHADOW, opacity: disabled ? 0.5 : 1,
-      "& svg": { fontSize: 21 }, "&:active": { filter: "brightness(.96)" } }}>
-    {icon}
-    <Box component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, lineHeight: 1, color: primary ? C.white : active ? ACCENT : C.sub }}>{label}</Box>
+const MobileTool = ({ icon, label = "", onClick, primary = false, active = false, dot = false, ariaLabel }) => (
+  <ButtonBase onClick={onClick} aria-label={ariaLabel || label}
+    sx={{ position: "relative", flexShrink: 0, height: 42, minWidth: 42, px: label ? 1.5 : 0, gap: 0.5, borderRadius: "13px", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi,
+      bgcolor: primary ? ACCENT : active ? C.blueSoft : C.white, color: primary ? C.white : active ? ACCENT : C.ink,
+      boxShadow: primary ? "none" : SOFT_SHADOW, "& svg": { fontSize: 21 }, "&:active": { filter: "brightness(.96)" } }}>
+    {icon}{label}
     {dot && <Box component="span" sx={{ position: "absolute", top: -3, right: -3, width: 12, height: 12, borderRadius: "50%", bgcolor: C.amber, border: `2px solid ${C.white}` }} />}
   </ButtonBase>
 );
 
-const RowMenuHost = forwardRef(({ render, paperSx, mobile = false }, ref) => {
+/**
+ * 🖥️ ตำแหน่งเมนูบนคอม (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้เหมือนจะดูบดบังเวลาเปิด") — เปิดใต้แถวที่สั่ง ที่ไม่พอ = เหนือแถว
+ *    แถวที่กำลังสั่งงานจึงเห็นครบทั้งแถว · ไม่พอทั้งสองทาง = ฝั่งที่ว่างกว่า (ทับแถวน้อยที่สุด) MUI ขยับให้อยู่ในจอเอง
+ */
+const rowMenuPlacement = (anchor, height) => {
+  const btn = anchor?.getBoundingClientRect?.();
+  const row = anchor?.closest?.("tr")?.getBoundingClientRect();
+  if (!btn || !row) return { anchorEl: anchor, anchorOrigin: { vertical: "bottom", horizontal: "right" }, transformOrigin: { vertical: "top", horizontal: "right" } };
+  const below = window.innerHeight - row.bottom;
+  const above = below < height + 12 && row.top > below;
+  return {
+    anchorReference: "anchorPosition",
+    anchorPosition: { left: btn.right + 4, top: above ? row.top - 4 : row.bottom + 4 },
+    transformOrigin: { vertical: above ? "bottom" : "top", horizontal: "right" },
+  };
+};
+
+const RowMenuHost = forwardRef(({ render, heightOf, paperSx, mobile = false }, ref) => {
   const [st, setSt] = useState(null);
   const close = useCallback(() => setSt(null), []);
+  // แถวที่กำลังสั่งงาน = พื้นฟ้าอ่อนค้างไว้จนปิดเมนู
+  const anchorEl = mobile ? null : st?.anchor;
+  useEffect(() => {
+    const tr = anchorEl?.closest?.("tr");
+    if (!tr) return undefined;
+    tr.setAttribute("data-menu-open", "");
+    return () => tr.removeAttribute("data-menu-open");
+  }, [anchorEl]);
   useImperativeHandle(ref, () => ({ open: (anchor, row) => setSt({ anchor, row }), close }), [close]);
   // 📱 (22 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือ…หาปุ่มการออกอะไรไม่เจอ ทำให้มันกดค้างเพื่อที่จะเหมือนกด more ในคอม")
   //    มือถือ = เมนูเดียวกับ ⋮ บนคอม แต่ขึ้นเป็นแผ่นจากด้านล่าง (นิ้วกดถึง · ปุ่มสูงกดง่าย) · หัวแผ่นบอกว่ากำลังสั่งงานไหน
@@ -541,9 +637,9 @@ const RowMenuHost = forwardRef(({ render, paperSx, mobile = false }, ref) => {
     );
   }
   return (
-    <Menu disableScrollLock disableAutoFocusItem open={Boolean(st)} anchorEl={st?.anchor} onClose={close}
-      anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-      slotProps={{ paper: { sx: paperSx } }}>
+    <Menu disableScrollLock disableAutoFocusItem open={Boolean(st)} onClose={close} {...rowMenuPlacement(st?.anchor, st?.row ? heightOf(st.row) : 0)}
+      MenuListProps={{ sx: { py: 0.75 } }}
+      slotProps={{ paper: { sx: { ...paperSx, overflow: "visible" } } }}>
       {st && render(st, close)}
     </Menu>
   );
@@ -653,7 +749,8 @@ const ContractVatTag = ({ c, onOpen, align = "center", variant = "text" }) => {
     <Box component="button" type="button" title="ระบุ VAT · แนบใบเสนอราคาของสัญญา"
       onClick={(e) => { e.stopPropagation(); onOpen?.(); }}
       sx={{ border: 0, bgcolor: "transparent", p: 0, m: 0, cursor: "pointer", font: "inherit", display: "inline-flex", alignItems: "center", justifyContent: align, gap: 0.4,
-        fontSize: FS.micro, lineHeight: 1.35, fontWeight: FW.medium, color: C.faint, whiteSpace: "nowrap", "&:hover": { color: C.blue, textDecoration: "underline" } }}>
+        // เล็ก + เทา เสมอ — ยอดเงินต้องเป็นตัวเด่นตัวเดียวในช่อง (22 ธ.ค. 2569 ผู้ใช้: "ไม่ให้บดบังข้อมูลหลัก คือ ยอดเงิน")
+        fontSize: FS.micro, lineHeight: 1.5, fontWeight: FW.regular, color: C.muted, whiteSpace: "nowrap", "&:hover": { color: C.blue, textDecoration: "underline" } }}>
       {unset ? "ระบุ VAT" : vat ? "รวม VAT" : "ก่อน VAT"}
       {n > 0 && (
         <Box component="span" sx={{ display: "inline-flex", alignItems: "center", color: C.muted }}>
@@ -713,7 +810,7 @@ const mergedWidthKey = (k, hideContractOnly) => ({
   contract: hideContractOnly ? "statusProgress" : "period",
 }[k] || k);
 const mergedHeaderLabel = (k, hideContractOnly) => ({
-  customer: hideContractOnly ? "โครงการ / เอกสาร / ผู้ติดต่อ" : "โครงการ / เลขที่สัญญา / ผู้ติดต่อ",
+  customer: hideContractOnly ? "โครงการ / เอกสาร / ผู้ติดต่อ" : "เลขที่สัญญา / โครงการ / ผู้ติดต่อ",
   contract: hideContractOnly ? "สถานะ / คืบหน้า" : "สัญญา · สถานะ",
 }[k]);
 const flatElements = (node) => Children.toArray(node)
@@ -735,7 +832,7 @@ const mergeCells = (k, parts, { header = false, hideContractOnly = false } = {})
     const isCell = el.type === TableCell;
     const content = isCell ? el.props.children : cloneElement(el, { Wrapper: Box, width: "100%" });
     blocks.push(
-      <Box key={`${gi}-${blocks.length}`} sx={blocks.length ? { mt: 0.6, pt: 0.6, borderTop: `1px dashed ${alpha(C.ink, 0.1)}` } : undefined}>
+      <Box key={`${gi}-${blocks.length}`}>
         {captions[gi] && <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: C.faint, lineHeight: 1.2 }}>{captions[gi]}</Typography>}
         {content}
       </Box>
@@ -759,7 +856,7 @@ const DEFAULT_COL_WIDTHS = {
   docRef: 150, docNo: 150,
   // ✅ (8 ต.ค. 2569) คอลัมน์ที่รวมแล้วกว้างขึ้น — customer = โครงการ+เลขที่+ผู้ติดต่อ · period = สัญญา+สถานะ · jobValue = มูลค่า+ค่าคอม
   customer: 290, work: 170,
-  period: 240,
+  period: 250,
   jobValue: 140, commission: 110, statusProgress: 190, responsiblePerson: 130, contact: 150, remark: 190,
   departmentTag: 112,
 };
@@ -770,7 +867,7 @@ const DEFAULT_COL_WIDTHS = {
 // ✅ ใช้คีย์ localStorage ใหม่ (…colWidthsByTab) ไม่ทับของเดิม — ค่าเก่าที่เคยปรับไว้จะถูกละทิ้งไปเอง
 // โดยไม่ต้องเขียนโค้ดแปลงข้อมูล (เป็นแค่ค่าความกว้างหน้าจอ ไม่ใช่ข้อมูลผู้ใช้ที่เสียหายไม่ได้) และไม่มี
 // ทางอ่านค่าเก่าผิดรูปแบบมาใช้จนพัง เพราะคนละคีย์กันคนละอันเลย
-const COL_WIDTHS_STORAGE_KEY = "contractOverview.colWidthsByTab.v2";
+const COL_WIDTHS_STORAGE_KEY = "contractOverview.colWidthsByTab.v3";
 const loadStoredColWidths = () => {
   try {
     const raw = localStorage.getItem(COL_WIDTHS_STORAGE_KEY);
@@ -858,7 +955,7 @@ const docsTitleFor = (c, n) =>
 // (ค่าคงที่ล้วน ไม่มีเหตุผลต้องอยู่ใน component ตั้งแต่แรก)
 const BASIC_INFO_FIELDS = new Set(["company", "site", "system", "title"]);
 
-const VISIT_COL_DEFAULT_WIDTH = 110;
+const VISIT_COL_DEFAULT_WIDTH = 118; // พอดีกับช่วงวันที่ยาวสุด "08 – 10 พ.ย. 2569"
 // 🐛 BUG ที่แก้ (ผู้ใช้แจ้งพร้อมภาพ: ตารางบนมือถือ "ไม่เพี้ยน" — วันที่ขาดตัวเลข "20 – 26 ส.ค. 2569"
 // เห็นเป็น "0 – 26 ส.ค. 2569", ชื่อทีมชนกับป้ายวางบิล/เอกสารจนอ่านไม่ออก): เดิม 94px แคบเกินไปสำหรับ
 // เนื้อหาจริงในเซลล์ "ครั้งที่ N" (วันที่ช่วงเดือนเดียวกันยาวสุดถึง "DD – DD MMM YYYY" ~18 ตัวอักษร +
@@ -868,7 +965,6 @@ const VISIT_COL_DEFAULT_WIDTH = 110;
 // อยู่แล้วเป็นปกติ (มีปุ่มลูกศร + คำแนะนำ "ปัดซ้าย-ขวา" อยู่แล้ว) กว้างขึ้นอีกหน่อยต่อคอลัมน์จึงไม่เสียอะไร
 // แลกกับอ่านออกครบทุกตัวอักษรจริงๆ
 const MOBILE_VISIT_COL_WIDTH = 132;
-const MIN_COL_WIDTH = 50;
 
 const AUTO_FIT_PADDING = 12; // ✅ กันเนื้อหาแนบขอบเซลล์พอดีเป๊ะจนดูอึดอัดหลัง auto-fit
 // ✅ เพดานความกว้างของ auto-fit — กดจัดพอดีอัตโนมัติแล้วต้องไม่ได้คอลัมน์ยักษ์ที่ดันคอลัมน์อื่นตกจอ
@@ -896,6 +992,57 @@ const dragKeyOfColumn = (columnKey) => {
   return { docRef: "customer", docNo: "customer", period: "contract", statusProgress: "contract" }[k] || columnKey;
 };
 
+// ✅ ดับเบิลคลิก/แตะ 2 ครั้งที่ขอบคอลัมน์ = ปรับความกว้างพอดีเนื้อหาอัตโนมัติเหมือน Excel
+// ⚠️ เดิมวัดจาก cell.scrollWidth ตรงๆ (เซลล์จริงในตาราง table-layout:fixed) แต่ table-layout:fixed
+// "ล็อก" ความกว้างคอลัมน์ไว้แล้วตามที่กำหนด ทำให้ scrollWidth มักได้แค่ค่าความกว้างปัจจุบันของเซลล์เอง
+// (ไม่ใช่ความกว้างเนื้อหาจริงที่ล้นออกมา) — ผลคือกดดับเบิลคลิกกี่ทีก็ได้แค่ "ความกว้างเดิม + padding"
+// บวกเพิ่มไปเรื่อยๆ ไม่เคยลู่เข้าค่าที่พอดีจริงสักที (bug ที่ผู้ใช้เจอ "ขยายขึ้นเรื่อยๆ")
+// ✅ แก้โดย clone เซลล์ออกมานอกตาราง ปลดล็อกความกว้าง (width:auto, whiteSpace:nowrap) แล้วค่อยวัด
+// scrollWidth ของตัวโคลน ซึ่งไม่ติดข้อจำกัดของ table-layout:fixed อีกต่อไป จึงได้ความกว้างเนื้อหาจริง
+// ล้วนๆ ตามจำนวนตัวอักษร/ไอคอนข้างในเป๊ะๆ ทุกครั้งไม่ว่าจะกดกี่รอบก็ตาม (idempotent)
+const measureFitWidth = (table, columnKey, raw = false) => {
+  if (!table || !columnKey) return 0;
+  // 🐛 (7 ธ.ค. 2569 ผู้ใช้: "ดับเบิลคลิก ... ไม่ตามขนาดช่อง") วัดเฉพาะเซลล์ข้อมูล (td) — เดิมนับหัวคอลัมน์ด้วย
+  //    หัวที่ชื่อยาว (เช่น "โครงการ / เลขที่สัญญา / ผู้ติดต่อ") จึงดันความกว้างเกินเนื้อหาจริงทุกครั้ง
+  //    หัวแคบจนชื่อหายไม่ได้อยู่แล้ว — แต่ละคอลัมน์มีความกว้างต่ำสุดของตัวเอง (ดู columnWidths)
+  const cells = table.querySelectorAll(`td[data-col-key="${columnKey}"]`);
+  let maxWidth = 0;
+  const box = document.createElement("div"); // ใส่ทุกเซลล์พร้อมกันแล้วค่อยอ่าน — จัดหน้าใหม่ครั้งเดียวต่อคอลัมน์
+  Object.assign(box.style, { position: "fixed", top: "-9999px", left: "-9999px", visibility: "hidden", pointerEvents: "none" });
+  cells.forEach((cell) => {
+    // ✅ ไม่ก็อปปี้ font/padding มาใส่เป็น inline style เอง (ของเดิมทำแบบนั้นแล้วพัง) — cloneNode
+    // เก็บ class ของ MUI ไว้ครบอยู่แล้ว (เป็น global stylesheet ใช้ได้แม้ย้าย DOM ไปไหนก็ตาม) แค่
+    // override เฉพาะคุณสมบัติที่ "ล็อกความกว้างไว้" เท่านั้นก็พอ ปล่อยให้ font/padding มาจาก class เดิม
+    // เป๊ะๆ — ที่ผ่านมาก็อปปี้ shorthand "font" มาด้วย ซึ่งบางเบราว์เซอร์/เว็บวิวมือถือคำนวณ
+    // getComputedStyle().font ไม่ครบ (คืนค่าว่าง/ผิด) ทำให้ตัวโคลนวัดความกว้างผิดเพี้ยนไปเลย
+    const clone = cell.cloneNode(true);
+    Object.assign(clone.style, {
+      display: "inline-block",
+      position: "fixed",
+      visibility: "hidden",
+      pointerEvents: "none",
+      top: "-9999px",
+      left: "-9999px",
+      // 🐛 BUG ที่แก้ (auto-fit ได้คอลัมน์กว้างเกินจริงมาก): เดิมบังคับ whiteSpace:"nowrap" ทั้งเซลล์
+      // — เซลล์ที่เนื้อหาซ้อนหลายบรรทัดอยู่แล้วโดยตั้งใจ (ครั้งที่ N = วันที่ + 👷 ทีม + 👥 ลูกทีม,
+      // โครงการ/บริษัท, สถานะ/คืบหน้า) จะถูกยืดออกเป็นบรรทัดเดียวยาวเหยียดตอนวัด แล้วเอาความยาว
+      // ของ "ทุกบรรทัดต่อกัน" มาเป็นความกว้างคอลัมน์ ทั้งที่บนจอจริงมันขึ้นบรรทัดอยู่แล้ว
+      // ✅ width:"max-content" ให้แต่ละบรรทัดกว้างเท่าที่ตัวเองต้องการ แล้วกล่องกว้างเท่าบรรทัดที่ยาวที่สุด
+      // ซึ่งคือความกว้างที่ "พอดี" จริงๆ — และให้ผลเท่ากับ nowrap เป๊ะๆ สำหรับเซลล์บรรทัดเดียว
+      width: "max-content",
+      minWidth: "0",
+      maxWidth: "none",
+    });
+    box.appendChild(clone);
+  });
+  document.body.appendChild(box);
+  Array.from(box.children).forEach((el) => { maxWidth = Math.max(maxWidth, el.scrollWidth); });
+  box.remove();
+  if (!maxWidth) return 0;
+  if (raw) return Math.ceil(maxWidth) + AUTO_FIT_PADDING;
+  return clampColWidth(columnKey, Math.min(AUTO_FIT_MAX_WIDTH, Math.ceil(maxWidth) + AUTO_FIT_PADDING));
+};
+
 const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, columnKey, tableRef, sortable = false, sortDirection = null, onSort, resizable = true }) => {
   const dndCtx = useContext(ColumnDndContext);
   const dragKey = dndCtx ? dragKeyOfColumn(columnKey) : null;
@@ -908,55 +1055,9 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
   const dropShadow = dropSide === "left" && canShowLeft ? `inset 3px 0 0 ${ACCENT}`
     : dropSide === "right" && canShowRight ? `inset -3px 0 0 ${ACCENT}` : "none";
   const dndProps = dnd && dragKey ? dnd.propsFor(dragKey) : {};
-  // ✅ ดับเบิลคลิก/แตะ 2 ครั้งที่ขอบคอลัมน์ = ปรับความกว้างพอดีเนื้อหาอัตโนมัติเหมือน Excel
-  // ⚠️ เดิมวัดจาก cell.scrollWidth ตรงๆ (เซลล์จริงในตาราง table-layout:fixed) แต่ table-layout:fixed
-  // "ล็อก" ความกว้างคอลัมน์ไว้แล้วตามที่กำหนด ทำให้ scrollWidth มักได้แค่ค่าความกว้างปัจจุบันของเซลล์เอง
-  // (ไม่ใช่ความกว้างเนื้อหาจริงที่ล้นออกมา) — ผลคือกดดับเบิลคลิกกี่ทีก็ได้แค่ "ความกว้างเดิม + padding"
-  // บวกเพิ่มไปเรื่อยๆ ไม่เคยลู่เข้าค่าที่พอดีจริงสักที (bug ที่ผู้ใช้เจอ "ขยายขึ้นเรื่อยๆ")
-  // ✅ แก้โดย clone เซลล์ออกมานอกตาราง ปลดล็อกความกว้าง (width:auto, whiteSpace:nowrap) แล้วค่อยวัด
-  // scrollWidth ของตัวโคลน ซึ่งไม่ติดข้อจำกัดของ table-layout:fixed อีกต่อไป จึงได้ความกว้างเนื้อหาจริง
-  // ล้วนๆ ตามจำนวนตัวอักษร/ไอคอนข้างในเป๊ะๆ ทุกครั้งไม่ว่าจะกดกี่รอบก็ตาม (idempotent)
   const handleAutoFit = () => {
-    const table = tableRef?.current;
-    if (!table || !columnKey) return;
-    // 🐛 (7 ธ.ค. 2569 ผู้ใช้: "ดับเบิลคลิก ... ไม่ตามขนาดช่อง") วัดเฉพาะเซลล์ข้อมูล (td) — เดิมนับหัวคอลัมน์ด้วย
-    //    หัวที่ชื่อยาว (เช่น "โครงการ / เลขที่สัญญา / ผู้ติดต่อ") จึงดันความกว้างเกินเนื้อหาจริงทุกครั้ง
-    //    ยังกันหัวไม่ให้แคบจนชื่อหายหมด: อย่างน้อยพอกับคำแรกของหัว (ดู headMin)
-    const cells = table.querySelectorAll(`td[data-col-key="${columnKey}"]`);
-    let maxWidth = 0;
-    cells.forEach((cell) => {
-      // ✅ ไม่ก็อปปี้ font/padding มาใส่เป็น inline style เอง (ของเดิมทำแบบนั้นแล้วพัง) — cloneNode
-      // เก็บ class ของ MUI ไว้ครบอยู่แล้ว (เป็น global stylesheet ใช้ได้แม้ย้าย DOM ไปไหนก็ตาม) แค่
-      // override เฉพาะคุณสมบัติที่ "ล็อกความกว้างไว้" เท่านั้นก็พอ ปล่อยให้ font/padding มาจาก class เดิม
-      // เป๊ะๆ — ที่ผ่านมาก็อปปี้ shorthand "font" มาด้วย ซึ่งบางเบราว์เซอร์/เว็บวิวมือถือคำนวณ
-      // getComputedStyle().font ไม่ครบ (คืนค่าว่าง/ผิด) ทำให้ตัวโคลนวัดความกว้างผิดเพี้ยนไปเลย
-      const clone = cell.cloneNode(true);
-      Object.assign(clone.style, {
-        display: "inline-block",
-        position: "fixed",
-        visibility: "hidden",
-        pointerEvents: "none",
-        top: "-9999px",
-        left: "-9999px",
-        // 🐛 BUG ที่แก้ (auto-fit ได้คอลัมน์กว้างเกินจริงมาก): เดิมบังคับ whiteSpace:"nowrap" ทั้งเซลล์
-        // — เซลล์ที่เนื้อหาซ้อนหลายบรรทัดอยู่แล้วโดยตั้งใจ (ครั้งที่ N = วันที่ + 👷 ทีม + 👥 ลูกทีม,
-        // โครงการ/บริษัท, สถานะ/คืบหน้า) จะถูกยืดออกเป็นบรรทัดเดียวยาวเหยียดตอนวัด แล้วเอาความยาว
-        // ของ "ทุกบรรทัดต่อกัน" มาเป็นความกว้างคอลัมน์ ทั้งที่บนจอจริงมันขึ้นบรรทัดอยู่แล้ว
-        // ✅ width:"max-content" ให้แต่ละบรรทัดกว้างเท่าที่ตัวเองต้องการ แล้วกล่องกว้างเท่าบรรทัดที่ยาวที่สุด
-        // ซึ่งคือความกว้างที่ "พอดี" จริงๆ — และให้ผลเท่ากับ nowrap เป๊ะๆ สำหรับเซลล์บรรทัดเดียว
-        width: "max-content",
-        minWidth: "0",
-        maxWidth: "none",
-      });
-      document.body.appendChild(clone);
-      maxWidth = Math.max(maxWidth, clone.scrollWidth);
-      document.body.removeChild(clone);
-    });
-    if (maxWidth > 0) {
-      const fitted = Math.ceil(maxWidth) + AUTO_FIT_PADDING;
-      const headMin = dragKey ? 96 : MIN_COL_WIDTH; // ⠿ + คำแรกของหัว
-      onResize(Math.min(AUTO_FIT_MAX_WIDTH, Math.max(headMin, fitted)));
-    }
+    const fitted = measureFitWidth(tableRef?.current, columnKey);
+    if (fitted) onResize(fitted);
   };
 
   // ✅ เดิมรองรับแค่ mousedown/mousemove (ลากด้วยเมาส์) — จอมือถือ/แท็บเล็ตไม่มีเมาส์ ลากปรับความกว้าง
@@ -979,21 +1080,34 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
   // เฟรม) โดยไม่ชนกับบั๊กข้อ 2 อีกเลย เพราะทั้งการเขียนสดตอนลาก และตอน React re-render จริงหลัง commit
   // (ผ่าน style prop ของ <Table>) ต่างก็เขียนไปที่ custom property "ตัวเดียวกันเป๊ะ" ไม่ใช่ inline style
   // ปะทะ class แบบข้อ 2 — แล้วค่อยเรียก onResize (setState + localStorage) แค่ครั้งเดียวตอนปล่อยเมาส์/นิ้ว
-  const startDrag = (startClientX) => {
-    const startWidth = width;
+  // 🔁 (22 ธ.ค. 2569) ลากได้เฉพาะในช่วงที่อ่านรู้เรื่องของคอลัมน์นั้น · เส้นขอบอยู่ใต้เมาส์ตลอดแม้ตารางถูกยืดให้เต็มกรอบ
+  //    ถึงขอบเขตแล้วเคอร์เซอร์เหลือลูกศรด้านเดียว (ลากต่อได้แค่ทางนั้น) · กด Esc ระหว่างลาก = กลับเป็นขนาดเดิม
+  const startDrag = (startClientX, handleEl) => {
     const table = tableRef?.current;
-    const startTotalWidthPx = table ? table.getBoundingClientRect().width : 0;
+    if (!table || !columnKey) return;
+    const startWidth = width;
+    const [min, max] = colLimits(columnKey);
+    const seenWidth = handleEl.closest("th").getBoundingClientRect().width;
+    const others = (parseFloat(table.style.getPropertyValue("--col-total")) || table.offsetWidth) - startWidth;
     let rafId = null;
     let lastClientX = startClientX;
 
-    const computeWidth = (clientX) => Math.max(MIN_COL_WIDTH, startWidth + (clientX - startClientX));
+    // แผ่นใสคลุมทั้งจอระหว่างลากด้วยเมาส์ — เคอร์เซอร์ไม่กะพริบเปลี่ยนไปมาตามสิ่งที่เมาส์ผ่าน
+    const shield = document.createElement("div");
+    Object.assign(shield.style, { position: "fixed", inset: "0", zIndex: "2000", cursor: RESIZE_CURSOR.both });
+    document.body.appendChild(shield);
+
+    const setLive = (w) => {
+      table.style.setProperty(`--col-${columnKey}`, `${w}px`);
+      table.style.setProperty("--col-total", `${others + w}px`);
+    };
     const applyLive = (clientX) => {
-      const newWidth = computeWidth(clientX);
-      if (table && columnKey) {
-        table.style.setProperty(`--col-${columnKey}`, `${newWidth}px`);
-        table.style.setProperty("--col-total", `${startTotalWidthPx + (newWidth - startWidth)}px`);
-      }
-      return newWidth;
+      const w = clientX === startClientX
+        ? startWidth
+        : clampColWidth(columnKey, seenWidth + clientX - startClientX);
+      setLive(w);
+      shield.style.cursor = w <= min ? RESIZE_CURSOR.right : w >= max ? RESIZE_CURSOR.left : RESIZE_CURSOR.both;
+      return w;
     };
     const scheduleUpdate = (clientX) => {
       lastClientX = clientX;
@@ -1003,27 +1117,38 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
         applyLive(lastClientX);
       });
     };
-    const commit = () => {
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      const finalWidth = applyLive(lastClientX);
-      if (finalWidth !== startWidth) onResize(finalWidth);
-    };
     const onMouseMove = (e) => scheduleUpdate(e.clientX);
     const onTouchMove = (e) => {
       if (e.touches[0]) { e.preventDefault(); scheduleUpdate(e.touches[0].clientX); }
     };
     const cleanup = () => {
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      shield.remove();
       window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
+      window.removeEventListener("mouseup", onEnd);
       window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchend", onEnd);
+      window.removeEventListener("touchcancel", onCancel);
+      window.removeEventListener("keydown", onKeyDown, true);
     };
-    const onMouseUp = () => { cleanup(); commit(); };
-    const onTouchEnd = () => { cleanup(); commit(); };
+    const onEnd = () => {
+      cleanup();
+      const finalWidth = applyLive(lastClientX);
+      if (finalWidth !== startWidth) onResize(finalWidth);
+    };
+    const onCancel = () => { cleanup(); setLive(startWidth); };
+    const onKeyDown = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      onCancel();
+    };
     window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
+    window.addEventListener("mouseup", onEnd);
     window.addEventListener("touchmove", onTouchMove, { passive: false });
-    window.addEventListener("touchend", onTouchEnd);
+    window.addEventListener("touchend", onEnd);
+    window.addEventListener("touchcancel", onCancel);
+    window.addEventListener("keydown", onKeyDown, true);
   };
   // ✅ เช็คดับเบิลคลิก/แตะเองจากช่วงเวลาระหว่าง 2 ครั้งกด แทนพึ่ง native "onDoubleClick" event ล้วนๆ —
   // ของเดิมใช้ onDoubleClick แยกต่างหากแต่ไม่ทำงาน (ทุก mousedown เริ่ม drag session ของตัวเองก่อนเสมอ
@@ -1040,7 +1165,7 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
       return;
     }
     lastMouseDownRef.current = now;
-    startDrag(e.clientX);
+    startDrag(e.clientX, e.currentTarget);
   };
   const handleTouchStart = (e) => {
     e.stopPropagation();
@@ -1053,7 +1178,7 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
       return;
     }
     lastTouchRef.current = now;
-    if (e.touches[0]) startDrag(e.touches[0].clientX);
+    if (e.touches[0]) startDrag(e.touches[0].clientX, e.currentTarget);
   };
   // ✅ อ้างอิงความกว้างผ่าน CSS var เสมอ (string คงที่ต่อ columnKey ไม่ขึ้นกับตัวเลข width จริงเลย) —
   // กัน emotion ต้องสร้าง class ใหม่ทุกครั้งที่ลาก/auto-fit แม้แต่ตอน commit เข้า React state จริงก็ตาม
@@ -1066,12 +1191,12 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
       {...dndProps}
       // ✅ คลิกขวาที่หัวคอลัมน์ = เมนูแบบ Excel (ซ่อนคอลัมน์นี้ / ย้ายไปซ้ายสุด-ขวาสุด / แสดงทั้งหมด)
       onContextMenu={dragKey && dndCtx?.onHeaderMenu ? (e) => { e.preventDefault(); dndCtx.onHeaderMenu(e, dragKey); } : undefined}
-      title={dragKey ? "ลากเพื่อย้ายคอลัมน์ · คลิกขวาเพื่อซ่อน/ย้าย" : undefined}
+      title={dragKey ? "ลากเพื่อย้ายคอลัมน์ · คลิกขวาเพื่อปรับขนาด/ซ่อน/ย้าย" : undefined}
       sx={{
         position: "relative", width: cssWidth, minWidth: cssWidth, maxWidth: cssWidth, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", userSelect: "none",
         ...(dragKey ? {
           // ✅ (9 ต.ค. 2569 ผู้ใช้: "ผู้ใช้ไม่รู้ว่าลากเปลี่ยนและขยายได้") จุดจับ ⠿ โชว์ตลอด · ชี้แล้วหัวคอลัมน์เป็นสีฟ้าอ่อน
-          cursor: "grab", boxShadow: dropShadow, pl: "22px !important",
+          cursor: MOVE_CURSOR, boxShadow: dropShadow, pl: "22px !important",
           opacity: dnd?.key === dragKey ? 0.45 : 1,
           transition: "opacity .12s, background-color .12s",
           "&:hover": { bgcolor: `${C.blueSoft} !important` },
@@ -1103,20 +1228,17 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
           {children}
         </TableSortLabel>
       ) : children}
-      {/* 🐛 BUG ที่แก้ (คำอธิบายบังข้อมูลแถวแรก): ทูลทิปของ MUI วางไว้ "ด้านล่าง" ตัวที่ชี้เป็นค่าเริ่มต้น
-          ตัวจับปรับความกว้างอยู่ที่หัวตาราง กล่องดำๆ ของทูลทิปจึงไปคลุมทับเซลล์แถวแรกพอดี (ช่องวันที่
-          สัญญา/มูลค่างาน) — แค่เอาเมาส์ผ่านขอบคอลัมน์ก็บังข้อมูลและกดเซลล์แถวแรกไม่ได้ ต้องขยับเมาส์
-          หนีก่อนทุกครั้ง ✅ ย้ายไปแสดงด้านบนหัวตารางแทน ซึ่งเป็นที่ว่างอยู่แล้ว ไม่ทับอะไรเลย */}
+      {/* 🔁 (22 ธ.ค. 2569) คำอธิบายเดิมเป็นกล่องดำ วางล่างบังแถวแรก วางบนบังปุ่ม "เรียง/คอลัมน์" → ใช้คำใบ้เล็กของเบราว์เซอร์แทน */}
       {resizable && (
-      <Tooltip title="ลากเพื่อปรับความกว้าง · ดับเบิลคลิก/แตะ 2 ครั้งเพื่อพอดีอัตโนมัติ" enterDelay={500} placement="top">
         <Box
+          title="ลากเพื่อปรับความกว้าง · ดับเบิลคลิกเพื่อพอดีเนื้อหา"
           onMouseDown={handleMouseDown}
           onTouchStart={handleTouchStart}
           sx={{
             // ✅ กว้างขึ้นจาก 8 → 24px บนพื้นที่แตะ (แต่มองด้วยตายังแคบเท่าเดิม เพราะ hover สีจะแสดงแค่
             // แถบกลางบางๆ) นิ้วมือกดเจาะจงจุดแคบๆ ยากกว่าเมาส์เยอะ ต้องมี hit-area ใหญ่กว่านี้ถึงจะกดโดน
             // ทุกครั้ง — เดิม 16px บนจอมือถือยังพลาดง่าย โดยเฉพาะตอนต้องแตะซ้ำ 2 ครั้งให้ตรงจุดเดิม
-            position: "absolute", top: 0, right: -12, bottom: 0, width: 24, cursor: "col-resize", zIndex: 3,
+            position: "absolute", top: 0, right: -12, bottom: 0, width: 24, cursor: RESIZE_CURSOR.both, zIndex: 3,
             touchAction: "none",
             display: "flex", justifyContent: "center",
             // ✅ เส้นแบ่งบางๆ ตลอดเวลา (ไม่ใช่แค่ตอน hover) ให้เห็นชัดว่าคอลัมน์นี้ลากขยายได้ — ของเดิม
@@ -1127,7 +1249,6 @@ const ResizableTh = ({ width, align = "left", children, onResize, rowSpan = 1, c
             "&:active::after": { bgcolor: C.blueDark },
           }}
         />
-      </Tooltip>
       )}
     </TableCell>
   );
@@ -1429,27 +1550,30 @@ const EditableCell = ({
 // ซ้าย-ขวาหาข้อมูลเหมือนตารางเดิมบนจอแคบ)
 // ✅ (5 ต.ค. 2569) ผู้ใช้: "รายละเอียดดูยาก" — ตัวอักษรค่าเล็กลงให้เท่ากันทุกแถว · ป้ายสีเทาอ่อน
 //    เส้นคั่นเฉพาะระหว่างแถว (แถวสุดท้ายของกลุ่มไม่มีเส้น) ใช้คู่กับ DetailSection ด้านล่าง
-const EditHint = () => <EditOutlinedIcon sx={{ fontSize: 14, color: C.lineStrong, flexShrink: 0 }} />;
 // 🔁 (10 พ.ย. 2569 ผู้ใช้: "การจัดวาง สีสัน ช่องฟอร์มยังดูยาก ไม่สวย icon ไม่มี ไม่ชัดเจน")
 //    กลุ่มละการ์ดขาวบนพื้นเทาอ่อน · หัวการ์ดมีไอคอนในกรอบฟ้า · bare = มีแต่หัวข้อ (เนื้อหามีการ์ดของตัวเอง)
-const DetailSection = ({ title, icon, action, children, sx, bare = false }) => (
-  <Box sx={{ mt: 1.5, ...(bare ? {} : { bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden", boxShadow: "0 1px 2px rgba(15,23,42,.04)" }), ...sx }}>
-    <Stack direction="row" alignItems="center" gap={1} sx={{ px: bare ? 0.25 : 1.5, pt: bare ? 0 : 1.25, pb: bare ? 0.75 : 0.5, minHeight: 30 }}>
-      {icon && (
-        <Box sx={{ width: 28, height: 28, borderRadius: 2, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.blueSoft, color: C.blue, flexShrink: 0, "& svg": { fontSize: 17 } }}>
-          {icon}
-        </Box>
-      )}
-      <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>{title}</Typography>
+const DetailSection = ({ title, sub, action, onClick, children }) => (
+  <Box component={onClick ? "button" : "div"} type={onClick ? "button" : undefined} onClick={onClick}
+    sx={{ ...(onClick ? { display: "block", width: "100%", font: "inherit", textAlign: "left", cursor: "pointer", "&:hover": { borderColor: C.blueLine }, "&:active": { bgcolor: C.surface } } : {}), mt: 1.5, bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden", px: 2, py: 1.25 }}>
+    <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 30 }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, ...PHONE_SOFT }}>{title}</Typography>
+        {sub && <Typography noWrap sx={{ fontSize: FS.xs, lineHeight: 1.6, color: C.muted }}>{sub}</Typography>}
+      </Box>
       {action}
     </Stack>
-    <Box sx={bare ? {} : { px: 1.5, pb: 0.5 }}>{children}</Box>
+    {children}
   </Box>
 );
 
+/** 📱 รายการ "สิ่งที่ต้องทำ" (การ์ด + หน้ารายละเอียด): เรื่องละแถว คั่นด้วยเส้นบาง ไม่มีกล่องสี */
+// 📱 ตัวหนังสือหลักบนมือถือ (23 ธ.ค. 2569 ผู้ใช้: "ปรับความเข้มลงอีกหน่อย ให้มันดูไม่หนักไป") — เทาเข้มแทนดำสนิท หนาไม่เกิน semi
+const PHONE_SOFT = { "@media (max-width:600px)": { color: C.text, fontWeight: FW.semi } };
+const TODO_LIST_SX = { "& > *": { py: 1.25, borderTop: `1px solid ${C.fill}` } };
+
 // ✅ ช่องข้อมูลแบบ "ป้ายอยู่บน ค่าอยู่ล่าง" — ใช้วางตาราง 2 คอลัมน์ (วันเริ่ม/สิ้นสุด/รอบเข้า/จำนวนครั้ง)
 
-// ✅ ค่าเริ่มต้นของ "ฟอร์มสร้างสัญญา" — ใช้ร่วมกันทั้งไดอะล็อก "เพิ่มสัญญาใหม่" และแถวร่างในตาราง
+// ✅ ค่าเริ่มต้นของ "ฟอร์มสร้างสัญญา" — ใช้ในไดอะล็อก "เพิ่มสัญญาใหม่"
 // ✅ วันที่เข้างานครั้งที่ 1 — ไม่บังคับ (บางสัญญายังไม่รู้วันที่แน่นอนตอนสร้าง) กรอกมาจะลงตารางเป็น
 // ครั้งที่ 1 จริงทันที ไม่กรอกจะบันทึกเป็นฉบับร่าง (unscheduled) — ฉบับร่างของสัญญาจะไม่โผล่ใน
 // แผงงานล่วงหน้าของหน้าปฏิทินเลย (ดู visibleDrafts ใน EventCalendar/index.js) กันไม่ให้ถูกลบทิ้ง
@@ -1501,302 +1625,6 @@ const contractDraftHasContent = (f, contractNoAuto) => Boolean(f) && (
   || (!contractNoAuto && String(f.contractNo || "").trim() !== "")
 );
 
-// ✅ ช่องกรอกในแถวร่างใช้ทรง "ขีดเส้นใต้" (variant standard) ไม่ใช่กล่องขอบสี่เหลี่ยม — กล่องมีขอบครบ
-// 4 ด้าน 10 กล่องเรียงกันในแถวเดียวกลายเป็นตารางซ้อนตาราง ตัวหนังสือในกล่องเล็กจนอ่านยากและหน้าตา
-// เหมือนฟอร์มยุคเก่า — แบบขีดเส้นใต้ทำให้ค่าที่กรอกแล้วอ่านเหมือน "ข้อความในตาราง" ปกติ เหลือแค่เส้นประ
-// บางๆ ใต้ช่องไว้บอกว่า "ตรงนี้กรอกได้" แล้วเส้นจะเข้มเป็นสีแบรนด์ตอนโฟกัส
-// 🔁 (7 ธ.ค. 2569 ผู้ใช้: "แก้ไขทำให้มันสอดคล้อง ใช้งานได้ การจัดวาง ให้ดูสมบูรณ์") ช่องในแถวร่าง = กล่องเล็กหน้าตาเดียวกับ
-//    ช่องแก้ในตาราง (EDIT_FIELD_SX): ขาว มุมมน 8 ขอบเทาบาง · โฟกัส = ขอบน้ำเงิน + วงแสงอ่อน — เลิกเส้นประใต้ช่อง (ดูเหมือนยังไม่เสร็จ)
-const INLINE_FIELD_SX = {
-  "& .MuiInput-root": {
-    fontSize: FS.sm, minHeight: 34, px: 1, borderRadius: "8px", bgcolor: C.white,
-    border: `1px solid ${C.line}`, transition: "border-color .12s, box-shadow .12s",
-    "&:before, &:after": { display: "none" },
-    "&:hover:not(.Mui-disabled)": { borderColor: C.lineStrong },
-    "&.Mui-focused": { borderColor: C.blue, boxShadow: `0 0 0 3px ${alpha(C.blue, 0.12)}` },
-    "&.Mui-error": { borderColor: C.red },
-  },
-  "& .MuiInput-input": { py: "6px" },
-  "& input::placeholder": { fontSize: FS.sm, color: C.faint, opacity: 1 },
-  "& .MuiAutocomplete-endAdornment": { right: "4px !important" },
-  "& .MuiSelect-select": { py: "6px", fontSize: FS.sm },
-};
-
-// ─── แถวร่าง "เพิ่มสัญญาใหม่" ท้ายตาราง ────────────────────────────────────
-// ⚠️ ต้องเป็นคอมโพเนนต์แยกที่ module scope และ "ถือค่าที่กำลังพิมพ์ไว้เป็น state ของตัวเอง" ไม่ใช่เขียนลง
-// state ของหน้าหลัก — เดิมทุกตัวอักษรที่พิมพ์ไป setForm ของ ContractOverview ทำให้ทั้งหน้าเรนเดอร์ใหม่
-// (ตาราง 10 แถว × 12 ช่อง ที่แต่ละช่องมี sx ของตัวเอง ซึ่ง MUI ต้องคำนวณ CSS ใหม่ทุกครั้ง) พิมพ์ทีเดียว
-// เลยหน่วงทั้งหน้า — ตอนนี้พิมพ์แล้วเรนเดอร์ใหม่แค่แถวนี้แถวเดียว ส่วนหน้าหลักไม่ถูกแตะเลยจนกว่าจะกดบันทึก
-// ⚠️ อยู่ module scope เหมือน EditableCell/FieldRow ด้วยเหตุผลเดียวกัน — ถ้าประกาศข้างในหน้าหลัก ทุก
-// re-render React จะมองเป็นคนละคอมโพเนนต์แล้ว remount ช่องที่กำลังพิมพ์อยู่จนโฟกัสหลุด
-const InlineAddRow = ({
-  showCheckboxes, hideContractOnlyColumns, visitColumns, totalColCount, columns,
-  siteOptions, companyOptions, titleOptions, systemOptions, teamOptions,
-  suggestContractNo, isContractNoTaken, describeContractNoOwner, onDraftChange, saving, formError, onSave, onCancel,
-}) => {
-  // เลขที่สัญญาแนะนำคำนวณ "ครั้งเดียวตอนแถวโผล่" (useState initializer) ไม่ใช่ทุก re-render
-  const [draft, setDraft] = useState(() => ({ ...EMPTY_CONTRACT_FORM, contractNo: suggestContractNo() }));
-  const autoNo = useRef(true); // เลขที่สัญญายังเป็นค่าที่ระบบตั้งให้ (ยังไม่ได้แก้เอง)
-  const set = (field) => (val) => { if (field === "contractNo") autoNo.current = false; setDraft((d) => ({ ...d, [field]: val })); };
-  // ✅ (25 พ.ย. 2569) จำค่าที่กรอกในแถวนี้ไว้ด้วย (ร่างเดียวกับฟอร์มเต็ม) — ปิดแถว/สลับแท็บพลาด เปิดฟอร์มอีกครั้งยังอยู่
-  useEffect(() => {
-    const t = setTimeout(() => onDraftChange?.(draft, autoNo.current), 400);
-    return () => clearTimeout(t);
-  }, [draft]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const badRange = Boolean(draft.contractStart && draft.contractEnd && moment(draft.contractEnd).isBefore(moment(draft.contractStart)));
-  const noTaken = isContractNoTaken(draft.contractNo);
-  // ✅ บอกตรงๆ ว่า "ยังขาดอะไร" แทนที่จะปล่อยให้ปุ่มบันทึกเป็นสีเทาเฉยๆ แล้วต้องเดาเองว่าทำไมกดไม่ได้
-  const missing = [];
-  if (!draft.site.trim()) missing.push("โครงการ");
-  if (!draft.title.trim()) missing.push("ประเภทงาน");
-  if (!draft.system.trim()) missing.push("ระบบ");
-  if (!draft.visitCount) missing.push("จำนวนครั้ง");
-  const blocked = missing.length > 0 || badRange || noTaken;
-
-  // ช่องเลือก/พิมพ์เอง 4 ช่อง (โครงการ/บริษัท/ประเภทงาน/ระบบ) — โครงสร้างเหมือนกันหมด ต่างแค่ตัวเลือก
-  const suggestField = (field, options, placeholder, extraSx, autoFocus) => (
-    <Autocomplete
-      freeSolo fullWidth options={options} inputValue={draft[field]}
-      onInputChange={(_, v) => set(field)(v)}
-      // ปุ่มลูกศรกินที่ในคอลัมน์แคบๆ และไม่จำเป็น — รายการตัวเลือกเด้งเองตอนพิมพ์อยู่แล้ว
-      forcePopupIcon={false}
-      renderInput={(params) => (
-        <TextField {...params} variant="standard" placeholder={placeholder} autoFocus={autoFocus} sx={{ ...INLINE_FIELD_SX, ...extraSx }} />
-      )}
-    />
-  );
-
-  return (
-    <>
-      {/* ⚠️ ช่องที่ไม่ได้กรอกตอนสร้าง (สถานะสัญญา/ครั้งที่ N) ใส่ขีดจางๆ ไว้เฉยๆ — เดิมใส่ข้อความอธิบาย
-          ไว้ในช่องพวกนี้ กลายเป็นตัวหนังสือเล็กๆ กระจายเต็มแถวแย่งสายตาไปจากช่องที่ต้องกรอกจริง */}
-      <TableRow
-        sx={{
-          bgcolor: alpha(ACCENT, 0.035),
-          "& td": { py: 0.75, borderBottom: "none", verticalAlign: "middle" },
-          // แถบสีที่ขอบซ้ายสุด = "แถวนี้ไม่ใช่ข้อมูลจริง กำลังสร้างอยู่" เห็นแวบเดียวก็แยกออก
-          "& td:first-of-type": { boxShadow: `inset 3px 0 0 ${ACCENT}` },
-          // ✅ โผล่มาแบบเลื่อนลงสั้นๆ — ไม่ใช่กระตุกโผล่ทันทีจนดูเหมือนหน้าค้างแล้วเด้ง
-          "@keyframes coDraftIn": { from: { opacity: 0, transform: "translateY(-6px)" }, to: { opacity: 1, transform: "none" } },
-          animation: "coDraftIn .16s ease-out",
-        }}
-      >
-        {showCheckboxes && <TableCell padding="checkbox" />}
-        <TableCell />
-        {/* ✅ แผนกของแถวที่กำลังสร้าง — ตั้งต้นเป็นฝ่ายบริการเสมอตามค่าเริ่มต้นของทั้งระบบ เปลี่ยนทีหลัง
-            ได้ด้วยการคลิกที่ป้ายในแถวปกติ (ไม่ทำเป็นช่องกรอกตรงนี้ เพราะแถวสร้างใหม่ควรถามเฉพาะข้อมูล
-            ที่ "ต้องรู้ตั้งแต่แรก" เท่านั้น) ⚠️ ต้องมีช่องนี้ไว้ ไม่งั้นคอลัมน์ทั้งแถวเลื่อนไป 1 ช่อง */}
-        {/* ✅ เรียงช่องตามลำดับคอลัมน์ที่ผู้ใช้จัดไว้ (ตัวเดียวกับหัวตาราง — ดู renderColumns) */}
-        {(() => { const draftCells = ({
-          departmentTag: (
-            <>
-                <TableCell align="center"><DepartmentPill value={DEPARTMENT.SERVICE} /></TableCell>
-            </>
-          ),
-          doc: (
-            <>
-                {!hideContractOnlyColumns && (
-                  <TableCell>
-                    <TextField
-                      fullWidth variant="standard" placeholder="เลขที่สัญญา" value={draft.contractNo}
-                      onChange={(e) => set("contractNo")(e.target.value)} error={noTaken}
-                      sx={INLINE_FIELD_SX}
-                    />
-                    <TextField
-                      fullWidth variant="standard" placeholder="ใบเสนอราคา" value={draft.quotationNo}
-                      onChange={(e) => set("quotationNo")(e.target.value)}
-                      sx={{ ...INLINE_FIELD_SX, mt: 0.5 }}
-                    />
-                  </TableCell>
-                )}
-                {hideContractOnlyColumns && <TableCell><Dash /></TableCell>}
-            </>
-          ),
-          customer: (
-            <>
-                <TableCell>
-                  {suggestField("site", siteOptions, "โครงการ *", null, true)}
-                  {suggestField("company", companyOptions, "บริษัท", { mt: 0.75 })}
-                  {/* 🐛 (7 ธ.ค. 2569) ประเภทงาน · ระบบ ย้ายมาอยู่ช่องโครงการแล้ว (ไม่มีคอลัมน์ "งาน" แยก) — เดิมแถวร่างไม่มีช่องให้กรอก
-                      แต่ยังบังคับ "ยังต้องกรอก: ประเภทงาน · ระบบ" จนบันทึกไม่ได้ */}
-                  {!columns.includes("work") && (
-                    <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 0.8fr) minmax(0, 1.2fr)", gap: 0.75, mt: 0.75 }}>
-                      {suggestField("title", titleOptions, "ประเภทงาน *")}
-                      {suggestField("system", systemOptions, "ระบบ *")}
-                    </Box>
-                  )}
-                </TableCell>
-            </>
-          ),
-          work: (
-            <>
-                <TableCell>
-                  {suggestField("title", titleOptions, "ประเภทงาน *")}
-                  {suggestField("system", systemOptions, "ระบบ *", { mt: 0.5 })}
-                </TableCell>
-            </>
-          ),
-          period: (
-            <>
-                {!hideContractOnlyColumns && (
-                  <TableCell>
-                    {/* ✅ ช่องวันที่ 2 ช่องซ้อนกันโดยไม่มีป้ายกำกับ = แยกไม่ออกว่าอันไหนเริ่ม อันไหนสิ้นสุด
-                        (ทั้งคู่ขึ้น dd/mm/yyyy เหมือนกันเป๊ะตอนยังว่าง) — ติดป้ายสั้นๆ ไว้หน้าช่องเลย */}
-                    {[
-                      { label: "เริ่ม", field: "contractStart", error: false },
-                      { label: "ถึง", field: "contractEnd", error: badRange },
-                    ].map((d, i) => (
-                      <ThaiDatePicker
-                        key={d.field}
-                        variant="standard"
-                        value={draft[d.field]}
-                        onChange={set(d.field)}
-                        error={d.error}
-                        textFieldProps={{
-                          InputProps: {
-                            startAdornment: (
-                              <Box component="span" sx={{ fontSize: FS.micro, color: "text.disabled", mr: 0.75, flexShrink: 0, width: 20 }}>
-                                {d.label}
-                              </Box>
-                            ),
-                          },
-                          sx: { ...INLINE_FIELD_SX, ...(i > 0 ? { mt: 0.5 } : {}) },
-                        }}
-                      />
-                    ))}
-                  </TableCell>
-                )}
-            </>
-          ),
-          jobValue: (
-            <>
-                <TableCell>
-                  <TextField
-                    fullWidth variant="standard" type="number" placeholder="มูลค่า" value={draft.jobValue}
-                    onChange={(e) => set("jobValue")(e.target.value)}
-                    inputProps={{ min: 0, style: { textAlign: "right" } }}
-                    InputProps={{ startAdornment: <InputAdornment position="start" sx={{ mr: 0.25, "& p": { fontSize: FS.sm } }}>฿</InputAdornment> }}
-                    sx={INLINE_FIELD_SX}
-                  />
-                </TableCell>
-            </>
-          ),
-          commission: (
-            <>
-                <TableCell><Dash /></TableCell>
-            </>
-          ),
-          statusProgress: (
-            <>
-                {/* ✅ ช่อง "สถานะ / คืบหน้า" (ยุบเป็นช่องเดียวแล้ว) — แถวที่กำลังสร้างยังไม่มีสถานะให้แสดง
-                    ช่องนี้จึงเป็นที่ของ "จำนวนครั้งทั้งหมด" ซึ่งเป็นตัวส่วนของป้ายคืบหน้า X/Y ในแถวปกติ
-                    ⚠️ ต้องเป็น 1 ช่องเท่านั้น ให้ตรงกับหัวตาราง/แถวข้อมูล ไม่งั้นคอลัมน์ทั้งแถวเลื่อน */}
-                <TableCell align="center">
-                  <TextField
-                    fullWidth variant="standard" type="number" placeholder="กี่ครั้ง *" value={draft.visitCount}
-                    onChange={(e) => set("visitCount")(e.target.value)}
-                    inputProps={{ min: 1, max: MAX_VISIT_COUNT, style: { textAlign: "center" } }}
-                    sx={INLINE_FIELD_SX}
-                  />
-                </TableCell>
-            </>
-          ),
-          visits: (
-            <>
-                {visitColumns.map((n) => <TableCell key={n} align="center"><Dash /></TableCell>)}
-            </>
-          ),
-          responsiblePerson: (
-            <>
-                <TableCell>
-                  <SelectField
-                    fullWidth variant="standard" value={draft.responsiblePerson}
-                    onChange={(e) => set("responsiblePerson")(e.target.value)}
-                    sx={INLINE_FIELD_SX}
-                  >
-                    <option value="">ผู้รับผิดชอบ</option>
-                    {teamOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-                  </SelectField>
-                </TableCell>
-            </>
-          ),
-          remark: (
-            <>
-                {/* ✅ ช่องหมายเหตุของแถวที่กำลังสร้าง — เว้นไว้ก่อนได้ กรอกทีหลังในแถวปกติก็ได้
-                    ⚠️ ต้องมีช่องนี้ไว้เสมอ ไม่งั้นคอลัมน์ทั้งแถวเลื่อนไป 1 ช่อง (เทียบช่องแผนกที่ต้นแถว) */}
-                <TableCell><Dash /></TableCell>
-            </>
-          ),
-        }); return columns.map((k) => (
-          <Fragment key={k}>
-            {MERGED_COLUMNS[k] ? mergeCells(k, MERGED_COLUMNS[k].map((p) => draftCells[p]), { hideContractOnly: hideContractOnlyColumns }) : draftCells[k]}
-          </Fragment>
-        )); })()}
-        <TableCell />
-      </TableRow>
-
-      {/* ✅ แถบสรุป+ปุ่มอยู่ใต้แถว กินความกว้างเต็มตาราง — เดิมยัดปุ่ม ✓/✕ ไว้ในคอลัมน์ "จัดการ" ที่กว้าง
-          แค่ 50px ปุ่มเลยเล็กจิ๋วเบียดกันจนแทบมองไม่เห็นว่ากดตรงไหนถึงจะบันทึก และตอนยังกรอกไม่ครบก็เป็น
-          วงกลมสีเทาที่ไม่บอกอะไรเลย — ย้ายมาเป็นปุ่มมีข้อความเต็มตัว พร้อมบอกว่ายังขาดช่องไหนอยู่ */}
-      <TableRow sx={{ bgcolor: alpha(ACCENT, 0.035), "& td": { borderBottom: `1px solid ${alpha(ACCENT, 0.22)}` } }}>
-        <TableCell colSpan={totalColCount} sx={{ py: 0.75, boxShadow: `inset 3px 0 0 ${ACCENT}` }}>
-          {/* 🐛 (7 ธ.ค. 2569) ปุ่ม บันทึก/ยกเลิก ขึ้นก่อนทางซ้าย + ตรึงซ้าย — เดิมอยู่ขวาสุดของแถวที่กว้างเท่าตาราง
-              (ตารางกว้างกว่าจอ) ปุ่มเลยหลุดจอ ต้องเลื่อนตารางไปหาถึงจะบันทึกได้ */}
-          <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ xs: "stretch", sm: "center" }} spacing={1.25}
-            sx={{ position: "sticky", left: 12, width: "fit-content", maxWidth: "calc(100vw - 120px)" }}>
-            <Stack direction="row" spacing={0.75} sx={{ flexShrink: 0, flexDirection: "row-reverse", gap: 0.75, "& > :not(style) ~ :not(style)": { ml: 0 } }}>
-              {noTaken && (
-                <Button
-                  size="small" onClick={() => setDraft((d) => ({ ...d, contractNo: suggestContractNo(d.contractNo) }))}
-                  sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.xs, color: ACCENT, minWidth: 0, px: 1.25 }}
-                >
-                  ใช้เลข {suggestContractNo(draft.contractNo)}
-                </Button>
-              )}
-              <Button
-                size="small" onClick={onCancel} disabled={saving}
-                sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.xs, color: "text.secondary", minWidth: 0, px: 1.25 }}
-              >
-                ยกเลิก
-              </Button>
-              {/* ⚠️ ปุ่มนี้คือจุดเดียวที่ข้อมูลถูกส่งขึ้นเซิร์ฟเวอร์จริง — ปิดไว้จนกว่าช่องบังคับจะครบและ
-                  ไม่มีค่าที่ขัดกันเอง กันสร้างสัญญาที่ข้อมูลไม่ครบ (หน้าหลักตรวจซ้ำอีกชั้นใน handleAddSubmit) */}
-              <Button
-                size="small" variant="contained" onClick={() => onSave(draft)} disabled={blocked || saving}
-                startIcon={saving ? <CircularProgress size={13} sx={{ color: "inherit" }} /> : <Check sx={{ fontSize: 16 }} />}
-                sx={{
-                  textTransform: "none", fontWeight: FW.semi, fontSize: FS.xs, borderRadius: 2,
-                  boxShadow: "none", bgcolor: ACCENT, px: 1.75,
-                  "&:hover": { bgcolor: C.blueDark, boxShadow: "none" },
-                }}
-              >
-                {saving ? "กำลังบันทึก…" : "บันทึกสัญญา"}
-              </Button>
-            </Stack>
-            <Chip
-              size="small" label="สัญญาใหม่ · ยังไม่ได้บันทึก"
-              sx={{ height: 20, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(ACCENT, 0.1), color: ACCENT, flexShrink: 0 }}
-            />
-            <Typography
-              variant="caption"
-              sx={{ flex: 1, minWidth: 0, fontSize: FS.micro, color: formError ? ACCENT : "text.secondary", fontWeight: formError ? FW.semi : FW.regular }}
-            >
-              {formError
-                || (noTaken ? (describeContractNoOwner?.(draft.contractNo) || "เลขที่สัญญานี้ถูกใช้ไปแล้ว") : "")
-                || (badRange ? "วันที่สิ้นสุดสัญญาต้องไม่ก่อนวันที่เริ่ม" : "")
-                || (missing.length > 0
-                  ? `ยังต้องกรอก: ${missing.join(" · ")}`
-                  : 'พร้อมบันทึกแล้ว — วันที่เข้างานแต่ละครั้งมาลงทีหลังได้ที่ช่อง "ครั้งที่ N"')}
-            </Typography>
-          </Stack>
-        </TableCell>
-      </TableRow>
-    </>
-  );
-};
-
-
 /* ══ ฟอร์มแก้ไขสัญญา/งาน ════════════════════════════════════════════════════
  * ✅ (29 พ.ย. 2569 ผู้ใช้: "ให้เป็นรูปแบบฟอร์มเลย ไม่ใช่ต้องกดก่อนถึงจะมีช่องกรอก" · "ยังเป็นแบบเดิมอยู่เลย และการจัดวางยังดูได้ยาก")
  *    ทุกช่องเป็นช่องกรอกจริงตลอดเวลา (ป้ายอยู่บน) · แก้ได้หลายช่องแล้วกด "บันทึก" ทีเดียว · ยกเลิกได้
@@ -1826,12 +1654,9 @@ const EfField = ({ label, req, hint, span = 1, half = false, children }) => (
     {hint && <Typography sx={{ fontSize: FS.xs, color: C.muted, mt: 0.4 }}>{hint}</Typography>}
   </Box>
 );
-const EfCard = ({ title, icon, children }) => (
+const EfCard = ({ title, children }) => (
   <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, p: { xs: 1.5, sm: 2 } }}>
-    <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5 }}>
-      <Box sx={{ width: 28, height: 28, borderRadius: 2, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: C.blue, "& svg": { fontSize: 17 } }}>{icon}</Box>
-      <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>{title}</Typography>
-    </Stack>
+    <Typography sx={{ mb: 1.25, fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>{title}</Typography>
     <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: { xs: 1, sm: 1.5 }, rowGap: 1.5, alignItems: "start",
       // ช่องหลายบรรทัด: ระยะขอบอยู่ที่ช่องพิมพ์ชั้นเดียว (เดิมซ้อน 2 ชั้น ข้อความเยื้องเข้าไปกลางกล่อง)
       "& .MuiInputBase-multiline": { p: "0 !important" } }}>{children}</Box>
@@ -1879,7 +1704,7 @@ function ContractEditForm({ c, canEdit, canEditField, onSave, onDirtyChange, sta
   return (
     <>
     <Box sx={{ mt: 1.5, display: "grid", gap: 1.5 }}>
-      <EfCard title="ข้อมูลงาน" icon={<Assignment />}>
+      <EfCard title="ข้อมูลงาน">
         <EfField label="โครงการ" req span={2}><TextField {...tf("site")} placeholder="ชื่อโครงการ / สถานที่" /></EfField>
         <EfField label="บริษัท / ลูกค้า"><TextField {...tf("company")} placeholder="ชื่อบริษัท" /></EfField>
         <EfField half label="แผนก">
@@ -1905,13 +1730,13 @@ function ContractEditForm({ c, canEdit, canEditField, onSave, onDirtyChange, sta
         ) : (
           <EfField label="เลขที่เอกสาร"><TextField {...tf("docNo")} placeholder="ถ้ามี" /></EfField>
         )}
-        <EfField label="สถานะ (พิมพ์ทับได้)" span={2} hint={!f.statusNote && statusAuto ? `ว่างไว้ = ใช้สถานะอัตโนมัติ “${statusAuto}”` : undefined}>
-          <TextField {...tf("statusNote")} placeholder={statusAuto || "สถานะอัตโนมัติ"} />
+        <EfField label="หมายเหตุสถานะ" span={2} hint={!f.statusNote && statusAuto ? `ไม่พิมพ์ = ระบบบอกสถานะให้ (ตอนนี้ “${statusAuto}”)` : undefined}>
+          <TextField {...tf("statusNote")} placeholder="เช่น รอลูกค้าตอบเรื่องต่อสัญญา" />
         </EfField>
       </EfCard>
 
       {real && (
-        <EfCard title="ระยะสัญญาและรอบเข้า" icon={<CalendarMonth />}>
+        <EfCard title="ระยะสัญญาและรอบเข้า">
           <EfField half label="เริ่มสัญญา">
             <ThaiDatePicker value={f.contractStart} disabled={!can("contractStart") || saving}
               onChange={(v) => set("contractStart", v && v.isValid && v.isValid() ? v.format("YYYY-MM-DD") : "")} />
@@ -1943,7 +1768,7 @@ function ContractEditForm({ c, canEdit, canEditField, onSave, onDirtyChange, sta
         </EfCard>
       )}
 
-      <EfCard title="สถานที่และผู้ติดต่อ" icon={<ContactPhone />}>
+      <EfCard title="สถานที่และผู้ติดต่อ">
         <EfField half label="จังหวัด">
           <SheetSelectField title="จังหวัด" value={f.province} placeholder="ยังไม่ระบุ" onChange={(v) => set("province", v)} disabled={!can("province") || saving}
             options={provinceOptionsFor(f.province).map((p) => ({ value: p, label: p }))} />
@@ -1972,14 +1797,14 @@ function ContractEditForm({ c, canEdit, canEditField, onSave, onDirtyChange, sta
 }
 
 // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "จัดวางให้สมมาตร ดูง่ายกว่านี้") แถบตัวกรองคอม = ตารางเดียวกันทั้ง 2 แถว
-//    6 คอลัมน์เท่ากัน + คอลัมน์ปุ่มขวาสุดกว้างคงที่ → ช่องในแถว "ตัวกรองเพิ่มเติม" ตรงแนวกับแถวบนทุกช่อง
-const FILTER_GRID_SX = {
-  display: "grid", gridTemplateColumns: "repeat(6, minmax(0, 1fr)) 200px", columnGap: 1, rowGap: 1.75, alignItems: "center",
+//    N คอลัมน์เท่ากัน (ปกติ 6 — ดู filterCols) + คอลัมน์ปุ่มขวาสุดกว้างคงที่ → ช่องในแถว "ตัวกรองเพิ่มเติม" ตรงแนวกับแถวบนทุกช่อง
+const filterGridSx = (cols) => ({
+  display: "grid", gridTemplateColumns: { xs: `repeat(${cols}, minmax(0, 1fr)) 150px`, xl: `repeat(${cols}, minmax(0, 1fr)) 200px` }, columnGap: 1, rowGap: 1.75, alignItems: "center",
   "& > .MuiFormControl-root, & > .MuiTextField-root": { width: "100% !important", minWidth: "0 !important", m: 0 },
   // จอคอมขนาดกลาง: ซ่อนไอคอนเล็กในช่อง ให้ข้อความในช่องไม่ถูกตัด (จอกว้างยังแสดงไอคอนตามเดิม)
   "@media (max-width: 1700px)": { "& .MuiInputAdornment-positionStart": { display: "none" } },
   "& .MuiSelect-select": { fontSize: FS.base },
-};
+});
 
 export default function ContractOverview() {
   const isMobile = useMediaQuery("(max-width:600px)");
@@ -2147,7 +1972,15 @@ export default function ContractOverview() {
   }, []);
   // ✅ (10 พ.ย. 2569) มูลค่าสัญญา/VAT/ใบเสนอราคาของสัญญา บันทึกแล้ว → อัปเดตทุกครั้งของสัญญาในหน้าทันที
   const patchContractRows = useCallback((gid, fields) => {
-    setEvents((prev) => prev.map((e) => (e.contractGroupId && String(e.contractGroupId) === String(gid) ? { ...e, ...fields } : e)));
+    setEvents((prev) => {
+      // 📎 ไฟล์แนบเป็นของทั้งสัญญา — หลายระบบต้องได้ชุดเดียวกัน (ไม่งั้นไฟล์ที่ลบแล้วจะโผล่กลับมาจากระบบคู่กัน)
+      const files = fields.contractQuotationFiles;
+      const bid = files ? prev.find((e) => String(e.contractGroupId || "") === String(gid) && e.contractBundleId)?.contractBundleId : "";
+      return prev.map((e) => {
+        if (e.contractGroupId && String(e.contractGroupId) === String(gid)) return { ...e, ...fields };
+        return bid && e.contractBundleId === bid ? { ...e, contractQuotationFiles: files } : e;
+      });
+    });
   }, []);
 
 
@@ -2210,15 +2043,6 @@ export default function ContractOverview() {
     if (life?.k === "declined" && c.renewDeclinedAt) life.sub = [life.sub, `บันทึก ${formatThai(c.renewDeclinedAt, "D MMM YY")}`].filter(Boolean).join(" · ");
     return life;
   };
-  /** ป้ายขั้นของสัญญา (จุด + ข้อความ) — size "lg" ใช้หัวการ์ด */
-  const lifeBadge = (life, size = "md") => (
-    <Box component="span" title={life.sub ? `${life.label} — ${life.sub}` : life.label}
-      sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, maxWidth: "100%", height: size === "lg" ? 26 : 22, px: size === "lg" ? 1.1 : 0.9, borderRadius: 99,
-        fontSize: size === "lg" ? FS.sm : FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap", color: life.dark, bgcolor: life.soft, border: `1px solid ${alpha(life.color, 0.22)}` }}>
-      <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: life.color, flexShrink: 0 }} />
-      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{life.label}</Box>
-    </Box>
-  );
 
   // ── แผนงานทั้งปี ──
   const [planKey, setPlanKey] = useState(null);        // สัญญาที่เปิดแผนอยู่ (อ่านสดจาก contracts ทุก render)
@@ -2309,6 +2133,9 @@ export default function ContractOverview() {
   // ✅ บนมือถือใช้ชุดความกว้างของมือถือเสมอ ไม่สนค่าที่เคยลากไว้บนจอคอม — บนมือถือปิดการลากปรับ
   // ความกว้างอยู่แล้ว (ดู resizable ที่ ResizableTh) จึงไม่มีทางที่ผู้ใช้ตั้งใจตั้งค่าไว้สำหรับจอนี้ตั้งแต่ต้น
   // ⚠️ ค่าที่ลากไว้บนจอคอมไม่ได้ถูกลบทิ้ง — กลับไปดูบนจอคอมเมื่อไหร่ก็ได้ความกว้างเดิมที่ตั้งไว้ครบ
+  // 📐 คอลัมน์ที่ไม่เคยลาก = กว้างตามข้อมูลจริงของแท็บนั้น (วัดหลังวาดแถว ดู useLayoutEffect ด้านล่าง · ไม่บันทึกลงเครื่อง)
+  const [autoWidthsByTab, setAutoWidthsByTab] = useState({});
+  const autoWidths = useMemo(() => autoWidthsByTab[viewFilter] || {}, [autoWidthsByTab, viewFilter]);
   const colWidth = useCallback((key) => {
     if (useMobileTable) {
       return MOBILE_COL_WIDTHS[key]
@@ -2316,8 +2143,10 @@ export default function ContractOverview() {
         ?? DEFAULT_COL_WIDTHS[key]
         ?? VISIT_COL_DEFAULT_WIDTH;
     }
-    return colWidths[key] ?? DEFAULT_COL_WIDTHS[key] ?? VISIT_COL_DEFAULT_WIDTH;
-  }, [colWidths, useMobileTable]);
+    // ค่าที่เคยลากไว้จนแคบ/กว้างเกิน ถูกดึงกลับมาอยู่ในช่วงของคอลัมน์นั้นเสมอ
+    if (colWidths[key] !== undefined) return clampColWidth(key, colWidths[key]);
+    return autoWidths[key] ?? DEFAULT_COL_WIDTHS[key] ?? VISIT_COL_DEFAULT_WIDTH;
+  }, [colWidths, autoWidths, useMobileTable]);
   // ⚠️ BUG ที่แก้ (ลากหน่วงมาก): เดิมช่วงลากอัปเดต React state (setColWidths) ทุกเฟรมของ
   // requestAnimationFrame อยู่ดี (แค่เลื่อนแค่การเขียน localStorage ไปตอนปล่อยเมาส์แทน) — แต่ทุกครั้งที่
   // setColWidths ทำให้ทั้งตาราง re-render ใหม่ (10 แถว x กว่า 15 คอลัมน์) และเลขความกว้างที่เปลี่ยนทุก
@@ -2330,12 +2159,14 @@ export default function ContractOverview() {
   // ตอนปล่อยเมาส์/นิ้วเท่านั้น — ไม่มีการ re-render ระหว่างลากอีกต่อไป ลื่นจริง ไม่มีบั๊กเดิมที่เคยเจอตอน
   // เปลี่ยนไปแตะ DOM ตรงๆ ด้วย (ดูคอมเมนต์ที่ ResizableTh) เพราะรอบนี้ทั้งการเขียนสดและการ re-render จริง
   // ตอน commit ต่างก็เขียนค่าไปที่ custom property ตัวเดียวกันเป๊ะๆ ไม่ใช่ inline style ปะทะ class อีกแล้ว
-  const handleColResize = (key) => (w) => setColWidthsByTab((prev) => {
-    // ✅ อัปเดตเฉพาะแท็บที่กำลังเปิดอยู่ ไม่แตะค่าของแท็บอื่นเลย
-    const next = { ...prev, [viewFilter]: { ...(prev[viewFilter] || {}), [key]: w } };
+  // ✅ อัปเดตเฉพาะแท็บที่กำลังเปิดอยู่ ไม่แตะค่าของแท็บอื่นเลย · widths = null คือคืนความกว้างเริ่มต้นของแท็บนี้
+  const saveTabWidths = (widths) => setColWidthsByTab((prev) => {
+    const next = { ...prev, [viewFilter]: widths ? { ...(prev[viewFilter] || {}), ...widths } : {} };
     try { localStorage.setItem(COL_WIDTHS_STORAGE_KEY, JSON.stringify(next)); } catch {}
     return next;
   });
+  const handleColResize = (key) => (w) => saveTabWidths({ [key]: w });
+  const widthsCustomized = Object.keys(colWidths).length > 0;
   // ✅ ใช้หา DOM ของตารางจริงตอนดับเบิลคลิกขอบคอลัมน์เพื่อวัดความกว้างเนื้อหาที่แท้จริง (auto-fit) และ
   // ตอนลากเพื่อเซ็ต custom property สดๆ ตรงบน DOM (ดูด้านบน)
   const tableRef = useRef(null);
@@ -2500,15 +2331,8 @@ export default function ContractOverview() {
   // 🔁 (10 พ.ย. 2569) การ์ดมือถือไม่กางในรายการแล้ว — กด "รายละเอียด" เปิดการ์ดรายละเอียดเต็มจอ (ดู openRowEditor)
   // ✅ ซ้อนอีกชั้นเฉพาะส่วน "ครั้งที่เข้างาน" ในการ์ด — สัญญาที่มีหลายครั้ง (สูงสุด 12) ทำให้การ์ดที่กาง
   // อยู่แล้วยาวมากถ้าโชว์ทุกครั้งตลอด พับไว้เป็นสรุปย่อก่อนเสมอ กดดูทั้งหมดทีหลังได้ตามต้องการ
-  const [expandedRounds, setExpandedRounds] = useState(new Set());
-  const toggleRoundsExpand = (key) => {
-    setExpandedRounds((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
+  const [roundsSheetKey, setRoundsSheetKey] = useState(null); // การ์ด "การเข้างาน" (ทุกครั้งของสัญญา)
+  const [roundMenu, setRoundMenu] = useState(null); // ⋮ ของแต่ละครั้ง { anchor, n }
   // ✅ "ครั้งที่ N" ครั้งเดียวมีได้หลายวันที่ (เข้างานไม่ติดกัน — เว้นช่วงแล้วกลับมาเข้าอีก ถือเป็นครั้ง
   // เดียวกัน ดู openExtendVisitDialog) เดิมโชว์ทุกวันซ้อนกันหมดในเซลล์เดียว งานที่แบ่งเข้า 6-7 ช่วงจะดัน
   // ให้แถวนั้นสูงกว่าแถวอื่นเป็นเท่าตัว ตารางเลยดูสูงๆ ต่ำๆ ไม่เป็นระเบียบ (ตามที่ผู้ใช้เจอ) — โชว์แค่
@@ -2733,7 +2557,7 @@ export default function ContractOverview() {
   const viewBase = useMemo(
     () => {
       const rows = (stageRows[stage] || stageRows.open).filter(CATEGORY_PRED[category] || CATEGORY_PRED.all);
-      return stage === "new" ? rows.slice().sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : rows;
+      return stage === "new" ? rows.slice().sort((a, b) => (contractAddedAt(b) || 0) - (contractAddedAt(a) || 0)) : rows;
     },
     [stageRows, stage, category]
   );
@@ -2991,7 +2815,7 @@ export default function ContractOverview() {
   useEffect(() => { if (stage === "new") setSortConfig({ key: "createdAt", direction: "desc" }); }, [stage]);
   const SORT_VALUE_GETTERS = {
     contractNo: (c) => c.contractNo || "",
-    createdAt: (c) => c.createdAt || null,
+    createdAt: contractAddedAt,
     quotationNo: (c) => c.quotationNo || "",
     docNo: (c) => c.docNo || "",
     company: (c) => c.company || "",
@@ -3002,7 +2826,7 @@ export default function ContractOverview() {
     contractEnd: (c) => (c.contractEnd ? new Date(c.contractEnd).getTime() : null),
     intervalMonths: (c) => (c.intervalMonths != null && c.intervalMonths !== "" ? Number(c.intervalMonths) : null),
     visitCount: (c) => (c.visitCount != null && c.visitCount !== "" ? Number(c.visitCount) : null),
-    jobValue: (c) => (c.jobValue != null && c.jobValue !== "" ? Number(c.jobValue) : null),
+    jobValue: contractValueOf,
     commission: (c) => (c.commission != null && c.commission !== "" ? Number(c.commission) : null),
     responsiblePerson: (c) => c.responsiblePerson || "",
     // เรียงด้วย "ป้ายภาษาไทย" ไม่ใช่ค่าดิบ — ผู้ใช้คาดหวังลำดับตามที่ตาเห็น (ขาย ก่อน บริการ) ไม่ใช่
@@ -3031,11 +2855,16 @@ export default function ContractOverview() {
   const sortPreset = SORT_PRESETS.find((p) => p.key === sortConfig.key && p.direction === sortConfig.direction);
   const sortControl = (
     <>
-      <Button size="small" onClick={(e) => setSortMenu(e.currentTarget)} startIcon={<SortIcon sx={{ fontSize: 18 }} />} endIcon={<ExpandMore sx={{ fontSize: 18 }} />}
-        sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, color: C.text, borderRadius: 2, px: 1.25, height: 32, border: `1px solid ${C.line}`, bgcolor: C.white, whiteSpace: "nowrap",
-          "& .MuiButton-endIcon": { ml: 0.25 } }}>
-        {isMobile ? (sortPreset ? sortPreset.label : "เรียง") : `เรียง: ${sortPreset ? sortPreset.label : sortConfig.key ? "ตามหัวตาราง" : "ค่าเริ่มต้น"}`}
-      </Button>
+      {isMobile ? (
+        <IconButton size="small" onClick={(e) => setSortMenu(e.currentTarget)} aria-label={`เรียงลำดับ: ${sortPreset ? sortPreset.label : "ค่าเริ่มต้น"}`}
+          sx={{ flexShrink: 0, mr: -1, width: 38, height: 38, color: C.sub }}><SortIcon sx={{ fontSize: 22 }} /></IconButton>
+      ) : (
+        <Button size="small" onClick={(e) => setSortMenu(e.currentTarget)} startIcon={<SortIcon sx={{ fontSize: 18 }} />} endIcon={<ExpandMore sx={{ fontSize: 18 }} />}
+          sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, color: C.text, borderRadius: 2, px: 1.25, height: 32, border: `1px solid ${C.line}`, bgcolor: C.white, whiteSpace: "nowrap",
+            "& .MuiButton-endIcon": { ml: 0.25 } }}>
+          {`เรียง: ${sortPreset ? sortPreset.label : sortConfig.key ? "ตามหัวตาราง" : "ค่าเริ่มต้น"}`}
+        </Button>
+      )}
       <Menu anchorEl={sortMenu} open={Boolean(sortMenu)} onClose={() => setSortMenu(null)} disableScrollLock
         slotProps={{ paper: { sx: { borderRadius: 2.5, minWidth: 210, border: `1px solid ${C.line}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" } } }}>
         {SORT_PRESETS.map((p) => {
@@ -3182,6 +3011,7 @@ export default function ContractOverview() {
   );
   // เมนูคลิกขวาที่หัวคอลัมน์ — { key, x, y } | null
   const [headerMenu, setHeaderMenu] = useState(null);
+  const [toolsMenu, setToolsMenu] = useState(null); // มือถือ: เมนู "เครื่องมือ" (แผนปี · จังหวัด · Excel)
   const onHeaderMenu = useCallback((e, key) => setHeaderMenu({ key, x: e.clientX, y: e.clientY }), []);
   const columnDndValue = useMemo(() => ({
     onHeaderMenu,
@@ -3189,6 +3019,36 @@ export default function ContractOverview() {
     firstVisit: visitColumns[0],
     lastVisit: visitColumns[visitColumns.length - 1],
   }), [columnLayout.dnd, visitColumns, onHeaderMenu]);
+
+  const [fontsReady, setFontsReady] = useState(false);
+  useEffect(() => { let alive = true; document.fonts?.ready?.then(() => alive && setFontsReady(true)); return () => { alive = false; }; }, []);
+  // วัดก่อนหน้าจอวาด — ผู้ใช้ไม่เห็นคอลัมน์ขยับ
+  useLayoutEffect(() => {
+    if (isMobile || !tableRef.current || !pagedRows.length) return;
+    const keys = visibleCols.flatMap((key) => (key === "visits" ? visitColumns.map((n) => `visit_${n}`) : [mergedWidthKey(key, hideContractOnlyColumns)]));
+    const measured = {};
+    keys.forEach((k) => { measured[k] = measureFitWidth(tableRef.current, k, true); });
+    setAutoWidthsByTab((prev) => {
+      const cur = prev[viewFilter];
+      const next = mergeAutoWidths(cur, measured);
+      return next === cur ? prev : { ...prev, [viewFilter]: next };
+    });
+  }, [pagedRows, visibleCols, visitColumns, hideContractOnlyColumns, viewFilter, isMobile, fontsReady]);
+
+  /** เมนูหัวคอลัมน์ "พอดีกับเนื้อหา" — ครั้งที่ 1..N ปรับให้ครบทั้งชุด */
+  const fitColumns = (cols) => {
+    const keys = cols.flatMap((key) => (key === "visits" ? visitColumns.map((n) => `visit_${n}`) : [mergedWidthKey(key, hideContractOnlyColumns)]));
+    const widths = {};
+    keys.forEach((k) => { const w = measureFitWidth(tableRef.current, k); if (w) widths[k] = w; });
+    if (Object.keys(widths).length) saveTabWidths(widths);
+  };
+  // "คืนค่าเริ่มต้น" = ลำดับ + การซ่อน + ความกว้าง (มือถือใช้ความกว้างชุดของตัวเอง จึงไม่นับความกว้างที่ลากไว้บนจอคอม)
+  const layoutWithWidths = {
+    ...columnLayout,
+    isCustomized: columnLayout.isCustomized || (widthsCustomized && !useMobileTable),
+    fitAll: useMobileTable ? null : () => fitColumns(visibleCols),
+    reset: () => { columnLayout.reset(); if (!useMobileTable) saveTabWidths(null); },
+  };
 
   const totalTableWidth = useMemo(() => {
     let total = colWidth("actions") + colWidth("rowNo") + (showCheckboxes ? colWidth("checkbox") : 0);
@@ -3207,7 +3067,7 @@ export default function ContractOverview() {
     });
     return total;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colWidths, showCheckboxes, visitColumns, hideContractOnlyColumns, useMobileTable, visibleCols]);
+  }, [colWidths, autoWidths, showCheckboxes, visitColumns, hideContractOnlyColumns, useMobileTable, visibleCols]);
   // ✅ ค่าความกว้างจริงของทุกคอลัมน์ ตั้งเป็น CSS custom property ไว้ที่ <Table> ตัวเดียว (ผ่าน style
   // prop ปกติของ React) ให้ทุกเซลล์ลูกอ้างอิงผ่าน var(--col-<key>) — เห็นผลทันทีทุกครั้งที่ colWidths
   // เปลี่ยนจริง (โหลดจาก localStorage ตอนเปิดหน้า/auto-fit/commit ท้ายการลาก) โดยไม่ต้องแตะ sx ของเซลล์
@@ -3220,7 +3080,7 @@ export default function ContractOverview() {
     visitColumns.forEach((n) => { vars[`--col-visit_${n}`] = `${colWidth(`visit_${n}`)}px`; });
     return vars;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [colWidths, totalTableWidth, visitColumns, useMobileTable]);
+  }, [colWidths, autoWidths, totalTableWidth, visitColumns, useMobileTable]);
 
   // ✅ สไตล์เสริม "เฉพาะตอนดูตารางบนจอมือถือ" — ตัวตารางเป็น JSX ก้อนเดียวกับจอคอมทุกประการ ไม่ได้
   // เขียนตารางแยกอีกชุด (ดู MOBILE_VIEW_STORAGE_KEY) แค่ย่อขนาดตัวอักษร/ระยะขอบในเซลล์ให้พอดีจอแคบ
@@ -3312,19 +3172,8 @@ export default function ContractOverview() {
   // กรอกมูลค่าปนอยู่ ยอดรวมนี้คือ "ยอดเท่าที่กรอกแล้ว" ไม่ใช่ยอดจริงทั้งหมด ต้องบอกให้เห็นตรงๆ ไม่ใช่
   // ปล่อยให้เข้าใจผิดว่าครบแล้ว (ยอดเงินที่ดูเหมือนสมบูรณ์ทั้งที่ขาดข้อมูลคือความเสี่ยงในการตัดสินใจ)
   const jobValueSummary = useMemo(() => {
-    let total = 0;
-    let filledCount = 0;
-    let rowCount = 0;
-    filtered.forEach((c) => {
-      if (c.bundle && !c.bundle.isMain) return; // 🧩 ระบบรองของสัญญาหลายระบบ — มูลค่ารวมอยู่ที่ระบบหลัก
-      rowCount += 1;
-      const n = Number(c.jobValue);
-      if (c.jobValue !== null && c.jobValue !== undefined && c.jobValue !== "" && !Number.isNaN(n)) {
-        total += n;
-        filledCount += 1;
-      }
-    });
-    return { total, filledCount, missingCount: rowCount - filledCount, rowCount };
+    // 🧩 สัญญาหลายระบบ = มูลค่าเป็นของทั้งสัญญา นับครั้งเดียว
+    return sumContractValue(filtered);
   }, [filtered]);
 
   // ✅ ยอดรวมค่าคอม — ใช้ "filtered" ชุดเดียวกับยอดรวมมูลค่างานเป๊ะๆ จะได้อ่านเทียบกันได้ตรงๆ ว่างาน
@@ -3361,30 +3210,6 @@ export default function ContractOverview() {
       notInvoicedRows: acc.notInvoicedRows + (bs.invoicedCount < bs.totalCount ? 1 : 0),
     };
   }, { net: 0, paid: 0, outstanding: 0, overdueRows: 0, notInvoicedRows: 0 }), [sortedFiltered]);
-
-  /**
-   * ✅ แถวสรุปท้ายตารางตามลำดับคอลัมน์ที่จัดไว้ — ยอดมูลค่างาน/ค่าคอมต้องตกใต้คอลัมน์ของตัวเองเสมอ
-   * ไม่ว่าจะลากไปไว้ตรงไหน ช่องที่เหลือติดกันรวมเป็นช่องเดียว ป้าย "รวมมูลค่างาน" อยู่ช่องที่ติดซ้าย
-   * ของยอดเงินช่องแรก (ถ้ายอดเงินอยู่ซ้ายสุดก็ไปอยู่ช่องถัดไปทางขวาแทน)
-   */
-  const footerSegments = useMemo(() => {
-    const segs = [];
-    let run = (showCheckboxes ? 1 : 0) + 1; // + ช่องลำดับ
-    visibleCols.forEach((k) => {
-      if (k === "jobValue" || k === "commission") {
-        if (run) segs.push({ type: "gap", span: run });
-        segs.push({ type: k, span: 1 });
-        run = 0;
-      } else run += spanOfColumn(k);
-    });
-    segs.push({ type: "gap", span: run + 1 }); // + ช่องปุ่มท้ายแถว
-    const firstTotal = segs.findIndex((x) => x.type !== "gap");
-    const labelAt = firstTotal > 0 ? firstTotal - 1 : segs.findIndex((x, i) => x.type === "gap" && i > firstTotal);
-    if (labelAt >= 0) segs[labelAt] = { ...segs[labelAt], label: true, align: firstTotal > 0 ? "right" : "left" };
-    return segs;
-  }, [visibleCols, showCheckboxes, spanOfColumn]);
-
-
 
   // ✅ สรุปว่าตอนนี้มีตัวกรองอะไรทำงานอยู่บ้าง — ใช้อธิบายตอนตารางว่าง (กันเข้าใจผิดว่าข้อมูลหาย) และ
   // ผูกกับปุ่ม "ล้างตัวกรองทั้งหมด" ให้กลับมาเห็นข้อมูลได้ในคลิกเดียว ไม่ต้องไล่รีเซ็ตเองทีละช่อง
@@ -3526,8 +3351,7 @@ export default function ContractOverview() {
   //      ซึ่งดูเหมือนมอบหมายแล้วทั้งที่ยังไม่เคยมอบหมายจริง
   // ✅ เปลี่ยนช่องนี้เป็น "ผู้รับผิดชอบงาน" ส่ง responsiblePerson/responsiblePersonId ตรงๆ ส่วนทีมที่เข้างาน
   // ย้ายไปเป็นช่องแยกที่โผล่เฉพาะตอนระบุวันที่ครั้งที่ 1 (ผูกกับครั้งที่ 1 เท่านั้น ไม่ใช่ทั้งสัญญา)
-  // ⚠️ ตัวค่าเริ่มต้นย้ายไป module scope (EMPTY_CONTRACT_FORM) แล้ว — แถวร่างในตาราง (InlineAddRow)
-  // ซึ่งอยู่นอกคอมโพเนนต์นี้ต้องใช้ชุดเดียวกัน จะได้ไม่มีค่าเริ่มต้น 2 ชุดที่หลุดจากกันได้
+  // ⚠️ ตัวค่าเริ่มต้นย้ายไป module scope (EMPTY_CONTRACT_FORM) แล้ว
   const emptyForm = EMPTY_CONTRACT_FORM;
   const [addOpen, setAddOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -3634,7 +3458,7 @@ export default function ContractOverview() {
   const responsibleDisplay = useCallback((v) => (v ? (
     <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, maxWidth: "100%", py: 0.25 }}>
       <Avatar src={employeeAvatar.get(v)} sx={{ width: 22, height: 22, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: personColor(v) }}>{personInitial(v)}</Avatar>
-      <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.sm, color: "text.primary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{v}</Box>
+      <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.sm, color: "text.primary", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", "@media (max-width:600px)": { color: C.text, fontWeight: FW.medium } }}>{v}</Box>
     </Box>
   ) : unassignedResponsibleDisplay(v)), [employeeAvatar]);
 
@@ -3724,17 +3548,10 @@ export default function ContractOverview() {
     const stageLabel = st === "open" ? "กำลังดำเนินการ" : STAGE_META[st].label;
     return { stage: st, category: cat, label: `${CATEGORY_META[cat]?.label || ""} › ${stageLabel}` };
   };
-  /** ข้อความสั้นบอกว่าเลขนี้ชนกับสัญญาไหน (ใช้ในแถวร่างท้ายตาราง) */
-  const describeContractNoOwner = (contractNo) => {
-    const o = findContractNoOwner(contractNo);
-    if (!o) return "";
-    return `เลขนี้ใช้แล้วกับ ${[o.site, o.company].filter((v) => v && v !== "-").join(" · ") || "สัญญาอื่น"} (${whereOfContract(o).label})`;
-  };
   // ✅ พาไปดูสัญญานั้นในตาราง — ปิดฟอร์ม (ข้อมูลที่กรอกจำไว้แล้ว) · ล้างตัวกรอง · เปิดหน้า/หมวดที่สัญญาอยู่ · ค้นด้วยเลขที่
   const revealContract = (c) => {
     const w = whereOfContract(c);
     setAddOpen(false);
-    setInlineAddOpen(false);
     clearAllFilters();
     setCategory(w.category);
     setStage(w.stage);
@@ -3778,7 +3595,7 @@ export default function ContractOverview() {
         setFlashKey(null);
         if (!el) return;
         try { el.scrollIntoView({ behavior: "smooth", block: "center" }); } catch { el.scrollIntoView(); }
-        const targets = el.tagName === "TR" ? [...el.querySelectorAll("td")] : [el];
+        const targets = el.tagName === "TR" ? [...el.querySelectorAll("td:not(.co-more-cell)")] : [el];
         targets.forEach((t) => t.animate?.(
           [{ backgroundColor: "rgba(37,99,235,.18)" }, { backgroundColor: "rgba(37,99,235,.18)", offset: 0.35 }, { backgroundColor: "rgba(37,99,235,0)" }],
           { duration: 2600, easing: "ease-out" },
@@ -3787,6 +3604,19 @@ export default function ContractOverview() {
     }, 150);
     return () => clearInterval(tick);
   }, [flashKey]);
+  /**
+   * 🧩 กดป้าย "สัญญา 2 ระบบ 1/2" → ไปแถวของระบบถัดไปในสัญญาเดียวกัน พร้อมไฮไลต์ (22 ธ.ค. 2569 ผู้ใช้: "ให้กดไปที่สัญญานั้นๆ ได้ด้วย เผื่ออยู่คนละแถว")
+   *    อยู่หน้าอื่น = เปลี่ยนหน้าให้ · โดนตัวกรองซ่อน = ล้างตัวกรองแล้วพาไป · ref เพราะตัววาดแถวถูกจำไว้ (ไม่ผูก dep เพิ่ม)
+   */
+  const goToSiblingRef = useRef(null);
+  goToSiblingRef.current = (c) => {
+    const key = c.bundle?.systems[(c.bundle.index + 1) % c.bundle.size]?.key;
+    const at = sortedFiltered.findIndex((x) => x.key === key);
+    const row = contracts.find((x) => x.key === key);
+    if (at >= 0) setPage(Math.floor(at / PAGE_SIZE) + 1);
+    else if (row) revealContract(row);
+    if (row) setFlashKey(key);
+  };
 
   // ✅ ตรวจความถูกต้องสดๆ ระหว่างพิมพ์ — เตือนตรงช่องที่ผิดเลย และปิดปุ่ม "บันทึกสัญญา" ไว้จนกว่าจะครบ
   // แทนที่จะปล่อยให้กดแล้วค่อยเด้ง error ที่หัวฟอร์ม (ซึ่งบนจอมือถือต้องเลื่อนขึ้นไปอ่านเองว่าพลาดตรงไหน)
@@ -3840,7 +3670,6 @@ export default function ContractOverview() {
     contractNoAutoRef.current = true;
     setCustomRounds(Boolean(c.intervalMonths) && !visitsPerYear(c.intervalMonths));
     setFormError("");
-    setInlineAddOpen(false);
     setAddOpen(true);
   };
   /**
@@ -3877,102 +3706,155 @@ export default function ContractOverview() {
     });
     return m;
   }, [refQuotes]);
-  /** ป้ายสถานะใบเสนอราคาต่อสัญญา — กดไปที่ใบนั้นในหน้าติดตามใบเสนอราคา */
-  const quoteChip = (q, { block = false } = {}) => {
-    const key = resolveQuotationGroup(q) || "waiting_file";
-    const st = QUOTE_STATUS[key] || QUOTE_STATUS.waiting_file;
+  const canIssueQuote = canIssueSalesDoc(userData, "quotation");
+  const mainKeyOf = (c) => (c.bundle ? c.bundle.mainKey : c.key);
+  /** ใบเสนอราคาต่อสัญญาของสัญญา (หลายระบบ = เก็บที่ระบบหลัก) */
+  const renewQuoteOf = (c) => quoteByContract.get(mainKeyOf(c)) || quoteByContract.get(c.key) || null;
+  /** ยังไม่มีใบจริง — ไม่มีรายการ หรือมีรายการติดตามเปล่า (ร่างถูกลบ/ยังไม่แนบไฟล์) = ออกใบจากระบบได้ */
+  const quoteMissing = (q) => !q || (!linkedDocsOf(q, QUOTE_LINK_TYPES).length && !(q.quotationFiles || []).length && !q.quotationStatus);
+  /** ออกใบเสนอราคาในระบบจากสัญญา — คนที่ออกเอกสารขายไม่ได้ ใช้กล่องบันทึกในหน้าติดตามเหมือนเดิม */
+  const issueQuote = async (c, { renew = false } = {}) => {
+    const mk = mainKeyOf(c);
+    if (!canIssueQuote) { navigate(`/finance?tab=quotations&newQuote=contract:${mk}`); return; }
+    const main = contracts.find((x) => x.key === mk) || c;
+    const rows = c.bundle ? [main, ...contracts.filter((x) => x.key !== mk && x.bundle?.mainKey === mk)] : [c];
+    setDupSeed("quotation", await contractQuoteSeed(rows, { renew, tracker: renew ? renewQuoteOf(c) : null }));
+    navigate(docPath("quotation", "new"));
+  };
+  /** เปิดใบเสนอราคาต่อสัญญา — ออกจากระบบ = เปิดใบจริง · ไฟล์แนบภายนอก = หน้าติดตาม */
+  const openQuote = (q) => {
+    const link = canFinance ? linkedDocsOf(q, QUOTE_LINK_TYPES).at(-1) : null;
+    navigate(link ? docPath("quotation", link.docId) : `/finance?tab=quotations&jobId=${q._id}`);
+  };
+  /** สถานะที่แสดง — มีแต่ร่างในระบบ = "ร่าง" (ไม่ใช่ "รอไฟล์") */
+  const quoteState = (q) => {
+    const link = !q.quotationStatus && linkedDocsOf(q, QUOTE_LINK_TYPES).at(-1);
+    if (link) return { label: docStatusLabel(link), color: docStatusColor(link) };
+    return QUOTE_STATUS[resolveQuotationGroup(q) || "waiting_file"] || QUOTE_STATUS.waiting_file;
+  };
+  /** ป้ายสถานะใบเสนอราคาต่อสัญญา — กดไปที่ใบนั้น */
+  const quoteChip = (q) => {
+    const st = quoteState(q);
     return (
-      <Tooltip title="เปิดใบเสนอราคาต่อสัญญา (หน้าติดตามใบเสนอราคา)">
-        <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); navigate(`/finance?tab=quotations&jobId=${q._id}`); }}
-          sx={{ display: "inline-flex", alignItems: "center", justifyContent: block ? "center" : "flex-start", gap: 0.5, height: block ? 38 : 22, overflow: "hidden", px: block ? 1.5 : 0.9, width: block ? "100%" : "auto",
-            border: `1px solid ${alpha(st.color, 0.3)}`, borderRadius: block ? 2 : 99, cursor: "pointer", font: "inherit", whiteSpace: "nowrap",
-            bgcolor: alpha(st.color, 0.08), color: st.color, fontSize: block ? FS.base : FS.micro, fontWeight: FW.bold, "&:hover": { bgcolor: alpha(st.color, 0.14) } }}>
-          <Description sx={{ fontSize: block ? 16 : 13 }} />{block ? "ใบเสนอราคาต่อ" : "เสนอราคาต่อสัญญา"} · {st.short || st.label}<ChevronRight sx={{ fontSize: block ? 17 : 14, ml: -0.25 }} />
+      <Tooltip title="เปิดใบเสนอราคาต่อสัญญา">
+        <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); openQuote(q); }}
+          sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 22, overflow: "hidden", px: 0.9,
+            border: `1px solid ${alpha(st.color, 0.3)}`, borderRadius: 99, cursor: "pointer", font: "inherit", whiteSpace: "nowrap",
+            bgcolor: alpha(st.color, 0.08), color: st.color, fontSize: FS.micro, fontWeight: FW.bold, "&:hover": { bgcolor: alpha(st.color, 0.14) } }}>
+          <Description sx={{ fontSize: 13 }} />เสนอราคาต่อสัญญา · {st.short || st.label}<ChevronRight sx={{ fontSize: 14, ml: -0.25 }} />
         </Box>
       </Tooltip>
     );
   };
-  /** ป้าย/ปุ่มต่อสัญญา ใต้สถานะสัญญา — ต่อแล้ว = ป้ายเขียว · หมดอายุ/ใกล้หมด = "เสนอราคาต่อสัญญา" + "ต่อสัญญาปีถัดไป"
-   *  🔁 (10 พ.ย. 2569) มีใบเสนอราคาต่อสัญญา = ป้ายสถานะ (รอตอบ/ได้งาน/ไม่ได้งาน) กดไปดูได้ · ได้งานแล้ว = ปุ่มต่อสัญญาเติมยอด/เลขที่ใบเสนอราคาให้ */
-  const renewWidget = (c, opts = {}) => {
-    const core = renewWidgetCore(c, opts);
-    if (!isAdminOrManager || !c.isRealContract || c.renewDeclined || renewalOf.has(c.key)) return core;
-    const st = contractStatusInfo(c)?.state;
-    if (st !== "expired" && st !== "expiring") return core;
-    // 🔗 ออกสัญญาใหม่ไปแล้วแต่ไม่ได้กดต่อจากที่นี่ → ผูกฉบับใหม่ (มีฉบับที่น่าจะใช่ = บอกเลขให้เลย)
-    const likely = likelyNextOf.get(c.key);
-    const hint = (
-      <ButtonBase onClick={(e) => { e.stopPropagation(); setLinkRenewKey(c.key); }}
-        sx={{ justifyContent: "flex-start", gap: 0.4, minHeight: 26, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: likely ? C.greenDark : C.sub, textAlign: "left", "&:hover": { textDecoration: "underline" } }}>
-        <AddLink sx={{ fontSize: 15 }} />
-        {likely ? `ผูกฉบับใหม่ ${likely.contractNo || ""}`.trim() : "ออกสัญญาใหม่แล้ว? ผูกฉบับใหม่"}
-      </ButtonBase>
-    );
-    return <Stack gap={0.5} alignItems={opts.block ? "stretch" : "flex-start"}>{core}{hint}</Stack>;
+  /**
+   * ต่อสัญญา = ปุ่มเดียว กดแล้วเลือกทาง (แต่ละทางมีคำอธิบายว่าใช้ตอนไหน)
+   * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ปรับให้มีความเข้าใจ และดูง่ายขึ้น") เดิม 2 ปุ่ม + 1 ลิงก์วางซ้อนกัน เด่นเท่ากัน ไม่รู้ต่างกันอย่างไร
+   *    • มีใบเสนอราคาต่อสัญญาแล้ว = ป้ายสถานะใบนั้น (รอตอบ/ได้งาน/ไม่ได้งาน) · ได้งาน = เติมยอด/เลขที่ใบเสนอราคาให้ตอนต่อ
+   *    • พบฉบับใหม่ที่น่าจะใช่ = บอกเลขไว้ใต้ปุ่ม กดผูกได้เลย · ต่อแล้ว/ลูกค้าไม่ต่อ = ไม่มีปุ่ม (บอกที่ป้ายขั้นของสัญญา)
+   */
+  /** บันทึกว่าลูกค้าไม่ต่อสัญญา — ใช้ทั้งเมนู ⋮ และปุ่ม "ต่อสัญญา" */
+  const declineRenewal = async (c) => {
+    const r = await Swal.fire({
+      title: "ลูกค้าไม่ต่อสัญญา?",
+      html: `<div style="font-size:14px;color:${C.muted}">${c.site || ""} · ${c.contractNo || ""}${c.bundle ? ` (ทั้ง ${c.bundle.size} ระบบ)` : ""}<br/>ย้ายออกจาก “รอต่อสัญญา” และหยุดแจ้งเตือนต่อสัญญาของฉบับนี้<br/>(งานที่ยังเหลือในสัญญายังทำต่อได้ตามปกติ · ยกเลิกได้ภายหลัง)</div>`,
+      input: "text", inputPlaceholder: "เหตุผล (ไม่บังคับ) เช่น ลูกค้าเปลี่ยนผู้ให้บริการ",
+      showCancelButton: true, confirmButtonText: "บันทึกว่าไม่ต่อ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.ink,
+    });
+    if (r.isConfirmed) saveContractForm(c, { renewDeclined: true, renewDeclinedReason: String(r.value || "").trim() });
   };
-  const renewWidgetCore = (c, { block = false } = {}) => {
-    if (!c.isRealContract || c.renewDeclined) return null;
-    const next = renewalOf.get(c.key);
-    const q = quoteByContract.get(c.key);
-    const stRaw = contractStatusInfo(c)?.state;
-    const due = stRaw === "expired" || stRaw === "expiring";
-    if (!next && (q || (due && canQuote))) {
-      const won = q && q.quotationStatus === "approved";
-      const amount = q ? (q.quotationApprovedAmount != null ? q.quotationApprovedAmount : q.quotationAmount) : null;
+  const [renewMenu, setRenewMenu] = useState(null); // { anchor, key }
+  const renewChoices = (c) => {
+    const q = renewQuoteOf(c);
+    const won = q?.quotationStatus === "approved";
+    const amount = q ? (q.quotationApprovedAmount ?? q.quotationAmount) : null;
+    return [
+      isAdminOrManager && { key: "renew", icon: <Autorenew sx={{ color: C.blue }} />, label: "ออกสัญญาปีถัดไป",
+        sub: won ? "ลูกค้าตกลงแล้ว · เติมยอดจากใบเสนอราคาให้" : "ลูกค้าตกลงต่อแล้ว · เติมข้อมูลเดิมให้",
+        go: () => openRenewDialog(c, won ? { ...(amount != null ? { jobValue: String(amount) } : {}), ...(q.quotationNo ? { quotationNo: q.quotationNo } : {}) } : null) },
+      canQuote && quoteMissing(q) && { key: "quote", icon: <RequestQuote sx={{ color: C.blue }} />, label: "ออกใบเสนอราคาก่อน", sub: "ลูกค้ายังไม่ตกลง หรือขอดูราคาใหม่",
+        go: () => issueQuote(c, { renew: true }) },
+      isAdminOrManager && { key: "link", icon: <AddLink sx={{ color: C.blue }} />, label: "ผูกกับฉบับใหม่ที่ออกไว้แล้ว", sub: "สร้างสัญญาใหม่ในระบบไปแล้ว แต่ยังไม่ได้ผูกกัน", go: () => setLinkRenewKey(c.key) },
+      isAdminOrManager && { key: "decline", icon: <LinkOff sx={{ color: C.muted }} />, label: "ลูกค้าไม่ต่อสัญญา", sub: "หยุดเตือนเรื่องต่อสัญญาฉบับนี้", divider: true, go: () => declineRenewal(c) },
+    ].filter(Boolean);
+  };
+  const renewWidget = (c, { block = false } = {}) => {
+    if (!c.isRealContract || c.renewDeclined || renewalOf.has(c.key)) return null;
+    const q = renewQuoteOf(c);
+    const state = contractStatusInfo(c)?.state;
+    const choices = state === "expired" || state === "expiring" ? renewChoices(c) : [];
+    if (!q && !choices.length) return null;
+    const only = choices.length === 1 ? choices[0] : null; // ทางเดียว (เช่น ฝ่ายขายที่ทำได้แค่ใบเสนอราคา) = กดแล้วไปเลย
+    const waiting = q && !quoteMissing(q) && q.quotationStatus !== "approved"; // รอลูกค้าตอบอยู่ — ปุ่มไม่ต้องเด่น
+    const likely = choices.length > 0 && isAdminOrManager ? likelyNextOf.get(c.key) : null;
+    // 📱 แถวเดียวกับ "เลยกำหนด … ลงงาน" (RoundDueBadge): ข้อความซ้าย ปุ่มขวากว้างเท่ากัน — เดิม 2 ปุ่มเต็มความกว้างซ้อนกัน
+    if (block) {
+      const info = contractStatusInfo(c);
+      const st = q && !(quoteMissing(q) && choices.length) ? quoteState(q) : null;
+      const linkSx = { minHeight: 24, maxWidth: "100%", justifyContent: "flex-start", fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.medium, whiteSpace: "pre", overflow: "hidden" };
       return (
-        <Stack direction="row" gap={0.75} sx={{ flexWrap: block ? "nowrap" : "wrap", alignItems: block ? "stretch" : "center", "& > *": block ? { flex: "1 1 0", minWidth: 0 } : {} }}>
-          {q && quoteChip(q, { block })}
-          {!q && due && canQuote && (
-            <Button variant="outlined" fullWidth={block} startIcon={<Description sx={{ fontSize: block ? "18px !important" : "15px !important" }} />}
-              onClick={(e) => { e.stopPropagation(); navigate(`/finance?tab=quotations&newQuote=contract:${c.key}`); }}
-              sx={{ height: block ? 38 : 30, px: block ? 1.25 : 1.25, minWidth: 0, borderRadius: 2, textTransform: "none", fontSize: block ? FS.sm : FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap",
-                color: C.blue, borderColor: C.blueLine, bgcolor: C.white, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } }}>
-              {block ? "เสนอราคาต่อ" : "เสนอราคาต่อสัญญา"}
-            </Button>
-          )}
-          {isAdminOrManager && due && (!q || won) && (
-            <Button variant="contained" disableElevation fullWidth={block}
-              startIcon={<Autorenew sx={{ fontSize: block ? "19px !important" : "16px !important" }} />}
-              onClick={(e) => { e.stopPropagation(); openRenewDialog(c, won ? { ...(amount != null ? { jobValue: String(amount) } : {}), ...(q.quotationNo ? { quotationNo: q.quotationNo } : {}) } : null); }}
-              sx={{ height: block ? 38 : 30, px: block ? 1.25 : 1.25, minWidth: 0, borderRadius: 2, textTransform: "none", fontSize: block ? FS.sm : FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap",
-                bgcolor: C.blue, color: C.white, boxShadow: "0 1px 2px rgba(37,99,235,.35)", "&:hover": { bgcolor: C.blueDark } }}>
-              {won ? (block ? "ต่อสัญญา" : "ได้งานแล้ว · ต่อสัญญา") : (block ? "ต่อสัญญา" : "ต่อสัญญาปีถัดไป")}
+        <Stack direction="row" alignItems="center" gap={1}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, lineHeight: 1.4, color: C.ink }}>
+              {state === "expired" ? `หมดอายุมา ${expiredFor(c)}` : state === "expiring" ? `หมดอายุใน ${info.daysLeft} วัน` : "ใบเสนอราคาต่อสัญญา"}
+            </Typography>
+            {st && (
+              <ButtonBase onClick={(e) => { e.stopPropagation(); openQuote(q); }} sx={{ ...linkSx, color: C.muted }}>
+                {choices.length > 0 ? "ใบเสนอราคา · " : ""}<Box component="span" sx={{ color: st.color, fontWeight: FW.semi }}>{st.short || st.label}</Box><ChevronRight sx={{ fontSize: 16 }} />
+              </ButtonBase>
+            )}
+            {likely && (
+              <ButtonBase onClick={(e) => { e.stopPropagation(); setLinkRenewKey(c.key); }} sx={{ ...linkSx, color: C.greenDark }}>
+                {`พบฉบับใหม่ ${likely.contractNo || ""}`.trim()} · ผูก<ChevronRight sx={{ fontSize: 16 }} />
+              </ButtonBase>
+            )}
+          </Box>
+          {choices.length > 0 && (
+            <Button size="small" variant="outlined" endIcon={only ? null : <ExpandMore sx={{ fontSize: "18px !important" }} />} aria-haspopup={only ? undefined : "menu"}
+              onClick={(e) => { e.stopPropagation(); if (only) only.go(); else setRenewMenu({ anchor: e.currentTarget, key: c.key }); }}
+              sx={{ ...TODO_BTN_SX, color: C.blue, borderColor: C.blueLine, bgcolor: C.white }}>
+              {only ? only.label : "ต่อสัญญา"}
             </Button>
           )}
         </Stack>
       );
     }
-    // 🔁 (7 ธ.ค. 2569) ต่อแล้ว = บอกที่ป้ายขั้นของสัญญา ("ต่อสัญญาแล้ว · ฉบับใหม่ …") ไม่ซ้ำป้ายเขียวตรงนี้อีก
-    if (next) return null;
-    if (next) {
-      return (
-        <Tooltip title={`สัญญาฉบับใหม่เริ่ม ${formatThai(next.contractStart, "D MMM YYYY")}${next.contractEnd ? ` – ${formatThai(next.contractEnd, "D MMM YYYY")}` : ""}`}>
-          <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 20, px: 0.8, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap", color: C.greenDark, bgcolor: C.greenSoft }}>
-            <Check sx={{ fontSize: 12 }} />ต่อแล้ว · {next.contractNo || "ฉบับใหม่"}
-          </Box>
-        </Tooltip>
-      );
-    }
-    const st = contractStatusInfo(c)?.state;
-    if (!isAdminOrManager || (st !== "expired" && st !== "expiring")) return null;
-    // ✅ (8 ต.ค. 2569 ผู้ใช้: "ปุ่มดูยาก กลมกลืนกับอันอื่นเกินไป") ปุ่มทึบสีน้ำเงิน ทรงสี่เหลี่ยมมน — ไม่ใช่ทรงแคปซูล
-    //    แบบป้ายสถานะ · มือถือวางเป็นแถวของตัวเองเต็มความกว้าง แยกจากกลุ่มป้าย
     return (
-      <Button
-        variant="contained" disableElevation fullWidth={block}
-        startIcon={<Autorenew sx={{ fontSize: block ? "19px !important" : "16px !important" }} />}
-        onClick={(e) => { e.stopPropagation(); openRenewDialog(c); }}
-        sx={{
-          height: block ? 40 : 30, px: block ? 2 : 1.25, minWidth: 0, borderRadius: 2, textTransform: "none",
-          fontSize: block ? FS.md : FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap",
-          bgcolor: C.blue, color: C.white, boxShadow: "0 1px 2px rgba(37,99,235,.35)",
-          "&:hover": { bgcolor: C.blueDark },
-        }}
-      >
-        ต่อสัญญาปีถัดไป
-      </Button>
+      <Stack gap={0.75} alignItems="flex-start">
+        {q && !(quoteMissing(q) && choices.length) && quoteChip(q)}
+        {choices.length > 0 && (
+          <Button variant={waiting ? "outlined" : "contained"} disableElevation
+            startIcon={<Autorenew sx={{ fontSize: "16px !important" }} />}
+            endIcon={only ? null : <ExpandMore sx={{ fontSize: "18px !important" }} />}
+            aria-haspopup={only ? undefined : "menu"}
+            onClick={(e) => { e.stopPropagation(); if (only) only.go(); else setRenewMenu({ anchor: e.currentTarget, key: c.key }); }}
+            sx={{ height: 30, px: 1.25, minWidth: 0, borderRadius: 2, textTransform: "none", fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" }}>
+            {only ? only.label : "ต่อสัญญา"}
+          </Button>
+        )}
+        {likely && (
+          <ButtonBase onClick={(e) => { e.stopPropagation(); setLinkRenewKey(c.key); }}
+            sx={{ justifyContent: "flex-start", gap: 0.4, minHeight: 26, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: C.greenDark, textAlign: "left", "&:hover": { textDecoration: "underline" } }}>
+            <AddLink sx={{ fontSize: 15 }} />{`พบฉบับใหม่ ${likely.contractNo || ""}`.trim()} · กดเพื่อผูก
+          </ButtonBase>
+        )}
+      </Stack>
     );
   };
+  const renewMenuRow = renewMenu ? contracts.find((x) => x.key === renewMenu.key) : null;
+  const renewMenuEl = (
+    <Menu anchorEl={renewMenu?.anchor} open={Boolean(renewMenuRow)} onClose={() => setRenewMenu(null)} onClick={(e) => e.stopPropagation()}
+      slotProps={{ paper: { sx: { mt: 0.5, borderRadius: 2.5, minWidth: 280, maxWidth: "calc(100vw - 32px)" } } }}>
+      {(renewMenuRow ? renewChoices(renewMenuRow) : []).map((t) => (
+        <MenuItem key={t.key} onClick={() => { setRenewMenu(null); t.go(); }} sx={{ minHeight: 52, whiteSpace: "normal", ...(t.divider ? { borderTop: `1px solid ${C.line}` } : {}) }}>
+          <ListItemIcon>{t.icon}</ListItemIcon>
+          <Box>
+            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, lineHeight: 1.45 }}>{t.label}</Typography>
+            <Typography sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.45 }}>{t.sub}</Typography>
+          </Box>
+        </MenuItem>
+      ))}
+    </Menu>
+  );
   const openAddDialog = () => {
     setRenewFrom(null);
     setFormError("");
@@ -3993,7 +3875,6 @@ export default function ContractOverview() {
       setCustomRounds(false);
       setDraftRestoredAt(null);
     }
-    setInlineAddOpen(false); // ⚠️ ทั้งสองทางใช้ `form` ก้อนเดียวกัน เปิดพร้อมกันไม่ได้ (ดู openInlineAdd)
     setAddOpen(true);
   };
   const closeAddDialog = () => {
@@ -4017,36 +3898,9 @@ export default function ContractOverview() {
     setFormError("");
   };
 
-  // ── แถวร่าง "เพิ่มสัญญาใหม่" ท้ายตาราง ──────────────────────────────────
-  // ✅ เดิมทางเดียวที่สร้างสัญญาใหม่ได้คือกดปุ่ม "เพิ่มสัญญาใหม่" มุมขวาบนแล้วกรอกในไดอะล็อกที่มี 12 ช่อง
-  // = ต้อง "ออกจากตาราง" ไปกรอกฟอร์มแยกก่อนเสมอ แล้วค่อยกลับมาไล่หาว่าแถวใหม่ไปโผล่ตรงไหน — แถวร่างนี้
-  // ให้กรอกในตำแหน่งเดียวกับคอลัมน์จริงของมันเลย เห็นทันทีว่าค่าที่กรอกจะไปอยู่ช่องไหนของตาราง
-  // ⚠️ ใช้ state `form` + handleAddSubmit ตัวเดียวกับไดอะล็อกทุกประการ ไม่ได้เขียนตรรกะสร้าง/ตรวจสอบ
-  // ขึ้นใหม่อีกชุด — ทางสร้างสัญญายังมีทางเดียวเสมอ แก้/เพิ่มกฎที่เดียวมีผลทั้งสองทางพร้อมกัน
-  // ⚠️ เปิดได้ทีละทาง: เปิดแถวร่างอยู่แล้วกดปุ่มด้านบนจะปิดแถวร่างให้เอง (และกลับกัน) ไม่งั้นทั้งสองทาง
-  // จะแก้ `form` ก้อนเดียวกันพร้อมกันจนค่าที่พิมพ์ในแถวร่างโผล่ไปอยู่ในไดอะล็อกแบบงงๆ
-  const [inlineAddOpen, setInlineAddOpen] = useState(false);
-  // ⚠️ ไม่แตะ state `form` ของหน้านี้เลย — แถวร่างถือค่าที่กำลังพิมพ์ไว้เองทั้งหมด (ดู InlineAddRow)
-  // แล้วส่งกลับมาทีเดียวตอนกดบันทึก การเปิดแถวจึงเปลี่ยน state แค่ตัวเดียว เรนเดอร์ใหม่รอบเดียวจบ
-  const openInlineAdd = () => {
-    // ✅ (25 พ.ย. 2569) มีร่างที่กรอกค้างไว้ → เปิดฟอร์มเต็มให้กรอกต่อ (แถวในตารางมีช่องไม่ครบทุกช่องของร่าง)
-    if (contractDraftStore.load(draftUid)) { openAddDialog(); return; }
-    setFormFiles([]); // แถวในตารางไม่มีช่องแนบไฟล์ — ไม่พาไฟล์ที่ค้างจากฟอร์มเต็มไปแนบโดยไม่รู้ตัว
-    setFormError("");
-    setAddOpen(false);
-    setInlineAddOpen(true);
-  };
-  const closeInlineAdd = () => { if (!saving) { setInlineAddOpen(false); setFormError(""); } };
-  // ✅ สลับแท็บแล้วปิดแถวร่างทิ้งเสมอ — แถวร่างเป็นของ "รายการที่กำลังดูอยู่" ถ้าปล่อยค้างข้ามแท็บ ผู้ใช้
-  // จะเจอแถวที่กรอกไว้ครึ่งหนึ่งโผล่ในบริบทอื่นโดยไม่รู้ที่มา (เทียบเหตุผลเดียวกับ clearSelection)
-  useEffect(() => { setInlineAddOpen(false); }, [viewFilter]);
-  // ✅ แถวร่างนี้สร้าง "สัญญา" — แท็บที่ไม่ได้แสดงสัญญา (งานทั่วไป/งานโปรเจค/ยังไม่จัดกลุ่ม/เลยกำหนด)
-  // ไม่ควรมีให้กด เพราะสัญญาที่เพิ่งบันทึกจะไม่โผล่ในแท็บนั้นเลย (คนละตัวกรอง) ผู้ใช้จะเข้าใจว่าบันทึกไม่ติด
-  const canInlineAdd = isAdminOrManager && stage === "open" && (category === "contracts" || category === "all");
-  // จำนวนคอลัมน์ทั้งแถว — ใช้กับ colSpan ของแถวปุ่ม "+" และแถวข้อความแจ้งเตือน (ดู footerSegments)
-  // ⚠️ +2 = ช่อง "มูลค่างาน" กับ "ค่าคอม" ที่แถวสรุปท้ายตารางเรนเดอร์เป็นเซลล์ของตัวเอง (ไม่ได้อยู่ใน
-  // before/after) ถ้าลืมนับ แถวที่ใช้ colSpan เต็มความกว้างจะสั้นกว่าตารางจริง 2 ช่องแล้วขอบตารางเบี้ยว
-  const totalColCount = footerSegments.reduce((n, x) => n + x.span, 0);
+  // ✅ ปุ่ม "เพิ่มสัญญาใหม่" ในตารางว่าง/ท้ายการ์ดมือถือ — เฉพาะแท็บที่แสดงสัญญา ไม่งั้นบันทึกแล้วไม่เห็นแถวใหม่
+  //    (แถวกรอกสัญญาในตารางถูกตัดออก 22 ธ.ค. 2569 ตามที่ผู้ใช้ขอ — เพิ่มจากปุ่มมุมขวาบน)
+  const canAddContract = isAdminOrManager && stage === "open" && (category === "contracts" || category === "all");
 
   // ✅ วันที่เข้างานครั้งที่ 1 ไม่บังคับกรอกตอนสร้างสัญญา (ตามที่ผู้ใช้ยืนยัน — บางสัญญายังไม่รู้วันที่
   // แน่นอน) กรอกมาจะลงตารางจริงทันที ไม่กรอกจะบันทึกเป็นฉบับร่างไปเพิ่มวันที่ทีหลังได้ตามปกติ
@@ -4225,7 +4079,6 @@ export default function ContractOverview() {
 
       setSaving(false);
       setAddOpen(false);
-      setInlineAddOpen(false); // ✅ ปิดแถวร่างท้ายตารางด้วย — ฟังก์ชันนี้ใช้ร่วมกันทั้ง 2 ทางเข้า
       const renewedFromNo = renewFrom?.contractNo;
       const firstLogged = [{ system: values.system, date: values.firstVisitStart }, ...extras.map((l) => ({ system: l.system, date: l.firstVisitStart }))]
         .filter((x) => x.date && !extraFails.some((f) => f.startsWith(`${x.system} (`)));
@@ -4243,7 +4096,7 @@ export default function ContractOverview() {
         // ✅ บอกให้ชัดว่าระบบไหนลงงานครั้งที่ 1 ไปแล้ว (วันเข้าครั้งแรกที่กรอก = สร้างงานจริงในปฏิทิน) กันเข้าใจว่าลงซ้ำ
         text: firstLogged.length
           ? `ลงงานครั้งที่ 1 แล้ว: ${firstLogged.map((x) => `${x.system} ${thaiDateNumeric(x.date)}`).join(" · ")}`
-          : 'ยังไม่ได้ลงงาน — กด "+ ลงวันที่ครั้งที่ 1" ที่แถวของสัญญาเมื่อรู้วันที่จริง',
+          : 'ยังไม่ได้ลงงาน — กด "+ ลงครั้งที่ 1" ที่แถวของสัญญาเมื่อรู้วันที่จริง',
         icon: "success",
         ...(firstLogged.length > 1 ? { confirmButtonText: "ตกลง", confirmButtonColor: C.blue } : { timer: firstLogged.length ? 1800 : 2500, showConfirmButton: false }),
       });
@@ -4298,7 +4151,7 @@ export default function ContractOverview() {
   const pendingDraftChip = useCallback((c, pendingDraft) => {
     if (c.isRealContract) {
       return isAdminOrManager
-        ? { label: "+ ลงวันที่ครั้งที่ 1", tip: "สัญญานี้ยังไม่ได้ลงวันที่เข้างาน — กดเพื่อระบุวันที่ครั้งที่ 1", props: { onClick: () => openAddVisitDialog(c), sx: { cursor: "pointer" } } }
+        ? { label: "+ ลงครั้งที่ 1", tip: "สัญญานี้ยังไม่ได้ลงวันที่เข้างาน — กดเพื่อระบุวันที่ครั้งที่ 1", props: { onClick: () => openAddVisitDialog(c), sx: { cursor: "pointer" } } }
         : { label: "รอลงวันที่", tip: "สัญญานี้ยังไม่ได้ลงวันที่เข้างาน (แอดมิน/manager เป็นผู้ระบุ)", props: {} };
     }
     return {
@@ -4933,6 +4786,7 @@ export default function ContractOverview() {
         .sort((a, b) => (Number(a.time) || 0) - (Number(b.time) || 0) || new Date(a.start) - new Date(b.start));
       if (jobs.length) { await showContractInUse(c, jobs); return; }
     }
+    const ownFiles = c.bundle ? (c.contractQuotationFiles || []).filter((f) => f.ownerKey === c.key).length : 0;
     const doneCount = c.visits.filter((v) => v.status === "ดำเนินการเสร็จสิ้น").length;
     const result = await Swal.fire({
       icon: "warning",
@@ -4941,7 +4795,8 @@ export default function ContractOverview() {
         <div style="text-align:left;font-size:${FS.base};">
           <b>${escapeHtml(c.contractNo || "")}${c.contractNo ? " · " : ""}${escapeHtml(c.site) || "-"}</b><br/>
           ลบเฉพาะระบบ <b>${escapeHtml(c.system)}</b> · อีก ${c.bundle.size - 1} ระบบในสัญญายังอยู่ครบ
-          ${c.bundle.isMain && hasMoney(c.jobValue) ? "<br/>มูลค่าสัญญาจะย้ายไปเก็บที่ระบบถัดไปให้อัตโนมัติ" : ""}
+          ${c.bundle.isMain && hasMoney(c.jobValue) ? "<br/>มูลค่าของสัญญายังอยู่ครบเท่าเดิม" : ""}
+          ${ownFiles ? `<br/><b style="color:${C.red}">ไฟล์แนบ ${ownFiles} ไฟล์ที่เก็บไว้กับระบบนี้จะถูกลบไปด้วย</b> — ถ้ายังต้องใช้ ให้ดาวน์โหลดไว้ก่อน` : ""}
         </div>
       ` : c.isRealContract ? `
         <div style="text-align:left;font-size:${FS.base};">
@@ -5130,6 +4985,8 @@ export default function ContractOverview() {
   };
   const [valueDialogKey, setValueDialogKey] = useState(null); // กล่อง "มูลค่าสัญญา · ใบเสนอราคา"
   const [billRoundsKey, setBillRoundsKey] = useState(null); // 💰 (14 ธ.ค. 2569) กล่อง "วางบิลตามงวด"
+  const [docsTab, setDocsTab] = useState("signed"); // ช่องที่เปิดในกล่องเอกสาร: signed = สัญญาฉบับเซ็น · files = ไฟล์แนบ
+  const openDocsOf = (key, tab = "signed") => { setDocsTab(tab); setDocsContractKey(key); };
   const [docsContractKey, setDocsContractKey] = useState(null); // ✅ (25 พ.ย. 2569) กล่อง "เอกสารของสัญญา"
   const tableEditingCell = rowEditorKey ? null : editingCell;
 
@@ -5143,6 +5000,47 @@ export default function ContractOverview() {
                   ? countUsedRounds(c.visits.filter((v) => !v.unscheduled)) + 1
                   : null;
                 const overdueInfo = nextVisitOverdueInfo(c);
+                // ✅ (22 ธ.ค. 2569) ป้ายเลยกำหนดอยู่ช่อง "สัญญา · สถานะ" คู่กับ "เข้าแล้ว x/y" — ช่องโครงการไม่สูงเกินช่องอื่น
+                //    ซ่อนคอลัมน์สถานะไว้ = กลับไปอยู่ใต้ชื่อโครงการ ป้ายเตือนต้องไม่หาย
+                const dueInStatus = !hideContractOnlyColumns && visibleCols.includes("contract");
+                const roundUrgent = isAdminOrManager && c.isRealContract && ["due_now", "overdue"].includes(overdueInfo?.state);
+                const editingCity = tableEditingCell?.key === c.key && tableEditingCell?.field === "city";
+                const provinceCell = (
+                  <EditableCell
+                    Wrapper={Box}
+                    editable={isAdminOrManager && canEditField(c, "province")} columnKey="province"
+                    editType="select" editOptions={provinceOptionsFor(c.province)}
+                    editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "province"}
+                    value={c.province} editValue={editValue} saving={editSaving}
+                    title={c.province ? `จังหวัด${c.province}` : "เพิ่มจังหวัด"}
+                    formatDisplay={(v) => <span style={{ fontSize: v ? FS.sm : FS.xs, color: v ? "inherit" : C.blue }}>{v || "+ จังหวัด"}</span>}
+                    onStartEdit={() => beginEdit(c, "province")}
+                    onCommit={(v) => commitEdit(c, v)}
+                    onCancel={cancelEdit}
+                  />
+                );
+                const cityCell = (
+                  <EditableCell
+                    Wrapper={Box}
+                    editable={isAdminOrManager && canEditField(c, "city")} columnKey="city"
+                    editing={editingCity}
+                    value={c.city} editValue={editValue} saving={editSaving}
+                    title={c.city ? `เมือง${c.city}` : "เพิ่มเมือง"}
+                    formatDisplay={(v) => <span style={{ fontSize: v ? FS.sm : FS.xs, color: v ? "inherit" : C.blue }}>{v || "+ เมือง"}</span>}
+                    onStartEdit={() => beginEdit(c, "city")}
+                    onCommit={(v) => commitEdit(c, v)}
+                    onCancel={cancelEdit}
+                  />
+                );
+                const dueTip = overdueInfo ? (isAdminOrManager ? `${overdueInfo.label} — กดเพื่อลงครั้งถัดไป\nรอบล่าสุด ${thaiDateNumeric(overdueInfo.lastVisitDate)} · ครบกำหนด ${thaiDateNumeric(overdueInfo.dueDate)}` : overdueInfo.label) : "";
+                const dueChip = overdueInfo && (
+                  <Box component={isAdminOrManager ? "button" : "span"} type={isAdminOrManager ? "button" : undefined}
+                    onClick={isAdminOrManager ? () => openAddVisitDialog(c) : undefined}
+                    title={dueTip}
+                    sx={{ p: 0, m: 0, border: 0, bgcolor: "transparent", cursor: isAdminOrManager ? "pointer" : "default", textAlign: "left", maxWidth: "100%", display: "flex" }}>
+                    <RoundDueChip info={overdueInfo} />
+                  </Box>
+                );
                 // ✅ แถบสลับสีใช้สีทึบ (ไม่ใช่สีดำโปร่งแสง 2% แบบเดิม) — บนจอมือถือที่ตัวหนังสือเล็กและ
                 // ต้องเลื่อนแนวนอน แถบสลับสีที่จางเกินไปจะช่วยไล่สายตาตามแถวไม่ได้จริง และตอน hover
                 // ใช้สีแดงจางแทนสีเทากลางของ MUI ให้แถวที่ชี้อยู่เด่นขึ้น
@@ -5161,9 +5059,9 @@ export default function ContractOverview() {
                     "&:hover .co-visit-actions, & .co-visit-actions:focus-within": { opacity: 1 },
                     // 🔁 (29 พ.ย. 2569 ผู้ใช้: "หน้าภาพรวมงานสีสัน การจัดวาง ยังดูค่อนข้างรก") ช่องที่ยังว่าง (+ จังหวัด · + เมือง ·
                     //    ไม่ระบุบริษัท · + ผู้ติดต่อหน้างาน) ซ่อนจนชี้ที่แถว (จอมีเมาส์) — เหลือแต่ข้อมูลจริงให้อ่าน
-                    "@media (hover: hover) and (pointer: fine)": { "& .co-visit-actions": { opacity: 0 }, "& .co-empty": { opacity: 0 } },
-                    "& .co-empty": { transition: "opacity .15s" },
-                    "&:hover .co-empty, & .co-empty:focus-within": { opacity: 1 },
+                    "@media (hover: hover) and (pointer: fine)": { "& .co-visit-actions": { opacity: 0 }, "& .co-empty, & .co-tel button": { opacity: 0 } },
+                    "& .co-empty, & .co-tel button": { transition: "opacity .15s" },
+                    "&:hover .co-empty, & .co-empty:focus-within, &:hover .co-tel button, & button:focus-visible": { opacity: 1 },
                   }}
                 >
                   {showCheckboxes && (
@@ -5213,47 +5111,60 @@ export default function ContractOverview() {
                             ตามปกติ เพราะ EditableCell รับ Wrapper={Box} ให้เรนเดอร์โดยไม่สร้าง <td> ของตัวเอง */}
                         {!hideContractOnlyColumns && (
                           <TableCell data-col-key="docRef" sx={{ width: colVar("docRef"), maxWidth: colVar("docRef") }}>
-                            <Stack spacing={0.15}>
-                              <EditableCell
-                                Wrapper={Box}
-                                editable={isAdminOrManager && c.isRealContract} columnKey="contractNo"
-                                editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "contractNo"}
-                                value={c.contractNo} editValue={editValue} saving={editSaving}
-                                title={c.contractNo}
-                                formatDisplay={(v) => (v
-                                  ? <span style={{ color: C.ink, fontWeight: FW.bold, letterSpacing: "0.01em" }}>{v}</span>
-                                  : <span style={{ color: C.lineStrong }}>— ไม่มีเลขที่สัญญา —</span>)}
-                                onStartEdit={() => beginEdit(c, "contractNo")}
-                                onCommit={(v) => commitEdit(c, v)}
-                                onCancel={cancelEdit}
-                              />
-                              {/* 🔁 (26 พ.ย. 2569) ใบเสนอราคา + ป้ายเอกสารสัญญา บรรทัดเดียวกัน (ล้นค่อยขึ้นบรรทัด) — แถวเตี้ยลง อ่านง่ายขึ้น */}
-                              <Stack direction="row" alignItems="center" sx={{ flexWrap: "wrap", columnGap: 0.75, rowGap: 0.4, minWidth: 0 }}>
-                                {/* 🔁 (7 ธ.ค. 2569) ป้ายเอกสารขึ้นก่อน — ช่องใบเสนอราคาที่ว่าง (ซ่อนจนชี้ที่แถว) จะได้ไม่ดันป้ายไปกลางช่อง · (25 พ.ย. 2569) เอกสาร/หลักฐานของสัญญา — เห็นทันทีว่ามีสัญญาฉบับเซ็นหรือยัง กดแนบ/ดูได้ */}
-                                {c.isRealContract && contractDocFlags.has(bundleKeyOf(c)) && (
-                                  <Box sx={{ flexShrink: 0 }}><ContractDocChip flag={contractDocFlags.get(bundleKeyOf(c))} onOpen={() => setContractDocKey(c.key)} /></Box>
-                                )}
-                                {c.isRealContract && scopeDocFlags.has(bundleKeyOf(c)) && (
-                                  <Box sx={{ flexShrink: 0 }}><ScopeDocChip flag={scopeDocFlags.get(bundleKeyOf(c))} onOpen={() => setScopeDocKey(c.key)} /></Box>
-                                )}
-                                {c.isRealContract && (
-                                  <Box sx={{ flexShrink: 0 }}><ContractDocsChip contract={c} canEdit={isAdminOrManager} issued={Boolean(contractDocFlags.get(bundleKeyOf(c)) && !contractDocFlags.get(bundleKeyOf(c)).isDraft)} onOpen={() => setDocsContractKey(c.key)} /></Box>
-                                )}
+                            {/* เอกสารของสัญญา (เลขที่สัญญาอยู่บรรทัดบนสุดของช่องโครงการแล้ว) */}
+                            {/* ยังไม่มีใบเสนอราคา = ไม่จองที่ไว้ (เพิ่มได้จาก "ระบุ VAT" ใต้มูลค่า หรือ ⋮ → แก้ไขข้อมูล) */}
+                            {(c.quotationNo || (tableEditingCell?.key === c.key && tableEditingCell?.field === "quotationNo")) && (
+                              <FactRow label="เสนอราคา" icon={RequestQuoteOutlined}>
                                 <EditableCell
-                                  Wrapper={Box}
-                                  editable={isAdminOrManager && c.isRealContract} columnKey="quotationNo"
-                                  editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "quotationNo"}
-                                  value={c.quotationNo} editValue={editValue} saving={editSaving}
-                                  title={c.quotationNo}
-                                  formatDisplay={(v) => (v
-                                    ? <span style={{ fontSize: FS.xs, color: C.muted }}>ใบเสนอราคา {v}</span>
-                                    : <span className="co-empty" style={{ fontSize: FS.xs, color: C.blue }}>+ ใบเสนอราคา</span>)}
-                                  onStartEdit={() => beginEdit(c, "quotationNo")}
-                                  onCommit={(v) => commitEdit(c, v)}
-                                  onCancel={cancelEdit}
-                                />
-                              </Stack>
-                            </Stack>
+                                    Wrapper={Box}
+                                    editable={isAdminOrManager && c.isRealContract} columnKey="quotationNo"
+                                    editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "quotationNo"}
+                                    value={c.quotationNo} editValue={editValue} saving={editSaving}
+                                    title={c.quotationNo}
+                                    formatDisplay={(v) => (v
+                                      ? v
+                                      : <span className="co-empty" style={{ fontSize: FS.xs, color: C.blue }}>+ ใบเสนอราคา</span>)}
+                                    onStartEdit={() => beginEdit(c, "quotationNo")}
+                                    onCommit={(v) => commitEdit(c, v)}
+                                    onCancel={cancelEdit}
+                                  />
+                              </FactRow>
+                            )}
+                            {/* เอกสารที่มีแล้ว = ข้อมูล · ยังไม่มีฉบับเซ็น = คำเตือนท้ายช่อง (แบบเดียวกับช่องสัญญา·สถานะ) */}
+                            {c.isRealContract && (() => {
+                              const docFlag = contractDocFlags.get(bundleKeyOf(c));
+                              const scopeFlag = scopeDocFlags.get(bundleKeyOf(c));
+                              const { hasSigned, total, attached } = contractDocSummary(c);
+                              const issued = Boolean(docFlag && !docFlag.isDraft);
+                              const openDocs = () => openDocsOf(c.key);
+                              const missing = missingNotices(c, "customer", visibleCols, isAdminOrManager);
+                              const needSigned = !hasSigned && (isAdminOrManager || issued || total > 0);
+                              return (
+                                <>
+                                  {(docFlag || scopeFlag) && (
+                                    <FactRow label="เอกสาร" icon={DescriptionOutlined} wrap>
+                                      <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5, "& button": { mt: 0 } }}>
+                                        {docFlag && <ContractDocChip flag={docFlag} onOpen={() => setContractDocKey(c.key)} />}
+                                        {scopeFlag && <ScopeDocChip flag={scopeFlag} onOpen={() => setScopeDocKey(c.key)} />}
+                                      </Box>
+                                    </FactRow>
+                                  )}
+                                  {/* ช่องไฟล์แนบ แยกจากสัญญาฉบับเซ็น (22 ธ.ค. 2569) */}
+                                  {(attached > 0 || isAdminOrManager) && (
+                                    <FactRow label="ไฟล์แนบ" icon={AttachFileRounded}>
+                                      <ContractFilesLink contract={c} canEdit={isAdminOrManager} hideIcon onOpen={() => openDocsOf(c.key, "files")} />
+                                      {fillMoreBtn(c)}
+                                    </FactRow>
+                                  )}
+                                  {(needSigned || missing.length > 0) && (
+                                    <Box sx={{ pt: 0.5 }}>
+                                      {missing.map((t) => <NoticeRow key={t} indent color={C.amberDark} title="กดเพื่อแก้ไขข้อมูล" onClick={isAdminOrManager ? () => setRowEditorKey(c.key) : undefined}>{t}</NoticeRow>)}
+                                      {needSigned && <NoticeRow indent color={C.amberDark} title="กดเพื่อแนบสัญญาฉบับเซ็น" onClick={openDocs}>{signedDocText(c)}</NoticeRow>}
+                                    </Box>
+                                  )}
+                                </>
+                              );
+                            })()}
                           </TableCell>
                         )}
                         {/* ✅ โผล่แทนกลุ่มเลขที่สัญญา/ใบเสนอราคาด้านบนตอนซ่อนคอลัมน์ระดับสัญญา (ดูหัวตาราง) —
@@ -5265,6 +5176,7 @@ export default function ContractOverview() {
                             editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "docNo"}
                             value={c.docNo} editValue={editValue} saving={editSaving}
                             width={colVar("docNo")} title={c.docNo}
+                            formatDisplay={(v) => <FactRow label="เลขที่" icon={TagRounded}>{v || <Dash />}</FactRow>}
                             onStartEdit={() => beginEdit(c, "docNo")}
                             onCommit={(v) => commitEdit(c, v)}
                             onCancel={cancelEdit}
@@ -5280,26 +5192,50 @@ export default function ContractOverview() {
                             ทั้งคอลัมน์ ส่วนโครงการมีค่าเสมอ — เอาตัวที่มีข้อมูลจริงขึ้นก่อนจะอ่านง่ายกว่า */}
                         <TableCell data-col-key="customer" sx={{ width: colVar("customer"), maxWidth: colVar("customer") }}>
                           <Stack spacing={0.15}>
-                            <EditableCell
-                              Wrapper={Box}
-                              editable={canEditBasicField(c, "site")} columnKey="site"
-                              editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "site"}
-                              value={c.site} editValue={editValue} saving={editSaving}
-                              title={c.site}
-                              formatDisplay={(v) => (v
-                                ? <span style={{ fontWeight: FW.semi, color: C.ink }}>{v}</span>
-                                : <span style={{ color: C.lineStrong }}>— ไม่ระบุโครงการ —</span>)}
-                              onStartEdit={() => beginEdit(c, "site")}
-                              onCommit={(v) => commitEdit(c, v)}
-                              onCancel={cancelEdit}
-                            />
+                            {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "จัดวางให้ดูเป็นระเบียบกว่านี้หน่อย ดูรก ไม่สวย") ทุกบรรทัดเริ่มที่แนวซ้ายเดียวกัน ไม่มีไอคอนนำหน้า
+                                เลขที่สัญญา → ชื่อโครงการ (เด่นสุด) → บริษัท → ประเภท ระบบ · ที่ตั้ง → ผู้ติดต่อ → เอกสาร · หมุดแผนที่อยู่ขวาบน ดินสอโผล่เมื่อชี้แถว
+                                🔁 (22 ธ.ค. 2569 ผู้ใช้: "ให้สังเกตเลขสัญญาได้เด่นกว่านี้ หรือวางจุดใหม่ให้ดูสอดคล้อง") เลขขึ้นบนสุดสีน้ำเงิน ที่เดียวกับหัวหน้าต่างรายละเอียดและการ์ดมือถือ */}
+                            {!hideContractOnlyColumns && c.isRealContract && (
+                              <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 0.75, rowGap: 0.25, minWidth: 0, "& > button": { mt: 0, flex: "0 1 auto", minWidth: 0 } }}>
+                              <EditableCell
+                                Wrapper={Box}
+                                editable={isAdminOrManager} columnKey="contractNo"
+                                editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "contractNo"}
+                                value={c.contractNo} editValue={editValue} saving={editSaving}
+                                title={c.contractNo ? `เลขที่สัญญา ${c.contractNo}` : undefined}
+                                formatDisplay={(v) => (v
+                                  ? <span style={CONTRACT_NO_STYLE}>{v}</span>
+                                  : <span style={{ fontSize: FS.sm, color: C.faint }}>ไม่มีเลขที่สัญญา</span>)}
+                                onStartEdit={() => beginEdit(c, "contractNo")}
+                                onCommit={(v) => commitEdit(c, v)}
+                                onCancel={cancelEdit}
+                              />
+                              {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ให้มันไปอยู่ข้างเลขที่สัญญา") แนบฉบับเซ็นแล้ว = ป้ายข้างเลขที่ · ยังไม่แนบ = คำเตือนท้ายช่อง */}
+                              {contractDocSummary(c).hasSigned && <ContractDocsChip contract={c} short={isNewContract(c)} onOpen={() => openDocsOf(c.key)} />}
+                              {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "เลื่อนมาไว้มุมขวา") "ใหม่" อยู่มุมขวาบนของช่อง */}
+                              <NewContractTag c={c} sx={{ ml: "auto" }} />
+                              </Box>
+                            )}
+                            <Stack direction="row" alignItems="center" gap={0.5} sx={{ minWidth: 0 }}>
+                              <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <EditableCell
+                                  Wrapper={Box} width="100%"
+                                  editable={canEditBasicField(c, "site")} columnKey="site"
+                                  editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "site"}
+                                  value={c.site} editValue={editValue} saving={editSaving}
+                                  title={c.site}
+                                  formatDisplay={(v) => (v
+                                    ? <span style={{ fontWeight: FW.semi, color: C.ink }}>{v}</span>
+                                    : <span style={{ color: C.lineStrong }}>— ไม่ระบุโครงการ —</span>)}
+                                  onStartEdit={() => beginEdit(c, "site")}
+                                  onCommit={(v) => commitEdit(c, v)}
+                                  onCancel={cancelEdit}
+                                />
+                              </Box>
+                            </Stack>
                             {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "จัดให้มันดูสวยงาม ดูง่าย ลงตัวกว่านี้") ลำดับใหม่: โครงการ → บริษัท → ประเภท·ระบบ → ที่ตั้ง → ผู้ติดต่อ (บรรทัดเดียว)
                                 ไม่มีอีโมจิ · ช่องว่างซ่อนจนชี้ที่แถว (co-empty) */}
-                            {/* ✅ ที่เพิ่ม (ผู้ใช้ขอ: "หน้าภาพรวมงานด้วย เพิ่มให้สวยงาม และกดดูได้ง่าย")
-                                ⚠️ ใช้โหมด compact — ตารางนี้คอลัมน์กว้างจำกัดและปรับขนาดได้ ถ้าใส่ปุ่มเต็ม
-                                แบบหน้าอื่นจะดันความกว้างจนตารางเสียทรง · เหลือหมุดเล็กๆ: เขียว = มีพิกัดแล้ว
-                                กดเปิดนำทางทันที · เทา = ยังไม่มี กดแล้วไปค้นหาใน Maps ให้เลย
-                                ⚠️ สิทธิ์แก้ = editContracts ของหน้านี้เอง ไม่ตั้งเกณฑ์ใหม่ */}
+                            {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "เอาบันทึกกับพิกัดออกเลย หน้านี้ดูไม่ได้ใช้งาน") ไม่มีหมุดแผนที่ในตาราง — ยังดู/แก้พิกัดได้ในหน้าต่างรายละเอียด */}
                             {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงให้มันดูง่าย ไม่รก ให้สมมาตร") ช่องที่ยังว่างเคยจองบรรทัดของตัวเองไว้ (ซ่อนจนชี้แถว)
                                 → ช่องว่างลอยใต้ชื่อโครงการ แต่ละแถวไม่เท่ากัน · ตอนนี้บริษัท/ผู้ติดต่อที่ว่าง รวมไปเป็นปุ่ม + ท้ายบรรทัดที่ตั้ง */}
                             {(hasCompany(c) || (tableEditingCell?.key === c.key && tableEditingCell?.field === "company")) && <EditableCell
@@ -5317,21 +5253,23 @@ export default function ContractOverview() {
                             />}
                             {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ข้อมูลงาน 2 ช่องนี้ให้รวมกันไปเลยไหม จะได้ไม่กินพื้นที่ และจัดการได้ง่ายขึ้น")
                                 ประเภทงาน · ระบบ ย้ายมาอยู่ใต้ชื่อโครงการ (เลิกคอลัมน์ "งาน" แยก) — แตะแก้ได้เหมือนเดิม */}
-                            <Stack direction="row" alignItems="center" spacing={0.6} sx={{ minWidth: 0, mt: 0.2 }}>
-                              <Box sx={{ flexShrink: 0, minWidth: 0, maxWidth: "45%" }}>
+                            <Box sx={{ pt: 0.4 }}>
+                            <FactRow label="งาน" icon={HandymanOutlined}>
+                              <Box sx={{ flex: c.bundle ? "0 99999 auto" : "0 6 auto", minWidth: 40 }}>{/* ที่ไม่พอ = ย่อประเภทงานก่อน ชื่อระบบต้องยังเห็น (สัญญาหลายระบบ: ชื่อระบบคือตัวแยกแถว) */}
                                 <EditableCell
                                   Wrapper={Box}
                                   editable={canEditBasicField(c, "title")} columnKey="title" editType="autocomplete" editOptions={titleOptions}
                                   editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "title"}
                                   value={c.title} editValue={editValue} saving={editSaving}
                                   title={c.title}
-                                  formatDisplay={(v) => (v ? <JobTypeChip job={{ title: v }} soft /> : <Dash />)}
+                                  formatDisplay={(v) => (v ? <span style={{ fontWeight: FW.semi }}>{v}</span> : <Dash />)}
                                   onStartEdit={() => beginEdit(c, "title")}
                                   onCommit={(v) => commitEdit(c, v)}
                                   onCancel={cancelEdit}
                                 />
                               </Box>
-                              <Box sx={{ flex: 1, minWidth: 0 }}>
+                              <Box component="span" sx={{ color: C.faint }}>·</Box>
+                              <Box sx={{ flex: "0 1 auto", minWidth: 0 }}>
                                 <EditableCell
                                   Wrapper={Box}
                                   editable={canEditBasicField(c, "system")} columnKey="system" editType="autocomplete" editOptions={systemOptions}
@@ -5344,86 +5282,41 @@ export default function ContractOverview() {
                                   onCancel={cancelEdit}
                                 />
                               </Box>
-                              <ContractBundleTag c={c} /><NewContractTag c={c} />
-                            </Stack>
-                            {/* 🔁 (26 พ.ย. 2569 ผู้ใช้: "ตารางนี้สามารถจัดวางจุดต่างๆ ให้ดูง่าย สวยงามกว่านี้ไหม")
-                                ที่ตั้งรวมบรรทัดเดียว: หมุดแผนที่ (กดนำทาง) · จังหวัด · เมือง — เดิม 2 บรรทัด + หมุดลอยอยู่กลางช่อง
-                                กำลังแก้จังหวัด/เมือง = แยกบรรทัดให้ช่องกรอกกว้างพอ */}
-                            {(() => {
-                              const editingLoc = tableEditingCell?.key === c.key && ["province", "city", "company"].includes(tableEditingCell?.field);
-                              const locSx = { fontSize: FS.xs, color: C.muted };
-                              return (
-                                <Stack direction={editingLoc ? "column" : "row"} alignItems={editingLoc ? "stretch" : "center"} spacing={0.4} sx={{ minWidth: 0, mt: 0.15 }}>
-                                  {!editingLoc && <Box sx={{ flexShrink: 0, display: "flex", ml: -0.25 }}><SiteMapLink compact company={c.company} site={c.site} canEdit={isAdminOrManager} /></Box>}
-                                  <EditableCell
-                                    Wrapper={Box}
-                                    editable={isAdminOrManager && canEditField(c, "province")} columnKey="province"
-                                    editType="select" editOptions={provinceOptionsFor(c.province)}
-                                    editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "province"}
-                                    value={c.province} editValue={editValue} saving={editSaving}
-                                    title={c.province ? `จังหวัด${c.province}` : "เพิ่มจังหวัด"}
-                                    formatDisplay={(v) => <span className={v ? undefined : "co-empty"} style={{ ...locSx, color: v ? locSx.color : C.blue }}>{v || "+ จังหวัด"}</span>}
-                                    onStartEdit={() => beginEdit(c, "province")}
-                                    onCommit={(v) => commitEdit(c, v)}
-                                    onCancel={cancelEdit}
-                                  />
-                                  {!editingLoc && <Box component="span" className={c.province && c.city ? undefined : "co-empty"} sx={{ color: C.lineStrong, fontSize: FS.micro, flexShrink: 0 }}>·</Box>}
-                                  <EditableCell
-                                    Wrapper={Box}
-                                    editable={isAdminOrManager && canEditField(c, "city")} columnKey="city"
-                                    editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "city"}
-                                    value={c.city} editValue={editValue} saving={editSaving}
-                                    title={c.city ? `เมือง${c.city}` : "เพิ่มเมือง"}
-                                    formatDisplay={(v) => <span className={v ? undefined : "co-empty"} style={{ ...locSx, color: v ? locSx.color : C.blue }}>{v || "+ เมือง"}</span>}
-                                    onStartEdit={() => beginEdit(c, "city")}
-                                    onCommit={(v) => commitEdit(c, v)}
-                                    onCancel={cancelEdit}
-                                  />
-                                  {!editingLoc && !hasCompany(c) && canEditBasicField(c, "company") && (
-                                    <Box component="button" type="button" className="co-empty" onClick={() => beginEdit(c, "company")} sx={EMPTY_BTN_SX}>+ บริษัท</Box>
-                                  )}
-                                  {!editingLoc && !c.contactName && !c.contactTel && isAdminOrManager && canEditField(c, "contactName") && (
-                                    <Box component="button" type="button" className="co-empty" onClick={(e) => setContactEdit({ anchor: e.currentTarget, row: c })} sx={EMPTY_BTN_SX}>+ ผู้ติดต่อ</Box>
-                                  )}
-                                </Stack>
-                              );
-                            })()}
-                            {/* ✅ ป้ายเตือนรอบเข้างาน — ใต้ชื่อโครงการ เห็นทันทีไม่ต้องเลื่อนตารางไปขวา · กดเพื่อลงครั้งถัดไป */}
-                            {overdueInfo && (
-                              <Box component={isAdminOrManager ? "button" : "span"} type={isAdminOrManager ? "button" : undefined}
-                                onClick={isAdminOrManager ? () => openAddVisitDialog(c) : undefined}
-                                title={isAdminOrManager ? `${overdueInfo.label} — กดเพื่อลงครั้งถัดไป` : overdueInfo.label}
-                                sx={{ p: 0, m: 0, mt: 0.3, border: 0, bgcolor: "transparent", cursor: isAdminOrManager ? "pointer" : "default", textAlign: "left", maxWidth: "100%", display: "flex" }}>
-                                <RoundDueChip info={overdueInfo} />
-                              </Box>
+                              <ContractBundleTag c={c} onClick={(x) => goToSiblingRef.current?.(x)} />{hideContractOnlyColumns && <NewContractTag c={c} />}
+                              {!c.isRealContract && fillMoreBtn(c)}
+                            </FactRow>
+                            {(c.province || c.city || editingCity) && (
+                              <FactRow label="ที่ตั้ง" icon={PlaceOutlined}>
+                                {c.province && !editingCity && provinceCell}
+                                {c.province && c.city && !editingCity && <Box component="span" sx={{ color: C.faint }}>·</Box>}
+                                {c.city || editingCity ? cityCell : <Box className="co-empty">{cityCell}</Box>}
+                              </FactRow>
                             )}
                             {/* ✅ ผู้ติดต่อหน้างานในช่องโครงการ — ชื่อบรรทัดหนึ่ง เบอร์อีกบรรทัด สีเทาเรียบ ไอคอนชุดเดียว (ผู้ใช้ขอ)
                                 🐛 เดิมเป็นชิปที่แก้ในตัว: บรรทัดเบอร์มีไอคอนโทรศัพท์ซ้อน 2 อัน (ของเรา + ของลิงก์โทร) สีไม่เข้ากัน
                                 และพอกดแก้ ช่องกรอกถูกบีบในชิปแคบๆ จนทับกัน
                                 ✅ ตอนนี้กดที่ข้อมูลผู้ติดต่อ → เปิดกล่องแก้ไขเล็ก (ชื่อ + เบอร์ · บันทึก/ยกเลิก) · เบอร์ยังกดโทรได้ */}
                             {(c.contactName || c.contactTel) ? (
-                              <Box
-                                onClick={isAdminOrManager && canEditField(c, "contactName") ? (e) => setContactEdit({ anchor: e.currentTarget, row: c }) : undefined}
-                                title={isAdminOrManager ? "กดเพื่อแก้ไขผู้ติดต่อ" : undefined}
-                                sx={{
-                                  mt: 0.35, display: "flex", alignItems: "center", flexWrap: "wrap", columnGap: 0.75, rowGap: 0.2, width: "fit-content", maxWidth: "100%",
-                                  cursor: isAdminOrManager ? "pointer" : "default", borderRadius: 1,
-                                  "&:hover": isAdminOrManager ? { bgcolor: C.fill } : {},
-                                }}
-                              >
-                                {c.contactName && (
-                                  <Stack direction="row" alignItems="center" gap={0.5} sx={{ minWidth: 0 }}>
-                                    <PersonOutlineIcon sx={{ fontSize: 14, color: C.faint, flexShrink: 0 }} />
-                                    <Typography noWrap sx={{ fontSize: FS.xs, fontWeight: FW.medium, color: C.text }}>{c.contactName}</Typography>
-                                  </Stack>
-                                )}
-                                {c.contactTel && (
-                                  <Box sx={{ fontSize: FS.xs, "& a": { color: `${C.text} !important`, fontWeight: FW.medium }, "& svg": { color: `${C.faint} !important` } }}>
-                                    <TelLink tel={c.contactTel} />
-                                  </Box>
-                                )}
-                              </Box>
+                              <FactRow label="ผู้ติดต่อ" icon={PersonOutlineRounded}>
+                                <Box
+                                  onClick={isAdminOrManager && canEditField(c, "contactName") ? (e) => setContactEdit({ anchor: e.currentTarget, row: c }) : undefined}
+                                  title={isAdminOrManager ? "กดเพื่อแก้ไขผู้ติดต่อ" : undefined}
+                                  sx={{
+                                    display: "flex", alignItems: "center", columnGap: 0.6, width: "fit-content", maxWidth: "100%", minWidth: 0, 
+                                    cursor: isAdminOrManager ? "pointer" : "default", borderRadius: 1,
+                                    "&:hover": isAdminOrManager ? { bgcolor: C.fill } : {},
+                                    "& a": { color: `${C.ink} !important`, fontWeight: FW.medium },
+                                  }}
+                                >
+                                  {c.contactName && <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.contactName}</Box>}
+                                  {c.contactName && c.contactTel && <Box component="span" sx={{ color: C.faint }}>·</Box>}
+                                  {c.contactTel && <Box className="co-tel" sx={{ flexShrink: 0, "& button": { my: -0.5 } }}><TelLink tel={c.contactTel} size={FS.sm} showIcon={false} /></Box>}
+                                </Box>
+                              </FactRow>
                             ) : null}
+                            </Box>
+                            {/* ซ่อนคอลัมน์สถานะไว้ — ป้ายเตือนรอบมาอยู่ใต้ชื่อโครงการแทน */}
+                            {!dueInStatus && dueChip}
                           </Stack>
                         </TableCell>
 
@@ -5482,37 +5375,18 @@ export default function ContractOverview() {
                             เต็มช่อง อ่านครบ คลิกได้ทั้งแถบ และตอนแก้ไขช่องวันที่ก็กว้างพอให้กดปฏิทินได้จริง */}
                         {!hideContractOnlyColumns && (
                           <TableCell data-col-key="period" sx={{ width: colVar("period"), maxWidth: colVar("period") }}>
-                            <Stack spacing={0.15}>
+                            <Stack spacing={0.15} sx={{ pt: 0.4 }}>
                               {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงให้มันดูง่าย ไม่รก") ยังไม่มีทั้งวันเริ่ม/วันสิ้นสุด = บรรทัดเดียว (เดิม 2 บรรทัดตัวเอียง "ระบุวันที่") */}
                               {!c.contractStart && !c.contractEnd && !(tableEditingCell?.key === c.key && ["contractStart", "contractEnd"].includes(tableEditingCell?.field)) ? (
                                 isAdminOrManager && c.isRealContract
-                                  ? <Box component="button" type="button" onClick={() => beginEdit(c, "contractStart")} sx={{ ...EMPTY_BTN_SX, alignSelf: "flex-start", textAlign: "left", color: C.muted, "&:hover": { color: C.blue, textDecoration: "underline" } }}>+ ระบุวันเริ่ม–สิ้นสุดสัญญา</Box>
+                                  ? <FactRow label="สัญญา"><Box component="button" type="button" onClick={() => beginEdit(c, "contractStart")} sx={{ ...EMPTY_BTN_SX, fontSize: FS.sm }}>+ วันเริ่ม–สิ้นสุด</Box></FactRow>
                                   : null
+                              // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "วันที่สัญญา ให้มีนำหน้าเริ่ม และ สิ้นสุดด้วย") คนละบรรทัด มีชื่อกำกับ กดวันไหนแก้วันนั้น
                               ) : [
-                                { field: "contractStart", label: "เริ่ม", value: c.contractStart, tip: "วันเริ่มสัญญา — คลิกเพื่อแก้ไข", start: true },
-                                { field: "contractEnd", label: "ถึง", value: c.contractEnd, tip: "วันสิ้นสุดสัญญา — คลิกเพื่อแก้ไข", start: false },
-                              // alignItems="stretch" — ให้แถบคลิกสูงเต็มบรรทัด (ไม่ใช่สูงเท่าตัวหนังสือ)
-                              // พื้นที่กดจึงเป็นสี่เหลี่ยมเต็มๆ ไม่ใช่เส้นบางๆ ที่ต้องเล็งให้ตรงตัวเลข
+                                { field: "contractStart", label: "เริ่ม", value: c.contractStart, tip: "วันเริ่มสัญญา — คลิกเพื่อแก้ไข" },
+                                { field: "contractEnd", label: "สิ้นสุด", value: c.contractEnd, tip: "วันสิ้นสุดสัญญา — คลิกเพื่อแก้ไข" },
                               ].map((d) => (
-                                <Stack key={d.field} direction="row" alignItems="stretch" spacing={0.6} sx={{ minHeight: 21 }}>
-                                  {/* ✅ จุดกลมเล็กๆ หน้าบรรทัด — จุดทึบ = จุดเริ่ม, จุดกลวง = จุดจบ อ่านเป็น
-                                      "ไทม์ไลน์" ได้ทันทีโดยไม่ต้องอ่านตัวหนังสือ (ป้าย "เริ่ม/ถึง" ยังอยู่ครบ
-                                      สำหรับคนที่อยากอ่านให้แน่ใจ) — แทนที่จะเป็นตัวหนังสือเทาลอยๆ 2 บรรทัด */}
-                                  <Box sx={{ display: "flex", alignItems: "center", flexShrink: 0 }}>
-                                    <Box
-                                      sx={{
-                                        width: 6, height: 6, borderRadius: "50%",
-                                        bgcolor: d.start ? alpha(ACCENT, 0.75) : "transparent",
-                                        border: d.start ? "none" : `1.5px solid ${alpha(ACCENT, 0.5)}`,
-                                      }}
-                                    />
-                                  </Box>
-                                  <Box
-                                    component="span"
-                                    sx={{ width: 22, flexShrink: 0, fontSize: FS.micro, color: "text.disabled", display: "flex", alignItems: "center", letterSpacing: "0.01em" }}
-                                  >
-                                    {d.label}
-                                  </Box>
+                                <FactRow key={d.field} label={d.label}>
                                   {/* กล่องนี้ทำให้ EditableCell ยืดเต็มพื้นที่ที่เหลือ = แถบคลิกกว้างเต็มช่อง
                                       (ไม่ใช่กว้างเท่าตัวหนังสือเหมือนเดิม ซึ่งเป็นเป้าที่เล็กเกินไปสำหรับนิ้ว) */}
                                   <Box sx={{ flex: 1, minWidth: 0, display: "flex", "& > *": { flex: 1, display: "flex", alignItems: "center" } }}>
@@ -5527,55 +5401,51 @@ export default function ContractOverview() {
                                       // เล็กๆ ที่ทำให้ตารางตัวเลขดูเป็นระเบียบขึ้นมาก
                                       formatDisplay={(v) => (v
                                         ? (
-                                          <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.sm, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em" }}>
+                                          <Box component="span" sx={{ fontVariantNumeric: "tabular-nums" }}>
                                             {thaiDateNumeric(v)}
                                           </Box>
                                         )
                                         : isAdminOrManager && c.isRealContract
                                         // ✅ ช่องว่างที่กดได้ควรบอกว่า "กดแล้วได้อะไร" — เดิมเป็นขีด "–" เฉยๆ
                                         // ดูเหมือนข้อมูลหายมากกว่าจะเป็นที่ให้กรอก
-                                        ? <Box component="span" sx={{ fontSize: FS.xs, color: "text.disabled", fontStyle: "italic" }}>ระบุวันที่</Box>
+                                        ? <Box component="span" sx={{ color: C.blue }}>+ ระบุวันที่</Box>
                                         : <Dash />)}
                                       onStartEdit={() => beginEdit(c, d.field)}
                                       onCommit={(v) => commitEdit(c, v)}
                                       onCancel={cancelEdit}
                                     />
                                   </Box>
-                                </Stack>
+                                </FactRow>
                               ))}
-                              <EditableCell
-                                Wrapper={Box}
-                                editable={isAdminOrManager && c.isRealContract} columnKey="intervalMonths"
-                                editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "intervalMonths"}
-                                value={c.intervalMonths} editValue={editValue} editType="intervalMonths" saving={editSaving}
-                                title={c.intervalMonths ? undefined : "ยังไม่ได้ระบุ — ระบบใช้ค่าเริ่มต้น 3 เดือนในการเตือนรอบถัดไป"}
-                                // ✅ รอบเข้าเป็นป้ายเล็กๆ มีพื้นหลังอ่อน + ไอคอนจริง แทนอีโมจิ 🔁 ที่เรนเดอร์
-                                // ต่างกันไปในแต่ละเครื่อง (บนวินโดวส์ขึ้นเป็นกล่องสี่เหลี่ยมสีน้ำเงินทึบๆ ดูแปลกปลอม
-                                // ไม่เข้ากับอะไรเลย) — ป้ายนี้แยกตัวเองออกจาก "วันที่" ด้านบนชัดเจนโดยไม่ต้องมีเส้นคั่น
-                                // ✅ โชว์ "ปีละ N ครั้ง" ต่อท้ายด้วยเมื่อหารลงตัว (ผู้ใช้ขอให้ดูจำนวนครั้ง/ปีได้
-                                // ตรงนี้เลย ไม่ต้องเปิด Excel export ถึงจะเห็น — เดิมค่านี้คำนวณแต่ไม่เคยแสดงบนจอ)
-                                formatDisplay={(v) => (
-                                  <Box
-                                    component="span"
-                                    // 🎨 (29 พ.ย. 2569 ผู้ใช้: "ทำสีและการจัดวางตรงนี้ให้ดูง่าย สวยงาม ไม่รก") ตัวหนังสือเทาเรียบ ไม่มีกล่องพื้น
-                                    sx={{
-                                      display: "inline-flex", alignItems: "center", gap: 0.4, mt: 0.4,
-                                      color: v ? C.sub : C.faint,
-                                      fontSize: FS.xs, fontWeight: FW.medium, whiteSpace: "nowrap",
-                                    }}
-                                  >
-                                    <Autorenew sx={{ fontSize: 13, color: C.faint }} />
-                                    {v
-                                      ? `ทุก ${v} เดือน${visitsPerYear(v) ? ` (ปีละ ${visitsPerYear(v)} ครั้ง)` : ""}`
-                                      : "ยังไม่ระบุรอบเข้า"}
-                                  </Box>
-                                )}
-                                onStartEdit={() => beginEdit(c, "intervalMonths")}
-                                onCommit={(v) => commitEdit(c, v)}
-                                onCancel={cancelEdit}
-                              />
+                              {(() => {
+                                const info = progressInfo(c, countUsedRounds);
+                                return c.isRealContract && info.total > 0 ? (
+                                  <FactRow label="เข้าแล้ว">
+                                    <Box component="span" sx={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><Box component="span" sx={{ fontWeight: FW.semi }}>{info.done}/{info.total}</Box> ครั้ง{info.booked > 0 && <Box component="span" title="ลงงานไว้แล้วแต่ยังไม่ปิดงาน" sx={{ color: C.muted }}> · ลงงานไว้อีก {info.booked}</Box>}</Box>
+                                  </FactRow>
+                                ) : info.label && <FactRow label="เข้างาน">{info.label}</FactRow>;
+                              })()}
+                              {(c.isRealContract || c.intervalMonths) && (
+                                <FactRow label="รอบเข้า">
+                                  <EditableCell
+                                    Wrapper={Box}
+                                    editable={isAdminOrManager && c.isRealContract} columnKey="intervalMonths"
+                                    editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "intervalMonths"}
+                                    value={c.intervalMonths} editValue={editValue} editType="intervalMonths" saving={editSaving}
+                                    title={c.intervalMonths ? undefined : "ยังไม่ได้ระบุ — ระบบใช้ค่าเริ่มต้น 3 เดือนในการเตือนรอบถัดไป"}
+                                    // ✅ โชว์จำนวนครั้ง/ปีต่อท้ายด้วยเมื่อหารลงตัว (ไม่ต้องเปิดไฟล์ Excel ถึงจะเห็น)
+                                    formatDisplay={(v) => (v
+                                      ? `ทุก ${v} เดือน${visitsPerYear(v) ? ` · ${visitsPerYear(v)} ครั้ง/ปี` : ""}`
+                                      : isAdminOrManager && c.isRealContract ? <span style={{ color: C.blue }}>+ ระบุรอบเข้า</span> : <Dash />)}
+                                    onStartEdit={() => beginEdit(c, "intervalMonths")}
+                                    onCommit={(v) => commitEdit(c, v)}
+                                    onCancel={cancelEdit}
+                                  />
+                                </FactRow>
+                              )}
                               {/* สัญญา 1 ปีไม่ต้องโชว์ (ค่าปกติ) — แก้จำนวนปีได้ในกล่อง "แก้ไขข้อมูล" */}
                               {c.isRealContract && contractYearsOf(c) > 1 && (
+                                <FactRow label="อายุ">
                                 <EditableCell
                                   Wrapper={Box}
                                   editable={isAdminOrManager} columnKey="contractYears"
@@ -5583,15 +5453,32 @@ export default function ContractOverview() {
                                   value={contractYearsOf(c)} editValue={editValue} editType="number" saving={editSaving}
                                   title={isAdminOrManager ? `สัญญากี่ปี (1-${MAX_CONTRACT_YEARS}) — แก้แล้ววันสิ้นสุดและจำนวนครั้งเปลี่ยนตาม` : undefined}
                                   formatDisplay={(v) => (
-                                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", mt: 0.2, pl: 2.1, color: C.sub, fontSize: FS.xs, fontWeight: FW.medium, whiteSpace: "nowrap" }}>
-                                      สัญญา {v} ปี{perYearOf(c) && Number(v) > 1 ? ` · รวม ${perYearOf(c) * Number(v)} ครั้ง` : ""}
+                                    <Box component="span" sx={{ whiteSpace: "nowrap" }}>
+                                      {v} ปี{perYearOf(c) && Number(v) > 1 ? ` · รวม ${perYearOf(c) * Number(v)} ครั้ง` : ""}
                                     </Box>
                                   )}
                                   onStartEdit={() => beginEdit(c, "contractYears")}
                                   onCommit={(v) => commitEdit(c, v)}
                                   onCancel={cancelEdit}
                                 />
+                                </FactRow>
                               )}
+                              {/* คำเตือนรวมไว้ท้ายข้อมูลหลัก — กดเพื่อลงครั้งถัดไป / กรอกข้อมูลที่ขาด */}
+                              {(() => {
+                                const missing = missingNotices(c, "contract", visibleCols, isAdminOrManager);
+                                const due = dueInStatus && overdueInfo;
+                                if (!due && !missing.length) return null;
+                                return (
+                                  <Box sx={{ pt: 0.5 }}>
+                                    {due && (
+                                      <NoticeRow color={overdueInfo.color} title={dueTip} onClick={isAdminOrManager ? () => openAddVisitDialog(c) : undefined}>
+                                        ครั้งที่ {overdueInfo.nextRound} {overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : overdueInfo.shortLabel}
+                                      </NoticeRow>
+                                    )}
+                                    {missing.map((t) => <NoticeRow key={t} color={C.amberDark} title="กดเพื่อแก้ไขข้อมูล" onClick={isAdminOrManager ? () => setRowEditorKey(c.key) : undefined}>{t}</NoticeRow>)}
+                                  </Box>
+                                );
+                              })()}
                               {/* ✅ ต่อสัญญา — อยู่ใต้วันสิ้นสุดสัญญาเลย (ช่องที่ทำให้รู้ว่าต้องต่อ) */}
                               {renewWidget(c) && <Box sx={{ pt: 0.6 }}>{renewWidget(c)}</Box>}
                               {doneChip(c) && <Box sx={{ pt: 0.6 }}>{doneChip(c)}</Box>}
@@ -5606,19 +5493,27 @@ export default function ContractOverview() {
                             คอลัมน์ในแท็บสัญญายังเหมือนเดิมเป๊ะ เพราะวางไว้ตำแหน่งเดิมระหว่างจำนวนครั้งกับ
                             สถานะสัญญา) — แก้ไขได้ทุกแถวสำหรับแอดมิน/manager ไม่จำกัดเฉพาะสัญญาจริงอีกต่อไป */}
                         <EditableCell
-                          editable={isAdminOrManager && canEditField(c, "jobValue")} columnKey="jobValue"
+                          editable={isAdminOrManager && (Boolean(c.bundle) || canEditField(c, "jobValue"))} columnKey="jobValue"
                           editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "jobValue"}
                           value={c.jobValue} editValue={editValue} editType="number" saving={editSaving}
                           width={colVar("jobValue")} align="center"
-                          formatDisplay={(v) => (c.bundle && !c.bundle.isMain ? (
-                            <Box component="span" title="มูลค่าของทั้งสัญญาอยู่ที่ระบบแรกของสัญญานี้" sx={{ fontSize: FS.xs, color: TEXT_SUB }}>รวมในระบบ 1</Box>
+                          formatDisplay={(v) => (c.bundle ? (
+                            // 🧩 (22 ธ.ค. 2569 ผู้ใช้: "ไม่อยากให้มูลค่าผูกแสดงกับระบบใดระบบหนึ่ง อยากให้อิงแค่สัญญา") ทุกแถวของสัญญาแสดงเหมือนกัน
+                            //    คำใต้ยอด: "ให้เหลือแค่ สัญญา 2 ระบบ" (เคยใช้ "ทั้งสัญญา · 2 ระบบ" แล้วงง)
+                            <Stack spacing={0} alignItems="center">
+                              <MoneyText v={c.bundle.value > 0 ? c.bundle.value : null} />
+                              <ContractVatTag c={{ ...c, jobValueVatIncluded: c.bundle.vat }} onOpen={() => setValueDialogKey(c.bundle.mainKey)} />
+                              <ContractBundleTag c={c} showIndex={false} sx={{ mt: 0.4, color: C.muted }} />
+                              {!(c.bundle.value > 0) && <NoticeRow color={C.amberDark}>ยังไม่ได้กรอกมูลค่า</NoticeRow>}
+                            </Stack>
                           ) : c.isRealContract ? (
                             <Stack spacing={0} alignItems="center">
-                              <Box component="span">{hasMoney(v) ? formatBaht(v) : <Dash />}</Box>
+                              <MoneyText v={v} />
                               <ContractVatTag c={c} onOpen={() => setValueDialogKey(c.key)} />
+                              {missingNotices(c, "jobValue", visibleCols).length > 0 && <NoticeRow color={C.amberDark}>ยังไม่ได้กรอกมูลค่า</NoticeRow>}
                             </Stack>
-                          ) : (hasMoney(v) ? formatBaht(v) : <Dash />))}
-                          onStartEdit={() => beginEdit(c, "jobValue")}
+                          ) : <MoneyText v={v} />)}
+                          onStartEdit={() => (c.bundle ? setValueDialogKey(c.bundle.mainKey) : beginEdit(c, "jobValue"))}
                           onCommit={(v) => commitEdit(c, v)}
                           onCancel={cancelEdit}
                         />
@@ -5659,130 +5554,57 @@ export default function ContractOverview() {
                             ⚠️ แถบงานทั่วไป/โปรเจคไม่มี "สถานะสัญญา" (hideContractOnlyColumns) — ซ่อนเฉพาะ
                             บรรทัดบน ไม่ซ่อนทั้งช่อง เพราะบรรทัดคืบหน้าใช้ได้กับทุกแถว */}
                         <TableCell data-col-key="statusProgress" align="center" sx={{ width: colVar("statusProgress") }}>
-                          {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ดูยากและสับสน งานที่ไหนเข้าครบแล้ว หมดสัญญา ... ต่อสัญญาแล้ว")
-                              สัญญาจริง: ป้ายขั้นของสัญญา (ค่าเดียว) อยู่บนสุดของช่อง → คำอธิบายสั้น → เข้างานแล้ว x/y + แถบ
-                              (กดป้าย = พิมพ์หมายเหตุสถานะได้เหมือนเดิม · หมายเหตุที่พิมพ์ไว้ขึ้นเป็นบรรทัดรอง ไม่ทับป้ายอีก) */}
-                          {lifeOf(c) && !hideContractOnlyColumns ? (() => {
-                            const life = lifeOf(c);
-                            const note = (c.statusNote || "").trim();
+                          {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ด้วยดูรกๆ สีสันที่เลือกใช้") ป้ายพื้นส้ม + ตัวส้ม + ป้ายแดง แย่งกันเด่น
+                              → บรรทัดบนเป็นสถานะ (จุดสี + ตัวเข้ม กดเพื่อพิมพ์หมายเหตุ) ที่เหลือเป็นแถว "หัวข้อ – ค่า" แดงเฉพาะรอบที่ถึง/เลยกำหนด
+                              ⚠️ progressInfo ตัวเดียวกับไฟล์ Excel ที่ส่งออก กันตัวเลขบนจอกับในไฟล์ไม่ตรงกัน */}
+                          {(() => {
                             const info = progressInfo(c, countUsedRounds);
-                            const pct = info.total > 0 ? Math.min(100, (info.done / info.total) * 100) : 0;
-                            const barColor = info.done >= info.total && info.total > 0 ? C.teal : info.done > 0 ? C.blue : C.lineStrong;
-                            const miss = contractCompleteness(c).missing;
+                            if (hideContractOnlyColumns) {
+                              return (
+                                <Typography component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: info.color === C.faint || !info.color ? C.muted : info.color, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+                                  {c.isRealContract ? `เข้าแล้ว ${info.label}` : info.label}
+                                </Typography>
+                              );
+                            }
+                            // สัญญาจริงที่ข้อมูลครบ = ขั้นของสัญญา (ค่าเดียว) · นอกนั้น = ข้อความที่ระบบคำนวณ หรือหมายเหตุที่พิมพ์เอง
+                            const life = lifeOf(c);
+                            const sd = life ? null : statusDisplay(c);
+                            const note = life ? (c.statusNote || "").trim() : "";
+                            const label = life ? (life.k === "expired" ? `หมดอายุมา ${expiredFor(c)} · ยังไม่ต่อ` : life.label) : sd.kind === "none" ? "" : sd.label;
+                            const dot = life ? life.color : sd.auto?.color || sd.color;
+                            // "ข้อมูลไม่ครบ" เป็นคำเตือน ไม่ใช่สถานะของสัญญา — บอกเป็นบรรทัดเล็กท้ายช่องแทน (พิมพ์หมายเหตุสถานะได้ในกล่อง "แก้ไขข้อมูล")
+                            if (sd?.kind === "incomplete" && !(tableEditingCell?.key === c.key && tableEditingCell?.field === "statusNote")) return null;
                             return (
-                              <Stack spacing={0.5} alignItems="flex-start" sx={{ width: "100%", textAlign: "left", pb: 0.5 }}>
-                                <Stack direction="row" alignItems="center" gap={0.5} sx={{ maxWidth: "100%" }}>
+                              <Box sx={{ textAlign: "left" }}>
+                                <Box sx={{ display: "flex", alignItems: "center", gap: 0.5, minWidth: 0, "& > .MuiBox-root": { minWidth: 0 } }}>
                                   <EditableCell
                                     Wrapper={Box} align="left"
                                     editable={isAdminOrManager} columnKey="statusNote"
                                     editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "statusNote"}
                                     value={c.statusNote || ""} editValue={editValue} saving={editSaving}
                                     placeholder="พิมพ์หมายเหตุสถานะ"
-                                    title={[life.label, life.sub, isAdminOrManager ? "คลิกเพื่อพิมพ์หมายเหตุสถานะ" : ""].filter(Boolean).join("\n")}
-                                    formatDisplay={() => lifeBadge(life)}
+                                    title={[
+                                      sd?.kind === "note" ? "หมายเหตุที่พิมพ์เอง" : label || "ยังไม่มีสถานะ", life?.sub,
+                                      sd?.auto && `ระบบคำนวณจากวันสิ้นสุดสัญญาว่า: ${sd.auto.label}`,
+                                      isAdminOrManager ? "คลิกเพื่อพิมพ์หมายเหตุสถานะ (เว้นว่าง = ใช้ข้อความอัตโนมัติ)" : "",
+                                    ].filter(Boolean).join("\n")}
+                                    formatDisplay={() => (label ? (
+                                      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, maxWidth: "100%" }}>
+                                        <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: dot, flexShrink: 0 }} />
+                                        {/* ข้อความใช้สีของสถานะ ไม่ใช่ตัวเข้มแบบข้อมูลหลัก (ผู้ใช้: "ดูเผินๆ กลมกลืนกับข้อมูลหลัก") */}
+                                        <Box component="span" sx={{ fontWeight: FW.semi, color: life?.dark || sd?.auto?.color || sd?.color || C.ink, overflow: "hidden", textOverflow: "ellipsis" }}>{label}</Box>
+                                      </Box>
+                                    ) : <Dash />)}
                                     onStartEdit={() => beginEdit(c, "statusNote")}
                                     onCommit={(v) => commitEdit(c, v)}
                                     onCancel={cancelEdit}
                                   />
-                                  {miss.length > 0 && (
-                                    <Tooltip title={`ยังไม่ได้กรอก: ${miss.join(" · ")}`}>
-                                      <WarningAmber sx={{ fontSize: 15, color: C.amberDark, flexShrink: 0 }} />
-                                    </Tooltip>
-                                  )}
-                                </Stack>
-                                {life.sub && <Typography sx={{ fontSize: FS.xs, color: life.k === "active" ? C.muted : life.dark, fontWeight: FW.medium, lineHeight: 1.35 }}>{life.sub}</Typography>}
-                                {note && <Typography title={note} sx={{ fontSize: FS.xs, color: C.ink, lineHeight: 1.35, overflowWrap: "anywhere" }}>📝 {note}</Typography>}
-                                {info.total > 0 && (
-                                  <Box sx={{ width: "100%", maxWidth: 190, pt: 0.25 }}>
-                                    <Stack direction="row" alignItems="center" spacing={0.5}>
-                                      <Typography component="span" sx={{ fontSize: FS.xs, color: C.muted, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                                        เข้าแล้ว <Box component="span" sx={{ fontWeight: FW.bold, color: C.ink }}>{info.done}/{info.total}</Box> ครั้ง{info.year ? ` · ${info.year}` : ""}
-                                      </Typography>
-                                      {overdueInfo && (
-                                        <Tooltip title={`รอบล่าสุด ${thaiDateNumeric(overdueInfo.lastVisitDate)} — ต้องเข้ารอบถัดไปภายใน ${overdueInfo.intervalMonths} เดือน (ครบกำหนด ${thaiDateNumeric(overdueInfo.dueDate)}) · ${overdueInfo.label} ยังไม่ได้ลงแผนงานครั้งถัดไป`}>
-                                          <WarningAmber sx={{ fontSize: 14, color: overdueInfo.color, flexShrink: 0 }} />
-                                        </Tooltip>
-                                      )}
-                                    </Stack>
-                                    <Box sx={{ mt: 0.4, height: 5, borderRadius: 9, bgcolor: C.fill, overflow: "hidden" }}>
-                                      <Box sx={{ width: `${pct}%`, height: "100%", borderRadius: 9, bgcolor: barColor }} />
-                                    </Box>
-                                  </Box>
-                                )}
-                              </Stack>
+                                </Box>
+                                {life?.sub && <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.45, pl: 1.75 }}>{life.sub}</Typography>}
+                                {note && <Typography title={note} sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.45, overflowWrap: "anywhere" }}>หมายเหตุ: {note}</Typography>}
+                              </Box>
                             );
-                          })() : (
-                          <Stack direction="row" alignItems="center" justifyContent="center" sx={{ flexWrap: "wrap", columnGap: 0.6, rowGap: 0.4 }}>
-                            {/* ── บรรทัดบน: สถานะสัญญา — ระบบเติมข้อความให้อัตโนมัติ (หมดอายุ/ใกล้หมดอายุ/
-                                มีผลบังคับใช้ หรือ "ข้อมูลไม่ครบ" พร้อมบอกว่าขาดช่องไหน) และ "คลิกพิมพ์ทับได้"
-                                ตามที่ผู้ใช้ขอ — บางสถานะจริงในการทำงาน เช่น "รอลูกค้าเซ็นกลับ" ระบบไม่มีทาง
-                                เดาเองได้จากวันที่ในสัญญา ⚠️ ปล่อยช่องว่าง = กลับไปใช้ข้อความอัตโนมัติ */}
-                            {!hideContractOnlyColumns && (() => {
-                              const sd = statusDisplay(c);
-                              const hint = sd.missing.length > 0 ? `ยังไม่ได้กรอก: ${sd.missing.join(" · ")}` : "";
-                              return (
-                                <>
-                                <EditableCell
-                                  Wrapper={Box} align="center"
-                                  editable={isAdminOrManager} columnKey="statusNote"
-                                  editing={tableEditingCell?.key === c.key && tableEditingCell?.field === "statusNote"}
-                                  value={c.statusNote || ""} editValue={editValue} saving={editSaving}
-                                  placeholder="พิมพ์หมายเหตุสถานะ"
-                                  title={[
-                                    sd.kind === "note" ? "หมายเหตุที่พิมพ์เอง" : sd.label || "ยังไม่มีสถานะ",
-                                    hint,
-                                    isAdminOrManager ? "คลิกเพื่อพิมพ์แก้ไข (เว้นว่างเพื่อกลับไปใช้ข้อความอัตโนมัติ)" : "",
-                                  ].filter(Boolean).join("\n")}
-                                  formatDisplay={() => (sd.kind === "none" ? <Dash /> : (
-                                    <Stack direction="row" spacing={0.4} alignItems="center" justifyContent="center">
-                                      <Chip
-                                        label={sd.label} size="small"
-                                        sx={{
-                                          height: 20, maxWidth: "100%", fontSize: FS.micro, fontWeight: FW.semi,
-                                          bgcolor: sd.bg, color: sd.color,
-                                          "& .MuiChip-label": { px: 0.9, overflow: "hidden", textOverflow: "ellipsis" },
-                                        }}
-                                      />
-                                      {/* ⚠️ ยังเตือน "ข้อมูลไม่ครบ" ต่อแม้จะคำนวณสถานะได้แล้ว/พิมพ์หมายเหตุทับไว้ —
-                                          ช่องที่ขาดไม่ได้หายไปไหนเพราะมีคนพิมพ์หมายเหตุ ถ้าซ่อนตรงนี้จะกลายเป็น
-                                          ว่าการพิมพ์หมายเหตุ "กลบ" ของที่ยังไม่ได้กรอกไปเงียบๆ */}
-                                      {sd.missing.length > 0 && sd.kind !== "incomplete" && (
-                                        <Tooltip title={hint}>
-                                          <WarningAmber sx={{ fontSize: 14, color: C.amberDark }} />
-                                        </Tooltip>
-                                      )}
-                                      {/* จุดสีบอกสถานะจริงที่ระบบคำนวณได้ ตอนที่หมายเหตุพิมพ์เองบังข้อความไว้ */}
-                                      {sd.auto && (
-                                        <Tooltip title={`ระบบคำนวณจากวันสิ้นสุดสัญญาว่า: ${sd.auto.label}`}>
-                                          <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: sd.auto.color, flexShrink: 0 }} />
-                                        </Tooltip>
-                                      )}
-                                    </Stack>
-                                  ))}
-                                  onStartEdit={() => beginEdit(c, "statusNote")}
-                                  onCommit={(v) => commitEdit(c, v)}
-                                  onCancel={cancelEdit}
-                                />
-                                </>
-                              );
-                            })()}
-
-                            {/* ── บรรทัดล่าง: คืบหน้า (เสร็จ/ทั้งหมด) + จุดเตือนรอบเข้างานถัดไป
-                                ✅ ใช้ progressInfo (ฟังก์ชันกลาง) ตัวเดียวกับที่ไฟล์ Excel ที่ส่งออกใช้ กันตัวเลข
-                                บนจอกับในไฟล์ไม่ตรงกัน — ดูรายละเอียดตรรกะที่นิยามของ progressInfo ด้านบน */}
-                            {(() => {
-                              const info = progressInfo(c, countUsedRounds);
-                              return (
-                                <Stack direction="row" spacing={0.5} alignItems="center" justifyContent="center">
-                                  <Typography component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: info.color === C.faint || !info.color ? C.muted : info.color, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
-                                    {c.isRealContract ? `เข้าแล้ว ${info.label}` : info.label}
-                                  </Typography>
-                                  {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ไม่รก") เคยมีวงแดงกะพริบตรงนี้ — ซ้ำกับป้ายเลยกำหนดใต้ชื่อโครงการ จึงเอาออก */}
-                                </Stack>
-                              );
-                            })()}
-                          </Stack>
-                          )}
+                          })()}
                         </TableCell>
                       </>
                     ),
@@ -5816,7 +5638,7 @@ export default function ContractOverview() {
                           const shownVisits = visitCellExpanded ? roundVisits : roundVisits.slice(0, VISIT_CELL_PREVIEW);
                           const hiddenVisitCount = roundVisits.length - shownVisits.length;
                           return (
-                            <TableCell key={n} data-col-key={`visit_${n}`} align="center" sx={{ width: colVar(`visit_${n}`), overflow: "hidden" }}>
+                            <TableCell key={n} data-col-key={`visit_${n}`} align="center" sx={{ width: colVar(`visit_${n}`), overflow: "hidden", ...(roundUrgent && n === nextOpenRound && !roundVisits.length && !pendingDraft ? { bgcolor: alpha(C.red, 0.05) } : {}) }}>
                               {roundVisits.length > 0 ? (
                                 <Stack spacing={0.25} alignItems="center">
                                   {shownVisits.map((visit) => (
@@ -5951,15 +5773,7 @@ export default function ContractOverview() {
                                     <Tooltip title={chip.tip}>
                                       <Box
                                         {...chip.props}
-                                        sx={{
-                                          fontSize: FS.xs, color: C.blue, fontWeight: FW.semi, whiteSpace: "nowrap",
-                                          textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.4,
-                                          px: 0.9, py: 0.3, borderRadius: 1.5, bgcolor: C.white,
-                                          border: "1px dashed", borderColor: C.blueLine,
-                                          transition: "background-color 0.15s ease, border-color 0.15s ease",
-                                          "&:hover": { bgcolor: C.blueSoft, borderColor: C.blueMid },
-                                          ...(chip.props.sx || {}),
-                                        }}
+                                        sx={{ ...visitAddSx(), ...(chip.props.sx || {}) }}
                                       >
                                         {chip.label}
                                       </Box>
@@ -5973,25 +5787,20 @@ export default function ContractOverview() {
                                 // ถ้าถึง/เลยกำหนดรอบถัดไปแล้วด้วย (overdueInfo) ให้พื้นหลังปุ่มทึบแดงเห็นชัดแม้เป็น
                                 // ภาพนิ่ง (ของเดิมแค่เปลี่ยนสีไอคอน ซึ่งเป็นสีแดงเดียวกับปุ่มปกติอยู่แล้ว มองไม่ออก
                                 // ว่าต่างกันตรงไหน) + จุดแจ้งเตือนมุมขวาบนกะพริบเบาๆ เสริมอีกชั้น
-                                <Tooltip title={overdueInfo ? `${overdueInfo.label} — กดเพื่อเพิ่มครั้งที่ ${n}` : `เพิ่มครั้งที่ ${n}`}>
-                                  <Badge
-                                    color={overdueInfo?.state === "due_soon" ? "warning" : "error"}
-                                    variant="dot" invisible
+                                <Tooltip title={overdueInfo ? `${overdueInfo.label} — กดเพื่อเพิ่มครั้งที่ ${n}` : `เพิ่มครั้งที่ ${n}`}><Box sx={{ display: "inline-block", textAlign: "center" }}>
+                                  {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ใช้งานง่าย ดูง่าย") ไอคอนล้วน → ปุ่มมีคำบอก หน้าตาเดียวกับ "+ ลงครั้งที่ 1" */}
+                                  <Box
+                                    component="button" type="button" onClick={() => openAddVisitDialog(c)}
+                                    sx={visitAddSx(overdueInfo?.color, roundUrgent)}
                                   >
-                                    <IconButton
-                                      size="small" onClick={() => openAddVisitDialog(c)}
-                                      // ⚠️ พื้นทึบเฉพาะตอนเลยกำหนดจริง — สีส้มใช้แค่ย้อมตัวไอคอน ไม่ทำเป็นปุ่มทึบ
-                                      // เพราะปุ่มทึบคือ "ต้องกดเดี๋ยวนี้" ซึ่งยังไม่ใช่สำหรับรอบที่จะถึงเดือนหน้า
-                                      // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ไม่รก") วงแดงทึบ + จุดกะพริบ → พื้นอ่อนสีเดียวกับป้ายเลยกำหนด
-                                      sx={overdueInfo ? {
-                                        color: overdueInfo.color, bgcolor: alpha(overdueInfo.color, 0.1),
-                                        "&:hover": { bgcolor: alpha(overdueInfo.color, 0.18) },
-                                      } : { color: ACCENT }}
-                                    >
-                                      <PlaylistAdd fontSize="small" />
-                                    </IconButton>
-                                  </Badge>
-                                </Tooltip>
+                                    + ลงครั้งที่ {n}
+                                  </Box>
+                                  {roundUrgent && (
+                                    <Typography sx={{ mt: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.redDark, lineHeight: 1.3 }}>
+                                      {overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : "ถึงรอบเดือนนี้"}
+                                    </Typography>
+                                  )}
+                                </Box></Tooltip>
                               ) : (
                                 <Dash />
                               )}
@@ -6039,13 +5848,13 @@ export default function ContractOverview() {
                       </>
                     ),
                   })}
-                  <TableCell align="center" sx={{ width: colWidth("actions"), px: 0.5 }}>
+                  <TableCell className={isAdminOrManager ? "co-more-cell" : undefined} align="right" sx={{ width: useMobileTable ? colWidth("actions") : "auto", px: 0.5 }}>
                     {/* ✅ ท้ายแถว = เมนู ⋮ ปุ่มเดียว รวมทุกคำสั่ง (แก้ไขข้อมูลอยู่บนสุด) — ผู้ใช้ขอไม่ให้มีปุ่มแก้ไขด้านนอก
                         เดิมไอคอนเทาเรียงกัน 2-3 ตัว (ประวัติ/ลบ/จัดหมวดหมู่) ไม่มีชื่อกำกับ ต้องชี้ทีละอันถึงจะรู้ว่าคืออะไร
                         และปุ่มลบวางติดปุ่มอื่นเสี่ยงกดพลาด — ตอนนี้ลบอยู่ท้ายเมนู สีแดง แยกด้วยเส้นคั่น
                         ✅ ช่างดูอย่างเดียว — ไม่มีปุ่มแก้ไข/เมนูเลย */}
                     {isAdminOrManager && (
-                      <Stack direction="row" alignItems="center" justifyContent="center" gap={0.25}>
+                      <Stack direction="row" alignItems="center" justifyContent="flex-end" gap={0.25}>
                         <Tooltip title="คำสั่งเพิ่มเติม">
                           <IconButton
                             size="small" onClick={(e) => rowMenuRef.current?.open(e.currentTarget, c)} aria-label="คำสั่งเพิ่มเติม"
@@ -6065,7 +5874,7 @@ export default function ContractOverview() {
   // เงื่อนไขคุมแล้ว และ roundTeamEdit เริ่มต้นเป็น null → TypeError ตั้งแต่ render แรก
   // ⚠️ ทุก dep ที่เป็นการเข้าถึงสมาชิกของ state ที่มีโอกาสเป็น null ต้องใช้ ?. เสมอ
   // eslint-disable-next-line react-hooks/exhaustive-deps -- renewWidget สร้างใหม่ทุก render · ผูกกับ renewalOf แทน
-  }, [rowNoBase, renewalOf, contractDocFlags, scopeDocFlags, rowEditorKey, renderColumns, responsibleDisplay, beginEdit, beginRoundTeamEdit, canEditBasicField, canEditField, canEditRoundTeam, colWidth, commitEdit, commitRoundTeamEdit, editSaving, editValue, tableEditingCell?.field, tableEditingCell?.key, expandedVisitCells, handleDetachRound, handleOpenBilling, handleOpenDocs, hideContractOnlyColumns, isAdminOrManager, pendingDraftChip, roundTeamEdit?.value, roundTeamEdit?.visitId, roundTeamSaving, selectedIds, showCheckboxes, systemOptions, teamOptions, titleOptions, useMobileTable, visitColumns]);
+  }, [rowNoBase, renewalOf, contractDocFlags, scopeDocFlags, rowEditorKey, renderColumns, responsibleDisplay, beginEdit, beginRoundTeamEdit, canEditBasicField, canEditField, canEditRoundTeam, colWidth, commitEdit, commitRoundTeamEdit, editSaving, editValue, tableEditingCell?.field, tableEditingCell?.key, expandedVisitCells, handleDetachRound, handleOpenBilling, handleOpenDocs, hideContractOnlyColumns, isAdminOrManager, pendingDraftChip, roundTeamEdit?.value, roundTeamEdit?.visitId, roundTeamSaving, selectedIds, showCheckboxes, systemOptions, teamOptions, titleOptions, useMobileTable, visibleCols, visitColumns]);
   // ✅ ตัววาดแถวก็เลื่อนไปเบื้องหลังด้วย (สลับแท็บ/หมวดทำให้คอลัมน์เปลี่ยน = ตัววาดใหม่) — รอบด่วนใช้แถวเดิมที่วาดไว้แล้ว
   //    ⚠️ ยกเว้นตอนกำลังแก้ไขช่องในตาราง: ต้องใช้ตัววาดล่าสุดทันที ไม่งั้นค่าที่พิมพ์จะตามไม่ทัน
   const deferredRenderRow = useDeferredValue(renderTableRow);
@@ -6255,7 +6064,45 @@ export default function ContractOverview() {
   // และ .contentArea (ได้ class .blur-content ที่ใส่ filter จริงตอนเปิดเมนูมือถือ) พอโดนตัวใดตัวหนึ่ง
   // จับ แถบก็จะไปยึดกับกล่องนั้นแทนแล้วหลุดออกนอกพื้นที่ที่มองเห็นไปเลย
   // ⚠️ ตัวเลขมาจาก jobValueSummary ตัวเดียวกับฝั่งเดสก์ท็อปเป๊ะ ไม่ได้คำนวณซ้ำอีกชุด
-  const renderMobileSummaryBar = () => (
+  /**
+   * 💰 ยอดรวมเหนือตาราง (จอคอม) — รวมทุกหน้าตามตัวกรอง
+   *    🔁 (22 ธ.ค. 2569 ผู้ใช้: "สรุปยอดของงาน ให้เอามาไว้หัวตารางแทน ปรับแต่งให้ดูง่าย และไม่รก")
+   *    แถบขาวบางแถบเดียว: จำนวนรายการ | ยอดต่างๆ | ปุ่มเรียง/คอลัมน์ — บรรทัดเดียว
+   *    ⚠️ ลองแล้วไม่ผ่าน: การ์ดพื้นสีแยกยอด + ไอคอน ("ยังดูรก ไม่ลงตัว") · การ์ดขาวตัวเล็กติดหัวตาราง ("ไปกลมกลืนกับข้อมูลในตาราง") · แผงใหญ่สองชั้น ("มันดูใหญ่กินที่เกินไป")
+   *    สีอยู่ที่ตัวเลขอย่างเดียว (มูลค่า=น้ำเงิน · วางบิล=ม่วง · รับแล้ว=เขียว · ค้างรับ=ส้ม) · คำเตือนอยู่ข้างยอดที่มันเกี่ยว รายละเอียดเมื่อชี้
+   */
+  const totalStats = () => {
+    const { total, missingCount } = jobValueSummary;
+    const b = billingSummary;
+    const scope = `รวมทุกหน้า${summaryScopeLabels.length ? ` · ${summaryScopeLabels.join(" · ")}` : ""}`;
+    const n = (v) => v.toLocaleString();
+    const stats = [
+      { label: "มูลค่ารวม", value: total, color: C.blueDark, note: missingCount ? `ขาด ${n(missingCount)}` : "", noteColor: C.amberDark,
+        tip: missingCount ? `ยังไม่ระบุมูลค่า ${n(missingCount)} รายการ — ยอดรวมนับเฉพาะที่ใส่แล้ว · ${scope}` : scope },
+      ...(commissionSummary.total > 0 ? [{ label: "ค่าคอมลูกค้า", value: commissionSummary.total, color: C.tealDark, note: total > 0 ? `${((commissionSummary.total / total) * 100).toFixed(2)}%` : "", tip: `เทียบกับมูลค่างาน · ${scope}` }] : []),
+      ...(b.net > 0 ? [
+        { label: "วางบิลแล้ว", value: b.net, color: C.purple, note: b.notInvoicedRows ? `เหลือ ${n(b.notInvoicedRows)}` : "", tip: b.notInvoicedRows ? `ยังวางบิลไม่ครบ ${n(b.notInvoicedRows)} รายการ · ${scope}` : scope },
+        { label: "รับเงินแล้ว", value: b.paid, color: C.greenDark, tip: scope },
+        { label: "ค้างรับ", value: b.outstanding, color: C.orange, note: b.overdueRows ? `เลยกำหนด ${n(b.overdueRows)}` : "", noteColor: C.red,
+          tip: b.overdueRows ? `เลยกำหนดชำระ ${n(b.overdueRows)} รายการ · ${scope}` : scope },
+      ] : []),
+    ];
+    return { stats, scope };
+  };
+  const tableTotals = () => totalStats().stats.map((x) => (
+      <Tooltip key={x.label} title={x.tip} arrow>
+        <Box sx={{ display: "inline-flex", alignItems: "baseline", gap: { xs: 0.5, xl: 0.75 }, px: { xs: 1, xl: 2 }, borderLeft: `1px solid ${C.line}`, whiteSpace: "nowrap", lineHeight: "24px", cursor: "default" }}>
+          <Box component="span" sx={{ fontSize: { xs: FS.sm, xl: FS.base }, fontWeight: FW.medium, color: C.sub }}>{x.label}</Box>
+          <Box component="span" sx={{ fontSize: { xs: FS.base, xl: FS.md }, fontWeight: FW.bold, color: x.color, fontVariantNumeric: "tabular-nums" }}>{formatBaht(Math.round(x.value))}</Box>
+          {x.note && <Box component="span" sx={{ fontSize: { xs: FS.xs, xl: FS.sm }, fontWeight: FW.medium, color: x.noteColor || C.muted }}>{x.note}</Box>}
+        </Box>
+      </Tooltip>
+  ));
+
+  /** 📱 แถบยอดรวมท้ายจอ — บรรทัดเดียว: มูลค่ารวม · แตะ = กางยอดวางบิล/รับเงิน/ค้างรับ (คำ สี และตัวเลขชุดเดียวกับแถบบนคอม) */
+  const renderMobileSummaryBar = () => {
+    const { stats: [main, ...rest], scope } = totalStats();
+    return (
     <Portal>
       <Paper
         elevation={0}
@@ -6266,73 +6113,36 @@ export default function ContractOverview() {
           zIndex: 1200,
           borderRadius: 0, borderTop: `1px solid ${BORDER_MAIN}`,
           bgcolor: C.white, boxShadow: "0 -2px 12px rgba(15,23,42,0.1)",
-          px: 2, pt: 1.25, pb: 1.5,
+          px: 2, py: 0.5,
         }}
       >
-        {/* ✅ แตะที่แถบเพื่อกาง/ย่อรายละเอียด — แถบตรึงต้องเตี้ยที่สุดเท่าที่จะทำได้ (มันกินพื้นที่จอ
-            ตลอดเวลา) จึงโชว์แค่ยอดรวมกับจำนวนรายการก่อน ส่วนคำเตือน/ขอบเขตตัวกรองพับไว้ให้กดดู */}
-        <Stack
-          direction="row" alignItems="center" spacing={1}
-          onClick={() => setSummaryBarOpen((o) => !o)}
-          sx={{ cursor: "pointer", userSelect: "none" }}
-        >
-          <Box sx={{ minWidth: 0, flex: 1 }}>
-            <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi, display: "block", lineHeight: 1.3 }}>
-              รวมมูลค่างานทั้งหมด
-            </Typography>
-            <Typography variant="caption" sx={{ color: "text.disabled" }}>
-              {jobValueSummary.filledCount.toLocaleString()}/{jobValueSummary.rowCount.toLocaleString()} รายการ · ทุกหน้า
-            </Typography>
-          </Box>
-          {/* ✅ เตือนแบบย่อตอนพับอยู่ — ถ้ายอดยังไม่ครบต้องรู้ตั้งแต่ยังไม่ได้กางดู ไม่งั้นเอายอดไปใช้ผิด */}
-          {jobValueSummary.missingCount > 0 && !summaryBarOpen && (
-            <Tooltip title={`ยังไม่ได้กรอกมูลค่า ${jobValueSummary.missingCount} รายการ`}>
-              <WarningAmber sx={{ fontSize: 18, color: C.amberDark, flexShrink: 0 }} />
-            </Tooltip>
-          )}
-          <Stack spacing={0} alignItems="flex-end">
-            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: ACCENT, whiteSpace: "nowrap", letterSpacing: "-0.01em" }}>
-              {formatBaht(jobValueSummary.total)}
-            </Typography>
-            {/* ✅ ยอดรวมค่าคอมอยู่ใต้ยอดมูลค่างานในแถบเดียวกัน — บนมือถือไม่มีแถวสรุปท้ายตารางให้อ่าน
-                ⚠️ โผล่เฉพาะตอนมีค่าคอมจริง ไม่งั้นแถบนี้จะมี ฿0 ห้อยอยู่ตลอดเวลาโดยไม่มีความหมาย */}
-            {commissionSummary.total > 0 && (
-              <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: C.tealDark, whiteSpace: "nowrap" }}>
-                คอม {formatBaht(commissionSummary.total)}
-              </Typography>
-            )}
-          </Stack>
-          {summaryBarOpen ? <ExpandMore sx={{ fontSize: 20, color: TEXT_SUB }} /> : <ExpandLess sx={{ fontSize: 20, color: TEXT_SUB }} />}
-        </Stack>
+        <ButtonBase onClick={() => setSummaryBarOpen((o) => !o)} aria-expanded={summaryBarOpen} disableRipple
+          sx={{ width: "100%", height: 42, display: "flex", alignItems: "center", gap: 1, fontFamily: "inherit", textAlign: "left" }}>
+          <Box component="span" sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: C.sub }}>{main.label}</Box>
+          {/* ยอดยังไม่ครบต้องรู้ตั้งแต่ยังไม่กาง ไม่งั้นเอายอดไปใช้ผิด */}
+          <Box component="span" sx={{ flex: 1, minWidth: 0, fontSize: FS.xs, fontWeight: FW.medium, color: main.noteColor }}>{main.note}</Box>
+          <Box component="span" sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: main.color, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{formatBaht(Math.round(main.value))}</Box>
+          {summaryBarOpen ? <ExpandMore sx={{ fontSize: 20, color: C.muted }} /> : <ExpandLess sx={{ fontSize: 20, color: C.muted }} />}
+        </ButtonBase>
 
         <Collapse in={summaryBarOpen}>
-          {jobValueSummary.missingCount > 0 && (
-            <Typography
-              variant="caption"
-              sx={{ mt: 1, display: "flex", alignItems: "center", gap: 0.5, color: C.amberDark, fontWeight: FW.semi }}
-            >
-              <WarningAmber sx={{ fontSize: 13 }} />
-              ยังไม่ได้กรอกมูลค่า {jobValueSummary.missingCount} รายการ — ยอดนี้เป็นยอดเท่าที่กรอกแล้ว
-            </Typography>
-          )}
-          {/* ✅ แจกแจงขอบเขตของยอดรวม (แท็บ + ตัวกรอง + คำค้นหา) เหมือนฝั่งเดสก์ท็อป — กันตีความยอด
-              ผิดว่าเป็นยอดทั้งระบบ ทั้งที่จริงถูกกรองอยู่ */}
-          <Stack direction="row" spacing={0.5} sx={{ mt: 1, flexWrap: "wrap", rowGap: 0.5 }}>
-            {summaryScopeLabels.map((label) => (
-              <Chip
-                key={label} size="small" variant="outlined" label={label}
-                sx={{
-                  height: 19, fontSize: FS.micro, fontWeight: FW.semi, maxWidth: "100%",
-                  color: "text.secondary", borderColor: alpha(C.ink, 0.18),
-                  "& .MuiChip-label": { px: 0.75, overflow: "hidden", textOverflow: "ellipsis" },
-                }}
-              />
+          <Box sx={{ pt: 0.75, pb: 1, pr: 3.5, borderTop: `1px solid ${C.fill}` }}>
+            {rest.map((x) => (
+              <Stack key={x.label} direction="row" alignItems="baseline" gap={1} sx={{ py: 0.4 }}>
+                <Typography sx={{ fontSize: FS.sm, color: C.sub }}>{x.label}</Typography>
+                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.xs, color: x.noteColor || C.muted }}>{x.note}</Typography>
+                <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: x.color, fontVariantNumeric: "tabular-nums" }}>{formatBaht(Math.round(x.value))}</Typography>
+              </Stack>
             ))}
-          </Stack>
+            <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: C.muted, lineHeight: 1.5 }}>
+              {main.note ? `ยังไม่ระบุมูลค่า ${jobValueSummary.missingCount.toLocaleString()} รายการ — นับเฉพาะที่ใส่แล้ว · ` : ""}{scope}
+            </Typography>
+          </Box>
         </Collapse>
       </Paper>
     </Portal>
-  );
+    );
+  };
 
   // ── การ์ดสำหรับจอมือถือ (isMobile) ──────────────────────────────────────────
   // ✅ ตารางเดิม (20 กว่าคอลัมน์) ต้องเลื่อนซ้าย-ขวาหลายรอบกว่าจะเห็นข้อมูลครบบนจอแคบ — จัดเรียงข้อมูล
@@ -6342,11 +6152,7 @@ export default function ContractOverview() {
   // 🔁 (10 พ.ย. 2569 ผู้ใช้: "ให้ทำแบบการ์ดเปิดแทนการเลื่อนลงดูข้อมูลแบบเดิม")
   //    รายการ = การ์ดสรุปอย่างเดียว · กด "รายละเอียด" = เปิดการ์ดรายละเอียดเต็มจอ (sheet) แทนการกางยาวในรายการ
   const renderMobileCard = (c, { sheet = false } = {}) => {
-    const nextOpenRound = c.isRealContract
-      ? countUsedRounds(c.visits.filter((v) => !v.unscheduled)) + 1
-      : null;
     const overdueInfo = nextVisitOverdueInfo(c);
-    const isRoundsExpanded = expandedRounds.has(c.key);
     const latestVisit = c.visits
       .filter((v) => !v.unscheduled)
       .sort((a, b) => new Date(b.start || b.date) - new Date(a.start || a.date))[0];
@@ -6358,10 +6164,6 @@ export default function ContractOverview() {
       onCancel: cancelEdit,
     });
     const jobTypeLabel = c.isRealContract ? "งานสัญญา/รายปี" : c.isConfirmedGeneral ? "งานทั่วไป" : c.isConfirmedProject ? "งานโปรเจค" : "ยังไม่จัดกลุ่ม";
-    // ⚠️ งานสัญญาใช้สีคราม ไม่ใช่สีแดงแบรนด์ — ป้ายนี้เป็น "หมวดหมู่ของงาน" (ข้อมูลอ้างอิงเฉยๆ) แต่ป้าย
-    // ที่วางติดกันข้างล่างคือ "สถานะสัญญา" ซึ่งแดงจริงตอนหมดอายุ/ใกล้หมดอายุ ถ้าหมวดหมู่แดงด้วยจะเห็น
-    // ป้ายแดง 2 อันซ้อนกันแล้วแยกไม่ออกว่าอันไหนคือคำเตือนที่ต้องรีบจัดการ (ปัญหา "สีกลบกันเอง")
-    const jobTypeColor = c.isRealContract ? C.purple : c.isConfirmedGeneral ? C.green : c.isConfirmedProject ? C.blue : C.faint;
 
     // ✅ งานทั่วไป/งานโปรเจค (ไม่ใช่สัญญาจริง) เปลี่ยนจาก "คืบหน้า" (X/Y เฉยๆ) เป็น "สถานะงาน" จริง
     // อิงจาก event ตรงๆ (ดู jobStatusInfo) — สัญญาจริงยังคงโชว์ "X/Y ครั้ง" แบบเดิมทุกประการตามที่ยืนยัน
@@ -6372,369 +6174,191 @@ export default function ContractOverview() {
     const { label: progressLabel, color: progressColor } = progressInfo(c, countUsedRounds);
 
 
-    // ✅ (5 ต.ค. 2569) ผู้ใช้: "ภาพรวมงานในมือถือ ดูข้อมูลยาก จัดวางไม่สวย ไม่มืออาชีพ"
-    //    เดิม: ป้าย 3 อันซ้อนแนวตั้งทางขวาเบียดชื่อโครงการ · ปุ่มแผนที่เต็มความกว้างทุกใบ · กล่องสรุป 3 ช่อง
-    //    ใหม่ (อ่านจากบนลงล่างทีเดียวจบ):
-    //      ชื่อโครงการ ............................ มูลค่างาน
-    //      บริษัท
-    //      ประเภทงาน · ระบบ
-    //      ● สถานะสัญญา · หมวดงาน · แผนก · (วางบิล)
-    //      ─────────────────────────────────────────
-    //      ความคืบหน้า [แถบ] 2/2 ครั้ง · ล่าสุด …        📍  รายละเอียด ˅
-    //    แถบสีซ้ายของการ์ด = สีสถานะสัญญา (กวาดตาหาใบที่หมดอายุ/ใกล้หมดได้ทันที)
     const sd = statusDisplay(c);
     const life = lifeOf(c);
     const bs = contractBillingSummary(c.visits);
-    const edge = life ? life.color : sd.kind === "none" ? BORDER_MAIN : sd.color;
-    const tag = (label, color, bg) => (
-      <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 22, px: 0.9, borderRadius: 999, fontSize: FS.micro, fontWeight: FW.bold, whiteSpace: "nowrap", color, bgcolor: bg || alpha(color, 0.1) }}>
-        {label}
-      </Box>
-    );
     const progressNums = String(progressLabel).match(/(\d+)\s*\/\s*(\d+)/);
     const pct = progressNums && Number(progressNums[2]) > 0 ? Math.min(100, (Number(progressNums[1]) / Number(progressNums[2])) * 100) : null;
 
-    // 🔁 (10 พ.ย. 2569 ผู้ใช้: "หน้าแรกไม่ควรให้กดแก้ข้อมูลเลย ให้กดเข้าไปแก้ข้างในแทน" · "จัดวางให้ลงตัว")
-    //    รายการ = การ์ดดูอย่างเดียว แตะที่ไหนก็ได้ = เปิดการ์ดรายละเอียด · แก้ไขได้เฉพาะในการ์ดรายละเอียด (sheet)
-    //    การ์ดสรุป: ชื่องาน + ป้ายสถานะ (มุมขวา) → ตัวเลขหลัก 2 ช่อง → ผู้รับผิดชอบ → สิ่งที่ต้องทำ → ล่าสุด
-    const ed = (can) => sheet && Boolean(can);
-    const openSheet = () => { if (!sheet) openRowEditor(c); };
     const [progMain, ...progRest] = String(progressLabel).split(" · ");
-    const canEditResp = ed(isAdminOrManager && canEditField(c, "responsiblePerson"));
+    const canEditResp = sheet && Boolean(isAdminOrManager && canEditField(c, "responsiblePerson"));
     const respFp = fp("responsiblePerson");
-    const statLabelSx = { fontSize: FS.sm, color: TEXT_SUB };
-    const summaryCard = (
-      <Paper key={c.key} data-row-key={sheet ? undefined : c.key} variant="outlined" onClick={sheet ? undefined : openSheet}
-        {...(!sheet && isAdminOrManager ? longPressProps((el) => rowMenuRef.current?.open(el, c)) : {})}
-        sx={{ position: "relative", overflow: "hidden", borderRadius: "18px", border: 0, boxShadow: SOFT_SHADOW,
-          ...(sheet ? {} : { cursor: "pointer", transition: "border-color .15s, box-shadow .15s", "&:active": { bgcolor: C.surface } }),
-          ...(!sheet && isAdminOrManager ? LONG_PRESS_SX : {}) }}>
+    // สิ่งที่ต้องทำ: เรื่องละแถว ข้อความซ้าย ปุ่มขวา (ปุ่มกดได้ ไม่เปิดการ์ด) — ชุดเดียวกันทั้งการ์ดและหน้ารายละเอียด
+    const renewRow = renewWidget(c, { block: true });
+    const todoRows = [
+      overdueInfo && <RoundDueBadge key="due" info={overdueInfo} compact={!sheet} onAdd={isAdminOrManager ? () => openAddVisitDialog(c) : undefined} />,
+      renewRow && <Box key="renew">{renewRow}</Box>,
+      !sheet && bs?.state === "overdue" && (
+        <Typography key="bill" noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.red }}>{bs.overdueDays > 0 ? `เลยกำหนดชำระ ${bs.overdueDays} วัน` : bs.label}</Typography>
+      ),
+    ].filter(Boolean);
 
-        {/* ชื่องาน + ป้ายสถานะ */}
-        <Box sx={{ px: 2, pt: 2 }}>
-          <Stack direction="row" alignItems="flex-start" gap={1}>
-            {showCheckboxes && !sheet && isSelectableForMerge(c) && (
-              <Checkbox
-                size="small" checked={selectedIds.has(c.key)} onChange={() => toggleSelect(c)} onClick={(e) => e.stopPropagation()}
-                sx={{ p: 0.5, mt: -0.5, "&.Mui-checked": { color: ACCENT } }}
-              />
-            )}
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <EditableCell
-                Wrapper={Box} editable={false} value={c.site} width="100%" noClip
-                formatDisplay={(v) => <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.35, color: C.ink, overflowWrap: "anywhere" }}>{v || <Dash />}</Typography>}
-                {...fp("site")}
-              />
-              {/* 🔁 (7 ธ.ค. 2569) ไม่มีบริษัท = ไม่ต้องขึ้นบรรทัด "ไม่ระบุบริษัท" (รก) — แก้ได้ในแท็บ "แก้ไขข้อมูล" */}
-              {c.company && c.company !== "-" && (
-                <EditableCell
-                  Wrapper={Box} editable={false} value={c.company} width="100%"
-                  formatDisplay={(v) => <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.45 }}>{v}</Typography>}
-                  {...fp("company")}
-                />
-              )}
-              <Stack direction="row" alignItems="center" spacing={0.5} sx={{ mt: 0.15, minWidth: 0 }}>
-                <Box sx={{ minWidth: 0, maxWidth: "45%" }}>
-                  <EditableCell
-                    Wrapper={Box} width="100%" editable={false} editType="autocomplete" editOptions={titleOptions}
-                    value={c.title} title={c.title}
-                    formatDisplay={(v) => <Typography component="span" noWrap sx={{ display: "block", fontSize: FS.sm, fontWeight: FW.semi, color: C.text }}>{v || <Dash />}</Typography>}
-                    {...fp("title")}
-                  />
-                </Box>
-                <Typography sx={{ color: C.lineStrong, flexShrink: 0, fontSize: FS.sm }}>·</Typography>
-                <Box sx={{ minWidth: 0, flex: 1 }}>
-                  <EditableCell
-                    Wrapper={Box} width="100%" editable={false} editType="autocomplete" editOptions={systemOptions}
-                    value={c.system} title={c.system}
-                    formatDisplay={(v) => <Typography component="span" noWrap sx={{ display: "block", fontSize: FS.sm, color: v ? C.sub : undefined }}>{v || <Dash />}</Typography>}
-                    {...fp("system")}
-                  />
-                </Box>
-                <ContractBundleTag c={c} /><NewContractTag c={c} />
-              </Stack>
-            </Box>
-            {life ? (
-              <Box sx={{ flexShrink: 0, maxWidth: "48%", display: "flex" }}>{lifeBadge(life)}</Box>
-            ) : sd.kind !== "none" && (
-              <Box component="span" title={sd.label} sx={{ flexShrink: 0, maxWidth: "44%", display: "inline-flex", alignItems: "center", gap: 0.5, height: 24, px: 1, borderRadius: 99, bgcolor: alpha(sd.color, 0.1), fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: sd.color }}>
-                <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: sd.color, flexShrink: 0 }} />
-                <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{sd.label}</Box>
-              </Box>
-            )}
-          </Stack>
-          {life?.sub && <Typography noWrap sx={{ mt: 0.5, fontSize: FS.xs, color: life.dark, fontWeight: FW.medium }}>{life.sub}</Typography>}
-          {(!c.isRealContract || (bs && bs.state !== "not_invoiced")) && (
-            <Stack direction="row" spacing={0.6} useFlexGap sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.6 }}>
-              {!c.isRealContract && tag(jobTypeLabel, jobTypeColor)}
-              {bs && bs.state !== "not_invoiced" && tag(bs.state === "overdue" && bs.overdueDays > 0 ? `เลยกำหนดชำระ ${bs.overdueDays} วัน` : bs.label, bs.color)}
-            </Stack>
-          )}
-        </Box>
-
-        {/* 🔁 (29 พ.ย. 2569 ผู้ใช้: "ข้อมูลส่วนบนจัดวางมั่ว ดูยาก และซ้ำกับข้างล่างในมูลค่า") ในหน้าแก้ไข: หัวการ์ดเหลือแถวสรุปบางๆ
-            ความคืบหน้า + เอกสารสัญญา (มูลค่า/VAT อยู่ในหมวด "มูลค่าสัญญา" ด้านล่าง · ชื่อ/ประเภท/ระบบ แก้ในฟอร์ม) */}
-        {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "อันไหนควรเล็ก ให้ใหญ่ ... ให้ดูง่าย") หัวการ์ดรายละเอียด: กล่องเทาอ่อนกล่องเดียว
-            เข้างานแล้ว x/y (ตัวใหญ่) + แถบเต็มความกว้าง · ปีสัญญา/เอกสารเป็นบรรทัดเล็กใต้แถบ */}
-        {sheet && (
-          <Box sx={{ mx: 2, mt: 1.25, px: 1.5, py: 1.1, borderRadius: "12px", bgcolor: C.surface }}>
-            <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap={1}>
-              <Typography sx={{ fontSize: FS.xs, color: C.muted, fontWeight: FW.medium }}>{c.isRealContract ? "เข้างานแล้ว" : "สถานะงาน"}</Typography>
-              {c.isRealContract && progRest.length > 0 && <Typography noWrap sx={{ fontSize: FS.xs, color: C.faint }}>ปีสัญญา {progRest.join(" · ")}</Typography>}
-            </Stack>
-            <Typography sx={{ mt: 0.25, fontSize: FS.lg, fontWeight: FW.bold, color: c.isRealContract ? C.ink : progressColor, lineHeight: 1.35, fontVariantNumeric: "tabular-nums" }}>
-              {c.isRealContract ? <>{progMain}<Box component="span" sx={{ ml: 0.5, fontSize: FS.sm, fontWeight: FW.medium, color: C.muted }}>ครั้ง</Box></> : progressLabel}
-            </Typography>
-            {pct !== null && (
-              <Box sx={{ mt: 0.6, height: 6, borderRadius: 9, bgcolor: C.white, overflow: "hidden" }}>
-                <Box sx={{ width: `${pct}%`, height: "100%", bgcolor: pct >= 100 ? C.teal : C.blue, borderRadius: 9 }} />
-              </Box>
-            )}
-            {c.isRealContract && (
-              <Stack direction="row" alignItems="center" sx={{ mt: 0.75, flexWrap: "wrap", columnGap: 0.75, rowGap: 0.4, "& > *": { mt: "0 !important" } }}>
-                <ContractDocChip flag={contractDocFlags.get(bundleKeyOf(c))} onOpen={() => setContractDocKey(c.key)} />
-                <ScopeDocChip flag={scopeDocFlags.get(bundleKeyOf(c))} onOpen={() => setScopeDocKey(c.key)} />
-                <ContractDocsChip contract={c} canEdit={isAdminOrManager} issued={Boolean(contractDocFlags.get(bundleKeyOf(c)) && !contractDocFlags.get(bundleKeyOf(c)).isDraft)} onOpen={() => setDocsContractKey(c.key)} />
-              </Stack>
-            )}
-          </Box>
-        )}
-        {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "การจัดวางส่วนแรกด้วย ให้ดูแล้วเข้าใจง่าย และชัดเจนสวยงาม")
-            กล่องตัวเลข 2 ช่องบนพื้นเทาอ่อน: มูลค่าสัญญา (VAT อยู่ในป้ายชื่อ ไม่เป็นชิปลอย) | เข้างานแล้ว x/y (ปีสัญญาอยู่ในป้ายชื่อ) + แถบ
-            ค่าที่ยังไม่มี = ข้อความสีส้มชัดๆ "ยังไม่ระบุ" แทนเลขจางๆ */}
-        {!sheet && (() => {
-          const vat = c.jobValueVatIncluded;
-          const vatTxt = !c.isRealContract ? "" : vat === true ? "รวม VAT" : vat === false ? "ก่อน VAT" : "ยังไม่ระบุ VAT";
-          const p = progressInfo(c, countUsedRounds);
-          const barPct = p.total > 0 ? Math.min(100, (p.done / p.total) * 100) : null;
-          const barColor = p.total > 0 && p.done >= p.total ? C.teal : C.blue;
-          // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "จัดวางรูปแบบแสดงผล หน้ามือถือใหม่ มันดูยาก ไม่เข้าใจ และไม่สวยงาม")
-          //    ตัวเลขใหญ่อยู่บน · ป้ายสั้นอยู่ใต้ตัวเลข (อ่านค่าก่อน) · ตัดปีสัญญาออกจากการ์ด (ดูในรายละเอียด)
-          const statLbl = (t, extra, warn) => (
-            <Typography noWrap sx={{ mt: 0.15, fontSize: FS.xs, color: C.muted }}>
-              {t}{extra ? <Box component="span" sx={{ color: warn ? C.amberDark : C.muted }}> · {extra}</Box> : null}
-            </Typography>
-          );
-          return (
-            <Box sx={{ mx: 2, mt: 1.25, display: "grid", gridTemplateColumns: "1fr 1fr", borderRadius: "12px", bgcolor: C.surface, overflow: "hidden" }}>
-              <Box sx={{ px: 1.5, py: 1.1, minWidth: 0 }}>
-                {hasMoney(c.jobValue)
-                  ? <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 }}>{formatBaht(c.jobValue)}</Typography>
-                  : <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.amberDark, lineHeight: 1.6 }}>ยังไม่ระบุ</Typography>}
-                {statLbl(c.isRealContract ? "มูลค่าสัญญา" : "มูลค่างาน", vatTxt, vat !== true && vat !== false)}
-              </Box>
-              <Box sx={{ px: 1.5, py: 1.1, minWidth: 0, borderLeft: `1px solid ${C.white}` }}>
-                {c.isRealContract && p.total > 0 ? (
-                  <>
-                    <Stack direction="row" alignItems="center" gap={1}>
-                      <Typography noWrap sx={{ flexShrink: 0, fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 }}>
-                        {p.done}<Box component="span" sx={{ color: C.faint, fontWeight: FW.semi }}>/{p.total}</Box>
-                        <Box component="span" sx={{ ml: 0.5, fontSize: FS.sm, fontWeight: FW.medium, color: C.muted }}>ครั้ง</Box>
-                      </Typography>
-                      <Box sx={{ flex: 1, height: 5, borderRadius: 9, bgcolor: C.white, overflow: "hidden" }}>
-                        <Box sx={{ width: `${barPct}%`, height: "100%", bgcolor: barColor, borderRadius: 9 }} />
-                      </Box>
-                    </Stack>
-                    {statLbl("เข้างานแล้ว")}
-                  </>
-                ) : (
-                  <>
-                    <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: progressColor, lineHeight: 1.6 }}>{progressLabel}</Typography>
-                    {statLbl(c.isRealContract ? "เข้างานแล้ว" : "สถานะงาน")}
-                  </>
-                )}
-              </Box>
-            </Box>
-          );
-        })()}
-
-        {/* ผู้รับผิดชอบ — การ์ดรายละเอียด (แก้ได้) · การ์ดในรายการแสดงที่แถวล่าง */}
-        {sheet && <Stack direction="row" alignItems="center" gap={1}
-          onClick={canEditResp && !respFp.editing ? (e) => { e.stopPropagation(); respFp.onStartEdit(); } : undefined}
-          sx={{ mx: 2, mt: 1, minHeight: 34, cursor: canEditResp ? "pointer" : "inherit" }}>
-          <Typography sx={{ ...statLabelSx, flexShrink: 0, width: 72 }}>ผู้รับผิดชอบ</Typography>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <EditableCell Wrapper={Box} width="100%" editable={canEditResp} editType="select" editOptions={teamOptions}
-              value={c.responsiblePerson} formatDisplay={responsibleDisplay} {...respFp} />
-          </Box>
-          {canEditResp && !respFp.editing && <EditHint />}
-        </Stack>}
-
-        {/* สิ่งที่ต้องทำ: เตือนรอบเข้างาน · ต่อสัญญา · เสร็จสิ้น (ปุ่มกดได้ — ไม่เปิดการ์ด) */}
-        {(overdueInfo || renewWidget(c, { block: true }) || doneChip(c)) && (
-          <Stack gap={0.9} onClick={(e) => e.stopPropagation()} sx={{ mx: 2, mt: 1.1 }}>
-            {overdueInfo && <RoundDueBadge info={overdueInfo} onAdd={isAdminOrManager ? () => openAddVisitDialog(c) : undefined} />}
-            {renewWidget(c, { block: true })}
-            {doneChip(c)}
-          </Stack>
-        )}
-
-        {/* ล่าสุด · แผนที่ · รายละเอียด */}
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.25, pl: 2, pr: 1.25, py: 1, borderTop: `1px solid ${C.fill}` }}>
-          {/* การ์ดในรายการ: ผู้รับผิดชอบ (รูป + ชื่อ) ซ้าย · เข้างานล่าสุดขวา · ⋮ คำสั่ง — แตะการ์ดที่ไหนก็ได้ = เปิดรายละเอียด */}
-          {!sheet && (
-            <Box sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", overflow: "hidden" }}>
-              {c.responsiblePerson ? responsibleDisplay(c.responsiblePerson)
-                : <Typography noWrap sx={{ fontSize: FS.sm, color: C.amberDark, fontWeight: FW.medium }}>ยังไม่มอบหมายผู้รับผิดชอบ</Typography>}
-            </Box>
-          )}
-          <Typography noWrap sx={{ ...(sheet ? { flex: 1 } : { flexShrink: 1, maxWidth: "45%", textAlign: "right" }), minWidth: 0, fontSize: FS.xs, color: TEXT_SUB }}>
-            {latestVisit ? `ล่าสุด ${formatEventDateRange(latestVisit)}${sheet && latestVisit.team ? ` · ${latestVisit.team}` : ""}` : sheet ? "ยังไม่ลงตารางจริง" : "ยังไม่เคยเข้างาน"}
-          </Typography>
-          {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ตรง map เขียนว่า ดู/แก้ไข จะเข้าใจว่าแก้แผนงาน") หมุดแผนที่มีป้าย "แผนที่" กำกับในการ์ดรายละเอียด
-              · การ์ดในรายการไม่มีหมุด (ไม่ให้ติดกับคำสั่งเปิดการ์ด) · คำสั่งเปิดการ์ด = "รายละเอียดสัญญา" */}
-          {sheet && (
-            <Stack direction="row" alignItems="center" spacing={0.25} onClick={(e) => e.stopPropagation()} sx={{ flexShrink: 0 }}>
-              <Typography sx={{ fontSize: FS.xs, color: C.muted }}>แผนที่หน้างาน</Typography>
-              <SiteMapLink company={c.company} site={c.site} canEdit={isAdminOrManager} compact />
-            </Stack>
-          )}
-          {!sheet && !isAdminOrManager && <ChevronRight sx={{ flexShrink: 0, fontSize: 20, color: C.faint }} />}
-          {/* ⋮ = เมนูคำสั่งเดียวกับบนคอม (ออกเอกสาร · ต่อสัญญา · ฯลฯ) — หรือกดค้างที่การ์ดก็ได้ */}
-          {!sheet && isAdminOrManager && (
-            <IconButton size="small" aria-label="คำสั่งเพิ่มเติม"
-              onClick={(e) => { e.stopPropagation(); rowMenuRef.current?.open(e.currentTarget, c); }}
-              sx={{ flexShrink: 0, width: 34, height: 34, color: C.muted, bgcolor: C.fill, "&:active": { bgcolor: C.line } }}>
-              <MoreVertIcon sx={{ fontSize: 19 }} />
-            </IconButton>
-          )}
-        </Stack>
-      </Paper>
-    );
-    if (!sheet) return summaryCard;
     /**
-     * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงการแสดงผลรายละเอียดสัญญาหน้ามือถือ จัดวางดูไม่เป็นระเบียบ รก ดูยาก" · "สีและปุ่มดูตัดกันไปหมด")
-     *   หัวการ์ดรายละเอียด (มือถือ) จัดเป็น 3 ชั้นที่อ่านจากบนลงล่าง:
-     *     1) ชื่อโครงการ · บริษัท · ประเภท/ระบบ ........ ป้ายสถานะ (สีเดียวที่มีความหมาย)
-     *     2) ตัวเลขหลัก 3 ช่องเท่ากัน: เข้างานแล้ว | มูลค่าสัญญา | ปีสัญญา (ป้ายบน ค่าล่าง ทุกช่องแบบเดียวกัน)
-     *     3) แถวข้อมูล ป้ายซ้าย–ค่าขวา ความกว้างเท่ากันทุกแถว: ผู้รับผิดชอบ · ระบบในสัญญา · เข้างานล่าสุด · แผนที่
-     *   ตัดป้ายเอกสารสีส้ม/ฟ้าออกจากหัวการ์ด (ซ้ำกับรายการ "เอกสาร" ด้านล่าง) · สิ่งที่ต้องทำอยู่ใต้สุดของหัวการ์ด
+     * การ์ดในรายการ — ดูอย่างเดียว แตะที่ไหนก็ได้ = เปิดรายละเอียด · กดค้าง = เมนูคำสั่ง (คำสั่งเดียวกันอยู่ในหน้ารายละเอียดด้วย จึงไม่มีปุ่ม ⋮)
+     * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ยังดูรก จัดวางมั่วๆ ปรับใหม่เลย ให้มีระเบียบ ดูง่ายขึ้น" · "อันไหนควรตัดก็ตัด เอาไปแสดงด้านในแทน")
+     *    ทุกใบเรียงเหมือนกัน และอยู่แนวเดียวกันทุกใบ ("จุดวางมันดูสะเปะสปะ"): เลขที่ · สถานะ | "ใหม่" → ชื่อโครงการ → ประเภท · ระบบ → ยอด · ครั้ง · ผู้รับผิดชอบ → สิ่งที่ต้องทำ | ปุ่ม
+     *    อยู่ด้านในแทน: บริษัท · VAT · แถบความคืบหน้า · เข้างานล่าสุด · เดือนที่ต้องเข้า · ป้ายวางบิล (ยกเว้นเลยกำหนดชำระ)
+     */
+    if (!sheet) {
+      const st = life || sd;
+      // สถานะขึ้นเมื่อบอกอะไรใหม่ — "กำลังดำเนินการ" ซ้ำกับแถบที่เลือก · หมดอายุ/ใกล้หมด บอกในแถว "ต่อสัญญา" แล้ว
+      const showStatus = life ? life.k !== "active" && !(renewRow && ["expired", "expiring"].includes(life.k)) : sd.kind !== "none";
+      const p = progressInfo(c, countUsedRounds);
+      const worth = Number(contractValueOf(c)) || 0;
+      return (
+        <Paper key={c.key} data-row-key={c.key} onClick={() => openRowEditor(c)}
+          {...(isAdminOrManager ? longPressProps((el) => rowMenuRef.current?.open(el, c)) : {})}
+          sx={{ px: 2, pt: 1.75, pb: todoRows.length ? 0.25 : 1.5, borderRadius: "18px", boxShadow: SOFT_SHADOW, cursor: "pointer", "&:active": { bgcolor: C.surface }, ...(isAdminOrManager ? LONG_PRESS_SX : {}) }}>
+          <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 22 }}>
+            {showCheckboxes && isSelectableForMerge(c) && (
+              <Checkbox size="small" checked={selectedIds.has(c.key)} onChange={() => toggleSelect(c)} onClick={(e) => e.stopPropagation()}
+                sx={{ p: 0.5, m: -0.5, "&.Mui-checked": { color: ACCENT } }} />
+            )}
+            <Typography noWrap sx={c.isRealContract ? { ...CONTRACT_NO_STYLE, fontSize: FS.sm } : { fontSize: FS.sm, color: C.muted }}>
+              {c.isRealContract ? c.contractNo || "ยังไม่มีเลขที่สัญญา" : jobTypeLabel}
+            </Typography>
+            {/* สถานะต่อท้ายเลขที่ (สีของสถานะ) · มุมขวาบน = "ใหม่" อย่างเดียว */}
+            {showStatus && <Typography noWrap title={st.label} sx={{ minWidth: 0, fontSize: FS.xs, fontWeight: FW.medium, color: st.dark || st.color }}>{st.label}</Typography>}
+            <NewContractTag c={c} sx={{ ml: "auto" }} />
+          </Stack>
+
+          <Typography sx={{ mt: 0.5, fontWeight: FW.semi, fontSize: FS.lg, lineHeight: 1.4, color: C.text, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+            {c.site || "ไม่ระบุโครงการ"}
+          </Typography>
+          <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.25, minWidth: 0 }}>
+            {/* ที่ไม่พอ = ย่อประเภทงานก่อน ชื่อระบบเห็นครบ (สัญญาหลายระบบแยกกันที่ชื่อระบบ) */}
+            <Box sx={{ minWidth: 0, display: "flex", fontSize: FS.sm, lineHeight: 1.6, color: C.sub, whiteSpace: "nowrap", "& > *": { overflow: "hidden", textOverflow: "ellipsis" } }}>
+              <Box component="span" sx={{ minWidth: 0, flex: "0 99999 auto" }}>{c.title || "ไม่ระบุประเภทงาน"}</Box>
+              {c.system && <Box component="span" sx={{ minWidth: 0, flex: "0 1 auto", whiteSpace: "pre" }}>{" · "}{c.system}</Box>}
+            </Box>
+            <ContractBundleTag c={c} />
+          </Stack>
+
+          {/* 3 ช่องกว้างคงที่ — ยอด/ครั้ง/ผู้รับผิดชอบ ตรงแนวกันทุกใบ */}
+          <Box sx={{ mt: 1.25, minHeight: 28, display: "grid", gridTemplateColumns: "minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1.2fr)", columnGap: 1, alignItems: "baseline" }}>
+            {worth > 0
+              ? <Typography noWrap sx={{ fontSize: FS.lg, lineHeight: 1.6, fontWeight: FW.semi, color: C.text, fontVariantNumeric: "tabular-nums" }}>{formatBaht(worth)}</Typography>
+              : <Typography noWrap sx={{ fontSize: FS.sm, lineHeight: 1.8, color: C.amberDark }}>ยังไม่ระบุมูลค่า</Typography>}
+            {c.isRealContract && p.total > 0 ? (
+              <Typography noWrap sx={{ fontSize: FS.md, lineHeight: 1.8, fontWeight: FW.medium, color: C.text, fontVariantNumeric: "tabular-nums" }}>
+                {p.done}/{p.total}<Box component="span" sx={{ ml: 0.5, fontSize: FS.sm, fontWeight: FW.regular, color: C.muted }}>ครั้ง</Box>
+              </Typography>
+            ) : <Typography noWrap sx={{ fontSize: FS.sm, lineHeight: 1.8, fontWeight: FW.semi, color: progressColor }}>{progressLabel}</Typography>}
+            <Box sx={{ alignSelf: "center", minWidth: 0, display: "flex", justifyContent: "flex-end", overflow: "hidden" }}>
+              {c.responsiblePerson ? responsibleDisplay(c.responsiblePerson)
+                : <Typography noWrap sx={{ fontSize: FS.sm, lineHeight: 1.8, color: C.amberDark }}>ยังไม่มอบหมาย</Typography>}
+            </Box>
+          </Box>
+
+          {todoRows.length > 0 && <Stack onClick={(e) => e.stopPropagation()} sx={{ mt: 1.25, ...TODO_LIST_SX }}>{todoRows}</Stack>}
+        </Paper>
+      );
+    }
+    /**
+     * 📱 หัวการ์ดรายละเอียด (มือถือ) — เห็นจบในจอเดียว
+     * 🔁 (23 ธ.ค. 2569 ผู้ใช้: แถวป้าย–ค่ายาวๆ "รก และดูยากกว่าเดิม")
+     *    ชื่อโครงการ → ตัวเลขหลัก 3 ช่อง (ค่าบน ป้ายล่าง) → ผู้รับผิดชอบ → สิ่งที่ต้องทำ (แผนที่หน้างาน: ผู้ใช้ให้ตัดออก "ไม่ได้ใช้")
+     *    อยู่ที่อื่นแล้ว: เลขที่ + สถานะ = หัวหน้าต่าง · เข้างานล่าสุด = หมวดครั้งที่เข้างาน · ก่อน/หลัง VAT = หมวดมูลค่า
      */
     const pm = progressInfo(c, countUsedRounds);
-    const pmPct = pm.total > 0 ? Math.min(100, (pm.done / pm.total) * 100) : null;
-    const valueOf = c.bundle ? c.bundle.value : c.jobValue;
-    const vatM = c.jobValueVatIncluded;
-    const statBox = (label, value, sub, key) => (
-      <Box key={key} sx={{ minWidth: 0, px: 1.25, py: 1.1, "& + &": { borderLeft: `1px solid ${C.line}` } }}>
-        <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, fontWeight: FW.medium }}>{label}</Typography>
-        <Typography noWrap sx={{ mt: 0.2, fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-        {sub}
+    const worthM = Number(contractValueOf(c)) || 0;
+    const vatM = c.bundle ? c.bundle.vat : c.jobValueVatIncluded;
+    const stat = (value, label, tone) => (
+      <Box key={label} sx={{ minWidth: 0 }}>
+        <Typography noWrap sx={{ fontSize: FS.lg, lineHeight: 1.5, fontWeight: FW.semi, color: tone || C.text, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.xs, lineHeight: 1.5, color: C.muted }}>{label}</Typography>
       </Box>
     );
-    const kvRow = (label, value, { key, trailing, onClick } = {}) => (
-      <Stack key={key || label} direction="row" alignItems="center" gap={1.25} onClick={onClick}
-        sx={{ minHeight: 46, px: 2, py: 0.75, borderTop: `1px solid ${C.fill}`, cursor: onClick ? "pointer" : "default" }}>
-        <Typography sx={{ width: 96, flexShrink: 0, fontSize: FS.sm, color: C.muted }}>{label}</Typography>
-        <Box sx={{ flex: 1, minWidth: 0 }}>{value}</Box>
-        {trailing}
-      </Stack>
-    );
-    const kvText = (t, muted) => <Typography sx={{ fontSize: FS.base, fontWeight: muted ? FW.regular : FW.semi, color: muted ? C.faint : C.ink, overflowWrap: "anywhere" }}>{t}</Typography>;
     const mobileSheetHead = (
-      <Paper variant="outlined" sx={{ borderRadius: "16px", borderColor: C.line, overflow: "hidden", boxShadow: "none" }}>
-        <Box sx={{ px: 2, pt: 1.75, pb: 1.5 }}>
+      <Paper variant="outlined" sx={{ px: 2, borderRadius: "16px", borderColor: C.line, overflow: "hidden", boxShadow: "none" }}>
+        <Box sx={{ py: 1.75 }}>
           <Stack direction="row" alignItems="flex-start" gap={1}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, lineHeight: 1.3, color: C.ink, overflowWrap: "anywhere" }}>{c.site || "ไม่ระบุโครงการ"}</Typography>
-              {c.company && c.company !== "-" && <Typography sx={{ mt: 0.25, fontSize: FS.sm, color: C.muted, lineHeight: 1.45 }}>{c.company}</Typography>}
-              <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.5, flexWrap: "wrap" }}>
-                <Typography sx={{ fontSize: FS.sm, color: C.text }}>
-                  <b style={{ fontWeight: FW.semi }}>{c.title || "-"}</b>{c.system ? ` · ${c.system}` : ""}
-                </Typography>
-                <ContractBundleTag c={c} /><NewContractTag c={c} />
-              </Stack>
-            </Box>
-            {life ? (
-              <Box sx={{ flexShrink: 0, maxWidth: "46%", display: "flex" }}>{lifeBadge(life)}</Box>
-            ) : sd.kind !== "none" && (
-              <Box component="span" title={sd.label} sx={{ flexShrink: 0, maxWidth: "44%", display: "inline-flex", alignItems: "center", gap: 0.5, height: 24, px: 1, borderRadius: 99, bgcolor: alpha(sd.color, 0.1), fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", color: sd.color }}>
-                <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: sd.color, flexShrink: 0 }} />
-                <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>{sd.label}</Box>
-              </Box>
-            )}
+            <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.semi, fontSize: FS.xl, lineHeight: 1.35, color: C.text, overflowWrap: "anywhere" }}>{c.site || "ไม่ระบุโครงการ"}</Typography>
+            <NewContractTag c={c} sx={{ height: 26 }} />
           </Stack>
-          {life?.sub && <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: life.dark }}>{life.sub}</Typography>}
+          {c.company && c.company !== "-" && <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.6 }}>{c.company}</Typography>}
+          <Stack direction="row" alignItems="center" gap={1} sx={{ flexWrap: "wrap", rowGap: 0.25 }}>
+            <Typography sx={{ fontSize: FS.sm, color: C.sub, lineHeight: 1.6 }}>{[c.title, c.system].filter(Boolean).join(" · ") || "ไม่ระบุประเภทงาน"}</Typography>
+            <ContractBundleTag c={c} />
+          </Stack>
+          {life?.sub && <Typography sx={{ mt: 0.25, fontSize: FS.xs, color: life.dark }}>{life.sub}</Typography>}
 
-          <Box sx={{ mt: 1.5, display: "grid", gridTemplateColumns: c.isRealContract ? "1.1fr 1.2fr 1fr" : "1fr 1fr", border: `1px solid ${C.line}`, borderRadius: "12px" }}>
-            {statBox(c.isRealContract ? "เข้างานแล้ว" : "สถานะงาน",
-              c.isRealContract && pm.total > 0
-                ? <>{pm.done}<Box component="span" sx={{ color: C.faint }}>/{pm.total}</Box><Box component="span" sx={{ ml: 0.4, fontSize: FS.sm, fontWeight: FW.medium, color: C.muted }}>ครั้ง</Box></>
-                : <Box component="span" sx={{ fontSize: FS.base, color: progressColor }}>{progressLabel}</Box>,
-              pmPct !== null && c.isRealContract ? (
-                <Box sx={{ mt: 0.6, height: 4, borderRadius: 9, bgcolor: C.fill, overflow: "hidden" }}>
-                  <Box sx={{ width: `${pmPct}%`, height: "100%", bgcolor: pmPct >= 100 ? C.teal : C.blue }} />
-                </Box>
-              ) : null, "p")}
-            {statBox(c.isRealContract ? "มูลค่าสัญญา" : "มูลค่างาน",
-              hasMoney(valueOf) && Number(valueOf) > 0 ? formatBaht(valueOf) : <Box component="span" sx={{ fontSize: FS.base, color: C.amberDark }}>ยังไม่ระบุ</Box>,
-              c.isRealContract ? <Typography noWrap sx={{ mt: 0.3, fontSize: FS.micro, color: vatM === true || vatM === false ? C.muted : C.amberDark }}>{vatM === true ? "รวม VAT แล้ว" : vatM === false ? "ยังไม่รวม VAT" : "ยังไม่ระบุ VAT"}</Typography> : null, "v")}
-            {c.isRealContract && statBox("ปีสัญญา", progRest.length ? progRest.join(" · ") : "—", null, "y")}
+          <Box sx={{ mt: 1.75, display: "grid", gridTemplateColumns: c.isRealContract ? "minmax(0, 1fr) auto minmax(0, 1fr)" : "1fr 1fr", columnGap: 1.5,
+            // ช่องแรกชิดซ้าย ช่องกลางกึ่งกลาง ช่องท้ายชิดขวา — ตรงขอบเดียวกับแถวอื่นในการ์ด
+            "& > :not(:first-of-type)": { textAlign: "center" }, "& > :last-of-type": { textAlign: "right" } }}>
+            {stat(worthM > 0 ? formatBaht(worthM) : "ยังไม่ระบุ", !c.isRealContract ? "มูลค่างาน" : worthM > 0 && vatM === true ? "มูลค่ารวม VAT" : worthM > 0 && vatM === false ? "มูลค่าก่อน VAT" : "มูลค่าสัญญา", worthM > 0 ? undefined : C.amberDark)}
+            {c.isRealContract && pm.total > 0
+              ? stat(<>{pm.done}/{pm.total}<Box component="span" sx={{ ml: 0.5, fontSize: FS.sm, fontWeight: FW.regular, color: C.muted }}>ครั้ง</Box></>, "เข้างานแล้ว")
+              : stat(progressLabel, "สถานะงาน", progressColor)}
+            {c.isRealContract && stat(progRest.length ? progRest.join(" · ") : "—", "สัญญาปี")}
           </Box>
         </Box>
 
-        {kvRow("ผู้รับผิดชอบ", (
-          <EditableCell Wrapper={Box} width="100%" editable={canEditResp} editType="select" editOptions={teamOptions}
-            value={c.responsiblePerson} formatDisplay={responsibleDisplay} {...respFp} />
-        ), { key: "resp", trailing: canEditResp && !respFp.editing ? <EditHint /> : null, onClick: canEditResp && !respFp.editing ? () => respFp.onStartEdit() : undefined })}
-        {c.bundle && kvRow("ระบบในสัญญา", (
-          <Stack spacing={0.25}>
-            {c.bundle.systems.map((s) => (
-              <Typography key={s.key} sx={{ fontSize: FS.sm, color: s.key === c.key ? C.ink : C.text, fontWeight: s.key === c.key ? FW.bold : FW.regular }}>
-                {s.system || "ไม่ระบุ"}{s.perYear ? <Box component="span" sx={{ color: C.muted, fontWeight: FW.regular }}> · ปีละ {s.perYear} ครั้ง</Box> : null}
-              </Typography>
-            ))}
-          </Stack>
-        ), { key: "bundle" })}
-        {kvRow("เข้างานล่าสุด", latestVisit
-          ? kvText(`${formatEventDateRange(latestVisit)}${latestVisit.team ? ` · ${latestVisit.team}` : ""}`)
-          : kvText("ยังไม่ลงตาราง", true), { key: "last" })}
-        {kvRow("แผนที่หน้างาน", (
-          <Box onClick={(e) => e.stopPropagation()} sx={{ display: "flex" }}>
-            <SiteMapLink company={c.company} site={c.site} canEdit={isAdminOrManager} compact />
+        <Stack direction="row" alignItems="center" gap={0.75} onClick={canEditResp && !respFp.editing ? () => respFp.onStartEdit() : undefined}
+          sx={{ minHeight: 46, borderTop: `1px solid ${C.fill}`, cursor: canEditResp ? "pointer" : "default" }}>
+          <Typography sx={{ flexShrink: 0, mr: 1, fontSize: FS.sm, color: C.muted }}>ผู้รับผิดชอบ</Typography>
+          <Box sx={{ flex: 1, minWidth: 0, display: "flex", justifyContent: "flex-end" }}>
+            <EditableCell Wrapper={Box} width={respFp.editing ? "100%" : "auto"} editable={canEditResp} editType="select" editOptions={teamOptions}
+              value={c.responsiblePerson} formatDisplay={responsibleDisplay} {...respFp} />
           </Box>
-        ), { key: "map" })}
+        </Stack>
 
-        {(overdueInfo || renewWidget(c, { block: true }) || doneChip(c)) && (
-          <Stack gap={0.9} sx={{ px: 2, py: 1.25, borderTop: `1px solid ${C.fill}`, bgcolor: C.surface }}>
-            {overdueInfo && <RoundDueBadge info={overdueInfo} onAdd={isAdminOrManager ? () => openAddVisitDialog(c) : undefined} />}
-            {renewWidget(c, { block: true })}
-            {doneChip(c)}
-          </Stack>
-        )}
+        {(todoRows.length > 0 || doneChip(c)) && <Stack sx={TODO_LIST_SX}>{todoRows}{doneChip(c)}</Stack>}
       </Paper>
     );
     /**
-     * หัวหน้าแก้ไข (จอคอม) — 🔁 (29 พ.ย. 2569 ผู้ใช้: "ยังทำให้ดูยากอยู่เลย พื้นที่เยอะ จัดวางให้ดูง่ายสวยงามกว่านี้" · "หน้าจอคอม")
-     *   แถวเดียวใช้ความกว้างเต็มที่: ชื่อโครงการ + บริษัท·ประเภท·ระบบ | ความคืบหน้า | ปีสัญญา | ผู้รับผิดชอบ | ล่าสุด | สถานะ + เอกสาร
-     *   (เดิมการ์ดมือถือยืดเต็มจอ ข้อมูลกองซ้าย ที่ว่างขวาเยอะ) · สิ่งที่ต้องทำ (ถึงรอบ/ต่อสัญญา) อยู่แถวล่างเมื่อมี
+     * หัวหน้าแก้ไข (จอคอม)
+     * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "การจัดวางดูรกๆ ดูไม่เป็นระเบียบ ดูข้อมูลยาก")
+     *   เลขสัญญา · โครงการ · สถานะ อยู่ที่หัวหน้าต่างแล้ว ตรงนี้เหลือ 2 ชั้น
+     *     1) สรุป 4 ช่องกว้างเท่ากัน: เข้างานแล้ว | เข้างานล่าสุด | ระยะสัญญา | ผู้รับผิดชอบ
+     *     2) สิ่งที่ต้องทำ: เรื่องละแถว ข้อความซ้าย ปุ่มชิดขวา (เดิมแถบแดงกับปุ่มน้ำเงินยาวครึ่งจอแย่งกันเด่น)
      */
-    const headCell = (label, children, sx) => (
-      <Box sx={{ minWidth: 0, px: 1.75, borderLeft: `1px solid ${C.fill}`, ...sx }}>
-        <Typography sx={{ fontSize: FS.xs, color: C.muted, fontWeight: FW.semi, mb: 0.35, whiteSpace: "nowrap" }}>{label}</Typography>
+    const headCell = (label, children) => (
+      <Box sx={{ minWidth: 0, px: 2, "& + &": { borderLeft: `1px solid ${C.line}` } }}>
+        <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, fontWeight: FW.medium, mb: 0.5 }}>{label}</Typography>
         {children}
       </Box>
     );
+    const headText = (main, sub, muted) => (
+      <>
+        <Typography noWrap title={typeof main === "string" ? main : undefined} sx={{ fontSize: FS.md, fontWeight: muted ? FW.regular : FW.semi, color: muted ? C.faint : C.ink, lineHeight: 1.45, fontVariantNumeric: "tabular-nums" }}>{main}</Typography>
+        {sub && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.5 }}>{sub}</Typography>}
+      </>
+    );
+    const todoRow = (key, color, title, sub, action) => (
+      <Stack key={key} direction="row" alignItems="center" gap={1.25} sx={{ px: 2, py: 1.1, borderTop: `1px solid ${C.line}` }}>
+        <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, flexShrink: 0 }} />
+        <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.ink, lineHeight: 1.5 }}>
+          <Box component="span" sx={{ fontWeight: FW.semi }}>{title}</Box>
+          {sub && <Box component="span" sx={{ color: C.muted }}> · {sub}</Box>}
+        </Typography>
+        {action && <Box sx={{ flexShrink: 0, "& .MuiButton-root": { minWidth: 124, height: 34 } }}>{action}</Box>}
+      </Stack>
+    );
+    const endInfo = contractStatusInfo(c);
+    const renewAction = renewWidget(c);
     const desktopHead = (
-      <Paper variant="outlined" sx={{ position: "relative", borderRadius: 3, overflow: "hidden", borderColor: C.line }}>
-        <Box sx={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 4, bgcolor: edge }} />
-        <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1.6fr) minmax(0, 1fr) auto minmax(0, 1fr) minmax(0, 1.1fr) auto", alignItems: "center", py: 1.5, pl: 2.25, pr: 1.75 }}>
-          <Box sx={{ minWidth: 0, pr: 1.75 }}>
-            <Typography noWrap title={c.site} sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: C.ink, lineHeight: 1.3 }}>{c.site || "ไม่ระบุโครงการ"}</Typography>
-            <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, mt: 0.2 }}>
-              {[c.company || "ไม่ระบุบริษัท", c.title, c.system].filter(Boolean).join(" · ")}
-            </Typography>
-          </Box>
-          {headCell(c.isRealContract ? "ความคืบหน้า" : "สถานะงาน", (
+      <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden" }}>
+        <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${c.isRealContract ? 4 : 3}, minmax(0, 1fr))`, py: 1.5 }}>
+          {headCell(c.isRealContract ? "เข้างานแล้ว" : "สถานะงาน", c.isRealContract ? (
             <>
-              <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: progressColor, lineHeight: 1.3 }}>{c.isRealContract ? `${progMain} ครั้ง` : progressLabel}</Typography>
+              {headText(<>{progMain} ครั้ง{progRest.length > 0 && <Box component="span" sx={{ color: C.muted, fontWeight: FW.regular }}> · ปี {progRest.join(" · ")}</Box>}</>)}
               {pct !== null && (
-                <Box sx={{ mt: 0.5, height: 5, borderRadius: 9, bgcolor: alpha(progressColor, 0.15), overflow: "hidden" }}>
-                  <Box sx={{ width: `${pct}%`, height: "100%", bgcolor: progressColor, borderRadius: 9 }} />
+                <Box sx={{ mt: 0.75, height: 5, borderRadius: 9, bgcolor: C.fill, overflow: "hidden" }}>
+                  <Box sx={{ width: `${pct}%`, height: "100%", bgcolor: pct >= 100 ? C.teal : C.blue, borderRadius: 9 }} />
                 </Box>
               )}
             </>
-          ))}
-          {headCell("ปีสัญญา", <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink }}>{c.isRealContract && progRest.length ? progRest.join(" · ") : "—"}</Typography>)}
+          ) : headText(progressLabel))}
+          {headCell("เข้างานล่าสุด", latestVisit ? headText(formatEventDateRange(latestVisit), latestVisit.team ? `ทีม ${latestVisit.team}` : "ยังไม่ระบุทีม") : headText("ยังไม่ลงตาราง", null, true))}
+          {c.isRealContract && headCell("ระยะสัญญา", c.contractStart || c.contractEnd
+            ? [["เริ่ม", c.contractStart], ["สิ้นสุด", c.contractEnd]].map(([k, v]) => (
+              <Box key={k} sx={{ display: "flex", gap: 1, fontSize: FS.base, lineHeight: 1.6 }}>
+                <Box component="span" sx={{ width: 44, flexShrink: 0, color: C.muted }}>{k}</Box>
+                <Box component="span" sx={{ fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{v ? thaiDateNumeric(v) : "ยังไม่ระบุ"}</Box>
+              </Box>
+            ))
+            : headText("ยังไม่ระบุ", null, true))}
           {headCell("ผู้รับผิดชอบ", (
             // ✅ เลือกจากหน้าต่างเด้งขึ้น (รายชื่อ + รูป) แบบเดียวกับหน้าอื่น — บันทึกทันทีที่เลือก
             canEditResp ? (
@@ -6743,45 +6367,32 @@ export default function ContractOverview() {
                 onChange={(v) => { if (v !== (c.responsiblePerson || "")) saveContractForm(c, { responsiblePerson: v }); }} />
             ) : <Box sx={{ minWidth: 0 }}>{responsibleDisplay(c.responsiblePerson)}</Box>
           ))}
-          {headCell("เข้างานล่าสุด", (
-            <Stack direction="row" alignItems="center" spacing={0.5} sx={{ minWidth: 0 }}>
-              <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: latestVisit ? FW.semi : FW.regular, color: latestVisit ? C.ink : C.faint }}>
-                {latestVisit ? `${formatEventDateRange(latestVisit)}${latestVisit.team ? ` · ${latestVisit.team}` : ""}` : "ยังไม่ลงตาราง"}
-              </Typography>
-              <Box sx={{ flexShrink: 0 }}><SiteMapLink company={c.company} site={c.site} canEdit={isAdminOrManager} compact /></Box>
-            </Stack>
-          ))}
-          <Stack alignItems="flex-end" spacing={0.6} sx={{ pl: 1.75, borderLeft: `1px solid ${C.fill}` }}>
-            {life && lifeBadge(life, "lg")}
-            {life?.sub && <Typography noWrap sx={{ fontSize: FS.xs, color: life.dark, maxWidth: 240 }}>{life.sub}</Typography>}
-            {!life && sd.kind !== "none" && (
-              <Box component="span" title={sd.label} sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 24, px: 1, borderRadius: 999, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap", color: sd.color, bgcolor: sd.bg }}>
-                <Box component="span" sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: sd.color }} />{sd.label}
-              </Box>
-            )}
-            {c.isRealContract && (
-              <Stack direction="row" alignItems="center" justifyContent="flex-end" sx={{ flexWrap: "wrap", columnGap: 0.75, rowGap: 0.4, "& > *": { mt: "0 !important" } }}>
-                <ContractDocChip flag={contractDocFlags.get(bundleKeyOf(c))} onOpen={() => setContractDocKey(c.key)} />
-                <ScopeDocChip flag={scopeDocFlags.get(bundleKeyOf(c))} onOpen={() => setScopeDocKey(c.key)} />
-                <ContractDocsChip contract={c} canEdit={isAdminOrManager} issued={Boolean(contractDocFlags.get(bundleKeyOf(c)) && !contractDocFlags.get(bundleKeyOf(c)).isDraft)} onOpen={() => setDocsContractKey(c.key)} />
-              </Stack>
-            )}
-          </Stack>
         </Box>
-        {(overdueInfo || renewWidget(c, { block: true }) || doneChip(c)) && (
-          <Stack direction="row" gap={1} sx={{ px: 2.25, pb: 1.25, flexWrap: "wrap", "& > *": { flex: "1 1 320px" } }}>
-            {overdueInfo && <RoundDueBadge info={overdueInfo} onAdd={isAdminOrManager ? () => openAddVisitDialog(c) : undefined} />}
-            {renewWidget(c, { block: true })}
-            {doneChip(c)}
+        {overdueInfo && todoRow("due", overdueInfo.color, `ครั้งที่ ${overdueInfo.nextRound} ${overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : overdueInfo.shortLabel}`, `ต้องเข้า ${overdueInfo.dueMonthLabel}`,
+          isAdminOrManager && (
+            <Button variant={overdueInfo.state === "due_soon" ? "outlined" : "contained"} color={overdueInfo.state === "due_soon" ? "primary" : "error"} disableElevation startIcon={<Add sx={{ fontSize: "17px !important" }} />} onClick={() => openAddVisitDialog(c)}
+              sx={{ borderRadius: 2, textTransform: "none", fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" }}>ลงงาน</Button>
+          ))}
+        {renewAction && todoRow("renew", endInfo?.color || C.blue, endInfo?.state === "expired" ? `สัญญาหมดอายุมา ${expiredFor(c)}` : endInfo?.state === "expiring" ? `สัญญาจะหมดในอีก ${endInfo.daysLeft} วัน` : "ใบเสนอราคาต่อสัญญา",
+          endInfo?.state === "expired" || endInfo?.state === "expiring" ? "ยังไม่ได้ต่อ" : "", renewAction)}
+        {doneChip(c) && todoRow("done", C.green, "งานเสร็จแล้ว", "", doneChip(c))}
+        {/* แอดมินดู/จัดการเอกสารจากรายการคำสั่งด้านล่าง — คนอื่นไม่มีรายการนั้น จึงเปิดดูจากตรงนี้ */}
+        {c.isRealContract && !isAdminOrManager && (contractDocFlags.has(bundleKeyOf(c)) || scopeDocFlags.has(bundleKeyOf(c)) || (c.contractQuotationFiles || []).length > 0) && (
+          <Stack direction="row" alignItems="center" gap={0.75} sx={{ px: 2, py: 1, borderTop: `1px solid ${C.line}`, flexWrap: "wrap", "& > *": { mt: "0 !important" } }}>
+            <ContractDocChip flag={contractDocFlags.get(bundleKeyOf(c))} onOpen={() => setContractDocKey(c.key)} />
+            <ScopeDocChip flag={scopeDocFlags.get(bundleKeyOf(c))} onOpen={() => setScopeDocKey(c.key)} />
+            <ContractDocsChip contract={c} issued={Boolean(contractDocFlags.get(bundleKeyOf(c)) && !contractDocFlags.get(bundleKeyOf(c)).isDraft)} onOpen={() => openDocsOf(c.key)} />
+            <ContractFilesLink contract={c} onOpen={() => openDocsOf(c.key, "files")} />
           </Stack>
         )}
-      </Paper>
+      </Box>
     );
     return (
       <Box key={c.key}>
-        {isMobile ? mobileSheetHead : desktopHead}
+        {/* มือถือ แท็บ "แก้ไขข้อมูล" = เห็นช่องกรอกทันที (การ์ดสรุปอยู่แท็บภาพรวม) */}
+        {isMobile ? (isAdminOrManager && editorTab === "edit" ? null : mobileSheetHead) : desktopHead}
         {isMobile && isAdminOrManager && (
-          <Box role="tablist" sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.5, p: 0.5, mt: 1.5, borderRadius: 2.5, bgcolor: C.fill }}>
+          <Box role="tablist" sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.5, p: 0.5, mt: isAdminOrManager && editorTab === "edit" ? 0 : 1.5, borderRadius: 2.5, bgcolor: C.fill }}>
             {[["info", "ภาพรวม"], ["edit", "แก้ไขข้อมูล"]].map(([k, label]) => {
               const on = editorTab === k;
               return (
@@ -6816,153 +6427,31 @@ export default function ContractOverview() {
         {/* จอคอม: คอลัมน์ขวา = ครั้งที่เข้างาน · มูลค่า/ใบเสนอราคา · การวางบิล (คอลัมน์ซ้าย = ฟอร์ม) · ขวาลอยตามตอนเลื่อน ไม่เหลือที่ว่าง */}
         <Box sx={{ minWidth: 0, ...(isMobile ? { display: isAdminOrManager && editorTab === "edit" ? "none" : "block" } : {}) }}>
 
-        {/* ครั้งที่เข้างาน — แสดง/แก้ไขทีมของแต่ละครั้งแยกกัน (canEditRoundTeam) — พับ/กางแยกอีกชั้นจาก
-            การ์ดหลัก (expandedRounds) เพราะสัญญาที่มีหลายครั้ง (สูงสุด 12) ทำให้ยาวเกินไปถ้าโชว์ตลอด
-            เริ่มพับไว้ โชว์แค่สรุปย่อ (จำนวนครั้ง + ครั้งล่าสุด) กดดูทั้งหมดทีหลังได้ตามต้องการ */}
-        <DetailSection icon={<EventAvailable />}
+        {/* การเข้างาน — แถวเดียว กดแล้วเปิดการ์ดรายการทุกครั้ง (renderRoundsSheet)
+            🔁 (23 ธ.ค. 2569 ผู้ใช้: "ให้เปิดเด้งเป็นการ์ดแทน ให้ดูง่าย สวยงาม") เดิมกางยาวในหน้า ดันหมวดอื่นตกจอ */}
+        <DetailSection
+          onClick={() => setRoundsSheetKey(c.key)}
           title={c.isRealContract
-            ? `ครั้งที่เข้างาน · ${contractYearsOf(c) > 1 && perYearOf(c) ? `ปีละ ${perYearOf(c)} ครั้ง × ${contractYearsOf(c)} ปี` : `${rowMaxRound(c)} ครั้ง`}`
+            ? `การเข้างาน · ${contractYearsOf(c) > 1 && perYearOf(c) ? `ปีละ ${perYearOf(c)} ครั้ง × ${contractYearsOf(c)} ปี` : `ทั้งหมด ${rowMaxRound(c)} ครั้ง`}`
             : "วันที่เข้างาน"}
-          action={(
-            <Button
-              size="small" onClick={() => toggleRoundsExpand(c.key)}
-              endIcon={isRoundsExpanded ? <ExpandLess sx={{ fontSize: 14 }} /> : <ExpandMore sx={{ fontSize: 14 }} />}
-              sx={{ textTransform: "none", fontSize: FS.micro, fontWeight: FW.semi, color: C.blue, minWidth: 0, px: 0.75, py: 0, "&:hover": { bgcolor: C.blueSoft } }}
-            >
-              {isRoundsExpanded ? "ย่อ" : "ดูทั้งหมด"}
-            </Button>
-          )}
-        >
-        <Box sx={{ py: 0.9 }}>
-          {!isRoundsExpanded && (
-            <Typography sx={{ display: "block", fontSize: FS.sm, color: C.text, fontWeight: FW.semi }}>
-              {latestVisit
-                ? (c.isRealContract
-                  ? `ล่าสุด: ครั้งที่ ${formatRoundLabel(Number(latestVisit.time) || 1, c.visitCount, c)} · ${formatEventDateRange(latestVisit)}${latestVisit.team ? ` · 👷 ${latestVisit.team}` : ""}`
-                  : `${formatEventDateRange(latestVisit)}${latestVisit.team ? ` · 👷 ${latestVisit.team}` : ""}`)
-                : "ยังไม่ลงตารางจริง"}
-            </Typography>
-          )}
-          <Collapse in={isRoundsExpanded}>
-          <Stack spacing={0.75}>
-            {Array.from({ length: rowMaxRound(c) }, (_, i) => i + 1).map((n) => {
-              const roundVisits = roundVisitsOf(c, n);
-              const pendingDraft = roundVisits.length === 0 && c.visits.find((v) => v.unscheduled && (Number(v.time) || 1) === n);
-              return (
-                <Stack key={n} direction="row" alignItems="flex-start" spacing={1} sx={{ p: 0.75, borderRadius: 1.5, bgcolor: C.white, border: `1px solid ${alpha(C.ink, 0.06)}` }}>
-                  <Chip label={c.isRealContract ? formatRoundLabel(n, c.visitCount, c) : n} size="small" sx={{ height: 20, minWidth: 20, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: C.blueSoft, color: C.blue, flexShrink: 0 }} />
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    {roundVisits.length > 0 ? (
-                      <>
-                      {roundVisits.map((visit) => (
-                        <Box key={visit._id} sx={{ mb: 0.25 }}>
-                          <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); setPeekVisitId(visit._id); }} title="กดเพื่อดูการ์ดงาน"
-                            sx={{ border: 0, p: 0, bgcolor: "transparent", cursor: "pointer", font: "inherit", color: STATUS_COLOR[visit.status] || ACCENT, fontWeight: FW.semi, fontSize: FS.sm, "&:hover": { textDecoration: "underline" } }}>
-                            {formatEventDateRange(visit)}
-                          </Box>
-                          {roundTeamEdit?.visitId === visit._id ? (
-                            <SelectField
-                              autoFocus size="small" variant="standard" value={roundTeamEdit.value}
-                              disabled={roundTeamSaving}
-                              onChange={(e) => commitRoundTeamEdit(visit, e.target.value)}
-                              autoOpen onMenuClose={cancelRoundTeamEdit}
-                              onKeyDown={(e) => { if (e.key === "Escape") cancelRoundTeamEdit(); }}
-                              sx={{ mt: 0.25, width: "100%", "& .MuiInputBase-input": { fontSize: FS.xs, py: 0.3 } }}
-                            >
-                              <option value="">— ไม่ระบุ —</option>
-                              {teamOptions.map((o) => <option key={o} value={o}>{o}</option>)}
-                            </SelectField>
-                          ) : (
-                            <Typography
-                              variant="caption" onClick={() => beginRoundTeamEdit(visit, c)}
-                              sx={{
-                                display: "block", fontSize: FS.xs, color: visit.team ? "text.secondary" : "text.disabled",
-                                cursor: canEditRoundTeam(c) ? "pointer" : "default",
-                              }}
-                            >
-                              👷 {visit.team || (canEditRoundTeam(c) ? "ระบุทีม" : "-")}
-                            </Typography>
-                          )}
-                          <VisitExtra visit={visit} showValue={isAdminOrManager} size="0.7rem" />
-                        </Box>
-                      ))}
-                      {/* ✅ ป้ายวางบิลอยู่ท้ายครั้ง 1 อัน (ไม่ใช่ใต้ทุกวันที่) — วางบิลทีเดียวต่อครั้ง */}
-                      <Stack direction="row" alignItems="center" gap={0.75} sx={{ flexWrap: "wrap", mt: 0.25 }}>
-                        <BillingChip
-                          roundVisits={roundVisits}
-                          canManage={isAdminOrManager}
-                          onOpen={handleOpenBilling}
-                          compact={false}
-                        />
-                        <JobDocsChip
-                          roundVisits={roundVisits}
-                          rowKey={c.key}
-                          round={n}
-                          title={docsTitleFor(c, n)}
-                          onOpen={handleOpenDocs}
-                          canUpload={canEditRoundTeam(c)}
-                          compact={false}
-                        />
-                      </Stack>
-                      </>
-                    ) : pendingDraft ? (
-                      (() => {
-                        const chip = pendingDraftChip(c, pendingDraft);
-                        return (
-                          <Tooltip title={chip.tip}>
-                            <Box
-                              {...chip.props}
-                              sx={{
-                                fontSize: FS.xs, color: C.amberDark, fontWeight: FW.semi, textDecoration: "none",
-                                ...(chip.props.sx || {}),
-                              }}
-                            >
-                              {chip.label}
-                            </Box>
-                          </Tooltip>
-                        );
-                      })()
-                    ) : isAdminOrManager && c.isRealContract && n === nextOpenRound ? (
-                      <IconButton size="small" onClick={() => openAddVisitDialog(c)} sx={{ color: overdueInfo ? C.red : ACCENT, p: 0.25 }}>
-                        <PlaylistAdd fontSize="small" />
-                      </IconButton>
-                    ) : (
-                      <Dash />
-                    )}
-                  </Box>
-                  {/* ✅ ผู้รับผิดชอบจัดการครั้งของตัวเองได้ด้วย — กติกาเดียวกับฝั่งตาราง (canEditRoundTeam)
-                      ⚠️ "แยกออกจากสัญญา" ยังเป็นของ admin/manager เท่านั้น */}
-                  {canEditRoundTeam(c) && c.isRealContract && roundVisits.length > 0 && (
-                    <Stack direction="row" spacing={0.25}>
-                      <IconButton size="small" onClick={() => openExtendVisitDialog(c, n)} sx={{ p: 0.25, color: "text.disabled" }}>
-                        <Add sx={{ fontSize: 14 }} />
-                      </IconButton>
-                      {/* ✅ ย้ายครั้งนี้ไปเป็นครั้งที่อื่นได้อิสระ (ยกทั้งวันที่/สถานะ/ทีม/ประวัติงาน) */}
-                      <IconButton size="small" onClick={() => openMoveRoundDialog(c, n)} sx={{ p: 0.25, color: "text.disabled" }}>
-                        <SwapHoriz sx={{ fontSize: 14 }} />
-                      </IconButton>
-                      {isAdminOrManager && (
-                        <IconButton size="small" onClick={() => handleDetachRound(c, n)} sx={{ p: 0.25, color: "text.disabled" }}>
-                          <LinkOff sx={{ fontSize: 14 }} />
-                        </IconButton>
-                      )}
-                    </Stack>
-                  )}
-                </Stack>
-              );
-            })}
-          </Stack>
-          </Collapse>
-        </Box>
-        </DetailSection>
+          sub={latestVisit
+            ? `${new Date(latestVisit.start || latestVisit.date) > Date.now() ? "นัดเข้า" : "เข้าล่าสุด"} ${formatEventDateRange(latestVisit)}${latestVisit.team ? ` · ทีม ${latestVisit.team}` : ""}` : "ยังไม่ได้ลงวันเข้างาน"}
+          action={<ChevronRight sx={{ fontSize: 22, color: C.muted, flexShrink: 0 }} />}
+        />
 
         {/* ระยะเวลา/จำนวนครั้ง/ค่าคอม — เฉพาะสัญญาจริงเท่านั้น (งานทั่วไป/โปรเจคไม่มีแนวคิดนี้)
             วาง 2 คอลัมน์ ป้ายบน-ค่าล่าง อ่านทีเดียวเห็นครบทั้งช่วงสัญญา */}
 
         {/* ✅ (10 พ.ย. 2569) มูลค่าสัญญา · รวม VAT หรือไม่ · ใบเสนอราคาของสัญญา (งานรายครั้งใช้ค่านี้) */}
         {c.isRealContract && (
-          <DetailSection title="มูลค่าสัญญา · ใบเสนอราคา" icon={<RequestQuote />}>
-            <ContractValuePanel flat contract={c} canEdit={isAdminOrManager} onPatch={(f) => patchContractRows(c.key, f)} />
+          <DetailSection title="มูลค่าและใบเสนอราคา" action={isAdminOrManager && (
+            <Button size="small" onClick={() => setValueDialogKey(c.bundle ? c.bundle.mainKey : c.key)}
+              sx={{ textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, minWidth: 0, px: 0.75, py: 0, mr: -0.75, "&:hover": { bgcolor: C.blueSoft } }}>
+              {Number(contractValueOf(c)) > 0 ? "แก้มูลค่า" : "ใส่มูลค่า"}
+            </Button>
+          )}>
+            <ContractValuePanel contract={c.bundle ? contracts.find((x) => x.key === c.bundle.mainKey) || c : c} canEdit={isAdminOrManager}
+              onPatch={(f) => patchContractRows(c.bundle ? c.bundle.mainKey : c.key, f)} />
           </DetailSection>
         )}
 
@@ -6975,7 +6464,7 @@ export default function ContractOverview() {
           const bs = contractBillingSummary(c.visits);
           if (!bs || bs.invoicedCount === 0) return null;
           return (
-            <DetailSection icon={<ReceiptLong />}
+            <DetailSection
               title={`การวางบิล · ${bs.invoicedCount}/${bs.totalCount} ครั้ง`}
               action={(
                 <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontSize: FS.micro, fontWeight: FW.bold, color: bs.color }}>
@@ -7006,15 +6495,19 @@ export default function ContractOverview() {
         {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "การจัดวางยังดูรกๆ ไม่สวย") ปุ่มจัดการ = การ์ดรายการเดียว (บรรทัดละคำสั่ง · ไอคอน · คำอธิบายสั้น)
             ชุดเดียวกับเมนู ⋮ ในตาราง · ลบอยู่ล่างสุดแยกสี — เดิมปุ่มขอบเรียงต่อกันวางขาดๆ เกินๆ */}
         {isAdminOrManager && (() => {
-          const { groups, danger } = contractActionsOf(c, { where: "sheet" });
+          const all = contractActionsOf(c, { where: "sheet" });
+          const danger = all.danger;
+          // เรื่องที่มีปุ่มอยู่ด้านบนแล้ว (สิ่งที่ต้องทำ · แก้มูลค่า) ไม่ขึ้นซ้ำในรายการนี้
+          const onTop = new Set([...(c.isRealContract ? ["value"] : []), ...(overdueInfo ? ["addvisit"] : []), ...(renewWidget(c) && ["expired", "expiring"].includes(contractStatusInfo(c)?.state) ? ["quote", "renew", "linkrenew", "decline"] : [])]);
+          const groups = all.groups.map((g) => ({ ...g, items: g.items.filter((it) => !onTop.has(it.key)) })).filter((g) => g.items.length > 0);
           const rowItem = (it) => {
-            const color = it.tone === "danger" ? C.red : it.tone === "muted" ? C.muted : C.ink;
+            const color = it.tone === "danger" ? C.red : it.tone === "muted" ? C.muted : isMobile ? C.text : C.ink;
             return (
               <ButtonBase key={it.key} onClick={(e) => it.onClick(e)} disabled={it.disabled}
-                sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1.25, px: 1.5, py: 1.1, textAlign: "left", fontFamily: "inherit", opacity: it.disabled ? 0.5 : 1, "&:hover": { bgcolor: C.surface } }}>
-                <Box sx={{ width: 32, height: 32, borderRadius: 2, flexShrink: 0, display: "grid", placeItems: "center", bgcolor: color === C.red ? C.redSoft : it.color ? alpha(it.color, 0.1) : C.fill, color: color === C.ink ? it.color || C.sub : color, "& svg": { fontSize: 18 } }}><it.Icon /></Box>
+                sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1.5, minHeight: 50, px: 2, py: 0.75, textAlign: "left", fontFamily: "inherit", opacity: it.disabled ? 0.5 : 1, "&:hover": { bgcolor: C.surface } }}>
+                <Box sx={{ flexShrink: 0, display: "grid", placeItems: "center", color: color === C.red ? C.red : C.muted, "& svg": { fontSize: 20 } }}><it.Icon /></Box>
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color }}>{it.title}</Typography>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.medium, color }}>{it.title}</Typography>
                   {it.sub && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{it.sub}</Typography>}
                 </Box>
                 <ChevronRight sx={{ fontSize: 18, color: C.faint }} />
@@ -7023,9 +6516,9 @@ export default function ContractOverview() {
           };
           // 🔁 (22 ธ.ค. 2569) หมวด/ชื่อ/ลำดับ ชุดเดียวกับเมนู ⋮ ในตาราง (contractActionsOf) · ลบแยกการ์ดล่างสุด
           const grp = (g) => (
-            <Typography key={g.key} sx={{ px: 1.5, pt: 1.25, pb: 0.6, fontSize: FS.sm, fontWeight: FW.bold, color: C.ink, bgcolor: C.surface }}>{g.label}</Typography>
+            <Typography key={g.key} sx={{ px: 2, pt: 1.5, pb: 0.25, fontSize: FS.xs, fontWeight: FW.medium, color: C.muted }}>{g.label}</Typography>
           );
-          const items = groups.flatMap((g) => [grp(g), ...g.items.map(rowItem)]);
+          const items = groups.map((g) => <Box key={g.key} sx={{ pb: 0.5 }}>{grp(g)}{g.items.map(rowItem)}</Box>);
           const dangerItems = [rowItem(danger)];
           const cardSx = { mt: 1.5, bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden",
             "& > * + *": { borderTop: `1px solid ${C.fill}` }, ...(isMobile && editorTab === "edit" ? { display: "none" } : {}) };
@@ -7044,11 +6537,159 @@ export default function ContractOverview() {
     );
   };
 
+  /**
+   * การ์ด "การเข้างาน" — ทุกครั้งของสัญญาเรียงลงมา ครั้งละแถว (23 ธ.ค. 2569)
+   *   เลขครั้ง | วันที่ · สถานะ / ทีม / ป้ายวางบิล-เอกสาร | ⋮ (เดิมไอคอนเปล่า 3 อันเรียงกัน ไม่รู้ว่าปุ่มอะไร)
+   *   ครั้งที่ยังไม่ลงวันต่อท้าย = บรรทัดเดียว "อีก N ครั้ง ยังไม่ลงวัน" · แตะวันที่ = เปิดการ์ดงาน · แตะทีม = เปลี่ยนทีม
+   */
+  const renderRoundsSheet = (c) => {
+    const close = () => { setRoundsSheetKey(null); setRoundMenu(null); };
+    const real = c.isRealContract;
+    const p = progressInfo(c, countUsedRounds);
+    const max = rowMaxRound(c);
+    const nextRound = real ? countUsedRounds(c.visits.filter((v) => !v.unscheduled)) + 1 : null;
+    const overdue = nextVisitOverdueInfo(c);
+    const editable = canEditRoundTeam(c);
+    const rows = Array.from({ length: max }, (_, i) => i + 1).map((n) => {
+      const visits = roundVisitsOf(c, n);
+      const draft = visits.length === 0 ? c.visits.find((v) => v.unscheduled && (Number(v.time) || 1) === n) : null;
+      // "3/12 - 2569" หรือ "3/12 (ปีที่ 2)" → เลขครั้ง + หัวข้อปี
+      const m = String(real ? formatRoundLabel(n, c.visitCount, c) : n).match(/^(\d+)[^\s]*(?: - (.+)| \((.+)\))?$/);
+      const no = m?.[1] || String(n);
+      const year = m?.[2] ? `ปี ${m[2]}` : m?.[3] || "";
+      return { n, visits, draft, no, year };
+    });
+    const last = rows.reduce((m, r) => (r.visits.length || r.draft || r.n === nextRound ? r.n : m), 0);
+    const shown = rows.slice(0, last);
+    const canAdd = isAdminOrManager && real;
+    const visitBlock = (visit) => {
+      const st = VISIT_STATUS_SHORT[visit.status] || visit.status || "";
+      const color = STATUS_COLOR[visit.status] || C.sub;
+      return (
+        <Box key={visit._id} sx={{ "& + &": { mt: 1 } }}>
+          <ButtonBase onClick={() => setPeekVisitId(visit._id)} aria-label={`เปิดการ์ดงาน ${formatEventDateRange(visit)}`}
+            sx={{ display: "flex", justifyContent: "flex-start", flexWrap: "wrap", columnGap: 1, textAlign: "left", fontFamily: "inherit", borderRadius: 1 }}>
+            <Box component="span" sx={{ fontSize: FS.md, lineHeight: 1.6, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums", ...PHONE_SOFT }}>{formatEventDateRange(visit)}</Box>
+            {st && (
+              <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, fontSize: FS.sm, color: C.sub }}>
+                <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: color }} />{st}
+              </Box>
+            )}
+          </ButtonBase>
+          {roundTeamEdit?.visitId === visit._id ? (
+            <SelectField autoFocus size="small" value={roundTeamEdit.value} disabled={roundTeamSaving}
+              onChange={(e) => commitRoundTeamEdit(visit, e.target.value)} autoOpen onMenuClose={cancelRoundTeamEdit}
+              onKeyDown={(e) => { if (e.key === "Escape") cancelRoundTeamEdit(); }} sx={{ mt: 0.5, width: "100%", maxWidth: 260 }}>
+              <option value="">— ไม่ระบุ —</option>
+              {teamOptions.map((o) => <option key={o} value={o}>{o}</option>)}
+            </SelectField>
+          ) : (
+            <Typography onClick={editable ? () => beginRoundTeamEdit(visit, c) : undefined}
+              sx={{ fontSize: FS.sm, lineHeight: 1.7, color: visit.team ? C.sub : C.amberDark, cursor: editable ? "pointer" : "default" }}>
+              {visit.team ? `ทีม ${visit.team}` : "ยังไม่ระบุทีม"}
+            </Typography>
+          )}
+          <VisitExtra visit={visit} showValue={isAdminOrManager} size={FS.xs} />
+        </Box>
+      );
+    };
+    const menuItems = !roundMenu ? [] : [
+      { key: "extend", icon: <Add />, label: "เพิ่มวันเข้างานในครั้งนี้", go: () => openExtendVisitDialog(c, roundMenu.n) },
+      { key: "move", icon: <SwapHoriz />, label: "ย้ายไปเป็นครั้งอื่น", go: () => openMoveRoundDialog(c, roundMenu.n) },
+      ...(isAdminOrManager ? [{ key: "detach", icon: <LinkOff />, label: "แยกออกจากสัญญานี้", go: () => handleDetachRound(c, roundMenu.n) }] : []),
+    ];
+    return (
+      <Dialog open onClose={close} fullWidth maxWidth="sm"
+        sx={isMobile ? { "& .MuiDialog-container": { alignItems: "flex-end" } } : undefined}
+        slotProps={{ paper: { sx: isMobile
+          ? { m: 0, width: "100%", maxWidth: "100% !important", maxHeight: "88vh", borderRadius: "18px 18px 0 0" }
+          : { borderRadius: 3.5, maxHeight: "82vh" } } }}>
+        <Box sx={{ px: 2.25, pt: 2, pb: 1.75, borderBottom: `1px solid ${C.line}`, flexShrink: 0 }}>
+          <Stack direction="row" alignItems="center" gap={1}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.4, ...PHONE_SOFT }}>{real ? "การเข้างาน" : "วันที่เข้างาน"}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{[c.site, c.system].filter(Boolean).join(" · ")}</Typography>
+            </Box>
+            <IconButton size="small" aria-label="ปิดการเข้างาน" onClick={close} sx={{ mr: -0.75 }}><Close fontSize="small" /></IconButton>
+          </Stack>
+          {real && p.total > 0 && (
+            <Stack direction="row" alignItems="center" gap={1.25} sx={{ mt: 1.25 }}>
+              <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: C.sub }}>เข้าแล้ว <b style={{ color: C.text, fontWeight: FW.semi }}>{p.done}</b> จาก {p.total} ครั้ง</Typography>
+              <Box sx={{ flex: 1, height: 6, borderRadius: 9, bgcolor: C.fill, overflow: "hidden" }}>
+                <Box sx={{ width: `${Math.min(100, (p.done / p.total) * 100)}%`, height: "100%", borderRadius: 9, bgcolor: p.done >= p.total ? C.teal : C.blue }} />
+              </Box>
+            </Stack>
+          )}
+        </Box>
+        <Box sx={{ overflowY: "auto", px: 2.25, pb: "calc(16px + env(safe-area-inset-bottom))" }}>
+          {shown.map((r, i) => {
+            const isNext = r.n === nextRound && !r.visits.length;
+            const chip = r.draft ? pendingDraftChip(c, r.draft) : null;
+            return (
+              <Fragment key={r.n}>
+                {r.year && r.year !== shown[i - 1]?.year && (
+                  <Typography sx={{ pt: 1.75, pb: 0.25, fontSize: FS.sm, fontWeight: FW.semi, color: C.muted }}>{r.year}</Typography>
+                )}
+                <Stack direction="row" alignItems={r.visits.length ? "flex-start" : "center"} gap={1.5}
+                  sx={{ py: 1.5, ...(i > 0 && r.year === shown[i - 1]?.year ? { borderTop: `1px solid ${C.fill}` } : {}) }}>
+                  <Box aria-label={`ครั้งที่ ${r.no}`} sx={{ flexShrink: 0, width: 30, height: 30, borderRadius: "50%", display: "grid", placeItems: "center", fontSize: FS.sm, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums",
+                    ...(r.visits.length ? { bgcolor: C.blueSoft, color: C.blueDark } : { bgcolor: C.fill, color: C.muted }) }}>{r.no}</Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    {r.visits.length > 0 ? (
+                      <>
+                        {r.visits.map(visitBlock)}
+                        {/* ป้ายวางบิล/เอกสาร อยู่ท้ายครั้ง 1 ชุด (วางบิลทีเดียวต่อครั้ง) */}
+                        <Stack direction="row" alignItems="center" gap={0.75} sx={{ flexWrap: "wrap", mt: 0.5, "&:empty": { display: "none" } }}>
+                          <BillingChip roundVisits={r.visits} canManage={isAdminOrManager} onOpen={handleOpenBilling} compact={false} wordy />
+                          <JobDocsChip roundVisits={r.visits} rowKey={c.key} round={r.n} title={docsTitleFor(c, r.n)} onOpen={handleOpenDocs} canUpload={editable} compact={false} wordy />
+                        </Stack>
+                      </>
+                    ) : isNext && overdue ? (
+                      <>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: overdue.color, lineHeight: 1.5 }}>{overdue.state === "overdue" ? `เลยกำหนดเข้า ${overdue.monthsOverdue} เดือน` : overdue.shortLabel}</Typography>
+                        <Typography sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.5 }}>ควรเข้า {overdue.dueMonthLabel}</Typography>
+                      </>
+                    ) : chip && !real ? (
+                      <Box {...chip.props} title={chip.tip} sx={{ fontSize: FS.base, color: C.amberDark, fontWeight: FW.semi, textDecoration: "none", ...(chip.props.sx || {}) }}>{chip.label}</Box>
+                    ) : <Typography sx={{ fontSize: FS.base, color: C.muted }}>ยังไม่ลงวัน</Typography>}
+                  </Box>
+                  {isNext && canAdd && (
+                    <Button size="small" variant={overdue && overdue.state !== "due_soon" ? "contained" : "outlined"} disableElevation startIcon={<Add sx={{ fontSize: "17px !important" }} />} onClick={() => openAddVisitDialog(c)}
+                      sx={{ ...TODO_BTN_SX, minWidth: 100, ...(overdue && overdue.state !== "due_soon" ? { bgcolor: C.red, "&:hover": { bgcolor: C.redDark } } : { color: C.blue, borderColor: C.blueLine }) }}>
+                      ลงงาน
+                    </Button>
+                  )}
+                  {editable && real && r.visits.length > 0 && (
+                    <IconButton size="small" aria-label={`คำสั่งของครั้งที่ ${r.no}`} onClick={(e) => setRoundMenu({ anchor: e.currentTarget, n: r.n })}
+                      sx={{ flexShrink: 0, mt: -0.5, mr: -1.25, width: 38, height: 38, color: C.muted }}><MoreVertIcon sx={{ fontSize: 20 }} /></IconButton>
+                  )}
+                </Stack>
+              </Fragment>
+            );
+          })}
+          {max > last && (
+            <Typography sx={{ py: 1.5, textAlign: "center", fontSize: FS.sm, color: C.muted, borderTop: last ? `1px solid ${C.fill}` : 0 }}>
+              {last ? "อีก " : ""}{max - last} ครั้ง ยังไม่ลงวัน
+            </Typography>
+          )}
+        </Box>
+        <Menu anchorEl={roundMenu?.anchor} open={Boolean(roundMenu)} onClose={() => setRoundMenu(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }} slotProps={{ paper: { sx: { borderRadius: 2.5, minWidth: 220 } } }}>
+          {menuItems.map((t) => (
+            <MenuItem key={t.key} onClick={() => { setRoundMenu(null); t.go(); }} sx={{ minHeight: 46, fontSize: FS.base }}>
+              <ListItemIcon sx={{ "& svg": { fontSize: 20 } }}>{t.icon}</ListItemIcon>{t.label}
+            </MenuItem>
+          ))}
+        </Menu>
+      </Dialog>
+    );
+  };
+
   // ✅ ตัวกรอง dropdown ทั้ง 4 ช่อง — แยกเป็นฟังก์ชันเดียวใช้ร่วมกันทั้งจอมือถือ (อยู่ในแผงพับ) และ
   // จอใหญ่ (เรียงแถวเดียวกับช่องค้นหา) ไม่ก็อปปี้ JSX 2 ชุด กันแก้ที่เดียวแล้วอีกที่ตกหล่น
   // ✅ (8 ต.ค. 2569 ผู้ใช้: "การ select ดูข้อมูลต่างๆ ดูเยอะและรก ใช้ยาก") แบ่ง 2 ชั้น
-  //    primary = ช่องที่ใช้บ่อย (ประเภทงาน · ระบบ · ช่วงเวลา) โชว์ตลอด
-  //    more    = แผนก · สถานะสัญญา · อายุสัญญา — พับไว้ใต้ปุ่ม "ตัวกรองเพิ่มเติม" (2 ช่องหลังมีเฉพาะงานสัญญา)
+  //    primary = ช่องที่ใช้บ่อย (ระบบ · อายุสัญญา · ช่วงเวลา) โชว์ตลอด
+  //    more    = ตรวจข้อมูล · ประเภทงาน · แผนก — พับไว้ใต้ปุ่ม "ตัวกรองเพิ่มเติม" (2 ช่องหลังมีเฉพาะงานสัญญา)
   const renderStatusField = () => (
       <SelectField
         size="small" label="ตรวจข้อมูล" value={statusFilter}
@@ -7079,19 +6720,28 @@ export default function ContractOverview() {
         ))}
       </SelectField>
   );
+  const showDurationField = (category === "contracts" || category === "all" || durationFilter !== "all") && (durationOptions.years.length > 0 || durationOptions.none > 0);
   const renderFilterFields = (part = "all") => {
     const P = part !== "more";
     const M = part !== "primary";
     const contractish = category === "contracts" || category === "all";
-    // 🔁 (26 ต.ค. 2569 ผู้ใช้: "เอาตัวเลือกสถานะไว้หน้าแรก ไม่เอาไว้ตัวกรองเพิ่มเติม เอาสลับกับประเภทงาน")
-    //    หมวดที่มีสัญญา: สถานะสัญญา อยู่แถวหลัก · ประเภทงาน ย้ายไปตัวกรองเพิ่มเติม
-    //    งานทั่วไป/โปรเจค (ไม่มีสถานะสัญญา): ประเภทงาน ยังอยู่แถวหลักตามเดิม
-    const statusPrimary = contractish || statusFilter !== "all";
-    const showTitle = statusPrimary ? M : P;
+    // 🔁 (22 ธ.ค. 2569 ผู้ใช้ชี้ช่อง "ตรวจข้อมูล": "เอาไปในตัวกรอง") หมวดที่มีสัญญา: ตรวจข้อมูล + ประเภทงาน อยู่ในตัวกรองเพิ่มเติม
+    //    (อายุสัญญาขึ้นมาแถวหลักแทน) · งานทั่วไป/โปรเจค: ประเภทงาน ยังอยู่แถวหลัก
+    const showTitle = contractish ? M : P;
+    // จังหวัด/เมือง หน้าตาเดียวกับช่องอื่น (ไอคอน + เน้นสีตอนกรองอยู่)
+    const areaProps = (Icon, on) => ({
+      InputProps: { startAdornment: <InputAdornment position="start"><Icon sx={{ fontSize: 18, color: on ? ACCENT : "text.disabled" }} /></InputAdornment> },
+      sx: {
+        width: "100%",
+        "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: on ? alpha(ACCENT, 0.06) : "background.paper",
+          ...(on ? { "& fieldset": { borderColor: alpha(ACCENT, 0.45) }, "&:hover fieldset": { borderColor: ACCENT } } : {}) },
+        "& .MuiInputLabel-root": on ? { color: ACCENT, fontWeight: FW.semi } : {},
+      },
+    });
     return (
     <>
-      {/* ✅ กรองตามสถานะสัญญา — แถวหลัก (ดูรายละเอียดที่ตัวเลือกด้านล่าง) */}
-      {P && statusPrimary && renderStatusField()}
+      {/* ✅ ตรวจข้อมูล (ข้อมูลไม่ครบ · มีหมายเหตุ · ยังไม่แนบสัญญาเซ็น) — ในตัวกรองเพิ่มเติม */}
+      {M && (contractish || statusFilter !== "all") && renderStatusField()}
       {/* ✅ กรองตามประเภทงาน (PM/Service/ติดตั้ง ฯลฯ) — เลือกจากรายชื่อประเภทงานจริงที่ตั้งค่าไว้ในระบบ */}
 {showTitle && (<>
       <SelectField
@@ -7148,13 +6798,13 @@ export default function ContractOverview() {
       </SelectField>
       </>)}
       {M && (<>
-        <SelectField size="small" label="จังหวัด" value={provinceFilter}
+        <SelectField size="small" label="จังหวัด" value={provinceFilter} {...areaProps(PlaceRounded, provinceFilter !== "all")}
           onChange={(e) => { setProvinceFilter(e.target.value); setCityFilter("all"); }}>
           <option value="all">ทุกจังหวัด</option>
           {provinceFilterOptions.map((name) => <option key={name} value={name}>{name}</option>)}
           {viewBase.some((c) => !String(c.province || "").trim()) && <option value="__missing__">ไม่ระบุจังหวัด</option>}
         </SelectField>
-        <SelectField size="small" label="เมือง" value={cityFilter} onChange={(e) => setCityFilter(e.target.value)}>
+        <SelectField size="small" label="เมือง" value={cityFilter} {...areaProps(LocationCity, cityFilter !== "all")} onChange={(e) => setCityFilter(e.target.value)}>
           <option value="all">ทุกเมือง</option>
           {cityFilterOptions.map((name) => <option key={name} value={name}>{name}</option>)}
           {viewBase.some((c) => (provinceFilter === "all"
@@ -7207,7 +6857,8 @@ export default function ContractOverview() {
           หลายปีมีเงื่อนไขการดูแล/วางบิลต่างจากสัญญาปีต่อปีชัดเจน แต่เดิมปนกันอยู่ในตารางเดียวโดยไม่มี
           ทางแยกดูเลย ⚠️ ตัวเลือกสร้างจากอายุที่มีอยู่จริงในแท็บนี้เท่านั้น (ดู durationOptions)
           — กดตัวเลือกไหนก็ต้องมีข้อมูลเสมอ ไม่มีตัวเลือกที่กดแล้วว่างเปล่า */}
-      {M && (contractish || durationFilter !== "all") && (durationOptions.years.length > 0 || durationOptions.none > 0) && (
+      {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ช่องอายุสัญญาเอาออกมานอกตัวกรอง") อยู่แถวหลัก ไม่ต้องเปิดตัวกรองเพิ่มเติม */}
+      {P && showDurationField && (
         <SelectField
           size="small" label="อายุสัญญา" value={durationFilter}
           onChange={(e) => setDurationFilter(e.target.value)}
@@ -7229,7 +6880,7 @@ export default function ContractOverview() {
             "& .MuiInputLabel-root": durationFilter !== "all" ? { color: ACCENT, fontWeight: FW.semi } : {},
           }}
         >
-          <option value="all">ทุกอายุสัญญา</option>
+          <option value="all">ทุกอายุ</option>
           {durationOptions.years.map((o) => (
             <option key={o.value} value={o.value}>{o.label} ({o.count})</option>
           ))}
@@ -7261,7 +6912,7 @@ export default function ContractOverview() {
           ),
         }}
         sx={{
-          width: { xs: "100%", sm: 178 }, flexShrink: 0,
+          width: { xs: "100%", sm: 178 }, flexShrink: 0, gridColumn: { xs: "1 / -1", sm: "auto" },
           "& .MuiOutlinedInput-root": {
             borderRadius: 2.5,
             bgcolor: yearFilter !== "all" ? alpha(ACCENT, 0.06) : "background.paper",
@@ -7292,7 +6943,7 @@ export default function ContractOverview() {
         <Stack
           direction="row" alignItems="center" spacing={0.75}
           sx={{
-            width: { xs: "100%", sm: "auto" }, flexShrink: 0,
+            width: { xs: "100%", sm: "auto" }, flexShrink: 0, gridColumn: { xs: "1 / -1", sm: "auto" },
             px: 1, py: 0.25, borderRadius: 2.5,
             border: "1px solid",
             borderColor: (dateFrom || dateTo) ? alpha(ACCENT, 0.45) : "divider",
@@ -7385,18 +7036,10 @@ export default function ContractOverview() {
     const docKey = bundleKeyOf(c);
     const cDoc = real ? contractDocFlags.get(docKey) : null;
     const sDoc = real ? scopeDocFlags.get(docKey) : null;
-    const signed = real && contractDocSummary(c).hasSigned;
+    const { hasSigned: signed, attached } = contractDocSummary(c);
     const sysTag = c.bundle && c.system ? ` · ${c.system}` : "";
     const a = (key, Icon, title, sub, onClick, extra = {}) => ({ key, Icon, title, sub, onClick, ...extra });
-    const declineRenew = async () => {
-      const r = await Swal.fire({
-        title: "ลูกค้าไม่ต่อสัญญา?",
-        html: `<div style="font-size:14px;color:${C.muted}">${c.site || ""} · ${c.contractNo || ""}${c.bundle ? ` (ทั้ง ${c.bundle.size} ระบบ)` : ""}<br/>ย้ายออกจาก “รอต่อสัญญา” และหยุดแจ้งเตือนต่อสัญญาของฉบับนี้<br/>(งานที่ยังเหลือในสัญญายังทำต่อได้ตามปกติ · ยกเลิกได้ภายหลัง)</div>`,
-        input: "text", inputPlaceholder: "เหตุผล (ไม่บังคับ) เช่น ลูกค้าเปลี่ยนผู้ให้บริการ",
-        showCancelButton: true, confirmButtonText: "บันทึกว่าไม่ต่อ", cancelButtonText: "ยกเลิก", confirmButtonColor: C.ink,
-      });
-      if (r.isConfirmed) saveContractForm(c, { renewDeclined: true, renewDeclinedReason: String(r.value || "").trim() });
-    };
+    const declineRenew = () => declineRenewal(c);
     const unlinkRenew = async () => {
       const r = await Swal.fire({
         title: "ยกเลิกการผูกฉบับใหม่?",
@@ -7404,10 +7047,6 @@ export default function ContractOverview() {
         showCancelButton: true, confirmButtonText: "ยกเลิกการผูก", cancelButtonText: "ไม่ใช่", confirmButtonColor: C.ink,
       });
       if (r.isConfirmed) saveContractForm(c, { renewedToGroupId: "" });
-    };
-    const copyNo = async () => {
-      try { await navigator.clipboard.writeText(c.contractNo); Swal.fire({ icon: "success", title: "คัดลอกเลขที่สัญญาแล้ว", text: c.contractNo, timer: 1100, showConfirmButton: false }); }
-      catch { Swal.fire({ icon: "info", title: c.contractNo, text: "คัดลอกอัตโนมัติไม่ได้ — กดค้างที่เลขเพื่อคัดลอก" }); }
     };
     // ต่อสัญญา: เมนูเต็ม (ใบเสนอราคา · ผูกฉบับใหม่ · ไม่ต่อ) เฉพาะสัญญาที่ใกล้หมด/หมดแล้ว — สัญญาปกติเหลือแค่ "ต่อสัญญา" ไม่ให้เมนูยาวจนงง
     const renewDue = st?.state === "expired" || st?.state === "expiring";
@@ -7427,7 +7066,7 @@ export default function ContractOverview() {
     const billing = contractBillingSummary(c.visits);
     const mainRow = c.bundle && !c.bundle.isMain ? contracts.find((x) => x.key === mainKey) : null;
     const valueSub = c.bundle
-      ? (c.bundle.value > 0 ? `${formatBaht(c.bundle.value)} · ทั้งสัญญา ${c.bundle.size} ระบบ` : "ยังไม่ระบุมูลค่า")
+      ? (c.bundle.value > 0 ? `${formatBaht(c.bundle.value)} · สัญญา ${c.bundle.size} ระบบ` : "ยังไม่ระบุมูลค่า")
       : hasMoney(c.jobValue) ? formatBaht(c.jobValue) : "ยังไม่ระบุมูลค่า";
     const jobCount = c.visits.filter((v) => !v.unscheduled).length;
 
@@ -7442,25 +7081,26 @@ export default function ContractOverview() {
           cDoc ? contractDocLine(cDoc) : undefined, () => setContractDocKey(c.key), { color: C.blue }),
         (isAdminOrManager || sDoc) && a("scopedoc", Assignment, sDoc ? "เอกสาร Scope of Work" : "ออกเอกสาร Scope of Work",
           sDoc ? contractDocLine(sDoc) : undefined, () => setScopeDocKey(c.key), { color: C.blue }),
-        a("docs", AttachFileIcon, "ไฟล์สัญญาที่เซ็นแล้ว", signed ? "แนบแล้ว" : "ยังไม่แนบ", () => setDocsContractKey(c.key), { color: signed ? C.green : C.amber }),
+        a("docs", HistoryEdu, "สัญญาฉบับเซ็น", signed ? "แนบแล้ว" : "ยังไม่แนบ", () => openDocsOf(c.key), { color: signed ? C.green : C.amber }),
+        a("files", AttachFileIcon, "ไฟล์แนบ", attached ? `${attached} ไฟล์` : "ใบเสนอราคา · PO · ไฟล์อื่น", () => openDocsOf(c.key, "files"), { color: C.blue, hint: !attached }),
       ] },
       { key: "g-money", label: "การเงิน", items: [
         a("value", ReceiptLong, "มูลค่าสัญญา · VAT", valueSub, () => setValueDialogKey(mainKey)),
         canFinance && a("billrounds", Payments, "วางบิลตามงวด",
-          mainRow ? `วางบิลรวมที่ระบบ ${mainRow.system || "หลัก"}` : billing ? `วางบิลแล้ว ${billing.invoicedCount}/${total} งวด${billing.outstanding > 0 ? ` · ค้างรับ ${bahtFmt(billing.outstanding)}` : ""}` : `ยังไม่วางบิล · ${total} งวด`,
+          mainRow ? "วางบิลของทั้งสัญญา" : billing ? `วางบิลแล้ว ${billing.invoicedCount}/${total} งวด${billing.outstanding > 0 ? ` · ค้างรับ ${bahtFmt(billing.outstanding)}` : ""}` : `ยังไม่วางบิล · ${total} งวด`,
           () => setBillRoundsKey(mainKey), { color: C.blue }),
       ] },
       { key: "g-renew", label: "ต่อสัญญา", items: [
         next && a("gonext", ChevronRight, "เปิดสัญญาฉบับใหม่", next.contractNo || "ฉบับใหม่", goTo(next), { color: C.green }),
         prev && a("goprev", ChevronLeft, "เปิดสัญญาฉบับก่อน", prev.contractNo || "ฉบับเดิม", goTo(prev)),
-        !next && !c.renewDeclined && canQuote && (renewDue || quote) && (quote
-          ? a("quote", RequestQuote, "ใบเสนอราคาต่อสัญญา", `${QUOTE_STATUS[resolveQuotationGroup(quote) || "waiting_file"]?.label || "เปิดดู"}${quote.quotationNo ? ` · ${quote.quotationNo}` : ""}`, () => navigate(`/finance?tab=quotations&jobId=${quote._id}`), { color: C.blue })
-          : a("quote", RequestQuote, "ออกใบเสนอราคาต่อสัญญา", undefined, () => navigate(`/finance?tab=quotations&newQuote=contract:${mainKey}`), { color: C.blue })),
+        !next && !c.renewDeclined && canQuote && (renewDue || quote) && (!quoteMissing(quote)
+          ? a("quote", RequestQuote, "ใบเสนอราคาต่อสัญญา", `${quoteState(quote).label}${quote.quotationNo ? ` · ${quote.quotationNo}` : ""}`, () => openQuote(quote), { color: C.blue })
+          : a("quote", RequestQuote, "ออกใบเสนอราคาต่อสัญญา", undefined, () => issueQuote(c, { renew: true }), { color: C.blue })),
         !next && !c.renewDeclined && isAdminOrManager && a("renew", Autorenew, "ต่อสัญญา (สร้างฉบับใหม่)",
-          c.bundle ? `ครบ ${c.bundle.size} ระบบ · เลขสัญญาถัดไปอัตโนมัติ` : "เลขสัญญาถัดไปอัตโนมัติ", () => openRenewDialog(c), { color: C.blue }),
+          c.bundle ? `ครบ ${c.bundle.size} ระบบ · เลขสัญญาถัดไปอัตโนมัติ` : "เลขสัญญาถัดไปอัตโนมัติ", () => openRenewDialog(c), { color: C.blue, hint: true }),
         !next && !c.renewDeclined && renewDue && isAdminOrManager && a("linkrenew", AddLink, "ผูกกับฉบับใหม่ที่สร้างไว้แล้ว", undefined, () => setLinkRenewKey(c.key), { color: C.blue }),
         !next && !c.renewDeclined && renewDue && isAdminOrManager && a("decline", LinkOff, "ลูกค้าไม่ต่อสัญญา", undefined, declineRenew),
-        next && c.renewedToGroupId && isAdminOrManager && a("unlinkrenew", LinkOff, "ยกเลิกการผูกฉบับใหม่", "ใช้เมื่อผูกผิดฉบับ", unlinkRenew),
+        next && c.renewedToGroupId && isAdminOrManager && a("unlinkrenew", LinkOff, "ยกเลิกการผูกฉบับใหม่", "ใช้เมื่อผูกผิดฉบับ", unlinkRenew, { hint: true }),
         c.renewDeclined && isAdminOrManager && a("undecline", Autorenew, "ยกเลิก “ไม่ต่อสัญญา”", c.renewDeclinedReason || "กลับไปรอต่อสัญญาตามปกติ", () => saveContractForm(c, { renewDeclined: false })),
       ] },
       { key: "g-contract", label: "อื่นๆ", items: [
@@ -7468,7 +7108,6 @@ export default function ContractOverview() {
           c.bundle ? `ตอนนี้มี ${c.bundle.size} ระบบ` : undefined, () => setAddSystemKey(c.key), { color: C.blue }),
         isAdminOrManager && canEditField(c, "contactName") && a("contact", ContactPhone, "ผู้ติดต่อหน้างาน",
           [c.contactName, c.contactTel].filter(Boolean).join(" · ") || undefined, (e) => setContactEdit({ anchor: e?.currentTarget, row: c })),
-        c.contractNo && a("copy", Description, "คัดลอกเลขที่สัญญา", undefined, copyNo),
         hist > 0 && a("history", History, "ประวัติการแก้ไข", `${hist} ครั้ง`, () => setHistoryContract(c)),
       ] },
     ].map((g) => ({ ...g, items: g.items.filter(Boolean) })).filter((g) => g.items.length);
@@ -7479,10 +7118,68 @@ export default function ContractOverview() {
     return { groups, danger };
   };
 
+  /**
+   * "+ เพิ่มข้อมูล" (ยังไม่มีบริษัท/ผู้ติดต่อ) — โผล่เมื่อชี้ที่แถว เปิดกล่องแก้ไขที่มีครบทุกช่อง
+   * 🐛 (22 ธ.ค. 2569 ผู้ใช้: "มันดูทับตัวอื่นด้วย") เดิมต่อท้ายบรรทัดงานซึ่งแน่นอยู่แล้ว ล้นไปทับช่องข้างๆ → สัญญาย้ายมาบรรทัดไฟล์แนบ
+   */
+  const fillMoreBtn = (c) => {
+    const lack = [!hasCompany(c) && "บริษัท", !c.contactName && !c.contactTel && "ผู้ติดต่อ"].filter(Boolean);
+    if (!lack.length || !isAdminOrManager || !canEditField(c, "contactName")) return null;
+    return (
+      <Box component="button" type="button" className="co-empty" title={`ยังไม่มี: ${lack.join(" · ")}`} onClick={() => setRowEditorKey(c.key)}
+        sx={{ ...EMPTY_BTN_SX, ml: "auto", flexShrink: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>+ เพิ่มข้อมูล</Box>
+    );
+  };
+
+  /** รายการของเมนู ⋮ บนคอม — หมวดงานเข้า/หมวดที่มีคำสั่งเดียว อยู่ชั้นแรก · หมวดอื่นกางออกข้างๆ (ดู ContractRowMenu) */
+  const rowMenuItems = (c) => {
+    const { groups, danger } = contractActionsOf(c, { where: "menu" });
+    const outer = ["files", "addsystem"];
+    const icons = { "g-doc": Description, "g-money": Payments, "g-renew": Autorenew, "g-contract": MoreHorizRounded };
+    return [
+      { key: "edit", Icon: EditOutlinedIcon, title: c.isRealContract ? "แก้ไขข้อมูลสัญญา" : "แก้ไขข้อมูลงาน", onClick: () => openRowEditor(c) },
+      // 📎 (22 ธ.ค. 2569 ผู้ใช้: "ไฟล์แนบ/เพิ่มระบบ เอามาไว้เมนูข้างนอก") สองคำสั่งนี้อยู่ชั้นแรก ไม่ต้องกางหมวด
+      ...groups.flatMap((g) => {
+        const out = g.items.filter((x) => outer.includes(x.key)).map((x) => ({ ...x, showSub: x.key === "files" }));
+        const rest = g.items.filter((x) => !outer.includes(x.key));
+        const group = !icons[g.key] || rest.length < 2 ? rest : [{ key: g.key, title: g.label, Icon: icons[g.key], items: rest }];
+        return g.key === "g-doc" ? [...group, ...out] : [...out, ...group];
+      }),
+      null,
+      danger,
+    ];
+  };
+
+  // ⚠️ ข้อมูลวันที่ของสัญญาที่ต้องเติม/ตรวจ (ในผลกรองตอนนี้)
+  const noDateRows = filtered.filter((c) => c.isRealContract && (!c.contractStart || !c.contractEnd));
+  const yearsOffRows = filtered.filter((c) => c.isRealContract && c.contractStart && c.contractEnd && Number(c.contractYears) >= 1 && Number(c.contractYears) !== contractYearsOf(c));
+  const noDateOn = durationFilter === "none";
+  const dateWarnSx = { gap: 0.5, height: 30, px: 1, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.medium, color: C.amberDark, whiteSpace: "nowrap" };
+  const dateWarnings = !loading && !isMobile && (noDateRows.length > 0 || yearsOffRows.length > 0 || noDateOn) ? (
+    <>
+      {yearsOffRows.length > 0 && (
+        <Tooltip arrow title={`ช่อง “สัญญากี่ปี” ไม่ตรงกับวันเริ่ม–สิ้นสุด — ระบบใช้ช่วงวันที่เป็นหลัก (${yearsOffRows.slice(0, 5).map((c) => c.contractNo || c.site).join(", ")}${yearsOffRows.length > 5 ? " …" : ""})`}>
+          <Box component="span" sx={{ ...dateWarnSx, display: "inline-flex", alignItems: "center" }}><ErrorOutline sx={{ fontSize: 15 }} />จำนวนปีไม่ตรงวันที่ <b>{yearsOffRows.length}</b></Box>
+        </Tooltip>
+      )}
+      {(noDateRows.length > 0 || noDateOn) && (
+        <Tooltip arrow title={noDateOn ? "กดเพื่อกลับไปดูทั้งหมด" : "ยังไม่ระบุวันเริ่ม/สิ้นสุด — ตัวกรองช่วงเวลา อายุสัญญา และแผนงานทั้งปีจึงคำนวณได้ไม่ครบ · กดเพื่อดูเฉพาะสัญญาเหล่านี้"}>
+          <ButtonBase onClick={() => setDurationFilter(noDateOn ? "all" : "none")} aria-pressed={noDateOn}
+            sx={{ ...dateWarnSx, ...(noDateOn ? { bgcolor: C.amberSoft } : {}), "&:hover": { bgcolor: C.amberSoft } }}>
+            <ErrorOutline sx={{ fontSize: 15 }} />ยังไม่ระบุวันสัญญา <b>{noDateRows.length}</b>{noDateOn && <Close sx={{ fontSize: 14 }} />}
+          </ButtonBase>
+        </Tooltip>
+      )}
+    </>
+  ) : null;
+
   // ตัวกรองในแผ่นล่าง (ไม่นับคำค้น — ช่องค้นหาอยู่ด้านนอกแล้ว)
   const mobileFilterOnlyCount = activeFilterLabels.filter((l) => !l.startsWith("ค้นหา ")).length;
   // ตัวกรองชั้นรองที่ตั้งค่าอยู่ — ถ้ามี ให้กางแถวนั้นค้างไว้เสมอ (ไม่ซ่อนตัวกรองที่ทำงานอยู่)
-  const moreFilterCount = [departmentFilter, statusFilter, durationFilter].filter((v) => v !== "all").length;
+  //    (ประเภทงานอยู่แถวหลักเมื่อหมวดนั้นไม่มีสถานะสัญญา — ดู renderFilterFields)
+  const titleInMore = category === "contracts" || category === "all";
+  const filterCols = showDurationField && !titleInMore ? 7 : 6; // ค้นหา 2 ช่อง + ช่องเลือก 4 (หรือ 5 ถ้าค้างตัวกรองอายุสัญญาในหมวดงานทั่วไป)
+  const moreFilterCount = [statusFilter, departmentFilter, titleInMore ? titleFilter : "all"].filter((v) => v !== "all").length;
   const showMoreFilters = moreFiltersOpen || moreFilterCount > 0;
   const unitLabel = category === "contracts" ? "สัญญา" : "งาน";
 
@@ -7506,8 +7203,7 @@ export default function ContractOverview() {
           </Box>
           <Box sx={{ minWidth: 0, flex: 1 }}>
             {isMobile && !loading ? (
-              <MobileCategoryTitle category={category} onCategory={changeCategory} counts={navCounts} showUngrouped={isAdminOrManager}
-                caption={isClosedScope ? (stage === "expired" ? "หมดอายุ · รอต่อสัญญา" : stage === "renewed" ? "ต่อสัญญาแล้ว" : stage === "declined" ? "ลูกค้าไม่ต่อ" : "เข้าครบแล้ว") : isAdminOrManager ? "ภาพรวมงาน" : "ภาพรวมงานของฉัน"} />
+              <MobileCategoryTitle category={category} onCategory={changeCategory} counts={navCounts} showUngrouped={isAdminOrManager} />
             ) : (
             <Typography variant="h6" fontWeight={FW.bold}>{isClosedScope ? (stage === "expired" ? "สัญญาหมดอายุ · รอต่อสัญญา" : stage === "renewed" ? "สัญญาที่ต่อแล้ว · ประวัติ" : stage === "declined" ? "ลูกค้าไม่ต่อสัญญา · ประวัติ" : "งานเข้าครบแล้ว") : isAdminOrManager ? "ภาพรวมงาน" : "ภาพรวมงานของฉัน"}</Typography>
             )}
@@ -7522,11 +7218,24 @@ export default function ContractOverview() {
           </Box>
         </Stack>
         {isMobile ? (
-          <Stack direction="row" gap={0.6} sx={{ flexShrink: 0 }}>
-            <MobileTool icon={<CalendarViewMonth />} label="แผนปี" ariaLabel="แผนงานทั้งปี" onClick={() => setYearPlanOpen(true)} />
-            <MobileTool icon={<Apartment />} label="จังหวัด" ariaLabel="สรุปวันเข้างานตามจังหวัด / เมือง" active={regionalSummaryOpen} onClick={() => setRegionalSummaryOpen((o) => !o)} />
-            <MobileTool icon={exporting ? <CircularProgress size={18} sx={{ color: C.green }} /> : <ExcelIcon size={19} />} label="Excel" ariaLabel="ส่งออก Excel"
-              onClick={handleExportExcel} disabled={exporting || filtered.length === 0} />
+          <Stack direction="row" gap={0.75} sx={{ flexShrink: 0 }}>
+            {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือก็ดูรกๆ ไม่เป็นระเบียบ") แผนปี · จังหวัด · Excel รวมเป็นปุ่มเดียว ชื่อหน้าไม่ถูกตัด */}
+            <MobileTool icon={exporting ? <CircularProgress size={18} /> : <Apps />} ariaLabel="เครื่องมือ: แผนงานทั้งปี · สรุปตามจังหวัด · Excel" active={Boolean(toolsMenu) || regionalSummaryOpen} onClick={(e) => setToolsMenu(e.currentTarget)} />
+            <Menu anchorEl={toolsMenu} open={Boolean(toolsMenu)} onClose={() => setToolsMenu(null)}
+              anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
+              slotProps={{ paper: { sx: { mt: 0.75, borderRadius: 2.5, minWidth: 220 } } }}>
+              {[
+                { key: "plan", icon: <CalendarViewMonth sx={{ color: ACCENT }} />, label: "แผนงานทั้งปี", go: () => setYearPlanOpen(true) },
+                { key: "area", icon: <Apartment sx={{ color: ACCENT }} />, label: regionalSummaryOpen ? "ซ่อนสรุปตามจังหวัด" : "สรุปตามจังหวัด", go: () => setRegionalSummaryOpen((o) => !o) },
+                // มุมมองตาราง = ตารางเดียวกับจอคอม (เทียบหลายงานพร้อมกัน เลื่อนซ้ายขวา) · จำค่าไว้ให้ (MOBILE_VIEW_STORAGE_KEY)
+                { key: "view", icon: useMobileTable ? <ViewAgenda sx={{ color: ACCENT }} /> : <TableRows sx={{ color: ACCENT }} />, label: useMobileTable ? "ดูแบบการ์ด" : "ดูแบบตาราง", go: () => handleMobileViewChange(null, useMobileTable ? "card" : "table") },
+                { key: "excel", icon: <ExcelIcon size={20} />, label: "ส่งออก Excel", go: handleExportExcel, disabled: exporting || filtered.length === 0 },
+              ].map((t) => (
+                <MenuItem key={t.key} disabled={t.disabled} onClick={() => { setToolsMenu(null); t.go(); }} sx={{ minHeight: 48, fontSize: FS.md }}>
+                  <ListItemIcon>{t.icon}</ListItemIcon>{t.label}
+                </MenuItem>
+              ))}
+            </Menu>
             {isAdminOrManager && <MobileTool primary icon={<Add />} label="เพิ่ม" ariaLabel="เพิ่มสัญญาใหม่" onClick={openAddDialog} dot={hasStoredDraft} />}
           </Stack>
         ) : (
@@ -7606,16 +7315,17 @@ export default function ContractOverview() {
                 ...responsibleOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: lookups.employees.find((e) => e.fname === name)?.imageUrl })),
               ]} />
           ) : null}
-          filterCount={mobileFilterOnlyCount}
-          // 📱 ปุ่มตัวกรองอยู่ท้ายช่องค้นหา (แถวเดียวกัน) — แถวเม็ดตัวกรองด้านล่างเหลือแค่หมวดงาน/ผู้รับผิดชอบ
+          filterCount={mobileFilterOnlyCount} trailing={dateWarnings}
+          mobileActions={!isMobile ? null : useMobileTable ? <ColumnSettings layout={layoutWithWidths} unavailable={unavailableCols} compact /> : sortControl}
+          // 📱 ปุ่มตัวกรองอยู่ในช่องค้นหา — แถวเม็ดตัวกรองด้านล่างเหลือแค่หมวดงาน/ผู้รับผิดชอบ
           searchBox={isMobile ? (
-            <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหาโครงการ บริษัท เลขที่">
-              <ButtonBase aria-label="ตัวกรองเพิ่มเติม" onClick={() => setMobileSheetOpen(true)}
-                sx={{ flexShrink: 0, width: 46, height: 46, borderRadius: "14px", boxShadow: SOFT_SHADOW,
-                  bgcolor: mobileFilterOnlyCount ? C.blueSoft : C.white, color: mobileFilterOnlyCount ? C.blue : C.ink, border: `1px solid ${mobileFilterOnlyCount ? C.blueLine : "transparent"}` }}>
-                <Badge badgeContent={mobileFilterOnlyCount} color="primary" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}><TuneRounded sx={{ fontSize: 21 }} /></Badge>
-              </ButtonBase>
-            </MobileSearch>
+            <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหาโครงการ บริษัท เลขที่"
+              endSlot={(
+                <IconButton aria-label={`ตัวกรอง${mobileFilterOnlyCount ? ` (ใช้อยู่ ${mobileFilterOnlyCount})` : ""}`} onClick={() => setMobileSheetOpen(true)}
+                  sx={{ flexShrink: 0, mr: -1, width: 40, height: 40, color: mobileFilterOnlyCount ? C.blue : C.sub }}>
+                  <Badge badgeContent={mobileFilterOnlyCount} color="primary" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}><TuneRounded sx={{ fontSize: 21 }} /></Badge>
+                </IconButton>
+              )} />
           ) : null}
           yearText={exportLabels.yearLabel === "ทุกช่วงเวลา" ? "ทุกปี" : /^\d+$/.test(exportLabels.yearLabel) ? `ปี ${exportLabels.yearLabel}` : exportLabels.yearLabel}
         />
@@ -7746,7 +7456,7 @@ export default function ContractOverview() {
         {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ปรับให้มันดูดี และจัดวางให้สมมาตร ดูง่ายกว่านี้")
             แถวเดียวเสมอ: ค้นหา | ช่องเลือกกว้างเท่ากันทุกช่อง (รวมผู้รับผิดชอบ) | ตัวกรองเพิ่มเติม | ล้าง
             ทุกช่องสูง 40 · ปุ่มล้างอยู่ท้ายแถวเดียวกัน (ไม่ขึ้นบรรทัดใหม่ดันตารางลง) */}
-        <Box sx={{ ...FILTER_GRID_SX, "& .MuiOutlinedInput-root": { height: 40 } }}>
+        <Box className="co-filters" sx={{ ...filterGridSx(filterCols), "& .MuiOutlinedInput-root": { height: 40 } }}>
           <TextField
             size="small"
             placeholder="ค้นหาบริษัท / โครงการ / เลขที่สัญญา / ผู้รับผิดชอบ..."
@@ -7794,7 +7504,7 @@ export default function ContractOverview() {
               bgcolor: showMoreFilters ? alpha(C.blue, 0.06) : "background.paper",
             }}
           >
-            ตัวกรองเพิ่มเติม{moreFilterCount ? ` (${moreFilterCount})` : ""}
+            ตัวกรอง<Box component="span" sx={{ display: { xs: "none", xl: "inline" } }}>เพิ่มเติม{moreFilterCount ? ` (${moreFilterCount})` : ""}</Box>
           </Button>
           {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "ล้างตัวกรองให้เป็นสีแดงด้วย ให้ชัดเจน") — ท้ายแถวเดียวกัน โผล่เฉพาะตอนกรองอยู่ */}
           {hasActiveFilters && (
@@ -7811,7 +7521,7 @@ export default function ContractOverview() {
         </Box>
         <Collapse in={showMoreFilters} unmountOnExit>
           <Box sx={{
-            ...FILTER_GRID_SX, pt: 1.75, mt: 1.5, borderTop: `1px dashed ${BORDER_MAIN}`,
+            ...filterGridSx(filterCols), pt: 1.75, mt: 1.5, borderTop: `1px dashed ${BORDER_MAIN}`,
             "& .MuiOutlinedInput-root": { height: 40 },
             "& .MuiSelect-select": { fontSize: FS.base },
           }}>
@@ -7821,30 +7531,13 @@ export default function ContractOverview() {
       </Box>
       )}
 
-      {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ถ้าอะไรผิดพลาดก็แจ้งเตือนให้รับรู้") สัญญาในผลกรองที่ข้อมูลไม่พอให้ตัวกรอง/แผนงานคำนวณถูก */}
-      {!loading && (() => {
-        const real = filtered.filter((c) => c.isRealContract);
-        const noDates = real.filter((c) => !c.contractStart || !c.contractEnd);
-        const yearsOff = real.filter((c) => c.contractStart && c.contractEnd && Number(c.contractYears) >= 1 && Number(c.contractYears) !== contractYearsOf(c));
-        if (!noDates.length && !yearsOff.length) return null;
-        if (isMobile && !yearsOff.length) return null; // มือถือ: เป็นป้ายเล็กในแถว "สัญญา N" แทน (ไม่กินแถว)
-        return (
-          <Alert severity="warning" icon={<WarningAmber sx={{ fontSize: 18 }} />} sx={{ mb: 1.25, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}`, py: 0, alignItems: "center", "& .MuiAlert-icon": { color: C.amber, py: 0.75 }, "& .MuiAlert-message": { width: "100%", py: 0.75 } }}>
-            <Stack direction="row" spacing={1} alignItems="center">
-              <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.sub }}>
-                {noDates.length > 0 && !isMobile && <><b>{noDates.length} สัญญา</b> ยังไม่ระบุวันเริ่ม/สิ้นสุด{isMobile ? "" : " — ตัวกรองช่วงเวลา · อายุสัญญา และแผนงานทั้งปีจึงคำนวณได้ไม่ครบ"}</>}
-                {noDates.length > 0 && yearsOff.length > 0 && !isMobile && <br />}
-                {yearsOff.length > 0 && (isMobile
-                  ? <><b>{yearsOff.length} สัญญา</b> จำนวนปีไม่ตรงกับวันเริ่ม–สิ้นสุด</>
-                  : <><b>{yearsOff.length} สัญญา</b> ช่อง “สัญญากี่ปี” ไม่ตรงกับวันเริ่ม–สิ้นสุด — ระบบใช้ช่วงวันที่เป็นหลัก ({yearsOff.slice(0, 3).map((c) => c.contractNo || c.site).join(", ")}{yearsOff.length > 3 ? " …" : ""})</>)}
-              </Typography>
-              {!isMobile && real.some((c) => contractDurationYears(c) === null) && durationFilter !== "none" && (
-                <Button size="small" onClick={() => setDurationFilter("none")} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.blue, whiteSpace: "nowrap", flexShrink: 0 }}>{isMobile ? "ดูรายการ" : "ดูสัญญาที่ยังไม่ระบุ"}</Button>
-              )}
-            </Stack>
-          </Alert>
-        );
-      })()}
+      {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ถ้าอะไรผิดพลาดก็แจ้งเตือนให้รับรู้") สัญญาที่ข้อมูลไม่พอให้ตัวกรอง/แผนงานคำนวณถูก
+          🔁 (22 ธ.ค. 2569 ผู้ใช้: "หาจุดวางให้มันดูไม่เกะกะ") จอคอม = ข้อความสั้นท้ายแถวปุ่มลัด (dateWarnings → ContractNav trailing) · มือถือ = แถบนี้ */}
+      {!loading && isMobile && yearsOffRows.length > 0 && (
+        <Alert severity="warning" icon={<WarningAmber sx={{ fontSize: 18 }} />} sx={{ mb: 1.25, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}`, py: 0, alignItems: "center", "& .MuiAlert-icon": { color: C.amber, py: 0.75 }, "& .MuiAlert-message": { width: "100%", py: 0.75 } }}>
+          <Typography sx={{ fontSize: FS.sm, color: C.sub }}><b>{yearsOffRows.length} สัญญา</b> จำนวนปีไม่ตรงกับวันเริ่ม–สิ้นสุด</Typography>
+        </Alert>
+      )}
 
       {/* 📱 (22 ธ.ค. 2569 ผู้ใช้: "ควรจะเป็นรูปแบบการกดเพื่อแสดงการ์ดขึ้นมา แทนการกดแล้วเลื่อนจอลง") มือถือ: สรุปตามจังหวัดขึ้นเป็นแผ่นจากด้านล่าง */}
       {!loading && (() => { const regionalPanel = (
@@ -8054,7 +7747,7 @@ export default function ContractOverview() {
 
       {/* ── มือถือ: สิ่งที่กำลังดูอยู่เป็นชิปบรรทัดเดียว (มุมมอง + ตัวกรอง) · แผงเต็มอยู่ในแผ่นล่าง ── */}
       {isMobile && !loading && mobileFilterOnlyCount > 0 && (
-        <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ mb: 1.25, flexWrap: "wrap" }}>
+        <Stack direction="row" spacing={0.75} useFlexGap alignItems="center" sx={{ mb: 1.25, px: 0.5, flexWrap: "wrap" }}>
           {activeFilterLabels.filter((l) => !l.startsWith("ค้นหา ")).map((l) => (
             <Chip key={l} size="small" label={l} onClick={() => setMobileSheetOpen(true)} sx={{ fontWeight: FW.semi, maxWidth: "100%" }} />
           ))}
@@ -8068,7 +7761,7 @@ export default function ContractOverview() {
           anchor="bottom" open={mobileSheetOpen} onClose={() => setMobileSheetOpen(false)}
           PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "88vh" } }}
         >
-          <Stack direction="row" alignItems="center" sx={{ mb: 1.5, flexShrink: 0 }}>
+          <Stack direction="row" alignItems="center" sx={{ mb: 0.5, flexShrink: 0 }}>
             <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg }}>ตัวกรอง</Typography>
             {hasActiveFilters && (
               <Button size="small" onClick={clearAllFilters} sx={{ textTransform: "none", fontWeight: FW.semi, color: ACCENT }}>
@@ -8077,11 +7770,13 @@ export default function ContractOverview() {
             )}
             <IconButton size="small" aria-label="ปิด" onClick={() => setMobileSheetOpen(false)}><Close /></IconButton>
           </Stack>
-          <Box sx={{ overflowY: "auto", mx: -2, px: 2, pb: 1 }}>
-            <Stack gap={1.5}>
+          {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ก็ดูเพี้ยนๆ") 2 คอลัมน์ เห็นครบไม่ต้องเลื่อน · เว้นบนให้ป้ายลอยแถวแรกไม่โดนตัด */}
+          <Box sx={{ overflowY: "auto", mx: -2, px: 2, pt: 1.25, pb: 1 }}>
+            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 1.25, rowGap: 2.5 }}>
               {/* ผู้รับผิดชอบ — ย้ายจากแถวเม็ดใต้ช่องค้นหามาไว้ที่นี่ (หน้าหลักเหลือแถวสถานะแถวเดียว ไม่รก) */}
               {isAdminOrManager && responsibleOptions.total > 0 && (
                 <PersonSelectField label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsibleFilter} onChange={setResponsibleFilter}
+                  sx={{ width: "100%", borderColor: C.line, "& > p": { fontSize: FS.lg, fontWeight: FW.regular } }}
                   allLabel="ทุกคน" allCount={responsibleOptions.total} unit={unitLabel}
                   options={[
                     ...(responsibleOptions.unassigned > 0 ? [{ id: "unassigned", name: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
@@ -8089,7 +7784,7 @@ export default function ContractOverview() {
                   ]} />
               )}
               {renderFilterFields()}
-            </Stack>
+            </Box>
           </Box>
           <Button
             fullWidth variant="contained" onClick={() => setMobileSheetOpen(false)}
@@ -8098,61 +7793,6 @@ export default function ContractOverview() {
             ดูผลลัพธ์ {filtered.length.toLocaleString()} รายการ
           </Button>
         </Drawer>
-      )}
-
-      {/* ── สลับรูปแบบการแสดงผลบนจอมือถือ (การ์ด / ตาราง) ────────────────────────
-          ✅ มุมมอง "การ์ด" อ่านทีละงานได้ครบทุกฟิลด์โดยไม่ต้องเลื่อนซ้ายขวา แต่เทียบข้ามงานยาก
-          (ต้องเลื่อนขึ้นลงทีละใบ) ส่วนมุมมอง "ตาราง" คือตารางชุดเดียวกับจอคอมทุกประการ — เห็นหลายงาน
-          เรียงกันในคราวเดียว เทียบวันที่/สถานะ/มูลค่าข้ามแถวได้ทันที และเรียงลำดับด้วยการแตะหัวคอลัมน์ได้
-          แลกกับต้องเลื่อนซ้ายขวาดูคอลัมน์ที่เกินจอ — ไม่มีอันไหน "ดีกว่า" ตายตัว ให้ผู้ใช้เลือกเองตาม
-          สิ่งที่กำลังจะทำ แล้วจำค่าไว้ให้ (ดู MOBILE_VIEW_STORAGE_KEY)
-          ✅ โชว์จำนวนรายการคู่กันไปเลย จะได้รู้ว่ากำลังดูข้อมูลกี่งานอยู่โดยไม่ต้องเลื่อนไปท้ายสุด */}
-      {isMobile && !loading && filtered.length > 0 && (
-        <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1, px: 0.75 }}>
-          <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: C.ink, flex: 1 }}>
-            {unitLabel === "สัญญา" ? "สัญญา" : "งาน"} <Box component="span" sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: C.faint }}>{filtered.length.toLocaleString()}</Box>
-          </Typography>
-          {/* ⚠️ สัญญาที่ยังไม่ระบุวันเริ่ม/สิ้นสุด — ป้ายเล็กแตะแล้วกรองดูเฉพาะรายการนั้น (มือถือ · แทนแถบเตือนเต็มแถว) */}
-          {(() => {
-            const nd = filtered.filter((c) => c.isRealContract && (!c.contractStart || !c.contractEnd)).length;
-            if (!nd || durationFilter === "none") return null;
-            return (
-              <ButtonBase onClick={() => setDurationFilter("none")} aria-label={`${nd} สัญญายังไม่ระบุวันเริ่ม/สิ้นสุด — แตะเพื่อดูรายการ`}
-                sx={{ mr: 0.75, height: 30, px: 1, gap: 0.5, borderRadius: 99, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap",
-                  color: C.amberDark, bgcolor: alpha(C.amber, 0.12), border: `1px solid ${alpha(C.amber, 0.3)}` }}>
-                <WarningAmber sx={{ fontSize: 15 }} />{nd} ไม่ระบุวันสัญญา
-              </ButtonBase>
-            );
-          })()}
-          {/* มือถือ: เครื่องมือคอลัมน์อยู่แถวเดียวกับปุ่มสลับการ์ด/ตาราง (ไม่แยกอีกบรรทัด) */}
-          {useMobileTable && (
-            <Stack direction="row" alignItems="center" gap={0.75} sx={{ mr: 0.75 }}>
-              {columnLayout.hidden.length > 0 && (
-                <Chip
-                  size="small" icon={<VisibilityOffRounded sx={{ fontSize: 14 }} />} label={`ซ่อน ${columnLayout.hidden.length}`}
-                  onClick={columnLayout.showAll}
-                  sx={{ height: 26, fontSize: FS.xs, fontWeight: FW.semi, bgcolor: alpha(C.amber, 0.12), color: C.amberDark, "& .MuiChip-icon": { color: C.amberDark } }}
-                />
-              )}
-              <ColumnSettings layout={columnLayout} unavailable={unavailableCols} compact />
-            </Stack>
-          )}
-          <Box sx={{ mr: 0.75 }}>{sortControl}</Box>
-          <ToggleButtonGroup
-            exclusive size="small" value={mobileView} onChange={handleMobileViewChange}
-            aria-label="รูปแบบการแสดงผล"
-            // ✅ ใช้ทรง segmented control ชุดเดียวกับแท็บมุมมองด้านบน (VIEW_TAB_GROUP_SX/VIEW_TAB_SX)
-            // ให้ "ปุ่มสลับ" ทุกตัวในหน้านี้หน้าตาเหมือนกันหมด ไม่ใช่คนละสไตล์กันคนละที่
-            sx={{ ...VIEW_TAB_GROUP_SX, "& .MuiToggleButton-root": { ...VIEW_TAB_SX, gap: 0.5, px: 1.25 } }}
-          >
-            <ToggleButton value="card" aria-label="มุมมองการ์ด">
-              <ViewAgenda sx={{ fontSize: 18 }} />
-            </ToggleButton>
-            <ToggleButton value="table" aria-label="มุมมองตาราง">
-              <TableRows sx={{ fontSize: 18 }} />
-            </ToggleButton>
-          </ToggleButtonGroup>
-        </Stack>
       )}
 
       {loading ? (
@@ -8218,10 +7858,10 @@ export default function ContractOverview() {
               ล้างตัวกรองทั้งหมด
             </Button>
           )}
-          {/* ✅ ตารางว่าง = ไม่มีแถวให้แถวร่างท้ายตารางไปเกาะ (ตอนไม่มีข้อมูลจะเรนเดอร์กล่องนี้แทนทั้งตาราง)
+          {/* ✅ ตารางว่าง = เรนเดอร์กล่องนี้แทนทั้งตาราง
               ต้องมีทางเริ่มต้นสร้างสัญญาแรกจากตรงนี้ด้วย ไม่งั้นหน้าจอที่ว่างเปล่าจะไม่มีอะไรให้ทำต่อเลย
               ⚠️ ไม่โชว์ตอนที่ว่างเพราะตัวกรอง — สิ่งที่ต้องทำตอนนั้นคือล้างตัวกรอง ไม่ใช่สร้างสัญญาใหม่ */}
-          {canInlineAdd && !hasActiveFilters && (
+          {canAddContract && !hasActiveFilters && (
             <Button
               size="small" variant="contained" onClick={openAddDialog}
               startIcon={<AddCircleOutline sx={{ fontSize: 18 }} />}
@@ -8238,7 +7878,7 @@ export default function ContractOverview() {
           {pagedRows.map((c) => renderMobileCard(c))}
           {/* ✅ ท้ายรายการการ์ดมีทางเพิ่มสัญญาใหม่เหมือนท้ายตาราง — มุมมองการ์ดไม่มีคอลัมน์ให้กรอกตรงจุด
               จึงเปิดไดอะล็อกแทน (ทางเดียวกับปุ่มด้านบน) ไม่ทำฟอร์มในการ์ดซ้ำอีกชุด */}
-          {canInlineAdd && (
+          {canAddContract && (
             <Button
               fullWidth onClick={openAddDialog}
               startIcon={<AddCircleOutline sx={{ fontSize: 20 }} />}
@@ -8259,33 +7899,24 @@ export default function ContractOverview() {
             ไปพร้อมกันหมด กด ‹ เพื่อกลับมาคอลัมน์เลขที่เอกสารได้ ดู mobileTableSx) */}
         {/* ✅ แถบเครื่องมือของตาราง — จัดลำดับ/ซ่อนคอลัมน์ (ลากหัวตารางสลับที่ได้แบบ Excel ด้วย) */}
         {!useMobileTable && (
-        <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap" sx={{ mb: 1 }}>
-          <Typography variant="caption" sx={{ color: "text.disabled", display: "flex", alignItems: "center", gap: 0.75, minWidth: 0, flexWrap: "wrap" }}>
-            {/* มือถือแสดงจำนวนรายการในแถวสลับการ์ด/ตารางด้านบนแล้ว — ไม่ต้องซ้ำ (เคยซ้อนทับกับป้ายคอลัมน์ที่ซ่อน) */}
-            {!isMobile && (
-            <Box component="span" sx={{ fontWeight: FW.bold, fontSize: FS.sm, color: "text.primary", mr: 1, whiteSpace: "nowrap" }}>
-              {filtered.length.toLocaleString()} รายการ{totalPages > 1 ? ` · หน้า ${safePage}/${totalPages}` : ""}
+        <Stack className="co-totals" direction="row" alignItems="center" justifyContent="space-between" gap={1} flexWrap="wrap"
+          sx={{ mb: 1.25, ...(isMobile ? {} : { pl: 2, pr: 0.75, py: 0.6, borderRadius: 3, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}` }) }}>
+          {!isMobile && (
+            <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", rowGap: 0.5, minWidth: 0 }}>
+            <Typography component="div" sx={{ fontSize: { xs: FS.sm, xl: FS.base }, fontWeight: FW.medium, lineHeight: "24px", color: C.sub, whiteSpace: "nowrap", pr: { xs: 1, xl: 2 } }}>
+              <Box component="span" sx={{ fontSize: { xs: FS.base, xl: FS.md }, fontWeight: FW.bold, color: C.ink }}>{filtered.length.toLocaleString()} รายการ</Box>
+              {jobValueSummary.rowCount !== filtered.length && (
+                <Tooltip title="สัญญาที่มีหลายระบบนับแยกเป็นรายการละระบบ"><Box component="span"> · {jobValueSummary.rowCount.toLocaleString()} สัญญา</Box></Tooltip>
+              )}
+              {totalPages > 1 ? ` · หน้า ${safePage}/${totalPages}` : ""}
+            </Typography>
+            {filtered.length > 0 && tableTotals()}
             </Box>
-            )}
-            {/* มือถือ: คำแนะนำปัดดูคอลัมน์อยู่แถวเดียวกับปุ่มคอลัมน์ (เดิมเป็นอีกบรรทัดแยก ดูซ้อนกันหลายชั้น) */}
-            {useMobileTable && (
-              <>
-                <SwipeLeft sx={{ fontSize: 15 }} />
-                ปัดดูเพิ่ม
-              </>
-            )}
-            {!useMobileTable && (
-              <>
-                {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ไม่รก") คำแนะนำ 3 ป้ายเหนือตาราง → ข้อความเล็กบรรทัดเดียว รายละเอียดเมื่อชี้ */}
-                <Tooltip title="ลากหัวคอลัมน์ = ย้ายตำแหน่ง · ลากเส้นขอบ = ขยาย · ดับเบิลคลิก = พอดี · คลิกขวา = ซ่อน/ย้าย">
-                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, color: C.faint, cursor: "help" }}>
-                    <DragIndicator sx={{ fontSize: 14 }} />ปรับคอลัมน์ได้
-                  </Box>
-                </Tooltip>
-              </>
-            )}
-          </Typography>
+          )}
           <Stack direction="row" alignItems="center" gap={1} sx={{ flexShrink: 0, ml: "auto" }}>
+            <Tooltip title="ลากหัวคอลัมน์ = ย้ายตำแหน่ง · ลากเส้นขอบ = ขยาย · ดับเบิลคลิก = พอดี · คลิกขวา = พอดี/คืนขนาด/ซ่อน/ย้าย">
+              <HelpOutline sx={{ display: { xs: "none", xl: "block" }, fontSize: 17, color: C.faint, cursor: "help" }} />
+            </Tooltip>
             {sortControl}
             {/* ✅ บอกให้รู้เสมอว่ามีคอลัมน์ถูกซ่อนอยู่ — กันเข้าใจผิดว่าข้อมูลหาย */}
             {columnLayout.hidden.length > 0 && (
@@ -8296,7 +7927,7 @@ export default function ContractOverview() {
                 sx={{ height: 26, fontSize: FS.xs, fontWeight: FW.semi, bgcolor: alpha(C.amber, 0.12), color: C.amberDark, "& .MuiChip-icon": { color: C.amberDark }, "&:hover": { bgcolor: alpha(C.amber, 0.2) } }}
               />
             )}
-            <ColumnSettings layout={columnLayout} unavailable={unavailableCols} compact={useMobileTable} />
+            <ColumnSettings layout={layoutWithWidths} unavailable={unavailableCols} compact={useMobileTable} />
           </Stack>
         </Stack>
         )}
@@ -8310,6 +7941,19 @@ export default function ContractOverview() {
             <Typography key="t" sx={{ px: 2, pt: 0.5, pb: 0.75, fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB }}>
               คอลัมน์ “{OVERVIEW_COLUMNS.find((c) => c.key === headerMenu.key)?.label}”
             </Typography>,
+            !useMobileTable && (
+              <MenuItem key="fit" onClick={() => { fitColumns([headerMenu.key]); setHeaderMenu(null); }}>
+                <ListItemIcon><FitWidth fontSize="small" /></ListItemIcon>
+                <ListItemText primary="ปรับความกว้างพอดีเนื้อหา" />
+              </MenuItem>
+            ),
+            !useMobileTable && (
+              <MenuItem key="widths" disabled={!widthsCustomized} onClick={() => { saveTabWidths(null); setHeaderMenu(null); }}>
+                <ListItemIcon><ViewColumn fontSize="small" /></ListItemIcon>
+                <ListItemText primary="คืนความกว้างเดิมทุกคอลัมน์" />
+              </MenuItem>
+            ),
+            !useMobileTable && <Divider key="d0" />,
             <MenuItem key="hide" disabled={isLockedColumn(headerMenu.key)} onClick={() => { columnLayout.toggleHidden(headerMenu.key); setHeaderMenu(null); }}>
               <ListItemIcon><VisibilityOffRounded fontSize="small" /></ListItemIcon>
               <ListItemText primary={isLockedColumn(headerMenu.key) ? "ซ่อนคอลัมน์นี้ไม่ได้" : "ซ่อนคอลัมน์นี้"} />
@@ -8327,7 +7971,7 @@ export default function ContractOverview() {
               <ListItemIcon><VisibilityRounded fontSize="small" /></ListItemIcon>
               <ListItemText primary={columnLayout.hidden.length ? `แสดงทุกคอลัมน์ (ซ่อนอยู่ ${columnLayout.hidden.length})` : "แสดงทุกคอลัมน์"} />
             </MenuItem>,
-            <MenuItem key="reset" disabled={!columnLayout.isCustomized} onClick={() => { columnLayout.reset(); setHeaderMenu(null); }}>
+            <MenuItem key="reset" disabled={!layoutWithWidths.isCustomized} onClick={() => { layoutWithWidths.reset(); setHeaderMenu(null); }}>
               <ListItemIcon><RestartAlt fontSize="small" /></ListItemIcon>
               <ListItemText primary="คืนค่าเริ่มต้น" />
             </MenuItem>,
@@ -8341,7 +7985,7 @@ export default function ContractOverview() {
             ⚠️ ลอยทับตารางตรงกลางความสูงพอดี จะได้กดถึงโดยไม่ต้องเลื่อนหน้ากลับขึ้นไปข้างบน */}
         {useMobileTable && [
           { dir: -1, show: tableScroll.canLeft, side: { left: 4 }, icon: <ChevronLeft />, label: "เลื่อนไปทางซ้าย" },
-          { dir: 1, show: tableScroll.canRight, side: { right: 4 }, icon: <ChevronRight />, label: "เลื่อนไปทางขวา" },
+          { dir: 1, show: tableScroll.canRight, side: { right: isAdminOrManager ? colWidth("actions") + 4 : 4 } /* ไม่บังปุ่ม ⋮ ที่ล็อกไว้ */, icon: <ChevronRight />, label: "เลื่อนไปทางขวา" },
         ].map((b) => b.show && (
           <IconButton
             key={b.dir} onClick={() => scrollTableBy(b.dir)} aria-label={b.label} size="small"
@@ -8413,6 +8057,17 @@ export default function ContractOverview() {
               "& tbody tr:last-of-type td": { borderBottom: "none" },
               // ⚠️ ต้องอยู่ล่างสุด — ทับค่าด้านบนบางส่วนตอนดูตารางบนมือถือ (ดู mobileTableSx)
               ...(mobileTableSx || {}),
+              // ✅ (22 ธ.ค. 2569 ผู้ใช้: "อยากให้ระบบล็อกปุ่ม more ไว้เลย เพราะถ้างานมันล้นจะไม่เจอปุ่ม")
+              //    ช่องปุ่ม ⋮ ติดขอบขวาตลอด เลื่อนตารางไปไหนก็กดได้ (คอลัมน์ข้อมูลยังไม่ตรึงตามที่เคยขอไว้ — ตรึงแค่ช่องปุ่มแคบๆ)
+              //    ⚠️ พื้นต้องทึบ ไม่งั้นข้อมูลที่เลื่อนลอดใต้ปุ่มจะซ้อนให้เห็น — สีตอนชี้แถวจึงซ้อนเป็น gradient บนพื้นทึบ
+              //    ⚠️ border-collapse: เส้นขอบไม่ตามช่องที่ตรึงไป → วาดเส้นด้วย box-shadow · เงาขอบซ้ายมีเฉพาะตอนยังเลื่อนขวาได้
+              "& .co-more-cell": {
+                position: "sticky", right: 0, zIndex: 2, bgcolor: C.white, borderBottom: "none",
+                boxShadow: `inset 0 -1px 0 ${BORDER_SOFT}${tableScroll.canRight ? `, inset 1px 0 0 ${BORDER_MAIN}, -8px 0 12px -8px rgba(15,23,42,0.18)` : ""}`,
+              },
+              "& th.co-more-cell": { bgcolor: SURFACE_SUBTLE },
+              "& tr[data-menu-open] > td": { backgroundImage: `linear-gradient(${alpha(ACCENT, 0.07)}, ${alpha(ACCENT, 0.07)})` },
+              "& tr:not([data-menu-open]):hover > td.co-more-cell": { backgroundImage: `linear-gradient(${alpha(ACCENT, 0.035)}, ${alpha(ACCENT, 0.035)})` },
             }}
           >
             <ColumnDndContext.Provider value={columnDndValue}>
@@ -8534,114 +8189,15 @@ export default function ContractOverview() {
                     </>
                   ),
                 }, { header: true })}
-                <TableCell align="center" sx={{ width: colWidth("actions") }} />
+                <TableCell className={isAdminOrManager ? "co-more-cell" : undefined} align="center" sx={{ width: useMobileTable ? colWidth("actions") : "auto" }} />
               </TableRow>
             </TableHead>
             </ColumnDndContext.Provider>
             <TableBody>
               {tableRows}
-
-              {/* ✅ แถวสุดท้ายของตาราง = ทางลัดสร้างสัญญาใหม่ "ในตาราง" (ดูคอมเมนต์ที่ openInlineAdd)
-                  ปิดอยู่ = แถวปุ่ม + บางๆ เต็มความกว้าง / เปิดอยู่ = แถวร่างที่กรอกได้ตรงคอลัมน์จริง
-                  ⚠️ ต้องยังไม่ถือว่าเป็นข้อมูลจริงจนกว่าจะกด "บันทึก" — ระหว่างกรอกยังไม่มีอะไรถูกส่งไป
-                  ที่เซิร์ฟเวอร์เลยสักฟิลด์ (ต่างจากช่องแก้ไขในแถวปกติที่บันทึกทันทีเมื่อออกจากช่อง) */}
-              {canInlineAdd && !inlineAddOpen && (
-                <TableRow sx={{ "& td": { borderBottom: "none" } }}>
-                  <TableCell colSpan={totalColCount} sx={{ p: 0 }}>
-                    <Button
-                      fullWidth onClick={openInlineAdd}
-                      startIcon={<AddCircleOutline sx={{ fontSize: 19 }} />}
-                      sx={{
-                        justifyContent: "flex-start", textTransform: "none", fontWeight: FW.semi,
-                        fontSize: FS.sm, color: alpha(ACCENT, 0.85), py: 1, px: 1.5, borderRadius: 0,
-                        // เส้นประ = "ช่องว่างที่รอให้เติม" ไม่ใช่แถวข้อมูลจริง — แยกออกจากแถวข้างบนชัดเจน
-                        borderTop: `1px dashed ${alpha(ACCENT, 0.3)}`,
-                        transition: "background-color .15s, color .15s",
-                        "&:hover": { bgcolor: alpha(ACCENT, 0.06), color: ACCENT },
-                      }}
-                    >
-                      เพิ่มสัญญาใหม่ในตาราง
-                      <Box component="span" sx={{ ml: 1, fontWeight: FW.regular, fontSize: FS.xs, color: "text.disabled" }}>
-                        กรอกในตารางได้เลย
-                      </Box>
-                    </Button>
-                  </TableCell>
-                </TableRow>
-              )}
-
-              {canInlineAdd && inlineAddOpen && (
-                <InlineAddRow
-                  showCheckboxes={showCheckboxes}
-                  hideContractOnlyColumns={hideContractOnlyColumns}
-                  visitColumns={visitColumns}
-                  totalColCount={totalColCount}
-                  columns={visibleCols}
-                  siteOptions={siteOptions}
-                  companyOptions={companyOptions}
-                  titleOptions={titleOptions}
-                  systemOptions={systemOptions}
-                  teamOptions={teamOptions}
-                  suggestContractNo={suggestNextContractNo}
-                  isContractNoTaken={isContractNoTaken}
-                  describeContractNoOwner={describeContractNoOwner}
-                  onDraftChange={(d, auto) => persistContractDraft(d, auto)}
-                  saving={saving}
-                  formError={formError}
-                  onSave={handleAddSubmit}
-                  onCancel={closeInlineAdd}
-                />
-              )}
             </TableBody>
           </Table>
         </TableContainer>
-        {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "แก้ไขทำให้มันสอดคล้อง ใช้งานได้ การจัดวาง ให้ดูสมบูรณ์ ใช้งานง่าย สวยงาม")
-            แถบสรุปท้ายตาราง = กล่องเดียวกว้างเต็ม (ไม่ผูกตำแหน่งคอลัมน์ที่ลากย้าย/ซ่อนได้ · ไม่หลุดจอตอนตารางกว้าง)
-            ตัวเลขเรียงซ้าย→ขวา: มูลค่างาน · ค่าคอม · วางบิล · รับเงิน · ค้างรับ · บรรทัดล่าง = สิ่งที่ทำให้ยอดยังไม่ครบ */}
-        {!isMobile && filtered.length > 0 && (() => {
-          const stats = [
-            { label: "มูลค่างานรวม", value: jobValueSummary.total, color: C.blue, big: true },
-            ...(commissionSummary.total > 0 ? [{ label: "ค่าคอมลูกค้า", value: commissionSummary.total, color: C.tealDark, sub: jobValueSummary.total > 0 ? `${((commissionSummary.total / jobValueSummary.total) * 100).toFixed(2)}% ของมูลค่างาน` : "" }] : []),
-            ...(billingSummary.net > 0 ? [
-              { label: "วางบิลแล้ว", value: billingSummary.net, color: C.ink },
-              { label: "รับเงินแล้ว", value: billingSummary.paid, color: C.green },
-              { label: "ค้างรับ", value: billingSummary.outstanding, color: billingSummary.outstanding > 0 ? C.amberDark : C.muted },
-            ] : []),
-          ];
-          const notes = [
-            jobValueSummary.missingCount > 0 && { t: `ยังไม่ระบุมูลค่า ${jobValueSummary.missingCount.toLocaleString()} รายการ — ยอดรวมนับเฉพาะที่ใส่แล้ว`, c: C.amberDark, icon: true },
-            billingSummary.overdueRows > 0 && { t: `เลยกำหนดชำระ ${billingSummary.overdueRows.toLocaleString()} รายการ`, c: C.red, icon: true },
-            billingSummary.net > 0 && billingSummary.notInvoicedRows > 0 && { t: `ยังวางบิลไม่ครบ ${billingSummary.notInvoicedRows.toLocaleString()} รายการ`, c: C.sub },
-          ].filter(Boolean);
-          return (
-            <Box sx={{ borderTop: `1px solid ${BORDER_MAIN}`, bgcolor: SURFACE_SUBTLE, px: 2, py: 1.5 }}>
-              <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1, flexWrap: "wrap", rowGap: 0.5 }}>
-                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.ink }}>สรุปทุกหน้า</Typography>
-                <Typography sx={{ fontSize: FS.sm, color: C.muted }}>
-                  {jobValueSummary.rowCount.toLocaleString()} รายการ{summaryScopeLabels.length ? ` · ${summaryScopeLabels.join(" · ")}` : ""}
-                </Typography>
-              </Stack>
-              <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                {stats.map((x) => (
-                  <Box key={x.label} sx={{ minWidth: 150, px: 1.5, py: 1, borderRadius: 2, bgcolor: C.white, border: `1px solid ${C.line}` }}>
-                    <Typography sx={{ fontSize: FS.xs, color: C.muted, fontWeight: FW.semi }}>{x.label}</Typography>
-                    <Typography sx={{ fontSize: x.big ? FS.xl : FS.lg, fontWeight: FW.bold, color: x.color, fontVariantNumeric: "tabular-nums", lineHeight: 1.3 }}>{formatBaht(Math.round(x.value))}</Typography>
-                    {x.sub && <Typography sx={{ fontSize: FS.micro, color: C.faint }}>{x.sub}</Typography>}
-                  </Box>
-                ))}
-              </Box>
-              {notes.length > 0 && (
-                <Stack direction="row" spacing={2} useFlexGap sx={{ mt: 1, flexWrap: "wrap", rowGap: 0.5 }}>
-                  {notes.map((n) => (
-                    <Stack key={n.t} direction="row" spacing={0.5} alignItems="center">
-                      {n.icon && <WarningAmber sx={{ fontSize: 15, color: n.c }} />}
-                      <Typography sx={{ fontSize: FS.xs, color: n.c, fontWeight: FW.medium }}>{n.t}</Typography>
-                    </Stack>
-                  ))}
-                </Stack>
-              )}
-            </Box>
-          );
-        })()}
         </Box>
         </>
       )}
@@ -8661,7 +8217,7 @@ export default function ContractOverview() {
           ปุ่มเปลี่ยนหน้าตอนเลื่อนลงสุด จนกดเปลี่ยนหน้าไม่ได้เลย */}
       {isMobile && !loading && filtered.length > 0 && (
         <>
-          <Box sx={{ height: 84 }} />
+          <Box sx={{ height: 60 }} />
           {renderMobileSummaryBar()}
         </>
       )}
@@ -8738,7 +8294,7 @@ export default function ContractOverview() {
       {/* ── เมนู ⋮ ท้ายแถว ──
           ⚡ (22 ธ.ค. 2569 ผู้ใช้: "เวลากดเปิดมาดูที่เมนู … หรือกดดำเนินการต่างๆหน้านี้ ไม่สมูท") สถานะเปิด/ปิดอยู่ใน RowMenuHost
           — กด ⋮ แล้ววาดแค่เมนู ไม่วาดทั้งหน้า (เดิมทั้งหน้า ~9 พันบรรทัดวาดใหม่ทุกครั้งที่เปิด/ปิดเมนู) */}
-      <RowMenuHost ref={rowMenuRef} mobile={isMobile} paperSx={{ borderRadius: 2.5, minWidth: 230, mt: 0.5, border: `1px solid ${BORDER_MAIN}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" }}
+      <RowMenuHost ref={rowMenuRef} mobile={isMobile} heightOf={(row) => rowMenuHeight(rowMenuItems(row))} paperSx={{ borderRadius: 2.5, minWidth: 260, border: `1px solid ${BORDER_MAIN}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" }}
         render={(rowMenu, closeMenu) => {
           /**
            * 🔁 (7 ธ.ค. 2569 ผู้ใช้: "ให้จัดการอะไรได้มากกว่านี้ที่จะทำได้ให้ครบถ้วน และสมบูรณ์")
@@ -8748,6 +8304,7 @@ export default function ContractOverview() {
           const close = closeMenu;
           const { groups, danger } = contractActionsOf(c, { where: "menu" });
           const sec = { fontSize: FS.micro };
+          if (!isMobile) return <ContractRowMenu items={rowMenuItems(c)} onRun={(it) => { close(); it.onClick({ currentTarget: rowMenu.anchor }); }} />;
           const evt = { currentTarget: rowMenu.anchor }; // คำสั่งที่เปิดกล่องลอย (จัดหมวด · ผู้ติดต่อ) ยึดตำแหน่งปุ่ม ⋮
           const head = (k, t) => (
             <ListSubheader key={k} disableSticky sx={{ lineHeight: "28px", fontSize: FS.micro, fontWeight: FW.bold, color: C.faint, bgcolor: "transparent", mt: 0.25 }}>{t}</ListSubheader>
@@ -8774,16 +8331,43 @@ export default function ContractOverview() {
           slotProps={{ paper: { sx: { borderRadius: isMobile ? 0 : 3.5, bgcolor: C.surface, maxWidth: { md: 1100 } } } }}
         >
           <DialogTitle sx={{ display: "flex", alignItems: "center", gap: 1.5, bgcolor: "background.paper", borderBottom: `1px solid ${BORDER_MAIN}`, py: 1.5 }}>
-            <Box sx={{ width: 36, height: 36, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: alpha(ACCENT, 0.1), color: ACCENT }}>
-              <Assignment sx={{ fontSize: 20 }} />
-            </Box>
+            {/* คอม: เลขสัญญา → โครงการ → บริษัท·งาน และสถานะ อยู่หัวหน้าต่างที่เดียว · มือถือ: การ์ดด้านล่างมีชื่อโครงการแล้ว หัวจึงบอกแค่เลข */}
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, lineHeight: 1.3 }}>รายละเอียดงาน</Typography>
-              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{rowEditorRow.contractNo || rowEditorRow.docNo || "ไม่มีเลขที่"}</Typography>
+              <Stack direction="row" alignItems="center" gap={1}>
+                <Typography noWrap sx={{ ...CONTRACT_NO_STYLE, lineHeight: 1.45, ...(isMobile ? { flexShrink: 0, fontSize: FS.lg, fontWeight: FW.bold } : {}) }}>{rowEditorRow.contractNo || rowEditorRow.docNo || "ไม่มีเลขที่"}</Typography>
+                {isMobile ? (() => {
+                  const st = lifeOf(rowEditorRow) || statusDisplay(rowEditorRow);
+                  return st.kind === "none" ? null : <Typography noWrap sx={{ minWidth: 0, fontSize: FS.sm, fontWeight: FW.medium, color: st.dark || st.color }}>{st.label}</Typography>;
+                })() : <NewContractTag c={rowEditorRow} />}
+              </Stack>
+              {!isMobile && (
+                <>
+                  <Stack direction="row" alignItems="center" gap={0.5}>
+                    <Typography noWrap title={rowEditorRow.site} sx={{ minWidth: 0, fontWeight: FW.bold, fontSize: FS.xxl, color: C.ink, lineHeight: 1.35 }}>{rowEditorRow.site || "ไม่ระบุโครงการ"}</Typography>
+                  </Stack>
+                  <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.5 }}>
+                    {[hasCompany(rowEditorRow) && rowEditorRow.company, rowEditorRow.title, rowEditorRow.system].filter(Boolean).join(" · ")}
+                  </Typography>
+                </>
+              )}
             </Box>
+            {!isMobile && (() => {
+              const life = lifeOf(rowEditorRow);
+              const st = life || statusDisplay(rowEditorRow);
+              if (!life && st.kind === "none") return null;
+              return (
+                <Box sx={{ flexShrink: 0, maxWidth: "40%", textAlign: "right" }}>
+                  <Box sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, maxWidth: "100%" }}>
+                    <Box component="span" sx={{ width: 9, height: 9, borderRadius: "50%", bgcolor: st.color, flexShrink: 0 }} />
+                    <Typography noWrap title={st.label} sx={{ fontSize: FS.md, fontWeight: FW.semi, color: st.dark || st.color }}>{st.label}</Typography>
+                  </Box>
+                  {life?.sub && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{life.sub}</Typography>}
+                </Box>
+              );
+            })()}
             <IconButton size="small" onClick={closeRowEditor} aria-label="ปิด"><Close fontSize="small" /></IconButton>
           </DialogTitle>
-          <DialogContent sx={{ p: { xs: 1.5, sm: 2.5 } }}>
+          <DialogContent sx={{ p: { xs: 1.5, sm: 2.5 }, pb: { xs: "calc(16px + env(safe-area-inset-bottom))", sm: 2.5 } }}>
             {/* 🔁 (11 พ.ย. 2569 ผู้ใช้: "ฟอร์มกรอกดูแก้ยาก ช่องดูเล็ก ไม่มืออาชีพ แอพมือถือ") ช่องกรอกทุกช่องในการ์ดนี้
                   สูง 44px · ตัวอักษร 16px (มือถือไม่ซูมเอง) · ขอบมน พื้นขาว — ทับขนาดเล็กแบบเซลล์ตารางของ EditableCell */}
             <Box sx={{ pt: { xs: 1.5, sm: 2.5 },
@@ -8795,11 +8379,12 @@ export default function ContractOverview() {
               {renderMobileCard(rowEditorRow, { sheet: true })}
             </Box>
           </DialogContent>
-          <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, bgcolor: "background.paper", borderTop: `1px solid ${BORDER_MAIN}`, pb: isMobile ? "calc(10px + env(safe-area-inset-bottom))" : 1.25 }}>
+          {/* มือถือ: ปิดด้วย ✕ ที่หัว — แถบล่างขึ้นเฉพาะตอนแก้แล้วยังไม่บันทึก (ไม่ถอดออก: ฟอร์มส่งปุ่มมาวางในนี้) */}
+          <DialogActions sx={{ ...(isMobile && !editorDirty ? { display: "none" } : {}), px: { xs: 1.5, sm: 2.5 }, py: 1.25, bgcolor: "background.paper", borderTop: `1px solid ${BORDER_MAIN}`, pb: isMobile ? "calc(10px + env(safe-area-inset-bottom))" : 1.25 }}>
             {/* ปุ่มบันทึกของฟอร์มมาวางตรงนี้ (ContractEditForm) */}
             <Box ref={setEditorFooterEl} sx={{ flex: 1, minWidth: 0, display: editorDirty ? "flex" : "none" }} />
             {!editorDirty && (
-              <Button onClick={closeRowEditor} variant="outlined" fullWidth={isMobile}
+              <Button onClick={closeRowEditor} variant="outlined"
                 sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2.5, minHeight: 44, px: 3, color: C.text, borderColor: C.lineStrong }}>
                 ปิด
               </Button>
@@ -8852,7 +8437,7 @@ export default function ContractOverview() {
           { key: "contract", label: "สัญญาฉบับเซ็น" },
           { key: "quotation", label: "ใบเสนอราคา" },
           { key: "po", label: "ใบสั่งซื้อ (PO)" },
-          { key: "other", label: "เอกสารอื่น" },
+          { key: "other", label: "ไฟล์ทั่วไป" },
         ];
         const pickFormFiles = (docType) => {
           const input = document.createElement("input");
@@ -9160,20 +8745,29 @@ export default function ContractOverview() {
             {/* ✅ (25 พ.ย. 2569) เอกสาร/หลักฐานของสัญญา — เลือกไว้ก่อน อัปโหลดให้หลังบันทึกสัญญาสำเร็จ */}
             <FormSection
               id="co-sec-6" step={6} optional done={formFiles.some((f) => f.docType === "contract")} title="เอกสารของสัญญา"
-              hint="สัญญาฉบับเซ็น · ใบเสนอราคา · PO — แนบตอนนี้ หรือแนบทีหลังที่ป้าย “เอกสาร” ในตารางก็ได้"
+              hint="แนบตอนนี้ หรือแนบทีหลังจากตารางก็ได้"
             >
               <Stack spacing={1.25}>
-                <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, minmax(0, 1fr))" } }}>
-                  {docTypeOptions.map((t) => (
-                    <Button key={t.key} variant="outlined" onClick={() => pickFormFiles(t.key)}
-                      startIcon={<AttachFileIcon sx={{ transform: "rotate(45deg)" }} />}
-                      sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, borderRadius: 2, justifyContent: "flex-start", minWidth: 0,
-                        borderColor: t.key === "contract" ? alpha(ACCENT, 0.45) : C.line, color: t.key === "contract" ? ACCENT : C.text, bgcolor: C.white,
-                        "& .MuiButton-startIcon": { mr: 0.5 }, whiteSpace: "nowrap", overflow: "hidden" }}>
-                      {t.label}
-                    </Button>
-                  ))}
-                </Box>
+                {/* 2 ช่องแยกกัน: สัญญาฉบับเซ็น | ไฟล์แนบ (22 ธ.ค. 2569) */}
+                {[
+                  { label: "สัญญาฉบับเซ็น", items: [{ key: "contract", label: "เลือกไฟล์สัญญา" }] },
+                  { label: "ไฟล์แนบ", items: ["other", "quotation", "po"].map((k) => docTypeOptions.find((t) => t.key === k)) },
+                ].map((g) => (
+                  <Box key={g.label}>
+                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text, mb: 0.5 }}>{g.label}</Typography>
+                    <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, minmax(0, 1fr))" } }}>
+                      {g.items.map((t) => (
+                        <Button key={t.key} variant="outlined" onClick={() => pickFormFiles(t.key)}
+                          startIcon={<AttachFileIcon sx={{ transform: "rotate(45deg)" }} />}
+                          sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, borderRadius: 2, justifyContent: "flex-start", minWidth: 0,
+                            borderColor: C.line, color: C.text, bgcolor: C.white,
+                            "& .MuiButton-startIcon": { mr: 0.5 }, whiteSpace: "nowrap", overflow: "hidden" }}>
+                          {t.label}
+                        </Button>
+                      ))}
+                    </Box>
+                  </Box>
+                ))}
                 {formFiles.length > 0 && (
                   <Stack spacing={0.75}>
                     {formFiles.map((it) => (
@@ -9358,7 +8952,7 @@ export default function ContractOverview() {
 
               <ContractSummaryCard ct={ct} chips={[
                 { text: roundText, strong: true },
-                ct.bundle && { text: `ระบบ ${ct.system || "-"} (${ct.bundle.index + 1}/${ct.bundle.size} ในสัญญานี้)` },
+                ct.bundle && { text: `ระบบ ${ct.system || "-"} (สัญญา ${ct.bundle.size} ระบบ · ${ct.bundle.index + 1}/${ct.bundle.size})` },
                 !isExtend && lastVisit && { text: `ครั้งล่าสุด ${formatEventDateRange(lastVisit)}` },
                 isExtend && oldDates && { text: `วันที่เดิม ${oldDates}` },
               ]} />
@@ -9633,9 +9227,32 @@ export default function ContractOverview() {
           <ModernDialogTitle icon={<AttachFileIcon sx={{ transform: "rotate(45deg)" }} />} title="เอกสารของสัญญา"
             sub={[docsDialogRow.contractNo, docsDialogRow.site || docsDialogRow.company].filter(Boolean).join(" · ")}
             onClose={() => setDocsContractKey(null)} />
-          <DialogContent sx={{ p: 2, bgcolor: C.surface }}>
+          <DialogContent sx={{ p: 2, pt: "16px !important", bgcolor: C.surface }}>
+            <Stack direction="row" gap={0.75} role="group" aria-label="ช่องเอกสาร">
+              {[
+                { key: "signed", label: "สัญญาฉบับเซ็น", count: contractDocSummary(docsDialogRow).byType.contract },
+                { key: "files", label: "ไฟล์แนบ", count: contractDocSummary(docsDialogRow).attached },
+              ].map((t) => {
+                const on = docsTab === t.key;
+                return (
+                  <ButtonBase key={t.key} aria-pressed={on} onClick={() => setDocsTab(t.key)}
+                    sx={{ flex: 1, minHeight: 40, gap: 0.75, borderRadius: 2.5, fontFamily: "inherit", fontSize: FS.base, fontWeight: on ? FW.semi : FW.medium,
+                      color: on ? C.blue : C.text, bgcolor: on ? C.blueSoft : C.white, border: `1px solid ${on ? C.blueLine : C.line}` }}>
+                    {t.label}<Box component="span" sx={{ color: on ? C.blue : C.muted, fontVariantNumeric: "tabular-nums" }}>{t.count}</Box>
+                  </ButtonBase>
+                );
+              })}
+            </Stack>
+            <Box sx={{ pt: 1.5 }}>
+              <ContractDocsPanel contract={docsDialogRow} view={docsTab} canEdit={isAdminOrManager} onPatch={(f) => patchContractRows(docsDialogRow.key, f)} />
+            </Box>
+            {docsTab === "files" && canIssueQuote && (() => {
+              const st = contractStatusInfo(docsDialogRow)?.state;
+              const renew = (st === "expired" || st === "expiring") && !docsDialogRow.renewDeclined && !renewalOf.has(docsDialogRow.key) && quoteMissing(renewQuoteOf(docsDialogRow));
+              return <ContractQuoteBox key={docsDialogRow.key} contract={docsDialogRow} renew={renew} onIssue={() => { const row = docsDialogRow; setDocsContractKey(null); issueQuote(row, { renew }); }} />;
+            })()}
             {/* 📜 สัญญาจากระบบ ↔ ไฟล์ฉบับเซ็น — เรื่องเดียวกัน อยู่ที่เดียวกัน (ออก/ดูสัญญาได้จากตรงนี้ด้วย) */}
-            {(isAdminOrManager || contractDocFlags.has(bundleKeyOf(docsDialogRow))) && (() => {
+            {docsTab === "signed" && (isAdminOrManager || contractDocFlags.has(bundleKeyOf(docsDialogRow))) && (() => {
               const f = contractDocFlags.get(bundleKeyOf(docsDialogRow));
               return (
                 <ButtonBase onClick={() => { const k = docsDialogRow.key; setDocsContractKey(null); setContractDocKey(k); }}
@@ -9651,7 +9268,7 @@ export default function ContractOverview() {
               );
             })()}
             {/* 📋 Scope of Work — เอกสารแนบสัญญา อยู่ที่เดียวกับสัญญา */}
-            {(isAdminOrManager || scopeDocFlags.has(bundleKeyOf(docsDialogRow))) && (() => {
+            {docsTab === "signed" && (isAdminOrManager || scopeDocFlags.has(bundleKeyOf(docsDialogRow))) && (() => {
               const f = scopeDocFlags.get(bundleKeyOf(docsDialogRow));
               return (
                 <ButtonBase onClick={() => { const k = docsDialogRow.key; setDocsContractKey(null); setScopeDocKey(k); }}
@@ -9666,9 +9283,6 @@ export default function ContractOverview() {
                 </ButtonBase>
               );
             })()}
-            <Box sx={{ pt: 2 }}>
-              <ContractDocsPanel contract={docsDialogRow} canEdit={isAdminOrManager} onPatch={(f) => patchContractRows(docsDialogRow.key, f)} />
-            </Box>
           </DialogContent>
           <DialogActions sx={{ px: 2.5, py: 1.25, bgcolor: "background.paper", borderTop: `1px solid ${BORDER_MAIN}` }}>
             <Button onClick={() => setDocsContractKey(null)} variant="contained" disableElevation
@@ -9680,22 +9294,14 @@ export default function ContractOverview() {
       )}
 
       {/* ✅ (10 พ.ย. 2569) กล่อง "มูลค่าสัญญา · ใบเสนอราคา" — เปิดจากป้าย VAT ใต้มูลค่าในตาราง/การ์ด */}
+      {(() => { const row = roundsSheetKey ? contracts.find((x) => x.key === roundsSheetKey) : null; return row ? renderRoundsSheet(row) : null; })()}
       {valueDialogRow && (
-        <Dialog open onClose={() => setValueDialogKey(null)} fullWidth maxWidth="xs" fullScreen={isMobile} slotProps={{ paper: MODERN_PAPER(isMobile) }}>
+        <Dialog open onClose={(_, why) => { if (why !== "backdropClick") setValueDialogKey(null); }} fullWidth maxWidth="xs" fullScreen={isMobile} slotProps={{ paper: MODERN_PAPER(isMobile) }}>
           <ModernDialogTitle icon={<RequestQuote />} title="มูลค่าสัญญา · ใบเสนอราคา"
             sub={[valueDialogRow.site || valueDialogRow.company, valueDialogRow.contractNo].filter(Boolean).join(" · ")}
             onClose={() => setValueDialogKey(null)} />
-          <DialogContent sx={{ p: 2 }}>
-            <Box sx={{ pt: 2, px: 0.25 }}>
-              <ContractValuePanel contract={valueDialogRow} canEdit={isAdminOrManager} onPatch={(f) => patchContractRows(valueDialogRow.key, f)} />
-            </Box>
-          </DialogContent>
-          <DialogActions sx={{ px: 2.5, py: 1.25, bgcolor: "background.paper", borderTop: `1px solid ${BORDER_MAIN}` }}>
-            <Button onClick={() => setValueDialogKey(null)} variant="contained" disableElevation
-              sx={{ bgcolor: ACCENT, textTransform: "none", fontWeight: FW.semi, borderRadius: 2.5, px: 3, "&:hover": { bgcolor: C.blueDark } }}>
-              เสร็จสิ้น
-            </Button>
-          </DialogActions>
+          <ContractValuePanel key={valueDialogRow.key} contract={valueDialogRow} canEdit={isAdminOrManager}
+            onPatch={(f) => patchContractRows(valueDialogRow.key, f)} onClose={() => setValueDialogKey(null)} />
         </Dialog>
       )}
 
@@ -9746,6 +9352,7 @@ export default function ContractOverview() {
           }}
         />
       )}
+      {renewMenuEl}
       {linkRenewKey && (
         <LinkRenewalDialog contract={contracts.find((x) => x.key === linkRenewKey) || null} contracts={contracts} onClose={() => setLinkRenewKey("")}
           onLink={(target) => saveContractForm(contracts.find((x) => x.key === linkRenewKey), { renewedToGroupId: target.key })} />

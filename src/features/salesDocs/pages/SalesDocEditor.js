@@ -32,6 +32,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { can } from "@/shared/utils/roles";
 import { formatThai, thaiDateFull } from "@/shared/utils/thaiDate";
 import SalesDocService from "@/shared/services/SalesDocService";
+import { linkContractQuote } from "@/features/contracts/utils/contractQuote";
 import CollectDialog from "../components/CollectDialog";
 import SplitDialog from "../components/SplitDialog";
 import { askDelivered } from "../components/deliveryPrompt";
@@ -468,6 +469,7 @@ export default function SalesDocEditor() {
   const idRef = useRef(id);
   idRef.current = id;
   const formRef = useRef(null);
+  const contractQuoteRef = useRef(""); // 🔁 สัญญาที่ใบนี้เสนอต่อ (มาจากหน้าภาพรวมงาน) — ผูกให้ตอนบันทึกครั้งแรก
   const applyLoaded = useCallback((r, { force = false } = {}) => {
     const f0 = formFromDoc(r.doc);
     const s0 = JSON.stringify(f0);
@@ -486,6 +488,7 @@ export default function SalesDocEditor() {
       const seed = takeDupSeed(urlType);
       const blank = blankForm(urlType, userRef.current);
       setJob(seed?.job || null);
+      contractQuoteRef.current = seed?.contractQuote || "";
       // 🔗 "สร้างใบเสนอราคาจากงานนี้" — ลูกค้า/โครงการ/ชื่องานจากงาน ที่เหลือเป็นค่าเริ่มต้นของใบใหม่
       // ↩️ (14 ธ.ค. 2569) ค่าตั้งต้นของใบใหม่ (รวมที่เติมจากงาน) = จุดเทียบ "แก้แล้วหรือยัง" — เปิดมาแล้วกดย้อนกลับทันที ไม่ต้องถามบันทึก
       const start = (f0) => { baseRef.current = JSON.stringify(f0); setForm(f0); };
@@ -703,6 +706,19 @@ export default function SalesDocEditor() {
   const goBack = () => { if ((window.history.state?.idx || 0) > 0) navigate(-1); else navigate(listPath(type)); };
   const errText = (e) => e?.response?.data?.message || "ทำรายการไม่สำเร็จ";
 
+  /** สร้างใบใหม่ + ผูกกับสัญญาที่เสนอต่อ (ถ้ามาจากหน้าภาพรวมงาน) — ผูกไม่ได้ก็ไม่เสียใบที่บันทึกแล้ว */
+  const createDoc = async (payload) => {
+    const res = await SalesDocService.create(payload);
+    const gid = contractQuoteRef.current;
+    if (!gid) return res;
+    contractQuoteRef.current = "";
+    try { return { ...res, ...(await linkContractQuote(res._id, gid)).doc }; }
+    catch (e) {
+      Swal.fire({ icon: "warning", title: "บันทึกใบแล้ว แต่ยังไม่ผูกกับสัญญา", text: `${errText(e)} — ผูกได้จากหน้าติดตามใบเสนอราคา` });
+      return res;
+    }
+  };
+
   const save = async (issue = false) => {
     if (issue) {
       if (!form.customer.name.trim()) return Swal.fire({ icon: "warning", title: "กรอกชื่อลูกค้าก่อนออกเอกสาร" });
@@ -725,7 +741,7 @@ export default function SalesDocEditor() {
     try {
       try { if (form.paymentInfo) localStorage.setItem(PAY_KEY, form.paymentInfo); } catch { /* ไม่จำก็ได้ */ }
       const payload = { ...body(), issue };
-      const { pair, ...saved } = isNew ? await SalesDocService.create(payload) : await SalesDocService.update(doc._id, payload);
+      const { pair, ...saved } = isNew ? await createDoc(payload) : await SalesDocService.update(doc._id, payload);
       if (isNew) { primeDoc(saved._id, { doc: saved }); skipNavRef.current = true; navigate(docPath(type, saved._id), { replace: true }); }
       else applySaved(saved);
       clearLists();
@@ -768,7 +784,7 @@ export default function SalesDocEditor() {
     setBusy(true);
     try {
       const payload = { ...body(), issue: false };
-      const { pair: _p, ...saved } = isNew ? await SalesDocService.create(payload) : await SalesDocService.update(doc._id, payload);
+      const { pair: _p, ...saved } = isNew ? await createDoc(payload) : await SalesDocService.update(doc._id, payload);
       primeDoc(saved._id, { doc: saved }); clearLists();
       toastOk(isNew ? "บันทึกร่างแล้ว" : "บันทึกแล้ว");
       return true;

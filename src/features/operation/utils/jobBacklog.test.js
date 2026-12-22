@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import moment from "moment";
-import { buildBacklog, groupByPlace } from "./jobBacklog";
+import { buildBacklog, groupByPlace, splitReports } from "./jobBacklog";
 import { shortRange } from "@/shared/ui/OwnerRow";
 
 const user = { userId: "u", fname: "หนึ่ง" };
@@ -34,6 +34,16 @@ describe("งานค้างและรอติดตาม", () => {
     const job = run([{ ...event, jobGroupId: "a" }, { ...event, _id: "2", jobGroupId: "a" }], [done, unfinished])[0];
     expect(job.flags).toEqual(["review"]);
     expect(job.reports).toEqual([done]);
+  });
+  it("puts each worker's report in exactly one reason group", () => {
+    const active = { ...visit, _id: "v2", userId: "b", checkIn: { at: now } };
+    const stuck = { ...unfinished, _id: "v3", userId: "c" };
+    const plain = { ...visit, _id: "v4", userId: "d", checkOut: { at: event.start, result: "done", summary: "เสร็จ" } };
+    const job = run([{ ...event, start: "2026-12-01" }], [visit, active, stuck, plain])[0];
+    const ids = rows => rows.map(r => r._id);
+    const got = splitReports(job, now);
+    expect([ids(got.notes), ids(got.missing), ids(got.working)]).toEqual([["v3"], ["v1"], ["v2"]]);
+    expect(ids(splitReports({ reports: [plain], flags: ["review"] }, now).notes)).toEqual(["v4"]);
   });
   it("does not mark today's active worker as missing checkout", () => {
     expect(run([{ ...event, start: now }], [{ ...visit, checkIn: { at: now } }])).toEqual([]);

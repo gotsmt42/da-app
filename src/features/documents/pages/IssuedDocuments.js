@@ -11,16 +11,17 @@
  * แอดมินทุกใบ) — server บังคับกฎเดียวกันอีกชั้นเสมอ ไม่เชื่อการซ่อนปุ่มฝั่งจอ (routes/issuedDocument.js)
  */
 import { MobileStatusPills } from "@/shared/ui/MobileListKit";
+import FilterPills from "@/shared/ui/FilterPills";
 import { C, FW, FS } from "@/shared/theme";
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import {
   Box, Stack, Typography, IconButton, Tooltip, Button,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Skeleton,
-  Chip, MenuItem, Menu, Pagination, useMediaQuery, Collapse, Divider, Alert, CircularProgress, Checkbox, TextField, InputAdornment,
+  ButtonBase, MenuItem, Menu, Pagination, useMediaQuery, Divider, Alert, CircularProgress, Checkbox, TextField, InputAdornment,
 } from "@mui/material";
 import { HistoryEduRounded as HistoryEdu, AssignmentRounded as AssignmentIcon } from "@mui/icons-material";
-import { RefreshRounded as Refresh, TuneRounded as Tune, DescriptionRounded as Description, EventAvailableRounded as EventAvailable, MoreVertRounded as MoreVert, EditNoteRounded as EditNote, OpenInNewRounded as OpenInNew, Inventory2Rounded as Inventory2, VisibilityRounded as Visibility, VisibilityOffRounded as VisibilityOff, EditRounded as EditIcon, FiberNewRounded, DownloadRounded as Download, SwapHorizRounded as SwapHoriz, CloseRounded as CloseIcon, AddRounded, SearchRounded, GridOnRounded } from "@mui/icons-material";
+import { RefreshRounded as Refresh, DescriptionRounded as Description, EventAvailableRounded as EventAvailable, MoreVertRounded as MoreVert, EditNoteRounded as EditNote, OpenInNewRounded as OpenInNew, Inventory2Rounded as Inventory2, VisibilityRounded as Visibility, VisibilityOffRounded as VisibilityOff, EditRounded as EditIcon, FiberNewRounded, DownloadRounded as Download, SwapHorizRounded as SwapHoriz, CloseRounded as CloseIcon, AddRounded, SearchRounded, GridOnRounded, BlockRounded, ExpandMoreRounded } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
 import JobCalendarPicker from "@/shared/ui/JobCalendarPicker";
 import { useHolidays } from "@/features/ot/components/OtDayInfo";
@@ -29,7 +30,7 @@ import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 import SelectField from "@/shared/ui/SelectField";
 import MobileFilterSheet, { FilterSheetButton, ActiveFilterChips, SheetOptions, SheetLabel } from "@/shared/ui/MobileFilterSheet";
 import {
-  PageHeader, Kpi, KpiRow, FilterBar, Panel, EmptyState, DotLabel,
+  PageHeader, Panel, EmptyState, DotLabel, PRIMARY_BTN_SX,
   INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT_DARK, TABLE_HEAD_SX, TABLE_ROW_SX, ICON_BTN_SX,
   PAGE_SX,
 } from "@/shared/ui/PageKit";
@@ -104,19 +105,15 @@ const thaiDate = thaiDateNumeric;
 /**
  * ✅ (25 พ.ย. 2569) ใบที่แก้ไขย้อนหลัง / ออกใหม่แทน — บอกในทะเบียนให้ตามได้ว่าใบไหนเป็นฉบับล่าสุด
  */
-const RevisionTag = ({ r }) => {
-  const text = r.supersededByNumber ? `ถูกแทนด้วย ${r.supersededByNumber}`
-    : r.supersedesNumber ? `แทนใบ ${r.supersedesNumber}`
-    : r.revisionNo ? `แก้ไข ${r.revisionNo} ครั้ง` : "";
-  if (!text) return null;
-  return (
-    <Box component="span" sx={{ display: "inline-block", mt: 0.25, px: 0.75, borderRadius: 1, fontSize: FS.micro, fontWeight: FW.bold, lineHeight: "18px", whiteSpace: "nowrap",
-      bgcolor: C.fill, color: C.sub }}>{text}</Box>
-  );
-};
+const revisionText = (r) => (r.supersededByNumber ? `ถูกแทนด้วย ${r.supersededByNumber}`
+  : r.supersedesNumber ? `แทนใบ ${r.supersedesNumber}`
+  : r.revisionNo ? `แก้ไข ${r.revisionNo} ครั้ง` : "");
+/** ช่องเลือก/วันที่ในแถบกรอง สูงเท่าช่องค้นหา */
+const FILTER_H_SX = { "& .MuiOutlinedInput-root": { height: 40, borderRadius: 2 } };
 
 const IssuedDocuments = () => {
   const isMobile = useMediaQuery("(max-width:900px)");
+  const narrow = useMediaQuery("(max-width:1240px)"); // จอคอมแคบ: รวมช่อง "งาน" ไว้ใต้ชื่อโครงการ · ปุ่มออกเอกสารชื่อสั้น
   const { userData } = useAuth();
   const canEdit = can(userData, "editDocuments");
 
@@ -144,11 +141,12 @@ const IssuedDocuments = () => {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [page, setPage] = useState(1);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   // 🐛 (26 พ.ย. 2569 ผู้ใช้: "more กดแล้วไปขึ้นมุมจอ") เดิมยึดปุ่มที่กด (anchorEl) — แถวถูกวาดใหม่ตอนเปิดเมนู ปุ่มเดิมหลุดจากหน้า
   //    เมนูจึงเด้งไปมุมซ้ายบน → จำ "ตำแหน่งบนจอ" ของปุ่มแทน (anchorPosition) ไม่ขึ้นกับการวาดใหม่
   const [menu, setMenu] = useState(null); // { pos: {top,left}, row }
+  const [statusMenu, setStatusMenu] = useState(null); // { pos, row } — กดที่ป้ายสถานะในแถวเพื่อเปลี่ยน
+  const [rowBusy, setRowBusy] = useState(""); // _id ของใบที่กำลังสร้าง PDF จากปุ่มในแถว
   const [fileBusy, setFileBusy] = useState(""); // กำลังสร้างไฟล์ Word/Excel (key)
   const downloadFile = async (row, x) => {
     setFileBusy(x.key);
@@ -310,6 +308,7 @@ const IssuedDocuments = () => {
 
   const changeStatus = async (row, next) => {
     setMenu(null);
+    setStatusMenu(null);
     // ยกเลิก = ดู/พิมพ์ใบนี้ไม่ได้อีก และย้อนกลับไม่ได้ — ถามก่อน
     if (next === "cancelled") {
       const ok = await Swal.fire({
@@ -328,7 +327,7 @@ const IssuedDocuments = () => {
       await IssuedDocumentService.update(row._id, { status: next });
       // ✅ อัปเดตในตารางทันทีโดยไม่ต้องโหลดใหม่ทั้งหน้า — แต่ยอดนับตามสถานะด้านบนต้องขอใหม่
       setRows((prev) => prev.map((r) => (r._id === row._id ? { ...r, status: next } : r)));
-      fetchRows();
+      fetchRows(true);
     } catch (err) {
       Swal.fire({ title: "เปลี่ยนสถานะไม่สำเร็จ", text: err?.response?.data?.message || "กรุณาลองใหม่", icon: "error" });
     }
@@ -376,6 +375,27 @@ const IssuedDocuments = () => {
     if (press.current.fired) { press.current.fired = false; return; } // นิ้วที่ยกหลังกดค้าง ไม่นับเป็นแตะ
     if (isMobile && selected.size > 0) { if (selectable(r)) toggleRow(r); return; }
     openPreview(r);
+  };
+
+  /** ปุ่มดาวน์โหลดในแถว — PDF ใบเดียว ไม่ต้องติ๊กเลือก */
+  const downloadRow = async (r) => {
+    if (rowBusy || !selectable(r)) return;
+    if (!r.formSnapshot || !Object.keys(r.formSnapshot).length) {
+      Swal.fire({ title: "ดาวน์โหลดไม่ได้", text: "ใบนี้ไม่มีข้อมูลที่ใช้สร้างเอกสารเก็บไว้", icon: "info", confirmButtonColor: ACCENT });
+      return;
+    }
+    setRowBusy(r._id);
+    try {
+      const gen = await pdfGenOf(r.docType);
+      const { url, blob, fileName } = await gen({ jsPDF, thSarabunFont, form: r.formSnapshot, mode: "blob" });
+      if (url) URL.revokeObjectURL(url);
+      saveAs(blob, fileName || `${r.docNumber || "document"}.pdf`);
+    } catch (err) {
+      console.error("สร้าง PDF ไม่สำเร็จ:", err);
+      Swal.fire({ title: "สร้าง PDF ไม่สำเร็จ", text: "ลองใหม่อีกครั้ง", icon: "error", confirmButtonColor: ACCENT });
+    } finally {
+      setRowBusy("");
+    }
   };
 
   /** ดาวน์โหลด PDF ของใบที่เลือก — 1 ใบ = PDF · หลายใบ = ZIP ไฟล์เดียว (สร้างจาก formSnapshot เหมือนปุ่มดู) */
@@ -502,46 +522,63 @@ const IssuedDocuments = () => {
     }
   };
 
-  const StatusChip = ({ value }) => {
-    const meta = STATUS_META[value] || STATUS_META.issued;
-    return <Tooltip title={meta.desc}><span><DotLabel color={meta.color}>{meta.label}</DotLabel></span></Tooltip>;
-  };
-
-  /** ชนิดเอกสาร — ไอคอนสีเล็ก + ชื่อ (สีอยู่ที่ไอคอนเท่านั้น) */
-  const TypeLabel = ({ value }) => {
-    const meta = DOC_TYPE_META[value];
-    if (!meta) return <span>-</span>;
+  // ⚠️ เป็นฟังก์ชันวาด ไม่ใช่คอมโพเนนต์ — คอมโพเนนต์ที่ประกาศในนี้ถูกสร้างใหม่ทุกครั้งที่วาด ปุ่มจึงหลุดจากหน้า
+  /** ป้ายสถานะ — ผู้มีสิทธิ์กดที่ป้ายเพื่อเปลี่ยนสถานะได้ทันที (เดิมต้องเข้าเมนู ⋮) */
+  const statusChip = (r) => {
+    const meta = STATUS_META[r.status] || STATUS_META.issued;
+    if (r.status === "cancelled" || !canEditRow(r) || (isMobile && selected.size > 0)) {
+      return <Tooltip title={meta.desc}><span><DotLabel color={meta.color}>{meta.label}</DotLabel></span></Tooltip>;
+    }
     return (
-      <Stack direction="row" spacing={0.5} alignItems="center" sx={{ color: meta.color, minWidth: 0 }}>
-        {meta.icon}
-        <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>{meta.label}</Typography>
-      </Stack>
+      <ButtonBase title={`${meta.desc} — กดเพื่อเปลี่ยนสถานะ`} aria-label={`สถานะ ${meta.label} กดเพื่อเปลี่ยน`} aria-haspopup="menu"
+        onClick={(e) => {
+          e.stopPropagation();
+          if (press.current.fired) { press.current.fired = false; return; }
+          const rc = e.currentTarget.getBoundingClientRect();
+          setStatusMenu({ pos: { top: rc.bottom + 4, left: rc.left }, row: r });
+        }}
+        sx={{ gap: 0.6, height: 28, pl: 1.1, pr: 0.5, borderRadius: 99, border: `1px solid ${LINE}`, bgcolor: C.white, color: INK_2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.medium, whiteSpace: "nowrap", "&:hover": { borderColor: C.lineStrong, bgcolor: SURFACE } }}>
+        <Box component="span" sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: meta.color, flexShrink: 0 }} />
+        {meta.label}
+        <ExpandMoreRounded sx={{ fontSize: 17, color: FAINT }} />
+      </ButtonBase>
     );
   };
 
   const filterCount = (docType !== "all" ? 1 : 0) + (from ? 1 : 0) + (to ? 1 : 0);
-  const RowActions = ({ r }) => (
-    <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>
-      {r.status === "cancelled" ? (
-        <Tooltip title="ยกเลิกแล้ว — ดู/พิมพ์ไม่ได้">
-          <span><IconButton size="small" disabled aria-label="ยกเลิกแล้ว ดูไม่ได้"><VisibilityOff sx={{ fontSize: 19, color: C.lineStrong }} /></IconButton></span>
+  const rowActions = (r) => {
+    const off = r.status === "cancelled";
+    return (
+      <Stack direction="row" spacing={0.25} justifyContent="flex-end" sx={{ flexShrink: 0 }}>
+        <Tooltip title={off ? "ยกเลิกแล้ว — ดู/พิมพ์ไม่ได้" : "ดูเอกสาร · พิมพ์ · ส่งอีเมล"}>
+          <span><IconButton size="small" disabled={off} aria-label="ดูเอกสาร" onClick={(e) => { e.stopPropagation(); openPreview(r); }} sx={{ color: INK_2 }}>
+            {off ? <VisibilityOff sx={{ fontSize: 19 }} /> : <Visibility sx={{ fontSize: 19 }} />}
+          </IconButton></span>
         </Tooltip>
-      ) : (
-        <Tooltip title="ดูเอกสาร · พิมพ์ · ส่งอีเมล">
-          <IconButton size="small" onClick={(e) => { e.stopPropagation(); openPreview(r); }} sx={{ color: INK_2 }}><Visibility sx={{ fontSize: 19 }} /></IconButton>
-        </Tooltip>
-      )}
-      {canEditRow(r) && (
-        <IconButton size="small" aria-label="จัดการ" onClick={(e) => {
-          e.stopPropagation();
-          const rc = e.currentTarget.getBoundingClientRect();
-          setMenu({ pos: { top: rc.bottom + 4, left: rc.right }, row: r });
-        }} sx={{ color: MUTED }}>
-          <MoreVert sx={{ fontSize: 19 }} />
-        </IconButton>
-      )}
-    </Stack>
-  );
+        {!isMobile && (
+          <Tooltip title={off ? "" : "ดาวน์โหลด PDF"}>
+            <span><IconButton size="small" disabled={off || Boolean(rowBusy)} aria-label="ดาวน์โหลด PDF" onClick={(e) => { e.stopPropagation(); downloadRow(r); }} sx={{ color: INK_2 }}>
+              {rowBusy === r._id ? <CircularProgress size={17} /> : <Download sx={{ fontSize: 19 }} />}
+            </IconButton></span>
+          </Tooltip>
+        )}
+        {canEditRow(r) ? (
+          <Tooltip title="คำสั่งเพิ่มเติม">
+            <IconButton size="small" aria-label="จัดการ" onClick={(e) => {
+              e.stopPropagation();
+              const rc = e.currentTarget.getBoundingClientRect();
+              setMenu({ pos: { top: rc.bottom + 4, left: rc.right }, row: r });
+            }} sx={{ color: MUTED }}>
+              <MoreVert sx={{ fontSize: 19 }} />
+            </IconButton>
+          </Tooltip>
+        ) : !isMobile && <Box sx={{ width: 29 }} />}
+      </Stack>
+    );
+  };
+  const statusItems = [{ key: "all", label: "ทั้งหมด", count: totalAll }, ...STATUS_ORDER.map((k) => ({ key: k, label: STATUS_META[k].label, count: statusCounts[k] || 0 }))];
+  const pickedElsewhere = [...selected.keys()].some((id) => !rows.some((r) => r._id === id));
+  const firstNo = (Math.min(page, totalPages) - 1) * PAGE_SIZE + 1;
 
   return (
     <Box sx={PAGE_SX}>
@@ -550,22 +587,14 @@ const IssuedDocuments = () => {
       <PageHeader
         icon={<Description />}
         title="เอกสารที่ออกจากระบบ"
-        subtitle="ใบแจ้งเข้างาน · ใบส่งมอบงาน ที่ระบบออกให้ — ดู พิมพ์ ส่งอีเมล และติดตามสถานะการเซ็นรับ"
+        subtitle="ดู พิมพ์ ส่งอีเมล และติดตามว่าลูกค้ารับเอกสารแล้วหรือยัง"
         actions={(
           <Stack direction="row" spacing={1} alignItems="center">
             {/* ✅ (26 พ.ย. 2569 ผู้ใช้: "ให้ปุ่มออกใบงาน มาเพิ่มตรงนี้") ออกเอกสารได้จากหน้านี้ ไม่ต้องเข้าไปในงาน
                 🔁 (29 พ.ย. 2569) มือถือ: ปุ่มออกใบย้ายไปแถวของตัวเองใต้หัว (เดิมเบียดชื่อหน้าจนเหลือ "เ...") */}
             {!isMobile && <>
-            <Button variant="contained" disableElevation onClick={() => startIssue("notice")} startIcon={<EventAvailable sx={{ fontSize: 18 }} />}
-              sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, height: 40, px: { xs: 1.25, sm: 1.75 }, whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
-              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>ออกใบแจ้งเข้างาน</Box>
-              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>แจ้งเข้างาน</Box>
-            </Button>
-            <Button variant="contained" disableElevation onClick={() => startIssue("delivery")} startIcon={<Description sx={{ fontSize: 18 }} />}
-              sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, height: 40, px: { xs: 1.25, sm: 1.75 }, whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.redDark } }}>
-              <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>ออกใบส่งมอบงาน</Box>
-              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>ส่งมอบงาน</Box>
-            </Button>
+            <Button variant="contained" disableElevation onClick={() => startIssue("notice")} startIcon={<AddRounded />} sx={{ ...PRIMARY_BTN_SX, height: 40, px: 1.75 }}>{narrow ? "แจ้งเข้างาน" : "ออกใบแจ้งเข้างาน"}</Button>
+            <Button variant="contained" disableElevation onClick={() => startIssue("delivery")} startIcon={<AddRounded />} sx={{ ...PRIMARY_BTN_SX, height: 40, px: 1.75 }}>{narrow ? "ส่งมอบงาน" : "ออกใบส่งมอบงาน"}</Button>
             </>}
             {!isMobile && <Tooltip title="โหลดใหม่"><IconButton onClick={() => fetchRows()} sx={ICON_BTN_SX}><Refresh sx={{ fontSize: 20 }} /></IconButton></Tooltip>}
           </Stack>
@@ -623,44 +652,32 @@ const IssuedDocuments = () => {
         </>
       )}
 
-      {!isMobile && <>
-      <KpiRow columns={5}>
-        <Kpi label="ทั้งหมด" value={totalAll.toLocaleString()} sub="ฉบับ" active={status === "all"} onClick={() => { setStatus("all"); setPage(1); }} />
-        {STATUS_ORDER.map((s) => (
-          <Kpi key={s} label={STATUS_META[s].label} value={(statusCounts[s] || 0).toLocaleString()} sub="ฉบับ"
-            active={status === s} onClick={() => { setStatus(status === s ? "all" : s); setPage(1); }} />
-        ))}
-      </KpiRow>
-
-      <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาเลขที่ / โครงการ / บริษัท / เรื่อง / ผู้ออก">
-        <Button onClick={() => setFiltersOpen((v) => !v)} startIcon={<Tune sx={{ fontSize: 18 }} />}
-          sx={{ ...OUTLINE_SX, width: { xs: "100%", sm: "auto" }, ...(filterCount ? { color: ACCENT_DARK, borderColor: C.blueLine, bgcolor: C.blueSoft } : {}) }}>
-          ตัวกรอง{filterCount ? ` · ${filterCount}` : ""}
-        </Button>
-      </FilterBar>
-
-      <Collapse in={filtersOpen}>
-        <Box sx={{ mb: 1.5, p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, display: "grid", gap: 1.25, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" } }}>
-          <SelectField label="ชนิดเอกสาร" value={docType} onChange={(e) => { setDocType(e.target.value); setPage(1); }}>
-            <option value="all">ทุกชนิด</option>
-            {Object.entries(DOC_TYPE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
-          </SelectField>
-          <ThaiDatePicker label="ออกตั้งแต่วันที่" value={from} onChange={(v) => { setFrom(v); setPage(1); }} />
-          <ThaiDatePicker label="ถึงวันที่" value={to} onChange={(v) => { setTo(v); setPage(1); }} />
+      {/* 🎨 (22 ธ.ค. 2569 ผู้ใช้: "หน้าเอกสารปรับให้ดูง่าย" · "หน้าจอคอม ไม่จำเป็นต้องซ่อน select ... ที่ว่างเยอะ")
+          จอคอม: ค้นหา + ชนิด + ช่วงวันที่ แถวเดียว เห็นครบไม่ต้องกดเปิด · สถานะเป็นป้ายแถวล่าง (เดิมกล่องตัวเลขใหญ่ 5 กล่อง) */}
+      {!isMobile && (
+        <Box sx={{ mb: 1.5, p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3 }}>
+          <Box sx={{ display: "grid", gap: 1, alignItems: "center", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", lg: "minmax(260px, 1fr) 200px 190px 190px" }, ...FILTER_H_SX }}>
+            <TextField size="small" fullWidth value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาเลขที่ โครงการ บริษัท เรื่อง หรือผู้ออก"
+              inputProps={{ "aria-label": "ค้นหาเอกสาร" }} sx={{ gridColumn: { xs: "1 / -1", lg: "auto" } }}
+              InputProps={{
+                startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 20, color: FAINT }} /></InputAdornment>,
+                endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => setSearch("")} edge="end"><CloseIcon sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
+              }} />
+            <SelectField label="ชนิดเอกสาร" value={docType} onChange={(e) => { setDocType(e.target.value); setPage(1); }}>
+              <option value="all">ทุกชนิด</option>
+              {Object.entries(DOC_TYPE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
+            </SelectField>
+            <ThaiDatePicker label="ออกตั้งแต่วันที่" value={from} onChange={(v) => { setFrom(v); setPage(1); }} />
+            <ThaiDatePicker label="ถึงวันที่" value={to} onChange={(v) => { setTo(v); setPage(1); }} />
+          </Box>
+          <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, minHeight: 38 }}>
+            <FilterPills label="สถานะเอกสาร" value={status} onChange={(k) => { setStatus(k); setPage(1); }} items={statusItems} sx={{ flex: 1, minWidth: 0 }} />
+            {activeFilters.length > 0 && <Button size="small" onClick={clearFilters} sx={{ flexShrink: 0, whiteSpace: "nowrap", textTransform: "none" }}>ล้างตัวกรอง</Button>}
+          </Stack>
         </Box>
-      </Collapse>
-
-      </>}
-
-      {!isMobile && activeFilters.length > 0 && (
-        <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mb: 1.25, flexWrap: "wrap", rowGap: 0.75 }} useFlexGap>
-          <Typography sx={{ fontSize: FS.sm, color: MUTED, fontWeight: FW.semi }}>กรองอยู่:</Typography>
-          {activeFilters.map((f) => <Chip key={f} size="small" label={f} sx={{ height: 22, fontSize: FS.xs, fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${LINE}` }} />)}
-          <Button size="small" onClick={clearFilters} sx={{ textTransform: "none", fontWeight: FW.semi, color: ACCENT_DARK, minWidth: 0 }}>ล้างทั้งหมด</Button>
-        </Stack>
       )}
 
-      {error && <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2 }}>{error}</Alert>}
+      {error && <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2 }} action={<Button color="inherit" size="small" onClick={() => fetchRows()}>ลองใหม่</Button>}>{error}</Alert>}
 
       {/* แถบทำงานกับใบที่เลือก — โผล่เมื่อเลือกอย่างน้อย 1 ใบ */}
       {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ยังดูจัดวางไม่เรียบร้อย") มือถือ: แถบเลือกหลายใบ 2 แถวเป็นระเบียบ
@@ -689,30 +706,6 @@ const IssuedDocuments = () => {
           </Box>
         </Box>
       )}
-      {!isMobile && selected.size > 0 && (
-        <Stack direction="row" alignItems="center" spacing={1} useFlexGap
-          sx={{ mb: 1.25, px: { xs: 1.25, sm: 1.75 }, py: 1, flexWrap: "wrap", rowGap: 1, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, borderRadius: 3 }}>
-          <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.blueDark, mr: "auto" }}>
-            {bulk ? `${bulk.label} ${bulk.done}/${bulk.total}…` : `เลือกแล้ว ${selected.size} ใบ`}
-            {!bulk && [...selected.keys()].some((id) => !rows.some((r) => r._id === id)) && (
-              <Box component="span" sx={{ ml: 0.75, fontWeight: FW.semi, fontSize: FS.xs, color: C.blue }}>(รวมหน้าอื่น)</Box>
-            )}
-          </Typography>
-          <Button size="small" variant="contained" disableElevation onClick={bulkDownload} disabled={Boolean(bulk)}
-            startIcon={bulk ? <CircularProgress size={14} color="inherit" /> : <Download />}
-            sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: ACCENT, backgroundImage: "none", "&:hover": { bgcolor: ACCENT_DARK } }}>
-            {selected.size > 1 ? `ดาวน์โหลด PDF (ZIP ${selected.size} ใบ)` : "ดาวน์โหลด PDF"}
-          </Button>
-          <Button size="small" onClick={(e) => setBulkMenu(e.currentTarget)} disabled={Boolean(bulk)} startIcon={<SwapHoriz />}
-            sx={{ ...OUTLINE_SX, height: 32, color: ACCENT_DARK, borderColor: C.blueLine }}>
-            เปลี่ยนสถานะ
-          </Button>
-          <Button size="small" onClick={clearSelected} disabled={Boolean(bulk)} startIcon={<CloseIcon sx={{ fontSize: 16 }} />}
-            sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>
-            ล้างที่เลือก
-          </Button>
-        </Stack>
-      )}
       <Menu open={Boolean(bulkMenu)} anchorEl={bulkMenu} onClose={() => setBulkMenu(null)} PaperProps={{ sx: { borderRadius: 2.5, minWidth: 220 } }}>
         <Typography sx={{ px: 2, pt: 1, pb: 0.5, fontSize: FS.xs, fontWeight: FW.bold, color: MUTED }}>เปลี่ยน {selected.size} ใบเป็น</Typography>
         {STATUS_ORDER.map((st) => (
@@ -723,9 +716,9 @@ const IssuedDocuments = () => {
         ))}
       </Menu>
 
-      {loading ? (
+      {loading && !rows.length ? (
         <Skeleton variant="rounded" height={320} sx={{ borderRadius: 3 }} />
-      ) : rows.length === 0 ? (
+      ) : rows.length === 0 ? !error && (
         <EmptyState icon={<Inventory2 />}
           title={activeFilters.length ? "ไม่พบเอกสารที่ตรงกับตัวกรอง" : "ยังไม่มีเอกสารในทะเบียน"}
           hint={activeFilters.length ? activeFilters.join(" · ") : "เอกสารจะถูกบันทึกที่นี่อัตโนมัติเมื่อกดยืนยันออกเอกสารจากหน้างาน"}
@@ -734,7 +727,7 @@ const IssuedDocuments = () => {
         /* ── มือถือ: การ์ดแยกใบ — ชนิด(ป้าย) + เลขที่ · โครงการ · เรื่อง · งาน/ครั้งที่ · สถานะ + วันที่/ผู้ออก + ปุ่ม ──
            🔁 (29 พ.ย. 2569 ผู้ใช้: "ดูข้อมูลยาก" · "ให้แสดงผลให้ถูกต้อง และสมบูรณ์")
            การ์ดแยกกันมีระยะห่าง (เดิมติดกันในกล่องเดียว) · เพิ่มงาน/ครั้งที่ที่จอใหญ่มีแต่มือถือไม่มี · วันที่แบบ "26 พ.ย. 2569" */
-        <Stack spacing={0.75}>
+        <Stack spacing={0.75} sx={{ opacity: loading ? 0.55 : 1, transition: "opacity .15s" }}>
           {rows.map((r) => {
             const meta = DOC_TYPE_META[r.docType];
             const cancelled = r.status === "cancelled";
@@ -763,9 +756,9 @@ const IssuedDocuments = () => {
                 <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK, mt: 0.6, lineHeight: 1.35 }}>{r.site || r.customerCompany || "—"}</Typography>
                 {r.subject && <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.4 }}>{r.subject}</Typography>}
                 <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5 }}>
-                  <StatusChip value={r.status} />
+                  {statusChip(r)}
                   <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.xs, color: FAINT }}>{thaiDateShort(r.issuedAt)}</Typography>
-                  {selected.size > 0 ? <Box sx={{ height: 34 }} /> : <Box sx={{ mr: -0.75 }}><RowActions r={r} /></Box>}
+                  {selected.size > 0 ? <Box sx={{ height: 34 }} /> : <Box sx={{ mr: -0.75 }}>{rowActions(r)}</Box>}
                 </Stack>
               </Box>
             );
@@ -773,57 +766,85 @@ const IssuedDocuments = () => {
         </Stack>
       ) : (
         <Panel>
-          <TableContainer ref={fitTable} sx={{ overflowX: "auto" }}>
-            <Table size="small" sx={{ minWidth: 920, tableLayout: "fixed" }}>
+          {/* โหลดหน้าใหม่/กรองใหม่ = ตารางเดิมจางลงจนข้อมูลมา ไม่สลับเป็นกล่องเทาแล้วกระโดด */}
+          <TableContainer ref={fitTable} sx={{ overflowX: "auto", opacity: loading ? 0.55 : 1, transition: "opacity .15s" }}>
+            <Table size="small" sx={{ minWidth: narrow ? 860 : 1040, tableLayout: "fixed", "& td, & th": { px: 1.5 } }}>
+              {/* ความกว้างอยู่ที่ colgroup — หัวตารางเปลี่ยนเป็นแถบคำสั่งตอนเลือกหลายใบ คอลัมน์ต้องไม่ขยับ */}
+              <colgroup>
+                {[52, 185, undefined, ...(narrow ? [] : ["23%"]), 155, 160, 120].map((width, i) => <col key={i} style={{ width }} />)}
+              </colgroup>
               <TableHead sx={TABLE_HEAD_SX}>
-                <TableRow>
-                  <TableCell padding="checkbox" sx={{ width: 44 }}>
+                <TableRow sx={{ height: 48, ...(selected.size ? { "& th": { bgcolor: `${C.blueSoft} !important` } } : {}) }}>
+                  <TableCell padding="checkbox">
                     <Checkbox size="small" checked={pageAllOn} indeterminate={!pageAllOn && pageSomeOn} disabled={!pageSelectable.length} onChange={togglePage}
                       inputProps={{ "aria-label": "เลือกทุกใบในหน้านี้" }} />
                   </TableCell>
-                  <TableCell sx={{ width: 110 }}>เลขที่</TableCell>
-                  <TableCell sx={{ width: 130 }}>ชนิด</TableCell>
-                  <TableCell>โครงการ / เรื่อง</TableCell>
-                  <TableCell sx={{ width: 160 }}>งาน</TableCell>
-                  <TableCell sx={{ width: 120 }}>ออกเมื่อ / โดย</TableCell>
-                  <TableCell sx={{ width: 150 }}>สถานะ</TableCell>
-                  <TableCell sx={{ width: 84 }} />
+                  {selected.size > 0 ? (
+                    <TableCell colSpan={narrow ? 5 : 6} sx={{ py: "0 !important" }}>
+                      <Stack direction="row" alignItems="center" gap={1}>
+                        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.blueDark, mr: 1 }}>
+                          {bulk ? `${bulk.label} ${bulk.done}/${bulk.total}…` : `เลือกแล้ว ${selected.size} ใบ${pickedElsewhere ? " (รวมหน้าอื่น)" : ""}`}
+                        </Typography>
+                        <Button size="small" variant="contained" disableElevation onClick={bulkDownload} disabled={Boolean(bulk)}
+                          startIcon={bulk ? <CircularProgress size={14} color="inherit" /> : <Download />} sx={{ ...PRIMARY_BTN_SX, height: 32, fontWeight: FW.semi }}>
+                          {selected.size > 1 ? "ดาวน์โหลดเป็น ZIP" : "ดาวน์โหลด PDF"}
+                        </Button>
+                        <Button size="small" onClick={(e) => setBulkMenu(e.currentTarget)} disabled={Boolean(bulk)} startIcon={<SwapHoriz />}
+                          sx={{ ...OUTLINE_SX, height: 32, px: 1.25 }}>เปลี่ยนสถานะ</Button>
+                        <Button size="small" onClick={clearSelected} disabled={Boolean(bulk)} sx={{ ml: "auto", textTransform: "none", fontWeight: FW.medium, color: MUTED }}>เลิกเลือก</Button>
+                      </Stack>
+                    </TableCell>
+                  ) : ["เอกสาร", narrow ? "โครงการ / งาน" : "โครงการ", !narrow && "งาน", "วันที่ออก", "สถานะ"].filter(Boolean).map((h) => <TableCell key={h}>{h}</TableCell>).concat(<TableCell key="x" />)}
                 </TableRow>
               </TableHead>
               <TableBody>
-                {rows.map((r) => (
-                  <TableRow key={r._id} hover={r.status !== "cancelled"} onClick={() => openPreview(r)}
-                    selected={selected.has(r._id)}
-                    sx={{ ...TABLE_ROW_SX, cursor: r.status === "cancelled" ? "default" : "pointer", opacity: r.status === "cancelled" ? 0.55 : 1 }}>
-                    <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
-                      <Checkbox size="small" checked={selected.has(r._id)} disabled={!selectable(r)} onChange={() => toggleRow(r)}
-                        inputProps={{ "aria-label": `เลือก ${r.docNumber}` }} />
-                    </TableCell>
-                    <TableCell>
-                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
-                      <RevisionTag r={r} />
-                    </TableCell>
-                    <TableCell><TypeLabel value={r.docType} /></TableCell>
-                    <TableCell sx={{ maxWidth: 360 }}>
-                      <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base, color: INK }}>{r.site || "—"}</Typography>
-                      <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{r.subject || r.customerCompany || ""}</Typography>
-                      {r.note && <Typography noWrap sx={{ fontSize: FS.xs, color: C.amberDark }}>หมายเหตุ: {r.note}</Typography>}
-                    </TableCell>
-                    <TableCell>
-                      <Typography noWrap sx={{ fontSize: FS.sm, color: INK_2 }}>{r.workLabel || "—"}</Typography>
-                      {r.roundLabel && <Typography sx={{ fontSize: FS.xs, color: MUTED }}>ครั้งที่ {r.roundLabel}</Typography>}
-                    </TableCell>
-                    <TableCell>
-                      <Typography sx={{ fontSize: FS.sm, color: INK_2, fontVariantNumeric: "tabular-nums" }}>{thaiDate(r.issuedAt)}</Typography>
-                      <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED }}>{r.issuedByName || "—"}</Typography>
-                    </TableCell>
-                    <TableCell><StatusChip value={r.status} /></TableCell>
-                    <TableCell align="right"><RowActions r={r} /></TableCell>
-                  </TableRow>
-                ))}
+                {rows.map((r) => {
+                  const meta = DOC_TYPE_META[r.docType];
+                  const revision = revisionText(r);
+                  const off = r.status === "cancelled";
+                  const company = r.customerCompany && r.customerCompany !== r.site ? r.customerCompany : "";
+                  const work = r.workLabel || r.subject || "";
+                  return (
+                    <TableRow key={r._id} hover={!off} onClick={() => openPreview(r)} selected={selected.has(r._id)}
+                      sx={{ ...TABLE_ROW_SX, height: 62, cursor: off ? "default" : "pointer", "& td:not(:last-of-type)": { opacity: off ? 0.5 : 1 } }}>
+                      <TableCell padding="checkbox" onClick={(e) => e.stopPropagation()}>
+                        <Checkbox size="small" checked={selected.has(r._id)} disabled={!selectable(r)} onChange={() => toggleRow(r)}
+                          inputProps={{ "aria-label": `เลือก ${r.docNumber}` }} />
+                      </TableCell>
+                      <TableCell>
+                        <Typography noWrap title={r.docNumber} sx={{ fontWeight: FW.semi, fontSize: FS.base, color: INK, fontVariantNumeric: "tabular-nums" }}>{r.docNumber}</Typography>
+                        <Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0, color: meta?.color, "& > svg": { flexShrink: 0 } }}>
+                          {meta?.icon}
+                          <Typography noWrap title={revision} sx={{ fontSize: FS.sm, color: MUTED }}>{meta?.label || "เอกสาร"}{revision && ` · ${revision}`}</Typography>
+                        </Stack>
+                      </TableCell>
+                      <TableCell>
+                        <Typography noWrap title={r.site} sx={{ fontWeight: FW.semi, fontSize: FS.base, color: INK }}>{r.site || r.customerCompany || "—"}</Typography>
+                        {narrow && work && <Typography noWrap title={r.subject || work} sx={{ fontSize: FS.sm, color: MUTED }}>{work}{r.roundLabel && ` · ครั้งที่ ${r.roundLabel}`}</Typography>}
+                        {!narrow && r.site && company && <Typography noWrap title={company} sx={{ fontSize: FS.sm, color: MUTED }}>{company}</Typography>}
+                        {r.note && <Typography noWrap title={r.note} sx={{ fontSize: FS.sm, color: MUTED }}>หมายเหตุ: {r.note}</Typography>}
+                      </TableCell>
+                      {/* "เรื่อง" ของเอกสารคือชนิด + ชื่องาน + ครั้งที่ ที่มีอยู่ในแถวแล้ว — ชี้ที่ช่องนี้เห็นเรื่องเต็ม */}
+                      {!narrow && <TableCell title={r.subject || undefined}>
+                        <Typography noWrap sx={{ fontSize: FS.base, color: INK_2 }}>{work || "—"}</Typography>
+                        {r.roundLabel && <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>ครั้งที่ {r.roundLabel}</Typography>}
+                      </TableCell>}
+                      <TableCell>
+                        <Typography noWrap sx={{ fontSize: FS.base, color: INK_2, fontVariantNumeric: "tabular-nums" }}>{thaiDate(r.issuedAt)}</Typography>
+                        <Typography noWrap title={r.issuedByName} sx={{ fontSize: FS.sm, color: MUTED }}>{r.issuedByName || "—"}</Typography>
+                      </TableCell>
+                      <TableCell>{statusChip(r)}</TableCell>
+                      <TableCell align="right">{rowActions(r)}</TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
           </TableContainer>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 2, minHeight: 52, borderTop: `1px solid ${LINE}` }}>
+            <Typography sx={{ fontSize: FS.sm, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{firstNo.toLocaleString()}–{(firstNo + rows.length - 1).toLocaleString()} จาก {total.toLocaleString()} ฉบับ</Typography>
+            {totalPages > 1 && <Pagination size="small" count={totalPages} page={Math.min(page, totalPages)} onChange={(_, p) => setPage(p)} shape="rounded" />}
+          </Stack>
         </Panel>
       )}
 
@@ -870,21 +891,11 @@ const IssuedDocuments = () => {
           </MenuItem>,
           <Divider key="d0" sx={{ my: 0.5 }} />,
         ]}
-        {/* ใบที่ยกเลิกแล้ว = จบ เปลี่ยนสถานะกลับไม่ได้ (ไม่งั้นกลับมาดู/พิมพ์ได้อีก) */}
-        {menu?.row?.status === "cancelled" ? (
-          <Typography sx={{ px: 2, py: 1, maxWidth: 280, fontSize: FS.sm, color: MUTED }}>ใบนี้ยกเลิกแล้ว — ดู พิมพ์ หรือเปลี่ยนสถานะไม่ได้</Typography>
-        ) : <Typography sx={{ px: 2, pt: 1, pb: 0.5, display: "block", fontSize: FS.xs, fontWeight: FW.bold, color: MUTED }}>เปลี่ยนสถานะเป็น</Typography>}
-        {menu?.row?.status !== "cancelled" && STATUS_ORDER.map((s) => {
-          const meta = STATUS_META[s];
-          const current = menu?.row?.status === s;
-          return (
-            <MenuItem key={s} disabled={current} onClick={() => changeStatus(menu.row, s)} sx={{ fontSize: FS.base, fontWeight: current ? FW.bold : FW.medium }}>
-              <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: meta.color, mr: 1.25, flexShrink: 0 }} />
-              {meta.label}{current ? " (ปัจจุบัน)" : ""}
-            </MenuItem>
-          );
-        })}
-        <Divider sx={{ my: 0.5 }} />
+        {/* ใบที่ยกเลิกแล้ว = จบ เปลี่ยนสถานะกลับไม่ได้ (ไม่งั้นกลับมาดู/พิมพ์ได้อีก) · เปลี่ยนสถานะกดที่ป้ายสถานะในแถว */}
+        {menu?.row?.status === "cancelled" && [
+          <Typography key="off" sx={{ px: 2, py: 1, maxWidth: 280, fontSize: FS.sm, color: MUTED }}>ใบนี้ยกเลิกแล้ว — ดู พิมพ์ หรือเปลี่ยนสถานะไม่ได้</Typography>,
+          <Divider key="offd" sx={{ my: 0.5 }} />,
+        ]}
         <MenuItem onClick={() => editNote(menu.row)} sx={{ fontSize: FS.base }}>
           <EditNote sx={{ fontSize: 18, mr: 1.25, color: MUTED }} /> บันทึกเพิ่มเติม
         </MenuItem>
@@ -898,6 +909,29 @@ const IssuedDocuments = () => {
             <OpenInNew sx={{ fontSize: 17, mr: 1.25, color: MUTED }} /> เปิดงานต้นทาง
           </MenuItem>
         )}
+        {menu?.row && menu.row.status !== "cancelled" && [
+          <Divider key="cxd" sx={{ my: 0.5 }} />,
+          <MenuItem key="cx" onClick={() => changeStatus(menu.row, "cancelled")} sx={{ fontSize: FS.base, color: C.redDark }}>
+            <BlockRounded sx={{ fontSize: 17, mr: 1.25 }} /> ยกเลิกเอกสาร
+          </MenuItem>,
+        ]}
+      </Menu>
+
+      {/* ── เมนูเปลี่ยนสถานะ (กดที่ป้ายสถานะในแถว) ── */}
+      <Menu open={Boolean(statusMenu)} onClose={() => setStatusMenu(null)} anchorReference="anchorPosition" anchorPosition={statusMenu?.pos}
+        PaperProps={{ sx: { borderRadius: 2.5, minWidth: 260 } }}>
+        {STATUS_ORDER.filter((k) => k !== "cancelled").map((k) => {
+          const current = statusMenu?.row?.status === k;
+          return (
+            <MenuItem key={k} selected={current} onClick={() => (current ? setStatusMenu(null) : changeStatus(statusMenu.row, k))} sx={{ py: 1, alignItems: "flex-start" }}>
+              <Box sx={{ width: 8, height: 8, mt: 0.85, borderRadius: "50%", bgcolor: STATUS_META[k].color, mr: 1.25, flexShrink: 0 }} />
+              <Box>
+                <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{STATUS_META[k].label}</Typography>
+                <Typography sx={{ fontSize: FS.xs, color: MUTED }}>{STATUS_META[k].desc}</Typography>
+              </Box>
+            </MenuItem>
+          );
+        })}
       </Menu>
 
       {/* ── ออกเอกสารจากหน้านี้: เลือกงาน → กล่องออกเอกสาร ── */}
@@ -946,7 +980,7 @@ const IssuedDocuments = () => {
         />
       )}
 
-      {totalPages > 1 && (
+      {isMobile && totalPages > 1 && (
         <Stack alignItems="center" spacing={0.75} sx={{ mt: 2 }}>
           <Pagination count={totalPages} page={Math.min(page, totalPages)} onChange={(_, p) => setPage(p)} shape="rounded" />
           <Typography sx={{ fontSize: FS.sm, color: MUTED }}>ทั้งหมด {total.toLocaleString()} ฉบับ · หน้า {Math.min(page, totalPages)}/{totalPages}</Typography>

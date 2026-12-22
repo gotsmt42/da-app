@@ -2,7 +2,7 @@ import { C, FW, FS } from "@/shared/theme";
 import { useRef, useState } from "react";
 import { Box, Button, Checkbox, Divider, IconButton, Popover, Stack, Tooltip, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { ArrowDownwardRounded as ArrowDownward, ArrowUpwardRounded as ArrowUpward, DragIndicatorRounded as DragIndicator, LockRounded as Lock, RestartAltRounded as RestartAlt, ViewColumnRounded as ViewColumn } from "@mui/icons-material";
+import { ArrowDownwardRounded as ArrowDownward, ArrowUpwardRounded as ArrowUpward, DragIndicatorRounded as DragIndicator, LockRounded as Lock, RestartAltRounded as RestartAlt, SettingsEthernetRounded as FitWidth, ViewColumnRounded as ViewColumn } from "@mui/icons-material";
 import { OVERVIEW_COLUMNS } from "@/features/contracts/hooks/useColumnLayout";
 
 /**
@@ -107,6 +107,21 @@ export default function ColumnSettings({ layout, unavailable = new Set(), compac
             );
           })}
         </Box>
+        {/* ✅ (22 ธ.ค. 2569) ลากช่องจนเพี้ยน → กดปุ่มเดียวกลับมาพอดีเนื้อหา (จอคอมเท่านั้น มือถือใช้ความกว้างชุดของตัวเอง) */}
+        {layout.fitAll && (
+          <>
+            <Divider />
+            <Box sx={{ px: 1.5, pt: 1 }}>
+              <Button
+                fullWidth size="small" variant="outlined" startIcon={<FitWidth sx={{ fontSize: 17 }} />}
+                onClick={() => { layout.fitAll(); setAnchor(null); }}
+                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: C.line, color: C.text }}
+              >
+                ปรับความกว้างทุกคอลัมน์ให้พอดี
+              </Button>
+            </Box>
+          </>
+        )}
         <Divider />
         <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ px: 1.5, py: 1 }}>
           <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>จำไว้ในเครื่องนี้อัตโนมัติ</Typography>

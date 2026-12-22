@@ -10,8 +10,8 @@
 import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Link as RouterLink } from "react-router-dom";
-import { Box, Stack, Typography, Button, IconButton, CircularProgress, ButtonBase } from "@mui/material";
-import { CloseRounded as Close, HistoryRounded as History, TaskAltRounded as TaskAlt, VisibilityRounded as Visibility, OpenInNewRounded as OpenInNew, InfoRounded, EditNoteRounded as EditNote, FiberNewRounded } from "@mui/icons-material";
+import { Box, Stack, Typography, Button, IconButton, CircularProgress, ButtonBase, TextField } from "@mui/material";
+import { CloseRounded as Close, CheckCircleRounded as CheckCircle, ExpandMoreRounded as ExpandMore, EditRounded, ErrorOutlineRounded as ErrorOutline, WarningAmberRounded as WarningAmber, HistoryRounded as History, TaskAltRounded as TaskAlt, VisibilityRounded as Visibility, OpenInNewRounded as OpenInNew, InfoRounded, EditNoteRounded as EditNote, FiberNewRounded } from "@mui/icons-material";
 
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, PRIMARY_BTN_SX, ACCENT, ACCENT_SOFT } from "@/shared/ui/PageKit";
@@ -166,30 +166,43 @@ export function DocSection({ step, icon, title, hint, action, children, highligh
  *    หัวข้อที่ระบบเติมให้ครบแล้ว (ผู้รับ · เรื่อง/เนื้อความ · ผู้ลงนาม) พับไว้ — หัวพับโชว์ "ค่าที่จะพิมพ์จริง" สรุปบรรทัดเดียว
  *    ตรวจได้ทันทีโดยไม่ต้องกาง · กดเพื่อแก้ · ช่องบังคับที่ยังว่าง (alert) = กางเองพร้อมขอบแดง
  */
-export function FoldSection({ icon, step, title, summary, alert = false, defaultOpen = false, action, children }) {
+/** สีไอคอนหัวข้อ (ชุดเดียวกับเมนู ⋮ ของหน้าภาพรวมงาน) — [สีไอคอน, พื้น] */
+const SECTION_TONE = {
+  blue: [C.blue, C.blueSoft], green: [C.greenDark, C.greenSoft], cyan: [C.cyanDark, C.cyanSoft], purple: [C.purpleDark, C.purpleSoft],
+  amber: [C.amberDark, C.amberSoft], teal: [C.tealDark, C.tealSoft], pink: [C.pinkDark, C.pinkSoft], gray: [INK_2, C.fill],
+};
+/**
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "แก้ไขสีสัน การจัดวาง ให้ดูง่ายขึ้น" · "ขนาด text และฟอนต์ยังดูไม่แมทกัน")
+ * @param icon    ไอคอนหัวข้อ (มี = กล่องสีตาม tone และเลขลำดับไปอยู่หน้าชื่อ)
+ * @param status  { done } ครบแล้ว = ✓ เขียว · { missing: n } ยังขาด · { blank: n } เว้นไว้ได้ (ร่าง)
+ */
+export function FoldSection({ icon, tone = "gray", step, title, summary, status, anchor, alert = false, defaultOpen = false, action, children }) {
   const [userOpen, setUserOpen] = useState(defaultOpen);
   const open = userOpen || alert;
   return (
     <Box sx={{ mb: 1.25, bgcolor: C.white, borderRadius: 2.5, border: `1px solid ${alert ? C.redLine : LINE}`, overflow: "hidden" }}>
-      <Stack direction="row" alignItems="center" spacing={1.25} role="button" tabIndex={0}
+      <Stack id={anchor ? fieldId(anchor) : undefined} direction="row" alignItems="center" spacing={1.25} role="button" tabIndex={0} aria-expanded={open}
         onClick={() => setUserOpen((o) => !o)} onKeyDown={(e) => { if (e.key === "Enter") setUserOpen((o) => !o); }}
         sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, cursor: "pointer", "&:hover": { bgcolor: SURFACE } }}>
-        {/* ✅ (17 ต.ค. 2569) เลขลำดับตามตำแหน่งในเอกสาร (บนลงล่าง) แทนไอคอน — เห็นลำดับทันที */}
-        <Box sx={{ width: 28, height: 28, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center",
-          bgcolor: alert ? C.redTint : SURFACE, color: alert ? C.red : INK_2, border: `1px solid ${alert ? C.redLine : LINE}`,
-          fontSize: FS.sm, fontWeight: FW.bold, "& svg": { fontSize: 16 } }}>
-          {step ?? icon}
+        {/* ✅ (17 ต.ค. 2569) เลขลำดับตามตำแหน่งในเอกสาร (บนลงล่าง) — เห็นลำดับทันที */}
+        <Box sx={{ width: 34, height: 34, borderRadius: 2.25, flexShrink: 0, display: "grid", placeItems: "center",
+          color: alert ? C.red : (SECTION_TONE[tone] || SECTION_TONE.gray)[0], bgcolor: alert ? C.redTint : (SECTION_TONE[tone] || SECTION_TONE.gray)[1],
+          fontSize: FS.md, fontWeight: FW.semi, "& svg": { fontSize: 20 } }}>
+          {icon || step}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: INK, lineHeight: 1.3 }}>{title}</Typography>
-          {!open && (
+          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK, lineHeight: 1.4 }}>{icon && step ? `${step}. ` : ""}{title}</Typography>
+          {!open && summary && (
             <Typography noWrap sx={{ fontSize: FS.sm, color: alert ? C.red : MUTED, lineHeight: 1.45 }}>{summary}</Typography>
           )}
         </Box>
         {open && action ? <Box onClick={(e) => e.stopPropagation()}>{action}</Box> : null}
-        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, flexShrink: 0, whiteSpace: "nowrap" }}>
-          {open ? "ซ่อน" : "แก้ไข"}
-        </Typography>
+        {status?.missing || status?.blank ? (
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: alert ? C.red : status.missing ? C.amberDark : MUTED, flexShrink: 0, whiteSpace: "nowrap" }}>
+            {status.missing ? `ยังขาด ${status.missing} ช่อง` : `เว้นไว้ ${status.blank} ช่อง`}
+          </Typography>
+        ) : status?.done ? <CheckCircle titleAccess="ครบแล้ว" sx={{ fontSize: 20, color: C.green, flexShrink: 0 }} /> : null}
+        <ExpandMore sx={{ fontSize: 22, color: MUTED, flexShrink: 0, transform: open ? "rotate(180deg)" : "none", transition: "transform .15s" }} />
       </Stack>
       {/* 🔁 (26 พ.ย. 2569 ผู้ใช้: "ติดชิดกันเกินไป") เว้นบนให้ป้ายของช่องแรกไม่ทับเส้นคั่นหัวข้อ */}
       {open && <Box sx={{ px: { xs: 1.5, sm: 2.25 }, pb: 2.5, pt: 2.5, borderTop: `1px solid ${LINE}` }}>{children}</Box>}
@@ -244,21 +257,66 @@ export function SubHeader({ children, count, action }) {
  * ✅ (17 ต.ค. 2569 ผู้ใช้: "ux ui ฟอร์มกรอกต่างๆ ให้สวยงามทันสมัย") — หน้าตาช่องกรอกของกล่องออกเอกสารชุดเดียวกัน
  *    มุมโค้ง 10px · ขอบเทาอ่อน · โฟกัสแล้วมีวงแสงสีประจำเอกสาร · ป้ายตัวหนาเล็กน้อย — ใส่ที่ DialogContent ครั้งเดียวมีผลทุกช่อง
  */
+/*
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ขนาด text และฟอนต์ยังดูไม่แมทกัน") เดิมช่องกรอก 16px ใหญ่กว่าหัวข้อ 13px
+ *    ทั้งฟอร์มเหลือ 3 ขนาด: ชื่อกล่อง FS.lg · หัวข้อ/ช่องกรอก/ตัวเลือก FS.md · ป้าย/คำอธิบาย FS.sm
+ *    มือถือ: ช่องกรอกคง 16px — เล็กกว่านี้ iPhone จะซูมหน้าเองตอนแตะช่อง
+ */
+const FIELD_FS = { xs: "1rem", sm: FS.md };
+export const DOC_MENU_PROPS = { PaperProps: { sx: { "& .MuiMenuItem-root": { fontSize: FIELD_FS } } } };
 export const docFormSx = (accent) => ({
   "& .MuiOutlinedInput-root": {
+    fontSize: FIELD_FS,
     borderRadius: "10px", bgcolor: C.white, transition: "box-shadow .15s, border-color .15s",
     "& fieldset": { borderColor: C.line },
     "&:hover fieldset": { borderColor: C.lineStrong },
     "&.Mui-focused": { boxShadow: `0 0 0 3px ${accent}22` },
     "&.Mui-focused fieldset": { borderColor: accent, borderWidth: "1px" },
     "&.Mui-disabled": { bgcolor: SURFACE },
+    "&.Mui-disabled fieldset": { borderColor: C.line },
+    "& .Mui-disabled.MuiOutlinedInput-input": { WebkitTextFillColor: INK_2 }, // ค่าที่ล็อกไว้ยังต้องอ่านออก
   },
-  "& .MuiInputLabel-root": { fontWeight: FW.semi, color: MUTED },
+  // ป้ายบนขอบช่อง = FS.sm (ย่อจากตัวหนังสือในช่อง) · ช่องเว้นบนเส้นขอบต้องย่อเท่ากัน ไม่งั้นเส้นทับป้าย
+  "& .MuiInputLabel-root": { fontSize: FIELD_FS, fontWeight: FW.medium, color: MUTED },
+  "& .MuiInputLabel-outlined.MuiInputLabel-shrink": { transform: { xs: "translate(14px, -9px) scale(.78)", sm: "translate(14px, -9px) scale(.86)" }, maxWidth: { xs: "calc(128% - 32px)", sm: "calc(116% - 32px)" } },
+  "& .MuiOutlinedInput-notchedOutline legend": { fontSize: { xs: ".78em", sm: ".86em" } },
   "& .MuiInputLabel-root.Mui-focused": { color: accent },
-  "& .MuiFormHelperText-root": { mx: 0.5, color: FAINT },
+  "& .MuiFormHelperText-root": { mx: 0.5, fontSize: FS.sm, lineHeight: 1.45, color: MUTED },
 });
 
-export const SMALL_BTN_SX = { textTransform: "none", fontWeight: FW.semi, color: INK_2, borderRadius: 2, px: 1.25, minWidth: 0, whiteSpace: "nowrap" };
+/**
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ข้อมูลส่วนนี้ยังดูยาก และไม่สวย") ฟอร์มยาว (ออกสัญญา / Scope of Work): ป้ายอยู่เหนือช่อง ไม่ทับเส้นขอบ
+ *    ป้าย = เล็ก เทา · ข้อมูล = ใหญ่กว่า เข้มกว่า — กวาดตาเห็นข้อมูลก่อน
+ */
+export const docFieldTopSx = (accent) => {
+  const base = docFormSx(accent);
+  return {
+    ...base,
+    "& .MuiInputLabel-root": { position: "static", transform: "none", maxWidth: "100%", mb: 0.6, fontSize: FS.sm, fontWeight: FW.medium, lineHeight: 1.5, color: MUTED, pointerEvents: "auto" },
+    "& .MuiInputLabel-outlined.MuiInputLabel-shrink": { transform: "none", maxWidth: "100%" },
+    "& .MuiInputLabel-root.Mui-disabled": { color: MUTED },
+    "& .MuiOutlinedInput-notchedOutline": { top: 0 },
+    "& .MuiOutlinedInput-notchedOutline legend": { display: "none" },
+    "& .MuiOutlinedInput-input": { fontWeight: FW.medium, color: INK },
+    "& .MuiOutlinedInput-input::placeholder": { fontWeight: FW.regular },
+  };
+};
+
+/** กลุ่มช่องในหัวข้อ — ชื่อกลุ่มอยู่ซ้าย ช่องอยู่ขวา คั่นด้วยเส้นบาง (มือถือ: ชื่อกลุ่มอยู่บน) */
+export function FieldGroup({ title, hint, children }) {
+  return (
+    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "132px minmax(0, 1fr)" }, columnGap: 2.5, rowGap: 1.25, py: 2.25,
+      "&:first-of-type": { pt: 0 }, "&:last-of-type": { pb: 0 }, "& + &": { borderTop: `1px solid ${LINE}` } }}>
+      <Box>
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK, lineHeight: 1.45 }}>{title}</Typography>
+        {hint && <Typography sx={{ mt: 0.25, fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>{hint}</Typography>}
+      </Box>
+      <Stack spacing={1.75} sx={{ minWidth: 0 }}>{children}</Stack>
+    </Box>
+  );
+}
+
+export const SMALL_BTN_SX = { textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, color: INK_2, borderRadius: 2, px: 1.25, minWidth: 0, whiteSpace: "nowrap" };
 export const OUTLINE_BTN_SX = { ...SMALL_BTN_SX, border: `1px solid ${LINE}`, bgcolor: C.white, "&:hover": { bgcolor: SURFACE } };
 
 /**
@@ -268,7 +326,7 @@ export const OUTLINE_BTN_SX = { ...SMALL_BTN_SX, border: `1px solid ${LINE}`, bg
 export function DraftBanner({ when, onDiscard }) {
   const [ask, setAsk] = useState(false);
   return (
-    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.75, px: 1.5, py: 1, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
+    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ mb: 1.75, px: 1.5, py: 1, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
       <History sx={{ fontSize: 20, color: ACCENT }} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>กู้คืนข้อความที่พิมพ์ค้างไว้แล้ว</Typography>
@@ -284,6 +342,87 @@ export function DraftBanner({ when, onDiscard }) {
         <Button size="small" onClick={() => setAsk(true)} sx={{ ...OUTLINE_BTN_SX, flexShrink: 0 }}>เริ่มใหม่</Button>
       )}
     </Stack>
+  );
+}
+
+/** id ของช่อง/หัวข้อ — ให้กล่อง "ยังขาด" กดแล้วพาไปถึงช่องนั้น */
+export const fieldId = (key) => `docf-${key}`;
+const goToField = (key) => {
+  const el = document.getElementById(fieldId(key));
+  if (!el) return;
+  (el.closest(".MuiFormControl-root") || el).scrollIntoView({ behavior: "smooth", block: "center" });
+  el.focus({ preventScroll: true });
+};
+
+/**
+ * ผลตรวจก่อนออก
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "พวกการแจ้งเตือนอ่านยาก") ช่องที่ขาดไม่ต่อกันเป็นพืด — แยกแถวตามหัวข้อ แต่ละช่องเป็นปุ่ม กดแล้วไปกรอกได้เลย
+ * @param missing   [{ title, fields: [[key, label]] }]  หัวข้อที่ยังขาด
+ * @param errors    ข้อผิดอื่นที่ทำให้ออกไม่ได้ · @param warnings  ออกได้แต่ควรตรวจ
+ * @param hint      ทางเลือกอื่น (เช่น เลือกร่างแทน)
+ */
+export function CheckNotes({ missing = [], errors = [], warnings = [], hint = "" }) {
+  const count = missing.reduce((n, g) => n + g.fields.length, 0);
+  const bullets = (list) => (
+    <Box component="ul" sx={{ m: 0, p: 0, listStyle: "none", display: "grid", gap: 0.5 }}>
+      {list.map((t) => (
+        <Box component="li" key={t} sx={{ display: "flex", gap: 1, fontSize: FS.md, color: INK, lineHeight: 1.5 }}>
+          <Box component="span" sx={{ width: 5, height: 5, mt: "8px", borderRadius: "50%", bgcolor: C.faint, flexShrink: 0 }} />{t}
+        </Box>
+      ))}
+    </Box>
+  );
+  const card = (color, Icon, title, body, line = LINE) => (
+    <Box sx={{ mb: 1.5, px: { xs: 1.5, sm: 2 }, py: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${line}` }}>
+      <Stack direction="row" alignItems="center" spacing={1} sx={{ mb: 1 }}>
+        <Icon sx={{ fontSize: 20, color, flexShrink: 0 }} />
+        <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color }}>{title}</Typography>
+      </Stack>
+      {body}
+    </Box>
+  );
+  return (
+    <>
+      {(count > 0 || errors.length > 0) && card(C.red, ErrorOutline, count ? `ยังออกไม่ได้ · ขาดอีก ${count} ช่อง` : "ยังออกไม่ได้", (
+        <Stack spacing={1}>
+          {missing.map((g) => (
+            <Box key={g.title} sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "132px minmax(0, 1fr)" }, columnGap: 2, rowGap: 0.5, alignItems: "start" }}>
+              <Typography sx={{ fontSize: FS.md, color: MUTED, lineHeight: "32px" }}>{g.title}</Typography>
+              <Stack direction="row" flexWrap="wrap" gap={0.75}>
+                {g.fields.map(([key, label]) => (
+                  <ButtonBase key={key} onClick={() => goToField(key)} title="กดเพื่อไปกรอก"
+                    sx={{ height: 32, px: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: SURFACE, fontFamily: "inherit", fontSize: FS.md, fontWeight: FW.medium, color: INK,
+                      "&:hover, &.Mui-focusVisible": { borderColor: ACCENT, color: ACCENT, bgcolor: C.white } }}>
+                    {label}
+                  </ButtonBase>
+                ))}
+              </Stack>
+            </Box>
+          ))}
+          {errors.length > 0 && bullets(errors)}
+          {count > 0 && <Typography sx={{ fontSize: FS.sm, color: MUTED }}>กดชื่อช่องเพื่อไปกรอก{hint ? ` · ${hint}` : ""}</Typography>}
+        </Stack>
+      ), C.redLine)}
+      {warnings.length > 0 && card(C.amberDark, WarningAmber, "ควรตรวจก่อนออก", bullets(warnings))}
+    </>
+  );
+}
+
+/** แถบ "กำลังแก้ไขฉบับเดิม" + ช่องบอกว่าแก้อะไร */
+export function EditingBanner({ title, note, onNote, onCancel, placeholder = "" }) {
+  return (
+    <Box sx={{ mb: 1.5, p: 1.5, borderRadius: 2.5, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}` }}>
+      <Stack direction="row" spacing={1.25} alignItems="center">
+        <EditRounded sx={{ fontSize: 20, color: C.blueDark, flexShrink: 0 }} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.blueDark, lineHeight: 1.4 }}>{title}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>เลขที่เดิม · ระบบเก็บฉบับก่อนแก้ไว้ในทะเบียนเอกสาร</Typography>
+        </Box>
+        <Button size="small" onClick={onCancel} sx={{ ...OUTLINE_BTN_SX, flexShrink: 0 }}>ยกเลิกการแก้</Button>
+      </Stack>
+      <TextField size="small" fullWidth label="แก้ไขอะไร (ไม่บังคับ · บันทึกในประวัติ)" value={note} onChange={(e) => onNote(e.target.value)}
+        placeholder={placeholder} InputLabelProps={{ shrink: true }} sx={{ mt: 1.75 }} inputProps={{ maxLength: 200 }} />
+    </Box>
   );
 }
 

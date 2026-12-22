@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import moment from "moment";
-import { nextVisitOverdueInfo, isRoundOverdue, renewalMap, renewalCandidates, likelyRenewalMap, contractStatusInfo } from "./contractOverdue";
+import { nextVisitOverdueInfo, isRoundOverdue, renewalMap, renewalCandidates, likelyRenewalMap, contractStatusInfo, contractCompleteness } from "./contractOverdue";
 
 /**
  * เกณฑ์เตือน "รอบเข้างานถัดไป" — คิดเป็นเดือน ไม่ใช่วัน (ดู nextVisitOverdueInfo)
@@ -164,5 +164,16 @@ describe("contractStatusInfo — จำผลต่อวัน", () => {
     expect(a?.state).toBe("expired");
     const fresh = contractStatusInfo({ ...row, contractEnd: "2999-01-01" });
     expect(fresh?.state).not.toBe("expired");
+  });
+});
+
+describe("contractCompleteness — บอกคีย์ของช่องที่ขาด ให้หน้าจอวางคำเตือนตรงช่อง", () => {
+  const full = { isRealContract: true, province: "ขอนแก่น", city: "เมือง", contractNo: "T1", contractStart: "2026-01-01", contractEnd: "2026-12-31", visitCount: 4, intervalMonths: 3, storedVisitCount: 4, jobValue: 1, responsiblePerson: "GU" };
+  it("ครบ = ไม่มีรายการ", () => expect(contractCompleteness(full).items).toEqual([]));
+  it("ไม่มีจังหวัด/เมือง ไม่ถือว่าข้อมูลขาด", () => expect(contractCompleteness({ ...full, province: "", city: "" }).complete).toBe(true));
+  it("ขาดจังหวัด + จำนวนครั้งขัดกับรอบเข้า = คนละคีย์ และตรงกับรายชื่อ missing", () => {
+    const r = contractCompleteness({ ...full, contractNo: "", storedVisitCount: 5 });
+    expect(r.items.map((i) => i.key)).toEqual(["contractNo", "visitCountMismatch"]);
+    expect(r.items.map((i) => i.label)).toEqual(r.missing);
   });
 });

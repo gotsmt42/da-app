@@ -1,20 +1,21 @@
 /**
  * งานค้างและยังไม่จบ — งานที่ต้องมีคนทำอะไรต่อ (ติดตามงาน = ทุกงานตามสถานะ · หน้านี้ = เฉพาะเรื่องที่ต้องตาม)
  *
- * 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ยังดูยาก รก และสังเกตยาก เอาแบบง่ายๆ คลีนๆ")
- *   • แถบกรองแบบป้ายแถวเดียว (ไม่ใช่กล่องใหญ่ 5 กล่อง) · ตัดคำอธิบายยาวออก
- *   • 1 งาน = 1 แถว: ชื่องาน + เลขงาน/สถานที่/ผู้รับผิดชอบ บรรทัดเดียว · ด้านขวา "ค้าง N วัน" ตัวเดียวที่ต้องเห็น
- *   • ช่างกรอกอะไรไว้ แสดงใต้ชื่องานเป็นกล่องเล็ก: ผล · ชื่อ · วันเวลา แล้วข้อความที่กรอก (มีป้ายบอกว่าเป็นอะไร)
- *   • กดกล่องบันทึก = เปิดรายละเอียด (รูป · พิกัด · ไฟล์) ทับหน้าเดิม · กดชื่องาน = เปิดงาน
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ดูรกๆ ไม่สวย ดูยาก ทำให้มันสมกับเป็นหน้าแสดงงานค้าง") จอคอมเป็นตารางเดียว
+ *   • 1 งาน = 1 แถว อ่านซ้ายไปขวา: ค้างกี่วัน → งานอะไร → นัดไว้เมื่อไร → ติดอะไรอยู่ (ไม่มีกล่องซ้อนในแถว เรื่องเดียวบอกครั้งเดียว)
+ *   • คั่นด้วยแถบชื่อผู้รับผิดชอบ กดพับ/กางได้ · สีมี 2 ที่: ตัวเลขวันค้าง กับจุดหน้าเรื่องที่ติด
+ *   • กดชื่องาน = รายละเอียดงาน · กดเรื่องที่ติด = บันทึกของช่าง (รูป · พิกัด · ไฟล์) · ไอคอนนาฬิกา = เวลาเข้า–ออกทุกวัน
  */
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import moment from "moment";
-import { Alert, Box, Button, ButtonBase, CircularProgress, Collapse, Skeleton, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, CircularProgress, Collapse, InputAdornment, Skeleton, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
 import { AppIcon } from "@/shared/ui/appIcons";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import PrintRounded from "@mui/icons-material/PrintRounded";
-import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
+import AccessTimeRounded from "@mui/icons-material/AccessTimeRounded";
+import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
+import SearchRounded from "@mui/icons-material/SearchRounded";
 import { C, FS, FW } from "@/shared/theme";
 import { useAuth } from "@/features/auth/AuthContext";
 import { can, seesOperationBoard } from "@/shared/utils/roles";
@@ -31,7 +32,7 @@ import usePaged, { PageBar } from "@/shared/ui/usePaged";
 import { escapeHtml, printHtml } from "@/shared/utils/printHtml";
 import { resultOf, RESULT_TONE, TONE as BASE_TONE } from "@/features/attendance/attendanceMeta";
 import { AttendanceDetailDialog } from "@/features/attendance/components/AttendanceList";
-import { buildBacklog, backlogTabs, groupByOwner } from "../utils/jobBacklog";
+import { buildBacklog, backlogTabs, groupByOwner, splitReports } from "../utils/jobBacklog";
 import { backlogPeople } from "../utils/backlogPeople";
 import { shortRange } from "@/shared/ui/OwnerRow";
 import UserAvatar from "@/shared/ui/UserAvatar";
@@ -56,10 +57,11 @@ function techProblem(visits) {
   const o = hit.checkOut;
   return { by: hit.userName || "ช่าง", day: dayText(hit.checkIn.at), issues: o.issues || "", parts: o.partsNeeded || "", solution: o.solution || "" };
 }
-function systemStatus(job, visits) {
+function systemStatus(job, visits, today) {
   const sorted = [...visits].filter(r => r.checkIn?.at).sort((x, y) => new Date(y.checkIn.at) - new Date(x.checkIn.at));
   const last = sorted[0];
   const head = !last ? "ยังไม่มีใครเข้างาน"
+    : !last.checkOut?.at && !bkk(last.checkIn.at).isBefore(today, "day") ? `กำลังทำงานอยู่ (${last.userName || "ช่าง"})`
     : !last.checkOut?.at ? `ยังไม่ลงเวลาออก (${dayText(last.checkIn.at)} · ${last.userName || "ช่าง"})`
       : `ออกงานล่าสุด: ${resultOf(last.checkOut.result)?.label || "บันทึกแล้ว"} (${dayText(last.checkIn.at)})`;
   return [head, job.action, job.note && `ตีกลับ: ${job.note}`].filter(Boolean);
@@ -90,46 +92,9 @@ const Tag = ({ bg, fg, children }) => (
     fontSize: FS.xs, fontWeight: FW.semi, lineHeight: 1.6, whiteSpace: "nowrap", verticalAlign: "middle" }}>{children}</Box>
 );
 
-const Line = ({ label, children, empty }) => (
-  <Typography sx={{ fontSize: FS.base, color: empty ? C.faint : C.ink, lineHeight: 1.55, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
-    {label && <Box component="span" sx={{ color: C.muted }}>{label} </Box>}{children}
-  </Typography>
-);
-
-function Report({ row, today, busy, onOpen }) {
-  const s = reportState(row, today);
-  const out = row.checkOut || {};
-  return (
-    <ButtonBase onClick={() => onOpen(row)} disabled={busy} aria-label={`ดูบันทึกของ ${row.userName || "ช่าง"}`}
-      sx={{ width: "100%", display: "flex", alignItems: "flex-start", gap: 1, textAlign: "left", fontFamily: "inherit",
-        px: 1.25, py: 1, border: "1px solid " + C.line, borderRadius: 2, bgcolor: C.white,
-        "&:hover": { borderColor: C.lineStrong, bgcolor: C.surface } }}>
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap" sx={{ mb: 0.4 }}>
-          <Tag bg={s.bg} fg={s.fg}>{s.label}</Tag>
-          <Typography component="span" sx={{ fontSize: FS.sm, color: C.muted }}>
-            {row.userName || "ช่าง"} · {dayText(row.checkIn.at)} · {time(row.checkIn.at)}{out.at ? `–${time(out.at)}` : ""}
-          </Typography>
-        </Stack>
-        {!out.at ? (
-          s.problem && <Line empty label="">ยังไม่มีสรุปงาน — ให้ช่างลงเวลาออกย้อนหลัง</Line>
-        ) : <>
-          <Line label="สรุป:" empty={!out.summary}>{out.summary || "ไม่ได้กรอก"}</Line>
-          {out.issues && <Line label={out.result === "done" ? "หมายเหตุ:" : "ยังไม่จบเพราะ:"}>{out.issues}</Line>}
-          {out.solution && <Line label="แนวทางแก้ไข:">{out.solution}</Line>}
-          {(out.partsNeeded || out.result === "waiting_parts") && <Line label="อะไหล่:" empty={!out.partsNeeded}>{out.partsNeeded || "ไม่ได้ระบุ"}</Line>}
-        </>}
-      </Box>
-      {busy ? <CircularProgress size={16} sx={{ mt: 0.5 }} /> : <ChevronRightRounded sx={{ color: C.faint, mt: 0.25 }} />}
-    </ButtonBase>
-  );
-}
-
-const range = (a, b) => (b && !b.isSame(a, "day") ? `${dayText(a)} – ${dayText(b)}` : dayText(a));
-
 /** เวลาเข้า–ออก "ทุกวัน ทุกคน" ของงานนี้ — โหลดตอนกดเปิดเท่านั้น (บันทึกบนการ์ดเป็นแค่ล่าสุดของแต่ละคน)
  *  🔁 (17 ธ.ค. 2569 ผู้ใช้: "หัวข้องานต้องบอกวันเริ่ม/สิ้นสุด · รายละเอียดครบ เช่นเวลาเข้า ออก ของแต่ละวัน") */
-function DailyLog({ job, today, opening, onOpen }) {
+function DailyLog({ job, today, opening, onOpen, onReady }) {
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -139,8 +104,10 @@ function DailyLog({ job, today, opening, onOpen }) {
       .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, [job.sessionIds]);
+  const ready = failed || Boolean(rows);
+  useEffect(() => { if (ready) onReady(); }, [ready, onReady]);
   if (failed) return <Alert severity="warning" sx={{ mt: 1 }}>โหลดเวลาเข้า–ออกไม่สำเร็จ ลองใหม่อีกครั้ง</Alert>;
-  if (!rows) return <Skeleton variant="rounded" height={64} sx={{ mt: 1 }} />;
+  if (!rows) return null;
   if (!rows.length) return <Typography sx={{ mt: 1, fontSize: FS.sm, color: C.faint }}>ยังไม่มีใครลงเวลาเข้างานนี้</Typography>;
   return (
     <Box sx={{ mt: 1, border: "1px solid " + C.line, borderRadius: 2, overflow: "hidden" }}>
@@ -218,20 +185,21 @@ function PhoneJob({ job, today, opening, onOpen, onJob }) {
 }
 
 /**
- * หัวกลุ่มผู้รับผิดชอบ: ป้าย "ผู้รับผิดชอบ" · รูป · ชื่อตัวใหญ่ · จำนวนงานตัวเลขใหญ่ชิดขวา
+ * หัวกลุ่มผู้รับผิดชอบ: รูป · ชื่อ · จำนวนงาน
  * 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ชื่อมันไปดูกลมกลืนกับงานต่างๆ ทำให้แยกยาก และอาจจะสับสน") หัวกลุ่มอยู่บนแถบพื้นสีอ่อน (ดู HEAD_SX) แยกจากแถวงานชัดเจน
+ * "ค้างนานสุด" ขึ้นเฉพาะตอนพับ — ตอนกางเห็นจากแถวแรกอยู่แล้ว
  */
-function OwnerHead({ name, jobs }) {
+function OwnerHead({ name, jobs, closed = false }) {
   const maxDays = Math.max(0, ...jobs.filter(j => j.flags.includes("late")).map(j => j.days || 0));
   return (
-    <Stack direction="row" alignItems="center" gap={1.25}>
+    <Stack direction="row" alignItems="center" gap={1.25} sx={{ flex: 1, minWidth: 0 }}>
       {name ? <UserAvatar name={name} size={32} />
         : <Box sx={{ width: 32, height: 32, borderRadius: "50%", bgcolor: C.amberSoft, color: C.amber, display: "grid", placeItems: "center", flexShrink: 0, fontWeight: FW.bold }}>?</Box>}
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: name ? C.ink : C.amberDark, lineHeight: 1.35 }}>{name || "ยังไม่มอบหมาย"}</Typography>
-        <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.35 }}>ผู้รับผิดชอบ{maxDays > 0 ? ` · ค้างนานสุด ${maxDays} วัน` : ""}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.35 }}>ผู้รับผิดชอบ · {jobs.length} งาน</Typography>
       </Box>
-      <Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: C.sub }}>{jobs.length} งาน</Typography>
+      {closed && maxDays > 0 && <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: C.muted }}>ค้างนานสุด {maxDays} วัน</Typography>}
     </Stack>
   );
 }
@@ -254,104 +222,183 @@ function ProjectCardPhone({ name, jobs, ...rest }) {
  */
 const lateLevel = (days) => (days >= 90 ? { color: C.red, label: "ค้างนานมาก" } : days >= 30 ? { color: C.orange, label: "ค้างนาน" } : { color: C.amber, label: "เพิ่งค้าง" });
 
-function JobRow({ job, today, opening, onOpen, onJob, grouped = false }) {
+/** คอลัมน์ของตาราง (จอกว้าง) — จอแคบกว่านั้นเหลือ วันค้าง | งาน | ปุ่ม แล้วเรื่องที่ติดลงมาใต้ชื่องาน */
+const ROW_GRID = {
+  display: "grid", columnGap: 2, px: 2,
+  gridTemplateColumns: { xs: "52px minmax(0, 1fr) 40px", lg: "64px minmax(0, 1fr) 160px minmax(0, 1.3fr) 56px" },
+};
+
+function ColumnHead() {
+  const cell = { fontSize: FS.xs, fontWeight: FW.semi, color: C.muted, whiteSpace: "nowrap" };
+  return (
+    <Box aria-hidden sx={{ ...ROW_GRID, display: { xs: "none", lg: "grid" }, py: 1, borderBottom: "1px solid " + C.line }}>
+      <Box sx={{ ...cell, textAlign: "right" }}>ค้าง (วัน)</Box><Box sx={cell}>โครงการ / งาน</Box><Box sx={cell}>นัดไว้</Box><Box sx={cell}>ติดอะไรอยู่</Box><Box sx={{ ...cell, textAlign: "center" }}>เข้า–ออก</Box>
+    </Box>
+  );
+}
+
+/** เรื่องที่ติด 1 เรื่อง: จุดสี + ชื่อเรื่อง | รายละเอียด */
+const Reason = ({ color, label, wide, children }) => (
+  <Box sx={{ display: "grid", gridTemplateColumns: wide ? "8px minmax(0, 1fr)" : "8px 112px minmax(0, 1fr)", columnGap: 1, alignItems: "baseline" }}>
+    <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, alignSelf: "start", mt: 0.75 }} />
+    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink, lineHeight: 1.55 }}>{label}</Typography>
+    {children && <Box sx={{ minWidth: 0, gridColumn: wide ? 2 : "auto" }}>{children}</Box>}
+  </Box>
+);
+const WHO_SX = { fontSize: FS.sm, color: C.muted, lineHeight: 1.55 };
+const RecordButton = ({ row, busy, onOpen, children }) => (
+  <ButtonBase onClick={() => onOpen(row)} disabled={busy} title="ดูบันทึกของช่าง" aria-label={`ดูบันทึกของ ${row.userName || "ช่าง"}`}
+    sx={{ display: "block", maxWidth: "100%", textAlign: "left", fontFamily: "inherit", borderRadius: 1, opacity: busy ? 0.5 : 1,
+      "&:hover .bl-who, &:focus-visible .bl-who": { color: C.blue } }}>{children}</ButtonBase>
+);
+
+const MISSING_SHOWN = 3; // ช่างที่ยังไม่ลงเวลาออก แสดงไม่เกินนี้ ที่เหลือดูจากเวลาเข้า–ออก
+
+function Reasons({ job, today, partial, seesAll, opening, onOpen, onShowLog }) {
+  const { notes, missing, working } = splitReports(job, today);
+  const stamp = r => `${r.userName || "ช่าง"} · ${dayText(r.checkIn.at)}`;
+  return (
+    <Stack gap={0.75}>
+      {job.flags.includes("review") && (
+        <Reason wide color={C.blue} label={job.action}>
+          {job.note && <Typography sx={{ ...WHO_SX, overflowWrap: "anywhere" }}>ตีกลับ: {job.note}</Typography>}
+        </Reason>
+      )}
+      {notes.map(r => {
+        const s = reportState(r, today);
+        const o = r.checkOut;
+        const text = [o.issues || (!o.partsNeeded && !o.solution && o.summary), o.partsNeeded && `อะไหล่: ${o.partsNeeded}`, o.solution && `แนวทางแก้ไข: ${o.solution}`].filter(Boolean).join(" · ");
+        return (
+          <Reason key={r._id} color={s.fg} label={s.label}>
+            <RecordButton row={r} busy={opening === r._id} onOpen={onOpen}>
+              <Typography title={text} sx={{ fontSize: FS.sm, color: text ? C.ink : C.faint, lineHeight: 1.55, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                {text || "ช่างไม่ได้กรอกเหตุผล"}
+              </Typography>
+              <Typography className="bl-who" sx={WHO_SX}>{stamp(r)}</Typography>
+            </RecordButton>
+          </Reason>
+        );
+      })}
+      {missing.length > 0 && (
+        <Reason color={C.faint} label="ยังไม่ลงเวลาออก">
+          {missing.slice(0, MISSING_SHOWN).map(r => (
+            <RecordButton key={r._id} row={r} busy={opening === r._id} onOpen={onOpen}>
+              <Typography className="bl-who" sx={WHO_SX}>{stamp(r)} · เข้า {time(r.checkIn.at)}</Typography>
+            </RecordButton>
+          ))}
+          {missing.length > MISSING_SHOWN && (
+            <ButtonBase onClick={onShowLog} sx={{ fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.medium, color: C.blue, borderRadius: 1 }}>อีก {missing.length - MISSING_SHOWN} คน</ButtonBase>
+          )}
+        </Reason>
+      )}
+      {working.length > 0 && (
+        <Reason color={C.green} label="กำลังทำงานอยู่">
+          {working.map(r => (
+            <RecordButton key={r._id} row={r} busy={opening === r._id} onOpen={onOpen}>
+              <Typography className="bl-who" sx={WHO_SX}>{r.userName || "ช่าง"} · วันนี้ เข้า {time(r.checkIn.at)}</Typography>
+            </RecordButton>
+          ))}
+        </Reason>
+      )}
+      {/* โหลดบันทึกช่างไม่ได้ = ไม่รู้ว่ามีคนเข้างานหรือยัง ห้ามสรุปว่าไม่มี · ช่างได้เฉพาะบันทึกของตัวเอง พูดแทนคนอื่นไม่ได้ */}
+      {!job.reports.length && !partial && !job.flags.includes("review") && <Reason wide color={C.orange} label={seesAll ? "ยังไม่มีใครเข้างาน" : "คุณยังไม่ได้ลงเวลาเข้างาน"} />}
+    </Stack>
+  );
+}
+
+function JobRow({ job, today, partial, seesAll, opening, onOpen, onJob }) {
   const e = job.focus;
   // 🔁 (18 ธ.ค. 2569 ผู้ใช้: "ให้เน้นไปที่ชื่อโครงการ ไม่ต้องเน้นเลข Job") ชื่อหน้างานเป็นหัว · เลขงานไว้ท้ายบรรทัดรอง
   const kind = [e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ";
-  const place = e.site || e.company;
-  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูว่างานของใครให้ชัดเจน") ผู้รับผิดชอบแยกบรรทัดของตัวเอง (รูป + ชื่อตัวหนา) — ไม่ซ่อนในบรรทัดเล็ก
+  const place = [e.site, e.company].map(x => String(x || "").trim()).find(x => x && x !== "-");
   const meta = [place && kind, e.jobNo].filter(Boolean).join(" · ");
-  const late = job.flags.includes("late");
+  const spans = job.sessionDays || [];
+  const when = shortRange(job.start, job.date);
+  const whenSub = spans.length > 1 ? `${spans.length} ช่วง`
+    : spans[0]?.startTime ? `${spans[0].startTime}${spans[0].endTime ? "–" + spans[0].endTime : ""} น.` : "";
+  const level = job.flags.includes("late") ? lateLevel(job.days) : null;
   const [showLog, setShowLog] = useState(false);
   // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "เวลากดเปิดแล้วดูเด้งๆ ไม่สมูท") เริ่มโหลดตั้งแต่ชี้/แตะปุ่ม (warm) แล้วกางด้วย Collapse
-  //    → ตอนกดข้อมูลพร้อมแล้ว ความสูงไม่กระโดดจากกล่องโหลดเป็นรายการ · หุบ/กางเลื่อนนุ่มทั้งสองทาง
   const [warm, setWarm] = useState(false);
-  // บันทึกช่าง: แสดงเฉพาะเรื่องที่ต้องตาม · ถ้างานรอตรวจก่อนปิด แสดงสรุปงานจบด้วย
-  const reports = job.reports.filter(r => reportState(r, today).problem || job.flags.includes("review"));
-  const review = job.flags.includes("review") && !job.flags.some(f => f === "unfinished" || f === "missing");
-  const spans = job.sessionDays || [];
-  const when = job.start ? range(job.start, job.date) : "";
-  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "มันดูโล่งๆ ปรับให้ดูดีกว่านี้ ดูง่าย สวยงาม") จอคอม: งาน | ผู้รับผิดชอบ | สถานะล่าสุด | ค้าง
-  //    สถานะล่าสุด = ติดปัญหาอะไร (จากบันทึกออกงานล่าสุดของช่าง) — ข้อมูลที่ต้องรู้อยู่กลางแถว ไม่ต้องกางดู
-  const tech = techProblem(job.reports);
-  const sys = systemStatus(job, job.reports);
-  const timeText = spans.length === 1 && spans[0].startTime ? ` · ${spans[0].startTime}${spans[0].endTime ? "–" + spans[0].endTime : ""} น.` : "";
+  //    → กางเมื่อโหลดเสร็จแล้วเท่านั้น (ระหว่างรอ ไอคอนหมุนที่ปุ่ม) ความสูงจึงไม่กระโดดกลางทาง
+  const [ready, setReady] = useState(false);
+  const markReady = useCallback(() => setReady(true), []);
+  // งานที่ยังไม่มีใครเข้าเลย ไม่มีอะไรให้กาง → ไม่แสดงปุ่ม (เดิมกดแล้วเหมือนไม่ติด)
+  const hasLog = job.reports.length > 0 || partial || !seesAll;
+  const openRow = r => onOpen(r, job);
   return (
-    // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "แถบแดงข้างหน้าทำให้ดูรก เพราะหน้านี้รู้อยู่แล้วว่าต้องแดงหมด") ไม่มีแถบสีซ้าย — เหลือกล่องตัวเลขขวาที่เดียว
-    <Box component="article" sx={{ px: { xs: 1.5, md: 2 }, py: 1.5, "& + &": { borderTop: "1px solid " + C.line } }}>
-      <Stack direction="row" alignItems="flex-start" gap={1.5}>
-        {/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "งานค้างพอกดแล้วไปหน้าติดตามงานอยู่ดี ดูเหมือนเดิม") กดชื่องาน = เด้งรายละเอียดงานขึ้นในหน้านี้
-            (JobQuickView ตัวเดียวกับหน้ารายงาน) ไม่ย้ายหน้า · อยากแก้ไขค่อยกด "เปิดหน้าการดำเนินงาน" ในหน้าต่างนั้น */}
-        <ButtonBase onClick={() => onJob(e._id)} aria-label={"ดูรายละเอียดงาน " + (e.jobNo || "")}
-          sx={{ flex: { xs: 1, md: "0 0 34%" }, minWidth: 0, display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, color: "inherit", "&:hover .bl-title": { color: C.blue } }}>
-          <Typography className="bl-title" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.4 }}>
-            {place || kind}
-          </Typography>
-          <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.5, minWidth: 0, display: { xs: grouped ? "none" : "flex", md: "none" } }}>
-            {job.owner ? <>
-              <UserAvatar name={job.owner} size={24} />
-              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, minWidth: 0 }}>{job.owner}</Typography>
-              <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, flexShrink: 0 }}>ผู้รับผิดชอบ</Typography>
-            </> : <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amberDark }}>ยังไม่มอบหมายผู้รับผิดชอบ</Typography>}
-          </Stack>
-          <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, mt: 0.25 }}>{meta}</Typography>
-          {/* วันเริ่ม – สิ้นสุดของงาน (+ จำนวนช่วง ถ้าเข้าหลายช่วงไม่ติดกัน) */}
-          {when && (
-            <Typography sx={{ fontSize: FS.sm, color: C.ink, mt: 0.25 }}>
-              <Box component="span" sx={{ color: C.muted }}>วันที่ </Box>{when}{timeText}
-              {spans.length > 1 && <Box component="span" sx={{ color: C.muted }}> · {spans.length} ช่วง</Box>}
-            </Typography>
-          )}
-          {review && <Typography sx={{ fontSize: FS.sm, color: C.ink, fontWeight: FW.semi, mt: 0.25 }}>{job.action}</Typography>}
+    <Box component="article" sx={{ "& + &": { borderTop: "1px solid " + C.line } }}>
+      <Box sx={{ ...ROW_GRID, rowGap: 1, py: 1.5, alignItems: "start", transition: "background-color .15s", "&:hover": { bgcolor: C.surface } }}>
+        <Typography title={level?.label} aria-label={level ? `ค้าง ${job.days} วัน` : "ยังไม่ถึงเกณฑ์งานค้าง"}
+          sx={{ textAlign: "right", fontSize: FS.xl, fontWeight: level ? FW.bold : FW.regular, lineHeight: 1.25, color: level?.color || C.faint, fontVariantNumeric: "tabular-nums" }}>
+          {level ? job.days : "–"}
+          {level && <Box component="span" sx={{ display: { lg: "none" }, ml: 0.4, fontSize: FS.xs, fontWeight: FW.medium }}>วัน</Box>}
+        </Typography>
+        {/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "งานค้างพอกดแล้วไปหน้าติดตามงานอยู่ดี ดูเหมือนเดิม") กดชื่องาน = เด้งรายละเอียดงานขึ้นในหน้านี้ (JobQuickView) */}
+        <ButtonBase onClick={() => onJob(e._id)} aria-label={"ดูรายละเอียดงาน " + (place || e.jobNo || kind)}
+          sx={{ minWidth: 0, display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 1, color: "inherit", "&:hover .bl-title": { color: C.blue } }}>
+          <Typography className="bl-title" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.45, overflowWrap: "anywhere" }}>{place || kind}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.55, overflowWrap: "anywhere" }}>{meta}</Typography>
+          <Typography sx={{ display: { lg: "none" }, fontSize: FS.sm, color: C.muted, lineHeight: 1.55 }}>{[when, whenSub].filter(Boolean).join(" · ")}</Typography>
         </ButtonBase>
-        <Stack direction="row" alignItems="center" gap={1} sx={{ display: { xs: "none", md: grouped ? "none" : "flex" }, flex: "0 0 18%", minWidth: 0, pt: 0.25 }}>
-          {job.owner ? <>
-            <UserAvatar name={job.owner} size={32} />
-            <Box sx={{ minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>{job.owner}</Typography>
-              <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>ผู้รับผิดชอบ</Typography>
-            </Box>
-          </> : <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.amberDark }}>ยังไม่มอบหมายผู้รับผิดชอบ</Typography>}
-        </Stack>
-        <Box sx={{ display: { xs: "none", md: "block" }, flex: 1, minWidth: 0, pt: 0.25, pl: 1.5, borderLeft: `1px solid ${C.line}` }}>
-          {tech && (
-            <Typography sx={{ fontSize: FS.sm, color: C.ink, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>
-              <Box component="span" sx={{ color: C.muted }}>ช่างแจ้ง: </Box>
-              {[tech.issues, tech.parts && `อะไหล่: ${tech.parts}`, tech.solution && `แนวทางแก้ไข: ${tech.solution}`].filter(Boolean).join(" · ")}
-              <Box component="span" sx={{ color: C.muted }}> — {tech.by} · {tech.day}</Box>
-            </Typography>
-          )}
-          <Typography noWrap sx={{ mt: tech ? 0.5 : 0, fontSize: FS.sm, color: C.muted }} title={sys.join(" · ")}>{sys[0]}</Typography>
+        <Box sx={{ display: { xs: "none", lg: "block" }, pt: 0.1 }}>
+          <Typography sx={{ fontSize: FS.sm, color: C.ink, lineHeight: 1.6 }}>{when || "–"}</Typography>
+          {whenSub && <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.55 }}>{whenSub}</Typography>}
         </Box>
-        <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-          {late && (() => {
-            const lv = lateLevel(job.days);
-            return (
-              <Typography title={lv.label} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: lv.color, lineHeight: 1.4, fontVariantNumeric: "tabular-nums" }}>
-                ค้าง {job.days} วัน
-              </Typography>
-            );
-          })()}
-          <Button size="small" onClick={() => { setWarm(true); setShowLog(v => !v); }} aria-expanded={showLog}
-            onMouseEnter={() => setWarm(true)} onFocus={() => setWarm(true)} onTouchStart={() => setWarm(true)}
-            endIcon={<ChevronRightRounded sx={{ transform: showLog ? "rotate(90deg)" : "none", transition: "transform .22s ease" }} />}
-            sx={{ mt: 0.5, mr: -1, minHeight: 26, px: 1, fontSize: FS.xs, fontWeight: FW.medium, whiteSpace: "nowrap", color: C.muted, "&:hover": { color: C.blue, bgcolor: C.blueSoft } }}>
-            เวลาเข้า–ออกทุกวัน
-          </Button>
+        <Box sx={{ minWidth: 0, pt: 0.1, gridColumn: { xs: "2 / -1", lg: "auto" }, gridRow: { xs: 2, lg: "auto" } }}>
+          <Reasons job={job} today={today} partial={partial} seesAll={seesAll} opening={opening} onOpen={openRow} onShowLog={() => { setWarm(true); setShowLog(true); }} />
         </Box>
-      </Stack>
-      {warm && (
-        <Collapse in={showLog} timeout={240} easing="cubic-bezier(.2,.8,.2,1)">
-          <DailyLog job={job} today={today} opening={opening} onOpen={onOpen} />
+        {hasLog && <ButtonBase onClick={() => { setWarm(true); setShowLog(v => !v); }} aria-expanded={showLog} aria-label="เวลาเข้า–ออกทุกวัน" title="เวลาเข้า–ออกทุกวัน"
+          onMouseEnter={() => setWarm(true)} onFocus={() => setWarm(true)} onTouchStart={() => setWarm(true)}
+          sx={{ justifySelf: "center", width: 36, height: 36, mt: -0.5, borderRadius: 2, gridColumn: { xs: 3, lg: "auto" }, gridRow: { xs: 1, lg: "auto" },
+            color: showLog ? C.blue : C.muted, bgcolor: showLog ? C.blueSoft : "transparent", "&:hover": { color: C.blue, bgcolor: C.blueSoft } }}>
+          {showLog && !ready ? <CircularProgress size={16} color="inherit" /> : <AccessTimeRounded sx={{ fontSize: 20 }} />}
+        </ButtonBase>}
+      </Box>
+      {warm && hasLog && (
+        <Collapse in={showLog && ready} timeout={240} easing="cubic-bezier(.2,.8,.2,1)">
+          <Box sx={{ px: 2, pb: 1.5, pl: { lg: 12 } }}><DailyLog job={job} today={today} opening={opening} onOpen={onOpen} onReady={markReady} /></Box>
         </Collapse>
       )}
-      {reports.length > 0 && (
-        <Collapse in={!showLog} timeout={240} easing="cubic-bezier(.2,.8,.2,1)">
-          <Stack gap={0.75} sx={{ mt: 1 }}>
-            {reports.map(row => <Report key={row._id} row={row} today={today} busy={opening === row._id} onOpen={r => onOpen(r, job)} />)}
-          </Stack>
-        </Collapse>
-      )}
+    </Box>
+  );
+}
+
+/**
+ * พับกลุ่มแล้วแถบที่กดต้องอยู่ใต้เมาส์ที่เดิม
+ * ✅ (22 ธ.ค. 2569 ผู้ใช้: "การกดเปิดปิดแถบ ทำไมดูเพี้ยนๆ ติดบ้างไม่ติดบ้าง") เลื่อนลงมาแล้วพับ → หน้าสั้นลง เบราว์เซอร์ดึงหน้าขึ้น
+ *    แถบหลุดจากเมาส์ กดซ้ำจึงโดนแถวอื่น → กันความสูงเดิมไว้ก่อน แล้วคืนพื้นที่ว่างส่วนที่พ้นจอทีละนิดเมื่อผู้ใช้เลื่อนขึ้น
+ */
+function useSteadyHeight(resetKey) {
+  const ref = useRef(null);
+  const hold = useCallback(() => { if (ref.current) ref.current.style.minHeight = `${ref.current.offsetHeight}px`; }, []);
+  useEffect(() => {
+    const release = () => {
+      const el = ref.current;
+      if (!el?.style.minHeight) return;
+      const below = document.documentElement.scrollHeight - window.innerHeight - window.scrollY;
+      if (below > 0) el.style.minHeight = `${Math.max(0, el.offsetHeight - below)}px`;
+    };
+    window.addEventListener("scroll", release, { passive: true });
+    return () => window.removeEventListener("scroll", release);
+  }, []);
+  useEffect(() => { if (ref.current) ref.current.style.minHeight = ""; }, [resetKey]);
+  return [ref, hold];
+}
+
+/** 1 ผู้รับผิดชอบ: แถบชื่อ (กดพับ/กาง) + แถวงานของคนนั้น */
+function OwnerSection({ group, onToggle, ...rest }) {
+  const [closed, setClosed] = useState(false);
+  return (
+    <Box component="section" sx={{ "& + &": { borderTop: "1px solid " + C.line } }}>
+      <ButtonBase onClick={() => { onToggle(); setClosed(v => !v); }} aria-expanded={!closed}
+        sx={{ ...HEAD_SX, borderBottom: closed ? 0 : HEAD_SX.borderBottom, width: "100%", px: 2, py: 1, gap: 1, textAlign: "left", fontFamily: "inherit" }}>
+        <OwnerHead name={group.name} jobs={group.jobs} closed={closed} />
+        <ExpandMoreRounded sx={{ fontSize: 22, color: C.muted, transform: closed ? "rotate(-90deg)" : "none", transition: "transform .2s ease" }} />
+      </ButtonBase>
+      <Collapse in={!closed} timeout={220}>
+        {group.jobs.map(job => <JobRow key={job.key} job={job} {...rest} />)}
+      </Collapse>
     </Box>
   );
 }
@@ -445,6 +492,8 @@ export default function JobBacklog() {
   const pg = usePaged(groupByOwner(list), isPhone ? 20 : 10);
   const { setPage } = pg;
   useEffect(() => { setPage(1); }, [filter, scope, keyword, person, system, days, setPage]);
+  const seesAll = can(userData, "viewAllJobs") || can(userData, "approveJobs"); // เงื่อนไขเดียวกับ GET /attendance?scope=backlog
+  const [listRef, holdHeight] = useSteadyHeight([filter, scope, keyword, person, system, days, pg.page].join("|"));
   const filtered = Boolean(q || person || system || days || scope !== "all" || filter !== "all");
 
   // 🖨️ (17 ธ.ค. 2569 ผู้ใช้: "ทำให้มี filter และสามารถ print เอกสารที่มีงานค้างหรือไม่จบออกมาดู")
@@ -504,7 +553,7 @@ export default function JobBacklog() {
           <br><span class="muted">${escapeHtml([[e.title, e.system].filter(Boolean).join(" · ") || "งานบริการ", e.jobNo].filter(Boolean).join(" · "))}</span></td>
         <td class="c">${job.flags.includes("late") ? `<b class="days">${job.days}</b><br><span class="muted">วัน</span>` : '<span class="muted">-</span>'}</td>
         <td>${techCell(visits)}</td>
-        <td class="muted">${systemStatus(job, visits).map(escapeHtml).join("<br>")}</td></tr>`;
+        <td class="muted">${systemStatus(job, visits, bkk(new Date())).map(escapeHtml).join("<br>")}</td></tr>`;
     };
     const rows = groups.map((owner) => {
       const jobs = byOwner.get(owner);
@@ -577,34 +626,36 @@ export default function JobBacklog() {
             </FilterCard>
           </Box>
         ) : (
-          <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { sm: "1fr 1fr", md: "minmax(220px, 2fr) repeat(4, minmax(0, 1fr)) auto" }, alignItems: "center" }}>
-            <TextField size="small" fullWidth placeholder="ค้นหางาน โครงการ ช่าง หรือเหตุผล" value={q}
-              inputProps={{ "aria-label": "ค้นหา" }} onChange={e => update("q", e.target.value)} sx={{ bgcolor: C.white, gridColumn: { sm: "1 / -1", md: "auto" } }} />
-            {scopeField}
-            <PersonSelectField label="ผู้รับผิดชอบ / ช่าง" title="เลือกคน" unit="งาน" value={person} allValue=""
-              allCount={others.length} options={people} onChange={id => update("person", id)} />
-            {systemField}
-            {daysField}
-            <Button disabled={!filtered} onClick={() => setParams({}, { replace: true })} sx={{ whiteSpace: "nowrap", gridColumn: { sm: "1 / -1", md: "auto" } }}>ล้างตัวกรอง</Button>
+          // ตัวกรอง + หมวดงานค้างอยู่กล่องเดียวกัน · "ล้างตัวกรอง" ขึ้นเฉพาะตอนมีตัวกรอง
+          <Box sx={{ p: 1.5, bgcolor: C.white, border: "1px solid " + C.line, borderRadius: 3 }}>
+            <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { sm: "1fr 1fr", lg: "minmax(220px, 2fr) repeat(4, minmax(0, 1fr))" }, alignItems: "center" }}>
+              <TextField size="small" fullWidth placeholder="ค้นหางาน โครงการ ช่าง หรือเหตุผล" value={q}
+                InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 20, color: C.faint }} /></InputAdornment> }}
+                inputProps={{ "aria-label": "ค้นหา" }} onChange={e => update("q", e.target.value)} sx={{ gridColumn: { sm: "1 / -1", lg: "auto" } }} />
+              <PersonSelectField label="ผู้รับผิดชอบ / ช่าง" title="เลือกคน" unit="งาน" value={person} allValue=""
+                allCount={others.length} options={people} onChange={id => update("person", id)} />
+              {scopeField}
+              {systemField}
+              {daysField}
+            </Box>
+            <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, minHeight: 38 }}>
+              <FilterPills label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)} sx={{ flex: 1, minWidth: 0 }}
+                items={backlogTabs.map(([key, label]) => ({ key, label, count: data ? countOf(key) : "" }))} />
+              {filtered && <Button size="small" onClick={() => setParams({}, { replace: true })} sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>ล้างตัวกรอง</Button>}
+            </Stack>
           </Box>
         )}
         {error ? <Alert severity="error">โหลดรายการงานไม่สำเร็จ กรุณากดโหลดใหม่</Alert> : !data ? <Skeleton variant="rounded" height={180} /> : <>
           {partial && <Alert severity="warning">โหลดบันทึกของช่างไม่ได้ ข้อมูลยังไม่จบ/เวลาออกอาจไม่ครบ กรุณาโหลดใหม่</Alert>}
-          {!isPhone && <FilterPills label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)}
-            items={backlogTabs.map(([key, label]) => ({ key, label, count: countOf(key) }))} />}
           {!list.length ? <Alert severity="info">{partial ? "ไม่พบรายการจากข้อมูลที่โหลดได้" : "ไม่มีงานค้างในหมวดนี้"}</Alert> : isPhone ? (
             <Stack gap={1.25}>
               {pg.rows.map(g => <ProjectCardPhone key={g.key} name={g.name} jobs={g.jobs} today={today} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
             </Stack>
           ) : (
-            <Stack gap={1.5}>
-              {pg.rows.map(g => (
-                <Box key={g.key} component="section" sx={{ bgcolor: C.white, borderRadius: 3, border: "1px solid " + C.line, overflow: "hidden" }}>
-                  <Box sx={{ ...HEAD_SX, px: 2, py: 1 }}><OwnerHead name={g.name} jobs={g.jobs} /></Box>
-                  {g.jobs.map(job => <JobRow key={job.key} job={job} grouped today={today} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
-                </Box>
-              ))}
-            </Stack>
+            <Box ref={listRef}><Box sx={{ bgcolor: C.white, borderRadius: 3, border: "1px solid " + C.line, overflow: "hidden" }}>
+              <ColumnHead />
+              {pg.rows.map(g => <OwnerSection key={g.key} group={g} onToggle={holdHeight} today={today} partial={partial} seesAll={seesAll} opening={opening} onOpen={openReport} onJob={setQuickId} />)}
+            </Box></Box>
           )}
           <PageBar {...pg} unit="คน" />
         </>}

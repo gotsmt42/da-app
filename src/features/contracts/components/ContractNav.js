@@ -66,7 +66,7 @@ export const stagesFor = (scope, category) => (scope === "closed"
  * 📱 หัวหน้ามือถือ = ชื่อหมวดงานที่ดูอยู่ (แตะเพื่อเปลี่ยนหมวด) — แทนเม็ด "งานสัญญา 14 ▾" ที่ปนกับเม็ดสถานะ
  *    (22 ธ.ค. 2569 ผู้ใช้: "รก ไม่สวย" ที่แถวเม็ดตัวกรอง 2 แถว)
  */
-export function MobileCategoryTitle({ category, onCategory, counts, showUngrouped = true, caption = "ภาพรวมงาน" }) {
+export function MobileCategoryTitle({ category, onCategory, counts, showUngrouped = true }) {
   const cats = ["contracts", "general", "project", ...(showUngrouped ? ["ungrouped"] : []), "all"];
   const [anchor, setAnchor] = useState(null);
   const meta = CATEGORY_META[category] || CATEGORY_META.all;
@@ -75,7 +75,7 @@ export function MobileCategoryTitle({ category, onCategory, counts, showUngroupe
       <ButtonBase onClick={(e) => setAnchor(e.currentTarget)} aria-haspopup="menu" aria-label={`หมวดงาน: ${meta.label} — แตะเพื่อเปลี่ยน`}
         sx={{ display: "block", textAlign: "left", fontFamily: "inherit", borderRadius: 2, minWidth: 0, maxWidth: "100%", px: 0.5, mx: -0.5 }}>
         {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "หัวข้อตรงนี้ให้ดูชัดเจนกว่านี้ ดูเล็กๆ") ชื่อหมวดใหญ่ขึ้น (หัวข้อหน้า) · คำนำเล็กอ่านออก */}
-        <Typography component="span" sx={{ display: "block", fontSize: FS.sm, color: MUTED, fontWeight: FW.medium, lineHeight: 1.3 }}>{caption}</Typography>
+        {/* 🔁 (23 ธ.ค. 2569 "ปรับให้ดูง่ายกว่านี้ ส่วนหัว") ตัดบรรทัด "ภาพรวมงาน/หมดอายุ" — ซ้ำกับเมนูล่างและแท็บด้านล่าง */}
         <Box component="span" sx={{ display: "flex", alignItems: "center", gap: 0.4, minWidth: 0 }}>
           <Typography component="span" noWrap sx={{ fontSize: FS.xxl, fontWeight: FW.bold, color: INK, lineHeight: 1.25, letterSpacing: "-0.01em" }}>{meta.label}</Typography>
           {/* จำนวนอยู่ที่หัวรายการ "สัญญา N" แล้ว — หัวหน้าไม่ใส่ซ้ำ (ชื่อหมวดไม่โดนตัด "…") */}
@@ -100,7 +100,9 @@ export function MobileCategoryTitle({ category, onCategory, counts, showUngroupe
   );
 }
 
-export default function ContractNav({ scope, category, stage, onScope, onCategory, onStage, counts, showUngrouped = true, isMobile = false, yearText = "", searchBox = null, mobileFilters = null, filterCount = 0, onOpenFilter, categoryInTitle = false }) {
+/** @param mobileActions ปุ่มท้ายแถวกรองย่อย (มือถือ) — เรียงลำดับ / คอลัมน์
+ *  @param trailing ข้อความท้ายแถวสถานะย่อย ชิดขวา (จอคอม) — เช่น "ยังไม่ระบุวันสัญญา 6" */
+export default function ContractNav({ scope, category, stage, onScope, onCategory, onStage, counts, showUngrouped = true, isMobile = false, yearText = "", searchBox = null, mobileFilters = null, filterCount = 0, onOpenFilter, categoryInTitle = false, trailing = null, mobileActions = null }) {
   const cats = ["contracts", "general", "project", ...(showUngrouped ? ["ungrouped"] : []), "all"];
   const stages = stagesFor(scope, category);
   const closed = scope === "closed";
@@ -149,13 +151,13 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
         return (
           <ButtonBase key={o.k} onClick={() => !on && o.go()} aria-pressed={on} title={o.label}
             sx={{
-              flex: isMobile ? "1 1 0" : { xs: 1, md: "initial" }, minWidth: 0, gap: isMobile ? 0.5 : 0.6, px: isMobile ? 0.75 : 1.25, height: isMobile ? 34 : 32, borderRadius: "8px", whiteSpace: "nowrap",
+              flex: { xs: 1, md: "initial" }, minWidth: 0, gap: 0.6, px: 1.25, height: 32, borderRadius: "8px", whiteSpace: "nowrap",
               fontSize: FS.sm, fontWeight: FW.bold,
               color: on ? INK : MUTED, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.14)" : "none",
               "& svg": { fontSize: 16, color: on ? o.color : C.faint },
             }}>
-            {!isMobile && !narrow && o.icon}
-            <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{(isMobile || narrow) && o.short ? o.short : o.label}</Box>
+            {!narrow && o.icon}
+            <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{narrow && o.short ? o.short : o.label}</Box>
             <Box component="span" sx={{ flexShrink: 0, fontSize: FS.xs, fontWeight: FW.bold, color: on ? o.color : C.faint, fontVariantNumeric: "tabular-nums" }}>
               {o.n.toLocaleString()}
             </Box>
@@ -213,22 +215,32 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
       {isMobile && (
         <Box sx={MOBILE_GUTTER}>
           {searchBox}
-          <MobileStatusPills value={closed ? (stage === "expired" ? "expired" : stage === "renewed" || stage === "declined" ? stage : "done") : ["overdue", "expiring", "new"].includes(stage) ? stage : "active"}
-            onChange={(v) => {
-              if (["overdue", "expiring", "renewing", "new"].includes(v)) { if (closed) onScope("active"); onStage(v); return; }
-              if (v === "active") { if (closed) onScope("active"); onStage("open"); return; }
-              scopes.find((o) => o.k === v)?.go();
-            }}
-            items={[
-              ...scopes.slice(0, 1).map((o) => ({ value: o.k, label: o.short, count: o.n })),
-              // ซ่อนเม็ดที่เป็น 0 (ยกเว้นที่เลือกอยู่) — ไม่ให้แถวยาวด้วยตัวเลือกที่ไม่มีอะไร
-              ...(isContractish(category) ? [
-                { value: "overdue", label: "เลยกำหนด", count: counts.byStage.overdue ?? 0, alert: true },
-                { value: "expiring", label: "ใกล้หมดอายุ", count: counts.byStage.expiring ?? 0, alert: true },
-                { value: "new", label: "เพิ่มใหม่", count: counts.byStage.new ?? 0 },
-              ].filter((x) => x.count > 0 || stage === x.value) : []),
-              ...scopes.slice(1).filter((o) => o.n > 0 || o.on).map((o) => ({ value: o.k, label: o.short, count: o.n })),
-            ]} />
+          {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ไม่เห็นมีแถบเลือกตัวนี้เลย") 2 ชั้นเหมือนจอคอม: สวิตช์หลักเห็นครบเสมอ (แม้เป็น 0) → เม็ดกรองย่อยของ "กำลังทำ"
+              เดิมรวมเป็นแถวเม็ดเดียว ตัวที่เป็น 0 ถูกซ่อน ตัวท้ายต้องเลื่อนหา */}
+          <Box role="tablist" sx={{ display: "flex", mb: 1.25, borderBottom: `1px solid ${C.lineStrong}` }}>
+            {scopes.map((o) => (
+              <ButtonBase key={o.k} role="tab" aria-selected={o.on} title={o.label} onClick={() => !o.on && o.go()}
+                sx={{ flex: "1 1 auto", minWidth: 0, height: 40, gap: 0.5, px: 0.5, mb: "-1px", fontFamily: "inherit", fontSize: FS.base, whiteSpace: "nowrap",
+                  fontWeight: o.on ? FW.bold : FW.medium, color: o.on ? C.blueDark : C.sub, borderBottom: "2.5px solid", borderColor: o.on ? C.blue : "transparent" }}>
+                <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{o.short || o.label}</Box>
+                <Box component="span" sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: o.on ? C.blueDark : C.faint, fontVariantNumeric: "tabular-nums" }}>{o.n.toLocaleString()}</Box>
+              </ButtonBase>
+            ))}
+          </Box>
+          {/* แถวเดียว: กรองย่อย (เลื่อนได้) + ปุ่มเรียงชิดขวา · ไม่มีกรองย่อย = จำนวนรายการ */}
+          <Stack direction="row" alignItems="center" gap={0.5} sx={{ mb: 1.25, minHeight: 36 }}>
+            <Box sx={{ flex: 1, minWidth: 0 }}>
+              {!closed && stages.some((k) => k !== "open" && ((counts.byStage[k] ?? 0) > 0 || k === stage)) ? (
+                <MobileStatusPills value={stage} onChange={onStage} sx={{ mb: 0, mx: 0, pl: 0, pr: 2.5, maskImage: `linear-gradient(to right, ${C.black} calc(100% - 20px), transparent)`, WebkitMaskImage: `linear-gradient(to right, ${C.black} calc(100% - 20px), transparent)` }}
+                  items={stages.filter((k) => k === "open" || k === stage || (counts.byStage[k] ?? 0) > 0).map((k) => ({
+                    value: k, label: STAGE_META[k].short || STAGE_META[k].label, count: counts.byStage[k] ?? 0, alert: k === "overdue" || k === "expiring",
+                  }))} />
+              ) : (
+                <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{(scopes.find((o) => o.on)?.n ?? 0).toLocaleString()} {CATEGORY_META[category]?.unit}</Typography>
+              )}
+            </Box>
+            {mobileActions}
+          </Stack>
         </Box>
       )}
       {isMobile && !categoryInTitle && (
@@ -284,7 +296,7 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
       )}
 
       {/* สถานะย่อย + คำอธิบาย */}
-      {showStageRow && (!isMobile || closed) && (
+      {showStageRow && (!isMobile || (closed && stage !== "expired")) && (
         <Stack direction="row" alignItems="center" spacing={0.75} useFlexGap
           sx={isMobile
             ? { pt: 0.9, flexWrap: closed ? "wrap" : "nowrap", overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }
@@ -292,7 +304,7 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
           {!closed && stages.length > 1 && stages.filter((k) => k === "open" || k === stage || (counts.byStage[k] ?? 0) > 0).map((k) => stageChip(k))}
           {closed && stage === "expired" && !isMobile && (
             <Typography sx={{ fontSize: FS.sm, color: MUTED }}>
-              สัญญาที่เลยวันสิ้นสุดแล้วแต่ยังไม่ได้ต่อ — ต้องติดตามลูกค้า · กด “ต่อสัญญาปีถัดไป” เพื่อสร้างสัญญาใหม่จากข้อมูลเดิม
+              สัญญาที่เลยวันสิ้นสุดแล้วแต่ยังไม่ได้ต่อ — ต้องติดตามลูกค้า · กด “ต่อสัญญา” เพื่อเลือกขั้นต่อไป
             </Typography>
           )}
           {!closed && stage !== "open" && STAGE_HINT[stage] && !isMobile && (
@@ -336,6 +348,7 @@ export default function ContractNav({ scope, category, stage, onScope, onCategor
               </Box>
             );
           })()}
+          {!isMobile && trailing && <Stack direction="row" alignItems="center" spacing={0.5} sx={{ ml: "auto" }}>{trailing}</Stack>}
         </Stack>
       )}
     </Box>

@@ -423,9 +423,8 @@ export const isExpiringContract = (c) => contractStatusInfo(c)?.state === "expir
  * อยู่แล้วตามธรรมชาติของมัน ถ้าเอาเกณฑ์ของสัญญาจริงไปจับ ทุกแถวจะขึ้นเตือนพร้อมกันหมดทั้งตารางจน
  * คำเตือนหมดความหมาย (คนจะเลิกอ่านแล้วมองข้ามของที่ขาดจริงไปด้วย)
  */
+// 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ยังไม่กรอกเมือง หรือ จังหวัด ไม่เอามาแสดงเป็นแจ้งเตือน มันดูไม่จำเป็น") จังหวัด/เมืองไม่นับเป็นข้อมูลที่ขาด
 const REQUIRED_CONTRACT = [
-  { key: "province", label: "จังหวัด", missing: (c) => !String(c.province || "").trim() },
-  { key: "city", label: "เมือง", missing: (c) => !String(c.city || "").trim() },
   { key: "contractNo", label: "เลขที่สัญญา", missing: (c) => !c.contractNo },
   { key: "contractStart", label: "วันเริ่มสัญญา", missing: (c) => !c.contractStart },
   { key: "contractEnd", label: "วันสิ้นสุดสัญญา", missing: (c) => !c.contractEnd },
@@ -449,11 +448,13 @@ export const contractCompleteness = (c) => {
   // ⚠️ แถว "ยังไม่จัดกลุ่ม" ไม่ตรวจ — มันถูกป้ายว่ายังไม่จัดกลุ่มอยู่แล้วซึ่งเป็นงานที่ต้องทำก่อน
   // การไปบอกเพิ่มว่า "ข้อมูลไม่ครบ" ตรงนั้นเป็นการเตือนเรื่องเดียวกันซ้ำสองรอบ
   if (!c || (!c.isRealContract && !c.isConfirmedGeneral && !c.isConfirmedProject)) {
-    return { complete: true, missing: [], summary: "" };
+    return { complete: true, missing: [], items: [], summary: "" };
   }
   const rules = c.isRealContract ? REQUIRED_CONTRACT : REQUIRED_GENERAL;
-  const missing = rules.filter((f) => f.missing(c)).map((f) => f.label);
-  return { complete: missing.length === 0, missing, summary: missing.join(" · ") };
+  // items = คีย์ของช่องที่ขาด — หน้าจอใช้วางคำเตือนให้ตรงช่องของข้อมูลนั้น
+  const items = rules.filter((f) => f.missing(c)).map(({ key, label }) => ({ key, label }));
+  const missing = items.map((f) => f.label);
+  return { complete: missing.length === 0, missing, items, summary: missing.join(" · ") };
 };
 
 /**
@@ -496,5 +497,13 @@ export const contractLifecycle = (c, next = null) => {
 
 /** 🆕 สัญญาที่เพิ่งเพิ่มเข้าระบบ (ภายใน NEW_CONTRACT_DAYS วัน) — ป้าย "ใหม่" + ตัวกรอง "เพิ่มใหม่" ในหน้าภาพรวมงาน */
 export const NEW_CONTRACT_DAYS = 7;
-export const isNewContract = (c, now = Date.now()) =>
-  Boolean(c?.isRealContract && c.createdAt && now - c.createdAt >= 0 && now - c.createdAt < NEW_CONTRACT_DAYS * 86400000);
+/**
+ * วันที่เพิ่มเข้าระบบ — สัญญาหลายระบบนับทั้งสัญญา (วันของระบบที่เพิ่มล่าสุด)
+ * 🐛 (22 ธ.ค. 2569 ผู้ใช้: "บางตัวไม่ขึ้นใหม่ และเวลา filter งานที่เพิ่มล่าสุดกลับขึ้น") เดิมป้ายดูทีละระบบ แต่การเรียงดึงทั้งสัญญาขึ้นมาด้วยกัน
+ *    ⚠️ ป้าย "ใหม่" · ตัวกรอง "เพิ่มใหม่" · เรียง "เพิ่มเข้าระบบล่าสุด" ต้องใช้ตัวนี้ตัวเดียวกัน
+ */
+export const contractAddedAt = (c) => c?.bundle?.addedAt || c?.createdAt || null;
+export const isNewContract = (c, now = Date.now()) => {
+  const at = contractAddedAt(c);
+  return Boolean(c?.isRealContract && at && now - at >= 0 && now - at < NEW_CONTRACT_DAYS * 86400000);
+};

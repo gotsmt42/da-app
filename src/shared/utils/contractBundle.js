@@ -17,6 +17,26 @@ export const BUNDLE_SHARED_FIELDS = [
 /** ข้อมูลระบุตัวงานที่แก้ผ่าน basic-info — สัญญาเดียวกันต้องเป็นลูกค้า/โครงการ/ประเภทงานเดียวกัน (ระบบแยกกัน) */
 export const BUNDLE_SHARED_BASIC_FIELDS = ["company", "site", "title"];
 
+/** มูลค่าที่แสดงของแถว — สัญญาหลายระบบ = มูลค่าทั้งสัญญา (ทุกแถวเท่ากัน) · null = ยังไม่กรอก */
+export const contractValueOf = (c) => {
+  const v = c?.bundle ? c.bundle.value || null : c?.jobValue;
+  return v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? null : Number(v);
+};
+
+/** รวมมูลค่าของรายการ — สัญญาหลายระบบนับครั้งเดียว แม้ตัวกรองเหลือแค่บางระบบ */
+export function sumContractValue(rows) {
+  const seen = new Set();
+  let total = 0, filledCount = 0;
+  rows.forEach((c) => {
+    const k = c.bundle ? `b:${c.bundle.key}` : c;
+    if (seen.has(k)) return;
+    seen.add(k);
+    const v = contractValueOf(c);
+    if (v !== null) { total += v; filledCount += 1; }
+  });
+  return { total, filledCount, missingCount: seen.size - filledCount, rowCount: seen.size };
+}
+
 /** คีย์ของ "ทั้งสัญญา" — สัญญาระบบเดียว = key ของแถวเอง */
 export const bundleKeyOf = (c) => (c && c.isRealContract && c.contractBundleId) || c?.key || "";
 
@@ -30,8 +50,24 @@ export const perYearOf = (c) => {
 };
 
 /**
+ * 📎 ไฟล์แนบ/สัญญาฉบับเซ็นของ "ทั้งสัญญา" = ไฟล์ของทุกระบบรวมกัน (22 ธ.ค. 2569 ผู้ใช้: "ไฟล์แนบ หรือเอกสารที่ว่าเซ็นแล้วมันควรซิงค์กันด้วย")
+ *    เซิร์ฟเวอร์เก็บไฟล์แยกตามระบบ (contractGroupId) → ownerKey = ระบบที่เก็บไฟล์จริง ใช้ตอนลบ/ให้ AI อ่าน
+ */
+export function mergeBundleFiles(lines) {
+  const out = new Map();
+  lines.forEach((c) => (c.contractQuotationFiles || []).forEach((f) => {
+    const id = String(f?._id || f?.fileUrl || "");
+    if (id && !out.has(id)) out.set(id, f.ownerKey ? f : { ...f, ownerKey: c.key });
+  }));
+  return [...out.values()];
+}
+/** อัปโหลดไฟล์ของสัญญาไปที่ระบบไหน — หลายระบบ = ระบบหลักที่เดียว */
+export const fileHomeOf = (c) => c?.bundle?.mainKey || c?.key;
+
+/**
  * ติดข้อมูล c.bundle ให้ทุกแถวที่อยู่ในสัญญาหลายระบบ (แถวเดี่ยว = null) — เรียกกับผลของ groupEventsByContract
- * c.bundle = { key, size, index, isMain, mainKey, value, systems:[{key, system, perYear, visitCount}] }
+ * c.bundle = { key, size, index, isMain, mainKey, value, vat, systems:[{key, system, perYear, visitCount}] }
+ * ⚠️ มูลค่า/VAT = ของ "ทั้งสัญญา" ให้แสดงจาก c.bundle.value / .vat ทุกแถวเหมือนกัน (ดู contractValueOf) — ระบบหลักเป็นแค่ที่เก็บ ไม่ต้องบอกผู้ใช้
  * ระบบหลัก = ระบบที่มีมูลค่า > ระบบแรกที่สร้าง (key = bundle key) > ระบบแรกในรายการ
  */
 export function annotateBundles(contracts) {
@@ -48,8 +84,13 @@ export function annotateBundles(contracts) {
     const ordered = [main, ...lines.filter((c) => c !== main).sort((a, b) => String(a.system || "").localeCompare(String(b.system || ""), "th"))];
     const systems = ordered.map((c) => ({ key: c.key, system: c.system || "", perYear: perYearOf(c), visitCount: num(c.visitCount) }));
     const value = ordered.reduce((s, c) => s + num(c.jobValue), 0);
+    // 🆕 วันที่เพิ่มล่าสุดของทั้งสัญญา (เพิ่มระบบเข้าสัญญาเดิม = สัญญานี้มีของใหม่ ทุกระบบใช้วันเดียวกัน)
+    const last = ordered.reduce((m, c) => ((c.createdAt || 0) > (m.createdAt || 0) ? c : m), ordered[0]);
+    const addedAt = last.createdAt || null;
+    const files = mergeBundleFiles(ordered);
     ordered.forEach((c, index) => {
-      c.bundle = { key, size: ordered.length, index, isMain: c === main, mainKey: main.key, value, systems };
+      if (files.length) c.contractQuotationFiles = files;
+      c.bundle = { key, size: ordered.length, index, isMain: c === main, mainKey: main.key, value, vat: main.jobValueVatIncluded ?? null, systems, addedAt, addedSystem: last.system || "" };
     });
   });
   return contracts;

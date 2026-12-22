@@ -19,7 +19,6 @@ import moment from "moment";
 import { Box, ButtonBase, Stack, Typography, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { ChevronRightRounded, PersonOutlineRounded, InfoRounded } from "@mui/icons-material";
-import { SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import MobileSheet from "@/shared/ui/MobileSheet";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import { INK, INK_2, MUTED, FAINT, LINE, ACCENT, ACCENT_SOFT, ACCENT_LINE } from "@/shared/ui/PageKit";
@@ -104,18 +103,19 @@ function SumPair({ main, side }) {
  *   → แถวเดียว: ชื่อ + ยอดหลัก | ต้องตรวจ · ยังไม่ใส่ (กดดูได้) | แถบความครบ | แจกแจงที่มา · มือถือขึ้นบรรทัดใหม่เอง
  * @param chips [{ label, value, color?, onClick? }]
  */
-function CompactBar({ title, sub, value, valueSub, onValue, chips, done, n, doneLabel, onDetail }) {
+function CompactBar({ title, phoneTitle = title, sub, value, valueSub, onValue, chips, done, n, doneLabel, onDetail }) {
   const pct = n ? Math.floor((done / n) * 100) : 0;
   const phone = useMediaQuery("(max-width:600px)");
   // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือดูไม่ค่อยคลีน") มือถือ: แถวเดียว แตะเปิดแผ่นแจกแจง (รายละเอียดอยู่ในแผ่น ไม่ต้องยกมาทั้งหมด)
   if (phone) {
+    // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "คำที่ใช้ดูงงๆ") "มูลค่าครั้งนี้ของงาน · ใส่แล้ว 0/118" → "ยอดงานรวม · ยังไม่ใส่ยอด 118 งาน"
     const note = chips.find((x) => x.onClick);
     return (
       <ButtonBase data-value-bar component="div" onClick={onDetail} disabled={!onDetail}
-        sx={{ display: "flex", mx: 0.5, width: "calc(100% - 8px)", mb: 1.5, minHeight: 44, pl: 1.75, pr: 1, py: 0.75, gap: 1, borderRadius: "14px", bgcolor: C.white, boxShadow: SOFT_SHADOW, textAlign: "left", fontFamily: "inherit" }}>
-        {/* 🎨 (18 ธ.ค. 2569) บรรทัดเดียว — รายละเอียดอยู่ในแผ่นที่กดเปิด */}
-        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: MUTED, ...NUM }}>{title} <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: INK }}>{value}</Box></Typography>
-        <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: note?.color || MUTED, ...NUM }}>{note ? note.short || `${note.label} ${note.value}` : `${doneLabel} ${done}/${n}`}</Typography>
+        sx={{ display: "flex", mx: 0.5, width: "calc(100% - 8px)", mb: 0.5, minHeight: 36, px: 0.25, gap: 0.5, borderRadius: 2, textAlign: "left", fontFamily: "inherit" }}>
+        {/* 🎨 (18 ธ.ค. 2569) บรรทัดเดียว — รายละเอียดอยู่ในแผ่นที่กดเปิด · (23 ธ.ค.) วางบนพื้นหน้า ไม่มีกล่อง ไม่แข่งกับการ์ดงาน */}
+        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: MUTED, ...NUM }}>{phoneTitle} <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.text }}>{value}</Box></Typography>
+        <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: note?.color || MUTED, ...NUM }}>{note ? note.short || `${note.label} ${note.value}` : n > done ? `ยังไม่ใส่ยอด ${(n - done).toLocaleString()} งาน` : "ใส่ยอดครบทุกงาน"}</Typography>
         {onDetail && <ChevronRightRounded sx={{ fontSize: 20, color: C.lineStrong, flexShrink: 0 }} />}
       </ButtonBase>
     );
@@ -173,7 +173,7 @@ export function WorkValueSummaryCard({ s, periodText, member, onOpenDetail }) {
     );
   }
   return (
-    <CompactBar title="มูลค่าครั้งนี้ของงาน" sub={sub} value={baht(s.total)} valueSub={s.withValue ? `เฉลี่ย ${baht(s.total / s.withValue)} / งาน` : "ยังไม่มีงานที่นับได้"}
+    <CompactBar title="มูลค่าครั้งนี้ของงาน" phoneTitle="ยอดงานรวม" sub={sub} value={baht(s.total)} valueSub={s.withValue ? `เฉลี่ย ${baht(s.total / s.withValue)} / งาน` : "ยังไม่มีงานที่นับได้"}
       onValue={s.withValue ? () => onOpenDetail("counted") : undefined}
       chips={[
         ...(s.wholeCount ? [{ label: `ต้องตรวจ ${s.wholeCount} งาน`, short: `ต้องตรวจ ${s.wholeCount} งาน`, value: baht(s.wholeTotal), color: WARN_TEXT, onClick: () => onOpenDetail("whole") }] : []),

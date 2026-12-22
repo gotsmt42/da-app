@@ -19,8 +19,8 @@ export const SOFT_CARD_XS = { border: 0, borderRadius: "18px", boxShadow: SOFT_S
 /** ปุ่มเม็ดตัวกรองเส้นบาง */
 export const FILTER_PILL_SX = { height: 36, px: 1.5, gap: 0.5, borderRadius: 99, border: `1px solid ${C.lineStrong}`, bgcolor: C.white, color: C.ink, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.medium, whiteSpace: "nowrap", flexShrink: 0 };
 
-/** ช่องค้นหาพื้นเทาอ่อน · children = ปุ่มท้ายแถว */
-export function MobileSearch({ value, onChange, placeholder, children }) {
+/** ช่องค้นหาพื้นเทาอ่อน · children = ปุ่มท้ายแถว · endSlot = ปุ่มในช่อง (ขวาสุด) */
+export function MobileSearch({ value, onChange, placeholder, children, endSlot = null }) {
   return (
     <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 1.5, "& > span > .MuiButton-root": { height: 46, width: 46, minWidth: 46, borderRadius: "14px", border: 0, boxShadow: SOFT_SHADOW } }}>
       <Stack direction="row" alignItems="center" gap={1} sx={{ flex: 1, minWidth: 0, height: 46, px: 1.5, borderRadius: "14px", bgcolor: C.white, boxShadow: SOFT_SHADOW }}>
@@ -29,6 +29,7 @@ export function MobileSearch({ value, onChange, placeholder, children }) {
           sx={{ flex: 1, minWidth: 0, width: "100%", border: 0, outline: 0, p: 0, bgcolor: "transparent", font: "inherit", fontSize: "16px", color: C.ink,
             "&::placeholder": { color: C.faint, fontSize: FS.md }, "&::-webkit-search-cancel-button": { display: "none" } }} />
         {value && <IconButton size="small" aria-label="ล้างคำค้น" onClick={() => onChange("")} sx={{ p: 0.25 }}><CloseRounded sx={{ fontSize: 18 }} /></IconButton>}
+        {endSlot}
       </Stack>
       {children}
     </Stack>

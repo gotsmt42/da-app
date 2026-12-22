@@ -23,7 +23,7 @@ import { roundBillingStatus, baht, BILLING_STATE_META } from "@/shared/utils/bil
  */
 const BILL_ACCENT = C.blue;
 
-function BillingChip({ roundVisits = [], canManage, onOpen, compact = true }) {
+function BillingChip({ roundVisits = [], canManage, onOpen, compact = true, wordy = false }) {
   const st = roundBillingStatus(roundVisits);
   if (!st.target) return null;
 
@@ -47,13 +47,13 @@ function BillingChip({ roundVisits = [], canManage, onOpen, compact = true }) {
             display: "inline-flex", alignItems: "center", justifyContent: "center", gap: 0.15,
             px: 0.6, py: 0.05, borderRadius: 1, cursor: "pointer", fontFamily: "inherit",
             fontSize: compact ? FS.micro : FS.xs, fontWeight: FW.bold, lineHeight: 1.5,
-            color: "text.disabled", bgcolor: "transparent",
+            color: wordy ? "text.secondary" : "text.disabled", bgcolor: "transparent",
             border: "1px dashed", borderColor: "divider",
             transition: "color .15s, border-color .15s, background-color .15s",
             "&:hover": { color: BILL_ACCENT, borderColor: BILL_ACCENT, bgcolor: alpha(BILL_ACCENT, 0.08) },
           }}
         >
-          <Box component="span" sx={{ fontSize: "0.85em" }}>+</Box>฿
+          <Box component="span" sx={{ fontSize: "0.85em" }}>+</Box>{wordy ? " วางบิล" : "฿"}
         </Box>
       </Tooltip>
     );

@@ -17,16 +17,16 @@ import {
   CircularProgress, useMediaQuery, Autocomplete, ButtonBase, MenuItem,
 } from "@mui/material";
 import { DURATIONS, FREQS, TERM_CHOICES, TERM_GROUPS, optionsWith } from "../utils/termOptions";
-import { SearchRounded as Search, CheckCircleRounded as CheckCircle, RadioButtonUncheckedRounded as RadioOff } from "@mui/icons-material";
-import { EditNoteRounded as EditNote, TaskAltRounded as TaskAlt, EditRounded } from "@mui/icons-material";
-import { HistoryEduRounded as HistoryEdu, VisibilityRounded as Visibility, ErrorOutlineRounded as ErrorOutline, WarningAmberRounded as WarningAmber } from "@mui/icons-material";
+import { SearchRounded as Search, BusinessRounded as Business, PlaceRounded as Place, EventRepeatRounded as EventRepeat, RequestQuoteRounded as RequestQuote, EngineeringRounded as Engineering, GavelRounded as Gavel, DrawRounded as Draw, CheckCircleRounded as CheckCircle, RadioButtonUncheckedRounded as RadioOff } from "@mui/icons-material";
+import { EditNoteRounded as EditNote, TaskAltRounded as TaskAlt } from "@mui/icons-material";
+import { HistoryEduRounded as HistoryEdu, VisibilityRounded as Visibility } from "@mui/icons-material";
 import { jsPDF } from "jspdf";
 import thSarabunFont from "@/assets/fonts/THSarabunNew_base64";
 import { C, FW, FS } from "@/shared/theme";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
 import DocumentPreviewDialog from "@/features/documents/components/DocumentPreviewDialog";
-import { DocDialogHeader, FoldSection, IssuedSummary, docFormSx, OUTLINE_BTN_SX } from "@/features/documents/components/docFormKit";
+import { DocDialogHeader, FoldSection, IssuedSummary, docFieldTopSx, FieldGroup, fieldId, CheckNotes, EditingBanner, DOC_MENU_PROPS } from "@/features/documents/components/docFormKit";
 import { preparePrintAssets } from "@/features/documents/utils/deliveryNotePdf";
 import { INK_2, MUTED, LINE, SURFACE, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import { thaiDateFull } from "@/shared/utils/thaiDate";
@@ -54,6 +54,8 @@ const SECTION_KEYS = {
   contractor: ["contractorName", "contractorRep", "contractorAddress"],
   sign: ["employerSigner", "contractorSigner"],
 };
+
+const SECTION_TITLES = { contract: "1. สัญญา", employer: "2. ผู้ว่าจ้าง", project: "3. โครงการ", term: "4. อายุสัญญา", quote: "5. ใบเสนอราคา", contractor: "6. ผู้รับจ้าง", sign: "8. ผู้ลงนาม" };
 
 // 💾 จำสิ่งที่กรอกค้างไว้ (ใช้ระบบเดียวกับฟอร์มอื่น: formDraft) — เผลอปิด/รีเฟรช แล้วเปิดใหม่ได้ข้อมูลเดิม
 //    กุญแจผูกกับ "ฉบับที่กำลังแก้" (เลขครั้งที่แก้) — ฉบับในทะเบียนเปลี่ยนไปแล้ว (คนอื่นแก้/ออกก่อน) = ไม่เอาข้อมูลเก่ามาทับ
@@ -116,7 +118,19 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   const check = useMemo(() => (form ? checkContractDoc(form, { system: c?.system, contract: c }) : { errors: [], warnings: [] }), [form, c]);
   const draft = form ? isDraftDoc(form) : true;
   const missingKeys = useMemo(() => new Set(form ? [...REQUIRED_FIELDS, ...(isDraftDoc(form) ? [] : FILL_LATER_FIELDS)].filter(([k]) => !String(form[k] ?? "").trim()).map(([k]) => k) : []), [form]);
-  const sectionAlert = (sec) => showCheck && SECTION_KEYS[sec].some((k) => missingKeys.has(k));
+  /** ช่องที่ยังขาด แยกตามหัวข้อ (ลำดับเดียวกับฟอร์ม) */
+  const missingGroups = useMemo(() => {
+    const labels = new Map([...REQUIRED_FIELDS, ...FILL_LATER_FIELDS]);
+    return Object.entries(SECTION_KEYS)
+      .map(([sec, keys]) => ({ title: SECTION_TITLES[sec], fields: keys.filter((k) => missingKeys.has(k)).map((k) => [k, labels.get(k)]) }))
+      .filter((g) => g.fields.length);
+  }, [missingKeys]);
+  /** สถานะของหัวข้อ: ครบ ✓ · ยังขาด N ช่อง (ออกไม่ได้) · เว้นไว้ N ช่อง (ร่าง — พิมพ์เป็นเส้นจุด) */
+  const sectionState = (sec) => {
+    const missing = SECTION_KEYS[sec].filter((k) => missingKeys.has(k)).length;
+    const blank = SECTION_KEYS[sec].filter((k) => !String(form?.[k] ?? "").trim()).length - missing;
+    return { alert: showCheck && missing > 0, status: missing ? { missing } : blank ? { blank } : { done: true } };
+  };
   const locked = Boolean(doc) && !editing;
   const noLocked = Boolean(doc) || Boolean(String(c?.contractNo || "").trim());
 
@@ -136,25 +150,26 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   };
   const choice = (active, label, onClick) => (
     <ButtonBase key={label} onClick={onClick}
-      sx={{ gap: 0.6, px: 1.25, height: 34, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: active ? FW.bold : FW.medium,
+      sx={{ gap: 0.6, px: 1.5, height: 38, borderRadius: 2, fontFamily: "inherit", fontSize: FS.md, fontWeight: active ? FW.semi : FW.medium,
         color: active ? ACCENT : INK_2, bgcolor: active ? C.blueSoft : C.white, border: `1px solid ${active ? C.blueLine : LINE}` }}>
-      {active ? <CheckCircle sx={{ fontSize: 16 }} /> : <RadioOff sx={{ fontSize: 16, color: C.lineStrong }} />}{label}
+      {active ? <CheckCircle sx={{ fontSize: 18 }} /> : <RadioOff sx={{ fontSize: 18, color: C.lineStrong }} />}{label}
     </ButtonBase>
   );
+  // ป้ายของช่องที่ต้องกรอกแต่ยังว่าง บอกตรงนั้นเลย ไม่ต้องไล่หา
+  const lbl = (k, label) => (label && missingKeys.has(k) ? <>{label}<Box component="span" sx={{ color: C.amberDark }}> · ยังไม่กรอก</Box></> : label);
   const field = (k, label, props = {}) => (
-    <TextField size="small" fullWidth label={label} value={form?.[k] ?? ""} onChange={(e) => set(k)(e.target.value)}
-      error={showCheck && missingKeys.has(k)} sx={fieldSx} autoComplete="off" {...props} />
+    <TextField id={fieldId(k)} size="small" fullWidth label={lbl(k, label)} value={form?.[k] ?? ""} onChange={(e) => set(k)(e.target.value)}
+      InputLabelProps={{ shrink: true }} error={showCheck && missingKeys.has(k)} sx={fieldSx} autoComplete="off" {...props} />
   );
   // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "อันไหนควรเป็นแบบเลือกให้ใช้ ทำให้ดูและใช้งานง่าย") ช่องที่มีค่าให้เลือกจำกัด = รายการเลือก
   const pick = (k, label, opts, props = {}) => (
-    <TextField select size="small" fullWidth label={label} value={String(form?.[k] ?? "")} onChange={(e) => set(k)(e.target.value)}
-      error={showCheck && missingKeys.has(k)} sx={fieldSx} {...props}>
+    <TextField id={fieldId(k)} select size="small" fullWidth label={lbl(k, label)} value={String(form?.[k] ?? "")} onChange={(e) => set(k)(e.target.value)}
+      SelectProps={{ MenuProps: DOC_MENU_PROPS }} error={showCheck && missingKeys.has(k)} sx={fieldSx} {...props}>
       {opts.map((o) => (typeof o === "object" ? <MenuItem key={o.value} value={o.value}>{o.label}</MenuItem> : <MenuItem key={o} value={o}>{o}</MenuItem>))}
     </TextField>
   );
   const dateField = (k, label) => (
-    <ThaiDatePicker label={label} value={form?.[k] || ""} onChange={set(k)} error={showCheck && missingKeys.has(k)}
-      helperText={form?.[k] ? thaiDateFull(form[k]) : " "} textFieldProps={{ sx: fieldSx }} />
+    <ThaiDatePicker label={lbl(k, label)} value={form?.[k] || ""} onChange={set(k)} error={showCheck && missingKeys.has(k)} textFieldProps={{ id: fieldId(k), sx: fieldSx, InputLabelProps: { shrink: true } }} />
   );
   const row = (...children) => (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={1.75}>
@@ -168,7 +183,8 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
 
   const handlePreview = () => {
     setShowCheck(true);
-    if (check.errors.length) { document.querySelector("[data-cdoc-top]")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    // รอให้ฟอร์มวาดผลตรวจ + กางหัวข้อที่ขาดก่อน แล้วค่อยเลื่อนขึ้นบน (เลื่อนก่อน = ค้างกลางทาง)
+    if (check.errors.length) { setTimeout(() => document.querySelector("[data-cdoc-top]")?.closest(".MuiDialogContent-root")?.scrollTo({ top: 0, behavior: "smooth" }), 60); return; }
     setError("");
     try {
       replacePreview(buildPdf(form));
@@ -241,7 +257,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
           subtitle={subtitle} onClose={onClose} busy={busy} />
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 1.75, sm: 2.5 }, bgcolor: SURFACE, overflowX: "hidden", ...docFormSx(ACCENT) }}>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 1.5, sm: 2 }, pt: { xs: "12px !important", sm: "16px !important" }, bgcolor: SURFACE, overflowX: "hidden", ...docFieldTopSx(ACCENT) }}>
         {error && <Alert severity="error" onClose={() => setError("")} sx={{ mb: 1.75, borderRadius: 2 }}>{error}</Alert>}
         {loading || !form ? (
           <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={28} /></Stack>
@@ -252,94 +268,57 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
         ) : (
           <Box>
             <DraftBanner draft={draftBox} />
-            {editing && (
-              <Box sx={{ mb: 1.75, p: 1.5, borderRadius: 2.5, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, borderLeft: `4px solid ${ACCENT}` }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} alignItems={{ sm: "center" }}>
-                  <Stack direction="row" spacing={1.25} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
-                    <Box sx={{ width: 36, height: 36, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: ACCENT, color: C.white }}>
-                      <EditRounded sx={{ fontSize: 19 }} />
-                    </Box>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.blueDark }}>กำลังแก้ไขสัญญาเลขที่ {doc.docNumber}</Typography>
-                      <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>เลขที่เดิม · ระบบเก็บฉบับก่อนแก้ไว้ในทะเบียนเอกสาร</Typography>
-                    </Box>
-                  </Stack>
-                  <Button size="small" onClick={cancelEdit} sx={{ ...OUTLINE_BTN_SX, flexShrink: 0 }}>ยกเลิกการแก้</Button>
-                </Stack>
-                <TextField size="small" fullWidth label="แก้ไขอะไร (ไม่บังคับ · บันทึกในประวัติ)" value={note} onChange={(e) => setNote(e.target.value)}
-                  placeholder="เช่น เปลี่ยนผู้ลงนามฝั่งลูกค้า" sx={{ ...fieldSx, mt: 1.5, "& .MuiOutlinedInput-root": { bgcolor: C.white } }} inputProps={{ maxLength: 200 }} />
-              </Box>
-            )}
+            {editing && <EditingBanner title={`กำลังแก้ไขสัญญาเลขที่ ${doc.docNumber}`} note={note} onNote={setNote} onCancel={cancelEdit} placeholder="เช่น เปลี่ยนผู้ลงนามฝั่งลูกค้า" />}
             {/* ร่าง (ส่งลูกค้าตรวจ · ช่องที่ยังไม่รู้เว้นเป็นเส้นจุด) / ฉบับจริง (พร้อมลงนาม · ต้องครบ) */}
-            {/* สีเดียวกับป้ายในตารางสัญญา: ร่าง = เหลือง · ฉบับจริง = น้ำเงิน — เลือกอยู่ = ทึบชัด · ไม่ได้เลือก = จาง */}
-            <Typography data-cdoc-top sx={{ mb: 0.75, fontSize: FS.sm, fontWeight: FW.bold, color: INK_2 }}>ออกเป็น</Typography>
-            <Box sx={{ mb: 1.5, display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.25 }}>
-              {[
-                ["1", "ร่างสัญญา", "ส่งลูกค้าตรวจก่อน · ช่องที่ยังไม่รู้ เว้นเป็นเส้นจุด", EditNote, { main: C.amberDark, soft: C.amberSoft, line: C.amber }],
-                ["0", "ฉบับจริง", "พร้อมลงนาม · ต้องกรอกครบทุกช่อง", TaskAlt, { main: C.blueDark, soft: C.blueSoft, line: ACCENT }],
-              ].map(([v, t, sub, Icon, tone]) => {
-                const on = (draft ? "1" : "0") === v;
-                return (
-                  <ButtonBase key={v} onClick={() => set("isDraft")(v)} aria-pressed={on}
-                    sx={{ position: "relative", justifyContent: "flex-start", alignItems: "center", gap: 1.25, px: 1.5, py: 1.35, borderRadius: 2.5, textAlign: "left", fontFamily: "inherit",
-                      bgcolor: on ? tone.soft : C.white, border: `2px solid ${on ? tone.line : LINE}`,
-                      boxShadow: on ? `0 0 0 3px ${tone.soft}` : "none", transition: "border-color .15s, background-color .15s",
-                      "&:hover": { borderColor: on ? tone.line : C.lineStrong } }}>
-                    <Box sx={{ width: 36, height: 36, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center",
-                      bgcolor: on ? tone.line : SURFACE, color: on ? C.white : MUTED }}>
-                      <Icon sx={{ fontSize: 20 }} />
-                    </Box>
-                    <Box sx={{ minWidth: 0, flex: 1 }}>
-                      <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: on ? tone.main : INK_2 }}>{t}</Typography>
-                      <Typography sx={{ fontSize: FS.xs, color: on ? INK_2 : MUTED }}>{sub}</Typography>
-                    </Box>
-                    {on ? <CheckCircle sx={{ fontSize: 22, color: tone.line, flexShrink: 0 }} /> : <RadioOff sx={{ fontSize: 22, color: C.lineStrong, flexShrink: 0 }} />}
-                  </ButtonBase>
-                );
-              })}
-            </Box>
-            {showCheck && check.errors.length > 0 && (
-              <Stack direction="row" spacing={1} sx={{ mb: 1.25, p: 1.25, borderRadius: 2, bgcolor: C.redSoft, border: `1px solid ${C.redLine}` }}>
-                <ErrorOutline sx={{ fontSize: 18, color: C.red, mt: 0.15 }} />
-                <Typography sx={{ fontSize: FS.sm, color: C.redDark, lineHeight: 1.55 }}>{check.errors.join(" · ")}</Typography>
+            {/* สีเดียวกับป้ายในตารางสัญญา: ร่าง = เหลือง · ฉบับจริง = น้ำเงิน */}
+            <Stack data-cdoc-top direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} gap={{ xs: 1, sm: 1.75 }}
+              sx={{ mb: 1.5, p: 1, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
+              <Stack direction="row" role="group" aria-label="ออกเป็น" sx={{ p: 0.5, gap: 0.5, borderRadius: 2.25, bgcolor: C.fill, flexShrink: 0 }}>
+                {[
+                  ["1", "ร่างสัญญา", EditNote, C.amberDark],
+                  ["0", "ฉบับจริง", TaskAlt, C.blueDark],
+                ].map(([v, t, Icon, color]) => {
+                  const on = (draft ? "1" : "0") === v;
+                  return (
+                    <ButtonBase key={v} onClick={() => set("isDraft")(v)} aria-pressed={on}
+                      sx={{ flex: { xs: 1, sm: "none" }, gap: 0.75, height: 36, px: 2, borderRadius: 1.75, fontFamily: "inherit", fontSize: FS.md, fontWeight: on ? FW.semi : FW.medium,
+                        color: on ? color : MUTED, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 3px rgba(15,23,42,.14)" : "none" }}>
+                      <Icon sx={{ fontSize: 20 }} />{t}
+                    </ButtonBase>
+                  );
+                })}
               </Stack>
-            )}
-            {check.warnings.length > 0 && (
-              <Stack direction="row" spacing={1} sx={{ mb: 1.25, p: 1.25, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
-                <WarningAmber sx={{ fontSize: 18, color: C.amberDark, mt: 0.15 }} />
-                <Box component="ul" sx={{ m: 0, pl: 2, fontSize: FS.sm, color: C.amberDark, lineHeight: 1.55 }}>
-                  {check.warnings.map((w) => <li key={w}>{w}</li>)}
-                </Box>
-              </Stack>
-            )}
+              <Typography sx={{ px: { xs: 0.5, sm: 0 }, fontSize: FS.sm, color: MUTED }}>
+                {draft ? "ส่งลูกค้าตรวจก่อน · ช่องที่เว้นไว้จะพิมพ์เป็นเส้นจุดให้กรอก" : "พร้อมลงนาม · ต้องกรอกครบทุกช่อง"}
+              </Typography>
+            </Stack>
+            <CheckNotes missing={showCheck ? missingGroups : []} errors={showCheck ? check.errors.filter((t) => !t.includes("ยังขาด:")) : []}
+              hint={draft ? "" : "ยังไม่รู้ข้อมูลฝั่งลูกค้า เลือก “ร่างสัญญา” ด้านบน แล้วเว้นไว้ก่อนได้"} warnings={check.warnings.filter((w) => !w.startsWith("เว้นไว้ให้ลูกค้ากรอก"))} />
 
-            <FoldSection step={1} title="สัญญา" defaultOpen alert={sectionAlert("contract")}
+            <FoldSection step={1} icon={<HistoryEdu />} tone="blue" title="สัญญา" defaultOpen {...sectionState("contract")}
               summary={[form.contractNo, thaiDateFull(form.signDate, "")].filter(Boolean).join(" · ")}>
-              <Stack spacing={1.75}>
-                {row(
-                  field("contractNo", "เลขที่สัญญา", { disabled: noLocked, helperText: doc ? "เลขที่เดิม แก้ไม่ได้" : noLocked ? "ตามข้อมูลสัญญา (แก้ที่ “แก้ไขข้อมูล”)" : "ยังไม่มีเลขในระบบ — ใช้เลขนี้กับสัญญาด้วย" }),
-                  dateField("signDate", "วันที่ทำสัญญา"),
-                )}
-                {field("systemName", "ชื่อระบบในสัญญา", { helperText: "ใช้ในชื่อสัญญาและทุกข้อที่กล่าวถึงระบบ" })}
-                {/* “สัญญาฉบับนี้ทำขึ้น ณ …” — เลือกแบบ ระบบเขียนให้จากข้อมูลโครงการ/บริษัท */}
-                <Box>
-                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK_2, mb: 0.75 }}>สถานที่ทำสัญญา</Typography>
-                  <Stack direction="row" gap={0.75} sx={{ flexWrap: "wrap" }}>
-                    {SIGN_PLACE_MODES.map(([v, label]) => choice((form.signPlaceMode || "project") === v, label, () => set("signPlaceMode")(v)))}
-                  </Stack>
-                  {(form.signPlaceMode || "project") === "custom" && (
-                    <Box sx={{ mt: 1.25 }}>{field("signPlace", "สถานที่ทำสัญญา", { multiline: true, minRows: 2, error: showCheck && !String(form.signPlace || "").trim() })}</Box>
-                  )}
-                  <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: MUTED, lineHeight: 1.5 }}>
-                    ในสัญญา: “สัญญาฉบับนี้ทำขึ้น ณ <Box component="span" sx={{ color: INK_2, fontWeight: FW.semi }}>{signPlaceOf(form) || "…………"}</Box> เมื่อวันที่ {form.signDate ? thaiDateFull(form.signDate) : "…………"}”
-                  </Typography>
-                </Box>
-              </Stack>
+              <FieldGroup title="เลขที่และวันที่" hint={doc ? "เลขที่เดิม แก้ไม่ได้" : noLocked ? "เลขที่ตามข้อมูลสัญญา" : "ยังไม่มีเลขในระบบ"}>
+                {row(field("contractNo", "เลขที่สัญญา", { disabled: noLocked }), dateField("signDate", "วันที่ทำสัญญา"))}
+              </FieldGroup>
+              <FieldGroup title="ระบบที่ดูแล" hint="ใช้ในชื่อสัญญาและทุกข้อ">
+                {field("systemName", "ชื่อระบบในสัญญา")}
+              </FieldGroup>
+              {/* “สัญญาฉบับนี้ทำขึ้น ณ …” — เลือกแบบ ระบบเขียนให้จากข้อมูลโครงการ/บริษัท */}
+              <FieldGroup title="สถานที่ทำสัญญา">
+                <Stack direction="row" gap={0.75} sx={{ flexWrap: "wrap" }}>
+                  {SIGN_PLACE_MODES.map(([v, label]) => choice((form.signPlaceMode || "project") === v, label, () => set("signPlaceMode")(v)))}
+                </Stack>
+                {(form.signPlaceMode || "project") === "custom"
+                  && field("signPlace", "สถานที่ทำสัญญา", { multiline: true, minRows: 2, error: showCheck && !String(form.signPlace || "").trim() })}
+                <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
+                  ในสัญญา: “สัญญาฉบับนี้ทำขึ้น ณ <Box component="span" sx={{ color: INK_2, fontWeight: FW.semi }}>{signPlaceOf(form) || "…………"}</Box> เมื่อวันที่ {form.signDate ? thaiDateFull(form.signDate) : "…………"}”
+                </Typography>
+              </FieldGroup>
             </FoldSection>
 
-            <FoldSection step={2} title="ผู้ว่าจ้าง (ลูกค้า)" alert={sectionAlert("employer")}
+            <FoldSection step={2} icon={<Business />} tone="green" title="ผู้ว่าจ้าง (ลูกค้า)" {...sectionState("employer")}
               summary={[form.employerName, form.employerRep && `โดย ${form.employerRep}`].filter(Boolean).join(" · ")}>
-              <Stack spacing={1.75}>
+              <Stack spacing={2.25}>
                 {/* เลือกจากทะเบียนลูกค้า = เติมชื่อบริษัท + ที่อยู่ให้ (โครงการ/บริษัท/เลขภาษี) */}
                 <Autocomplete size="small" fullWidth options={customers || []} value={null} blurOnSelect clearOnBlur
                   getOptionLabel={(o) => [o?.cSite, o?.cCompany].filter(Boolean).join(" · ") || "(ไม่ระบุชื่อ)"}
@@ -351,8 +330,8 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
                   onChange={(_, x) => pickCustomer(x)}
                   renderOption={(props, o) => (
                     <Box component="li" {...props} key={o._id} sx={{ display: "block !important", py: 1 }}>
-                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>{o.cSite}</Typography>
-                      <Typography variant="caption" sx={{ color: MUTED, display: "block" }}>{o.cCompany || "— ไม่ระบุบริษัท —"}{o.address ? ` · ${o.address}` : ""}</Typography>
+                      <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi }}>{o.cSite}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: MUTED, display: "block" }}>{o.cCompany || "— ไม่ระบุบริษัท —"}{o.address ? ` · ${o.address}` : ""}</Typography>
                     </Box>
                   )}
                   renderInput={(params) => (
@@ -365,9 +344,9 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={3} title="โครงการ / สถานที่ดำเนินการ" alert={sectionAlert("project")}
+            <FoldSection step={3} icon={<Place />} tone="cyan" title="โครงการ / สถานที่ดำเนินการ" {...sectionState("project")}
               summary={[form.projectName, form.projectAddress].filter(Boolean).join(" · ")}>
-              <Stack spacing={1.75}>
+              <Stack spacing={2.25}>
                 {field("projectName", "ชื่อโครงการ")}
                 {field("projectAddress", "ที่ตั้งโครงการ", { multiline: true, minRows: 2, placeholder: draft ? "ยังไม่รู้ = เว้นว่าง" : "" })}
                 {String(form.employerAddress || "").trim() && form.projectAddress !== form.employerAddress && (
@@ -376,52 +355,52 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={4} title="อายุสัญญา และจำนวนครั้งที่เข้าบริการ" alert={sectionAlert("term")}
+            <FoldSection step={4} icon={<EventRepeat />} tone="purple" title="อายุสัญญา และจำนวนครั้งที่เข้าบริการ" {...sectionState("term")}
               summary={[form.durationText, form.startDate && `${thaiDateFull(form.startDate)} – ${thaiDateFull(form.endDate, "?")}`, form.visitsPerYear && `ปีละ ${form.visitsPerYear} ครั้ง`].filter(Boolean).join(" · ")}>
-              <Stack spacing={1.75}>
+              <Stack spacing={2.25}>
                 {row(dateField("startDate", "เริ่มสัญญา"), dateField("endDate", "สิ้นสุดสัญญา"))}
                 {row(
                   pick("durationText", "อายุสัญญา",
                     [...new Set([calcDuration, ...DURATIONS, String(form.durationText || "").trim()].filter(Boolean))]
                       .map((d) => ({ value: d, label: d === calcDuration ? `${d}  (ตามวันที่สัญญา)` : d })),
-                    { helperText: calcDuration && calcDuration !== form.durationText ? `ตามวันที่สัญญา = ${calcDuration}` : " ",
+                    { helperText: calcDuration && calcDuration !== form.durationText ? `ตามวันที่สัญญา = ${calcDuration}` : undefined,
                       FormHelperTextProps: { sx: { color: calcDuration && calcDuration !== form.durationText ? C.amberDark : undefined } } }),
                   pick("visitsPerYear", "ความถี่เข้าบริการ", [
                     ...FREQS.map((o) => ({ value: String(o.n), label: o.label })),
                     ...(form.visitsPerYear && !FREQS.some((o) => String(o.n) === String(form.visitsPerYear)) ? [{ value: String(form.visitsPerYear), label: `ปีละ ${form.visitsPerYear} ครั้ง (ค่าเดิม)` }] : []),
-                  ], { helperText: " " }),
+                  ]),
                 )}
               </Stack>
             </FoldSection>
 
-            <FoldSection step={5} title="ใบเสนอราคาที่แนบท้ายสัญญา" alert={sectionAlert("quote")}
+            <FoldSection step={5} icon={<RequestQuote />} tone="amber" title="ใบเสนอราคาที่แนบท้ายสัญญา" {...sectionState("quote")}
               summary={[form.quotationNo, form.quotationDate && `ลงวันที่ ${thaiDateFull(form.quotationDate)}`].filter(Boolean).join(" · ") || "ยังไม่ระบุ"}>
               {row(field("quotationNo", "เลขที่ใบเสนอราคา"), dateField("quotationDate", "ลงวันที่"))}
               <QuotationLink form={form} setForm={setForm} editable={editable} />
             </FoldSection>
 
-            <FoldSection step={6} title="ผู้รับจ้าง (บริษัทเรา)" alert={sectionAlert("contractor")}
+            <FoldSection step={6} icon={<Engineering />} tone="teal" title="ผู้รับจ้าง (บริษัทเรา)" {...sectionState("contractor")}
               summary={[form.contractorName, form.contractorRep && `โดย ${form.contractorRep}`].filter(Boolean).join(" · ")}>
-              <Stack spacing={1.75}>
+              <Stack spacing={2.25}>
                 {field("contractorName", "ชื่อบริษัท")}
                 {field("contractorRep", "ผู้มีอำนาจกระทำการแทน")}
                 {field("contractorAddress", "ที่อยู่สำนักงานใหญ่", { multiline: true, minRows: 2 })}
               </Stack>
             </FoldSection>
 
-            <FoldSection step={7} title="ระยะเวลา ค่าปรับ และการรับประกัน"
+            <FoldSection step={7} icon={<Gavel />} tone="gray" status={{ done: true }} title="ระยะเวลา ค่าปรับ และการรับประกัน"
               summary={`เข้าแก้ไขภายใน ${form.respHoursBkk} ชม. (กทม.) / ${form.respHoursUp} ชม. (ต่างจังหวัด) · ปรับ ${Number(form.delayFine || 0).toLocaleString()} บาท/วัน · รับประกัน ${form.warrantyMonths} เดือน`}>
               {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ทำให้ดูง่าย อ่านง่ายกว่านี้") แบ่งหมวด · แถวละรายการ: ชื่อ (+ ข้อที่อ้างถึง ตัวเล็ก) | ค่า + หน่วย */}
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
                 {TERM_GROUPS.map((g) => (
                   <Box key={g.title} sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white }}>
-                    <Typography sx={{ px: 1.5, py: 0.9, fontSize: FS.sm, fontWeight: FW.bold, color: INK_2, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>{g.title}</Typography>
+                    <Typography sx={{ px: 1.5, py: 0.9, fontSize: FS.md, fontWeight: FW.semi, color: INK_2, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>{g.title}</Typography>
                     {g.items.map((it, i) => (
                       <Stack key={it.k} direction="row" alignItems="center" spacing={1.25}
                         sx={{ px: 1.5, py: 0.9, borderTop: i ? `1px solid ${LINE}` : "none" }}>
                         <Box sx={{ flex: 1, minWidth: 0 }}>
-                          <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.35 }}>{it.label}</Typography>
-                          <Typography sx={{ fontSize: FS.xs, color: MUTED }}>{it.ref}</Typography>
+                          <Typography sx={{ fontSize: FS.md, color: C.text, lineHeight: 1.4 }}>{it.label}</Typography>
+                          <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{it.ref}</Typography>
                         </Box>
                         {/* ค่า (กว้างพอเห็นตัวเลขครบ) + หน่วยอยู่นอกช่อง — ไม่เบียดตัวเลขจนถูกตัด */}
                         <Stack direction="row" alignItems="center" spacing={1} sx={{ flexShrink: 0 }}>
@@ -430,7 +409,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
                               ? pick(it.k, "", optionsWith(TERM_CHOICES[it.k], form[it.k]), { hiddenLabel: true, inputProps: { "aria-label": it.label } })
                               : field(it.k, "", { type: "number", hiddenLabel: true, inputProps: { min: 0, "aria-label": it.label } })}
                           </Box>
-                          <Typography sx={{ width: 58, fontSize: FS.xs, color: MUTED, lineHeight: 1.25 }}>{it.unit}</Typography>
+                          <Typography sx={{ width: 58, fontSize: FS.sm, color: MUTED, lineHeight: 1.25 }}>{it.unit}</Typography>
                         </Stack>
                       </Stack>
                     ))}
@@ -438,21 +417,21 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
                 ))}
               </Box>
               <Box sx={{ mt: 2 }}>
-                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK_2 }}>งานเฉพาะของระบบนี้ (ข้อ 3.3)</Typography>
-                <Typography sx={{ fontSize: FS.xs, color: MUTED, mb: 0.75 }}>เช่น งานทดสอบอุปกรณ์ที่ระบบนี้ต้องทำ · ไม่มี = เว้นว่างไว้ (ระบบเรียงเลขข้อให้เอง)</Typography>
+                <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK_2 }}>งานเฉพาะของระบบนี้ (ข้อ 3.3)</Typography>
+                <Typography sx={{ fontSize: FS.sm, color: MUTED, mb: 0.75 }}>เช่น งานทดสอบอุปกรณ์ที่ระบบนี้ต้องทำ · ไม่มี = เว้นว่างไว้ (ระบบเรียงเลขข้อให้เอง)</Typography>
                 {field("systemClause", "", { multiline: true, minRows: 2, hiddenLabel: true, inputProps: { "aria-label": "ข้อ 3.3 เฉพาะระบบ" } })}
               </Box>
             </FoldSection>
 
-            <FoldSection step={8} title="ผู้ลงนาม และพยาน" alert={sectionAlert("sign")}
+            <FoldSection step={8} icon={<Draw />} tone="pink" title="ผู้ลงนาม และพยาน" {...sectionState("sign")}
               summary={[form.employerSigner || "ผู้ว่าจ้าง ?", form.contractorSigner].filter(Boolean).join(" · ")}>
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2.5 }}>
                 {[
                   [draft ? "ฝั่งผู้ว่าจ้าง (ยังไม่รู้ = เว้นว่าง)" : "ฝั่งผู้ว่าจ้าง", [["employerSigner", "employerSignerPos", "ผู้ลงนาม (ผู้รับบริการ)"], ["empWit1", "empWit1Pos", "พยาน 1"], ["empWit2", "empWit2Pos", "พยาน 2"]]],
                   ["ฝั่งผู้รับจ้าง", [["contractorSigner", "contractorSignerPos", "ผู้ลงนาม (ผู้ให้บริการ)"], ["conWit1", "conWit1Pos", "พยาน 1"], ["conWit2", "conWit2Pos", "พยาน 2"]]],
                 ].map(([title, rows]) => (
-                  <Stack key={title} spacing={1.25}>
-                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK_2 }}>{title}</Typography>
+                  <Stack key={title} spacing={1.75}>
+                    <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK_2 }}>{title}</Typography>
                     {rows.map(([nk, pk, label]) => (
                       <Stack key={nk} direction="row" spacing={1}>
                         {field(nk, label)}
@@ -467,7 +446,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: { xs: 1.5, sm: 3 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1 }}>
+      <DialogActions sx={{ px: { xs: 1.5, sm: 3 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1, "& .MuiButton-root": { fontSize: FS.md } }}>
         <Box sx={{ flex: 1 }} />
         <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>{locked ? "ปิด" : "ยกเลิก"}</Button>
         {!locked && !loading && canEdit && (

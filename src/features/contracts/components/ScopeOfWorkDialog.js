@@ -14,8 +14,9 @@ import {
   useMediaQuery, IconButton, Tooltip,
 } from "@mui/material";
 import {
-  AssignmentRounded as Assignment, VisibilityRounded as Visibility, ErrorOutlineRounded as ErrorOutline, WarningAmberRounded as WarningAmber,
-  AddRounded as Add, DeleteOutlineRounded as Delete, EditRounded, RestartAltRounded as Reset,
+  AssignmentRounded as Assignment, VisibilityRounded as Visibility, ErrorOutlineRounded as ErrorOutline, HistoryEduRounded as HistoryEdu,
+  DevicesOtherRounded as Devices, HandymanRounded as Handyman, ChecklistRounded as Checklist, NotificationImportantRounded as Emergency,
+  AddRounded as Add, DeleteOutlineRounded as Delete, RestartAltRounded as Reset,
   InfoOutlined as Info,
 } from "@mui/icons-material";
 import { jsPDF } from "jspdf";
@@ -26,10 +27,9 @@ import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
 import useFormDraft, { DraftBanner } from "@/shared/hooks/useFormDraft";
 import { loadDraft } from "@/shared/utils/formDraft";
 import DocumentPreviewDialog from "@/features/documents/components/DocumentPreviewDialog";
-import { DocDialogHeader, FoldSection, IssuedSummary, docFormSx, OUTLINE_BTN_SX } from "@/features/documents/components/docFormKit";
+import { DocDialogHeader, FoldSection, IssuedSummary, CheckNotes, EditingBanner, docFieldTopSx, FieldGroup, fieldId, DOC_MENU_PROPS, OUTLINE_BTN_SX } from "@/features/documents/components/docFormKit";
 import { preparePrintAssets } from "@/features/documents/utils/deliveryNotePdf";
 import { INK_2, MUTED, LINE, SURFACE, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
-import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { durationOf } from "../utils/contractDocPdf";
 import ScopePlanEditor from "./ScopePlanEditor";
 import { DURATIONS, FREQS } from "../utils/termOptions";
@@ -103,6 +103,16 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
   const contractDoc = ctxRef.current.contractDoc;
   const check = useMemo(() => (form ? checkScope(form, { contract: c, contractDoc }) : { errors: [], warnings: [] }), [form, c, contractDoc]);
   const missing = useMemo(() => new Set(form ? SOW_REQUIRED.filter(([k]) => !String(form[k] ?? "").trim()).map(([k]) => k) : []), [form]);
+  /** ช่องที่ยังขาด แยกตามหัวข้อ — อุปกรณ์/บริการ/รายการตรวจ พาไปที่หัวข้อ */
+  const has = (list, get) => (list || []).some((x) => String(get(x) || "").trim());
+  const missingGroups = form ? [
+    { title: "1. ข้อมูลสัญญา", fields: SOW_REQUIRED.filter(([k]) => k !== "emergencyHours" && missing.has(k)) },
+    { title: "2. อุปกรณ์", fields: has(form.equipment, (e) => e.name) ? [] : [["equipment", "รายการอุปกรณ์"]] },
+    { title: "3. งานบริการ", fields: has(form.services, (s) => s) ? [] : [["services", "รายการบริการ"]] },
+    { title: "4. รายการตรวจ", fields: (form.plan || []).length ? [] : [["plan", "แผนการบำรุงรักษา"]] },
+    { title: "5. ฉุกเฉิน", fields: missing.has("emergencyHours") ? [["emergencyHours", "เวลาเข้าดำเนินการ"]] : [] },
+  ].filter((g) => g.fields.length) : [];
+  const stateOf = (count) => ({ alert: showCheck && count > 0, status: count ? { missing: count } : { done: true } });
   const locked = Boolean(doc) && !editing;
   const noLocked = Boolean(doc) || Boolean(String(c?.contractNo || "").trim());
   const n = form ? visitsOf(form) : 0;
@@ -112,12 +122,14 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
   // ⚡ ตัวตั้งค่าแผนที่ไม่เปลี่ยนตัวตน → ตารางแผน (memo) ไม่วาดใหม่ทั้งชุดเมื่อพิมพ์ช่องอื่น · รับ updater ได้
   const setPlan = useCallback((v) => setForm((f) => ({ ...f, plan: typeof v === "function" ? v(f.plan || []) : v })), []);
   const setList = (k, fn) => setForm((f) => ({ ...f, [k]: fn([...(f[k] || [])]) }));
+  // ป้ายของช่องที่ต้องกรอกแต่ยังว่าง บอกตรงนั้นเลย ไม่ต้องไล่หา
+  const lbl = (k, label) => (label && missing.has(k) ? <>{label}<Box component="span" sx={{ color: C.amberDark }}> · ยังไม่กรอก</Box></> : label);
   const field = (k, label, props = {}) => (
-    <TextField size="small" fullWidth label={label} value={form?.[k] ?? ""} onChange={(e) => set(k)(e.target.value)}
-      error={showCheck && missing.has(k)} sx={fieldSx} autoComplete="off" {...props} />
+    <TextField id={fieldId(k)} size="small" fullWidth label={lbl(k, label)} value={form?.[k] ?? ""} onChange={(e) => set(k)(e.target.value)}
+      InputLabelProps={{ shrink: true }} error={showCheck && missing.has(k)} sx={fieldSx} autoComplete="off" {...props} />
   );
   const dateField = (k, label) => (
-    <ThaiDatePicker label={label} value={form?.[k] || ""} onChange={set(k)} helperText={form?.[k] ? thaiDateFull(form[k]) : " "} textFieldProps={{ sx: fieldSx }} />
+    <ThaiDatePicker label={label} value={form?.[k] || ""} onChange={set(k)} textFieldProps={{ id: fieldId(k), sx: fieldSx, InputLabelProps: { shrink: true } }} />
   );
   const row = (...children) => (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={1.75}>
@@ -136,7 +148,8 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
   const buildPdf = (f) => { previewFormRef.current = f; return generateScopePdf({ jsPDF, thSarabunFont, form: f, mode: "blob" }); };
   const handlePreview = () => {
     setShowCheck(true);
-    if (check.errors.length) { document.querySelector("[data-sow-top]")?.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    // รอให้ฟอร์มวาดผลตรวจ + กางหัวข้อที่ขาดก่อน แล้วค่อยเลื่อนขึ้นบน (เลื่อนก่อน = ค้างกลางทาง)
+    if (check.errors.length) { setTimeout(() => document.querySelector("[data-sow-top]")?.closest(".MuiDialogContent-root")?.scrollTo({ top: 0, behavior: "smooth" }), 60); return; }
     setError("");
     try { replacePreview(buildPdf(form)); setIssued(false); setPreviewOpen(true); }
     catch (err) { console.error("สร้าง Scope of Work ไม่สำเร็จ:", err); setError("สร้างไฟล์ไม่สำเร็จ — ลองใหม่อีกครั้ง"); }
@@ -190,7 +203,7 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
           subtitle={[c.contractNo || form?.contractNo, c.site || c.company].filter(Boolean).join(" · ")} onClose={onClose} busy={busy} />
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 1.75, sm: 2.5 }, bgcolor: SURFACE, overflowX: "hidden", ...docFormSx(ACCENT) }}>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 1.5, sm: 2 }, pt: { xs: "12px !important", sm: "16px !important" }, bgcolor: SURFACE, overflowX: "hidden", ...docFieldTopSx(ACCENT) }}>
         {error && (
           <Stack direction="row" spacing={1} sx={{ mb: 1.5, p: 1.25, borderRadius: 2, bgcolor: C.redSoft, border: `1px solid ${C.redLine}` }}>
             <ErrorOutline sx={{ fontSize: 18, color: C.red, mt: 0.15 }} />
@@ -205,26 +218,9 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
         ) : (
           <Box>
             <DraftBanner draft={draftBox} />
-            {editing && (
-              <Box sx={{ mb: 1.75, p: 1.5, borderRadius: 2.5, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, borderLeft: `4px solid ${ACCENT}` }}>
-                <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} alignItems={{ sm: "center" }}>
-                  <Stack direction="row" spacing={1.25} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
-                    <Box sx={{ width: 36, height: 36, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: ACCENT, color: C.white }}>
-                      <EditRounded sx={{ fontSize: 19 }} />
-                    </Box>
-                    <Box sx={{ minWidth: 0 }}>
-                      <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.blueDark }}>กำลังแก้ไข Scope of Work เลขที่ {doc.docNumber}</Typography>
-                      <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>เลขที่เดิม · ระบบเก็บฉบับก่อนแก้ไว้ในทะเบียนเอกสาร</Typography>
-                    </Box>
-                  </Stack>
-                  <Button size="small" onClick={cancelEdit} sx={{ ...OUTLINE_BTN_SX, flexShrink: 0 }}>ยกเลิกการแก้</Button>
-                </Stack>
-                <TextField size="small" fullWidth label="แก้ไขอะไร (ไม่บังคับ · บันทึกในประวัติ)" value={note} onChange={(e) => setNote(e.target.value)}
-                  sx={{ ...fieldSx, mt: 1.5, "& .MuiOutlinedInput-root": { bgcolor: C.white } }} inputProps={{ maxLength: 200 }} />
-              </Box>
-            )}
+            {editing && <EditingBanner title={`กำลังแก้ไข Scope of Work เลขที่ ${doc.docNumber}`} note={note} onNote={setNote} onCancel={cancelEdit} />}
             {/* ใช้ข้อมูลจากเอกสารสัญญาฉบับเดียวกันหรือไม่ — บอกให้รู้ว่าตัวเลขมาจากไหน */}
-            <Stack data-sow-top direction="row" spacing={1} alignItems="center" sx={{ mb: 1.25, px: 1.25, py: 1, borderRadius: 2, bgcolor: C.white, border: `1px solid ${LINE}` }}>
+            <Stack data-sow-top direction="row" spacing={1} alignItems="center" sx={{ mb: 1.25, px: 0.5 }}>
               <Info sx={{ fontSize: 18, color: contractDoc ? ACCENT : MUTED }} />
               <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>
                 {contractDoc
@@ -232,28 +228,21 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
                   : <>ยังไม่ได้ออกสัญญาจากระบบ — ใช้ข้อมูลสัญญาในหน้าภาพรวมงาน</>}
               </Typography>
             </Stack>
-            {showCheck && check.errors.length > 0 && (
-              <Stack direction="row" spacing={1} sx={{ mb: 1.25, p: 1.25, borderRadius: 2, bgcolor: C.redSoft, border: `1px solid ${C.redLine}` }}>
-                <ErrorOutline sx={{ fontSize: 18, color: C.red, mt: 0.15 }} />
-                <Typography sx={{ fontSize: FS.sm, color: C.redDark, lineHeight: 1.55 }}>{check.errors.join(" · ")}</Typography>
-              </Stack>
-            )}
-            {check.warnings.length > 0 && (
-              <Stack direction="row" spacing={1} sx={{ mb: 1.25, p: 1.25, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
-                <WarningAmber sx={{ fontSize: 18, color: C.amberDark, mt: 0.15 }} />
-                <Box component="ul" sx={{ m: 0, pl: 2, fontSize: FS.sm, color: C.amberDark, lineHeight: 1.55 }}>
-                  {check.warnings.map((w) => <li key={w}>{w}</li>)}
-                </Box>
-              </Stack>
-            )}
+            <CheckNotes missing={showCheck ? missingGroups : []} errors={showCheck ? check.errors.filter((t) => !/^(ยังขาด:|ยังไม่ระบุอุปกรณ์|ยังไม่มีแผน|ยังไม่มีรายการบริการ)/.test(t)) : []} warnings={check.warnings} />
 
-            <FoldSection step={1} title="ข้อมูลสัญญาและโครงการ" defaultOpen alert={showCheck && ["contractNo", "projectName", "employerName", "systemName", "durationText", "visitsPerYear"].some((k) => missing.has(k))}
+            <FoldSection step={1} icon={<HistoryEdu />} tone="blue" title="ข้อมูลสัญญาและโครงการ" defaultOpen {...stateOf(["contractNo", "projectName", "employerName", "systemName", "durationText", "visitsPerYear"].filter((k) => missing.has(k)).length)}
               summary={[form.contractNo, form.projectName, form.durationText, n && `ปีละ ${n} ครั้ง`].filter(Boolean).join(" · ")}>
-              <Stack spacing={1.75}>
-                {row(field("contractNo", "เลขที่สัญญา", { disabled: noLocked, helperText: doc ? "เลขที่เดิม แก้ไม่ได้" : noLocked ? "ตามข้อมูลสัญญา" : "ยังไม่มีเลขในระบบ" }), dateField("issueDate", "วันที่ออกเอกสาร"))}
+              <FieldGroup title="เอกสาร" hint={doc ? "เลขที่เดิม แก้ไม่ได้" : noLocked ? "เลขที่ตามข้อมูลสัญญา" : "ยังไม่มีเลขในระบบ"}>
+                {row(field("contractNo", "เลขที่สัญญา", { disabled: noLocked }), dateField("issueDate", "วันที่ออกเอกสาร"))}
+              </FieldGroup>
+              <FieldGroup title="โครงการ">
                 {row(field("projectName", "ชื่อโครงการ"), field("employerName", "ผู้ว่าจ้าง"))}
-                {field("systemName", "ชื่อระบบ", { helperText: "ใช้ในชื่อเอกสารและทุกหัวข้อ (ชื่อเดียวกับในสัญญา)" })}
-                {row(field("systemAbbr", "ชื่อย่อ (ไม่บังคับ)", { placeholder: "เช่น FAS" }), field("systemEn", "ชื่อระบบภาษาอังกฤษ", { placeholder: "เช่น Fire Alarm System" }))}
+              </FieldGroup>
+              <FieldGroup title="ระบบที่ดูแล" hint="ชื่อเดียวกับในสัญญา">
+                {field("systemName", "ชื่อระบบ")}
+                {row(field("systemEn", "ชื่อภาษาอังกฤษ", { placeholder: "เช่น Fire Alarm System" }), field("systemAbbr", "ชื่อย่อ (ไม่บังคับ)", { placeholder: "เช่น FAS" }))}
+              </FieldGroup>
+              <FieldGroup title="ระยะเวลา">
                 {row(dateField("startDate", "เริ่มสัญญา"), dateField("endDate", "สิ้นสุดสัญญา"))}
                 {(() => {
                   const dur = String(form.durationText || "").trim();
@@ -262,40 +251,47 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
                   const std = FREQS.find((o) => String(o.n) === nv && (!iv || String(o.iv) === iv));
                   const freqVal = std ? String(std.n) : nv ? "cur" : "";
                   return row(
-                    <TextField select size="small" fullWidth label="ระยะเวลาสัญญา" value={dur} onChange={(e) => set("durationText")(e.target.value)}
-                      error={showCheck && missing.has("durationText")} sx={fieldSx} SelectProps={{ renderValue: (v) => v }}
-                      helperText={calcDuration && calcDuration !== dur ? `ตามวันที่สัญญา = ${calcDuration}` : " "}
+                    <TextField id={fieldId("durationText")} select size="small" fullWidth label={lbl("durationText", "ระยะเวลาสัญญา")} value={dur} onChange={(e) => set("durationText")(e.target.value)}
+                      error={showCheck && missing.has("durationText")} sx={fieldSx} SelectProps={{ renderValue: (v) => v, MenuProps: DOC_MENU_PROPS }}
+                      helperText={calcDuration && calcDuration !== dur ? `ตามวันที่สัญญา = ${calcDuration}` : undefined}
                       FormHelperTextProps={{ sx: { color: calcDuration && calcDuration !== dur ? C.amberDark : undefined } }}>
-                      {durOpts.map((d) => <MenuItem key={d} value={d}>{d}{d === calcDuration ? <Box component="span" sx={{ ml: 1, fontSize: FS.xs, color: C.muted }}>ตามวันที่สัญญา</Box> : null}</MenuItem>)}
+                      {durOpts.map((d) => <MenuItem key={d} value={d}>{d}{d === calcDuration ? <Box component="span" sx={{ ml: 1, fontSize: FS.sm, color: C.muted }}>ตามวันที่สัญญา</Box> : null}</MenuItem>)}
                     </TextField>,
-                    <TextField select size="small" fullWidth label="ความถี่เข้าบริการ" value={freqVal}
+                    <TextField id={fieldId("visitsPerYear")} select size="small" fullWidth label={lbl("visitsPerYear", "ความถี่เข้าบริการ")} value={freqVal}
                       onChange={(e) => { const o = FREQS.find((x) => String(x.n) === e.target.value); if (o) setForm((f) => ({ ...f, visitsPerYear: String(o.n), intervalMonths: String(o.iv) })); }}
-                      error={showCheck && missing.has("visitsPerYear")} sx={fieldSx} helperText=" ">
+                      error={showCheck && missing.has("visitsPerYear")} sx={fieldSx} SelectProps={{ MenuProps: DOC_MENU_PROPS }}>
                       {FREQS.map((o) => <MenuItem key={o.n} value={String(o.n)}>{o.label}</MenuItem>)}
                       {freqVal === "cur" && <MenuItem value="cur" disabled>ปีละ {nv} ครั้ง{iv ? ` · ทุก ${iv} เดือน` : ""} (ค่าเดิม)</MenuItem>}
                     </TextField>,
                   );
                 })()}
+              </FieldGroup>
+              {/* 🔗 (22 ธ.ค. 2569 ผู้ใช้: "หน้า scope ด้วยนะให้อิงใบเสนอราคาในระบบได้") */}
+              <FieldGroup title="ใบเสนอราคา" hint="ไม่บังคับ">
                 <Box>
-                  {field("quotationNo", "อ้างอิงใบเสนอราคา (ไม่บังคับ)")}
-                  {/* 🔗 (22 ธ.ค. 2569 ผู้ใช้: "หน้า scope ด้วยนะให้อิงใบเสนอราคาในระบบได้") */}
+                  {field("quotationNo", "เลขที่ใบเสนอราคาที่อ้างอิง")}
                   <QuotationLink form={form} setForm={setForm} editable={editable} dateKey="" />
                 </Box>
-              </Stack>
+              </FieldGroup>
             </FoldSection>
 
-            <FoldSection step={2} title="อุปกรณ์ที่ดูแลในโครงการ" alert={showCheck && !(form.equipment || []).some((e) => String(e.name || "").trim())}
+            <FoldSection step={2} anchor="equipment" icon={<Devices />} tone="cyan" title="อุปกรณ์ที่ดูแลในโครงการ" {...stateOf((form.equipment || []).some((e) => String(e.name || "").trim()) ? 0 : 1)}
               summary={`${(form.equipment || []).filter((e) => String(e.name || "").trim()).length} รายการ${form.buildingInfo ? ` · ${form.buildingInfo}` : ""}`}>
-              <Stack spacing={1.25}>
+              <Stack spacing={2.25}>
+                {/* ชื่อคอลัมน์อยู่บนสุดครั้งเดียว ไม่ซ้ำทุกแถว */}
+                <Stack direction="row" spacing={1} sx={{ mb: "-10px !important", fontSize: FS.sm, fontWeight: FW.medium, color: MUTED }} aria-hidden>
+                  <Box sx={{ width: 20, flexShrink: 0 }} /><Box sx={{ flex: 1 }}>รายการอุปกรณ์ (ยี่ห้อ/รุ่น)</Box>
+                  <Box sx={{ width: 76, flexShrink: 0 }}>จำนวน</Box><Box sx={{ width: 78, flexShrink: 0 }}>หน่วย</Box><Box sx={{ width: 29, flexShrink: 0 }} />
+                </Stack>
                 {(form.equipment || []).map((e, i) => (
                   // eslint-disable-next-line react/no-array-index-key -- แถวไม่มี id · ลำดับคือตัวตน
                   <Stack key={i} direction="row" spacing={1} alignItems="flex-start">
                     <Typography sx={{ width: 20, pt: 1, fontSize: FS.sm, color: MUTED, textAlign: "right", flexShrink: 0 }}>{i + 1}.</Typography>
-                    <TextField size="small" fullWidth label="รายการอุปกรณ์ (ยี่ห้อ/รุ่น)" value={e.name} multiline maxRows={3} sx={fieldSx}
+                    <TextField size="small" fullWidth hiddenLabel inputProps={{ "aria-label": `อุปกรณ์รายการที่ ${i + 1}` }} value={e.name} multiline maxRows={3} sx={fieldSx}
                       onChange={(ev) => setList("equipment", (l) => { l[i] = { ...l[i], name: ev.target.value }; return l; })} />
-                    <TextField size="small" label="จำนวน" value={e.qty} sx={{ ...fieldSx, width: 84, flexShrink: 0 }} inputProps={{ inputMode: "numeric" }}
+                    <TextField size="small" hiddenLabel value={e.qty} sx={{ ...fieldSx, width: 76, flexShrink: 0 }} inputProps={{ inputMode: "numeric", "aria-label": "จำนวน" }}
                       onChange={(ev) => setList("equipment", (l) => { l[i] = { ...l[i], qty: ev.target.value }; return l; })} />
-                    <TextField size="small" label="หน่วย" value={e.unit} sx={{ ...fieldSx, width: 78, flexShrink: 0 }}
+                    <TextField size="small" hiddenLabel inputProps={{ "aria-label": "หน่วย" }} value={e.unit} sx={{ ...fieldSx, width: 78, flexShrink: 0 }}
                       onChange={(ev) => setList("equipment", (l) => { l[i] = { ...l[i], unit: ev.target.value }; return l; })} />
                     {delBtn(() => setList("equipment", (l) => l.filter((_, j) => j !== i)))}
                   </Stack>
@@ -305,9 +301,9 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={3} title="งานบริการที่รวมในสัญญา" summary={`${(form.services || []).filter((s) => String(s || "").trim()).length} บริการ`}
-              action={<Button size="small" startIcon={<Reset />} onClick={() => set("services")([...DEFAULT_SERVICES])} sx={{ textTransform: "none" }}>ค่ามาตรฐาน</Button>}>
-              <Typography sx={{ mb: 1.25, fontSize: FS.xs, color: MUTED }}>4 รายการ = แผนผังวงจรบริการในเอกสาร · พิมพ์แบบ “ข้อความไทย (English)”</Typography>
+            <FoldSection step={3} anchor="services" icon={<Handyman />} tone="green" title="งานบริการที่รวมในสัญญา" {...stateOf((form.services || []).some((s) => String(s || "").trim()) ? 0 : 1)} summary={`${(form.services || []).filter((s) => String(s || "").trim()).length} บริการ`}
+              action={<Button size="small" startIcon={<Reset />} onClick={() => set("services")([...DEFAULT_SERVICES])} sx={{ textTransform: "none", fontSize: FS.sm }}>ค่ามาตรฐาน</Button>}>
+              <Typography sx={{ mb: 1.25, fontSize: FS.sm, color: MUTED }}>4 รายการ = แผนผังวงจรบริการในเอกสาร · พิมพ์แบบ “ข้อความไทย (English)”</Typography>
               <Stack spacing={1.25}>
                 {(form.services || []).map((s, i) => (
                   // eslint-disable-next-line react/no-array-index-key -- แถวไม่มี id
@@ -322,15 +318,15 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={4} title="รายการตรวจในแต่ละครั้งที่เข้าบำรุงรักษา" alert={showCheck && !(form.plan || []).length}
+            <FoldSection step={4} anchor="plan" icon={<Checklist />} tone="purple" title="รายการตรวจในแต่ละครั้งที่เข้าบำรุงรักษา" {...stateOf((form.plan || []).length ? 0 : 1)}
               summary={`${(form.plan || []).length} หมวด · ${(form.plan || []).reduce((sum, g) => sum + (g.items || []).length, 0)} รายการตรวจ · เข้าปีละ ${n || "?"} ครั้ง`}
-              action={<Button size="small" startIcon={<Reset />} onClick={() => set("plan")(defaultPlanFor(c.system))} sx={{ textTransform: "none" }}>แผนมาตรฐาน</Button>}>
+              action={<Button size="small" startIcon={<Reset />} onClick={() => set("plan")(defaultPlanFor(c.system))} sx={{ textTransform: "none", fontSize: FS.sm }}>แผนมาตรฐาน</Button>}>
               <ScopePlanEditor plan={form.plan || []} visits={n} onChange={setPlan} />
             </FoldSection>
 
-            <FoldSection step={5} title="เรียกช่างกรณีฉุกเฉิน" alert={showCheck && missing.has("emergencyHours")}
+            <FoldSection step={5} icon={<Emergency />} tone="pink" title="เรียกช่างกรณีฉุกเฉิน" {...stateOf(missing.has("emergencyHours") ? 1 : 0)}
               summary={form.emergencyHours ? `ช่างเข้าถึงภายใน ${form.emergencyHours} ชม. หลังรับแจ้ง` : "ยังไม่ระบุ"}>
-              <Stack spacing={1.75}>
+              <Stack spacing={2.25}>
                 {field("emergencyHours", "เข้าดำเนินการภายใน (ชั่วโมง)", { type: "number", inputProps: { min: 1 },
                   helperText: respInContract ? `ตามสัญญา ${respInContract} ชม. — ไม่ควรนานกว่านี้` : "ยังไม่มีเอกสารสัญญา — ใช้ค่ามาตรฐานของสัญญา" })}
                 {field("emergencyExclude", "ข้อยกเว้น (ไม่บังคับ)", { multiline: true, minRows: 2 })}
@@ -340,7 +336,7 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
         )}
       </DialogContent>
 
-      <DialogActions sx={{ px: { xs: 1.5, sm: 3 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1 }}>
+      <DialogActions sx={{ px: { xs: 1.5, sm: 3 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1, "& .MuiButton-root": { fontSize: FS.md } }}>
         <Box sx={{ flex: 1 }} />
         <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>{locked ? "ปิด" : "ยกเลิก"}</Button>
         {!locked && !loading && canEdit && (

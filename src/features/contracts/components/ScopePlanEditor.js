@@ -30,23 +30,24 @@ const PlusSvg = () => <svg viewBox="0 0 24 24" width="16" height="16" aria-hidde
 const rootSx = {
   border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white,
   "& button": { fontFamily: "inherit", cursor: "pointer", border: 0, background: "none", p: 0, m: 0, display: "inline-flex", alignItems: "center", justifyContent: "center" },
-  "& .row.head": { display: { xs: "none", sm: "flex" }, pl: 1.25, py: 0.75, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}`, fontSize: FS.xs, fontWeight: FW.bold, color: MUTED },
+  "& .row.head": { display: { xs: "none", sm: "flex" }, pl: 1.25, py: 0.75, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}`, fontSize: FS.sm, fontWeight: FW.bold, color: MUTED },
   "& .row.head:hover": { bgcolor: SURFACE },
   "& .hcell": { width: CELL, flexShrink: 0, textAlign: "center" },
   "& .grp": { py: 0.75 },
   "& .grp + .grp": { borderTop: `1px solid ${LINE}` },
   "& .gtitle": { display: "flex", alignItems: "flex-start", gap: 0.75, px: 1.25 },
-  "& .gno": { mt: "4px", width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.blue, color: C.white, fontSize: FS.xs, fontWeight: FW.bold },
+  "& .gno": { mt: "4px", width: 24, height: 24, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.blue, color: C.white, fontSize: FS.sm, fontWeight: FW.bold },
   "& .row": { display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "center" }, gap: { xs: 0.5, sm: 0 }, pl: { xs: 1.25, sm: 4.5 }, pr: 1.25, py: 0.25 },
   "& .row:hover": { bgcolor: SURFACE },
-  "& .lead": { display: "flex", alignItems: "flex-start", flex: 1, minWidth: 0 },
+  // ⚠️ ห้ามใช้ชื่อคลาส "lead" — ชนกับ .lead ของ bootstrap (ตัวใหญ่ 20px และบาง 300)
+  "& .main": { display: "flex", alignItems: "flex-start", flex: 1, minWidth: 0 },
   "& .dash": { pt: "5px", pr: 0.25, color: C.faint, fontSize: FS.sm },
-  "& .txt": { flex: 1, minWidth: 0, fontSize: FS.sm, color: INK_2, px: 0.75, py: "3px", borderRadius: 1.5, lineHeight: 1.5, border: "1px solid transparent", minHeight: 28, boxSizing: "border-box", whiteSpace: "pre-wrap", overflowWrap: "anywhere", cursor: "text", outline: 0 },
+  "& .txt": { flex: 1, minWidth: 0, fontSize: FS.md, color: INK_2, px: 0.75, py: "3px", borderRadius: 1.5, lineHeight: 1.5, border: "1px solid transparent", minHeight: 28, boxSizing: "border-box", whiteSpace: "pre-wrap", overflowWrap: "anywhere", cursor: "text", outline: 0 },
   "& .txt:hover, & .txt:focus": { borderColor: LINE, bgcolor: C.white },
   "& .txt.empty": { color: C.faint },
-  "& .txt.bold": { fontWeight: FW.bold, fontSize: FS.base },
-  "& textarea.txt": { font: "inherit", fontSize: FS.sm, resize: "none", overflow: "hidden", borderColor: C.blue, bgcolor: C.white, width: "100%", display: "block" },
-  "& textarea.txt.bold": { fontWeight: FW.bold, fontSize: FS.base },
+  "& .txt.bold": { fontWeight: FW.semi, fontSize: FS.md },
+  "& textarea.txt": { font: "inherit", fontSize: { xs: "1rem", sm: FS.md }, resize: "none", overflow: "hidden", borderColor: C.blue, bgcolor: C.white, width: "100%", display: "block" },
+  "& textarea.txt.bold": { fontWeight: FW.semi, fontSize: { xs: "1rem", sm: FS.md } },
   "& .ctrls": { display: "flex", alignItems: "center", justifyContent: { xs: "flex-end", sm: "flex-start" }, gap: `${GAP}px`, flexShrink: 0, pl: { sm: 1 }, width: { sm: "var(--cw)" } },
   "& .cell": { width: CELL, height: CELL, flexShrink: 0, borderRadius: 1.5, fontSize: 11, fontWeight: FW.bold, border: `1px solid ${LINE} !important`, bgcolor: C.white, color: C.blue },
   "& .cell.on": { borderColor: `${C.blueLine} !important`, bgcolor: C.blueSoft },
@@ -57,7 +58,7 @@ const rootSx = {
   "@media (hover: none)": { "& .del": { opacity: 1 } },
   "& .row:hover .del, & .gtitle:hover .del, & .del:focus-visible": { opacity: 1 },
   "& .del:hover": { color: C.red, bgcolor: C.redTint },
-  "& .add": { ml: { xs: 1.25, sm: 4.5 }, mt: 0.25, px: 0.75, height: 26, borderRadius: 1.5, gap: 0.25, fontSize: FS.xs, fontWeight: FW.semi, color: C.blue },
+  "& .add": { ml: { xs: 1.25, sm: 4.5 }, mt: 0.25, px: 0.75, height: 26, borderRadius: 1.5, gap: 0.25, fontSize: FS.sm, fontWeight: FW.semi, color: C.blue },
   "& .add:hover, & .addg:hover": { bgcolor: C.blueSoft },
   "& .addg": { width: "100%", justifyContent: "flex-start !important", gap: 0.5, px: 1.5, py: 1.1, borderTop: `1px solid ${LINE}`, fontSize: FS.sm, fontWeight: FW.bold, color: C.blue },
 };
@@ -106,7 +107,7 @@ const ItemRow = memo(({ gi, ii, it, n, pcts, update }) => {
   }
   return (
     <div className="row">
-      <div className="lead">
+      <div className="main">
         <span className="dash">–</span>
         <EditText value={it.text} placeholder="รายการที่ทำ" onCommit={commitText} />
       </div>
@@ -162,7 +163,7 @@ function ScopePlanEditor({ plan = [], visits: n = 0, onChange }) {
       <Box sx={rootSx} style={{ "--cw": `${controlsW}px` }}>
         {/* หัวตาราง — โครงเดียวกับแถวรายการ (ช่องตรงกันพอดีทุกคอลัมน์) */}
         <div className="head row">
-          <span className="lead">รายละเอียดการดำเนินงาน</span>
+          <span className="main">รายละเอียดการดำเนินงาน</span>
           <div className="ctrls">
             {Array.from({ length: n }, (_, i) => <span key={i} className="hcell">{i + 1}</span>)}
             {n >= 2 && <span className="hcell" style={{ marginLeft: 4 }}>%</span>}
@@ -177,7 +178,7 @@ function ScopePlanEditor({ plan = [], visits: n = 0, onChange }) {
           <PlusSvg /> เพิ่มหัวข้อ
         </button>
       </Box>
-      <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: MUTED }}>
+      <Typography sx={{ mt: 0.75, fontSize: FS.sm, color: MUTED }}>
         แตะข้อความเพื่อแก้ · กดช่องครั้งที่เพื่อติ๊ก ✓{n >= 2 ? ` · % = หมุนเวียนครั้งละ ${pcts[0]}% ของอุปกรณ์ (ครบ 100% ใน ${n} ครั้ง)` : ""}
       </Typography>
     </Box>

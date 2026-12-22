@@ -39,37 +39,39 @@ export function RoundDueChip({ info, sx }) {
   );
 }
 
-/** แถบเต็มความกว้าง (การ์ดมือถือ) — สถานะ + ครั้งที่ + เดือนที่ต้องเข้า + ปุ่มลงครั้งถัดไป */
-export default function RoundDueBadge({ info, onAdd }) {
+/**
+ * แถบเต็มความกว้าง (การ์ดมือถือ) — สถานะ + ครั้งที่ + เดือนที่ต้องเข้า + ปุ่มลงครั้งนั้น
+ * 🔁 (22 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือก็ดูรกๆ ไม่เป็นระเบียบ") เดิมมีกรอบ + ขอบซ้ายหนา + ไอคอน + ข้อความ 3 บรรทัด
+ *    → ("ยังดูรกๆ") ไม่มีพื้นสี ข้อความ 2 บรรทัด ความเร่งด่วนอยู่ที่ปุ่ม: ถึงรอบ/เลยกำหนด = ปุ่มทึบแดง (แบบเดียวกับในตาราง)
+ */
+/** ปุ่มท้ายแถวสิ่งที่ต้องทำ — กว้าง/สูงเท่ากันทุกแถว */
+export const TODO_BTN_SX = {
+  flexShrink: 0, height: 36, minWidth: 112, px: 1.25, borderRadius: "10px", textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, whiteSpace: "nowrap", boxShadow: "none",
+  "& .MuiButton-startIcon": { mr: 0.4 }, "& .MuiButton-endIcon": { ml: 0.25 },
+};
+
+export default function RoundDueBadge({ info, onAdd, compact = false }) {
   if (!info) return null;
-  const Icon = ICON[info.state] || ScheduleRounded;
-  const solid = info.state === "overdue";
-  const head = HEAD[info.state] || `เลยกำหนด ${info.monthsOverdue} เดือน`;
+  const urgent = info.state !== "due_soon";
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "คำก็ใช้ดูงงๆ") พูดเป็นประโยค: เลยกำหนดเข้า … / ครั้งที่ 3 จาก 12 · ควรเข้า ก.ย. 68
+  const head = HEAD[info.state] || `เลยกำหนดเข้า ${info.monthsOverdue} เดือน`;
+  const round = info.roundLabel.replace(/\s-\s.*$/, "").replace(/(\d+)\/(\d+)/, compact ? "$1 จาก $2" : "$1"); // "ครั้งที่ 3/12 - 2569" → ตัดปีสัญญา
   return (
-    <Stack direction="row" alignItems="center" spacing={1}
-      sx={{
-        px: 1.25, py: 0.9, borderRadius: 2,
-        // 🔁 (3 ธ.ค. 2569 "หน้ามือถือดูเพี้ยนๆ") เลยกำหนดเคยเป็นกล่องแดงทึบกะพริบ หนักกว่าข้อมูลอื่นทั้งหน้า → พื้นอ่อน + ขอบซ้ายเข้ม
-        bgcolor: alpha(info.color, solid ? 0.07 : 0.08),
-        border: `1px solid ${alpha(info.color, 0.3)}`,
-        ...(solid ? { borderLeft: `4px solid ${info.color}` } : {}),
-        color: info.color,
-      }}>
-      <Icon sx={{ fontSize: 22, flexShrink: 0 }} />
+    <Stack direction="row" alignItems="center" gap={1} title={info.label}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, lineHeight: 1.3, color: "inherit" }}>{head}</Typography>
-        <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, lineHeight: 1.35, color: C.sub }}>
-          {info.roundLabel} · ต้องเข้า {info.dueMonthLabel} · ยังไม่ได้ลงแผนงาน
-        </Typography>
+        <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, lineHeight: 1.4, color: info.color }}>{head}</Typography>
+        <Typography noWrap sx={{ fontSize: FS.xs, lineHeight: 1.4, color: C.muted }}>{round}{compact ? "" : ` · ควรเข้า ${info.dueMonthLabel}`}</Typography>
       </Box>
       {onAdd && (
-        <Button size="small" variant="outlined" startIcon={<Add sx={{ fontSize: "16px !important" }} />}
+        <Button size="small" variant={urgent ? "contained" : "outlined"} startIcon={<Add sx={{ fontSize: "17px !important" }} />}
           onClick={(e) => { e.stopPropagation(); onAdd(); }}
           sx={{
-            flexShrink: 0, height: 30, px: 1.1, borderRadius: 2, textTransform: "none", fontSize: FS.xs, fontWeight: FW.bold, whiteSpace: "nowrap",
-            color: info.color, borderColor: alpha(info.color, 0.5), bgcolor: C.white, "&:hover": { borderColor: info.color, bgcolor: C.white },
+            ...TODO_BTN_SX,
+            ...(urgent
+              ? { color: C.white, bgcolor: C.red, "&:hover": { bgcolor: C.redDark, boxShadow: "none" } }
+              : { color: info.color, borderColor: alpha(info.color, 0.5), bgcolor: C.white, "&:hover": { borderColor: info.color, bgcolor: C.white } }),
           }}>
-          ลงครั้งถัดไป
+          ลงงาน
         </Button>
       )}
     </Stack>

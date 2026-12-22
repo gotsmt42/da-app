@@ -156,11 +156,13 @@ export const REQUIRED_FIELDS = [
   ["contractNo", "เลขที่สัญญา"], ["systemName", "ชื่อระบบ"],
   ["contractorName", "ชื่อผู้รับจ้าง"], ["contractorRep", "ผู้มีอำนาจลงนาม (ผู้รับจ้าง)"], ["contractorAddress", "ที่อยู่ผู้รับจ้าง"],
   ["projectName", "ชื่อโครงการ"],
-  ["startDate", "วันเริ่มสัญญา"], ["endDate", "วันสิ้นสุดสัญญา"], ["durationText", "อายุสัญญา"], ["visitsPerYear", "จำนวนครั้งต่อปี"],
+  ["durationText", "อายุสัญญา"], ["visitsPerYear", "จำนวนครั้งต่อปี"],
   ["contractorSigner", "ผู้ลงนามฝั่งผู้รับจ้าง"],
 ];
 /** ช่องที่เว้นได้ (ร่างส่งลูกค้าดูก่อน) — ว่าง = พิมพ์เส้นจุดให้กรอก · ฉบับจริง (ไม่ใช่ร่าง) ต้องครบ */
 export const FILL_LATER_FIELDS = [
+  // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "เอกสารร่างสัญญา ยังไม่ต้องกรอกวันที่เริ่ม และสิ้นสุดก็ได้")
+  ["startDate", "วันเริ่มสัญญา"], ["endDate", "วันสิ้นสุดสัญญา"],
   ["signDate", "วันที่ทำสัญญา"], ["employerName", "ชื่อผู้ว่าจ้าง"], ["employerRep", "ผู้มีอำนาจฝั่งผู้ว่าจ้าง"], ["employerAddress", "ที่อยู่ผู้ว่าจ้าง"],
   ["projectAddress", "ที่ตั้งโครงการ"], ["quotationNo", "เลขที่ใบเสนอราคา"], ["quotationDate", "วันที่ใบเสนอราคา"], ["employerSigner", "ผู้ลงนามฝั่งผู้ว่าจ้าง"],
 ];
@@ -219,7 +221,7 @@ export const buildContractBlocks = (f) => {
   B.push({ type: "plain", text: `ผู้ว่าจ้างตกลงว่าจ้าง และผู้รับจ้างตกลงรับจ้าง ให้บริการและดูแลบำรุงรักษาเชิงป้องกัน${sys}และอุปกรณ์ของโครงการ ${f.projectName} ตามข้อกำหนดและขอบเขตการดำเนินงานที่ปรากฏในสัญญานี้ โดยมีรายละเอียดดังต่อไปนี้` });
   B.push({ type: "head", text: "คำจำกัดความในสัญญานี้" });
   B.push({ type: "plain", text: `“สถานที่ดำเนินการ” หมายถึง โครงการ ${f.projectName} ตั้งอยู่${addrOrBlank(f.projectAddress)}` });
-  B.push({ type: "item", no: "1.", text: `อายุสัญญา ${f.durationText} เริ่มตั้งแต่วันที่ ${thaiDateFull(f.startDate)} สิ้นสุดวันที่ ${thaiDateFull(f.endDate)} ข้อตกลงนี้จะมีผลบังคับใช้ในวันที่ข้อตกลงฉบับนี้ลงนามโดยสมบูรณ์โดยทั้งสองฝ่าย` });
+  B.push({ type: "item", no: "1.", text: `อายุสัญญา ${f.durationText} เริ่มตั้งแต่วันที่ ${dateOrBlank(f.startDate)} สิ้นสุดวันที่ ${dateOrBlank(f.endDate)} ข้อตกลงนี้จะมีผลบังคับใช้ในวันที่ข้อตกลงฉบับนี้ลงนามโดยสมบูรณ์โดยทั้งสองฝ่าย` });
   B.push({ type: "stamp" });
   B.push({ type: "page" });
   B.push({ type: "item", no: "2.", text: "เอกสารดังต่อไปนี้ถือว่าเป็นส่วนหนึ่งของสัญญาฉบับนี้" });

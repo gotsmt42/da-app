@@ -22,7 +22,7 @@ import { roundDocs } from "@/shared/utils/jobDocTypes";
  *                                      state เองทุกครั้ง ไม่งั้นไฟล์ที่เห็นจะเป็นชุดที่เก่าค้างไว้)
  * @param {boolean}  props.compact      true = ตารางเดสก์ท็อป · false = การ์ดมือถือ
  */
-function JobDocsChip({ roundVisits = [], rowKey, round, title, onOpen, compact = true, canUpload = false }) {
+function JobDocsChip({ roundVisits = [], rowKey, round, title, onOpen, compact = true, canUpload = false, wordy = false }) {
   const groups = roundDocs(roundVisits);
 
   // ✅ ไม่มีเอกสารเลย + เป็นคนที่แนบไฟล์ได้ → โชว์ปุ่มคลิปจางๆ ให้กดเข้าไปแนบได้
@@ -40,12 +40,12 @@ function JobDocsChip({ roundVisits = [], rowKey, round, title, onOpen, compact =
           sx={{
             border: "none", bgcolor: "transparent", p: 0.15, m: 0, borderRadius: 1,
             cursor: "pointer", lineHeight: 1, display: "inline-flex", alignItems: "center",
-            color: "text.disabled", opacity: 0.45,
+            color: wordy ? "text.secondary" : "text.disabled", opacity: wordy ? 1 : 0.45, gap: 0.25, fontFamily: "inherit", fontSize: FS.xs,
             transition: "opacity .15s, background-color .15s",
             "&:hover": { opacity: 1, bgcolor: alpha(C.ink, 0.06) },
           }}
         >
-          <AttachFile sx={{ fontSize: compact ? 13 : 15 }} />
+          <AttachFile sx={{ fontSize: compact ? 13 : 15 }} />{wordy && "แนบไฟล์"}
         </Box>
       </Tooltip>
     );

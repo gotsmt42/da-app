@@ -55,6 +55,16 @@ describe("checkContractDoc — ร่าง vs ฉบับจริง", () => 
     const ok = checkContractDoc({ ...f, ...finalFill }, { system: contract.system, contract });
     expect(ok.errors).toEqual([]);
   });
+  it("ร่าง: เว้นวันเริ่ม–สิ้นสุดได้ (พิมพ์เส้นจุด) · ฉบับจริง: ต้องกรอก", () => {
+    const f = { ...buildContractDocDefaults(contract, { customer: { address: ADDR }, today }), startDate: "", endDate: "" };
+    expect(checkContractDoc(f, { system: contract.system, contract }).errors).toEqual([]);
+    const text = textOf(f);
+    expect(text).toMatch(/อายุสัญญา 1 ปี เริ่มตั้งแต่วันที่ \.{8} เดือน \.+ พ\.ศ\. \.+ สิ้นสุดวันที่ \.{8} เดือน/);
+    expect(text).not.toMatch(/Invalid|undefined|NaN/);
+    const fin = checkContractDoc({ ...f, ...finalFill }, { system: contract.system, contract }).errors.join(" ");
+    expect(fin).toContain("วันเริ่มสัญญา");
+    expect(fin).toContain("วันสิ้นสุดสัญญา");
+  });
   it("วันสิ้นสุดก่อนวันเริ่ม = ผิด", () => {
     const f = buildContractDocDefaults(contract, { today });
     const r = checkContractDoc({ ...f, endDate: "2026-06-01" }, { contract });

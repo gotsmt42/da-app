@@ -64,7 +64,6 @@ export default function ContractSystemLines({ lines, onChange, main, onMainChang
             <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: l.system ? C.ink : C.faint }}>{l.system || `ระบบที่ ${i + 1}`}</Typography>
             <Typography noWrap sx={{ fontSize: FS.xs, color: over ? C.red : C.muted }}>
               {per ? `${everyText(per)} · ปีละ ${per} ครั้ง${yearsN > 1 ? ` × ${yearsN} ปี` : ""} = ${visits} ครั้ง` : "เลือกระบบและรอบเข้า"}
-              {isMain ? " · มูลค่าสัญญาเก็บที่ระบบนี้" : ""}
             </Typography>
           </Box>
           {!isMain && (

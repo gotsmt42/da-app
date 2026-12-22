@@ -5,15 +5,16 @@
  *    จะผิดพลาดและสับสนได้ ให้ไปดำเนินการที่หน้าภาพรวมงาน ระบุแทนว่ารวม VAT หรือไม่ พร้อมให้แนบใบเสนอราคาที่หน้านั้นเลย")
  *    • เลือก "ก่อน VAT" / "รวม VAT 7%" ของมูลค่าทั้งสัญญา → งานทุกครั้งของสัญญาใช้ค่านี้ (เซิร์ฟเวอร์ซิงก์ให้)
  *    • แนบ/ลบใบเสนอราคาของสัญญา (ชุดเดียวกันทุกครั้ง) · ให้ AI อ่านยอดจากใบเสนอราคา แล้วกดใช้ยอด Net หรือรวม VAT
+ *    🔁 (22 ธ.ค. 2569 ผู้ใช้: "ให้มันดูง่าย ใช้ง่าย สวยงามกว่านี้") ส่ง onClose = โหมดหน้าต่าง: ฟอร์มเดียว (ยอด + VAT + สรุปสด) ปุ่มบันทึกปุ่มเดียว
+ *       ไม่ส่ง = ฝังในหน้ารายละเอียด (แก้ทีละช่อง บันทึกทันที)
  *    onPatch(fields) = อัปเดตแถวในหน้าทันที (ทุกครั้งของสัญญา) หลังเซิร์ฟเวอร์บันทึกสำเร็จ
  */
 import { FW, FS, C } from "@/shared/theme";
-import React, { useEffect, useRef, useState } from "react";
-import { Box, Button, ButtonBase, CircularProgress, InputAdornment, Stack, TextField, Typography } from "@mui/material";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Box, Button, ButtonBase, CircularProgress, DialogActions, DialogContent, InputAdornment, Stack, TextField, Typography } from "@mui/material";
 import {
   AddRounded as Add, UploadFileRounded as UploadFile,
   AutoAwesomeRounded as AutoAwesome,
-  EditRounded as Edit, RadioButtonCheckedRounded as RadioOn, RadioButtonUncheckedRounded as RadioOff,
 } from "@mui/icons-material";
 import Swal from "@/shared/ui/swal";
 import EventService from "@/shared/services/EventService";
@@ -27,6 +28,13 @@ const fmt = (n) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 
 const isPdf = (f) => /pdf/i.test(f?.fileType || "") || /\.pdf$/i.test(f?.fileName || "");
 const isImg = (f) => /^image\//i.test(f?.fileType || "") || /\.(jpe?g|png|webp|heic|heif)$/i.test(f?.fileName || "");
 const errMsg = (e, fb) => e?.response?.data?.message || e?.message || fb;
+/** ช่องเงิน: เก็บเฉพาะตัวเลข + จุดเดียว (ทศนิยม 2 ตำแหน่ง) · แสดงพร้อมจุลภาคตลอดเวลาที่พิมพ์ */
+const cleanMoney = (t) => {
+  const [a, ...b] = String(t).replace(/[^\d.]/g, "").split(".");
+  return b.length ? `${a}.${b.join("").slice(0, 2)}` : a;
+};
+const groupMoney = (t) => { const [a, b] = t.split("."); return a.replace(/\B(?=(\d{3})+(?!\d))/g, ",") + (b === undefined ? "" : `.${b}`); };
+const scannable = (f) => f.docType !== "other" && (isPdf(f) || isImg(f));
 const KIND = { po: "PO", quotation: "ใบเสนอราคา", invoice: "ใบวางบิล", contract: "สัญญา", other: "เอกสาร" };
 
 // เช็คครั้งเดียวต่อการเปิดหน้า — ทุกการ์ดใช้ผลเดียวกัน
@@ -36,9 +44,8 @@ const aiEnabled = () => {
   return aiAvailability;
 };
 
-export default function ContractValuePanel({ contract: c, canEdit = false, onPatch, flat = false }) {
-  // flat = อยู่ในการ์ดของหน้าแล้ว — เนื้อในเป็นส่วนเรียบคั่นด้วยเส้น ไม่ซ้อนการ์ด
-  const boxSx = flat ? { py: 1.25 } : cardSx;
+export default function ContractValuePanel({ contract: c, canEdit = false, onPatch, onClose }) {
+  const asDialog = Boolean(onClose);
   const gid = c?.key;
   const jobValue = Number(c?.jobValue);
   const hasValue = c?.jobValue !== null && c?.jobValue !== undefined && c?.jobValue !== "" && Number.isFinite(jobValue);
@@ -49,20 +56,22 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
   const files = allFiles.filter((f) => !f.docType || f.docType === "quotation");
   const rounds = Number(c?.visitCount) || 0;
   const parts = hasValue && jobValue > 0 ? vatParts(jobValue, vat === true) : null;
-  const perRound = hasValue && rounds > 1 ? perRoundAmount(jobValue, rounds, 1) : null;
+  const perRound = !c?.bundle && hasValue && rounds > 1 ? perRoundAmount(jobValue, rounds, 1) : null;
 
   const [busy, setBusy] = useState(""); // vat | upload | scan | apply | del:<id>
   const [ai, setAi] = useState({ enabled: false, result: null, error: "" });
-  // ✅ (10 พ.ย. 2569 ผู้ใช้: "ไม่สามารถกรอกราคางานได้") ใส่/แก้มูลค่าสัญญาได้ในกล่องนี้เลย
-  const [valEdit, setValEdit] = useState(null); // null = ไม่ได้แก้ · string = ข้อความในช่อง
-  const valNum = valEdit === null ? null : Number(String(valEdit).replace(/[,\s฿]/g, ""));
-  const valBad = valEdit !== null && String(valEdit).trim() !== "" && !(Number.isFinite(valNum) && valNum >= 0);
-  const saveValue = async () => {
-    if (valBad) return;
-    const v = String(valEdit).trim() === "" ? null : valNum;
-    if ((v === null && !hasValue) || v === jobValue) { setValEdit(null); return; }
-    if (await save({ jobValue: v }, "value")) setValEdit(null);
-  };
+  // โหมดหน้าต่าง: ร่างในฟอร์ม — ยังไม่บันทึกจนกดปุ่ม
+  const [draft, setDraft] = useState(() => ({ val: hasValue ? String(jobValue) : "", vat: vat === true || vat === false ? vat : null }));
+  const moneyRef = useRef(null);
+  const caretRef = useRef(null); // จำนวนตัวเลขที่อยู่ก่อนเคอร์เซอร์ — ใส่จุลภาคแล้วเคอร์เซอร์ต้องอยู่หลังตัวเดิม
+  useLayoutEffect(() => {
+    const el = moneyRef.current;
+    if (!el || caretRef.current === null) return;
+    let left = caretRef.current, at = 0;
+    while (left > 0 && at < el.value.length) { if (el.value[at] !== ",") left -= 1; at += 1; }
+    caretRef.current = null;
+    el.setSelectionRange(at, at);
+  }, [draft.val]);
   const fileRef = useRef(null);
   useEffect(() => {
     let alive = true;
@@ -82,13 +91,6 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
     } finally { setBusy(""); }
   };
 
-  const onPickVat = (_, v) => {
-    if (v === null || busy) return;
-    const next = v === "1";
-    if (next === vat) return;
-    save({ jobValueVatIncluded: next }, "vat");
-  };
-
   const onUpload = async (e) => {
     const list = [...(e.target.files || [])];
     e.target.value = "";
@@ -96,7 +98,10 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
     setBusy("upload");
     const added = [];
     try {
-      for (const f of list) added.push(await EventService.UploadContractQuotationFile(gid, f, "quotation"));
+      for (const f of list) {
+        const entry = await EventService.UploadContractQuotationFile(gid, f, "quotation");
+        if (entry) added.push({ ...entry, ownerKey: gid });
+      }
     } catch (err) {
       Swal.fire({ icon: "error", title: "แนบไฟล์ไม่สำเร็จ", text: errMsg(err, "ลองใหม่อีกครั้ง") });
     } finally {
@@ -110,7 +115,7 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
   const removeFile = async (f) => {
     setBusy(`del:${f._id}`);
     try {
-      await EventService.DeleteContractQuotationFile(gid, f._id);
+      await EventService.DeleteContractQuotationFile(f.ownerKey || gid, f._id);
       onPatch?.({ contractQuotationFiles: allFiles.filter((x) => String(x._id) !== String(f._id)) });
     } catch (err) {
       Swal.fire({ icon: "error", title: "ลบไม่สำเร็จ", text: errMsg(err, "ลองใหม่อีกครั้ง") });
@@ -121,7 +126,7 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
     setBusy("scan");
     setAi((s) => ({ ...s, result: null, error: "" }));
     try {
-      const r = await EventService.ScanContractValue(gid);
+      const r = await EventService.ScanContractValue(allFiles.find(scannable)?.ownerKey || gid);
       setAi((s) => ({ ...s, result: r, error: r?.found ? "" : `AI ยังหายอดที่ชัดเจนไม่เจอ${r?.note ? ` — ${r.note}` : ""}` }));
     } catch (err) {
       setAi((s) => ({ ...s, error: errMsg(err, "AI อ่านไฟล์ไม่สำเร็จ") }));
@@ -132,120 +137,19 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
     const r = ai.result;
     if (!r) return;
     const amount = useGross ? r.grandTotal : r.amountBeforeVat;
+    if (asDialog) { setDraft({ val: String(amount), vat: useGross }); setAi((s) => ({ ...s, result: null })); return; } // ใส่ในฟอร์มให้ตรวจก่อนบันทึก
     if (await save({ jobValue: amount, jobValueVatIncluded: useGross }, "apply")) setAi((s) => ({ ...s, result: null }));
   };
 
-  const canScan = canEdit && ai.enabled && allFiles.some((f) => f.docType !== "other" && (isPdf(f) || isImg(f)));
+  const canScan = canEdit && ai.enabled && allFiles.some(scannable);
   const aiSrc = ai.result?.found ? [KIND[ai.result.docType] || "เอกสาร", ai.result.docNo].filter(Boolean).join(" ") : "";
   const vatSet = vat === true || vat === false;
   const pickFile = () => fileRef.current?.click();
 
-  // 🔁 (10 พ.ย. 2569 ผู้ใช้: "ทำให้ดูสวยงามและดูง่ายกว่านี้ ให้กระชับเข้าใจง่าย และเข้าธีม")
-  //    2 กล่อง: มูลค่าสัญญา (ยอด · เลือก VAT · สรุปยอด) / ใบเสนอราคา (ไฟล์ · AI) — ตัวหนังสือน้อย อ่านจบในทีเดียว
-  return (
-    <Box onClick={(e) => e.stopPropagation()} sx={{ display: "flex", flexDirection: "column", gap: flat ? 0 : 1.5 }}>
-      {canEdit && <input ref={fileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={onUpload} />}
-
-      {/* ── มูลค่าสัญญา ── */}
-      {/* 🔁 (10 พ.ย. 2569 ผู้ใช้: "การจัดวางและใช้สีดูไม่เหมาะสม ทำให้ดูสับสน สังเกตยาก")
-            ยอด + ป้ายสถานะ VAT อยู่หัวการ์ด · คำถามชัดๆ "ยอดนี้รวม VAT แล้วหรือยัง?" · ตัวเลือกเป็นการ์ดมีวงกลมเลือก
-            (เลือกแล้ว = กรอบฟ้าเข้ม) แต่ละตัวเลือกบอกยอดอีกฝั่งให้เห็นก่อนเลือก · สรุป 3 ช่อง · ยอดต่อครั้งแยกแถบของตัวเอง */}
-      <Box sx={boxSx}>
-        <Stack direction="row" alignItems="center" justifyContent="space-between">
-          <Typography sx={labelSx}>มูลค่าสัญญา</Typography>
-          {canEdit && valEdit === null && (
-            <Button size="small" onClick={() => setValEdit(hasValue ? String(jobValue) : "")} disabled={Boolean(busy)} startIcon={<Edit sx={{ fontSize: 15 }} />}
-              sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.sm, borderRadius: 2, color: C.blue, minWidth: 0, py: 0.25 }}>
-              {hasValue ? "แก้มูลค่า" : "ใส่มูลค่า"}
-            </Button>
-          )}
-        </Stack>
-        {valEdit !== null ? (
-          <Stack direction="row" gap={0.75} alignItems="flex-start" sx={{ mt: 0.75 }}>
-            <TextField autoFocus size="small" fullWidth value={valEdit} onChange={(e) => setValEdit(e.target.value)} error={valBad}
-              placeholder="เช่น 120,000" helperText={valBad ? "ใส่เป็นตัวเลข 0 ขึ้นไป" : "มูลค่าทั้งสัญญา (ทุกครั้งรวมกัน)"}
-              onKeyDown={(e) => { if (e.key === "Enter") saveValue(); if (e.key === "Escape") setValEdit(null); }}
-              inputProps={{ inputMode: "decimal", autoComplete: "off" }}
-              InputProps={{ startAdornment: <InputAdornment position="start">฿</InputAdornment> }}
-              sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, fontSize: FS.lg, fontWeight: FW.semi, bgcolor: C.white } }} />
-            <Button variant="contained" disableElevation onClick={saveValue} disabled={valBad || Boolean(busy)}
-              sx={{ height: 40, borderRadius: 2, textTransform: "none", fontWeight: FW.semi, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark }, flexShrink: 0 }}>
-              {busy === "value" ? <CircularProgress size={16} sx={{ color: C.white }} /> : "บันทึก"}
-            </Button>
-            <Button onClick={() => setValEdit(null)} disabled={Boolean(busy)} sx={{ height: 40, textTransform: "none", color: C.muted, minWidth: 0, flexShrink: 0 }}>ยกเลิก</Button>
-          </Stack>
-        ) : (
-        <Stack direction="row" alignItems="center" gap={1} flexWrap="wrap" sx={{ mt: 0.25 }}>
-          <Typography onClick={canEdit && !hasValue ? () => setValEdit("") : undefined}
-            sx={{ fontSize: hasValue ? "1.6rem" : FS.xl, fontWeight: FW.bold, lineHeight: 1.25, color: hasValue ? C.ink : canEdit ? C.blue : C.amberDark, fontVariantNumeric: "tabular-nums", letterSpacing: "-0.01em", cursor: canEdit && !hasValue ? "pointer" : "default" }}>
-            {hasValue ? `฿${fmt(jobValue)}` : canEdit ? "+ ใส่มูลค่าสัญญา" : "ยังไม่ระบุมูลค่า"}
-          </Typography>
-          {hasValue && !vatSet && (
-            <Box component="span" sx={{ px: 1, py: 0.25, borderRadius: 999, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: C.amberTint, color: C.amberDark }}>
-              ยังไม่ระบุ VAT
-            </Box>
-          )}
-        </Stack>
-        )}
-
-        {/* 🔁 (7 ธ.ค. 2569 ผู้ใช้: "การจัดวางยังดูรกๆ ไม่สวย") เลือก VAT แล้ว = สวิตช์เล็ก 2 ปุ่มบรรทัดเดียว (เปลี่ยนได้)
-            ยังไม่เลือก = การ์ดตัวเลือกใหญ่ + คำเตือน (ต้องตัดสินใจ) — ไม่ให้การ์ดใหญ่กินที่ทุกครั้งที่เปิดดู */}
-        {vatSet ? (
-          <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1.25 }}>
-            <Typography sx={{ fontSize: FS.sm, color: C.muted, flexShrink: 0 }}>ยอดนี้</Typography>
-            <Stack direction="row" sx={{ p: "3px", borderRadius: "10px", bgcolor: C.fill, flex: 1, minWidth: 0 }}>
-              {[[false, "ยังไม่รวม VAT", "0"], [true, "รวม VAT 7% แล้ว", "1"]].map(([v, t, code]) => {
-                const on = vat === v;
-                return (
-                  <ButtonBase key={code} disabled={!canEdit || Boolean(busy) || on} onClick={() => onPickVat(null, code)}
-                    sx={{ flex: 1, minWidth: 0, height: 32, borderRadius: "8px", fontFamily: "inherit", fontSize: FS.sm, fontWeight: on ? FW.bold : FW.medium,
-                      color: on ? C.blueDark : C.muted, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 2px rgba(15,23,42,.12)" : "none", whiteSpace: "nowrap" }}>
-                    {busy === "vat" && !on ? <CircularProgress size={14} /> : t}
-                  </ButtonBase>
-                );
-              })}
-            </Stack>
-          </Stack>
-        ) : (
-        <>
-        <Typography sx={{ mt: 1.75, mb: 0.75, fontSize: FS.sm, fontWeight: FW.semi, color: C.text }}>ยอดนี้รวม VAT แล้วหรือยัง?</Typography>
-        <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 1 }}>
-          <VatOption selected={vat === false} busy={busy === "vat" && vat !== false} disabled={!canEdit || Boolean(busy)}
-            title="ยังไม่รวม VAT" sub={hasValue && jobValue > 0 ? `+VAT = ฿${fmt2(vatParts(jobValue, false).gross)}` : "ยอด Net"}
-            onClick={() => onPickVat(null, "0")} />
-          <VatOption selected={vat === true} busy={busy === "vat" && vat !== true} disabled={!canEdit || Boolean(busy)}
-            title="รวม VAT 7% แล้ว" sub={hasValue && jobValue > 0 ? `ก่อน VAT ฿${fmt2(vatParts(jobValue, true).net)}` : "ยอดรวมภาษี"}
-            onClick={() => onPickVat(null, "1")} />
-        </Box>
-        <Typography sx={{ mt: 0.9, px: 1.25, py: 0.75, borderRadius: 2, bgcolor: C.amberSoft, borderLeft: `3px solid ${C.amber}`, fontSize: FS.xs, color: C.amberDark, lineHeight: 1.45 }}>
-          {canEdit ? "กรุณาเลือก — ระหว่างนี้งานแต่ละครั้งคิดเป็นยอดก่อน VAT" : "ยังไม่ได้ระบุ — งานแต่ละครั้งคิดเป็นยอดก่อน VAT"}
-        </Typography>
-        </>
-        )}
-
-        {parts && vatSet && (
-          <Box sx={{ mt: 1.5, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", borderRadius: 2, bgcolor: C.surface, border: `1px solid ${C.fill}`, overflow: "hidden" }}>
-            <Stat label="ก่อน VAT" value={`฿${fmt2(parts.net)}`} />
-            <Stat label="VAT 7%" value={`฿${fmt2(parts.vat)}`} divider />
-            <Stat label="รวมทั้งสิ้น" value={`฿${fmt2(parts.gross)}`} strong divider />
-          </Box>
-        )}
-        {perRound !== null && (
-          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mt: 1, px: 1.25, py: 0.9, borderRadius: 2, bgcolor: C.blueSoft }}>
-            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.blueDark }}>มูลค่างานต่อครั้ง · {rounds} ครั้ง</Typography>
-            <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.blueDark, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-              ≈ ฿{fmt(perRound)}
-              <Box component="span" sx={{ ml: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.blue }}>{vat === true ? "รวม VAT" : "ก่อน VAT"}</Box>
-            </Typography>
-          </Stack>
-        )}
-        <Typography sx={{ mt: 1, fontSize: FS.micro, color: C.faint }}>งานทุกครั้งของสัญญานี้คิด VAT ตามที่เลือกนี้</Typography>
-      </Box>
-
-      {/* ── ใบเสนอราคา ── */}
-      <Box sx={flat ? { ...boxSx, borderTop: `1px solid ${C.fill}` } : boxSx}>
+  const quoteSection = (
+      <Box sx={asDialog ? { mt: 2.5, pt: 2, borderTop: `1px solid ${C.line}` } : { mt: 1.25, pt: 1, borderTop: `1px solid ${C.fill}` }}>
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
-          <Typography sx={labelSx}>ใบเสนอราคา{files.length ? ` (${files.length})` : ""}</Typography>
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text }}>ใบเสนอราคา{files.length ? ` (${files.length})` : ""}</Typography>
           {canEdit && files.length > 0 && (
             <Button size="small" onClick={pickFile} disabled={Boolean(busy)}
               startIcon={busy === "upload" ? <CircularProgress size={13} /> : <Add sx={{ fontSize: 16 }} />}
@@ -264,7 +168,7 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
               {busy === "upload" ? <CircularProgress size={16} /> : <UploadFile sx={{ fontSize: 20 }} />}
             </Box>
             <Box sx={{ minWidth: 0 }}>
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{busy === "upload" ? "กำลังแนบ…" : "แนบใบเสนอราคา"}</Typography>
+              <Typography sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.text }}>{busy === "upload" ? "กำลังแนบ…" : "แนบใบเสนอราคา"}</Typography>
               <Typography sx={{ fontSize: FS.micro, color: C.muted }}>PDF หรือรูปภาพ · แนบแล้วให้ AI อ่านยอดได้</Typography>
             </Box>
           </Box>
@@ -309,33 +213,109 @@ export default function ContractValuePanel({ contract: c, canEdit = false, onPat
           </Box>
         )}
       </Box>
+  );
 
+  // สรุปยอดชุดเดียว ใช้ทั้งในหน้าต่างและในหน้ารายละเอียด
+  const sumRow = (t, v, strong, line = strong) => (
+    <Stack key={t} direction="row" justifyContent="space-between" alignItems="baseline" sx={{ py: 0.4, ...(line ? { mt: 0.6, pt: 1, borderTop: `1px solid ${C.line}` } : {}) }}>
+      <Typography sx={{ fontSize: strong ? FS.md : FS.sm, fontWeight: strong ? FW.semi : FW.regular, color: strong ? C.text : C.sub }}>{t}</Typography>
+      <Typography sx={{ fontSize: strong ? FS.xl : FS.md, fontWeight: strong ? FW.semi : FW.medium, color: strong ? C.blueDark : C.text, fontVariantNumeric: "tabular-nums" }}>฿{fmt2(v)}</Typography>
+    </Stack>
+  );
+  const sumRows = (p) => [sumRow("ก่อน VAT", p.net), sumRow("VAT 7%", p.vat), sumRow("รวมทั้งสิ้น", p.gross, true)];
+  const eachText = (v, gross) => <Typography sx={{ mt: 0.25, textAlign: "right", fontSize: FS.sm, color: C.muted, fontVariantNumeric: "tabular-nums" }}>เฉลี่ยครั้งละ ฿{fmt(v)} {gross === true ? "รวม VAT" : "ก่อน VAT"}</Typography>;
+
+  if (asDialog) {
+    const text = draft.val.trim();
+    const n = text === "" ? null : Number(text);
+    const bad = n !== null && !(Number.isFinite(n) && n >= 0);
+    const valChanged = !bad && n !== (hasValue ? jobValue : null);
+    const vatChanged = draft.vat !== null && draft.vat !== vat;
+    const dirty = valChanged || vatChanged;
+    const sum = !bad && n > 0 && draft.vat !== null ? vatParts(n, draft.vat) : null;
+    const each = !c.bundle && !bad && n > 0 && rounds > 1 ? perRoundAmount(n, rounds, 1) : null;
+    const submit = async () => {
+      if (bad || busy) return;
+      if (!dirty) { onClose(); return; }
+      if (valChanged && n === null) {
+        const r = await Swal.fire({ icon: "warning", title: "ลบมูลค่าสัญญานี้?", text: `มูลค่าเดิม ฿${fmt(jobValue)} จะหายไป`, showCancelButton: true, confirmButtonText: "ลบมูลค่า", cancelButtonText: "ไม่ลบ" });
+        if (!r.isConfirmed) return;
+      }
+      if (await save({ ...(valChanged ? { jobValue: n } : {}), ...(vatChanged ? { jobValueVatIncluded: draft.vat } : {}) }, "value")) onClose();
+    };
+    return (
+      <>
+        <DialogContent sx={{ px: 3, pb: 2.5 }}>
+          {canEdit && <input ref={fileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={onUpload} />}
+          <Stack direction="row" alignItems="baseline" justifyContent="space-between" sx={{ pt: 2.5, mb: 0.75 }}>
+            <Typography component="label" htmlFor="contract-value" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink }}>มูลค่าทั้งสัญญา</Typography>
+            {(c.bundle || rounds > 1) && <Typography noWrap sx={{ ml: 1, fontSize: FS.sm, color: C.muted }}>{c.bundle ? `รวม ${c.bundle.systems.map((x) => x.system).filter(Boolean).join(" + ")}` : `รวมทั้ง ${rounds} ครั้ง`}</Typography>}
+          </Stack>
+          <TextField id="contract-value" fullWidth autoFocus={canEdit && !hasValue} disabled={!canEdit || Boolean(busy)} error={bad} helperText={bad ? "ใส่เป็นตัวเลข 0 ขึ้นไป" : undefined}
+            placeholder="0" value={groupMoney(draft.val)} inputRef={moneyRef}
+            onChange={(e) => {
+              const { value, selectionStart } = e.target;
+              caretRef.current = value.slice(0, selectionStart ?? value.length).replace(/[^\d.]/g, "").length;
+              const v = cleanMoney(value);
+              setDraft((d) => ({ ...d, val: v }));
+            }}
+            onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
+            inputProps={{ inputMode: "decimal", autoComplete: "off" }}
+            InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontSize: FS.xxl, fontWeight: FW.semi, color: C.muted }}>฿</Box></InputAdornment> }}
+            sx={{ "& .MuiOutlinedInput-root": { height: 54, borderRadius: 2.5, bgcolor: C.white, fontSize: FS.display, fontWeight: FW.bold }, "& input": { fontVariantNumeric: "tabular-nums" }, "& input::placeholder": { color: C.faint, opacity: 1 } }} />
+
+          <Typography id="contract-vat" sx={{ mt: 2, mb: 0.75, fontSize: FS.sm, fontWeight: FW.semi, color: C.ink }}>
+            ยอดนี้รวม VAT แล้วหรือยัง{draft.vat === null && <Box component="span" sx={{ fontWeight: FW.medium, color: C.amberDark }}> · ยังไม่เลือก</Box>}
+          </Typography>
+          <Stack direction="row" role="radiogroup" aria-labelledby="contract-vat" sx={{ p: "4px", borderRadius: 2.5, bgcolor: C.fill }}>
+            {[[false, "ยังไม่รวม VAT"], [true, "รวม VAT 7% แล้ว"]].map(([v, t]) => {
+              const on = draft.vat === v;
+              return (
+                <ButtonBase key={t} role="radio" aria-checked={on} disabled={!canEdit || Boolean(busy)} onClick={() => setDraft((d) => ({ ...d, vat: v }))}
+                  sx={{ flex: 1, height: 38, borderRadius: 2, fontFamily: "inherit", fontSize: FS.base, fontWeight: on ? FW.bold : FW.medium, whiteSpace: "nowrap",
+                    color: on ? C.blueDark : C.sub, bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 3px rgba(15,23,42,.16)" : "none" }}>
+                  {t}
+                </ButtonBase>
+              );
+            })}
+          </Stack>
+
+          {sum && (
+            <Box sx={{ mt: 2 }}>
+              {sumRows(sum)}
+              {each !== null && eachText(each, draft.vat)}
+            </Box>
+          )}
+          {quoteSection}
+        </DialogContent>
+        <DialogActions sx={{ px: 3, py: 1.5, borderTop: `1px solid ${C.line}` }}>
+          <Button onClick={onClose} disabled={busy === "value"} sx={{ height: 40, px: 2, textTransform: "none", fontWeight: FW.semi, color: C.sub, borderRadius: 2.5 }}>{dirty ? "ยกเลิก" : "ปิด"}</Button>
+          {canEdit && (
+            <Button variant="contained" disableElevation onClick={submit} disabled={!dirty || bad || Boolean(busy)}
+              sx={{ height: 40, minWidth: 120, textTransform: "none", fontWeight: FW.semi, borderRadius: 2.5, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
+              {busy === "value" ? <CircularProgress size={18} sx={{ color: C.white }} /> : "บันทึก"}
+            </Button>
+          )}
+        </DialogActions>
+      </>
+    );
+  }
+
+  // ฝังในหน้ารายละเอียด: อ่านอย่างเดียว · แก้ = หน้าต่าง "มูลค่าสัญญา" เดียวกับในตาราง (ปุ่มที่หัวหมวด)
+  // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ปรับหน้ามือถือให้สอดคล้อง … ยังดูรกๆ") เดิมมีช่องแก้ + สวิตช์ VAT + กล่อง 3 ช่องซ้อนกัน
+  return (
+    <Box onClick={(e) => e.stopPropagation()}>
+      {canEdit && <input ref={fileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={onUpload} />}
+      {!parts ? (
+        <Typography sx={{ py: 0.5, fontSize: FS.base, color: C.amberDark }}>ยังไม่ระบุมูลค่าสัญญา</Typography>
+      ) : vatSet ? sumRows(parts) : (
+        <>
+          {sumRow("มูลค่าทั้งสัญญา", jobValue, true, false)}
+          <Typography sx={{ fontSize: FS.xs, color: C.amberDark, lineHeight: 1.5 }}>ยังไม่ระบุว่ารวม VAT หรือยัง — ระหว่างนี้คิดเป็นยอดก่อน VAT</Typography>
+        </>
+      )}
+      {perRound !== null && eachText(perRound, vat)}
+      {quoteSection}
     </Box>
   );
 }
-
-const cardSx = { p: 1.5, borderRadius: 3, bgcolor: C.white, border: `1px solid ${C.line}`, boxShadow: "0 1px 2px rgba(15,23,42,.04)" };
-const labelSx = { fontSize: FS.sm, fontWeight: FW.semi, color: C.text };
-
-const Stat = ({ label, value, strong = false, divider = false }) => (
-  <Box sx={{ px: 1, py: 0.9, textAlign: "center", minWidth: 0, ...(divider ? { borderLeft: `1px solid ${C.fill}` } : {}), ...(strong ? { bgcolor: C.white } : {}) }}>
-    <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: C.muted }}>{label}</Typography>
-    <Typography noWrap sx={{ fontSize: strong ? FS.base : FS.sm, fontWeight: strong ? FW.bold : FW.semi, color: strong ? C.ink : C.text, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
-  </Box>
-);
-
-const VatOption = ({ selected, title, sub, onClick, disabled, busy }) => (
-  <Box component="button" type="button" onClick={onClick} disabled={disabled} aria-pressed={selected}
-    sx={{ display: "flex", alignItems: "flex-start", gap: 0.9, p: 1.1, borderRadius: 2.5, textAlign: "left", font: "inherit", cursor: disabled ? "default" : "pointer",
-      border: "1.5px solid", borderColor: selected ? C.blue : C.line, bgcolor: selected ? C.blueSoft : C.white,
-      boxShadow: selected ? "0 0 0 3px rgba(37,99,235,.12)" : "none", transition: "border-color .15s, background-color .15s",
-      "&:hover:not(:disabled)": { borderColor: selected ? C.blue : C.blueMid }, "&:disabled": { opacity: selected ? 1 : 0.75 } }}>
-    {busy ? <CircularProgress size={18} sx={{ mt: 0.15, flexShrink: 0 }} />
-      : selected ? <RadioOn sx={{ fontSize: 20, color: C.blue, flexShrink: 0 }} />
-        : <RadioOff sx={{ fontSize: 20, color: C.lineStrong, flexShrink: 0 }} />}
-    <Box sx={{ minWidth: 0 }}>
-      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, lineHeight: 1.3, color: selected ? C.blueDark : C.ink }}>{title}</Typography>
-      <Typography sx={{ fontSize: FS.micro, lineHeight: 1.35, color: C.muted, fontVariantNumeric: "tabular-nums", mt: 0.2 }}>{sub}</Typography>
-    </Box>
-  </Box>
-);

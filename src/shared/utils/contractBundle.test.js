@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { annotateBundles, keepBundlesTogether, bundleKeyOf, validateSystemLines, perYearOf, bundleSystemsText, bundleTagOf, prepareContractChoices } from "./contractBundle";
-import { contractCompleteness, isNewContract } from "./contractOverdue";
+import { annotateBundles, keepBundlesTogether, bundleKeyOf, validateSystemLines, perYearOf, bundleSystemsText, bundleTagOf, prepareContractChoices, contractValueOf, sumContractValue, fileHomeOf } from "./contractBundle";
+import { contractAddedAt, contractCompleteness, isNewContract } from "./contractOverdue";
 
 const row = (key, extra = {}) => ({ key, isRealContract: true, contractBundleId: "", system: "", visits: [], ...extra });
 
@@ -76,11 +76,61 @@ describe("contractBundle", () => {
     expect(bundleTagOf({ bundleIndex: 3, bundleSize: 7 })).toBe("ระบบที่ 3 จาก 7");
   });
 
+  it("เพิ่มระบบเข้าสัญญาเดิม = ทั้งสัญญาขึ้น 'ใหม่' และเรียงด้วยวันเดียวกันทุกระบบ", () => {
+    const now = Date.UTC(2026, 11, 22);
+    const day = 86400000;
+    const rows = annotateBundles([
+      row("B", { system: "Fire Alarm", contractBundleId: "B", createdAt: now - 60 * day }),
+      row("b2", { system: "CCTV", contractBundleId: "B", createdAt: now - 2 * day }),
+      row("x", { system: "Lone", createdAt: now - 60 * day }),
+    ]);
+    expect(rows.map((c) => isNewContract(c, now))).toEqual([true, true, false]);
+    expect(contractAddedAt(rows[0])).toBe(contractAddedAt(rows[1]));
+    expect(rows[0].bundle.addedSystem).toBe("CCTV");
+  });
+
   it("isNewContract = real contract added within 7 days", () => {
     const now = Date.UTC(2026, 11, 22);
     expect(isNewContract({ isRealContract: true, createdAt: now - 2 * 86400000 }, now)).toBe(true);
     expect(isNewContract({ isRealContract: true, createdAt: now - 8 * 86400000 }, now)).toBe(false);
     expect(isNewContract({ isRealContract: false, createdAt: now }, now)).toBe(false);
     expect(isNewContract({ isRealContract: true }, now)).toBe(false);
+  });
+});
+
+describe("มูลค่าเป็นของทั้งสัญญา ไม่ใช่ของระบบใดระบบหนึ่ง", () => {
+  const row = (key, x) => ({ key, isRealContract: true, system: key, visitCount: 12, ...x });
+  const make = () => annotateBundles([
+    row("fa", { contractBundleId: "B", jobValue: 50000, jobValueVatIncluded: false }),
+    row("cctv", { contractBundleId: "B", jobValue: null }),
+    row("solo", { jobValue: 2000 }),
+    row("none", { jobValue: "" }),
+  ]);
+  it("ทุกระบบแสดงมูลค่าและ VAT เดียวกัน", () => {
+    const [fa, cctv, solo, none] = make();
+    expect([fa, cctv].map(contractValueOf)).toEqual([50000, 50000]);
+    expect(cctv.bundle.vat).toBe(false);
+    expect(contractValueOf(solo)).toBe(2000);
+    expect(contractValueOf(none)).toBeNull();
+  });
+  it("ยอดรวมนับสัญญาละครั้ง — กรองเหลือระบบรองก็ยังได้มูลค่าสัญญา", () => {
+    const rows = make();
+    expect(sumContractValue(rows)).toEqual({ total: 52000, filledCount: 2, missingCount: 1, rowCount: 3 });
+    expect(sumContractValue([rows[1]])).toEqual({ total: 50000, filledCount: 1, missingCount: 0, rowCount: 1 });
+  });
+});
+
+describe("ไฟล์แนบ/สัญญาฉบับเซ็นใช้ร่วมกันทั้งสัญญา", () => {
+  const row = (key, files) => ({ key, isRealContract: true, contractBundleId: "B", system: key, contractQuotationFiles: files });
+  it("ทุกระบบเห็นไฟล์ครบเหมือนกัน ไม่ซ้ำ และจำระบบที่เก็บไฟล์จริงไว้ลบ", () => {
+    const [a, b] = annotateBundles([row("fa", [{ _id: "1", docType: "contract" }]), row("cctv", [{ _id: "2", docType: "po" }, { _id: "1", docType: "contract" }])]);
+    expect(a.contractQuotationFiles.map((f) => [f._id, f.ownerKey]).sort()).toEqual([["1", a.bundle.mainKey], ["2", "cctv"]].sort());
+    expect(b.contractQuotationFiles).toEqual(a.contractQuotationFiles);
+    expect([fileHomeOf(a), fileHomeOf(b), fileHomeOf({ key: "solo" })]).toEqual([a.bundle.mainKey, a.bundle.mainKey, "solo"]);
+  });
+  it("สัญญาระบบเดียวไม่ถูกแตะ", () => {
+    const files = [{ _id: "1" }];
+    const [c] = annotateBundles([{ key: "s", isRealContract: true, contractQuotationFiles: files }]);
+    expect(c.contractQuotationFiles).toBe(files);
   });
 });

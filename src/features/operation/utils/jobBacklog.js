@@ -89,6 +89,21 @@ export function buildBacklog(events, visits, user, now = new Date()) {
 }
 
 /**
+ * แยกบันทึกช่างของงานเป็น "เรื่องที่ติด" ให้แต่ละคนอยู่กลุ่มเดียว ไม่ซ้ำกัน
+ * notes = ออกงานแล้วและมีเรื่องต้องรู้ (ยังไม่จบ / แจ้งปัญหาไว้ / สรุปของงานที่รอตรวจ) · missing = วันก่อนเข้าแล้วไม่ลงออก · working = เข้างานวันนี้ยังไม่ออก
+ */
+export function splitReports(job, now = new Date()) {
+  const today = day(now);
+  const open = job.reports.filter(r => !r.checkOut?.at);
+  return {
+    notes: job.reports.filter(({ checkOut: o }) => o?.at && (["continue", "waiting_parts"].includes(o.result) || o.issues || o.partsNeeded || o.solution
+      || (o.summary && job.flags.includes("review")))),
+    missing: open.filter(r => day(r.checkIn.at).isBefore(today)),
+    working: open.filter(r => !day(r.checkIn.at).isBefore(today)),
+  };
+}
+
+/**
  * รวมงานของผู้รับผิดชอบคนเดียวกันไว้ด้วยกัน — ลำดับคนตามงานที่ค้างนานสุดของแต่ละคน · ยังไม่มอบหมายไว้ท้าย
  * ✅ (19 ธ.ค. 2569 ผู้ใช้: "ให้แบ่งหมวดไปเลย ว่าใครรับผิดชอบ" · "เหมือนแบบนี้ แต่ให้หัวข้อเป็นผู้รับผิดชอบ")
  */

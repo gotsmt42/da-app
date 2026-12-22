@@ -54,7 +54,7 @@ import {
 } from "@mui/material";
 
 // MUI Icons
-import { SearchRounded as Search, FilterListRounded as FilterList, ClearRounded as Clear, TableChartRounded as TableChart, ChevronRightRounded as ChevronRight, ViewListRounded as ViewList, UploadRounded as Upload, DownloadRounded as Download, DeleteRounded as Delete, VisibilityRounded as Visibility, CloseRounded as Close, CheckCircleRounded as CheckCircle, PendingActionsRounded as PendingActions, BuildRounded as Build, AssignmentRounded as Assignment, NotificationsRounded as Notifications, MoreVertRounded as MoreVert, CalendarMonthRounded as CalendarMonth, WarningRounded as Warning, TrendingUpRounded as TrendingUp, DescriptionRounded as Description, DateRangeRounded as DateRange, CloudUploadRounded as CloudUpload, InsertDriveFileRounded as InsertDriveFile, ImageRounded as Image, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, RefreshRounded as Refresh, ArrowUpwardRounded as ArrowUpward, ArrowDownwardRounded as ArrowDownward, CircleRounded as Circle, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, FolderOpenRounded as FolderOpen, AttachFileRounded as AttachFile, LoginRounded as Login, LogoutRounded as Logout, EditRounded as Edit, NoteAddRounded as NoteAdd, HistoryRounded as History, PersonRounded as Person, AccessTimeRounded as AccessTime, FiberManualRecordRounded as FiberManualRecord, TaskAltRounded as TaskAlt, HourglassTopRounded as HourglassTop, CancelRounded as Cancel, TodayRounded as Today, SendRounded as Send, ChatRounded as Chat, LinkRounded as LinkIcon, PrintRounded as Print, ShareRounded as Share, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn, AssignmentTurnedInRounded, EventAvailableRounded as EventAvailable, TuneRounded as Tune, RemoveCircleOutlineRounded as RemoveCircleOutline, NoteAltRounded as NoteAlt, LockRounded as Lock, GroupsRounded as Groups } from "@mui/icons-material";
+import { TuneRounded, SearchRounded as Search, FilterListRounded as FilterList, ClearRounded as Clear, TableChartRounded as TableChart, ChevronRightRounded as ChevronRight, ViewListRounded as ViewList, UploadRounded as Upload, DownloadRounded as Download, DeleteRounded as Delete, VisibilityRounded as Visibility, CloseRounded as Close, CheckCircleRounded as CheckCircle, PendingActionsRounded as PendingActions, BuildRounded as Build, AssignmentRounded as Assignment, NotificationsRounded as Notifications, MoreVertRounded as MoreVert, CalendarMonthRounded as CalendarMonth, WarningRounded as Warning, TrendingUpRounded as TrendingUp, DescriptionRounded as Description, DateRangeRounded as DateRange, CloudUploadRounded as CloudUpload, InsertDriveFileRounded as InsertDriveFile, ImageRounded as Image, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, RefreshRounded as Refresh, ArrowUpwardRounded as ArrowUpward, ArrowDownwardRounded as ArrowDownward, CircleRounded as Circle, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, FolderOpenRounded as FolderOpen, AttachFileRounded as AttachFile, LoginRounded as Login, LogoutRounded as Logout, EditRounded as Edit, NoteAddRounded as NoteAdd, HistoryRounded as History, PersonRounded as Person, AccessTimeRounded as AccessTime, FiberManualRecordRounded as FiberManualRecord, TaskAltRounded as TaskAlt, HourglassTopRounded as HourglassTop, CancelRounded as Cancel, TodayRounded as Today, SendRounded as Send, ChatRounded as Chat, LinkRounded as LinkIcon, PrintRounded as Print, ShareRounded as Share, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn, AssignmentTurnedInRounded, EventAvailableRounded as EventAvailable, TuneRounded as Tune, RemoveCircleOutlineRounded as RemoveCircleOutline, NoteAltRounded as NoteAlt, LockRounded as Lock, GroupsRounded as Groups } from "@mui/icons-material";
 
 // MUI Date Picker
 // ✅ ปฏิทิน พ.ศ. ของแอป — มีหน้าจอเลือกปี→เดือน→วัน ครบ (ดู ThaiDatePickerInner)
@@ -111,7 +111,7 @@ import ViewTiles from "@/shared/ui/ViewTiles";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import AppsIcon from "@mui/icons-material/AppsRounded";
 import SelectField, { SELECT_FIELD_SX, SELECT_MENU_PROPS } from "@/shared/ui/SelectField";
-import { MobileSearch, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
+import { MobileSearch, MobileStatusPills, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import WorkValueField from "@/shared/ui/WorkValueField";
 import { personValueOf, workersOfRows, jobTotalNet, jobWorkValueHit, jobWorkValueNet, vatLabel, visitValueKey, isWholeJobValue, sameWorkerName } from "@/shared/utils/workValue";
@@ -717,11 +717,11 @@ const JOB_SECTION_ORDER = ["pending", "overdue", "waiting", "working", "confirme
 const SectionHeader = ({ section, count }) => {
   const m = JOB_SECTIONS[section] || JOB_SECTIONS.other;
   return (
-    <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 2.5, mb: { xs: 1, sm: 1.25 }, px: { xs: 0.75, sm: 0.5 }, "&:first-of-type": { mt: 0.5 } }}>
+    <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 2.5, mb: { xs: 0.75, sm: 1.25 }, px: { xs: 0.75, sm: 0.5 }, "&:first-of-type": { mt: 0.5 } }}>
       <Box sx={{ display: { xs: "none", sm: "block" }, width: 10, height: 10, borderRadius: "50%", bgcolor: m.color, flexShrink: 0 }} />
-      <Typography sx={{ fontSize: { xs: FS.xl, sm: FS.lg }, fontWeight: { xs: FW.semi, sm: FW.bold }, color: C.ink, whiteSpace: "nowrap", flexShrink: 0 }}>{m.label}</Typography>
+      <Typography sx={{ fontSize: FS.lg, fontWeight: { xs: FW.semi, sm: FW.bold }, color: { xs: C.text, sm: C.ink }, whiteSpace: "nowrap", flexShrink: 0 }}>{m.label}</Typography>
       <Box component="span" sx={{ minWidth: { xs: 0, sm: 24 }, height: 22, px: { xs: 0, sm: 0.75 }, borderRadius: 99, display: "inline-grid", placeItems: "center",
-        fontSize: { xs: FS.lg, sm: FS.xs }, fontWeight: { xs: FW.semi, sm: FW.bold }, bgcolor: { xs: "transparent", sm: alpha(m.color, 0.12) }, color: m.color, flexShrink: 0 }}>{count}</Box>
+        fontSize: { xs: FS.md, sm: FS.xs }, fontWeight: { xs: FW.semi, sm: FW.bold }, bgcolor: { xs: "transparent", sm: alpha(m.color, 0.12) }, color: m.color, flexShrink: 0 }}>{count}</Box>
       {m.hint && (
         <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, color: C.muted, minWidth: 0 }}>{m.hint}</Typography>
       )}
@@ -1687,7 +1687,8 @@ const EventRowCard = ({
 
   // ✅ (20 ต.ค. 2569 ผู้ใช้: "รายละเอียดกดแล้วให้เด้งมาทับแทนเลื่อนลง ดูใช้งานยาก")
   //    มือถือ: กดการ์ดย่อ = เปิดรายละเอียดเต็มจอทับขึ้นมา (ปิดกลับมาที่เดิมในรายการ) · จอใหญ่กางในการ์ดเหมือนเดิม
-  const moreButton = canEdit ? (
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "เอาจุด more ออก หน้ามือถือ") ปุ่ม ⋮ มีเฉพาะในหน้ารายละเอียด — ในรายการใช้กดแช่การ์ด
+  const moreButton = canEdit && inlineDetails ? (
     <IconButton aria-label="จัดการงาน" onClick={(e) => { e.stopPropagation(); onMore?.(e.currentTarget, { sessions: groupSessions || [event] }, { inDetail: open }); }} sx={{ p: 0.75, mt: -0.5, mr: -0.75 }}>
       <MoreVert fontSize="small" />
     </IconButton>
@@ -1703,7 +1704,7 @@ const EventRowCard = ({
     // 🎨 (18 ธ.ค. 2569) การ์ดมือถือแบบใหม่: โครงการ → งานของใคร + สถานะ → คำขอปิดงาน (บอกครั้งเดียวในการ์ด)
     //    งานที่ค้างแล้วไม่ต้องบอกซ้ำว่า "เลยวันเข้างาน" อีกบรรทัด
     <JobCardPhone event={event} person={event.responsiblePerson} personSrc={avatarMap.get(event.responsiblePerson)} alert={closing ? null : alert}
-      statusLabel={closing ? "" : localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || C.muted} right={moreButton} note={alert ? null : checkLine} onOpen={() => setOpen(true)}
+      statusLabel={closing ? "" : localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || C.muted} note={alert ? null : checkLine} onOpen={() => setOpen(true)}
       footer={closing ? (
         <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${LINE}` }}>
           <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.sub, lineHeight: 1.45 }}>
@@ -2324,21 +2325,10 @@ const FilterPanel = ({
             </TextField>
     </>
   );
-  // ✅ มือถือ: อยู่ในแผ่นล่าง (เปิดจากปุ่มบนหัวเพจ) — ช่องค้นหา · เดือน · ช่องเลือก เรียงแนวตั้งเต็มความกว้าง
+  // ✅ มือถือ: อยู่ในแผ่นล่าง (เปิดจากปุ่มในช่องค้นหา) — เดือน · ช่องเลือก เรียงแนวตั้งเต็มความกว้าง
   if (inSheet) {
     return (
       <Stack gap={1.5}>
-        <TextField
-          placeholder="ค้นหา บริษัท, ไซต์, เลขเอกสาร..." size="small" value={search} fullWidth
-          onChange={(e) => onSearch(e.target.value)}
-          InputProps={{
-            startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 18, color: "text.disabled" }} /></InputAdornment>,
-            endAdornment: search ? (
-              <InputAdornment position="end"><IconButton size="small" onClick={() => onSearch("")}><Clear fontSize="small" /></IconButton></InputAdornment>
-            ) : null,
-            sx: { borderRadius: 2.5, bgcolor: C.surface },
-          }}
-        />
         <Stack direction="row" gap={1} alignItems="center">
           <Button size="small" variant={showAll ? "contained" : "outlined"} onClick={() => onToggleShowAll(true)}
             sx={{ flex: 1, borderRadius: 2.5, textTransform: "none", fontWeight: FW.semi, height: 40, boxShadow: "none" }}>
@@ -3147,7 +3137,6 @@ const Operation = () => {
   // ✅ (2 พ.ย. 2569 ผู้ใช้: "เพิ่มให้เลือกแสดงผู้ที่เข้างาน แยกกันอย่างละเอียดทุกคน") — "all" | "noteam" | ชื่อคน (หัวหน้าหรือลูกทีม)
   const [filterMember, setFilterMember] = useState("all");
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
-  const [headerMenuAnchor, setHeaderMenuAnchor] = useState(null);
   /**
    * ✅ ตัวเลขบนการ์ดสถานะนับตามตัวกรองที่ตั้งอยู่ (ผู้ใช้ขอ) — ค้นหา/เดือน/ประเภท/ระบบ/การเงิน/สถานะ/ทีม/ผู้รับผิดชอบ
    *    ยกเว้น "กลุ่มของการ์ดเอง" (ไม่งั้นทุกการ์ดจะเหลือเลขเดียวกับการ์ดที่เลือกอยู่) — ตัวเลขจึงบอกตรงๆ ว่า
@@ -3512,12 +3501,6 @@ const Operation = () => {
   }, [events, navType, setDetailJobId]);
   const rowActions = useRef(null);
   const openRowMenu = useCallback((anchor, job, opts) => rowActions.current?.open(anchor, job, opts), []);
-  // กดแช่การ์ด (มือถือ) = กดปุ่ม ⋮ ตัวแรกของการ์ด — เมนูเดียวกันทุกประการ ไม่ต้องรู้ว่าการ์ดเป็นงานเดี่ยวหรือกลุ่ม
-  const openCardMenu = useCallback((card) => {
-    // ⚠️ ไม่ใช้ :has() — WebView รุ่นเก่า (Chrome < 105) โยน error
-    const icon = card.querySelector('button[aria-label="จัดการงาน"]') || card.querySelector('svg[data-testid="MoreVertRoundedIcon"]')?.closest("button");
-    icon?.click();
-  }, []);
   // ฟังก์ชันที่ส่งให้ตารางต้อง "ตัวเดิม" ทุกครั้ง ไม่งั้น memo ไม่ได้ผล (ดู OperationTable)
   const assignResponsibleStable = useCallback((...args) => assignRef.current?.(...args), []);
 
@@ -4029,33 +4012,15 @@ const Operation = () => {
           ตัวเอง) กินความสูงเกือบ 150px ก่อนถึงเนื้อหา
           ✅ บังคับบรรทัดเดียวบนจอแคบ + ย่อปุ่มกลมเหลือ 34px ให้พอดีจอ 393px */}
       {/* 🔁 (4 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือดูไม่ค่อยคลีน ดูยาก การจัดวางยังไม่ลงตัว")
-          มือถือ: ตัดชื่อหน้า (ซ้ำกับแท็บด้านบน) → แถวเดียว ค้นหา · ตัวกรอง · ⋮ */}
+          มือถือ: ตัดชื่อหน้า (ซ้ำกับแท็บด้านบน) → แถวเดียว ค้นหา + ตัวกรองในช่อง (23 ธ.ค.: ตัด ⋮ — รีเฟรช/ส่งออกอยู่ท้ายแผ่นตัวกรอง) */}
       {isMobile ? (
         <Box sx={MOBILE_GUTTER}>
-        <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหางาน โครงการ เลข Job">
-          <IconButton aria-label="เมนูเพิ่มเติม" onClick={(e) => setHeaderMenuAnchor(e.currentTarget)} sx={{ width: 40, height: 40, flexShrink: 0, mr: -1 }}>
-            <MoreVert sx={{ fontSize: 21 }} />
-          </IconButton>
-              <Menu
-                anchorEl={headerMenuAnchor} open={Boolean(headerMenuAnchor)} onClose={() => setHeaderMenuAnchor(null)}
-                anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
-                slotProps={{ paper: { sx: { borderRadius: 2.5, minWidth: 210, mt: 0.5 } } }}
-              >
-                <MenuItem onClick={() => { setHeaderMenuAnchor(null); fetchEventsFromDB(); }}>
-                  <ListItemIcon><Refresh fontSize="small" /></ListItemIcon><ListItemText>รีเฟรชข้อมูล</ListItemText>
-                </MenuItem>
-                {!isNarrow && <MenuItem onClick={() => { setHeaderMenuAnchor(null); setViewMode(viewMode === "card" ? "table" : "card"); }}>
-                  <ListItemIcon>{viewMode === "card" ? <TableChart fontSize="small" /> : <ViewList fontSize="small" />}</ListItemIcon>
-                  <ListItemText>{viewMode === "card" ? "ดูแบบตาราง" : "ดูแบบการ์ด"}</ListItemText>
-                </MenuItem>}
-                {isAdminOrManager && (
-                  <MenuItem disabled={exporting || jobGroups.length === 0} onClick={() => { setHeaderMenuAnchor(null); handleExportExcel(); }}>
-                    <ListItemIcon><ExcelIcon /></ListItemIcon>
-                    <ListItemText>ส่งออก Excel</ListItemText>
-                  </MenuItem>
-                )}
-              </Menu>
-        </MobileSearch>
+        <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหางาน โครงการ เลข Job"
+          endSlot={!id && (
+            <IconButton aria-label={`ตัวกรอง${sheetFilterCount ? ` (ใช้อยู่ ${sheetFilterCount})` : ""}`} onClick={() => setMobileSheetOpen(true)} sx={{ flexShrink: 0, mr: -1, width: 40, height: 40, color: sheetFilterCount ? C.blue : C.sub }}>
+              <Badge badgeContent={sheetFilterCount} color="primary" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}><TuneRounded sx={{ fontSize: 21 }} /></Badge>
+            </IconButton>
+          )} />
         </Box>
       ) : (
       <PageHeader
@@ -4174,10 +4139,11 @@ const Operation = () => {
                   {/* ⚠️ ค้างงานอยู่ถัดจาก "ทั้งหมด" เสมอ — เห็นได้โดยไม่ต้องเลื่อนแถบ */}
                   {/* 🎨 (18 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวจัดให้ไม่รก ใช้ง่าย") 5 ช่องที่ใช้ทุกวัน เห็นครบไม่ต้องปัด · สถานะอื่นอยู่ในแผ่นตัวกรอง */}
                   <SegTabs onPage label="สถานะงาน" value={effectiveGroup} onChange={(v) => { setStatusGroup(v); setPage(1); }} sx={{ mb: 1.5 }} tabs={phoneTabs} />
-                  <MobileFilterRow count={sheetFilterCount} onOpen={() => setMobileSheetOpen(true)}>
+                  {/* 2 เม็ดกว้างเท่ากัน เต็มแนวการ์ด — ปุ่มตัวกรองย้ายเข้าไปในช่องค้นหา */}
+                  <Box sx={{ display: "flex", gap: 1, mb: 1, "& > .MuiButtonBase-root": { flex: "1 1 0", minWidth: 0, maxWidth: "none", justifyContent: "space-between", borderColor: C.line } }}>
                     {isAdminOrManager && activeTab !== 1 && responsibleOptions.total > 0 && personSelect}
                     <MobileFilterPill label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} on={!showAll && !!selectedDate} onClick={() => setMobileSheetOpen(true)} />
-                  </MobileFilterRow>
+                  </Box>
                 </Box>
               )}
               <Stack direction="row" gap={0.75} flexWrap="wrap" alignItems="center" sx={{ mb: 1.5, "&:empty": { display: "none" } }}>
@@ -4214,6 +4180,10 @@ const Operation = () => {
                     </Stack>
                   )}
                   <FilterPanel {...filterPanelProps} inSheet />
+                  <Stack direction="row" gap={1} sx={{ mt: 2, "& > button": { flex: 1, height: 40, borderRadius: 2.5, textTransform: "none", fontWeight: FW.medium, fontSize: FS.base, color: C.text, borderColor: C.line } }}>
+                    <Button variant="outlined" startIcon={<Refresh />} onClick={() => { setMobileSheetOpen(false); fetchEventsFromDB(); }}>รีเฟรชข้อมูล</Button>
+                    {isAdminOrManager && <Button variant="outlined" startIcon={<ExcelIcon />} disabled={exporting || jobGroups.length === 0} onClick={() => { setMobileSheetOpen(false); handleExportExcel(); }}>ส่งออก Excel</Button>}
+                  </Stack>
                 </Box>
                 <Button
                   fullWidth variant="contained" onClick={() => setMobileSheetOpen(false)}
@@ -4292,8 +4262,9 @@ const Operation = () => {
                   {showSection && <SectionHeader section={section} count={sectionCounts[section] || 0} />}
                   <Box
                     id={isHighlighted ? `job-card-${highlightJobId}` : undefined}
-                    // ✅ (22 ธ.ค. 2569 ผู้ใช้: "จอมือถือทำให้กดแช่ตามงานนั้นๆ เพื่อเปิด more ได้ด้วย") กดแช่การ์ด = กดปุ่ม ⋮ ของการ์ดนั้น
-                    {...(isMobile ? longPressProps(openCardMenu) : {})}
+                    // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "เอาจุด more ออก หน้ามือถือ") การ์ดไม่มีปุ่ม ⋮ แล้ว — กดแช่ = เปิดเมนูของงานตรงๆ
+                    // ✅ (22 ธ.ค. 2569 ผู้ใช้: "จอมือถือทำให้กดแช่ตามงานนั้นๆ เพื่อเปิด more ได้ด้วย") เดิม: กดปุ่ม ⋮ ของการ์ดนั้น
+                    {...(isMobile ? longPressProps((el) => openRowMenu(el, { sessions })) : {})}
                     sx={{
                       ...(isMobile ? LONG_PRESS_SX : {}),
                       mb: { xs: 1.25, sm: 2 }, mx: { xs: 0.5, sm: 0 }, minWidth: 0,

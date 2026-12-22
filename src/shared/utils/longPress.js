@@ -63,7 +63,11 @@ export function longPressProps(onLongPress) {
         cancel();
       }
     },
-    onTouchEnd: cancel,
+    onTouchEnd: (e) => {
+      // 🐛 (23 ธ.ค. 2569) เมนูแบบแผ่นล่างขึ้นมาใต้นิ้วพอดี — ยกนิ้วแล้วเบราว์เซอร์ส่ง click ไปโดนคำสั่งในเมนูทันที → ไม่ให้เกิด click
+      if (press?.el.dataset.longPressed && e.cancelable) e.preventDefault();
+      cancel();
+    },
     onTouchCancel: cancel,
     // เมนูของระบบ (คัดลอก/เลือกข้อความ/บันทึกรูป) จากการกดแช่ — ใช้เมนูของเราแทน
     onContextMenu: (e) => { if (coarse()) e.preventDefault(); },

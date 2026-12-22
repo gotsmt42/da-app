@@ -13,7 +13,7 @@ import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import { SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { DateTile } from "@/shared/ui/MobileJobSummary";
-import OwnerRow, { shortRange } from "@/shared/ui/OwnerRow";
+import JobCardHead, { shortRange } from "@/shared/ui/OwnerRow";
 import moment from "moment";
 import { Box, ButtonBase, Collapse, IconButton, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -133,14 +133,13 @@ export default function MultiDayGroupHeader({ sessions, anchorId, title, expande
       {/* 🎨 (18 ธ.ค. 2569 ผู้ใช้: "เน้นแสดงว่าเป็นงานของใคร") หน้าติดตามงานส่ง person มา → หัวการ์ดแบบเดียวกับงานวันเดียว */}
       {person !== undefined && (
         <Box sx={{ display: { xs: "block", sm: "none" } }}>
-          <Stack direction="row" alignItems="flex-start" gap={0.5} sx={{ mb: 1 }}>
-            <Typography sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.lg, color: C.ink, lineHeight: 1.35, overflowWrap: "anywhere" }}>{place}</Typography>
-            <IconButton size="small" sx={{ color: C.faint, mr: -0.75, mt: -0.5 }} onClick={(e) => { e.stopPropagation(); onToggle?.(); }} aria-label={expanded ? "พับ" : "กาง"}>
-              {expanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
-            </IconButton>
-          </Stack>
-          <OwnerRow name={person} right={alert ? alert.text : `${recordedTotal ?? 0}/${totalWorkDays} วัน`} rightColor={alert ? C.red : undefined} 
-            sub={[restTitle.join(" — "), `${sessions.length} ช่วง`].filter(Boolean).join(" · ")} date={shortRange(dayStart(sorted[0]), dayEnd(last))} />
+          <JobCardHead place={place} name={person} right={alert ? alert.text : `${recordedTotal ?? 0}/${totalWorkDays} วัน`} rightColor={alert ? C.red : undefined} 
+            sub={[restTitle.join(" — "), `${sessions.length} ช่วง`].filter(Boolean).join(" · ")} date={shortRange(dayStart(sorted[0]), dayEnd(last))}
+            trailing={(
+              <IconButton size="small" sx={{ color: C.faint, p: 0, mr: -0.25 }} onClick={(e) => { e.stopPropagation(); onToggle?.(); }} aria-label={expanded ? "พับ" : "กาง"}>
+                {expanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
+              </IconButton>
+            )} />
         </Box>
       )}
       <Stack direction="row" gap={1.5} alignItems="flex-start" sx={{ display: { xs: person === undefined ? "flex" : "none", sm: "none" } }}>

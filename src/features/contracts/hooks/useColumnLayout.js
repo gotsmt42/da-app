@@ -12,7 +12,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 export const OVERVIEW_COLUMNS = [
   // ✅ (8 ต.ค. 2569) รวมเหลือ 6 คอลัมน์ตามที่ผู้ใช้เลือก — ดู MERGED_COLUMNS ใน ContractOverview.js
   // ตัวระบุงาน — ซ่อนไม่ได้ ไม่งั้นแถวในตารางจะไม่มีอะไรบอกเลยว่าเป็นงานไหน
-  { key: "customer", label: "โครงการ / เลขที่สัญญา / ผู้ติดต่อ", locked: true },
+  { key: "customer", label: "เลขที่สัญญา / โครงการ / ผู้ติดต่อ", locked: true },
   // 🔁 (29 พ.ย. 2569) คอลัมน์ "งาน" รวมเข้าคอลัมน์โครงการแล้ว (ประเภท · ระบบ ใต้ชื่อโครงการ)
   { key: "responsiblePerson", label: "ผู้รับผิดชอบ" },
   { key: "contract", label: "สัญญา · สถานะ" },
