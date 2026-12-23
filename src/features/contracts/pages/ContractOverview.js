@@ -2818,10 +2818,9 @@ export default function ContractOverview() {
   // ไม่รวม "สถานะสัญญา"/"คืบหน้า"/"ครั้งที่ N" ซึ่งเป็นค่าที่คำนวณจากหลายฟิลด์ ไม่มีค่าเดี่ยวให้เรียง)
   // คลิกครั้งแรก = น้อยไปมาก (asc) คลิกซ้ำคอลัมน์เดิม = มากไปน้อย (desc) คลิกอีกทีเลิกเรียง กลับไป
   // เรียงตามลำดับเดิม (ชื่อบริษัท/โครงการ จาก `contracts`) — ดู ResizableTh ที่ห่อ TableSortLabel ไว้
-  // ✅ ค่าเริ่มต้นเรียงตาม "เลขที่สัญญา" น้อยไปมากอัตโนมัติเลย (FAPTY01, FAPTY02, ...) แทนที่จะปล่อย
-  // ไม่เรียงอะไรเลยแบบเดิม — เลขรันตามลำดับความยาวหลักเท่ากัน (padStart เดียวกับตอนแนะนำเลขถัดไป)
-  // ทำให้ localeCompare ธรรมดาก็เรียงถูกลำดับเป๊ะอยู่แล้วโดยไม่ต้องแยกฟังก์ชันแกะตัวเลขเอง
-  const [sortConfig, setSortConfig] = useState({ key: "contractNo", direction: "asc" });
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "หน้าภาพรวมให้เอาตัวเลือก เพิ่มล่าสุดขึ้นก่อน default") ค่าเริ่มต้น = เพิ่มเข้าระบบล่าสุดขึ้นก่อน (เดิมเลขที่สัญญา)
+  //    เพิ่มพร้อมกัน/ไม่มีวันที่เพิ่ม = เรียงตามเลขที่สัญญาต่อ (ดู sortedFiltered)
+  const [sortConfig, setSortConfig] = useState({ key: "createdAt", direction: "desc" });
   const handleSortClick = (key) => {
     setSortConfig((prev) => {
       if (prev.key !== key) return { key, direction: "asc" };
@@ -2862,8 +2861,8 @@ export default function ContractOverview() {
   };
   // 🔃 (22 ธ.ค. 2569 ผู้ใช้: "เพิ่มตัวเลือกแสดงผล … ที่ทำให้ค้นข้อมูลง่าย") เรียงด่วนจากปุ่มเดียว — ตัวเดียวกับคลิกหัวตาราง
   const SORT_PRESETS = [
-    { id: "contractNo", label: "เลขที่สัญญา", key: "contractNo", direction: "asc" },
     { id: "newest", label: "เพิ่มเข้าระบบล่าสุด", key: "createdAt", direction: "desc" },
+    { id: "contractNo", label: "เลขที่สัญญา", key: "contractNo", direction: "asc" },
     { id: "endSoon", label: "ใกล้หมดอายุก่อน", key: "contractEnd", direction: "asc" },
     { id: "startNew", label: "เริ่มสัญญาล่าสุด", key: "contractStart", direction: "desc" },
     { id: "site", label: "ชื่อโครงการ ก–ฮ", key: "site", direction: "asc" },
@@ -2901,6 +2900,8 @@ export default function ContractOverview() {
     const getValue = sortConfig.key && SORT_VALUE_GETTERS[sortConfig.key];
     if (!getValue) return keepBundlesTogether(filtered);
     const dir = sortConfig.direction === "asc" ? 1 : -1;
+    // ค่าเท่ากัน = เลขที่สัญญาน้อยไปมาก (ลำดับคงที่ อ่านไล่ได้)
+    const tie = (a, b) => String(a.contractNo || "").localeCompare(String(b.contractNo || ""), "th");
     return keepBundlesTogether([...filtered].sort((a, b) => {
       const va = getValue(a);
       const vb = getValue(b);
@@ -2908,11 +2909,11 @@ export default function ContractOverview() {
       // กันแถวว่างกระโดดขึ้นไปปนบนสุดตอนเรียง "มากไปน้อย" ซึ่งดูสับสน
       const aEmpty = va === null || va === "";
       const bEmpty = vb === null || vb === "";
-      if (aEmpty && bEmpty) return 0;
+      if (aEmpty && bEmpty) return tie(a, b);
       if (aEmpty) return 1;
       if (bEmpty) return -1;
-      if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir;
-      return String(va).localeCompare(String(vb), "th") * dir;
+      if (typeof va === "number" && typeof vb === "number") return (va - vb) * dir || tie(a, b);
+      return String(va).localeCompare(String(vb), "th") * dir || tie(a, b);
     }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filtered, sortConfig]);
