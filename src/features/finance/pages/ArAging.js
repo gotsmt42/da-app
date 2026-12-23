@@ -37,8 +37,8 @@ const BUCKET_COLOR = { current: C.blue, d1_30: C.amber, d31_60: C.orange, d61_90
 const NO_OWNER = "__none";
 const short = (d) => (d ? formatThai(moment(d), "D MMM YY") : "-");
 
-/** คอลัมน์: ลูกค้า/ใบ · ผู้รับผิดชอบ · วันวางบิล (แถวลูกค้า = จำนวนใบ) · ครบกำหนด · ก่อน VAT · รวม VAT · ลูกศร */
-const GRID = { display: "grid", columnGap: 2, alignItems: "center", gridTemplateColumns: "minmax(0,1fr) 160px 110px 140px 130px 130px 22px" };
+/** คอลัมน์: ลูกศรกาง · ลูกค้า/ใบ · ผู้รับผิดชอบ · จำนวนใบ/วันวางบิล · ครบกำหนด · ก่อน VAT · รวม VAT · ลูกศรเปิดใบ */
+const GRID = { display: "grid", columnGap: 2, alignItems: "center", gridTemplateColumns: "20px minmax(0,1fr) 160px 110px 140px 130px 130px 20px" };
 const NUM = { textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
 const lateText = (days) => (days > 0 ? `เลย ${days} วัน` : "ยังไม่ถึงกำหนด");
 const sumOf = (list, key) => list.reduce((t, i) => t + (Number(i[key]) || 0), 0);
@@ -87,18 +87,18 @@ function CustomerCard({ c, open, onToggle, onOpenJob, filterKey, hasBase, showOw
         </Box>
       )}>
       <Collapse in={open} unmountOnExit>
-        <Box sx={{ mx: 2, pb: 0.5, "& > *": { borderTop: `1px solid ${C.fill}` } }}>
+        <Box sx={{ bgcolor: C.surface }}>
           {invoices.map((iv) => (
             <ButtonBase key={iv.eventId || iv.salesDocId} onClick={() => onOpenJob(iv)}
-              sx={{ width: "100%", py: 1.1, gap: 1.5, alignItems: "flex-start", justifyContent: "space-between", textAlign: "left", fontFamily: "inherit", "& .MuiTypography-root": { fontSize: FS.sm, lineHeight: 1.6 } }}>
+              sx={{ width: "100%", px: 2, py: 1.1, borderTop: `1px solid ${C.line}`, gap: 1.5, alignItems: "flex-start", justifyContent: "space-between", textAlign: "left", fontFamily: "inherit", "& .MuiTypography-root": { fontSize: FS.sm, lineHeight: 1.6 } }}>
               <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography noWrap sx={{ fontWeight: FW.semi, color: C.ink }}>{iv.invoiceNo || "ไม่มีเลขที่"}</Typography>
+                <Typography noWrap sx={{ fontWeight: iv.invoiceNo ? FW.medium : FW.regular, color: iv.invoiceNo ? C.blue : C.muted }}>{iv.invoiceNo || "ไม่มีเลขที่"}</Typography>
                 <Typography noWrap sx={{ color: C.muted }}>{[iv.site, iv.title].filter(Boolean).join(" · ")}</Typography>
                 <Typography noWrap sx={{ color: iv.overdueDays > 0 ? C.red : C.muted }}>ครบกำหนด {short(iv.dueAt)}{iv.overdueDays > 0 && invoices.length > 1 ? ` · เลย ${iv.overdueDays} วัน` : ""}</Typography>
                 {showOwner && owners.length > 1 && iv.owner && <Box sx={{ mt: 0.4 }}><Owners small list={[iv.owner]} /></Box>}
               </Box>
               <Box sx={{ flexShrink: 0 }}>
-                <Typography sx={{ ...NUM, fontWeight: FW.semi, color: C.ink }}>{bahtTidy(hasBase ? iv.outstandingBeforeVat : iv.outstanding)}</Typography>
+                <Typography sx={{ ...NUM, color: C.text }}>{bahtTidy(hasBase ? iv.outstandingBeforeVat : iv.outstanding)}</Typography>
                 {hasBase && <Typography sx={{ ...NUM, color: C.muted }}>รวม VAT {bahtTidy(iv.outstanding)}</Typography>}
                 {needTransfer(iv) && <Typography title="รวม VAT แล้วหักภาษี ณ ที่จ่าย" sx={{ ...NUM, color: C.muted }}>ต้องโอน {bahtTidy(iv.transfer)}</Typography>}
               </Box>
@@ -110,45 +110,52 @@ function CustomerCard({ c, open, onToggle, onOpenJob, filterKey, hasBase, showOw
   );
 }
 
+/**
+ * แถวลูกค้า (จอคอม) — กดแล้วกางรายใบ
+ * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "แยกยากมากอะไรหัวข้อ อันไหนข้อมูล ดูกลมกลืนกันหมด") แยก 3 ระดับให้ต่างกันชัด:
+ *    หัวตาราง = พื้นเทา · ลูกค้า = ตัวหนา (กางอยู่ = พื้นฟ้า) · รายใบ = มีหัวคอลัมน์ของตัวเอง เยื้องเข้า ตัวบางกว่า มีเส้นคั่น เส้นน้ำเงินซ้ายคลุมทั้งกลุ่ม
+ */
 function CustomerRow({ c, open, onToggle, onOpenJob, filterKey, hasBase }) {
   const { invoices, gross, base, maxLate, owners } = customerView(c, filterKey, hasBase);
-  const lateColor = maxLate > 0 ? C.red : C.muted;
   return (
-    <Box>
+    <Box sx={open ? { position: "relative", borderBottom: `1px solid ${C.lineStrong}`, "&::before": { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 3, bgcolor: C.blue, zIndex: 1 } } : undefined}>
       <ButtonBase onClick={onToggle} aria-expanded={open}
-        sx={{ ...GRID, width: "100%", px: 2, py: 1.25, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
-        <Typography noWrap sx={{ minWidth: 0, fontSize: FS.md, fontWeight: FW.semi, color: C.ink }}>{c.name}</Typography>
+        sx={{ ...GRID, width: "100%", px: 2, minHeight: 48, textAlign: "left", fontFamily: "inherit", bgcolor: open ? C.blueSoft : C.white, "&:hover": { bgcolor: open ? C.blueSoft : C.surface } }}>
+        <ChevronRightRounded sx={{ fontSize: 20, color: open ? C.blue : C.faint, transform: open ? "rotate(90deg)" : "none", transition: "transform .2s" }} />
+        <Typography noWrap title={c.name} sx={{ minWidth: 0, fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>{c.name}</Typography>
         <Box sx={{ minWidth: 0 }}><Owners list={owners} /></Box>
         <Typography sx={{ fontSize: FS.base, color: C.sub }}>{invoices.length} ใบ</Typography>
-        <Typography sx={{ fontSize: FS.base, fontWeight: maxLate > 0 ? FW.semi : FW.regular, color: lateColor }}>{lateText(maxLate)}</Typography>
+        <Typography sx={{ fontSize: FS.base, fontWeight: maxLate > 0 ? FW.semi : FW.regular, color: maxLate > 0 ? C.red : C.muted }}>{lateText(maxLate)}</Typography>
         <Typography sx={{ ...NUM, fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>{base === null ? "—" : baht(base)}</Typography>
         <Typography sx={{ ...NUM, fontSize: FS.md, fontWeight: FW.medium, color: C.sub }}>{baht(gross)}</Typography>
-        <ExpandMoreRounded sx={{ fontSize: 22, color: C.faint, transform: open ? "rotate(180deg)" : "none", transition: "transform .2s" }} />
+        <span />
       </ButtonBase>
       <Collapse in={open} unmountOnExit>
-        <Box sx={{ bgcolor: C.surface, borderTop: `1px solid ${C.fill}`, "& > * + *": { borderTop: `1px solid ${C.line}` } }}>
-          {invoices.map((iv) => (
-            <ButtonBase key={iv.eventId || iv.salesDocId} onClick={() => onOpenJob(iv)}
-              sx={{ ...GRID, width: "100%", pl: 3.5, pr: 2, py: 1, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.fill } }}>
-              <Box sx={{ minWidth: 0 }}>
-                <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{iv.invoiceNo || "ไม่มีเลขที่"}</Typography>
-                <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{[iv.site, iv.title, iv.jobNo].filter(Boolean).join(" · ")}</Typography>
-              </Box>
-              <Box sx={{ minWidth: 0 }}><Owners small list={iv.owner ? [iv.owner] : []} /></Box>
-              <Typography sx={{ fontSize: FS.sm, color: C.sub }}>วางบิล {short(iv.invoicedAt)}</Typography>
-              <Box>
-                <Typography sx={{ fontSize: FS.sm, color: C.sub }}>ครบ {short(iv.dueAt)}</Typography>
-                <Typography sx={{ fontSize: FS.xs, color: iv.overdueDays > 0 ? C.red : C.muted }}>{lateText(iv.overdueDays)}</Typography>
-              </Box>
-              <Typography sx={{ ...NUM, fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{hasBase ? baht(iv.outstandingBeforeVat) : "—"}</Typography>
-              <Box sx={NUM}>
-                <Typography sx={{ ...NUM, fontSize: FS.base, color: C.sub }}>{baht(iv.outstanding)}</Typography>
-                {needTransfer(iv) && <Typography title="รวม VAT แล้วหักภาษี ณ ที่จ่าย" sx={{ ...NUM, fontSize: FS.xs, color: C.muted }}>ต้องโอน {baht(iv.transfer)}</Typography>}
-              </Box>
-              <ChevronRightRounded sx={{ fontSize: 20, color: C.lineStrong }} />
-            </ButtonBase>
-          ))}
+        <Box sx={{ ...GRID, px: 2, height: 32, bgcolor: C.surface, borderTop: `1px solid ${C.blueLine}`, "& > *": { fontSize: FS.xs, color: C.muted, whiteSpace: "nowrap" } }}>
+          <span /><Box sx={{ pl: 1.5 }}>ใบวางบิล / งาน</Box><span>ผู้รับผิดชอบ</span><span>วันวางบิล</span><span>วันครบกำหนด</span><Box sx={NUM}>ก่อน VAT</Box><Box sx={NUM}>รวม VAT</Box><span />
         </Box>
+        {invoices.map((iv) => (
+          <ButtonBase key={iv.eventId || iv.salesDocId} onClick={() => onOpenJob(iv)} title="กดเพื่อเปิดใบวางบิล"
+            sx={{ ...GRID, width: "100%", px: 2, py: 1, textAlign: "left", fontFamily: "inherit", bgcolor: C.white, borderTop: `1px solid ${C.line}`, "&:hover": { bgcolor: C.surface } }}>
+            <span />
+            <Box sx={{ minWidth: 0, pl: 1.5 }}>
+              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: iv.invoiceNo ? FW.medium : FW.regular, color: iv.invoiceNo ? C.blue : C.muted }}>{iv.invoiceNo || "ไม่มีเลขที่"}</Typography>
+              <Typography noWrap sx={{ fontSize: FS.sm, color: C.sub }}>{[iv.site, iv.title, iv.jobNo].filter(Boolean).join(" · ")}</Typography>
+            </Box>
+            <Box sx={{ minWidth: 0 }}><Owners small list={iv.owner ? [iv.owner] : []} /></Box>
+            <Typography sx={{ fontSize: FS.sm, color: C.sub }}>{short(iv.invoicedAt)}</Typography>
+            <Box>
+              <Typography sx={{ fontSize: FS.sm, color: C.sub }}>{short(iv.dueAt)}</Typography>
+              {iv.overdueDays > 0 && <Typography sx={{ fontSize: FS.xs, color: C.red }}>{lateText(iv.overdueDays)}</Typography>}
+            </Box>
+            <Typography sx={{ ...NUM, fontSize: FS.base, color: C.text }}>{hasBase ? baht(iv.outstandingBeforeVat) : "—"}</Typography>
+            <Box sx={NUM}>
+              <Typography sx={{ ...NUM, fontSize: FS.base, color: C.sub }}>{baht(iv.outstanding)}</Typography>
+              {needTransfer(iv) && <Typography title="รวม VAT แล้วหักภาษี ณ ที่จ่าย" sx={{ ...NUM, fontSize: FS.xs, color: C.muted }}>ต้องโอน {baht(iv.transfer)}</Typography>}
+            </Box>
+            <ChevronRightRounded sx={{ fontSize: 18, color: C.faint }} />
+          </ButtonBase>
+        ))}
       </Collapse>
     </Box>
   );
@@ -283,9 +290,9 @@ export default function ArAging() {
           {customers.map((c) => <CustomerCard key={c.key} {...rowProps(c)} showOwner={seesAll} />)}
         </Stack>
       ) : (
-        <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden", "& > * + *": { borderTop: `1px solid ${C.fill}` } }}>
-          <Box sx={{ ...GRID, px: 2, py: 0.9, bgcolor: C.surface, "& > *": { fontSize: FS.xs, fontWeight: FW.semi, color: C.muted, whiteSpace: "nowrap" } }}>
-            <Box>ลูกค้า</Box><Box>ผู้รับผิดชอบ</Box><Box>จำนวน</Box><Box>ครบกำหนดชำระ</Box><Box sx={{ textAlign: "right" }}>ค้างรับ ก่อน VAT</Box><Box sx={{ textAlign: "right" }}>ค้างรับ รวม VAT</Box><Box />
+        <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, overflow: "hidden", "& > * + *": { borderTop: `1px solid ${C.line}` } }}>
+          <Box sx={{ ...GRID, px: 2, height: 40, bgcolor: C.fill, "& > *": { fontSize: FS.sm, fontWeight: FW.semi, color: C.text, whiteSpace: "nowrap" } }}>
+            <Box /><Box>ลูกค้า</Box><Box>ผู้รับผิดชอบ</Box><Box>จำนวน</Box><Box>ครบกำหนดชำระ</Box><Box sx={{ textAlign: "right" }}>ค้างรับ ก่อน VAT</Box><Box sx={{ textAlign: "right" }}>ค้างรับ รวม VAT</Box><Box />
           </Box>
           {customers.map((c) => <CustomerRow key={c.key} {...rowProps(c)} />)}
         </Box>
