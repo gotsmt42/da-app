@@ -111,6 +111,27 @@ describe("buildContractBlocks — เนื้อสัญญา", () => {
     expect(sign.left.rows.map((r) => r[2])).toEqual(["ผู้ว่าจ้าง", "พยาน", "พยาน"]);
     expect(sign.right.rows.map((r) => r[2])).toEqual(["ผู้รับจ้าง", "พยาน", "พยาน"]);
   });
+  it("เพิ่มช่องลงนาม: ผู้ลงนามก่อนพยาน · ฝั่งที่น้อยกว่าเว้นแถวให้ตรงบทบาทกัน", () => {
+    const base = { ...buildContractDocDefaults(contract, { today }), ...finalFill };
+    const f = { ...base, empExtra: [{ id: "w", role: "witness", name: "พยานสาม", pos: "" }, { id: "s", role: "signer", name: "นางสอง", pos: "กรรมการ" }] };
+    const sign = buildContractBlocks(f).find((b) => b.type === "sign");
+    expect(sign.left.rows.map((r) => r?.[2])).toEqual(["ผู้ว่าจ้าง", "ผู้ว่าจ้าง", "พยาน", "พยาน", "พยาน"]);
+    expect(sign.left.rows[1].slice(0, 2)).toEqual(["นางสอง", "กรรมการ"]);
+    expect(sign.right.rows.map((r) => r?.[2])).toEqual(["ผู้รับจ้าง", undefined, "พยาน", "พยาน", undefined]);
+  });
+  it("ช่องลงนามที่เพิ่ม: แก้ฉบับเดิม/ต่อสัญญา ได้ช่องเดิมกลับมา · ฉบับเก่าไม่มีช่องนี้ = ไม่มีเพิ่ม", () => {
+    const empExtra = [{ id: "s", role: "signer", name: "นางสอง", pos: "กรรมการ" }];
+    expect(buildContractDocDefaults(contract, { saved: { empExtra }, today }).empExtra).toEqual(empExtra);
+    expect(buildContractDocDefaults(contract, { prev: { empExtra }, today }).empExtra).toEqual(empExtra);
+    expect(buildContractDocDefaults(contract, { saved: { contractNo: "X" }, prev: {}, today }).empExtra).toEqual([]);
+  });
+  it("ผู้ลงนามที่เพิ่มแต่ไม่ใส่ชื่อ: ร่างออกได้ · ฉบับจริงออกไม่ได้ · พยานเว้นได้", () => {
+    const base = { ...buildContractDocDefaults(contract, { today }), ...finalFill };
+    const add = (role, isDraft) => checkContractDoc({ ...base, isDraft, conExtra: [{ id: "a", role, name: "", pos: "" }] }).errors.join("|");
+    expect(add("signer", "1")).not.toContain("ผู้ลงนาม 2");
+    expect(add("signer", "0")).toContain("ผู้ลงนาม 2 ยังไม่ได้กรอกชื่อ");
+    expect(add("witness", "0")).not.toContain("พยาน 3");
+  });
 });
 
 describe("เอกสารแนบท้ายที่เพิ่มเอง (ภาคผนวก 4+)", () => {

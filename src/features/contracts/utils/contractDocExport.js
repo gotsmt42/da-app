@@ -11,6 +11,7 @@ import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { ISSUER, preparePrintAssets, printAsset } from "@/features/documents/utils/deliveryNotePdf";
 import { buildDocx, para, run, table, image, field, mm } from "@/shared/utils/docxLite";
 import { buildContractBlocks, isDraftDoc, signPlaceOf } from "./contractDocPdf";
+import { SIGN_SIDES, signSlots } from "./contractSigners";
 import { scopeTexts, planLegend, splitService, marksOf, visitsOf } from "./scopeOfWorkPdf";
 import { TERM_FIELDS } from "./termOptions";
 import { FIXED_ANNEXES, annexText, readAnnexes } from "./contractAnnexes";
@@ -107,10 +108,19 @@ const signCell = (side, first) => {
   const out = [];
   const party = str(side.party);
   out.push(para(/^\.+$/.test(party) ? DOT_SIGN : party, { align: "center", keepNext: true, keepLines: true, r: { b: true } }));
-  side.rows.forEach(([name, pos, role], i) => {
-    out.push(para(`(ลงชื่อ)${DOT_SIGN}${role}`, { align: "center", before: i === 0 && first ? 30 : 26, keepNext: true }));
+  // ฝั่งที่มีคนน้อยกว่า = เว้นบรรทัดไว้เท่ากัน (สองฝั่งตรงแถวกัน) · เกิน 5 แถว = ให้ Word ขึ้นหน้าใหม่ระหว่างแถวได้
+  const n = side.rows.length;
+  side.rows.forEach((r, i) => {
+    const keepLast = n <= 5 && i < n - 1;
+    const before = i === 0 && first ? 30 : 26;
+    if (!r) {
+      out.push(para("", { align: "center", before, keepNext: true }), para("", { align: "center", before: 4, keepNext: true }), para("", { align: "center", before: 2, keepNext: keepLast }));
+      return;
+    }
+    const [name, pos, role] = r;
+    out.push(para(`(ลงชื่อ)${DOT_SIGN}${role}`, { align: "center", before, keepNext: true }));
     out.push(para(str(name) ? `( ${str(name)} )` : `(${DOT_SIGN})`, { align: "center", before: 4, keepNext: true }));
-    out.push(para(str(pos) || `ตำแหน่ง${DOT_SIGN}`, { align: "center", before: 2, keepNext: i < 2 }));
+    out.push(para(str(pos) || `ตำแหน่ง${DOT_SIGN}`, { align: "center", before: 2, keepNext: keepLast }));
   });
   return out.join("");
 };
@@ -152,7 +162,7 @@ export const contractToWord = async (f) => {
       body.push(para(b.text, { ...base, align: JUSTIFY, before: 18, keepNext: true, keepLines: true, r: { b: true } }));
     } else if (b.type === "sign") {
       body.push(para("", { before: 6, keepNext: true }));
-      body.push(table([{ cantSplit: true, cells: [{ content: signCell(b.left, true) }, { content: signCell(b.right, true) }] }], { widths: [mm(C_W / 2), mm(C_W / 2)] }));
+      body.push(table([{ cantSplit: b.left.rows.length <= 5, cells: [{ content: signCell(b.left, true) }, { content: signCell(b.right, true) }] }], { widths: [mm(C_W / 2), mm(C_W / 2)] }));
     }
   });
   const header = para([
@@ -396,11 +406,12 @@ export const contractToExcel = async (f) => {
       x.gap(14);
       const sides = [[1, 3, b.left], [4, 4, b.right]];
       x.next(); sides.forEach(([a, z, sd]) => x.put(a, z, /^\.+$/.test(str(sd.party)) ? DOT_SIGN : sd.party, { bold: true, align: "center" }));
-      for (let i = 0; i < 3; i += 1) {
+      for (let i = 0; i < b.left.rows.length; i += 1) {
+        const has = sides.filter(([, , sd]) => sd.rows[i]); // ฝั่งที่ไม่มีคนในแถวนี้ = เว้นว่าง
         x.gap(i ? 16 : 22);
-        x.next(); sides.forEach(([a, z, sd]) => x.put(a, z, `(ลงชื่อ)${DOT_SIGN}${sd.rows[i][2]}`, { align: "center" }));
-        x.next(); sides.forEach(([a, z, sd]) => x.put(a, z, str(sd.rows[i][0]) ? `( ${str(sd.rows[i][0])} )` : `(${DOT_SIGN})`, { align: "center" }));
-        x.next(); sides.forEach(([a, z, sd]) => x.put(a, z, str(sd.rows[i][1]) || `ตำแหน่ง${DOT_SIGN}`, { align: "center", color: SUB }));
+        x.next(); has.forEach(([a, z, sd]) => x.put(a, z, `(ลงชื่อ)${DOT_SIGN}${sd.rows[i][2]}`, { align: "center" }));
+        x.next(); has.forEach(([a, z, sd]) => x.put(a, z, str(sd.rows[i][0]) ? `( ${str(sd.rows[i][0])} )` : `(${DOT_SIGN})`, { align: "center" }));
+        x.next(); has.forEach(([a, z, sd]) => x.put(a, z, str(sd.rows[i][1]) || `ตำแหน่ง${DOT_SIGN}`, { align: "center", color: SUB }));
       }
     }
   });
@@ -426,14 +437,8 @@ export const contractToExcel = async (f) => {
     ]],
     ["ผู้รับจ้าง", [["ผู้รับจ้าง", f.contractorName], ["ผู้มีอำนาจกระทำการแทน", f.contractorRep], ["ที่อยู่ผู้รับจ้าง", f.contractorAddress]]],
     ["เงื่อนไขในสัญญา", TERM_FIELDS.map(([k, label]) => [label, f[k]])],
-    ["ผู้ลงนาม", [
-      ["ผู้ลงนามฝั่งผู้ว่าจ้าง", [f.employerSigner, f.employerSignerPos].map(str).filter(Boolean).join(" · ")],
-      ["พยานฝั่งผู้ว่าจ้าง 1", [f.empWit1, f.empWit1Pos].map(str).filter(Boolean).join(" · ")],
-      ["พยานฝั่งผู้ว่าจ้าง 2", [f.empWit2, f.empWit2Pos].map(str).filter(Boolean).join(" · ")],
-      ["ผู้ลงนามฝั่งผู้รับจ้าง", [f.contractorSigner, f.contractorSignerPos].map(str).filter(Boolean).join(" · ")],
-      ["พยานฝั่งผู้รับจ้าง 1", [f.conWit1, f.conWit1Pos].map(str).filter(Boolean).join(" · ")],
-      ["พยานฝั่งผู้รับจ้าง 2", [f.conWit2, f.conWit2Pos].map(str).filter(Boolean).join(" · ")],
-    ]],
+    ["ผู้ลงนาม", Object.entries(SIGN_SIDES).flatMap(([side, sd]) => signSlots(f, side)
+      .map((p) => [`${p.role === "signer" ? "ผู้ลงนาม" : "พยาน"}${sd.title}${p.role === "witness" || p.no > 1 ? ` ${p.no}` : ""}`, [p.name, p.pos].map(str).filter(Boolean).join(" · ")]))],
   ];
   groups.forEach(([title, rows]) => {
     d.gap(10);

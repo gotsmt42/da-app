@@ -72,6 +72,19 @@ describe("สัญญา → Word / Excel", () => {
     expect(texts.some((t) => t.startsWith("กฎหมายที่ใช้บังคับ"))).toBe(true);
     await save(r);
   });
+  it("ช่องลงนามที่เพิ่มเองออกครบทั้ง Word และ Excel", async () => {
+    const g = { ...f, empExtra: [{ id: "a", role: "signer", name: "นางสอง", pos: "กรรมการ" }], conExtra: [{ id: "b", role: "witness", name: "นายสาม", pos: "วิศวกร" }] };
+    const z = await unzip((await contractToWord(g)).blob);
+    expect(wellFormed(z["word/document.xml"])).toBe(true);
+    const text = z["word/document.xml"].replace(/<[^>]+>|\u200B/g, "");
+    expect(text.match(/\(ลงชื่อ\)/g)).toHaveLength(8);
+    ["นางสอง", "นายสาม"].forEach((n) => expect(text).toContain(n));
+    const wb = new ExcelJS.Workbook();
+    await wb.xlsx.load(await (await contractToExcel(g)).blob.arrayBuffer());
+    const cells = (name) => { const out = new Map(); wb.getWorksheet(name).eachRow((row) => row.eachCell((c) => out.set(c.master.address, String(c.value ?? "")))); return [...out.values()]; };
+    expect(cells("สัญญา").filter((t) => t.startsWith("(ลงชื่อ)"))).toHaveLength(8);
+    expect(cells("ข้อมูลสัญญา")).toEqual(expect.arrayContaining(["ผู้ลงนามฝั่งผู้ว่าจ้าง 2", "นางสอง · กรรมการ", "พยานฝั่งผู้รับจ้าง 3", "นายสาม · วิศวกร"]));
+  });
 });
 
 describe("Scope of Work → Word / Excel", () => {

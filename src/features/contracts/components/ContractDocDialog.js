@@ -34,6 +34,8 @@ import { buildContractDocDefaults, checkContractDoc, generateContractPdf, durati
 import { docExportsFor } from "../utils/contractDocExport";
 import { QuotationLink } from "./QuotationPicker";
 import ContractAnnexes from "./ContractAnnexes";
+import ContractSigners from "./ContractSigners";
+import { signSlots, signerProblems } from "../utils/contractSigners";
 import { FIXED_ANNEXES, annexProblems } from "../utils/contractAnnexes";
 
 const ACCENT = C.blue;
@@ -130,7 +132,8 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   /** สถานะของหัวข้อ: ครบ ✓ · ยังขาด N ช่อง (ออกไม่ได้) · เว้นไว้ N ช่อง (ร่าง — พิมพ์เป็นเส้นจุด) */
   const sectionState = (sec) => {
     const missing = SECTION_KEYS[sec].filter((k) => missingKeys.has(k)).length
-      + (sec === "quote" ? annexProblems(form?.annexes, { draft }).length : 0);
+      + (sec === "quote" ? annexProblems(form?.annexes, { draft }).length : 0)
+      + (sec === "sign" ? signerProblems(form, { draft }).length : 0);
     const blank = SECTION_KEYS[sec].filter((k) => !missingKeys.has(k) && !String(form?.[k] ?? "").trim()).length;
     return { alert: showCheck && missing > 0, status: missing ? { missing } : blank ? { blank } : { done: true } };
   };
@@ -439,23 +442,9 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
             </FoldSection>
 
             <FoldSection step={8} icon={<Draw />} tone="pink" title="ผู้ลงนาม และพยาน" {...sectionState("sign")}
-              summary={[form.employerSigner || "ผู้ว่าจ้าง ?", form.contractorSigner].filter(Boolean).join(" · ")}>
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 2.5 }}>
-                {[
-                  [draft ? "ฝั่งผู้ว่าจ้าง (ยังไม่รู้ = เว้นว่าง)" : "ฝั่งผู้ว่าจ้าง", [["employerSigner", "employerSignerPos", "ผู้ลงนาม (ผู้รับบริการ)"], ["empWit1", "empWit1Pos", "พยาน 1"], ["empWit2", "empWit2Pos", "พยาน 2"]]],
-                  ["ฝั่งผู้รับจ้าง", [["contractorSigner", "contractorSignerPos", "ผู้ลงนาม (ผู้ให้บริการ)"], ["conWit1", "conWit1Pos", "พยาน 1"], ["conWit2", "conWit2Pos", "พยาน 2"]]],
-                ].map(([title, rows]) => (
-                  <Stack key={title} spacing={1.75}>
-                    <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK_2 }}>{title}</Typography>
-                    {rows.map(([nk, pk, label]) => (
-                      <Stack key={nk} direction="row" spacing={1}>
-                        {field(nk, label)}
-                        {field(pk, "ตำแหน่ง")}
-                      </Stack>
-                    ))}
-                  </Stack>
-                ))}
-              </Box>
+              summary={[form.employerSigner || "ผู้ว่าจ้าง ?", form.contractorSigner, `${signSlots(form, "emp").length + signSlots(form, "con").length} ช่อง`].filter(Boolean).join(" · ")}>
+              <ContractSigners form={form} field={field} draft={draft} showCheck={showCheck}
+                onChange={(k, fn) => setForm((f) => ({ ...f, [k]: fn(f[k] || []) }))} />
             </FoldSection>
           </Box>
         )}

@@ -18,6 +18,7 @@ import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { bahtText } from "@/features/expenses/expenseMeta";
 import { ISSUER, wrapParagraph, drawJustified, spaceThaiLatin, createDocument, outputDocument } from "@/features/documents/utils/deliveryNotePdf";
 import { FIXED_ANNEXES, annexProblems, annexText, readAnnexes } from "./contractAnnexes";
+import { SIGN_EXTRA_KEYS, readSigners, signRows, signerProblems } from "./contractSigners";
 
 /** ชื่อระบบภาษาไทยตามที่ใช้ในสัญญา — ระบบที่ไม่อยู่ในตารางต้องให้คนตรวจชื่อเอง (เตือนในฟอร์ม) */
 export const SYSTEM_TH = {
@@ -137,6 +138,8 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
     visitsPerYear: perYear ? String(perYear) : "",
     employerSigner: "", employerSignerPos: "",
     empWit1: "", empWit1Pos: "", empWit2: "", empWit2Pos: "",
+    // ✍️ ช่องลงนามที่เพิ่มเอง (ดู contractSigners.js)
+    empExtra: [], conExtra: [],
     ...OUR_SIDE_DEFAULTS,
     ...Object.fromEntries(Object.entries(TERM_DEFAULTS).map(([k, v]) => [k, String(v)])),
   };
@@ -144,10 +147,11 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
   if (lastOurs) OUR_SIDE_KEYS.forEach((k) => { if (has(lastOurs[k])) base[k] = String(lastOurs[k]); });
   if (prev) {
     PREV_CARRY_KEYS.forEach((k) => { if (has(prev[k])) base[k] = String(prev[k]); });
+    SIGN_EXTRA_KEYS.forEach((k) => { base[k] = readSigners(prev[k]); });
   }
   const merged = { ...base };
   // ฉบับที่ออกแล้ว = ค่าตามที่ออกไปทุกช่อง (ช่องที่เพิ่มทีหลังใช้ค่าเริ่มต้น)
-  if (saved) Object.keys(base).forEach((k) => { if (saved[k] !== undefined && saved[k] !== null) merged[k] = k === "annexes" ? readAnnexes(saved[k]) : String(saved[k]); });
+  if (saved) Object.keys(base).forEach((k) => { if (saved[k] !== undefined && saved[k] !== null) merged[k] = k === "annexes" ? readAnnexes(saved[k]) : SIGN_EXTRA_KEYS.includes(k) ? readSigners(saved[k]) : String(saved[k]); });
   if (!merged.employerSigner && merged.employerRep) merged.employerSigner = merged.employerRep;
   // ฉบับเก่าก่อนมีตัวเลือกสถานที่ — มีข้อความเดิม = ระบุเอง (ข้อความเดิมไม่หาย)
   if (saved && saved.signPlaceMode === undefined) merged.signPlaceMode = String(saved.signPlace || "").trim() ? "custom" : "project";
@@ -187,6 +191,7 @@ export const checkContractDoc = (f, { system = "", contract = null } = {}) => {
   const badNum = NUM_FIELDS.filter(([k]) => String(f[k] ?? "").trim() && !(num(f[k]) > 0));
   if (badNum.length) errors.push(`${[...new Set(badNum.map(([, l]) => l))].join(" · ")} ต้องเป็นตัวเลขมากกว่า 0`);
   annexProblems(f.annexes, { draft: isDraftDoc(f) }).forEach((p) => errors.push(p.text));
+  signerProblems(f, { draft: isDraftDoc(f) }).forEach((p) => errors.push(p.text));
   const s = f.startDate && moment(f.startDate);
   const e = f.endDate && moment(f.endDate);
   if (s && e && e.isBefore(s, "day")) errors.push("วันสิ้นสุดสัญญาอยู่ก่อนวันเริ่ม");
@@ -279,11 +284,8 @@ export const buildContractBlocks = (f) => {
   ];
   tail.forEach((text, i) => B.push({ type: "item", no: `${10 + i}.`, text }));
   B.push({ type: "closing", text: "สัญญานี้ทำขึ้นเป็น สองฉบับ มีความถูกต้องตรงกัน คู่สัญญาได้อ่านและเข้าใจรายละเอียดและเงื่อนไข เห็นว่าถูกต้องตรงกันทั้งสองฝ่าย เพื่อเป็นหลักฐานจึงได้ลงลายมือชื่อ และ ประทับตราสำคัญ (ถ้ามี) ไว้เป็นหลักฐาน ต่อหน้าพยานทั้งสองฝ่ายและคู่สัญญาได้เก็บไว้ฝ่ายละหนึ่งฉบับ" });
-  B.push({
-    type: "sign",
-    left: { party: blank(f.employerName), rows: [[f.employerSigner, f.employerSignerPos, "ผู้ว่าจ้าง"], [f.empWit1, f.empWit1Pos, "พยาน"], [f.empWit2, f.empWit2Pos, "พยาน"]] },
-    right: { party: f.contractorName, rows: [[f.contractorSigner, f.contractorSignerPos, "ผู้รับจ้าง"], [f.conWit1, f.conWit1Pos, "พยาน"], [f.conWit2, f.conWit2Pos, "พยาน"]] },
-  });
+  const rows = signRows(f);
+  B.push({ type: "sign", left: { party: blank(f.employerName), rows: rows.emp }, right: { party: f.contractorName, rows: rows.con } });
   return B;
 };
 
@@ -326,11 +328,13 @@ const SIGN_TOP = 22;
 const SIGN_STEP = 30;
 const SIGN_DOT = 42;        // ความยาวเส้นลงชื่อ (เท่ากันทุกแถว ทั้งสองฝั่ง)
 const SPAN = SIGN_DOT + 8;  // ช่องเขียนชื่อ/ตำแหน่ง (ยังไม่รู้ชื่อ) — กว้างกว่าเส้นลงชื่อเล็กน้อย
-const SIGN_H = SIGN_TOP + 2 * SIGN_STEP + 16;
+const SIGN_KEEP = 5;        // อยู่หน้าเดียวกันได้ไม่เกินกี่แถว (มากกว่านี้ = แถวที่เหลือขึ้นหน้าใหม่ พร้อมหัวชื่อคู่สัญญา)
+const signH = (n) => SIGN_TOP + (Math.min(n, SIGN_KEEP) - 1) * SIGN_STEP + 16;
 
 export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" }) => {
   const doc = createDocument(jsPDF, thSarabunFont);
   const blocks = buildContractBlocks(form);
+  const SIGN_H = signH(blocks.find((b) => b.type === "sign").left.rows.length);
   let y = M.top;
   const header = () => {
     doc.setFont("THSarabun", "bold"); doc.setFontSize(14); doc.setTextColor(0, 0, 0);
@@ -416,14 +420,14 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
       ensure(n * LH + GAP * 2 + SIGN_H);
       paragraph(b.text, M.left, M.left, { bold: true, keepLines: 3 });
     } else if (b.type === "sign") {
-      // ลงนาม 2 ฝั่ง × 3 แถว (คู่สัญญา + พยาน 2) — ทุกแถววางด้วยตำแหน่งตายตัว: เส้นลงชื่อยาวเท่ากัน เริ่มแนวเดียวกัน
+      // ลงนาม 2 ฝั่ง (คู่สัญญา + พยาน 2 · เพิ่มแถวได้) — ทุกแถววางด้วยตำแหน่งตายตัว: เส้นลงชื่อยาวเท่ากัน เริ่มแนวเดียวกัน
       //   ชื่อ/ตำแหน่ง/หัวชื่อคู่สัญญา จัดกึ่งกลางของเส้นลงชื่อ · ช่องที่ยังไม่รู้ชื่อ = เส้นจุดในวงเล็บ (ลูกค้าเขียนเอง)
       y += GAP * 2;
       ensure(SIGN_H);
       body(false);
       const sides = [b.left, b.right];
       const wl = doc.getTextWidth("(ลงชื่อ)");
-      const roleW = Math.max(...sides.flatMap((sd) => sd.rows.map((r) => doc.getTextWidth(r[2]))));
+      const roleW = Math.max(...sides.flatMap((sd) => sd.rows.filter(Boolean).map((r) => doc.getTextWidth(r[2]))));
       const colW = W / 2;
       const rowW = wl + 1 + SIGN_DOT + 1.5 + roleW;
       const dotted = (x1, x2, yy) => {
@@ -435,18 +439,20 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
         const x0 = M.left + ci * colW + (colW - rowW) / 2;
         return { x0, d1: x0 + wl + 1, d2: x0 + wl + 1 + SIGN_DOT, mid: x0 + wl + 1 + SIGN_DOT / 2 };
       });
-      body(true);
-      sides.forEach((side, ci) => {
+      const parties = () => { body(true); sides.forEach((side, ci) => {
         const g = geo[ci];
         const half = Math.min(g.mid - (M.left + ci * colW), M.left + (ci + 1) * colW - g.mid) - 1.5;
         // ร่างที่ยังไม่รู้ชื่อผู้ว่าจ้าง = เส้นจุดกว้างเท่าช่องชื่อ (ไม่ใช่จุดสั้นๆ ลอยอยู่)
         if (/^\.+$/.test(String(side.party).trim())) { dotted(g.mid - SPAN / 2, g.mid + SPAN / 2, y + 0.6); return; }
         wrapParagraph(doc, side.party, half * 2, half * 2).slice(0, 2).forEach((t, i) => doc.text(t, g.mid, y + i * 6.4, { align: "center" }));
-      });
-      const top = y + SIGN_TOP;
-      for (let r = 0; r < 3; r += 1) {
-        const ry = top + r * SIGN_STEP;
+      }); };
+      parties();
+      let next = y + SIGN_TOP;
+      for (let r = 0; r < b.left.rows.length; r += 1) {
+        if (next + 16 > 297 - M.bottom) { newPage(); parties(); next = y + SIGN_TOP; }
+        const ry = next;
         sides.forEach((side, ci) => {
+          if (!side.rows[r]) return; // ฝั่งนี้ไม่มีคนในแถวนี้
           const g = geo[ci];
           const [name, pos, role] = side.rows[r];
           body(false);
@@ -461,8 +467,9 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
           if (ps) wrapParagraph(doc, ps, SIGN_DOT + 16, SIGN_DOT + 16).slice(0, 2).forEach((t, i) => doc.text(t, g.mid, ry + 13.6 + i * 6.2, { align: "center" }));
           else { doc.text("ตำแหน่ง", g.mid - SPAN / 2, ry + 13.6); dotted(g.mid - SPAN / 2 + doc.getTextWidth("ตำแหน่ง") + 1.5, g.mid + SPAN / 2, ry + 14.2); }
         });
+        y = ry + 16;
+        next = ry + SIGN_STEP;
       }
-      y = top + 2 * SIGN_STEP + 16;
     }
   });
   // เลขหน้า (ท้ายกระดาษ) — สัญญาหลายหน้าต้องรู้ว่าครบทุกหน้า
