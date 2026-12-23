@@ -18,26 +18,29 @@
  *    ค้นหา → แถบสถานะ → ตาราง · "ลูกค้า / งาน" รวมช่องเดียว · เลิกแถบสีซ้ายทุกแถว (สีเหลือแค่ป้ายสถานะ)
  *    ปุ่มในแถวเป็นตัวอักษรน้ำเงิน (เดิมปุ่มทึบทุกแถว ดูรก) · มือถือเป็นการ์ดขาวเงานุ่มแบบเดียวกัน
  */
-import { MobileStatusPills, SOFT_CARD_XS, MOBILE_GUTTER } from "@/shared/ui/MobileListKit";
+import { MobileStatusPills, MOBILE_GUTTER } from "@/shared/ui/MobileListKit";
+import MobileFilterSearch from "@/shared/ui/MobileFilterSearch";
 import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { Box, ButtonBase, Stack, Typography, IconButton, Skeleton, Tooltip, useMediaQuery, Button } from "@mui/material";
 import StatusPill from "@/shared/ui/StatusPill";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import { alpha } from "@mui/material/styles";
-import { AutoAwesomeRounded, RefreshRounded as Refresh, ReceiptLongRounded as ReceiptLong, ChevronRightRounded as ChevronRight, AttachFileRounded } from "@mui/icons-material";
+import { AutoAwesomeRounded, RefreshRounded as Refresh, ReceiptLongRounded as ReceiptLong, ChevronRightRounded as ChevronRight, AttachFileRounded, OpenInNewRounded, PaymentsRounded } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import EventService from "@/shared/services/EventService";
 import BillingDialog from "../components/BillingDialog";
+import { bahtInt, bahtTidy, CardFoot, CardLink, CardMenuSheet, CardOwner, MoneyCard, MoneyStrip } from "../components/MobileMoney";
 import { SalesDocChips } from "@/features/salesDocs/components/SalesDocChain";
 import { FINANCE_LINK_TYPES } from "@/features/salesDocs/components/LinkedSalesDocs";
 import useSalesDocPeek from "@/features/salesDocs/components/useSalesDocPeek";
 import { billingStatus, baht, round2, BILLING_STATE_META } from "@/shared/utils/billing";
 import { formatThai } from "@/shared/utils/thaiDate";
+import { formatRoundLabel } from "@/shared/utils/contractRounds";
 import { can } from "@/shared/utils/roles";
 import { PAGE_SX, PageHeader, Kpi, KpiRow, FilterBar, EmptyState, ICON_BTN_SX, INK, INK_2, MUTED, LINE, SURFACE } from "@/shared/ui/PageKit";
 import DateCell from "@/shared/ui/DateCell";
@@ -70,9 +73,9 @@ const TABS = [
 /** ปุ่มสิ่งที่ต้องทำต่อของแถว */
 const actionOf = (state) => ({
   not_invoiced: { label: "วางบิล", primary: true },
-  overdue: { label: "ตามเงิน / รับเงิน", primary: true, color: C.red },
-  partial: { label: "รับเงินเพิ่ม", primary: true },
-  unpaid: { label: "บันทึกรับเงิน" },
+  overdue: { label: "ตามเงิน / รับเงิน", short: "รับเงิน", primary: true, color: C.red },
+  partial: { label: "รับเงินเพิ่ม", short: "รับเงิน", primary: true },
+  unpaid: { label: "บันทึกรับเงิน", short: "รับเงิน" },
   paid: { label: "ดูใบวางบิล" },
 }[state] || { label: "เปิด" });
 
@@ -121,19 +124,9 @@ function InvoiceInfo({ e, status, onPeek, onAi }) {
   );
 }
 
-function ActionBtn({ status, onClick, pill = false }) {
+function ActionBtn({ status, onClick }) {
   const a = actionOf(status.state);
   const color = a.primary ? BLUE : MUTED;
-  // มือถือ: ปุ่มเม็ดยา (ทึบเฉพาะสิ่งที่ต้องทำ) · จอคอม: ตัวอักษร (ชุดเดียวกับตารางใบเสนอราคา)
-  if (pill) {
-    return (
-      <Button disableElevation onClick={(ev) => { ev.stopPropagation(); onClick(); }}
-        sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.semi, fontSize: FS.md, borderRadius: 99, height: 40, px: 2.5,
-          ...(a.primary ? { bgcolor: BLUE, color: C.white, "&:hover": { bgcolor: C.blueDark } } : { color: C.text, border: `1px solid ${C.lineStrong}`, bgcolor: C.white }) }}>
-        {a.label}
-      </Button>
-    );
-  }
   return (
     <Button size="small" className="bt-act" onClick={(ev) => { ev.stopPropagation(); onClick(); }}
       sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, height: 30, px: 1.25, whiteSpace: "nowrap", color, "&:hover": { bgcolor: alpha(color, 0.12) } }}>
@@ -178,24 +171,68 @@ function OwnerCell({ who, owner, onPick, size = 26 }) {
   );
 }
 
-/** ครบกำหนดชำระ + เลย/อีกกี่วัน */
-function DueInfo({ e, status, inline = false }) {
-  if (!e.billing?.dueAt) return inline ? null : <Typography sx={{ fontSize: FS.sm, color: C.faint }}>—</Typography>;
-  const late = status.state === "overdue";
+/** "อีก N วัน" จะครบกำหนดชำระ (รับครบ/เลยแล้ว/ไม่มีวันครบ = "") */
+const dueIn = (e, status) => {
+  if (!e.billing?.dueAt || status.state === "paid" || status.state === "overdue") return "";
   const left = Math.max(0, moment(e.billing.dueAt).startOf("day").diff(moment().startOf("day"), "days"));
-  const tail = late ? `เลย ${status.overdueDays} วัน` : status.state !== "paid" ? `อีก ${left} วัน` : "";
-  if (inline) {
-    return (
-      <Typography sx={{ fontSize: FS.base, color: C.text }}>
-        ครบกำหนด {formatThai(moment(e.billing.dueAt), "D MMM YY")}{tail && <Box component="span" sx={{ color: late ? C.red : MUTED, fontWeight: late ? FW.semi : FW.regular }}> · {tail}</Box>}
-      </Typography>
-    );
-  }
+  return left === 0 ? "ครบวันนี้" : `อีก ${left} วัน`;
+};
+
+/** ครบกำหนดชำระ + เลย/อีกกี่วัน */
+function DueInfo({ e, status }) {
+  if (!e.billing?.dueAt) return <Typography sx={{ fontSize: FS.sm, color: C.faint }}>—</Typography>;
+  const late = status.state === "overdue";
+  const tail = late ? `เลย ${status.overdueDays} วัน` : dueIn(e, status);
   return (
     <>
       <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: late ? C.red : INK_2 }}>{formatThai(moment(e.billing.dueAt), "D MMM YY")}</Typography>
       {tail && <Typography sx={{ ...SUB, ...(late ? { color: C.red, fontWeight: FW.semi } : {}) }}>{tail}</Typography>}
     </>
+  );
+}
+
+const siteOf = (e) => (e.company && e.site !== e.company ? e.site || "" : "");
+/** งาน · ระบบ · ครั้งที่ */
+const jobLine = (e) => {
+  const round = e.time && e.visitCount ? formatRoundLabel(e.time, e.visitCount, e).split(" - ")[0] : "";
+  return [e.title, e.system, round ? `ครั้งที่ ${round}` : ""].filter(Boolean).join(" · ");
+};
+const day = (d) => formatThai(moment(d), "D MMM YY");
+
+/**
+ * การ์ดบิล (มือถือ) — แตะ = เปิดกล่องวางบิล/รับเงิน · กดค้าง = เมนูคำสั่ง
+ *    แถวล่าง: เลขที่ใบวางบิล (มีไฟล์ = กดเปิดได้) + วันครบกำหนด · ยังไม่วางบิล = วันเข้างาน
+ */
+function BillCard({ row, showOwner, highlight, onOpen, onAi, onPeek, onHold }) {
+  const { event: e, status, who } = row;
+  const f = lastInvoiceFile(e);
+  const sys = sysFinance(e);
+  const billed = status.state !== "not_invoiced";
+  const manualNo = e.billing?.invoiceNo && !sys.some((l) => l.docNumber === e.billing.invoiceNo) ? e.billing.invoiceNo : "";
+  const lastPay = (e.billing?.payments || []).map((p) => p.paidAt).filter(Boolean).sort().pop();
+  const no = manualNo || (billed && !sys.length ? "ไม่มีเลขที่" : "");
+  const when = !billed ? (e.start ? `เข้างาน ${day(e.start)}` : "")
+    : status.state === "paid" ? (lastPay ? `รับเงิน ${day(lastPay)}` : "")
+      : e.billing?.dueAt ? `ครบกำหนด ${day(e.billing.dueAt)}` : e.billing?.invoicedAt ? `วางบิล ${day(e.billing.invoicedAt)}` : "";
+  const act = actionOf(status.state);
+  const partPaid = status.paid > 0 && status.outstanding > 0;
+  return (
+    <MoneyCard id={`bill-${e._id}`} onClick={onOpen} onHold={onHold} sx={highlight ? { outline: `3px solid ${BLUE}`, outlineOffset: 2 } : undefined}
+      status={{ label: status.label, color: stateColor(status), tail: dueIn(e, status) }}
+      corner={showOwner && <CardOwner name={who.name} userId={who.id} note={who.lead ? "หัวหน้าทีม" : ""} />}
+      title={e.company || e.site || "ไม่ระบุลูกค้า"} sub={siteOf(e)}
+      amount={status.net > 0 ? bahtTidy(status.net) : ""} amountHint={billed ? "ไม่มียอด" : ""}
+      amountNotes={status.net > 0 ? [{ text: `รวม VAT ${bahtTidy(status.gross)}` }, partPaid && { text: `ค้าง ${bahtTidy(status.outstanding)}`, color: stateColor(status) }] : []}
+      job={jobLine(e)}
+      foot={(
+        <CardFoot>
+          {f && (no || !billed) ? <CardLink href={f.fileUrl} title={`เปิด ${f.fileName || "ไฟล์ใบวางบิล"}`}>{billed ? no : "เปิดไฟล์"}</CardLink> : no && <span>{no}</span>}
+          {sys.slice(0, 2).map((l) => <CardLink key={String(l.docId)} icon={null} onClick={() => onPeek(l)} title="แตะเพื่อดูเอกสาร">{l.docNumber || "ร่าง"}</CardLink>)}
+          {f && !billed && <CardLink icon={<AutoAwesomeRounded />} onClick={onAi} title="เปิดฟอร์มวางบิล แล้วให้ AI อ่านเลขที่และยอดจากไฟล์ที่แนบ">AI อ่านยอด</CardLink>}
+          {when && !(f && !billed) && <span>{when}</span>}
+        </CardFoot>
+      )}
+      action={status.state === "paid" ? null : { label: act.short || act.label, primary: act.primary, onClick: onOpen }} />
   );
 }
 
@@ -227,6 +264,8 @@ export default function BillingTracking() {
   const [aiFor, setAiFor] = useState("");        // งานที่กด "AI อ่านยอด" จากตาราง — กล่องเปิดมาแล้วอ่านให้เลย
   const openAi = (e) => { setAiFor(String(e._id)); setTarget(e); };
   const [highlight, setHighlight] = useState("");
+  const [menu, setMenu] = useState(null);       // การ์ดที่กดค้างอยู่ (มือถือ)
+  const navigate = useNavigate();
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -368,26 +407,58 @@ export default function BillingTracking() {
   const th = { textAlign: "left", fontSize: FS.xs, fontWeight: FW.semi, color: MUTED, px: 1.5, py: 1, borderBottom: `1px solid ${LINE}`, whiteSpace: "nowrap", bgcolor: SURFACE };
   const td = { fontSize: FS.base, color: INK_2, px: 1.5, py: 1.25, borderBottom: `1px solid ${C.fill}`, verticalAlign: "top" };
 
+  const tabItems = TABS.map((t) => ({ value: t.key, label: t.label, color: t.color, count: tabCounts[t.key] ?? 0, alert: t.key === "attention" || t.key === "overdue" }));
+  const filterFields = (
+    <>
+      {seesAll && <FilterSelect block={isMobile} label="ผู้รับผิดชอบ" icon={PersonRounded} value={owner} onChange={setOwner} options={ownerOptions} allLabel="ทุกคน" />}
+      <FilterSelect block={isMobile} label="ช่วงเวลา" title="วันวางบิล (ยังไม่วาง = วันเข้างาน)" icon={CalendarMonthRounded} value={period} onChange={setPeriod} options={periodOpts} allLabel="ทุกช่วงเวลา" />
+    </>
+  );
+  // กดค้างที่การ์ด (มือถือ)
+  const menuItems = ({ event: e, status, who }) => {
+    const f = lastInvoiceFile(e);
+    return [
+      { key: "main", group: 0, icon: <PaymentsRounded />, label: actionOf(status.state).label, fn: () => setTarget(e) },
+      f && status.state === "not_invoiced" && { key: "ai", group: 0, icon: <AutoAwesomeRounded />, label: "ให้ AI อ่านยอดจากไฟล์", fn: () => openAi(e) },
+      f && { key: "file", group: 1, icon: <AttachFileRounded />, label: "เปิดไฟล์ใบวางบิล", fn: () => window.open(f.fileUrl, "_blank", "noopener") },
+      { key: "job", group: 1, icon: <OpenInNewRounded />, label: "เปิดงานในหน้าการดำเนินงาน", fn: () => navigate(`/operation/${e._id}`) },
+      seesAll && who.name && { key: "owner", group: 1, icon: <PersonRounded />, label: owner === who.name ? "ดูงานของทุกคน" : `ดูเฉพาะงานของ ${who.name}`, fn: () => setOwner(owner === who.name ? "all" : who.name) },
+    ].filter(Boolean);
+  };
+
   return (
     <Box sx={PAGE_SX}>
-      <PageHeader icon={<ReceiptLong />} title="ติดตามการวางบิล / รับเงิน" subtitle={seesAll ? "วางบิลต่อครั้งที่เข้างาน · รับเงินแบ่งจ่ายได้ · กดแถวเพื่อวางบิล/บันทึกรับเงิน" : "เฉพาะงานที่คุณรับผิดชอบ · กดแถวเพื่อวางบิล/บันทึกรับเงิน"}
-        actions={<Tooltip title="โหลดข้อมูลใหม่"><IconButton onClick={() => load()} sx={ICON_BTN_SX}><Refresh fontSize="small" /></IconButton></Tooltip>} />
+      {/* 📱 (23 ธ.ค. 2569 ผู้ใช้: "ในมือถือจัดการและดูยากมาก" · "ดูรกด้วย") มือถือ: ตัดชื่อหน้า (ซ้ำกับแท็บ) · ตัวกรองอยู่ในช่องค้นหา · ยอดสรุปกรอบเดียว */}
+      {isMobile ? (
+        <Box sx={MOBILE_GUTTER}>
+          <MobileFilterSearch value={search} onChange={setSearch} placeholder="ค้นหาลูกค้า โครงการ เลขที่" filters={filterFields}
+            filterValues={{ owner: owner !== "all" && owner, period: period !== "all" && period }} onClearFilters={() => { setOwner("all"); setPeriod("all"); }} resultText={`ดูผลลัพธ์ ${filtered.length.toLocaleString()} รายการ`} />
+          <MobileStatusPills value={tab} onChange={setTab} items={tabItems.filter((t) => t.count > 0 || t.value === tab || t.value === "all")} />
+          <MoneyStrip note={loading ? undefined : ["ยอดก่อน VAT", `ค้างรับรวม VAT ${bahtInt(totals.vOutstanding)}`]} items={[
+            { label: "ค้างรับ", value: loading ? "…" : bahtInt(totals.outstanding), sub: `${counts.unpaid + counts.partial + counts.overdue} ใบ` },
+            { label: "เลยกำหนด", value: loading ? "…" : bahtInt(totals.overdue), sub: `${counts.overdue} ใบ`, alert: totals.overdue > 0 },
+            { label: "รับเงินแล้ว", value: loading ? "…" : bahtInt(totals.received), sub: `ครบ ${counts.paid} ใบ` },
+          ]} />
+        </Box>
+      ) : (
+        <>
+          <PageHeader icon={<ReceiptLong />} title="ติดตามการวางบิล / รับเงิน" subtitle={seesAll ? "วางบิลต่อครั้งที่เข้างาน · รับเงินแบ่งจ่ายได้ · กดแถวเพื่อวางบิล/บันทึกรับเงิน" : "เฉพาะงานที่คุณรับผิดชอบ · กดแถวเพื่อวางบิล/บันทึกรับเงิน"}
+            actions={<Tooltip title="โหลดข้อมูลใหม่"><IconButton onClick={() => load()} sx={ICON_BTN_SX}><Refresh fontSize="small" /></IconButton></Tooltip>} />
 
-      <KpiRow columns={4}>
-        <Kpi label="วางบิลแล้ว (ก่อน VAT)" value={loading ? "…" : baht(totals.invoiced)} sub={`รวม VAT ${baht(totals.vInvoiced)} · ${counts.all - counts.notInvoicedAll} ใบ`} />
-        <Kpi label="รับเงินแล้ว (ก่อน VAT)" value={loading ? "…" : baht(totals.received)} sub={`รวม VAT ${baht(totals.vReceived)} · ชำระครบ ${counts.paid} ใบ`} onClick={() => setTab("paid")} active={tab === "paid"} />
-        <Kpi label="ค้างรับ (ก่อน VAT)" value={loading ? "…" : baht(totals.outstanding)} sub={`รวม VAT ${baht(totals.vOutstanding)} · ${counts.unpaid + counts.partial + counts.overdue} ใบ`} onClick={() => setTab("unpaid")} active={tab === "unpaid"} />
-        <Kpi label="เลยกำหนดชำระ (ก่อน VAT)" value={loading ? "…" : baht(totals.overdue)} sub={`รวม VAT ${baht(totals.vOverdue)} · ${counts.overdue} ใบ`} alert={totals.overdue > 0} onClick={() => setTab("overdue")} active={tab === "overdue"} />
-      </KpiRow>
+          <KpiRow columns={4}>
+            <Kpi label="วางบิลแล้ว (ก่อน VAT)" value={loading ? "…" : baht(totals.invoiced)} sub={`รวม VAT ${baht(totals.vInvoiced)} · ${counts.all - counts.notInvoicedAll} ใบ`} />
+            <Kpi label="รับเงินแล้ว (ก่อน VAT)" value={loading ? "…" : baht(totals.received)} sub={`รวม VAT ${baht(totals.vReceived)} · ชำระครบ ${counts.paid} ใบ`} onClick={() => setTab("paid")} active={tab === "paid"} />
+            <Kpi label="ค้างรับ (ก่อน VAT)" value={loading ? "…" : baht(totals.outstanding)} sub={`รวม VAT ${baht(totals.vOutstanding)} · ${counts.unpaid + counts.partial + counts.overdue} ใบ`} onClick={() => setTab("unpaid")} active={tab === "unpaid"} />
+            <Kpi label="เลยกำหนดชำระ (ก่อน VAT)" value={loading ? "…" : baht(totals.overdue)} sub={`รวม VAT ${baht(totals.vOverdue)} · ${counts.overdue} ใบ`} alert={totals.overdue > 0} onClick={() => setTab("overdue")} active={tab === "overdue"} />
+          </KpiRow>
 
-      {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "filter ต่างๆ ให้มันดูสอดคล้อง") ลำดับเดียวกันทุกหน้า: สถานะ → ค้นหา + ตัวกรอง → รายการ */}
-      <MobileStatusPills value={tab} onChange={setTab}
-        items={TABS.map((t) => ({ value: t.key, label: t.label, color: t.color, count: tabCounts[t.key] ?? 0, alert: t.key === "attention" || t.key === "overdue" }))} />
-
-      <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาลูกค้า / โครงการ / เลขที่งาน / เลขที่เอกสาร" canClear={hasFilter} onClear={clearFilters}>
-        {seesAll && <FilterSelect label="ผู้รับผิดชอบ" icon={PersonRounded} value={owner} onChange={setOwner} options={ownerOptions} allLabel="ทุกคน" />}
-        <FilterSelect label="ช่วงเวลา" title="วันวางบิล (ยังไม่วาง = วันเข้างาน)" icon={CalendarMonthRounded} value={period} onChange={setPeriod} options={periodOpts} allLabel="ทุกช่วงเวลา" />
-      </FilterBar>
+          {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "filter ต่างๆ ให้มันดูสอดคล้อง") ลำดับเดียวกันทุกหน้า: สถานะ → ค้นหา + ตัวกรอง → รายการ */}
+          <MobileStatusPills value={tab} onChange={setTab} items={tabItems} />
+          <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาลูกค้า / โครงการ / เลขที่งาน / เลขที่เอกสาร" canClear={hasFilter} onClear={clearFilters}>
+            {filterFields}
+          </FilterBar>
+        </>
+      )}
 
       {loading ? (
         <Stack spacing={1}>{[1, 2, 3, 4].map((i) => <Skeleton key={i} variant="rounded" height={64} sx={{ borderRadius: 3 }} />)}</Stack>
@@ -395,43 +466,11 @@ export default function BillingTracking() {
         <EmptyState icon={<ReceiptLong />} title="ไม่พบรายการในหมวดนี้" hint={tab === "attention" ? "ไม่มีบิลที่ต้องตาม 🎉" : undefined} />
       ) : isMobile ? (
         <>
-          <Stack spacing={1.25} sx={MOBILE_GUTTER}>
-            {pg.rows.map(({ event: e, status, who }) => {
-              const color = stateColor(status);
-              const site = e.site && e.site !== e.company ? e.site : "";
-              return (
-                // การ์ดขาวเงานุ่ม ชุดเดียวกับแท็บใบเสนอราคา: สถานะ → ลูกค้า + ยอด → เอกสาร · ครบกำหนด → ปุ่ม
-                <Box key={e._id} id={`bill-${e._id}`} onClick={() => setTarget(e)} role="button"
-                  sx={{ ...SOFT_CARD_XS, p: 2, cursor: "pointer", ...(highlight === String(e._id) ? { outline: `3px solid ${BLUE}`, outlineOffset: 2 } : {}) }}>
-                  <Stack direction="row" alignItems="center" gap={0.75} sx={{ color }}>
-                    <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "currentColor", flexShrink: 0 }} />
-                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi }}>{status.label}</Typography>
-                    {(e.jobNo || e.contractNo) && <Typography noWrap sx={{ fontSize: FS.xs, color: C.faint }}>{e.jobNo || `สัญญา ${e.contractNo}`}</Typography>}
-                  </Stack>
-                  <Stack direction="row" gap={1.5} alignItems="flex-start" sx={{ mt: 1 }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}>
-                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: INK, lineHeight: 1.35, overflowWrap: "anywhere" }}>{e.company || e.site || "ไม่ระบุลูกค้า"}</Typography>
-                      <Typography sx={{ mt: 0.25, fontSize: FS.base, color: C.sub, lineHeight: 1.5 }}>{[e.company ? site : "", e.title, e.system].filter(Boolean).join(" · ")}</Typography>
-                    </Box>
-                    <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.xl, lineHeight: 1.25, color: status.net ? INK : C.faint, fontVariantNumeric: "tabular-nums" }}>{status.net ? baht(status.net) : "ยังไม่มียอด"}</Typography>
-                      {status.net > 0 && <Typography sx={{ fontSize: FS.xs, color: C.muted, fontVariantNumeric: "tabular-nums" }}>ก่อน VAT · รวม VAT {baht(status.gross)}</Typography>}
-                      {status.net > 0 && (status.outstanding > 0 && status.state !== "paid"
-                        ? <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color }}>ค้าง {baht(status.outstanding)}</Typography>
-                        : <Typography sx={{ fontSize: FS.xs, color: C.green, fontWeight: FW.semi }}>รับครบแล้ว</Typography>)}
-                    </Box>
-                  </Stack>
-                  <Stack gap={0.5} sx={{ mt: 1.25 }}>
-                    {(status.state !== "not_invoiced" || sysFinance(e).length > 0 || lastInvoiceFile(e)) && <InvoiceInfo e={e} status={status} onPeek={peekDoc} onAi={() => openAi(e)} />}
-                    <DueInfo e={e} status={status} inline />
-                  </Stack>
-                  <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.5 }}>
-                    <Box sx={{ flex: 1, minWidth: 0 }}><OwnerCell who={who} owner={owner} onPick={setOwner} /></Box>
-                    <ActionBtn status={status} onClick={() => setTarget(e)} pill />
-                  </Stack>
-                </Box>
-              );
-            })}
+          <Stack spacing={1.25} sx={MOBILE_GUTTER} data-swipe-list="">
+            {pg.rows.map((r) => (
+              <BillCard key={r.event._id} row={r} showOwner={seesAll} highlight={highlight === String(r.event._id)}
+                onOpen={() => setTarget(r.event)} onAi={() => openAi(r.event)} onPeek={peekDoc} onHold={() => setMenu(r)} />
+            ))}
           </Stack>
           <PageBar {...pg} setPage={goPage} unit="รายการ" />
         </>
@@ -490,6 +529,8 @@ export default function BillingTracking() {
       {/* ── กล่องจัดการใบวางบิล ─────────────────────────────────────────── */}
       <BillingDialog event={target} scanOnOpen={Boolean(target) && aiFor === String(target._id)} onClose={() => { setTarget(null); setAiFor(""); }} onSaved={handleSaved} />
       {docPeek.dialog}
+      <CardMenuSheet open={Boolean(menu)} onClose={() => setMenu(null)} title={menu ? menu.event.company || menu.event.site || "ไม่ระบุลูกค้า" : ""}
+        subtitle={menu ? [siteOf(menu.event), jobLine(menu.event)].filter(Boolean).join(" · ") : ""} items={menu ? menuItems(menu) : []} />
     </Box>
   );
 }

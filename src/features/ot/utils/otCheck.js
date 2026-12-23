@@ -64,7 +64,7 @@ export const actualOf = (line, attendance) => {
  * @param ctx.kindOf      (date) => { kind: "work"|"rest"|"public", label } (dayKind)
  * @param ctx.multipliers ตัวคูณที่ตั้งไว้ตอนนี้ (ไม่ส่ง = ไม่ตรวจตัวคูณ)
  * @param ctx.attendance  Map บันทึกเข้างาน (ไม่ส่ง = ไม่ตรวจเวลาเข้า–ออกงาน)
- * @returns {Array<{ code, text, suggest?: string }>}
+ * @returns {Array<{ code, text, short?, suggest?: string }>} short = ข้อความสั้นสำหรับแถวในตาราง (เวลา/ประเภทเห็นอยู่ในแถวแล้ว)
  */
 export const checkOtLine = (line, ctx = {}) => {
   const out = [];
@@ -84,20 +84,20 @@ export const checkOtLine = (line, ctx = {}) => {
       const sameDayKind = dk.kind !== "work" && line.type !== "workdayOT"; // วันถูกแล้ว ผิดที่ช่วงเวลา
       const why = sameDayKind ? (want === "holidayOT" ? `เริ่ม ${line.start} หลังเลิกงาน` : `เริ่ม ${line.start} ก่อน 17:30`) : dayText(date, dk);
       // ประเภทที่เลือกแสดงอยู่ข้างๆ เสมอ — ข้อความบอกแค่เหตุผลกับที่ควรเป็น
-      add("type", `${why} — ควรเป็น “${typeName(want, ctx.multipliers)}”`, { suggest: want });
+      add("type", `${why} — ควรเป็น “${typeName(want, ctx.multipliers)}”`, { suggest: want, short: `ประเภทควรเป็น “${typeName(want, ctx.multipliers)}”` });
     }
     // 2) ทับเวลางานปกติ / ควรแยกเป็น OT วันหยุด
     // (เลือก "ทำงานวันหยุด" ในวันทำงาน เวลาย่อมทับเวลางานอยู่แล้ว — เตือนเรื่องประเภทเรื่องเดียวพอ)
     if (dk.kind === "work" && line.type === "workdayOT") {
       const m = overlap(a, b, WORK_START, WORK_END) - overlap(a, b, LUNCH[0], LUNCH[1]);
-      if (m > 0) add("worktime", `ทับเวลางานปกติ (08:30–17:30) อยู่ ${hoursText(m / 60)}`);
+      if (m > 0) add("worktime", `ทับเวลางานปกติ (08:30–17:30) อยู่ ${hoursText(m / 60)}`, { short: `ทับเวลางานปกติ ${hoursText(m / 60)}` });
     } else if (line.type === "holidayWork" && a < WORK_END && b > WORK_END) {
-      add("split", `เลย 17:30 ไป ${hoursText((b - WORK_END) / 60)} — ช่วงนั้นเป็น “${typeName("holidayOT", ctx.multipliers)}” ควรแยกเป็นอีกรายการ`);
+      add("split", `เลย 17:30 ไป ${hoursText((b - WORK_END) / 60)} — ช่วงนั้นเป็น “${typeName("holidayOT", ctx.multipliers)}” ควรแยกเป็นอีกรายการ`, { short: `หลัง 17:30 (${hoursText((b - WORK_END) / 60)}) ควรแยกเป็น “${typeName("holidayOT", ctx.multipliers)}”` });
     }
   }
 
   // 3) ตัวเลขในใบ
-  if (line.hours != null && Math.abs(Number(line.hours) - h) > 0.02) add("hours", `ชั่วโมงในใบ ${hoursText(line.hours)} ไม่ตรงกับเวลา (คำนวณได้ ${hoursText(h)})`);
+  if (line.hours != null && Math.abs(Number(line.hours) - h) > 0.02) add("hours", `ชั่วโมงในใบ ${hoursText(line.hours)} ไม่ตรงกับเวลา (คำนวณได้ ${hoursText(h)})`, { short: `ชั่วโมงไม่ตรงกับเวลา ควรเป็น ${hoursText(h)}` });
   const mult = Number(ctx.multipliers?.[line.type]);
   if (mult && line.multiplier != null && Number(line.multiplier) !== mult) add("multiplier", `ใบนี้คิด ×${line.multiplier} แต่ตอนนี้ตั้งค่าไว้ ×${mult}`);
 
@@ -105,16 +105,16 @@ export const checkOtLine = (line, ctx = {}) => {
   if (!lineJobs(line).length) add("job", "ไม่ได้ระบุงานที่ทำ OT");
   const act = date <= (ctx.today || ymd(new Date())) ? actualOf(line, ctx.attendance) : null;
   if (act && !act.found) {
-    add("noAttendance", `ไม่พบบันทึกเข้างานของ${line.person?.name ? ` ${line.person.name}` : "คนนี้"} ในวันนี้${act.others.length ? ` (มีของ ${act.others.join(", ")})` : ""}`);
+    add("noAttendance", `ไม่พบบันทึกเข้างานของ${line.person?.name ? ` ${line.person.name}` : "คนนี้"} ในวันนี้${act.others.length ? ` (มีของ ${act.others.join(", ")})` : ""}`, { short: `ไม่มีบันทึกเข้างาน${act.others.length ? ` · มีแต่ของ ${act.others.join(", ")}` : ""}` });
   } else if (act) {
     const base = moment.utc(`${date}T00:00:00Z`).subtract(7, "hours"); // เที่ยงคืนเวลาไทย
     const at = (d) => moment(d).diff(base, "minutes");
     const hm = (d) => moment(d).utcOffset(7).format("HH:mm");
     const late = at(act.inAt) - a;
-    if (late > GRACE_MIN) add("lateIn", `กดเข้างาน ${hm(act.inAt)} หลังเวลาเริ่ม OT ${line.start} อยู่ ${hoursText(late / 60)}`);
+    if (late > GRACE_MIN) add("lateIn", `กดเข้างาน ${hm(act.inAt)} หลังเวลาเริ่ม OT ${line.start} อยู่ ${hoursText(late / 60)}`, { short: `เข้างานช้ากว่าที่ขอ ${hoursText(late / 60)}` });
     if (act.outAt) {
       const early = b - at(act.outAt);
-      if (early > GRACE_MIN) add("earlyOut", `กดออกงาน ${hm(act.outAt)} ก่อนเวลาเลิก OT ${line.end} อยู่ ${hoursText(early / 60)}`);
+      if (early > GRACE_MIN) add("earlyOut", `กดออกงาน ${hm(act.outAt)} ก่อนเวลาเลิก OT ${line.end} อยู่ ${hoursText(early / 60)}`, { short: `ออกงานก่อนที่ขอ ${hoursText(early / 60)}` });
     }
   }
   return out;
@@ -155,7 +155,7 @@ export const checkOtLines = (lines = [], ctx = {}) => {
     if (ymd(l.date) >= ymd(lines[w.last].date)) w.last = i;
     weeks.set(k, w);
   });
-  weeks.forEach((w) => { if (w.h > WEEK_LIMIT) byLine[w.last].push({ code: "week", text: `สัปดาห์นี้รวม ${hoursText(w.h)} — เกิน ${WEEK_LIMIT} ชม.ต่อสัปดาห์ที่กฎหมายกำหนด` }); });
+  weeks.forEach((w) => { if (w.h > WEEK_LIMIT) byLine[w.last].push({ code: "week", text: `สัปดาห์นี้รวม ${hoursText(w.h)} — เกิน ${WEEK_LIMIT} ชม.ต่อสัปดาห์ที่กฎหมายกำหนด`, short: `สัปดาห์นี้รวม ${hoursText(w.h)} เกิน ${WEEK_LIMIT} ชม. ตามกฎหมาย` }); });
   return {
     byLine,
     lineCount: byLine.filter((x) => x.length).length,

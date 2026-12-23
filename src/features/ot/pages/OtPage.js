@@ -18,6 +18,7 @@
  */
 import { MobileStatusPills, MobileSearch, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import MobileSheet from "@/shared/ui/MobileSheet";
+import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import { FilterContext } from "@/shared/ui/filterContext";
 import { C, FS, FW } from "@/shared/theme";
 import { Children, useCallback, useEffect, useMemo, useState } from "react";
@@ -26,7 +27,6 @@ import {
   Box, Stack, Typography, Button, Skeleton, Alert, Pagination, IconButton, Badge,
   Table, TableHead, TableRow, TableCell, TableBody,
   useMediaQuery, ButtonBase, } from "@mui/material";
-import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { AddRounded as Add, AccessTimeRounded as AccessTime, PersonRounded, TuneRounded, CalendarMonthRounded as CalendarMonth, ErrorOutlineRounded as ErrorOutline } from "@mui/icons-material";
 import moment from "moment";
 
@@ -45,7 +45,7 @@ import OtReportView from "../components/OtReportView";
 import OtPersonAvatar from "../components/OtPersonAvatar";
 import { useHolidays, dayKind } from "../components/OtDayInfo";
 import { checkOtLines } from "../utils/otCheck";
-import { TypeDot } from "../components/OtCheck";
+import { TypeDot, OtJobName } from "../components/OtCheck";
 import {
   OT_ACCENT, OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, STATUS_ORDER, otStatus, hoursText, periodLabel, lineJobs, lineJobText, sortByType,
 } from "../otMeta";
@@ -135,21 +135,13 @@ const DaysCell = ({ r, compact = false, hideCount = false, hideRange = false }) 
 };
 /** งานที่อิง (ไม่ซ้ำ) — ประเภทงานคือคำแรกของชื่องาน ("PM · Fire Alarm · …") ใช้ทำสีชิป */
 const jobsList = (r) => sortByType([...new Set((r.lines || []).flatMap((l) => lineJobs(l).map((j) => j.jobTitle)).filter(Boolean))], (t) => String(t).split(" · ")[0]);
-const JobLine = ({ title, wrap = false }) => {
-  const [type, ...rest] = String(title).split(" · ");
-  return (
-    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0 }}>
-      <JobTypeChip job={{ title: type }} soft />
-      <Typography noWrap={!wrap} sx={{ fontSize: FS.base, color: TEXT_MAIN, minWidth: 0, lineHeight: 1.35 }}>{rest.join(" · ") || type}</Typography>
-    </Stack>
-  );
-};
-const Jobs = ({ r, max = 2, wrap = false }) => {
+// (23 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอม…ให้ดูง่าย ไม่รก") บรรทัดเดียวต่องานเสมอ ชื่อเต็มเมื่อชี้ — เดิมป้ายสี + ชื่อยาวตัดเป็น 5 บรรทัด แถวสูงไม่เท่ากัน
+const Jobs = ({ r, max = 2 }) => {
   const list = jobsList(r);
   if (!list.length) return <Typography sx={{ fontSize: FS.base, color: TEXT_SUB }}>—</Typography>;
   return (
-    <Stack spacing={0.5} sx={{ minWidth: 0 }}>
-      {list.slice(0, max).map((j) => <JobLine key={j} title={j} wrap={wrap} />)}
+    <Stack sx={{ minWidth: 0 }}>
+      {list.slice(0, max).map((j) => <OtJobName key={j} title={j} noWrap />)}
       {list.length > max && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>+ อีก {list.length - max} งาน</Typography>}
     </Stack>
   );
@@ -207,7 +199,7 @@ const RowTable = ({ rows, onOpen, issuesOf = () => 0 }) => (
       {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "จุดไหนที่ควรเด่นสำหรับเมนูนี้") ชั่วโมงคือสิ่งที่ต้องเห็นก่อน — คอลัมน์ชั่วโมงตัวใหญ่ + แยกประเภทเล็กๆ ใต้ตัวเลข
           (เดิมแยกประเภทเป็นอีกคอลัมน์ ตัดคำ "ทำงานวันห…" และตัวเลขซ้ำ 2 ที่) · สถานะกว้างพอไม่ตัดคำ */}
       <colgroup>
-        <col style={{ width: 200 }} /><col /><col style={{ width: 200 }} /><col style={{ width: 200 }} /><col style={{ width: 118 }} /><col style={{ width: 172 }} />
+        <col style={{ width: 184 }} /><col /><col style={{ width: 188 }} /><col style={{ width: 196 }} /><col style={{ width: 112 }} /><col style={{ width: 166 }} />
       </colgroup>
       <TableHead>
         <TableRow>
@@ -227,9 +219,10 @@ const RowTable = ({ rows, onOpen, issuesOf = () => 0 }) => (
                 </Box>
               </Stack>
             </TableCell>
-            <TableCell sx={{ minWidth: 0 }}><Jobs r={r} wrap /></TableCell>
+            <TableCell sx={{ minWidth: 0 }}><Jobs r={r} /></TableCell>
             <TableCell>
-              <DaysCell r={r} />
+              {/* จำนวนรายการบอกเมื่อไม่เท่าจำนวนวัน (วันเดียวหลายรายการ) */}
+              <DaysCell r={r} hideCount={(r.lines || []).length === otDays(r).length} />
             </TableCell>
             <TableCell><TypeList r={r} /></TableCell>
             <TableCell align="right">
@@ -309,7 +302,25 @@ export default function OtPage({ view: viewProp = "mine" }) {
   const [q, setQ] = useState("");
   const [person, setPerson] = useState(""); // userId
   const [type, setType] = useState(""); // ประเภท OT
+  /**
+   * 📅 (23 ธ.ค. 2569 ผู้ใช้: "ให้มีตัวเลือกแสดงแค่เดือนนี้") "" = ทุกเดือน · "this" = เดือนนี้ · "2026-11" = เดือนนั้น
+   *    เลือก "เดือนนี้" ในแท็บ "ใบ OT" แล้วจำไว้ในเครื่อง (ขึ้นเดือนใหม่ = เลื่อนตามเอง)
+   *    ⚠️ แท็บ "รอดำเนินการ" ไม่ใช้ค่าที่จำ — ใบเก่าที่ยังรออนุมัติต้องไม่ถูกซ่อนไว้โดยไม่รู้ตัว
+   */
+  const [month, setMonthRaw] = useState("");
+  useEffect(() => {
+    let saved = "";
+    try { saved = localStorage.getItem("ot.list.month") || ""; } catch { /* ใช้ทุกเดือน */ }
+    setMonthRaw(viewProp === "mine" ? saved : "");
+  }, [viewProp]);
+  const setMonth = (v) => {
+    setMonthRaw(v);
+    if (viewProp !== "mine") return;
+    try { if (v === "this") localStorage.setItem("ot.list.month", v); else localStorage.removeItem("ot.list.month"); } catch { /* ไม่เป็นไร */ }
+  };
+  const monthKey = month === "this" ? moment().format("YYYY-MM") : month;
   const [filterOpen, setFilterOpen] = useState(false); // มือถือ: แผ่นตัวกรอง
+  useCloseOnPick(filterOpen, () => setFilterOpen(false), { person, type, month }); // มือถือ: เลือกแล้วปิดแผ่นตัวกรองให้เลย
   const [page, setPage] = useState(1);
   const [form, setForm] = useState({ open: false, request: null });
   const [detailId, setDetailId] = useState(routeId || "");
@@ -339,7 +350,7 @@ export default function OtPage({ view: viewProp = "mine" }) {
     OtService.summary().then((s) => alive && setSummary(s)).catch(() => {});
     return () => { alive = false; };
   }, [view, reloadKey, canUse]);
-  useEffect(() => { setPage(1); }, [status, q, view, person, type]);
+  useEffect(() => { setPage(1); }, [status, q, view, person, type, month]);
 
   const base = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -357,7 +368,15 @@ export default function OtPage({ view: viewProp = "mine" }) {
     return [...m.values()].sort((a, b) => a.label.localeCompare(b.label, "th"));
   }, [viewRows]);
   const typeOptions = useMemo(() => OT_TYPES.map((t) => ({ value: t.value, label: t.label, dot: t.color, count: viewRows.filter((r) => (r.lines || []).some((l) => l.type === t.value)).length })).filter((o) => o.count), [viewRows]);
-  const clearFilters = () => { setQ(""); setPerson(""); setType(""); };
+  const monthOptions = useMemo(() => {
+    const now = moment().format("YYYY-MM");
+    const last = moment().subtract(1, "month").format("YYYY-MM");
+    const m = new Map([[now, 0]]);
+    viewRows.forEach((r) => m.set(monthOf(r), (m.get(monthOf(r)) || 0) + 1));
+    return [...m.entries()].sort((a, b) => b[0].localeCompare(a[0]))
+      .map(([k, count]) => ({ value: k === now ? "this" : k, label: k === now ? "เดือนนี้" : k === last ? "เดือนที่แล้ว" : periodLabel(k), hint: k === now || k === last ? periodLabel(k) : undefined, count }));
+  }, [viewRows]);
+  const clearFilters = () => { setQ(""); setPerson(""); setType(""); setMonth(""); };
   const liveHours = (list) => list.filter((r) => !["cancelled", "rejected"].includes(r.status)).reduce((t, r) => t + (r.totalHours || 0), 0);
   /**
    * ✅ (28 พ.ย. 2569 ผู้ใช้: "ตัวไหนปิดรอบแล้วให้แยกออกไปเลย ไม่ต้องมาแสดงหน้าแรกให้ดูงง" · "ให้แสดงแค่เดือนที่แล้วกับเดือนนี้พอ")
@@ -368,9 +387,9 @@ export default function OtPage({ view: viewProp = "mine" }) {
    */
   const recentFrom = moment().subtract(1, "month").format("YYYY-MM");
   const isHistory = (r) => r.status === "paid" || monthOf(r) < recentFrom;
-  const scoped = useMemo(() => (view === "closed" ? base.filter(isHistory) : view === "mine" ? base.filter((r) => !isHistory(r)) : base),
+  const scoped = useMemo(() => (view === "closed" ? base.filter(isHistory) : view === "mine" ? base.filter((r) => !isHistory(r)) : base).filter((r) => !monthKey || monthOf(r) === monthKey),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [base, view, recentFrom]);
+    [base, view, recentFrom, monthKey]);
   const closedCount = useMemo(() => rows.filter(isHistory).length,
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [rows, recentFrom]);
@@ -393,7 +412,7 @@ export default function OtPage({ view: viewProp = "mine" }) {
     setExporting(true);
     try {
       const { exportOtList } = await import("../utils/otExcelExport");
-      await exportOtList({ requests: visible, holidays, scopeLabel: [status === "all" ? "ทุกสถานะ" : otStatus(status).label, q.trim() ? `ค้นหา “${q.trim()}”` : ""].filter(Boolean).join(" · ") });
+      await exportOtList({ requests: visible, holidays, scopeLabel: [monthKey ? periodLabel(monthKey) : "", status === "all" ? "ทุกสถานะ" : otStatus(status).label, q.trim() ? `ค้นหา “${q.trim()}”` : ""].filter(Boolean).join(" · ") });
     } catch (err) {
       setError(errorText(err, "ส่งออก Excel ไม่สำเร็จ"));
     } finally {
@@ -401,9 +420,11 @@ export default function OtPage({ view: viewProp = "mine" }) {
     }
   };
 
-  const filterCount = (person ? 1 : 0) + (type ? 1 : 0);
+  const filterCount = (person ? 1 : 0) + (type ? 1 : 0) + (month ? 1 : 0);
+  const hasMonths = monthOptions.filter((o) => o.count).length > 1 || Boolean(month);
   const filterFields = (
     <>
+      {hasMonths && <FilterSelect block={!isDesktop} label="เดือน" icon={CalendarMonth} allValue="" allLabel="ทุกเดือน" value={month} onChange={setMonth} options={monthOptions} />}
       {(personOptions.length > 1 || person) && <FilterSelect block={!isDesktop} label="พนักงาน" icon={PersonRounded} allValue="" allLabel="พนักงานทุกคน" value={person} onChange={setPerson} options={personOptions} />}
       {(typeOptions.length > 1 || type) && <FilterSelect block={!isDesktop} label="ประเภท OT" icon={AccessTime} allValue="" allLabel="ทุกประเภท" value={type} onChange={setType} options={typeOptions} />}
     </>
@@ -430,8 +451,8 @@ export default function OtPage({ view: viewProp = "mine" }) {
   ];
 
   const inboxGroups = view === "inbox" ? [
-    ...(can("reviewExpense") ? [{ key: "pending", title: "รอตรวจสอบ", rows: base.filter((r) => r.status === "pending") }] : []),
-    ...(can("approveExpense") ? [{ key: "reviewed", title: "รออนุมัติ", rows: base.filter((r) => r.status === "reviewed") }] : []),
+    ...(can("reviewExpense") ? [{ key: "pending", title: "รอตรวจสอบ", rows: scoped.filter((r) => r.status === "pending") }] : []),
+    ...(can("approveExpense") ? [{ key: "reviewed", title: "รออนุมัติ", rows: scoped.filter((r) => r.status === "reviewed") }] : []),
   ].filter((g) => g.rows.length) : [];
 
   const renderRows = (list) => (isDesktop ? <RowTable rows={list} onOpen={openDetail} issuesOf={issuesOf} /> : <Stack spacing={1}>{list.map((r) => <RowCard key={r._id} r={r} onOpen={openDetail} issues={issuesOf(r)} />)}</Stack>);
@@ -491,8 +512,8 @@ export default function OtPage({ view: viewProp = "mine" }) {
               สรุปเหลือ 3 ช่องที่ใช้จริง (ตัด "ใบ OT · 2 เดือนล่าสุด" ที่ซ้ำกับปุ่มสถานะ) · ช่องรอตรวจกดไปหน้าอนุมัติได้เลย · มือถือไม่แสดง (29 พ.ย. 2569) */}
           {view === "mine" && isDesktop && (monthList.length > 0 || closedCount > 0) && (
             <StatRow>
-              <Stat label={`ยื่นแล้ว · ${periodLabel(thisMonth)}`} hours={liveHours(base.filter((r) => monthOf(r) === thisMonth))} />
-              <Stat label={`อนุมัติแล้ว · ${periodLabel(thisMonth)}`} hours={liveHours(base.filter((r) => monthOf(r) === thisMonth && ["approved", "paid"].includes(r.status)))} />
+              <Stat label={`ยื่นแล้ว · ${periodLabel(monthKey || thisMonth)}`} hours={liveHours(base.filter((r) => monthOf(r) === (monthKey || thisMonth)))} />
+              <Stat label={`อนุมัติแล้ว · ${periodLabel(monthKey || thisMonth)}`} hours={liveHours(base.filter((r) => monthOf(r) === (monthKey || thisMonth) && ["approved", "paid"].includes(r.status)))} />
               <Stat label={`รอตรวจสอบ / อนุมัติ · ${(counts.pending || 0) + (counts.reviewed || 0)} ใบ`} hours={liveHours(inMonth.filter((r) => ["pending", "reviewed"].includes(r.status)))}
                 tone={(counts.pending || 0) + (counts.reviewed || 0) ? C.amber : undefined} to={canHandle && summary?.inbox ? "/ot/approvals" : undefined} toLabel="ไปตรวจ" />
               {(counts.rejected || 0) > 0 && <Stat label="ถูกตีกลับ · ต้องแก้" value={counts.rejected} unit="ใบ" tone={C.red} />}
@@ -500,7 +521,7 @@ export default function OtPage({ view: viewProp = "mine" }) {
           )}
           {!isDesktop && (
             <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาชื่อ เลขที่ใบ งาน"
-              endSlot={filterCount || personOptions.length > 1 || typeOptions.length > 1 ? (
+              endSlot={filterCount || hasMonths || personOptions.length > 1 || typeOptions.length > 1 ? (
                 <IconButton size="small" aria-label={`ตัวกรอง${filterCount ? ` (ใช้อยู่ ${filterCount})` : ""}`} onClick={() => setFilterOpen(true)} sx={{ color: filterCount ? C.blue : C.sub }}>
                   <Badge variant="dot" color="primary" invisible={!filterCount}><TuneRounded sx={{ fontSize: 21 }} /></Badge>
                 </IconButton>
@@ -512,7 +533,7 @@ export default function OtPage({ view: viewProp = "mine" }) {
                 <Stack gap={1} sx={{ p: 2 }}>
                   {filterFields}
                   <Button fullWidth variant="contained" onClick={() => setFilterOpen(false)} sx={{ ...PRIMARY_SX, height: 44, mt: 1 }}>ดูผลลัพธ์ {visible.length} ใบ</Button>
-                  {filterCount > 0 && <Button fullWidth onClick={() => { setPerson(""); setType(""); }} sx={{ textTransform: "none", color: TEXT_SUB }}>ล้างตัวกรอง</Button>}
+                  {filterCount > 0 && <Button fullWidth onClick={() => { setPerson(""); setType(""); setMonth(""); }} sx={{ textTransform: "none", color: TEXT_SUB }}>ล้างตัวกรอง</Button>}
                 </Stack>
               </FilterContext.Provider>
             </MobileSheet>
@@ -524,7 +545,7 @@ export default function OtPage({ view: viewProp = "mine" }) {
                 ...STATUS_ORDER.filter((st) => st === status || (counts[st] || 0) > 0).map((st) => ({ value: st, label: otStatus(st).short || otStatus(st).label, count: counts[st] || 0, color: otStatus(st).color, alert: st === "rejected" }))]} />
           )}
           {isDesktop && (
-            <FilterBar search={q} onSearch={setQ} placeholder="ค้นหาเลขที่ใบ ชื่อพนักงาน งาน" onClear={clearFilters} canClear={Boolean(q || person || type)}>{filterFields}</FilterBar>
+            <FilterBar search={q} onSearch={setQ} placeholder="ค้นหาเลขที่ใบ ชื่อพนักงาน งาน" onClear={clearFilters} canClear={Boolean(q || person || type || month)}>{filterFields}</FilterBar>
           )}
           {error && <Alert severity="error" sx={{ mb: 1.5 }}>{error}</Alert>}
           {loading ? <Stack spacing={1}>{[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={isDesktop ? 52 : 96} />)}</Stack>
@@ -588,10 +609,10 @@ export default function OtPage({ view: viewProp = "mine" }) {
                 <AccessTime sx={{ fontSize: 40, color: C.lineStrong }} />
                 <Typography sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>
                   {view === "closed" ? (q.trim() ? "ไม่พบรายการตามที่ค้นหา" : "ยังไม่มีใบที่ปิดรอบ")
-                    : rows.length ? (inMonth.length || q.trim() ? "ไม่พบรายการตามตัวกรอง" : "ไม่มีใบ OT เดือนนี้และเดือนที่แล้วที่ยังไม่ปิดรอบ") : "ยังไม่มีใบ OT"}
+                    : rows.length ? (monthKey && !q.trim() && !person && !type ? `ไม่มีใบ OT เดือน ${periodLabel(monthKey)}` : inMonth.length || q.trim() ? "ไม่พบรายการตามตัวกรอง" : "ไม่มีใบ OT เดือนนี้และเดือนที่แล้วที่ยังไม่ปิดรอบ") : "ยังไม่มีใบ OT"}
                 </Typography>
                 {/* ค้นหาแล้วไม่เจอในแท็บนี้ แต่มีในย้อนหลัง → บอกให้รู้ (ไม่ใช่ว่าไม่มีใบนั้น) */}
-                {view === "mine" && (historyMatches > 0 || (!q.trim() && closedCount > 0 && !inMonth.length)) && (
+                {view === "mine" && (historyMatches > 0 || (!q.trim() && !monthKey && closedCount > 0 && !inMonth.length)) && (
                   <Button component={RouterLink} to="/ot/closed" size="small" sx={{ textTransform: "none", fontWeight: FW.bold, color: OT_ACTION }}>
                     {historyMatches > 0 ? `พบในย้อนหลัง / ปิดรอบแล้ว ${historyMatches} ใบ ›` : `ดูย้อนหลัง / ปิดรอบแล้ว ${closedCount} ใบ ›`}
                   </Button>

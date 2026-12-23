@@ -5,14 +5,12 @@
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Alert, Skeleton,
   useMediaQuery, TextField, CircularProgress, Tooltip, ButtonBase, Menu, MenuItem, ListItemIcon,
 } from "@mui/material";
 import { CloseRounded as Close, EditRounded as Edit, UndoRounded as Undo, BlockRounded as Block, FactCheckRounded as FactCheck, CheckCircleRounded as CheckCircle, DoneAllRounded as DoneAll, AccessTimeRounded as AccessTime, CheckRounded as Check, PictureAsPdfRounded as PictureAsPdf, ChevronRightRounded as ChevronRight, MoreHorizRounded as MoreHoriz } from "@mui/icons-material";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
-import moment from "moment";
 
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -23,14 +21,13 @@ import HoursFigure from "./HoursFigure";
 import OtCalendarView, { otSheetHeight } from "./OtCalendarView";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import OtPersonAvatar from "./OtPersonAvatar";
-import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { useHolidays, dayKind } from "./OtDayInfo";
-import { OtTypeSummary, OtCheckBadge, OtCheckTable, OtFindings } from "./OtCheck";
+import { OtTypeSummary, OtCheckBadge, OtFindings, OtLineList, OtLineTable } from "./OtCheck";
 import { checkOtLines } from "../utils/otCheck";
 import { useAttendanceByDay } from "@/features/expenses/components/AttendanceRefs";
 import { EvidenceGallery, prepareEvidence } from "./OtEvidence";
 import {
-  OT_ACCENT, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, typeMeta, hoursText, money, periodLabel, lineJobs, lineJobText,
+  OT_ACCENT, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, hoursText, money, periodLabel, lineJobs,
 } from "../otMeta";
 import RecordComments from "@/shared/components/comments/RecordComments";
 
@@ -54,7 +51,7 @@ const Card = ({ title, right, children, flush, ...rest }) => (
 const Steps = ({ e }) => {
   const stopped = e.status === "rejected" || e.status === "cancelled";
   const steps = [
-    { label: "ยื่นขอ", who: e.requester?.name, at: e.createdAt || e.docDate, done: true },
+    { label: "ยื่นขอ", who: e.createdBy?.name && e.createdBy.name !== e.requester?.name ? e.createdBy.name : "", at: e.createdAt || e.docDate, done: true }, // ผู้ยื่นอยู่บรรทัดบนแล้ว
     { label: "ตรวจสอบ", who: e.reviewedBy?.name, at: e.reviewedAt, done: Boolean(e.reviewedAt) },
     { label: e.status === "paid" ? "อนุมัติ · ปิดรอบ" : "อนุมัติ", who: e.approvedBy?.name, at: e.approvedAt, done: Boolean(e.approvedAt) },
   ];
@@ -68,13 +65,14 @@ const Steps = ({ e }) => {
    *    → 3 ช่องกว้างเท่ากัน · วงกลมอยู่กลางช่อง เส้นเชื่อมต่อกันเต็มแนว · ชื่อขั้น + ใคร (จอใหญ่มีวันที่) จัดกึ่งกลาง
    */
   return (
-    <Box data-ot-steps sx={{ display: "grid", gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`, mt: 1.25, pt: 1.25, borderTop: `1px solid ${BORDER_MAIN}` }}>
+    <Box data-ot-steps sx={{ display: "grid", gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
       {steps.map((s, i) => {
         const tone = s.bad ? C.red : s.done ? C.green : C.lineStrong;
         const line = (on) => (on ? (s.bad ? C.redLine : C.greenLine) : C.line);
         const leftOn = i > 0 && s.done;
         const rightOn = i < steps.length - 1 && steps[i + 1].done;
-        const full = s.done ? [s.who || "-", s.at ? thaiDate(s.at) : ""].filter(Boolean).join(" · ") : "รอดำเนินการ";
+        const waiting = !s.done && (i === 0 || steps[i - 1].done); // ขั้นที่ค้างอยู่ตอนนี้ (ขั้นถัดไปอีก = ว่าง)
+        const full = s.done ? [s.who, s.at ? thaiDate(s.at) : ""].filter(Boolean).join(" · ") : waiting ? "รอดำเนินการ" : "";
         return (
           <Stack key={i} alignItems="center" sx={{ minWidth: 0, position: "relative" }} title={full}>
             {i > 0 && <Box sx={{ position: "absolute", top: 9, left: 0, right: "50%", height: 2, mr: "14px", bgcolor: line(leftOn) }} />}
@@ -85,7 +83,7 @@ const Steps = ({ e }) => {
             </Box>
             <Typography noWrap sx={{ mt: 0.5, maxWidth: "100%", px: 0.5, fontSize: FS.sm, fontWeight: FW.semi, lineHeight: 1.3, color: s.bad ? C.red : s.done ? TEXT_MAIN : TEXT_SUB }}>{s.label}</Typography>
             <Typography noWrap sx={{ maxWidth: "100%", px: 0.5, fontSize: FS.micro, color: TEXT_SUB, lineHeight: 1.35 }}>
-              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>{s.done ? s.who || "-" : "รอดำเนินการ"}</Box>
+              <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>{s.done ? s.who || (s.at ? thaiDate(s.at).split(" ").slice(0, 2).join(" ") : "") : full}</Box>
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>{full}</Box>
             </Typography>
           </Stack>
@@ -95,9 +93,25 @@ const Steps = ({ e }) => {
   );
 };
 
+/** หลักฐานของรายการนี้ (แนบแยกรายการ) — รูปย่อ กดเปิดไฟล์จริง */
+const LineFiles = ({ files }) => (!files.length ? null : (
+  <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.6, flexWrap: "wrap", rowGap: 0.5 }}>
+    {files.map((f) => (
+      <Box key={f._id} component="a" href={f.url} target="_blank" rel="noreferrer" title={f.name || "หลักฐาน"} onClick={(ev) => ev.stopPropagation()}
+        sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", border: `1px solid ${BORDER_MAIN}`, bgcolor: C.surface, display: "grid", placeItems: "center", textDecoration: "none" }}>
+        {!f.type || String(f.type).startsWith("image/")
+          ? <Box component="img" src={String(f.url).replace("/upload/", "/upload/c_fill,w_96,h_96,q_auto,f_auto/")} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+          : <Typography sx={{ fontSize: "0.58rem", fontWeight: FW.bold, color: TEXT_SUB }}>ไฟล์</Typography>}
+      </Box>
+    ))}
+  </Stack>
+));
+
 /** ข้อความประวัติจาก server ใช้รอบแบบ "2026-10" — แปลงเป็นชื่อเดือนไทยตอนแสดง */
 const prettyLog = (t) => String(t || "").replace(/(\d{4})-(\d{2})(?!-)/g, (m) => periodLabel(m));
-const dayName = (d) => ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."][moment(d).day()];
+
+/** ปุ่มหลักบนมือถือ — กว้างเต็มที่ที่เหลือ ข้อความบรรทัดเดียว */
+const MAIN_BTN = { flex: "1 1 auto", display: "flex", whiteSpace: "nowrap" };
 
 const ACTIONS = {
   review: { title: "ตรวจสอบใบ OT", button: "ยืนยันผลตรวจสอบ", color: C.blue, body: "ยืนยันว่าเวลา ชั่วโมง และงานที่อิงถูกต้อง — ส่งต่อให้ผู้อนุมัติ" },
@@ -109,6 +123,7 @@ const ACTIONS = {
 
 export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClose, onChanged, onEdit }) {
   const isMobile = useMediaQuery("(max-width:600px)");
+  const narrow = useMediaQuery("(max-width:900px)"); // แท็บเล็ตแนวตั้ง — ตาราง 5 คอลัมน์แคบไป ใช้รายการแบบมือถือ
   const { userData } = useAuth();
   const { can } = usePermissions();
   const [doc, setDoc] = useState(null);
@@ -124,11 +139,10 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
   const [otCfg, setOtCfg] = useState(null);
   const [moreEl, setMoreEl] = useState(null);
   // ✅ (28 พ.ย. 2569 ผู้ใช้: "เปิดเป็นตารางย่อ · แสดงงานของช่างที่ขอ OT มา") รายการ OT ดูได้ 2 แบบ: รายการ / ปฏิทินเทียบงานของช่าง
-  // ✅ (23 ธ.ค. 2569 ผู้ใช้: "ให้แอดมินดูได้ว่าช่างกรอก OT มาประเภทไหน…ตรวจสอบได้ง่าย") เพิ่มมุมมอง "ตรวจสอบ" (OtCheckTable)
-  //    ผู้ตรวจ/ผู้อนุมัติเริ่มที่ตรวจสอบ · ผู้ยื่นเริ่มที่รายการ · จำค่าที่เลือกล่าสุดในเครื่อง
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ดูรก ไม่เป็นระเบียบ และดูยาก") แท็บ "ตรวจสอบ" รวมกับ "รายการ" เป็นอันเดียว (OtLineTable / OtLineList) · จำค่าที่เลือกล่าสุดในเครื่อง
   const [listMode, setListModeRaw] = useState(() => {
-    try { const v = localStorage.getItem("ot.detail.view2"); if (["check", "list", "calendar"].includes(v)) return v; } catch { /* ใช้ค่าเริ่มต้น */ }
-    return can("reviewExpense") || can("approveExpense") ? "check" : "list";
+    try { if (localStorage.getItem("ot.detail.view2") === "calendar") return "calendar"; } catch { /* ใช้ค่าเริ่มต้น */ }
+    return "list";
   });
   const setListMode = (v) => { setListModeRaw(v); try { localStorage.setItem("ot.detail.view2", v); } catch { /* ไม่เป็นไร */ } };
   useEffect(() => { if (open && !otCfg) OtService.config().then(setOtCfg).catch(() => {}); }, [open, otCfg]);
@@ -159,6 +173,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
   const findingsOf = useCallback((l) => check?.byLine[(e?.lines || []).indexOf(l)] || [], [check, e]);
   /** "5 ธ.ค.: …" ทุกจุด — ใช้ในกล่องยืนยัน และเติมเหตุผลตอนตีกลับ */
   const findingLines = useMemo(() => (check ? e.lines.flatMap((l, i) => check.byLine[i].map((x) => ({ code: x.code, text: `${thaiDate(l.date).split(" ").slice(0, 2).join(" ")}${e.memberIds?.length > 1 ? ` ${l.person?.name || ""}` : ""}: ${x.text}` }))) : []), [check, e]);
+  const filesOfLine = (l) => (l.itemRef ? (e.attachments || []).filter((a) => a.itemRef === l.itemRef) : []);
   const canReview = can("reviewExpense");
   const canApprove = can("approveExpense");
   const chain = canReview && canApprove && can("approveOwnReview");
@@ -217,7 +232,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
 
   return (
     <>
-      <Dialog open={open} onClose={() => !busy && onClose?.()} fullWidth maxWidth="md" fullScreen={isMobile} PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3 } }}>
+      <Dialog open={open} onClose={() => !busy && onClose?.()} fullWidth maxWidth={false} fullScreen={isMobile} PaperProps={{ sx: isMobile ? { borderRadius: 0 } : { borderRadius: 3, maxWidth: 1080 } }}>
         <DialogTitle data-ot-head sx={{ p: 0 }}>
           <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1, borderBottom: `1px solid ${BORDER_MAIN}` }}>
             <Box sx={{ width: 32, height: 32, borderRadius: 2, bgcolor: C.blueSoft, color: C.blue, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
@@ -247,9 +262,11 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   </Box>
                   <HoursFigure hours={e.totalHours} size="1.5rem" sx={{ lineHeight: 1.1, flexShrink: 0, fontWeight: FW.bold }} />
                 </Stack>
-                <Steps e={e} />
-                {/* ✅ (23 ธ.ค. 2569) ขอประเภทไหน วันไหนบ้าง กี่ชั่วโมง — เห็นได้จากหัวใบโดยไม่ต้องกดทีละวัน */}
-                <OtTypeSummary lines={e.lines} kindOf={kindOf} />
+                {/* ✅ (23 ธ.ค. 2569) ขอประเภทไหน วันไหนบ้าง กี่ชั่วโมง — เห็นได้จากหัวใบโดยไม่ต้องกดทีละวัน · จอคอม: ขั้นตอนซ้าย ประเภทขวา (ไม่กินความสูง) */}
+                <Box sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, display: "grid", gridTemplateColumns: { xs: "1fr", md: e.lines.length > 1 ? "minmax(0, 0.9fr) minmax(0, 1fr)" : "1fr" }, gap: { xs: 1.25, md: 0 } }}>
+                  <Steps e={e} />
+                  <OtTypeSummary lines={e.lines} sx={{ pt: { xs: 1.25, md: 0 }, borderTop: { xs: `1px solid ${BORDER_MAIN}`, md: 0 }, pl: { md: 3 }, ml: { md: 1 }, borderLeft: { md: `1px solid ${BORDER_MAIN}` } }} />
+                </Box>
                 {["rejected", "cancelled"].includes(e.status) && nextText && (
                   <Alert severity="error" sx={{ mt: 1.5, borderRadius: 2, py: 0.25, "& .MuiAlert-message": { fontSize: FS.base, fontWeight: FW.semi } }}>{nextText}</Alert>
                 )}
@@ -266,11 +283,11 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
               <Card title={
                 <Stack direction="row" alignItems="center" gap={{ xs: 0.25, sm: 1.25 }} useFlexGap sx={{ flexWrap: "wrap" }}>
                   <span>รายการ OT{e.lines.length > 1 ? ` (${e.lines.length})` : ""}</span>
-                  <OtCheckBadge check={check} onView={listMode === "check" ? undefined : () => setListMode("check")} />
+                  <OtCheckBadge check={check} />
                 </Stack>} right={
                 <Stack direction="row" spacing={1} alignItems="center">
                   <Stack direction="row" sx={{ p: "3px", borderRadius: "9px", bgcolor: C.fill }}>
-                    {[{ k: "check", label: "ตรวจสอบ" }, { k: "list", label: "รายการ" }, { k: "calendar", label: "ปฏิทิน" }].map((o) => (
+                    {[{ k: "list", label: "รายการ" }, { k: "calendar", label: "ปฏิทิน" }].map((o) => (
                       <ButtonBase key={o.k} onClick={() => setListMode(o.k)} aria-pressed={listMode === o.k}
                         sx={{ height: 28, px: 1.25, borderRadius: "7px", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold,
                           color: listMode === o.k ? C.blue : TEXT_SUB, bgcolor: listMode === o.k ? C.white : "transparent", boxShadow: listMode === o.k ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>
@@ -279,132 +296,11 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                     ))}
                   </Stack>
                 </Stack>} flush>
-                {listMode === "check" ? (
-                  <OtCheckTable lines={e.lines} check={check} kindOf={kindOf} attendance={attendance} isMobile={isMobile} showPerson={byPerson.length > 1} onOpenJob={setPeekId} />
-                ) : listMode === "calendar" ? <OtCalendarView doc={e} holidays={holidays} cfg={otCfg} isMobile={isMobile} findingsOf={findingsOf} /> : (<>
-                {/* ✅ (25 พ.ย. 2569) 1 รายการอิงได้หลายงาน — กลุ่ม = ชุดงานเดียวกัน · หัวกลุ่มแสดงทุกงานในชุด (ชั่วโมงนับครั้งเดียว) */}
-                {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "หน้ารายการก็ให้กดดูการ์ดงานได้ด้วย และจัดวางให้มองดูง่ายกว่านี้ ในจอคอมพื้นที่เยอะ")
-                    กดหัวกลุ่ม/แถวรายการ = เปิดการ์ดงานที่อิง (JobQuickView) · จอคอม = แถวเป็นคอลัมน์ (วัน | เวลา·ประเภท | รายละเอียด | ดูในตาราง | ชั่วโมง)
-                    มือถือ = ซ้อนบรรทัดแบบเดิม */}
-                {[...new Set(e.lines.map((l) => lineJobText(l)))].map((job, gi, groupsAll) => {
-                  const list = e.lines.filter((l) => lineJobText(l) === job).sort((x, y) => String(x.date).localeCompare(String(y.date)));
-                  const jobs = lineJobs(list[0]).filter((j) => j.jobTitle);
-                  const headId = lineJobs(list[0]).find((j) => j.eventId)?.eventId;
-                  return (
-                    <Box key={job || gi} sx={{ borderTop: gi ? `1px solid ${BORDER_MAIN}` : 0 }}>
-                      <Stack direction="row" spacing={1} alignItems="center" role={headId ? "button" : undefined} title={headId ? "กดเพื่อดูการ์ดงาน" : undefined}
-                        onClick={() => headId && setPeekId(headId)}
-                        sx={{ px: { xs: 1.5, sm: 2 }, py: 1, bgcolor: C.surface, cursor: headId ? "pointer" : "default", "&:hover": headId ? { bgcolor: C.fill } : {} }}>
-                        <Stack spacing={0.4} sx={{ flex: 1, minWidth: 0 }}>
-                          {jobs.length ? jobs.map((j) => {
-                            const [type, ...rest] = String(j.jobTitle).split(" · ");
-                            return (
-                              <Stack key={`${j.eventId}-${j.jobTitle}`} direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}
-                                onClick={(ev) => { if (j.eventId) { ev.stopPropagation(); setPeekId(j.eventId); } }}>
-                                <JobTypeChip job={{ title: type }} soft />
-                                <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: FW.semi, fontSize: FS.md }}>{rest.join(" · ") || type}</Typography>
-                              </Stack>
-                            );
-                          }) : <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }}>ไม่ระบุงาน</Typography>}
-                        </Stack>
-                        {groupsAll.length > 1 && list.length > 1 && (
-                          <Typography sx={{ minWidth: 64, textAlign: "right", fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi, whiteSpace: "nowrap" }}>รวม {hoursText(list.reduce((t, l) => t + l.hours, 0))}</Typography>
-                        )}
-                        {headId && (
-                          <Stack direction="row" spacing={0.25} alignItems="center" sx={{ color: TEXT_SUB, flexShrink: 0 }}>
-                            <Typography sx={{ fontSize: FS.xs, display: { xs: "none", sm: "block" } }}>การ์ดงาน</Typography>
-                            <ChevronRight sx={{ fontSize: 18 }} />
-                          </Stack>
-                        )}
-                      </Stack>
-                      {list.map((l) => {
-                        const tm = typeMeta(l.type);
-                        const dk = dayKind(l.date, holidays, otCfg);
-                        const off = dk && dk.kind !== "work" ? dk : null;
-                        const targets = lineJobs(l).filter((j) => j.eventId);
-                        const d = moment(l.date).format("YYYY-MM-DD");
-                        const files = l.itemRef ? (e.attachments || []).filter((a2) => a2.itemRef === l.itemRef) : [];
-                        const dateBox = (
-                          <Box sx={{ width: 46, textAlign: "center", py: 0.4, borderRadius: 2,
-                            border: `1px solid ${dk?.kind === "work" ? BORDER_MAIN : C.redLine}`, bgcolor: dk?.kind === "work" ? C.white : C.redSoft }}>
-                            <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, fontWeight: FW.semi, lineHeight: 1.2 }}>{dayName(l.date)}</Typography>
-                            <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, lineHeight: 1.1 }}>{moment(l.date).date()}</Typography>
-                          </Box>
-                        );
-                        const timeType = (
-                          <Stack direction={isMobile ? "row" : "column"} spacing={isMobile ? 0.75 : 0.4} alignItems={isMobile ? "center" : "flex-start"} sx={{ flexWrap: "wrap", rowGap: 0.5 }}>
-                            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, whiteSpace: "nowrap" }}>{l.start} – {l.end}</Typography>
-                            <Box component="span" sx={{ px: 0.8, height: 22, display: "inline-flex", alignItems: "center", borderRadius: 1.5, bgcolor: tm.bg, color: tm.color, fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
-                              {tm.label} ×{l.multiplier}
-                            </Box>
-                          </Stack>
-                        );
-                        // วันที่ · เหตุที่เป็นวันหยุด · คน · งานที่ทำ (นักขัตฤกษ์เน้นสีแดง)
-                        const info = (
-                          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.5 }}>
-                            {thaiDate(l.date)}
-                            {dk && <> · <Box component="span" sx={{ color: off?.kind === "public" ? C.redDark : off ? C.amberDark : TEXT_SUB, fontWeight: off ? FW.semi : FW.regular }}>{off?.kind === "public" ? `วันหยุดนักขัตฤกษ์ (${off.label})` : off ? "วันหยุดประจำสัปดาห์" : "วันทำงานปกติ"}</Box></>}
-                            {byPerson.length > 1 && <> · <Box component="span" sx={{ color: TEXT_MAIN, fontWeight: FW.semi }}>{l.person.name}</Box></>}
-                            {l.task && <><br /><Box component="span" sx={{ color: C.text }}>{l.task}</Box></>}
-                          </Typography>
-                        );
-                        // ปุ่มดูงานในตาราง — ต่อรายการ (งานหลายช่วงวัน = คนละใบ) · อิงหลายงาน = ปุ่มละงาน
-                        const links = targets.length ? (
-                          <Stack direction="row" spacing={0.5} useFlexGap sx={{ flexWrap: "wrap", rowGap: 0.5, justifyContent: isMobile ? "flex-start" : "flex-end" }}>
-                            {targets.map((j) => (
-                              <ButtonBase key={`${l._id}-${j.eventId}`} component={Link} to={`/event?event=${encodeURIComponent(j.eventId)}&date=${d}&t=${Date.now()}`}
-                                onClick={(ev) => ev.stopPropagation()} title={`เปิด ${j.jobTitle || "งาน"} วันที่ ${thaiDate(l.date)} ในตารางงาน`}
-                                sx={{ gap: 0.25, pl: 0.9, pr: 0.5, height: 26, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, whiteSpace: "nowrap",
-                                  color: C.blue, textDecoration: "none", border: `1px solid ${C.blueTint}`, bgcolor: C.white, "&:hover": { bgcolor: C.blueSoft, borderColor: C.blueLine } }}>
-                                {targets.length > 1 ? `ดูงาน ${String(j.jobTitle || "").split(" · ")[0]}` : "ดูในตาราง"}
-                                <ChevronRight sx={{ fontSize: 15 }} />
-                              </ButtonBase>
-                            ))}
-                          </Stack>
-                        ) : null;
-                        // หลักฐานของรายการนี้ (แนบแยกรายการ)
-                        const evidence = files.length ? (
-                          <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.6, flexWrap: "wrap", rowGap: 0.5 }}>
-                            {files.map((a2) => (
-                              <Box key={a2._id} component="a" href={a2.url} target="_blank" rel="noreferrer" title={a2.name || "หลักฐาน"} onClick={(ev) => ev.stopPropagation()}
-                                sx={{ width: 40, height: 40, borderRadius: 1.5, overflow: "hidden", border: `1px solid ${BORDER_MAIN}`, bgcolor: C.surface, display: "grid", placeItems: "center", textDecoration: "none" }}>
-                                {!a2.type || String(a2.type).startsWith("image/")
-                                  ? <Box component="img" src={String(a2.url).replace("/upload/", "/upload/c_fill,w_96,h_96,q_auto,f_auto/")} alt="" sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                                  : <Typography sx={{ fontSize: "0.58rem", fontWeight: FW.bold, color: TEXT_SUB }}>ไฟล์</Typography>}
-                              </Box>
-                            ))}
-                          </Stack>
-                        ) : null;
-                        return (
-                          <Box key={l._id} role={targets.length ? "button" : undefined} title={targets.length ? "กดเพื่อดูการ์ดงาน" : undefined}
-                            onClick={() => targets[0] && setPeekId(targets[0].eventId)}
-                            sx={{ display: "grid", alignItems: "center", columnGap: 1.5, px: { xs: 1.5, sm: 2 }, py: 1.1, borderTop: `1px solid ${BORDER_MAIN}`,
-                              gridTemplateColumns: isMobile ? "46px minmax(0, 1fr) auto" : "46px 170px minmax(0, 1fr) auto 84px",
-                              cursor: targets.length ? "pointer" : "default", "&:hover": targets.length ? { bgcolor: C.white } : {} }}>
-                            {dateBox}
-                            {isMobile ? (
-                              <Box sx={{ minWidth: 0 }}>
-                                {timeType}
-                                <Box sx={{ mt: 0.35 }}>{info}</Box>
-                                {links && <Box sx={{ mt: 0.6 }}>{links}</Box>}
-                                {evidence}
-                              </Box>
-                            ) : (
-                              <>
-                                {timeType}
-                                <Box sx={{ minWidth: 0 }}>{info}{evidence}</Box>
-                                <Box>{links}</Box>
-                              </>
-                            )}
-                            <Box sx={{ textAlign: "right" }}><HoursFigure hours={l.hours} size={isMobile ? "1.05rem" : "1.15rem"} sx={{ fontWeight: FW.bold }} /></Box>
-                            <OtFindings items={findingsOf(l)} sx={{ gridColumn: "2 / -1", mt: 0.5 }} />
-                          </Box>
-                        );
-                      })}
-                    </Box>
-                  );
-                })}
-                </>)}
+                {listMode === "calendar" ? <OtCalendarView doc={e} holidays={holidays} cfg={otCfg} isMobile={isMobile} findingsOf={findingsOf} />
+                  : (() => {
+                    const Lines = narrow ? OtLineList : OtLineTable;
+                    return <Lines lines={e.lines} check={check} kindOf={kindOf} attendance={attendance} showPerson={byPerson.length > 1} onOpenJob={setPeekId} filesOf={(l) => <LineFiles files={filesOfLine(l)} />} />;
+                  })()}
               </Card>
 
               {byPerson.length > 1 && (
@@ -468,35 +364,39 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
         {e && (
           <DialogActions sx={{ px: { xs: 1.25, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, gap: 0.75, flexWrap: "wrap", justifyContent: "flex-end", "& > :not(style) ~ :not(style)": { ml: 0 } }}>
             {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "การจัดวางยังดูรกๆ") มือถือ: คำสั่งรอง (พิมพ์ PDF · แก้ไข · ยกเลิกใบ) อยู่ในปุ่ม ⋯
-                เหลือแถบล่างเฉพาะการตัดสินใจ (ตีกลับ · ตรวจสอบ · อนุมัติ) — จอคอมแสดงครบเหมือนเดิม */}
+                เหลือแถบล่างเฉพาะการตัดสินใจ (ตีกลับ · ตรวจสอบ · อนุมัติ) — จอคอมแสดงครบเหมือนเดิม
+                📱 (23 ธ.ค. 2569 "ดูรก") มือถือเหลือแถวเดียว: ⋯ · ตีกลับ · ปุ่มหลัก — คนที่ตรวจ+อนุมัติได้เอง "ตรวจสอบอย่างเดียว" อยู่ใน ⋯ */}
             {isMobile ? (
               <>
                 <IconButton aria-label="คำสั่งเพิ่มเติม" onClick={(ev) => setMoreEl(ev.currentTarget)} sx={{ border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, width: 40, height: 40, mr: "auto" }}><MoreHoriz /></IconButton>
                 <Menu anchorEl={moreEl} open={Boolean(moreEl)} onClose={() => setMoreEl(null)} anchorOrigin={{ vertical: "top", horizontal: "left" }} transformOrigin={{ vertical: "bottom", horizontal: "left" }}
                   PaperProps={{ sx: { borderRadius: 2.5, minWidth: 200 } }}>
                   <MenuItem onClick={() => { setMoreEl(null); setPdfOpen(true); }}><ListItemIcon><PictureAsPdf sx={{ color: C.red }} fontSize="small" /></ListItemIcon>พิมพ์ PDF</MenuItem>
+                  {chain && e.status === "pending" && <MenuItem disabled={selfBlocked} onClick={() => { setMoreEl(null); setAction("review"); }}><ListItemIcon><FactCheck sx={{ color: C.blue }} fontSize="small" /></ListItemIcon>ตรวจสอบอย่างเดียว</MenuItem>}
                   {canEdit && <MenuItem onClick={() => { setMoreEl(null); onEdit?.(e); }}><ListItemIcon><Edit fontSize="small" /></ListItemIcon>{e.status === "rejected" ? "แก้ไข / ส่งใหม่" : "แก้ไข"}</MenuItem>}
                   {canCancel && <MenuItem onClick={() => { setMoreEl(null); setAction("cancel"); }} sx={{ color: TEXT_SUB }}><ListItemIcon><Block fontSize="small" /></ListItemIcon>ยกเลิกใบนี้</MenuItem>}
                 </Menu>
               </>
             ) : (
               <>
-                {canCancel && <Button onClick={() => setAction("cancel")} startIcon={<Block />} sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB }}>ยกเลิก</Button>}
+                {/* 🖥️ ซ้าย = จัดการใบ (พิมพ์ · แก้ไข · ยกเลิกใบ) · ขวา = ตัดสินใจ ปุ่มหลักขวาสุด */}
                 {/* ✅ (27 ต.ค. 2569 ผู้ใช้: "ปริ้น PDF เอามาไว้ข้างล่างให้ชัดเจน ทำให้เป็นสีแดง") */}
-                <Button variant="outlined" startIcon={<PictureAsPdf />} onClick={() => setPdfOpen(true)} sx={{ mr: "auto", textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap", color: C.red, borderColor: C.line, bgcolor: C.white, "&:hover": { bgcolor: C.white, borderColor: C.red } }}>พิมพ์ PDF</Button>
-                {canEdit && <Button onClick={() => onEdit?.(e)} startIcon={<Edit />} sx={{ textTransform: "none", fontWeight: FW.semi }}>{e.status === "rejected" ? "แก้ไข / ส่งใหม่" : "แก้ไข"}</Button>}
+                <Button variant="outlined" startIcon={<PictureAsPdf />} onClick={() => setPdfOpen(true)} sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", whiteSpace: "nowrap", color: C.red, borderColor: C.line, bgcolor: C.white, "&:hover": { bgcolor: C.white, borderColor: C.red } }}>พิมพ์ PDF</Button>
+                {canEdit && <Button onClick={() => onEdit?.(e)} startIcon={<Edit />} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.sub }}>{e.status === "rejected" ? "แก้ไข / ส่งใหม่" : "แก้ไข"}</Button>}
+                {canCancel && <Button onClick={() => setAction("cancel")} startIcon={<Block />} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.sub }}>ยกเลิกใบ</Button>}
+                <Box sx={{ flex: 1 }} />
               </>
             )}
-            {canReject && <Button onClick={() => setAction("reject")} disabled={selfBlocked} startIcon={<Undo />} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>ตีกลับ</Button>}
+            {canReject && <Button onClick={() => setAction("reject")} disabled={selfBlocked} startIcon={<Undo />} sx={{ ...(isMobile ? { flex: "0 0 auto !important", px: 1.5 } : {}), textTransform: "none", fontWeight: FW.semi, color: C.red }}>ตีกลับ</Button>}
             {chain && e.status === "pending" && (
-              <Tooltip title={selfBlocked ? "ใบที่ตัวเองมีชื่อ ต้องให้หัวหน้าท่านอื่นพิจารณา" : ""} describeChild><span style={isMobile ? { order: -1, flex: "1 1 100%", display: "flex" } : undefined}>
+              <Tooltip title={selfBlocked ? "ใบที่ตัวเองมีชื่อ ต้องให้หัวหน้าท่านอื่นพิจารณา" : ""} describeChild><span style={isMobile ? MAIN_BTN : { order: 1 }}>
                 <Button variant="contained" fullWidth={isMobile} disabled={selfBlocked} onClick={() => setAction("reviewApprove")} startIcon={<DoneAll />}
                   sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, backgroundImage: "none", "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>ตรวจสอบและอนุมัติ</Button>
               </span></Tooltip>
             )}
-            {canReview && e.status === "pending" && (
-              <Tooltip title={selfBlocked ? "ตรวจสอบใบที่ตัวเองมีชื่อไม่ได้" : ""} describeChild><span>
-                <Button variant={chain ? "outlined" : "contained"} disabled={selfBlocked} onClick={() => setAction("review")} startIcon={<FactCheck />}
+            {canReview && e.status === "pending" && !(isMobile && chain) && (
+              <Tooltip title={selfBlocked ? "ตรวจสอบใบที่ตัวเองมีชื่อไม่ได้" : ""} describeChild><span style={isMobile ? MAIN_BTN : undefined}>
+                <Button variant={chain ? "outlined" : "contained"} fullWidth={isMobile} disabled={selfBlocked} onClick={() => setAction("review")} startIcon={<FactCheck />}
                   // 🎨 (28 พ.ย. 2569) ตรวจสอบ = ส่งต่อขั้นถัดไป → น้ำเงินระบบ (กฎสีปุ่ม) · อนุมัติ = เขียว · ตีกลับ = แดง — เดิมเป็นส้มปนกับป้ายสถานะ
                   sx={chain ? { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.blue, borderColor: C.blueLine, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } }
                     : { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
@@ -505,7 +405,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
               </span></Tooltip>
             )}
             {canApprove && e.status === "reviewed" && (
-              <Tooltip title={selfBlocked ? "อนุมัติใบที่ตัวเองมีชื่อไม่ได้" : reviewedByMe && !can("approveOwnReview") ? "คุณเป็นผู้ตรวจสอบใบนี้แล้ว" : ""} describeChild><span style={isMobile ? { order: -1, flex: "1 1 100%", display: "flex" } : undefined}>
+              <Tooltip title={selfBlocked ? "อนุมัติใบที่ตัวเองมีชื่อไม่ได้" : reviewedByMe && !can("approveOwnReview") ? "คุณเป็นผู้ตรวจสอบใบนี้แล้ว" : ""} describeChild><span style={isMobile ? MAIN_BTN : undefined}>
                 <Button variant="contained" fullWidth={isMobile} disabled={selfBlocked || (reviewedByMe && !can("approveOwnReview"))} onClick={() => setAction("approve")} startIcon={<CheckCircle />}
                   sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: C.blue, backgroundImage: "none", "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>อนุมัติ</Button>
               </span></Tooltip>
@@ -545,7 +445,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                 <Box sx={{ mb: 2, px: 1.5, py: 1.25, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
                   <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, mb: 0.5 }}>ระบบพบ {findingLines.length} จุดที่ควรตรวจดูก่อน</Typography>
                   <OtFindings items={findingLines.slice(0, 5)} />
-                  {findingLines.length > 5 && <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: TEXT_SUB }}>และอีก {findingLines.length - 5} จุด — ดูในมุมมอง “ตรวจสอบ”</Typography>}
+                  {findingLines.length > 5 && <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: TEXT_SUB }}>และอีก {findingLines.length - 5} จุด — ดูในรายการ OT</Typography>}
                 </Box>
               )}
               {action === "reject" && findingLines.length > 0 && !text.trim() && (

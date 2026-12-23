@@ -6,6 +6,7 @@
  */
 import moment from "moment";
 import { baht, round2 } from "@/shared/utils/billing";
+import { formatThai } from "@/shared/utils/thaiDate";
 import { hasWorkValue, suggestWorkValue, vatParts, workValueNet, VAT_RATE } from "@/shared/utils/workValue";
 
 /**
@@ -53,4 +54,31 @@ export const billingChecks = (event, form, { fileCount = 0, now = new Date() } =
   if (!String(form?.invoiceNo || "").trim()) out.push("ยังไม่ใส่เลขที่ใบวางบิล");
   if (!fileCount) out.push("ยังไม่แนบเอกสารการเงิน");
   return out;
+};
+
+const vatText = (r) => (Number(r) > 0 ? `${Number(r)}%` : "ไม่คิด VAT");
+const day = (d) => formatThai(moment(d), "D MMM YYYY");
+
+/**
+ * 🤖 อ่านเอกสารใหม่ในบิลที่บันทึกแล้ว — เทียบค่าที่ AI อ่านได้กับที่บันทึกไว้
+ * (23 ธ.ค. 2569 ผู้ใช้: "เวลากดเข้าไปให้มีอ่านค่าเอกสารใหม่ด้วย")
+ * ⚠️ เอกสารไม่ได้ระบุหัก ณ ที่จ่าย (AI ตอบ 0) = ไม่ใช่ "ไม่หัก" → คงอัตราที่บันทึกไว้ ไม่นับว่าต่าง
+ * @returns {{ changes: Array<{label, from, to}>, missing: string[] }} missing = ช่องที่อ่านไม่พบในเอกสาร
+ */
+export const scanDiff = (billing, result) => {
+  const changes = [];
+  const missing = [];
+  const row = (label, found, same, from, to) => {
+    if (!found) missing.push(label);
+    else if (!same) changes.push({ label, from: from || "ยังไม่มี", to });
+  };
+  const ymd = (d) => (d ? moment(d).format("YYYY-MM-DD") : "");
+  const b = billing || {};
+  const r = result || {};
+  row("เลขที่", Boolean(r.invoiceNo), String(r.invoiceNo || "").trim() === String(b.invoiceNo || "").trim(), b.invoiceNo, r.invoiceNo);
+  row("วันที่", Boolean(r.invoicedAt), ymd(r.invoicedAt) === ymd(b.invoicedAt), b.invoicedAt ? day(b.invoicedAt) : "", r.invoicedAt ? day(r.invoicedAt) : "");
+  row("ยอดก่อน VAT", Number(r.amountBeforeVat) > 0, Math.abs(round2(r.amountBeforeVat) - round2(b.amountBeforeVat)) < 0.01, baht(b.amountBeforeVat), baht(r.amountBeforeVat));
+  if (Number.isFinite(r.vatRate) && (Number(r.vatRate) > 0) !== (Number(b.vatRate) > 0)) changes.push({ label: "VAT", from: vatText(b.vatRate), to: vatText(r.vatRate) });
+  if (Number(r.whtRate) > 0 && Number(r.whtRate) !== Number(b.whtRate)) changes.push({ label: "หัก ณ ที่จ่าย", from: `${Number(b.whtRate) || 0}%`, to: `${Number(r.whtRate)}%` });
+  return { changes, missing };
 };

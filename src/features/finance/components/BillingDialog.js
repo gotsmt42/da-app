@@ -26,7 +26,7 @@ import FilePreviewDialog from "@/features/documents/components/FilePreviewDialog
 import { isImageFile } from "@/shared/utils/jobDocTypes";
 import { billingStatus, previewAmounts, paymentsBeforeVat, toActualAmount, baht, BILLING_STATE_META, MONEY_TOLERANCE } from "@/shared/utils/billing";
 import { formatThai } from "@/shared/utils/thaiDate";
-import { billingChecks, expectedBillAmount } from "../utils/billingChecks";
+import { billingChecks, expectedBillAmount, scanDiff } from "../utils/billingChecks";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import { renderPdfToImages, revokePageImages } from "@/shared/utils/pdfRaster";
 import FinanceDocsPanel from "./FinanceDocsPanel";
@@ -236,6 +236,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
       try { return await EventService.SaveBilling(event._id, body); }
       catch (err) { if (err?.response?.data?.code === "DUPLICATE_INVOICE_NO") dup = err.response.data.message; throw err; }
     });
+    if (ok) setScanResult(null); // บันทึกแล้ว = ผลอ่านนี้จบหน้าที่ (ไม่ให้ขึ้นเทียบกับค่าที่เพิ่งบันทึก)
     if (!dup) return ok;
     setError("");
     const r = await Swal.fire({ icon: "warning", title: "เลขที่ใบวางบิลซ้ำ", text: dup, showCancelButton: true, confirmButtonText: "บันทึกต่อ", cancelButtonText: "กลับไปแก้", reverseButtons: true, confirmButtonColor: C.amber });
@@ -369,7 +370,8 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             ...put("invoicedAt", result.invoicedAt, Boolean(result.invoicedAt)),
             ...put("amountBeforeVat", result.amountBeforeVat, result.amountBeforeVat > 0),
             ...put("vatRate", Number(result.vatRate) > 0 ? 7 : 0, Number.isFinite(result.vatRate)),
-            ...put("whtRate", result.whtRate, Number.isFinite(result.whtRate)),
+            // บิลที่บันทึกแล้ว: เอกสารไม่ระบุหัก ณ ที่จ่าย (0) = คงอัตราที่บันทึกไว้
+            ...put("whtRate", result.whtRate, Number.isFinite(result.whtRate) && (result.whtRate > 0 || !event.billing?.invoicedAt)),
           };
         });
       }
@@ -463,6 +465,9 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
     ...billingChecks(event, form, { fileCount: attachments.length }),
     ...(scanResult?.found && Number(form.whtRate) === 0 ? ["เอกสารไม่ได้ระบุหัก ณ ที่จ่าย — ถ้าลูกค้าหักไว้ ให้เลือกอัตราก่อนบันทึก"] : []),
   ];
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "เวลากดเข้าไปให้มีอ่านค่าเอกสารใหม่ด้วย") บิลที่บันทึกแล้วก็ให้ AI อ่านใหม่ได้ — บอกว่าต่างจากที่บันทึกไว้ตรงไหน
+  const billed = Boolean(event.billing?.invoicedAt);
+  const reread = billed && scanResult?.found ? scanDiff(event.billing, scanResult) : null;
   const preview = previewAmounts({
     amountBeforeVat: form.amountBeforeVat, vatRate: form.vatRate, whtRate: form.whtRate,
   });
@@ -604,13 +609,15 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                 )}
               </Box>
               {/* ✅ มีรูปบิลหลายใบ = ปุ่มหลักอ่านทุกใบแล้วรวมยอด · ปุ่มรองอ่านเฉพาะใบที่เปิดอยู่ */}
-              {readableFiles.length > 0 && !event.billing?.invoicedAt && !lockInv && (
+              {readableFiles.length > 0 && !lockInv && (
                 <Box sx={{ mt: 1 }}>
                   <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
-                    <Button fullWidth variant="contained" disableElevation disabled={!scanEnabled || Boolean(scanning) || saving}
+                    {/* บิลที่บันทึกแล้ว = ปุ่มรอง (ปุ่มหลักของหน้านี้คือ "อัปเดตใบวางบิล") */}
+                    <Button fullWidth variant={billed ? "outlined" : "contained"} disableElevation disabled={!scanEnabled || Boolean(scanning) || saving}
                       startIcon={scanning ? <CircularProgress size={15} sx={{ color: "inherit" }} /> : <AutoAwesome />} onClick={() => scanInvoice("all")}
-                      sx={{ minHeight: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
-                      {scanning ? "AI กำลังอ่านเอกสาร…" : readableFiles.length > 1 ? `ให้ AI อ่านทุกไฟล์ (${readableFiles.length}) แล้วรวมยอด` : "ให้ AI อ่านเลขที่และยอด"}
+                      sx={{ minHeight: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2,
+                        ...(billed ? { color: C.blue, borderColor: C.blueLine } : { bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }) }}>
+                      {scanning ? "AI กำลังอ่านเอกสาร…" : readableFiles.length > 1 ? `ให้ AI อ่าน${billed ? "ใหม่" : ""}ทุกไฟล์ (${readableFiles.length}) แล้วรวมยอด` : billed ? "ให้ AI อ่านเอกสารใหม่" : "ให้ AI อ่านเลขที่และยอด"}
                     </Button>
                     {readableFiles.length > 1 && mainFile && isReadableFile(mainFile) && (
                       <Button variant="outlined" disabled={!scanEnabled || Boolean(scanning) || saving} onClick={() => scanInvoice(mainFile)}
@@ -620,7 +627,8 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                   <Typography sx={{ mt: 0.6, fontSize: FS.xs, lineHeight: 1.5, color: scanState === "off" || scanState === "error" ? C.amberDark : TEXT_SUB }}>
                     {scanState === "off" ? "เซิร์ฟเวอร์ที่ใช้อยู่ยังไม่ได้ตั้งค่า AI จึงยังอ่านให้ไม่ได้ — กรอกยอดเองได้ตามปกติ"
                       : scanState === "error" ? "ติดต่อระบบ AI ไม่ได้ในขณะนี้ — กรอกยอดเองได้ตามปกติ หรือเปิดหน้านี้ใหม่อีกครั้ง"
-                        : "AI เติมเลขที่ วันที่ และยอดก่อน VAT ลงในฟอร์มให้ตรวจ ยังไม่บันทึกจนกว่าจะกดบันทึก"}
+                        : billed ? "อ่านแล้วบอกว่าต่างจากที่บันทึกไว้ตรงไหน ยังไม่บันทึกจนกว่าจะกดอัปเดตใบวางบิล"
+                          : "AI เติมเลขที่ วันที่ และยอดก่อน VAT ลงในฟอร์มให้ตรวจ ยังไม่บันทึกจนกว่าจะกดบันทึก"}
                   </Typography>
                 </Box>
               )}
@@ -702,7 +710,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                           </Tooltip>
                           {/* ✅ ให้ AI อ่านยอดจากรูปมาเติมในฟอร์ม — รูปและ PDF
                               ⚠️ โผล่เฉพาะเมื่อเซิร์ฟเวอร์เปิดใช้งานไว้จริง ไม่งั้นกดแล้วเจอ error เปล่าๆ */}
-                          {scanEnabled && isReadableFile(f) && !event.billing?.invoicedAt && (
+                          {scanEnabled && isReadableFile(f) && !lockInv && (
                             <Tooltip title="ให้ AI อ่านยอดจากไฟล์นี้มาเติมในฟอร์ม">
                               <IconButton
                                 className="tileAction" size="small" disabled={Boolean(scanning) || saving}
@@ -750,8 +758,16 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             ) : (
               <>
                 <Typography variant="body2" sx={{ fontWeight: FW.semi }}>
-                  AI เติมยอดให้แล้ว — <u>ตรวจกับเอกสารก่อนกดบันทึกทุกครั้ง</u>
+                  {!reread ? <>AI เติมยอดให้แล้ว — <u>ตรวจกับเอกสารก่อนกดบันทึกทุกครั้ง</u></>
+                    : reread.changes.length ? <>อ่านใหม่แล้ว ต่างจากที่บันทึกไว้ {reread.changes.length} ช่อง — <u>ตรวจแล้วกด “อัปเดตใบวางบิล”</u></>
+                      : reread.missing.length ? "อ่านใหม่แล้ว ช่องที่อ่านได้ตรงกับที่บันทึกไว้" : "อ่านใหม่แล้ว ตรงกับที่บันทึกไว้"}
                 </Typography>
+                {reread?.changes.map((c) => (
+                  <Typography key={c.label} sx={{ mt: 0.25, fontSize: FS.base, color: C.ink }}>
+                    {c.label} <Box component="span" sx={{ color: TEXT_SUB }}>{c.from} → </Box><b>{c.to}</b>
+                  </Typography>
+                ))}
+                {reread?.missing.length > 0 && <Typography sx={{ mt: 0.25, fontSize: FS.sm, color: TEXT_SUB }}>อ่านไม่พบในเอกสาร: {reread.missing.join(" · ")} (คงค่าเดิมไว้)</Typography>}
                 <Typography variant="caption" sx={{ display: "block", mt: 0.25 }}>
                   ความมั่นใจ: {{ high: "สูง", medium: "ปานกลาง", low: "ต่ำ" }[scanResult.confidence] || scanResult.confidence}
                   {scanResult.note ? ` · ${scanResult.note}` : ""}

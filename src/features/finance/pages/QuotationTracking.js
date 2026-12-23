@@ -24,7 +24,7 @@ import { alpha } from "@mui/material/styles";
 import {
   Box, Stack, Typography, TextField, IconButton, Chip, Avatar, Tooltip, Skeleton, CircularProgress, Snackbar, Alert,
   Button, Dialog, DialogTitle, DialogContent, DialogActions, useMediaQuery, Pagination, Checkbox, FormControlLabel,
-  Collapse, Drawer, Menu, MenuItem, ListItemIcon, ListItemText, Divider,
+  Collapse, Menu, MenuItem, ListItemIcon, ListItemText, Divider,
 } from "@mui/material";
 import { CloseRounded as Close, RefreshRounded as Refresh, RequestQuoteRounded as RequestQuote, SendRounded as Send, CheckCircleRounded as CheckCircle, CancelRounded as Cancel, AutorenewRounded as Autorenew, HourglassTopRounded as HourglassTop, WarningAmberRounded as WarningAmber, ChevronRightRounded as ChevronRight, AttachFileRounded as AttachFile, ChatRounded as Chat, OpenInNewRounded as OpenInNew, HistoryRounded as History, AppsRounded as Apps, DescriptionRounded as Description, EditRounded as Edit, PhoneRounded as Phone, EmailRounded as Email, EventRepeatRounded as EventRepeat, UndoRounded as Undo, SaveRounded as Save, InsightsRounded as Insights, ExpandMoreRounded as ExpandMore, CheckRounded as Check, BlockRounded as Block, RestoreRounded as Restore, MoreHorizRounded as MoreHoriz, VisibilityRounded as Visibility, FactCheckRounded as FactCheckIcon } from "@mui/icons-material";
 
@@ -39,20 +39,19 @@ import { getOverdueGroupKey } from "@/shared/utils/overdueJobs";
 import { WARNING_DAYS_AFTER_SENT, getFollowUpInfo, resolveQuotationGroup, QUOTE_STATUS, quoteRevOf, revLabel, currentFollowUps } from "@/shared/utils/quotationTracking";
 import DateCell from "@/shared/ui/DateCell";
 import JobKindTag from "@/shared/ui/JobKindTag";
-import { PersonRounded, CalendarMonthRounded, DescriptionOutlined, CalendarTodayOutlined, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
-import { MobileSearch, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
-import { classifyJob, getJobClassMeta } from "@/shared/utils/jobClassification";
+import { PersonRounded, CalendarMonthRounded, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
+import { MobileStatusPills, MOBILE_GUTTER, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
+import MobileFilterSearch from "@/shared/ui/MobileFilterSearch";
+import { bahtInt, bahtTidy, CardFoot, CardLink, CardMenuSheet, CardOwner, MoneyCard, MoneyStrip } from "@/features/finance/components/MobileMoney";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import { formatThai, thaiDate } from "@/shared/utils/thaiDate";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { can } from "@/shared/utils/roles";
 import { isMyResponsibility } from "@/shared/utils/personDirectory";
-import PersonSelectField from "@/shared/ui/PersonSelectField";
 import AuthService from "@/shared/services/authService";
 import { hasValidAvatar } from "@/shared/utils/user";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
-import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import { PAGE_SX, PageHeader, Kpi, KpiRow, FilterBar, ICON_BTN_SX, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import QuoteOnlyDialog from "@/features/finance/components/QuoteOnlyDialog";
@@ -108,7 +107,6 @@ const quoteFilesOf = (a) => {
 /** ชื่อโครงการใต้ชื่อลูกค้า — ซ่อนเมื่อซ้ำกับชื่อลูกค้า (ต่างแค่ช่องว่าง/ตัวพิมพ์) หรือเป็นแค่ "-" */
 const clean = (v) => String(v || "").trim().replace(/^-+$/, "");
 const siteSub = (a) => Boolean(clean(a.site)) && clean(a.site).toLowerCase() !== clean(a.company).toLowerCase();
-const bahtInt = (n) => `฿${Math.round(Number(n) || 0).toLocaleString("th-TH")}`;
 const jobText = (a) => [a.title, a.system].filter(Boolean).join(" · ");
 const ownerOf = (a) => a.responsiblePerson || a.team || "";
 /** วันที่อ้างอิงของใบ (ใช้กรองช่วงเวลา/เรียง) — วันที่ใบเสนอราคา > วันที่ส่ง > วันที่งาน */
@@ -309,35 +307,38 @@ const QuoteFileBtn = ({ files, onPreview, sx }) => (
     <AttachFile sx={{ fontSize: 13 }} />เปิดไฟล์{files.length > 1 ? ` (${files.length})` : ""}
   </Box>
 );
-// ─── เมนู ⋯ ต่อแถว (ตาราง + การ์ดมือถือ ชุดเดียวกัน) ────────────────────────────────
+// ─── เมนูคำสั่งต่อแถว (ตาราง + การ์ดมือถือ ชุดเดียวกัน) ────────────────────────────────
 // 🆕 (19 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมทำให้มันมีปุ่ม more ให้มีรายการที่สามารถดำเนินการได้ง่าย สอดคล้อง และครบถ้วน")
 //    รายการตามสถานะ = ปุ่มเดียวกับในหน้ารายละเอียด (กดแล้วเปิดหน้ารายละเอียดตรงขั้นนั้นเลย) · ยกเลิก/กู้คืน 🔒 เฉพาะ admin ขึ้นไป
 //    ⚠️ Menu อยู่ใน portal แต่ event ยัง bubble ถึงแถว (React) → หยุดที่ตัว Menu ไม่ให้แถวเปิดหน้ารายละเอียดซ้อน
-const RowMenu = ({ job, isFinance, onOpen, onPreview, onCancel, onRestore, sx }) => {
-  const navigate = useNavigate();
-  const [el, setEl] = useState(null);
+/** คำสั่งของใบ (ตารางใช้ปุ่ม ⋯ · มือถือกดค้างที่การ์ด) — group ต่างกัน = มีเส้นคั่น */
+const rowMenuItems = ({ job, isFinance, navigate, onOpen, onPreview, onCancel, onRestore }) => {
   const a = job.anchor;
   const k = job.groupKey;
   const req = reqOf(a);
   const files = quoteFilesOf(a);
-  const go = (fn) => () => { setEl(null); fn(); };
   const items = [];
-  const add = (key, icon, label, fn, color) => items.push({ key, icon, label, fn, color });
-  if (req) add("req", <FactCheckIcon />, isFinance ? `ตรวจคำขอ: ${reqLabel(req)}` : "ดูคำขอที่ส่งไว้", () => onOpen(job), REQ_COLOR);
+  const add = (group, key, icon, label, fn, color) => items.push({ group, key, icon, label, fn, color });
+  if (req) add(0, "req", <FactCheckIcon />, isFinance ? `ตรวจคำขอ: ${reqLabel(req)}` : "ดูคำขอที่ส่งไว้", () => onOpen(job), REQ_COLOR);
   if ((k === "sent" || k === "follow_up") && !req) {
-    add("follow", <EventRepeat />, "บันทึกการติดตาม", () => onOpen(job, { focus: "follow" }));
-    add("approve", <CheckCircle sx={{ color: C.green }} />, isFinance ? "บันทึกผล: ได้งาน" : "ขอบันทึก ได้งาน", () => onOpen(job, { decision: "approve" }));
-    add("reject", <Cancel sx={{ color: C.red }} />, isFinance ? "บันทึกผล: ไม่ได้งาน" : "ขอบันทึก ไม่ได้งาน", () => onOpen(job, { decision: "reject" }));
+    add(0, "follow", <EventRepeat />, "บันทึกการติดตาม", () => onOpen(job, { focus: "follow" }));
+    add(0, "approve", <CheckCircle sx={{ color: C.green }} />, isFinance ? "บันทึกผล: ได้งาน" : "ขอบันทึก ได้งาน", () => onOpen(job, { decision: "approve" }));
+    add(0, "reject", <Cancel sx={{ color: C.red }} />, isFinance ? "บันทึกผล: ไม่ได้งาน" : "ขอบันทึก ไม่ได้งาน", () => onOpen(job, { decision: "reject" }));
   }
-  if (k === "waiting_file" || k === "revising") add("attach", <AttachFile />, k === "revising" ? "แนบใบเสนอราคาฉบับแก้ไข" : "แนบไฟล์ใบเสนอราคา", () => onOpen(job, { focus: "files" }));
-  if ((k === "approved" || k === "rejected") && isFinance) add("reset", <Undo />, "แก้ผล (ย้อนกลับไปติดตาม)", () => onOpen(job, { decision: "reset" }));
-  const main = items.length;
-  add("detail", <Visibility />, "ดูรายละเอียด", () => onOpen(job));
-  if (files.length && onPreview) add("file", <Description />, `เปิดไฟล์ใบเสนอราคา${files.length > 1 ? ` (${files.length})` : ""}`, () => onPreview(files[files.length - 1].fileUrl, files[files.length - 1].fileName));
-  if (!a.quoteOnly) add("job", <OpenInNew />, "เปิดงานในหน้าการดำเนินงาน", () => navigate(`/operation/${a._id}`));
-  const view = items.length;
-  if (isFinance && !a.quoteOnly && k === "cancelled" && onRestore) add("restore", <Restore />, "กู้คืนการติดตาม", () => onRestore(job), C.blue);
-  if (isFinance && !a.quoteOnly && k !== "cancelled" && onCancel) add("cancel", <Block />, "ยกเลิกการติดตาม", () => onCancel(job), C.red);
+  if (k === "waiting_file" || k === "revising") add(0, "attach", <AttachFile />, k === "revising" ? "แนบใบเสนอราคาฉบับแก้ไข" : "แนบไฟล์ใบเสนอราคา", () => onOpen(job, { focus: "files" }));
+  if ((k === "approved" || k === "rejected") && isFinance) add(0, "reset", <Undo />, "แก้ผล (ย้อนกลับไปติดตาม)", () => onOpen(job, { decision: "reset" }));
+  add(1, "detail", <Visibility />, "ดูรายละเอียด", () => onOpen(job));
+  if (files.length && onPreview) add(1, "file", <Description />, `เปิดไฟล์ใบเสนอราคา${files.length > 1 ? ` (${files.length})` : ""}`, () => onPreview(files[files.length - 1].fileUrl, files[files.length - 1].fileName));
+  if (!a.quoteOnly) add(1, "job", <OpenInNew />, "เปิดงานในหน้าการดำเนินงาน", () => navigate(`/operation/${a._id}`));
+  if (isFinance && !a.quoteOnly && k === "cancelled" && onRestore) add(2, "restore", <Restore />, "กู้คืนการติดตาม", () => onRestore(job), C.blue);
+  if (isFinance && !a.quoteOnly && k !== "cancelled" && onCancel) add(2, "cancel", <Block />, "ยกเลิกการติดตาม", () => onCancel(job), C.red);
+  return items;
+};
+const RowMenu = ({ job, isFinance, onOpen, onPreview, onCancel, onRestore, sx }) => {
+  const navigate = useNavigate();
+  const [el, setEl] = useState(null);
+  const go = (fn) => () => { setEl(null); fn(); };
+  const items = rowMenuItems({ job, isFinance, navigate, onOpen, onPreview, onCancel, onRestore });
   return (
     <>
       <IconButton size="small" aria-label="ตัวเลือกเพิ่มเติม" aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); setEl(e.currentTarget); }}
@@ -348,7 +349,7 @@ const RowMenu = ({ job, isFinance, onOpen, onPreview, onCancel, onRestore, sx })
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{ paper: { sx: { mt: 0.5, minWidth: 236, borderRadius: 2.5, border: `1px solid ${BORDER}`, boxShadow: SOFT_SHADOW } } }}>
         {items.flatMap((it, i) => [
-          (i === main && main > 0) || (i === view && view < items.length) ? <Divider key={`d${i}`} sx={{ my: "4px !important" }} /> : null,
+          i > 0 && it.group !== items[i - 1].group ? <Divider key={`d${i}`} sx={{ my: "4px !important" }} /> : null,
           <MenuItem key={it.key} onClick={go(it.fn)} sx={{ minHeight: 40, px: 1.75, color: it.color || C.text, "& .MuiListItemIcon-root": { minWidth: 32, color: it.color || TEXT_SUB }, "& svg": { fontSize: 19 } }}>
             <ListItemIcon>{it.icon}</ListItemIcon>
             <ListItemText primaryTypographyProps={{ fontSize: FS.base, fontWeight: it.color ? FW.semi : FW.medium }}>{it.label}</ListItemText>
@@ -470,77 +471,50 @@ const DesktopTable = ({ jobs, onOpen, onPreview, onPeek, isFinance, onCancel, on
 };
 
 // ─── การ์ด (มือถือ) ───────────────────────────────────────────────────────────
-// 🔁 (19 ต.ค. 2569 ผู้ใช้: "หน้าจอมือถือด้วย ให้สอดคล้อง") — ข้อมูลชุดเดียวกับตาราง เรียงสำหรับจอแคบ:
-//    ผู้รับผิดชอบ + สถานะ → ประเภทงาน · ลูกค้า · งาน/วันที่ | มูลค่า → ใบเสนอราคา (เลขที่ · เปิดไฟล์) → การติดตาม + ปุ่ม
-const MobileCard = ({ job, onOpen, onPreview, onPeek, isFinance, onCancel, onRestore }) => {
+/** ข้อความต่อท้ายสถานะ: ถึงกำหนดติดตามเมื่อไร / ลูกค้าตอบวันไหน */
+const statusTail = (a, info) => {
+  if (info) {
+    const d = info.daysUntilDue;
+    return d < 0 ? `เลย ${-d} วัน` : d === 0 ? "ตามวันนี้" : `ตามอีก ${d} วัน`;
+  }
+  return a.quotationDecisionAt ? thaiDate(a.quotationDecisionAt) : "";
+};
+// 📱 (23 ธ.ค. 2569 ผู้ใช้: "ในมือถือจัดการและดูยากมาก" · "ดูรกด้วย") การ์ดแบบเดียวกับแท็บวางบิล/ลูกหนี้ (MoneyCard):
+//    สถานะ · กำหนดติดตาม | ผู้รับผิดชอบ → ลูกค้า | ยอด → งาน → เลขที่ (แตะเปิดไฟล์) | ปุ่ม · กดค้าง = เมนูคำสั่ง (เอาปุ่ม ⋯ ออก)
+const MobileCard = ({ job, onOpen, onPreview, onPeek, onHold, showOwner }) => {
   const a = job.anchor;
   const m = STATUS[job.groupKey] || STATUS.not_sent;
   const req = reqOf(a);
-  const act = req ? { label: "ตรวจคำขอ", primary: true, color: REQ_COLOR } : ACTION[job.groupKey] || { label: "เปิด" };
-  const actColor = act.color || C.blue;
+  const act = req ? { label: "ตรวจคำขอ", primary: true } : ACTION[job.groupKey] || { label: "เปิด" };
   const files = quoteFilesOf(a);
-  const info = job.info;
-  const kindLabel = a.noVisit ? "งานส่งของ" : getJobClassMeta(classifyJob(a) || "general")?.label;
-  const round = a.time ? formatRoundLabel(a.time, a.visitCount, a) : "";
+  const lastFile = files[files.length - 1];
+  const nos = ownNos(a);
+  const sys = sysQuotes(a);
+  const round = a.time ? formatRoundLabel(a.time, a.visitCount, a).split(" - ")[0] : "";
+  const noText = nos.length ? `${nos[0]}${nos.length > 1 ? ` +${nos.length - 1}` : ""}` : "";
+  const note = job.groupKey === "cancelled" ? a.quotationCancel?.reason || ""
+    : [quoteRevOf(a) > 0 ? `ฉบับแก้ไข ${revLabel(quoteRevOf(a))}` : "", a.quotationPoNo && job.groupKey === "approved" ? (/^PO/i.test(a.quotationPoNo) ? a.quotationPoNo : `PO ${a.quotationPoNo}`) : "",
+      job.info?.followUpCount ? `ตามแล้ว ${job.info.followUpCount} ครั้ง` : ""].filter(Boolean).join(" · ");
+  const amount = a.quotationAmount ? bahtTidy(a.quotationAmount) : "";
   return (
-    // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ให้มองดูคลีนแบบแอพมืออาชีพ") การ์ดขาวเงานุ่ม: สถานะ/ผู้รับผิดชอบ → ลูกค้า + ยอดเด่น → งาน · เลขที่ · กำหนดติดตาม (ไอคอนเส้นบาง) → ลิงก์ซ้าย ปุ่มเม็ดยาขวา
-    <Box onClick={() => onOpen(job)} role="button" sx={{ ...SOFT_CARD_XS, p: 2, cursor: "pointer", "&:active": { bgcolor: C.white } }}>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ minWidth: 0 }}>
-        <Stack direction="row" alignItems="center" gap={0.75} sx={{ flex: 1, minWidth: 0, color: req ? REQ_COLOR : m.color }}>
-          <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: "currentColor", flexShrink: 0 }} />
-          <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{req ? `รออนุมัติผล: ${reqLabel(req)}` : m.label}</Typography>
-        </Stack>
-        <Box sx={{ flexShrink: 0, maxWidth: "45%", "& .MuiTypography-root": { fontSize: FS.sm, fontWeight: FW.regular, color: TEXT_SUB } }}><Owner name={ownerOf(a)} size={20} /></Box>
-        <RowMenu job={job} isFinance={isFinance} onOpen={onOpen} onPreview={onPreview} onCancel={onCancel} onRestore={onRestore} sx={{ mr: -1, my: -0.75 }} />
-      </Stack>
-      <Stack direction="row" gap={1.5} alignItems="flex-start" sx={{ mt: 1 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.35, overflowWrap: "anywhere" }}>{clean(a.company) || clean(a.site) || "ไม่ระบุลูกค้า"}</Typography>
-          <Typography sx={{ mt: 0.25, fontSize: FS.base, color: C.sub, lineHeight: 1.5 }}>{[siteSub(a) ? a.site : "", jobText(a)].filter(Boolean).join(" · ")}</Typography>
-          {a.quoteOnly ? <Box sx={{ mt: 0.4 }}><QuoteRefLine a={a} dense /></Box> : (
-            <Typography sx={{ fontSize: FS.sm, color: C.faint, lineHeight: 1.5 }}>{[kindLabel, round ? `ครั้งที่ ${round}` : ""].filter(Boolean).join(" · ")}</Typography>
-          )}
-        </Box>
-        <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-          {a.quotationAmount ? (
-            <>
-              <Typography sx={{ fontWeight: FW.semi, fontSize: FS.xxl, lineHeight: 1.25, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>
-                {Number(a.quotationAmount).toLocaleString("th-TH", { maximumFractionDigits: 2 })} <Box component="span" sx={{ fontSize: FS.sm, fontWeight: FW.medium }}>บาท</Box>
-              </Typography>
-              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{a.quotationVatIncluded ? "รวม VAT" : "ก่อน VAT"}</Typography>
-            </>
-          ) : <Typography sx={{ fontSize: FS.base, lineHeight: 1.65, color: C.faint }}>ยังไม่ใส่ยอด</Typography>}
-        </Box>
-      </Stack>
-      <Stack gap={0.5} sx={{ mt: 1.25, "& svg": { fontSize: 18, color: C.muted, flexShrink: 0 }, "& .MuiTypography-root": { fontSize: FS.base } }}>
-        <Stack direction="row" alignItems="center" gap={1}>
-          <DescriptionOutlined />
-          {sysQuotes(a).length > 0 && <SalesDocChips links={a.salesDocLinks} types={["quotation"]} onPeek={onPeek} max={2} />}
-          <Typography sx={{ minWidth: 0, color: ownNos(a).length ? C.text : C.faint, overflowWrap: "anywhere", display: sysQuotes(a).length && !ownNos(a).length ? "none" : "block" }}>
-            {ownNos(a).length ? `${ownNos(a).join(", ")}${ownNos(a).length > 1 ? ` (${ownNos(a).length} ใบ)` : ""}` : "ไม่มีเลขที่"}{quoteRevOf(a) > 0 ? ` · ฉบับแก้ไข ${revLabel(quoteRevOf(a))}` : ""}{a.quotationDate ? ` · ${thaiDate(a.quotationDate)}` : ""}
-          </Typography>
-        </Stack>
-        <Stack direction="row" alignItems="center" gap={1}>
-          <CalendarTodayOutlined sx={{ p: "1px" }} />
-          <Typography component="div" sx={{ minWidth: 0, color: C.text }}>
-            {info ? <><DueChip info={info} /><Box component="span" sx={{ color: TEXT_SUB }}> · {info.followUpCount ? `ติดตามแล้ว ${info.followUpCount} ครั้ง` : "ยังไม่เคยติดตาม"}</Box></>
-              : a.quotationDecisionAt ? `ลูกค้าตอบ ${thaiDate(a.quotationDecisionAt)}${a.quotationPoNo ? ` · PO ${a.quotationPoNo}` : ""}`
-                : job.groupKey === "cancelled" ? `ยกเลิกการติดตาม${a.quotationCancel?.reason ? ` — ${a.quotationCancel.reason}` : ""}`
-                : job.groupKey === "waiting_file" ? "แนบไฟล์แล้วเริ่มนับเอง" : formatEventDateRange(a) || "—"}
-          </Typography>
-        </Stack>
-      </Stack>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.5 }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          {files.length > 0 && onPreview && <QuoteFileBtn files={files} onPreview={onPreview} sx={{ height: 36, px: 0, border: 0, bgcolor: "transparent", color: C.blue, fontSize: FS.base, fontWeight: FW.medium, "&:hover": { bgcolor: "transparent", textDecoration: "underline" } }} />}
-        </Box>
-        {!(job.groupKey === "follow_up" && !req) && <Button disableElevation onClick={(e) => { e.stopPropagation(); onOpen(job); }}
-          sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.semi, fontSize: FS.md, borderRadius: 99, height: 40, px: 2.5,
-            ...(act.primary ? { bgcolor: actColor, color: C.white, "&:hover": { bgcolor: actColor } } : { color: C.text, border: `1px solid ${C.lineStrong}`, bgcolor: C.white }) }}>
-          {act.label}
-        </Button>}
-      </Stack>
-    </Box>
+    <MoneyCard onClick={() => onOpen(job)} onHold={() => onHold(job)}
+      status={{ label: req ? `รออนุมัติผล: ${reqLabel(req)}` : m.label, color: req ? REQ_COLOR : m.color, tail: req ? "" : statusTail(a, job.info) }}
+      corner={showOwner && <CardOwner name={ownerOf(a)} />}
+      title={clean(a.company) || clean(a.site) || "ไม่ระบุลูกค้า"} sub={siteSub(a) ? a.site : ""}
+      amount={amount} amountHint="ยังไม่ใส่ยอด" amountNotes={amount ? [{ text: a.quotationVatIncluded ? "รวม VAT" : "ก่อน VAT" }] : []}
+      job={[jobText(a), round ? `ครั้งที่ ${round}` : ""].filter(Boolean).join(" · ")}
+      foot={(
+        <>
+          {a.quoteOnly && <Box sx={{ my: 0.25 }}><QuoteRefLine a={a} dense /></Box>}
+          <CardFoot>
+            {lastFile ? <CardLink onClick={() => onPreview(lastFile.fileUrl, lastFile.fileName)} title="เปิดไฟล์ใบเสนอราคา">{noText || "เปิดไฟล์"}</CardLink> : noText && <span>{noText}</span>}
+            {sys.slice(0, 2).map((l) => <CardLink key={String(l.docId)} icon={null} onClick={() => onPeek(l)} title="แตะเพื่อดูเอกสาร">{l.docNumber || "ร่าง"}</CardLink>)}
+            {note && <span>{note}</span>}
+          </CardFoot>
+        </>
+      )}
+      // ปุ่มเฉพาะใบที่มีอะไรต้องทำ ("ดู" = แตะการ์ดอยู่แล้ว) · ใบที่ถึงเวลาติดตามไม่มีปุ่ม (ผู้ใช้: "หน้านี้เอาปุ่มบันทึกติดตามออก") — กดค้างเลือก "บันทึกการติดตาม"
+      action={act.primary && (req || job.groupKey !== "follow_up") ? { label: act.label, primary: true, onClick: () => onOpen(job) } : null} />
   );
 };
 
@@ -2004,6 +1978,7 @@ export default function QuotationTracking() {
   const photos = usePhotoMap();
   const { userData } = useAuth();
   const isDesktop = useMediaQuery("(min-width:900px)");
+  const navigate = useNavigate();
   const canAccess = can(userData, "viewFinance");
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -2018,7 +1993,7 @@ export default function QuotationTracking() {
   const [period, setPeriod] = useState("all");
   const [page, setPage] = useState(1);
   const [exporting, setExporting] = useState(false);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [menuJob, setMenuJob] = useState(null); // การ์ดที่กดค้างอยู่ (มือถือ)
   const [detailId, setDetailId] = useState("");
   const [detailIntent, setDetailIntent] = useState(null); // เปิดจากเมนู ⋯ → { decision } | { focus }
   // ✅ (10 พ.ย. 2569) เพิ่ม/แก้ใบเสนอราคาแยก · ลิงก์ ?newQuote=contract:<id> | event:<id> | 1 (เช่น จากหน้าภาพรวมงาน "เสนอราคาต่อสัญญา")
@@ -2189,10 +2164,6 @@ export default function QuotationTracking() {
     }
   };
 
-  // จำนวนตัวกรองที่ต่างจากค่าเริ่มต้น — ป้ายบนปุ่มตัวกรอง (มือถือ)
-  const activeFilters = (search.trim() ? 1 : 0) + (owner !== "all" ? 1 : 0) + (period !== "all" ? 1 : 0) + (status !== "open" ? 1 : 0);
-  useCloseOnPick(filtersOpen, () => setFiltersOpen(false), { status, owner, period });
-
   if (!loading && !canAccess) return <Navigate to="/dashboard" replace />;
 
   const tiles = [
@@ -2214,10 +2185,10 @@ export default function QuotationTracking() {
 
   const statusItems = [...tiles.slice(0, -1), ...(counts.incomplete > 0 || status === "incomplete" ? [{ value: "incomplete", label: "ข้อมูลไม่ครบ", count: counts.incomplete }] : []), tiles[tiles.length - 1]];
   const clearFilters = () => { setSearch(""); setOwner("all"); setPeriod("all"); };
-  const filterFields = (block) => (
+  const filterFields = (
     <>
-      {seesAll && <FilterSelect block={block} label="ผู้รับผิดชอบ" icon={PersonRounded} value={owner} onChange={setOwner} options={ownerOptions} allLabel="ทุกคน" allCount={scoped.length} />}
-      <FilterSelect block={block} label="ช่วงเวลา" title="วันที่ใบเสนอราคา" icon={CalendarMonthRounded} value={period} onChange={setPeriod} options={periodOpts} allLabel="ทุกช่วงเวลา" />
+      {seesAll && <FilterSelect block={!isDesktop} label="ผู้รับผิดชอบ" icon={PersonRounded} value={owner} onChange={setOwner} options={ownerOptions} allLabel="ทุกคน" allCount={scoped.length} />}
+      <FilterSelect block={!isDesktop} label="ช่วงเวลา" title="วันที่ใบเสนอราคา" icon={CalendarMonthRounded} value={period} onChange={setPeriod} options={periodOpts} allLabel="ทุกช่วงเวลา" />
     </>
   );
 
@@ -2226,13 +2197,14 @@ export default function QuotationTracking() {
       {/* ── หัวเพจ ── จอเล็ก: ตัดชื่อหน้า (ซ้ำกับแท็บ) → แถวเดียว ค้นหา · ตัวกรอง · Excel · เพิ่ม (4 ธ.ค. 2569 "หน้ามือถือดูไม่ค่อยคลีน") */}
       {!isDesktop ? (
         <Box sx={MOBILE_GUTTER}>
-        <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหาลูกค้า โครงการ เลขที่">
+        <MobileFilterSearch value={search} onChange={setSearch} placeholder="ค้นหาลูกค้า โครงการ เลขที่" filters={filterFields}
+          filterValues={{ owner: owner !== "all" && owner, period: period !== "all" && period }} onClearFilters={() => { setOwner("all"); setPeriod("all"); }} resultText={`ดูผลลัพธ์ ${visible.length.toLocaleString()} ใบ`}>
           <ExportExcelButton onClick={doExport} loading={exporting} disabled={!visible.length} compact sx={{ height: 46, width: 46, borderRadius: "14px", border: 0, boxShadow: SOFT_SHADOW, "&:hover": { border: 0, bgcolor: C.white } }} />
           <IconButton aria-label="เพิ่มใบเสนอราคา" onClick={() => setQuoteDlg({ open: true, initial: null, edit: null })}
             sx={{ width: 46, height: 46, flexShrink: 0, borderRadius: "14px", bgcolor: C.blue, color: C.white, "&:hover": { bgcolor: C.blueDark } }}>
             <AddRounded sx={{ fontSize: 22 }} />
           </IconButton>
-        </MobileSearch>
+        </MobileFilterSearch>
         </Box>
       ) : (
         <PageHeader icon={<RequestQuote />} title="ติดตามใบเสนอราคา"
@@ -2249,29 +2221,16 @@ export default function QuotationTracking() {
           )} />
       )}
 
-      {/* จอเล็ก: สถานะกดสลับได้ทันที (แบบเดียวกับหน้าการดำเนินงาน) → ยอดสรุป 3 ช่องในกรอบเดียว */}
+      {/* จอเล็ก: สถานะกดสลับได้ทันที → ยอดสรุป 3 ช่องในกรอบเดียว (ชุดเดียวกับแท็บวางบิล/ลูกหนี้) */}
       {!isDesktop && !loading && (
-        <>
-          <Box sx={MOBILE_GUTTER}>
-            <MobileStatusPills value={status} onChange={setStatus} items={statusItems} />
-            <MobileFilterRow>
-              {seesAll && <PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={owner} onChange={setOwner}
-                allLabel="ทุกคน" allCount={scoped.length} unit="ใบ"
-                options={ownerOptions.map((o) => ({ id: o.value, name: o.label, count: o.count, avatar: o.avatar }))} />}
-              <MobileFilterPill label={PERIODS.find((x) => x.value === period)?.label || "ช่วงเวลา"} on={period !== "all"} onClick={() => setFiltersOpen(true)} />
-            </MobileFilterRow>
-          </Box>
-          <Stack direction="row" sx={{ mx: { xs: 0.5, sm: 0 }, mb: 1.5, borderRadius: "18px", boxShadow: SOFT_SHADOW, bgcolor: C.white, "& > * + *": { position: "relative", "&::before": { content: '""', position: "absolute", left: 0, top: 16, bottom: 16, width: "1px", bgcolor: C.fill } } }}>
-            {[["รอลูกค้าตอบ", bahtInt(stats.pendingValue), `${stats.pendingCount} ใบ`], ["ได้งานแล้ว", bahtInt(stats.approvedValue), `${stats.approvedCount} ใบ`],
-              ["ปิดการขาย", stats.winRate === null ? "—" : `${stats.winRate}%`, stats.decided ? `${stats.approvedCount}/${stats.decided} ใบ` : "ยังไม่มีผล"]].map(([l, v, n], i) => (
-              <Box key={l} sx={{ flex: i < 2 ? 1.25 : 1, minWidth: 0, px: 1.75, py: 1.25 }}>
-                <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{l}</Typography>
-                <Typography noWrap sx={{ fontSize: FS.xl, fontWeight: FW.semi, color: TEXT_MAIN, lineHeight: 1.4, fontVariantNumeric: "tabular-nums" }}>{v}</Typography>
-                <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{n}</Typography>
-              </Box>
-            ))}
-          </Stack>
-        </>
+        <Box sx={MOBILE_GUTTER}>
+          <MobileStatusPills value={status} onChange={setStatus} items={statusItems} />
+          <MoneyStrip items={[
+            { label: "รอลูกค้าตอบ", value: bahtInt(stats.pendingValue), sub: `${stats.pendingCount} ใบ` },
+            { label: "ได้งานแล้ว", value: bahtInt(stats.approvedValue), sub: `${stats.approvedCount} ใบ` },
+            { label: "ปิดการขาย", value: stats.winRate === null ? "—" : `${stats.winRate}%`, sub: stats.decided ? `${stats.approvedCount}/${stats.decided} ใบ` : "ยังไม่มีผล" },
+          ]} />
+        </Box>
       )}
 
       {/* ── ตัวเลขสรุป ── */}
@@ -2289,33 +2248,15 @@ export default function QuotationTracking() {
         </KpiRow>
       )}
 
-      {/* ── ค้นหา + ตัวกรอง ── จอใหญ่วางบนหน้า · มือถืออยู่ในแผ่นล่าง */}
+      {/* ── ค้นหา + ตัวกรอง ── (มือถือ: อยู่ในช่องค้นหาด้านบน) */}
       <Box ref={topRef} sx={{ scrollMarginTop: 72 }} />
-      {isDesktop ? (
+      {isDesktop && (
         <>
           <MobileStatusPills wrap value={status} onChange={setStatus} items={statusItems} />
           <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาลูกค้า / โครงการ / เลขที่ใบเสนอราคา / PO / ผู้ติดต่อ"
             canClear={Boolean(search.trim()) || owner !== "all" || period !== "all"} onClear={clearFilters}>
-            {filterFields(false)}
+            {filterFields}
           </FilterBar>
-        </>
-      ) : (
-        <>
-          <Drawer anchor="bottom" open={filtersOpen} onClose={() => setFiltersOpen(false)}
-            PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, px: 2, pt: 1, pb: "calc(16px + env(safe-area-inset-bottom))", maxHeight: "88vh" } }}>
-            <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
-              <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ตัวกรอง</Typography>
-              {activeFilters > 0 && (
-                <Button size="small" onClick={() => { clearFilters(); setStatus("open"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>ล้างทั้งหมด</Button>
-              )}
-              <IconButton size="small" aria-label="ปิด" onClick={() => setFiltersOpen(false)}><Close /></IconButton>
-            </Stack>
-            <Stack spacing={1}>{filterFields(true)}</Stack>
-            <Button fullWidth variant="contained" onClick={() => setFiltersOpen(false)}
-              sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
-              ดูผลลัพธ์ {visible.length.toLocaleString()} ใบ
-            </Button>
-          </Drawer>
         </>
       )}
 
@@ -2333,8 +2274,8 @@ export default function QuotationTracking() {
           {isDesktop
             ? <DesktopTable jobs={pageRows} onOpen={openRow} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc}
                 isFinance={isFinanceUser} onCancel={cancelRow} onRestore={restoreRow} />
-            : <Stack spacing={1.25} sx={MOBILE_GUTTER}>{pageRows.map((j) => <MobileCard key={j.anchor._id} job={j} onOpen={openRow} onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc}
-              isFinance={isFinanceUser} onCancel={cancelRow} onRestore={restoreRow} />)}</Stack>}
+            : <Stack spacing={1.25} sx={MOBILE_GUTTER} data-swipe-list="">{pageRows.map((j) => <MobileCard key={j.anchor._id} job={j} showOwner={seesAll} onOpen={openRow} onHold={setMenuJob}
+              onPreview={(url, name) => setPreview({ url, name })} onPeek={peekDoc} />)}</Stack>}
           <Stack direction={{ xs: "column", sm: "row" }} alignItems="center" spacing={1} sx={{ mt: 1.5 }}>
             <Typography sx={{ flex: 1, fontSize: FS.sm, color: TEXT_SUB }}>
               {pageCount > 1 ? `แสดง ${(cur - 1) * PAGE_SIZE + 1}–${(cur - 1) * PAGE_SIZE + pageRows.length} จาก ` : ""}{visible.length} ใบ · มูลค่ารวม {baht(visible.reduce((s, j) => s + (Number(j.anchor.quotationAmount) || 0), 0))}
@@ -2357,6 +2298,10 @@ export default function QuotationTracking() {
         />
       )}
       {docPeek.dialog}
+      <CardMenuSheet open={Boolean(menuJob)} onClose={() => setMenuJob(null)}
+        title={menuJob ? clean(menuJob.anchor.company) || clean(menuJob.anchor.site) || "ไม่ระบุลูกค้า" : ""}
+        subtitle={menuJob ? [siteSub(menuJob.anchor) ? menuJob.anchor.site : "", jobText(menuJob.anchor)].filter(Boolean).join(" · ") : ""}
+        items={menuJob ? rowMenuItems({ job: menuJob, isFinance: isFinanceUser, navigate, onOpen: openRow, onPreview: (url, name) => setPreview({ url, name }), onCancel: cancelRow, onRestore: restoreRow }) : []} />
       <QuoteOnlyDialog open={quoteDlg.open} events={events} initial={quoteDlg.initial} edit={quoteDlg.edit}
         onClose={() => setQuoteDlg({ open: false, initial: null, edit: null })}
         onUploadFiles={onFileUpload}

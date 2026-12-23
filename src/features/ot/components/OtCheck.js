@@ -5,15 +5,17 @@
  *    และให้ระบบเช็คความถูกต้องเบื้องต้นก่อนด้วย กันพลาด")
  *    OtTypeSummary  ประเภท × วันที่ × ชั่วโมง (รู้ทันทีว่าขอประเภทไหน วันไหนบ้าง วันหยุดอะไร)
  *    OtCheckBadge   ผลตรวจทั้งใบ (ข้อความเล็กบนหัวการ์ด)
- *    OtCheckTable   ตารางเรียงตามวัน: ประเภท · เวลาที่ขอ เทียบ เข้า–ออกงานจริง · จุดที่ควรดูอยู่ใต้แถวนั้น
+ *    OtLineTable    (จอคอม) ตารางเรียงตามวัน: วันที่ · งาน · เวลาที่ขอ + ประเภท · ผลตรวจกับเวลาเข้างานจริง · ชั่วโมง
+ *    OtLineList     (มือถือ) ข้อมูลชุดเดียวกัน เรียงลงมาในการ์ด
  * 🎨 สีเดียวสำหรับ "ควรดู" (ส้ม) และเขียวสำหรับผ่าน — จุดสีเล็กหน้าประเภทเท่านั้น
  */
 import { C, FS, FW } from "@/shared/theme";
 import moment from "moment";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import { CheckCircleRounded, ErrorOutlineRounded } from "@mui/icons-material";
+import { CheckCircleRounded, ChevronRightRounded, ErrorOutlineRounded } from "@mui/icons-material";
 import { thaiDate } from "@/shared/utils/thaiDate";
-import { OT_TYPES, typeMeta, hoursText, lineJobs, lineJobText, TEXT_MAIN, TEXT_SUB, BORDER_MAIN } from "../otMeta";
+import UserAvatar from "@/shared/ui/UserAvatar";
+import { OT_TYPES, typeMeta, lineJobs, TEXT_MAIN, TEXT_SUB, BORDER_MAIN } from "../otMeta";
 import { actualOf } from "../utils/otCheck";
 import HoursFigure from "./HoursFigure";
 
@@ -57,37 +59,32 @@ export const OtFindings = ({ items, sx }) => (!items?.length ? null : (
   </Stack>
 ));
 
-/** "5 (วันพ่อแห่งชาติ), 6, 17 ธ.ค." — ข้ามเดือนแยกเป็นกลุ่มเดือน */
-const datesText = (lines, kindOf) => {
-  const days = [...new Set(lines.map((l) => ymd(l.date)))].sort();
+/** "5, 6, 17 ธ.ค." — ข้ามเดือนแยกเป็นกลุ่มเดือน */
+const datesText = (lines) => {
   const months = new Map();
-  days.forEach((d) => { const k = d.slice(0, 7); months.set(k, [...(months.get(k) || []), d]); });
-  return [...months.values()].map((list) => {
-    const mon = thaiDate(list[0]).split(" ")[1];
-    return `${list.map((d) => { const dk = kindOf(d); return `${Number(d.slice(8))}${dk?.kind === "public" ? ` (${dk.label})` : ""}`; }).join(", ")} ${mon}`;
-  }).join(" · ");
+  [...new Set(lines.map((l) => ymd(l.date)))].sort().forEach((d) => { const k = d.slice(0, 7); months.set(k, [...(months.get(k) || []), d]); });
+  return [...months.values()].map((list) => `${list.map((d) => Number(d.slice(8))).join(", ")} ${thaiDate(list[0]).split(" ")[1]}`).join(" · ");
 };
 
-export function OtTypeSummary({ lines, kindOf }) {
+/**
+ * ขอประเภทไหน กี่ชั่วโมง — ช่องละประเภท ชื่อบน ตัวเลขล่าง (วันที่อยู่ในรายการด้านล่างแล้ว · ชี้เพื่อดู)
+ * รายการเดียว = อยู่ในรายการแล้ว ไม่แสดงซ้ำ
+ */
+export function OtTypeSummary({ lines, sx }) {
   const rows = OT_TYPES.map((t) => {
     const list = (lines || []).filter((l) => l.type === t.value);
     return { t, list, hours: list.reduce((s, l) => s + (Number(l.hours) || 0), 0), mult: [...new Set(list.map((l) => l.multiplier).filter(Boolean))] };
   }).filter((r) => r.list.length);
-  // รายการเดียว = ประเภท/วันที่/ชั่วโมงอยู่ในรายการด้านล่างแล้ว ไม่แสดงซ้ำ
   if ((lines || []).length < 2) return null;
   return (
-    <Box sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr) auto", sm: "auto minmax(0, 1fr) auto" }, columnGap: 2, rowGap: { xs: 0.25, sm: 0.6 }, alignItems: "baseline" }}>
+    <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${rows.length}, minmax(0, 1fr))`, columnGap: 1.5, alignContent: "center", ...sx }}>
       {rows.map(({ t, list, hours, mult }) => (
-        <Box key={t.value} sx={{ display: "contents" }}>
-          <Stack direction="row" gap={0.9} alignItems="center" sx={{ minWidth: 0 }}>
-            <TypeDot type={t.value} />
-            <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>
-              {t.label}{mult.length ? <Box component="span" sx={{ color: TEXT_SUB, fontWeight: FW.medium }}> ×{mult.join("/")}</Box> : null}
-            </Typography>
+        <Box key={t.value} title={datesText(list)} sx={{ minWidth: 0 }}>
+          <Stack direction="row" gap={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+            <TypeDot type={t.value} size={6} />
+            <Typography noWrap sx={{ fontSize: FS.sm, lineHeight: "20px", color: TEXT_SUB }}>{t.label}{mult.length ? ` ×${mult.join("/")}` : ""}</Typography>
           </Stack>
-          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.5, gridRow: { xs: "auto", sm: "auto" }, gridColumn: { xs: "1 / -1", sm: "auto" }, order: { xs: 1, sm: 0 }, display: { xs: "none", sm: "block" } }}>{datesText(list, kindOf)}</Typography>
-          <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, whiteSpace: "nowrap", textAlign: "right" }}>{rows.length > 1 ? hoursText(hours) : ""}</Typography>
-          <Typography sx={{ display: { xs: "block", sm: "none" }, gridColumn: "1 / -1", pl: "16px", mb: 0.5, fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.5 }}>{datesText(list, kindOf)}</Typography>
+          <HoursFigure hours={hours} size="1rem" sx={{ mt: 0.25, fontWeight: FW.semi }} />
         </Box>
       ))}
     </Box>
@@ -97,86 +94,186 @@ export function OtTypeSummary({ lines, kindOf }) {
 /**
  * ผลตรวจทั้งใบ — ข้อความเล็กบนหัวการ์ด "รายการ OT"
  * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ยังดูรกๆ ส่วนตัวแจ้งเตือนให้ตัวเล็กลง") เดิมเป็นแถบเหลืองเต็มความกว้าง 2 บรรทัด
- * @param onView กดแล้วไปมุมมองตรวจสอบ (ไม่ส่ง = อยู่ในมุมมองนั้นแล้ว)
  */
-export function OtCheckBadge({ check, onView }) {
+export function OtCheckBadge({ check }) {
   if (!check) return null;
   const bad = check.lineCount > 0;
+  const codes = new Set(check.byLine.flat().map((x) => x.code));
+  const what = codes.size === 1 && codes.has("noAttendance") ? "ไม่มีบันทึกเข้างาน" : "ควรตรวจ";
   return (
-    <ButtonBase component={bad && onView ? "button" : "span"} disabled={!(bad && onView)} onClick={onView}
-      title={`ตรวจจากประเภท OT · เวลา · ชั่วโมง${check.attendanceChecked ? " · บันทึกเข้า–ออกงาน" : ""}`}
-      sx={{ gap: 0.4, px: 0.25, borderRadius: 1, fontFamily: "inherit", pointerEvents: "auto !important", color: bad ? C.amberDark : TEXT_SUB, "&:hover": bad && onView ? { textDecoration: "underline" } : {} }}>
+    <Stack direction="row" alignItems="center" gap={0.4} title={`ตรวจจากประเภท OT · เวลา · ชั่วโมง${check.attendanceChecked ? " · บันทึกเข้า–ออกงาน" : ""}`} sx={{ px: 0.25, color: bad ? C.amberDark : TEXT_SUB }}>
       {bad ? <ErrorOutlineRounded sx={{ fontSize: 15, color: C.amber }} /> : <CheckCircleRounded sx={{ fontSize: 15, color: C.green }} />}
-      <Typography component="span" noWrap sx={{ fontSize: FS.xs, fontWeight: FW.medium }}>{bad ? `ควรตรวจ ${check.lineCount} รายการ` : "ไม่พบจุดผิดปกติ"}</Typography>
-    </ButtonBase>
+      <Typography component="span" noWrap sx={{ fontSize: FS.xs, fontWeight: FW.medium }}>{bad ? `${what} ${check.lineCount} รายการ` : "ไม่พบจุดผิดปกติ"}</Typography>
+    </Stack>
   );
 }
 
-const COLS = { md: "46px 158px minmax(0, 1fr) 98px 112px 84px 18px" };
-const Head = ({ children, sx }) => <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB, whiteSpace: "nowrap", ...sx }}>{children}</Typography>;
+const COLS = "168px 138px minmax(0, 1fr) 232px 88px";
 
 /** เวลาเข้า–ออกงานจริง — null = เทียบไม่ได้ */
 const actualText = (act) => (!act ? "" : !act.found ? "ไม่มีบันทึก" : `${hm(act.inAt)} – ${act.outAt ? hm(act.outAt) : "ยังไม่ออก"}`);
 
-export function OtCheckTable({ lines, check, kindOf, attendance, isMobile, showPerson, onOpenJob }) {
-  const order = lines.map((l, i) => ({ l, i })).sort((x, y) => (ymd(x.l.date) + x.l.start).localeCompare(ymd(y.l.date) + y.l.start));
+/** เรียงตามวัน → เวลาเริ่ม (i = ลำดับเดิมในใบ ใช้หาผลตรวจ) */
+const byDate = (lines) => lines.map((l, i) => ({ l, i })).sort((x, y) => (ymd(x.l.date) + x.l.start).localeCompare(ymd(y.l.date) + y.l.start));
+
+/** วันนั้นเป็นวันอะไร (ข้อความ) */
+const dayKindText = (dk) => (!dk ? "" : dk.kind === "public" ? dk.label : DAY_TAG[dk.kind].label);
+
+/**
+ * ชื่องานบรรทัดเดียวอ่านต่อกัน: ประเภท (หนา) · โครงการ · ระบบ (จาง)
+ * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ทำไมดูเพี้ยนๆ รกๆ") เดิมเป็นป้ายสีประจำประเภท — หลายสิบป้ายในตารางเดียวแย่งกันเด่น และขอบชื่องานไม่ตรงกัน
+ */
+export function OtJobName({ title, noWrap = false }) {
+  const p = String(title || "งาน").split(" · ");
+  const [type, system, site] = p.length >= 3 ? [p[0], p[1], p.slice(2).join(" · ")] : [p[0], "", p.slice(1).join(" · ")];
+  return (
+    <Typography component="span" className="ot-job" noWrap={noWrap} title={title} sx={{ minWidth: 0, fontSize: FS.base, lineHeight: "22px", color: C.text, overflowWrap: "anywhere" }}>
+      <Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_MAIN }}>{type}</Box>
+      {site && <> · {site}</>}
+      {system && <Box component="span" sx={{ color: TEXT_SUB }}> · {system}</Box>}
+    </Typography>
+  );
+}
+
+/** งานที่อิงในรายการ — กด = เปิดการ์ดงาน */
+function LineJobs({ line, chevron = false, onOpenJob }) {
+  const jobs = lineJobs(line);
+  if (!jobs.length) return <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, lineHeight: "22px" }}>ไม่ระบุงาน</Typography>;
+  return jobs.map((j) => (
+    <ButtonBase key={`${j.eventId}-${j.jobTitle}`} disabled={!j.eventId} onClick={() => onOpenJob?.(j.eventId)} title="กดเพื่อดูการ์ดงาน"
+      sx={{ width: "100%", justifyContent: "flex-start", alignItems: "flex-start", gap: 1, py: chevron ? 0.4 : 0, borderRadius: 1, fontFamily: "inherit", textAlign: "left", "&:hover .ot-job": { color: C.blue } }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}><OtJobName title={j.jobTitle} /></Box>
+      {j.eventId && chevron && <ChevronRightRounded sx={{ fontSize: 18, mt: "2px", color: C.faint, mr: -0.5 }} />}
+    </ButtonBase>
+  ));
+}
+
+/**
+ * เทียบกับเวลาเข้างานจริง — ไอคอนเดียวต่อแถว (✓ ผ่าน · ! ควรดู) ข้อความเรียงใต้กันสีเดียว
+ * (เดิมไอคอนส้มทุกบรรทัด แถวละ 3–4 อัน) · ข้อความเต็มอยู่เมื่อชี้
+ */
+function LineCheck({ act, items, checked, sx }) {
+  if (!act?.found && !items.length) return null;
+  const bad = items.length > 0;
+  const texts = [
+    ...(act?.found ? [{ text: `เข้างานจริง ${actualText(act)}` }] : []),
+    ...items.map((x) => ({ text: x.short || x.text, full: x.text })),
+  ];
+  return (
+    <Stack direction="row" gap={0.75} alignItems="flex-start" sx={{ minWidth: 0, ...sx }}>
+      {bad ? <ErrorOutlineRounded titleAccess="ควรตรวจ" sx={{ fontSize: 16, mt: "3px", color: C.amber, flexShrink: 0 }} />
+        : checked && <CheckCircleRounded titleAccess="ไม่พบจุดผิดปกติ" sx={{ fontSize: 16, mt: "3px", color: C.green, flexShrink: 0 }} />}
+      <Box sx={{ minWidth: 0 }}>
+        {texts.map((x, i) => (
+          <Typography key={x.text} title={x.full} sx={{ fontSize: FS.sm, lineHeight: i ? 1.6 : "22px", color: i ? C.sub : C.text, fontVariantNumeric: "tabular-nums" }}>{x.text}</Typography>
+        ))}
+      </Box>
+    </Stack>
+  );
+}
+
+/**
+ * รายการ OT บนมือถือ — แตะแถวงาน = เปิดการ์ดงาน
+ * 📱 (23 ธ.ค. 2569 ผู้ใช้: แท็บตรวจสอบ/รายการ "ดูรก ไม่เป็นระเบียบ และดูยาก") เดิม 2 แท็บข้อมูลเกือบเหมือนกัน แถวละ 7–8 บรรทัด
+ *    และข้อความ "ไม่พบบันทึกเข้างานของ …" ยาว 2 บรรทัดซ้ำทุกแถว → แท็บเดียว ทุกวันเรียงเหมือนกัน (แบบเดียวกับการ์ดในฟอร์มยื่น):
+ *      แถบวัน: วันที่ · วันหยุดอะไร            ชั่วโมง
+ *      เวลาที่ขอ   ประเภท OT ×คูณ
+ *      ประเภทงาน · โครงการ · ระบบ                ›
+ *      ผลเทียบกับเวลาเข้างานจริง (บรรทัดเดียว)
+ */
+export function OtLineList({ lines, check, kindOf, attendance, showPerson, onOpenJob, filesOf }) {
   return (
     <Box>
-      {!isMobile && (
-        <Box sx={{ display: "grid", gridTemplateColumns: COLS.md, columnGap: 1.5, px: 2, py: 0.75, bgcolor: C.surface, borderBottom: `1px solid ${BORDER_MAIN}` }}>
-          <Head>วันที่</Head><Head>วันนั้นเป็น</Head><Head>ช่างเลือกประเภท</Head><Head>เวลาที่ขอ</Head><Head>เข้า–ออกงานจริง</Head><Head sx={{ textAlign: "right" }}>ชั่วโมง</Head><span />
-        </Box>
-      )}
-      {order.map(({ l, i }, n) => {
+      {byDate(lines).map(({ l, i }, n) => {
         const d = ymd(l.date);
         const dk = kindOf(d);
         const off = dk && dk.kind !== "work";
-        const items = check?.byLine[i] || [];
         const act = actualOf(l, attendance);
-        const jobId = lineJobs(l).find((j) => j.eventId)?.eventId;
-        const time = `${l.start} – ${l.end}`;
-        const actual = actualText(act);
-        // ผ่าน = ✓ ท้ายแถว · มีจุดควรดู = ข้อความใต้แถวบอกแล้ว ไม่ใส่ไอคอนซ้ำ
-        const mark = check && !items.length ? <CheckCircleRounded titleAccess="ไม่พบจุดผิดปกติ" sx={{ fontSize: 18, color: C.green }} /> : null;
+        const items = check?.byLine[i] || [];
+        const files = filesOf?.(l);
         return (
-          <Box key={l._id || i} role={jobId ? "button" : undefined} title={jobId ? "กดเพื่อดูการ์ดงาน" : undefined} onClick={() => jobId && onOpenJob?.(jobId)}
-            sx={{ display: "grid", gridTemplateColumns: isMobile ? "46px minmax(0, 1fr) auto" : COLS.md, columnGap: 1.5, rowGap: 0.5, alignItems: "start", px: { xs: 1.5, sm: 2 }, py: 1.25,
-              borderTop: n ? `1px solid ${BORDER_MAIN}` : 0, cursor: jobId ? "pointer" : "default", "&:hover": jobId ? { bgcolor: C.surface } : {} }}>
-            <Box title={thaiDate(d)} sx={{ gridRow: isMobile ? "auto" : "span 2", width: 46, textAlign: "center", py: 0.4, borderRadius: 2, border: `1px solid ${off ? C.redLine : BORDER_MAIN}`, bgcolor: off ? C.redSoft : C.white }}>
-              <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, fontWeight: FW.semi, lineHeight: 1.2 }}>{DOW[moment(d).day()]}</Typography>
-              <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, lineHeight: 1.1 }}>{Number(d.slice(8))}</Typography>
+          <Box key={l._id || i}>
+            <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 38, px: 1.75, bgcolor: C.page, borderTop: n ? `1px solid ${C.line}` : 0, borderBottom: `1px solid ${C.line}` }}>
+              <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.semi, color: off ? C.red : TEXT_MAIN }}>
+                {DOW[moment(d).day()]} {thaiDate(d).split(" ").slice(0, 2).join(" ")}
+                {dk && <Box component="span" sx={{ ml: 0.75, fontSize: FS.sm, fontWeight: FW.regular, color: TEXT_SUB }}>{dayKindText(dk)}</Box>}
+              </Typography>
+              <HoursFigure hours={l.hours} size="1.05rem" sx={{ fontWeight: FW.bold }} />
+            </Stack>
+            <Box sx={{ px: 1.75, py: 1.25 }}>
+              {showPerson && (
+                <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 0.75 }}>
+                  <UserAvatar name={l.person?.name} userId={l.person?.userId} size={22} />
+                  <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{l.person?.name}</Typography>
+                </Stack>
+              )}
+              <Typography component="div" sx={{ fontSize: FS.base, color: C.text, lineHeight: "24px" }}>
+                <Box component="span" sx={{ mr: 1.25, fontSize: FS.md, fontWeight: FW.semi, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{l.start} – {l.end}</Box>
+                {typeMeta(l.type).label} ×{l.multiplier}
+              </Typography>
+              <LineJobs line={l} chevron onOpenJob={onOpenJob} />
+              {l.task && <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.6, whiteSpace: "pre-line" }}>หมายเหตุ: {l.task}</Typography>}
+              <LineCheck act={act} items={items} checked={Boolean(check)} sx={{ mt: 0.25 }} />
+              {files}
             </Box>
-            {!isMobile && <DayTag dk={dk} />}
+          </Box>
+        );
+      })}
+    </Box>
+  );
+}
+
+/**
+ * รายการ OT บนจอคอม — ตารางเดียวแทนแท็บ "ตรวจสอบ" + "รายการ"
+ * 🖥️ (23 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมด้วยนะให้มันดูง่าย ไม่รก และใช้งานง่าย" · "ทำไมดูเพี้ยนๆ รกๆ")
+ *    แต่ละเรื่องอยู่คอลัมน์ของตัวเอง ช่องละ 2 บรรทัด (หลัก/รอง) · บรรทัดแรกของทุกช่องสูงเท่ากัน จึงตรงแนวเดียวกันทั้งแถว
+ *    สีเหลือ 3 จุด: วันหยุด = ตัวแดง · จุดหน้าประเภท OT · ไอคอนผลตรวจ — วันเดียวกันหลายรายการ บอกวันครั้งเดียว
+ */
+export function OtLineTable({ lines, check, kindOf, attendance, showPerson, onOpenJob, filesOf }) {
+  const order = byDate(lines);
+  const main = { fontSize: FS.md, lineHeight: "22px", fontWeight: FW.semi, whiteSpace: "nowrap" };
+  const second = { fontSize: FS.sm, lineHeight: "20px", color: TEXT_SUB };
+  return (
+    <Box>
+      <Box sx={{ display: "grid", gridTemplateColumns: COLS, columnGap: 2, px: 2, py: 0.9, bgcolor: C.surface, borderBottom: `1px solid ${BORDER_MAIN}`, "& > *": { fontSize: FS.xs, fontWeight: FW.semi, color: TEXT_SUB, whiteSpace: "nowrap" } }}>
+        <span>วันที่</span><span>เวลาที่ขอ</span><span>งานที่ทำ</span><span>ตรวจกับเวลาเข้างาน</span><Box component="span" sx={{ textAlign: "right" }}>ชั่วโมง</Box>
+      </Box>
+      {order.map(({ l, i }, n) => {
+        const d = ymd(l.date);
+        const same = n > 0 && ymd(order[n - 1].l.date) === d; // วันเดียวกับแถวบน
+        const dk = kindOf(d);
+        const off = dk && dk.kind !== "work";
+        return (
+          <Box key={l._id || i} sx={{ display: "grid", gridTemplateColumns: COLS, columnGap: 2, alignItems: "start", px: 2, py: 1.5, position: "relative",
+            ...(n ? { "&::before": { content: '""', position: "absolute", top: 0, right: 0, left: same ? 200 : 0, height: "1px", bgcolor: same ? C.fill : BORDER_MAIN } } : {}) }}>
             <Box sx={{ minWidth: 0 }}>
-              <Stack direction="row" alignItems="center" gap={0.8}>
-                <TypeDot type={l.type} />
-                <Typography noWrap sx={{ fontSize: FS.base, lineHeight: "24px", fontWeight: FW.semi, color: TEXT_MAIN }}>{typeMeta(l.type).label} <Box component="span" sx={{ color: TEXT_SUB, fontWeight: FW.medium }}>×{l.multiplier}</Box></Typography>
-              </Stack>
-              {isMobile && (
+              {!same && (
                 <>
-                  <DayTag dk={dk} sx={{ mt: 0.25, mb: 0.5 }} />
-                  <Typography sx={{ fontSize: FS.sm, color: TEXT_MAIN, lineHeight: 1.6 }}>
-                    ขอ {time}{actual && <Box component="span" sx={{ color: TEXT_SUB }}><br />เข้า–ออกงานจริง {actual}</Box>}
-                  </Typography>
+                  <Typography sx={{ ...main, color: off ? C.red : TEXT_MAIN }}>{DOW[moment(d).day()]} {thaiDate(d).split(" ").slice(0, 2).join(" ")}</Typography>
+                  <Typography noWrap title={dayKindText(dk)} sx={second}>{dayKindText(dk)}</Typography>
                 </>
               )}
             </Box>
-            {!isMobile && (
-              <>
-                <Typography noWrap sx={{ fontSize: FS.base, lineHeight: "24px", fontWeight: FW.semi, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{time}</Typography>
-                <Typography noWrap sx={{ fontSize: FS.base, lineHeight: "24px", color: act?.found ? TEXT_MAIN : C.faint, fontVariantNumeric: "tabular-nums" }}>{actual || "—"}</Typography>
-              </>
-            )}
-            {isMobile
-              ? <Stack alignItems="flex-end" gap={0.5}><HoursFigure hours={l.hours} size="1.05rem" sx={{ fontWeight: FW.bold }} />{mark}</Stack>
-              : <><Box sx={{ textAlign: "right" }}><HoursFigure hours={l.hours} size="1.05rem" sx={{ fontWeight: FW.bold, lineHeight: "24px" }} /></Box><Box sx={{ display: "flex", height: 24, alignItems: "center" }}>{mark}</Box></>}
-            <Box sx={{ gridColumn: "2 / -1", minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.5 }} title={lineJobText(l)}>
-                {showPerson && <Box component="span" sx={{ color: TEXT_MAIN, fontWeight: FW.semi }}>{l.person?.name} · </Box>}{lineJobText(l) || "ไม่ระบุงาน"}
-              </Typography>
-              {l.task && <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.5, whiteSpace: "pre-line" }}>หมายเหตุ: {l.task}</Typography>}
-              <OtFindings items={items} sx={{ mt: 0.25 }} />
+            <Box>
+              <Typography sx={{ ...main, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{l.start} – {l.end}</Typography>
+              <Stack direction="row" alignItems="center" gap={0.75}>
+                <TypeDot type={l.type} size={6} />
+                <Typography noWrap sx={second}>{typeMeta(l.type).label} ×{l.multiplier}</Typography>
+              </Stack>
             </Box>
+            <Box sx={{ minWidth: 0 }}>
+              {showPerson && (
+                <Stack direction="row" alignItems="center" gap={0.75} sx={{ minHeight: 22, mb: 0.25 }}>
+                  <UserAvatar name={l.person?.name} userId={l.person?.userId} size={20} />
+                  <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{l.person?.name}</Typography>
+                </Stack>
+              )}
+              <LineJobs line={l} onOpenJob={onOpenJob} />
+              {l.task && <Typography sx={{ ...second, whiteSpace: "pre-line" }}>หมายเหตุ: {l.task}</Typography>}
+              {filesOf?.(l)}
+            </Box>
+            <LineCheck act={actualOf(l, attendance)} items={check?.byLine[i] || []} checked={Boolean(check)} />
+            <Box sx={{ gridColumn: 5, textAlign: "right" }}><HoursFigure hours={l.hours} size={FS.lg} sx={{ fontWeight: FW.bold, lineHeight: "22px" }} /></Box>
           </Box>
         );
       })}

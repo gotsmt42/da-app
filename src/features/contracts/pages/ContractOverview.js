@@ -107,7 +107,7 @@ import VisibilityRounded from "@mui/icons-material/VisibilityRounded";
 import FirstPage from "@mui/icons-material/FirstPageRounded";
 import LastPage from "@mui/icons-material/LastPageRounded";
 import RestartAlt from "@mui/icons-material/RestartAltRounded";
-import { ErrorOutline, MoreHorizRounded, HandymanOutlined, PlaceOutlined, PersonOutlineRounded, RequestQuoteOutlined, DescriptionOutlined, AttachFileRounded, TagRounded } from "@mui/icons-material";
+import { ErrorOutline, MoreHorizRounded, HandymanRounded, PersonRounded, AttachFileRounded, TagRounded } from "@mui/icons-material";
 import FitWidth from "@mui/icons-material/SettingsEthernetRounded";
 import ViewColumn from "@mui/icons-material/ViewColumnRounded";
 import { OVERVIEW_COLUMNS, isLockedColumn } from "@/features/contracts/hooks/useColumnLayout";
@@ -344,12 +344,16 @@ const hasCompany = (c) => !!(c.company && c.company !== "-");
 // สี: ข้อมูลหลัก = ตัวเข้ม · ชื่อกำกับ = เทา · สถานะและคำเตือน = มีสี
 // @param icon ช่องโครงการใช้ไอคอนแทนชื่อกำกับ (22 ธ.ค. 2569 ผู้ใช้: "ช่องนี้ให้ใช้ icon แทนตัวหนังสือ หัวข้อต่างๆ") — ชื่อยังอยู่เมื่อชี้/อ่านหน้าจอ
 //             ช่องสัญญา·สถานะยังใช้คำ (วันเริ่ม/สิ้นสุด แยกด้วยไอคอนไม่ออก)
+/** 🎨 (23 ธ.ค. 2569 ผู้ใช้: "แยกสี icon ให้มันดูแยกง่าย ให้สมบูรณ์" · "สีให้ดูสอดคล้อง") เรื่องเดียวกันใช้สีเดียวกับหน้าอื่น:
+ *    ที่ตั้ง/ผู้ติดต่อ = การ์ดงาน (JobQuickView) · เสนอราคา = ไอคอนใบเสนอราคาในช่องเอกสาร (jobDocTypes) · เอกสาร = ป้าย "ออกสัญญาแล้ว" (น้ำเงิน)
+ *    สีอยู่ที่ไอคอนอย่างเดียว ตัวหนังสือสีเข้มเท่ากันทุกแถว */
+const FACT_TONE = { "งาน": C.blue, "ที่ตั้ง": C.teal, "ผู้ติดต่อ": C.purple, "เสนอราคา": C.amber, "เอกสาร": C.blue, "ไฟล์แนบ": C.cyan, "เลขที่": C.sub };
 const FactRow = ({ label, icon: Icon, wrap = false, children }) => (
   // 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ยังดูกระจก สับสน อันไหนคืออะไร") ไอคอนอย่างเดียวเดาไม่ออกว่าเป็นข้อมูลอะไร
   //    label ว่าง = เรื่องเดียวกับแถวบน
   <Box sx={{ display: "grid", gridTemplateColumns: Icon ? "16px minmax(0, 1fr)" : "52px minmax(0, 1fr)", columnGap: 0.75, alignItems: wrap ? "start" : "center", minHeight: 22, lineHeight: "22px", textAlign: "left" }}>
     {Icon
-      ? <Box component="span" role="img" aria-label={label} title={label} sx={{ height: 22, display: "flex", alignItems: "center", color: C.faint }}><Icon sx={{ fontSize: 16 }} /></Box>
+      ? <Box component="span" role="img" aria-label={label} title={label} sx={{ height: 22, display: "flex", alignItems: "center", color: FACT_TONE[label] || C.muted }}><Icon sx={{ fontSize: 16 }} /></Box>
       : <Box component="span" sx={{ fontSize: FS.sm, color: C.muted, whiteSpace: "nowrap" }}>{label}</Box>}
     <Box sx={{ minWidth: 0, display: "flex", alignItems: "center", flexWrap: wrap ? "wrap" : "nowrap", columnGap: wrap ? 0.3 : 0.6, fontSize: FS.sm, fontWeight: FW.medium, color: C.ink, "& > .MuiBox-root": { minWidth: 0 } }}>{children}</Box>
   </Box>
@@ -385,7 +389,7 @@ const missingNotices = (c, column, visibleCols, canEdit = false) => {
 const NoticeRow = ({ color, title, onClick, indent = false, children }) => (
   <Box component={onClick ? "button" : "div"} type={onClick ? "button" : undefined} onClick={onClick} title={title}
     sx={{ display: "flex", alignItems: "flex-start", gap: indent ? 0.75 : 0.4, maxWidth: "100%", border: 0, p: 0, bgcolor: "transparent", fontFamily: "inherit", fontSize: FS.micro, fontWeight: FW.medium, lineHeight: "17px", textAlign: "left", color, cursor: onClick ? "pointer" : "default", "&:hover": onClick ? { textDecoration: "underline" } : {} }}>
-    <ErrorOutline sx={{ fontSize: 12, mt: "2.5px", flexShrink: 0, ...(indent ? { mx: "2px" } : {}) }} />
+    <ErrorOutline sx={{ fontSize: indent ? 14 : 12, mt: indent ? "1.5px" : "2.5px", flexShrink: 0, ...(indent ? { mx: "1px" } : {}) }} />
     <span>{children}</span>
   </Box>
 );
@@ -5128,7 +5132,7 @@ export default function ContractOverview() {
                             {/* เอกสารของสัญญา (เลขที่สัญญาอยู่บรรทัดบนสุดของช่องโครงการแล้ว) */}
                             {/* ยังไม่มีใบเสนอราคา = ไม่จองที่ไว้ (เพิ่มได้จาก "ระบุ VAT" ใต้มูลค่า หรือ ⋮ → แก้ไขข้อมูล) */}
                             {(c.quotationNo || (tableEditingCell?.key === c.key && tableEditingCell?.field === "quotationNo")) && (
-                              <FactRow label="เสนอราคา" icon={RequestQuoteOutlined}>
+                              <FactRow label="เสนอราคา" icon={RequestQuote}>
                                 <EditableCell
                                     Wrapper={Box}
                                     editable={isAdminOrManager && c.isRealContract} columnKey="quotationNo"
@@ -5156,7 +5160,7 @@ export default function ContractOverview() {
                               return (
                                 <>
                                   {(docFlag || scopeFlag) && (
-                                    <FactRow label="เอกสาร" icon={DescriptionOutlined} wrap>
+                                    <FactRow label="เอกสาร" icon={Description} wrap>
                                       <Box sx={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 0.5, "& button": { mt: 0 } }}>
                                         {docFlag && <ContractDocChip flag={docFlag} onOpen={() => setContractDocKey(c.key)} />}
                                         {scopeFlag && <ScopeDocChip flag={scopeFlag} onOpen={() => setScopeDocKey(c.key)} />}
@@ -5268,7 +5272,7 @@ export default function ContractOverview() {
                             {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ข้อมูลงาน 2 ช่องนี้ให้รวมกันไปเลยไหม จะได้ไม่กินพื้นที่ และจัดการได้ง่ายขึ้น")
                                 ประเภทงาน · ระบบ ย้ายมาอยู่ใต้ชื่อโครงการ (เลิกคอลัมน์ "งาน" แยก) — แตะแก้ได้เหมือนเดิม */}
                             <Box sx={{ pt: 0.4 }}>
-                            <FactRow label="งาน" icon={HandymanOutlined}>
+                            <FactRow label="งาน" icon={HandymanRounded}>
                               <Box sx={{ flex: c.bundle ? "0 99999 auto" : "0 6 auto", minWidth: 40 }}>{/* ที่ไม่พอ = ย่อประเภทงานก่อน ชื่อระบบต้องยังเห็น (สัญญาหลายระบบ: ชื่อระบบคือตัวแยกแถว) */}
                                 <EditableCell
                                   Wrapper={Box}
@@ -5300,7 +5304,7 @@ export default function ContractOverview() {
                               {!c.isRealContract && fillMoreBtn(c)}
                             </FactRow>
                             {(c.province || c.city || editingCity) && (
-                              <FactRow label="ที่ตั้ง" icon={PlaceOutlined}>
+                              <FactRow label="ที่ตั้ง" icon={PlaceRounded}>
                                 {c.province && !editingCity && provinceCell}
                                 {c.province && c.city && !editingCity && <Box component="span" sx={{ color: C.faint }}>·</Box>}
                                 {c.city || editingCity ? cityCell : <Box className="co-empty">{cityCell}</Box>}
@@ -5311,7 +5315,7 @@ export default function ContractOverview() {
                                 และพอกดแก้ ช่องกรอกถูกบีบในชิปแคบๆ จนทับกัน
                                 ✅ ตอนนี้กดที่ข้อมูลผู้ติดต่อ → เปิดกล่องแก้ไขเล็ก (ชื่อ + เบอร์ · บันทึก/ยกเลิก) · เบอร์ยังกดโทรได้ */}
                             {(c.contactName || c.contactTel) ? (
-                              <FactRow label="ผู้ติดต่อ" icon={PersonOutlineRounded}>
+                              <FactRow label="ผู้ติดต่อ" icon={PersonRounded}>
                                 <Box
                                   onClick={isAdminOrManager && canEditField(c, "contactName") ? (e) => setContactEdit({ anchor: e.currentTarget, row: c }) : undefined}
                                   title={isAdminOrManager ? "กดเพื่อแก้ไขผู้ติดต่อ" : undefined}

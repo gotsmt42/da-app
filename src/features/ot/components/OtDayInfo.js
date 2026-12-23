@@ -40,10 +40,14 @@ export function useHolidays(cfg) {
 
 const DAY_TH = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
 
-/** ข้อมูลวันแบบสั้น — ใช้ซ้ำในหน้ารายละเอียด */
+/**
+ * ข้อมูลวันแบบสั้น — ใช้ซ้ำในหน้ารายละเอียด
+ * 🐛 (23 ธ.ค. 2569) รับได้ทั้ง "2026-12-05" และวันเวลาเต็มจากใบ ("2026-12-05T…Z") — เดิมส่งแบบเต็มมาแล้วหาวันหยุดไม่เจอ
+ *    แท็บ "รายการ" จึงบอกวันพ่อเป็นวันหยุดประจำสัปดาห์ และวันหยุดชดเชยเป็นวันทำงาน ไม่ตรงกับแท็บ "ตรวจสอบ"
+ */
 export const dayKind = (date, holidays, cfg) => {
   if (!date) return null;
-  const h = holidays?.get(date);
+  const h = holidays?.get(moment(date).format("YYYY-MM-DD"));
   if (h) return { kind: "public", label: h.name, sub: h.type };
   const dow = moment(date).day();
   if (restDaysOf(cfg).includes(dow)) return { kind: "rest", label: `วันหยุดประจำสัปดาห์ (${DAY_TH[dow]})` };
