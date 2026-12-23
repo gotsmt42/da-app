@@ -158,10 +158,10 @@ export default function WhtCertsPage() {
           </>
         )} />
 
-      <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ mb: 1.5 }}>
-        <Box sx={{ width: { sm: 220 } }}><ThaiMonthSelect value={month} onChange={setMonth} emptyLabel="ทุกเดือน (ล่าสุด)" label="เดือนที่จ่ายเงิน" after={2} /></Box>
-        {companies.length > 1 && <Box sx={{ width: { sm: 300 } }}><CompanySelect value={companyId} onChange={setCompanyId} allLabel="ทุกบริษัท" label="บริษัทผู้จ่าย" /></Box>}
-      </Stack>
+      <FilterBar>
+        <ThaiMonthSelect value={month} onChange={setMonth} emptyLabel="ทุกเดือน (ล่าสุด)" label="เดือนที่จ่ายเงิน" after={2} />
+        {companies.length > 1 && <CompanySelect value={companyId} onChange={setCompanyId} allLabel="ทุกบริษัท" label="บริษัทผู้จ่าย" />}
+      </FilterBar>
       {missing.length > 0 && (
         <ButtonBase onClick={() => setFixOpen(true)} sx={{ width: "100%", justifyContent: "flex-start", gap: 1, mb: 1.5, px: 1.75, py: 1.1, borderRadius: 2, textAlign: "left", fontFamily: "inherit", bgcolor: alpha(C.amberDark, 0.07), border: `1px solid ${alpha(C.amberDark, 0.25)}` }}>
           <Typography sx={{ flex: 1, fontSize: FS.sm, color: C.ink }}>

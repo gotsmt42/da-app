@@ -8,12 +8,13 @@
  * ⚠️ สีหลักเป็นเทา-น้ำเงินเข้ม (slate) · สีอื่นใช้แค่ "จุด" เล็กๆ หรือเมื่อเป็นเรื่องที่ต้องจัดการด่วน (แดง)
  */
 import { C, FW, FS } from "@/shared/theme";
-import { forwardRef } from "react";
+import { forwardRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { navIconForPath } from "@/layouts/navConfig";
 import { SOFT_SHADOW } from "./MobileListKit";
-import { Box, Stack, Typography, TextField, InputAdornment, IconButton } from "@mui/material";
-import { SearchRounded as Search, CloseRounded as Close } from "@mui/icons-material";
+import { FilterContext } from "./filterContext";
+import { Box, Button, Popover, Stack, Typography, TextField, InputAdornment, IconButton, useMediaQuery } from "@mui/material";
+import { SearchRounded as Search, CloseRounded as Close, TuneRounded } from "@mui/icons-material";
 
 export const INK = C.ink;
 export const INK_2 = C.text;
@@ -111,19 +112,57 @@ export function KpiRow({ children, columns = 4 }) {
   );
 }
 
-/** แถบค้นหา/ตัวกรอง กล่องขาว — ช่องค้นหาซ้าย ตัวกรองขวา */
-export function FilterBar({ search, onSearch, placeholder = "ค้นหา", children }) {
+/**
+ * แถบค้นหา/ตัวกรอง กล่องขาว — ค้นหาซ้าย · ช่องตัวกรอง (FilterSelect) ขวา
+ * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "filter ต่างๆ ให้มันดูสอดคล้อง … ไม่ดูมั่ว และเข้าใจง่าย") โครงเดียวกันทุกหน้า:
+ *    [ค้นหา]  [ตัวกรองที่ใช้บ่อย…]  [ตัวกรองอื่น (n)]  [ล้างทั้งหมด]
+ * @param more      ตัวกรองที่ใช้ไม่บ่อย (FilterSelect block) — อยู่ในกล่องที่เด้งจากปุ่ม "ตัวกรองอื่น" ไม่กินแถว
+ * @param moreCount จำนวนตัวกรองในกล่องนั้นที่ตั้งไว้ (ขึ้นบนปุ่ม — ไม่มีตัวกรองที่ทำงานแบบมองไม่เห็น)
+ * @param onSearch  ไม่ส่ง = แถบที่ไม่มีช่องค้นหา
+ * @param after     ต่อท้ายแถว (เช่น ปุ่มเรียงลำดับ)
+ * @param onClear   ล้างทั้งหมด · canClear = มีตัวกรองทำงานอยู่ (แสดงปุ่มเฉพาะตอนนั้น)
+ */
+export function FilterBar({ search, onSearch, placeholder = "ค้นหา", children, more = null, moreCount = 0, onClear, canClear = false, after = null }) {
+  const [anchor, setAnchor] = useState(null);
+  const extra = children || more || onClear || after;
+  const phone = useMediaQuery("(max-width:600px)");
   return (
-    <Stack className="pk-filterbar" direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}
+    <FilterContext.Provider value={phone ? "block" : "bar"}>
+    <Stack className="pk-filterbar" direction={{ xs: "column", sm: "row" }} useFlexGap flexWrap={{ sm: "wrap" }} gap={1} alignItems={{ sm: "center" }}
       sx={{ mb: 1.5, p: 1, bgcolor: C.white, border: { xs: 0, sm: `1px solid ${LINE}` }, borderRadius: { xs: "16px", sm: 3 }, boxShadow: { xs: SOFT_SHADOW, sm: CARD_SHADOW } }}>
-      <TextField size="small" placeholder={placeholder} value={search} onChange={(e) => onSearch(e.target.value)}
-        sx={{ flex: 1, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SURFACE, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: C.white } } }}
+      {onSearch && <TextField size="small" placeholder={placeholder} value={search} onChange={(e) => onSearch(e.target.value)}
+        sx={{ flex: { xs: "none", sm: "1 1 260px" }, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SURFACE, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: C.white } } }}
         InputProps={{
           startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: MUTED }} /></InputAdornment>,
           endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => onSearch("")}><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
-        }} />
-      {children && <Stack className="pk-filterbar-extra" direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>{children}</Stack>}
+        }} />}
+      {extra && (
+        <Stack className="pk-filterbar-extra" direction="row" useFlexGap flexWrap="wrap" gap={1} alignItems="center" sx={{ minWidth: 0, ...(onSearch ? {} : { flex: 1 }) }}>
+          {children}
+          {more && (
+            <Button onClick={(e) => setAnchor(e.currentTarget)} startIcon={<TuneRounded sx={{ fontSize: "18px !important" }} />} aria-haspopup="dialog"
+              sx={{ height: 40, px: 1.5, borderRadius: 2.5, textTransform: "none", fontSize: FS.md, fontWeight: moreCount ? FW.semi : FW.medium, whiteSpace: "nowrap",
+                color: moreCount ? ACCENT_DARK : INK_2, bgcolor: moreCount ? ACCENT_SOFT : C.white, border: `1px solid ${moreCount ? ACCENT_LINE : LINE}`,
+                "& .MuiButton-startIcon": { mr: 0.75, color: moreCount ? ACCENT : MUTED }, "&:hover": { bgcolor: moreCount ? ACCENT_SOFT : C.white, borderColor: moreCount ? ACCENT : C.lineStrong } }}>
+              ตัวกรองอื่น{moreCount ? ` (${moreCount})` : ""}
+            </Button>
+          )}
+          {onClear && canClear && (
+            <Button onClick={onClear} sx={{ height: 40, px: 1, minWidth: 0, borderRadius: 2.5, textTransform: "none", fontSize: FS.md, fontWeight: FW.semi, whiteSpace: "nowrap", color: DANGER, "&:hover": { bgcolor: C.redSoft } }}>ล้างทั้งหมด</Button>
+          )}
+          {after}
+        </Stack>
+      )}
+      {more && (
+        <Popover open={Boolean(anchor)} anchorEl={anchor} onClose={() => setAnchor(null)}
+          anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
+          slotProps={{ paper: { sx: { mt: 0.75, p: 1.5, width: 340, maxWidth: "calc(100vw - 24px)", borderRadius: 3, border: `1px solid ${LINE}`, boxShadow: "0 16px 36px rgba(15,23,42,.14)" } } }}>
+          <Typography sx={{ mb: 1, fontSize: FS.md, fontWeight: FW.bold, color: INK }}>ตัวกรองอื่น</Typography>
+          <Stack spacing={1}>{more}</Stack>
+        </Popover>
+      )}
     </Stack>
+    </FilterContext.Provider>
   );
 }
 

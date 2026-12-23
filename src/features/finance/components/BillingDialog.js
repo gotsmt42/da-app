@@ -21,11 +21,12 @@ import { alpha } from "@mui/material/styles";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import { PaymentsRounded as Payments, AddCircleOutlineRounded as AddCircleOutline, DeleteOutlineRounded as DeleteOutline, InsertDriveFileRounded as InsertDriveFile, AutoAwesomeRounded as AutoAwesome, AttachFileRounded as AttachFile, CloseRounded as Close, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
+import Swal from "@/shared/ui/swal";
 import FilePreviewDialog from "@/features/documents/components/FilePreviewDialog";
 import { isImageFile } from "@/shared/utils/jobDocTypes";
-import { billingStatus, previewAmounts, paidTotal, baht, perRoundAmount, BILLING_STATE_META } from "@/shared/utils/billing";
+import { billingStatus, previewAmounts, paymentsBeforeVat, toActualAmount, baht, BILLING_STATE_META, MONEY_TOLERANCE } from "@/shared/utils/billing";
 import { formatThai } from "@/shared/utils/thaiDate";
-import { workValueNet } from "@/shared/utils/workValue";
+import { billingChecks, expectedBillAmount } from "../utils/billingChecks";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import { renderPdfToImages, revokePageImages } from "@/shared/utils/pdfRaster";
 import FinanceDocsPanel from "./FinanceDocsPanel";
@@ -102,6 +103,17 @@ const SectionCard = ({ title, caption, right, children, sx, accent }) => (
   </Box>
 );
 
+/**
+ * 🤖 (23 ธ.ค. 2569 ผู้ใช้: "ให้ AI สังเกตจากการอ่านเอกสารที่แนบเข้าไปเบื้องต้น และอ่านค่าเงิน" · "เอกสารเก่าก็ปล่อยไป แค่อยากเริ่มใหม่ปีหน้า")
+ * เอกสารที่แนบตั้งแต่ 1 ม.ค. 2570 = AI อ่านให้เองเมื่อเปิดกล่องนี้/แนบไฟล์ (เติมในฟอร์มให้ตรวจ ไม่บันทึกเอง)
+ * เอกสารก่อนหน้านั้น = ไม่อ่านเอง (กดปุ่มให้อ่านได้ตามเดิม)
+ */
+const AUTO_SCAN_FROM = new Date("2027-01-01T00:00:00+07:00");
+const isReadableFile = (f) => isImageFile(f) || /pdf/i.test(f?.fileType || "") || /\.pdf($|\?)/i.test(String(f?.fileName || f?.fileUrl || ""));
+
+/** ผลอ่านของชุดไฟล์เดิม (จนกว่าจะรีเฟรชหน้า) — เปิดกล่องซ้ำไม่ต้องเรียก AI ใหม่ */
+const autoScanCache = new Map();
+
 // ⚠️ ห้ามเปลี่ยนรูปแบบวันที่ตรงนี้เป็น DD-MM-YYYY เด็ดขาด — นี่คือ "รูปแบบที่เก็บใน state/ส่งขึ้น server"
 // ไม่ใช่รูปแบบที่แสดงบนจอ (รูปแบบที่แสดงคุมด้วย inputFormat ของ ThaiDateField ต่างหาก)
 // ถ้าเก็บเป็น DD-MM-YYYY: moment("19-08-2026", "YYYY-MM-DD") จะได้ปี 2019 — ผิดแบบเงียบๆ ไม่ error
@@ -119,44 +131,13 @@ const emptyPayment = () => ({
 });
 
 /**
- * ยอดตั้งต้นของ "ครั้งนี้"
- * ⚠️ ลำดับสำคัญ: แบ่งจากมูลค่าสัญญาก่อน → ถ้าแบ่งไม่ได้ (ไม่รู้จำนวนครั้ง/ไม่ได้กรอกมูลค่า) ค่อยใช้
- * ยอดใบเสนอราคาของงานครั้งนั้นตรงๆ ซึ่งเป็นยอดรายครั้งอยู่แล้ว → ไม่มีอะไรเลยก็ปล่อยว่างให้พิมพ์เอง
- * ⚠️ ห้าม fallback ไปที่ jobValue เต็มจำนวนเด็ดขาด — นั่นคือบั๊กที่กำลังแก้อยู่
- */
-const defaultAmount = (event) => {
-  // ✅ (4 พ.ย. 2569 ผู้ใช้: "ทำให้สวยงาม และสมบูรณ์ ใช้ง่าย") มูลค่างานครั้งนี้ (ใส่ไว้ตอนลงงาน/ขอปิดงาน) = ยอดของครั้งนี้ตรงที่สุด → ใช้ก่อน
-  // 🔁 (10 พ.ย. 2569) ช่องนี้คือ "ยอดก่อน VAT" — มูลค่าที่ใส่แบบรวม VAT ต้องถอด VAT ออกก่อน
-  // 🔁 (17 พ.ย. 2569 ผู้ใช้: "แต่ละงานมีมูลค่าครั้งนี้ 1 ค่า · ยอดที่ช่างลงเป็นผลงานรายคน") ใช้มูลค่าครั้งนี้ของงาน
-  //    (ไม่ใช้ยอดรายคน) ไม่มี = มูลค่างานรวม ÷ จำนวนครั้ง → ยอดใบเสนอราคา
-  if (event.workValue !== null && event.workValue !== undefined && event.workValue !== "" && Number(event.workValue) > 0) return workValueNet(event);
-  const split = perRoundAmount(event.jobValue, event.visitCount, event.time);
-  if (split !== null) return split;
-  return event.quotationAmount || "";
-};
-
-/** ข้อความอธิบายว่ายอดตั้งต้นมาจากไหน — ไม่มีคำอธิบาย = คนกรอกไม่มีทางรู้ว่าเลขนี้เชื่อได้แค่ไหน */
-const amountHint = (event) => {
-  if (event.workValue !== null && event.workValue !== undefined && event.workValue !== "" && Number(event.workValue) > 0) {
-    return event.workValueVatIncluded
-      ? `จากมูลค่าครั้งนี้ของงาน ${baht(event.workValue)} (รวม VAT) → ก่อน VAT ${baht(workValueNet(event))}`
-      : `จากมูลค่าครั้งนี้ของงาน ${baht(event.workValue)} (ก่อน VAT)`;
-  }
-  const rounds = Number(event.visitCount);
-  const total = Number(event.jobValue);
-  if (!Number.isFinite(total) || total <= 0) return "";
-  if (!Number.isFinite(rounds) || rounds < 2) return `จากมูลค่างาน ${baht(total)}`;
-  const isLast = Number(event.time) >= rounds;
-  return `แบ่งจากมูลค่าสัญญา ${baht(total)} ÷ ${rounds} ครั้ง${isLast ? " (ครั้งสุดท้ายรับเศษ)" : ""}`;
-};
-
-/**
  * @param {object}   props.event     งาน 1 ครั้ง (event document) — null = ปิดกล่อง
  * @param {Function} props.onSaved   เรียกทุกครั้งที่บันทึกสำเร็จ พร้อม event ตัวใหม่จาก server
  *                                   (ผู้เรียกต้องเอาไปอัปเดต state ของตัวเอง กล่องนี้ไม่รู้จักที่มาของข้อมูล)
  */
 /** @param zIndex เปิดซ้อนบนกล่อง Swal/แผ่นเอกสาร (ฟอร์มแก้ไขงาน) — ส่ง 20030 ขึ้นไป (4 พ.ย. 2569) */
-export default function BillingDialog({ event, onClose, onSaved, subtitle, zIndex }) {
+/** @param scanOnOpen true = เปิดมาแล้วให้ AI อ่านไฟล์ที่แนบทันที (กด "AI อ่านยอด" จากตารางวางบิล) */
+export default function BillingDialog({ event, onClose, onSaved, subtitle, zIndex, scanOnOpen = false }) {
   const isMobile = useMediaQuery("(max-width:900px)");
   const [form, setForm] = useState(emptyInvoice);
   const [payForm, setPayForm] = useState(emptyPayment);
@@ -179,7 +160,8 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
   const [previewCaption, setPreviewCaption] = useState("");
   const [scanning, setScanning] = useState(null);      // fileId ที่กำลังอ่านอยู่
   const [scanResult, setScanResult] = useState(null);  // ผลที่ AI อ่านได้ (ยังไม่บันทึก)
-  const [scanEnabled, setScanEnabled] = useState(false);
+  const [scanState, setScanState] = useState("checking"); // checking · on · off (เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า AI) · error (ถามไม่ได้)
+  const scanEnabled = scanState === "on";
   const [error, setError] = useState("");
 
   // ⚠️ ต้อง reset ฟอร์มทุกครั้งที่เปลี่ยนงาน — ไม่งั้นเปิดงาน A แล้วปิด ไปเปิดงาน B จะเห็นยอดของ A
@@ -193,6 +175,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
     if (!event) return;
     const b = event.billing || {};
     setError("");
+    setScanResult(null); setScanning(null); // ผลอ่านของงานก่อนหน้าต้องไม่ค้างมาที่งานนี้
     setPayForm(emptyPayment());
     setForm(b.invoicedAt ? {
       invoiceNo: b.invoiceNo || "",
@@ -208,18 +191,19 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
       // 🐛 BUG ที่แก้: เดิมเติม jobValue เต็มจำนวน — สัญญา PM 500,000 บาท 4 ครั้ง จะขึ้น 500,000
       // ในช่องยอดของ "ครั้งที่ 1" ซึ่งผิดไป 4 เท่า และผิดแบบที่กดบันทึกผ่านได้ง่ายมากเพราะตัวเลข
       // ที่เห็นดูคุ้นตา (เป็นมูลค่าสัญญาที่กรอกไว้เอง) — ต้องหารด้วยจำนวนครั้งทั้งหมดก่อนเสมอ
-      amountBeforeVat: defaultAmount(event),
+      amountBeforeVat: expectedBillAmount(event)?.amount ?? "",
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event?._id]);
 
-  // ⚠️ ถามเซิร์ฟเวอร์ว่าเปิดใช้ AI ไว้ไหม แล้วซ่อนปุ่มถ้าไม่ได้เปิด — ดีกว่าให้กดแล้วเจอ error
-  // (ฟีเจอร์นี้ต้องมี ANTHROPIC_API_KEY ที่เซิร์ฟเวอร์ ซึ่งบางสภาพแวดล้อมอาจไม่ได้ตั้ง)
+  // ถามเซิร์ฟเวอร์ว่าเปิดใช้ AI ไว้ไหม (ต้องมี ANTHROPIC_API_KEY ที่เซิร์ฟเวอร์)
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "หน้านี้ให้ใช้ ai อ่านยอดได้เหมือนการดำเนินงานได้ด้วย") เดิมไม่ได้เปิด = ซ่อนปุ่มเงียบๆ
+  //    ผู้ใช้เข้าใจว่าหน้านี้ไม่มี AI → แสดงปุ่มเสมอ ใช้ไม่ได้เพราะอะไรบอกตรงนั้นเลย
   useEffect(() => {
     let alive = true;
     EventService.BillingScanAvailability()
-      .then((r) => { if (alive) setScanEnabled(Boolean(r?.enabled)); })
-      .catch(() => { if (alive) setScanEnabled(false); });
+      .then((r) => { if (alive) setScanState(r?.enabled ? "on" : "off"); })
+      .catch(() => { if (alive) setScanState("error"); });
     return () => { alive = false; };
   }, []);
 
@@ -244,9 +228,19 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
   const lockInv = systemInvoice || chain;
   const chainDocs = (event?.salesDocLinks || []).filter((l) => FINANCE_LINK_TYPES.includes(l.docType) && (!l.eventId || String(l.eventId) === String(event?._id)));
 
-  const saveInvoice = () => run(() => EventService.SaveBilling(event._id, {
-    ...form, amountBeforeVat: Number(form.amountBeforeVat),
-  }));
+  /** 🔍 เลขที่ใบวางบิลซ้ำกับงานอื่น = ถามก่อน (บันทึกซ้ำแล้วยอดรวมจะนับ 2 ครั้ง) — server ตอบ 409 DUPLICATE_INVOICE_NO */
+  const saveInvoice = async (allowDuplicate = false) => {
+    const body = { ...form, amountBeforeVat: Number(form.amountBeforeVat), checkDuplicate: !allowDuplicate };
+    let dup = "";
+    const ok = await run(async () => {
+      try { return await EventService.SaveBilling(event._id, body); }
+      catch (err) { if (err?.response?.data?.code === "DUPLICATE_INVOICE_NO") dup = err.response.data.message; throw err; }
+    });
+    if (!dup) return ok;
+    setError("");
+    const r = await Swal.fire({ icon: "warning", title: "เลขที่ใบวางบิลซ้ำ", text: dup, showCancelButton: true, confirmButtonText: "บันทึกต่อ", cancelButtonText: "กลับไปแก้", reverseButtons: true, confirmButtonColor: C.amber });
+    return r.isConfirmed ? saveInvoice(true) : false;
+  };
 
   const addPayment = async () => {
     // ⚠️ เช็คซ้ำตรงนี้ด้วย ไม่พึ่งการ disable ปุ่มอย่างเดียว — ปุ่มที่ถูก disable ยังถูกกดผ่าน
@@ -256,12 +250,13 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
     if (!Number.isFinite(amount) || amount <= 0) {
       return setError("ยอดรับต้องมากกว่า 0");
     }
-    if (amount - st.outstanding > 0.005) {
+    if (amount - st.outstanding > MONEY_TOLERANCE) {
       return setError(
-        `รับเงินเกินยอดที่ค้างอยู่ไม่ได้ — ค้าง ${baht(st.outstanding)} แต่กรอก ${baht(amount)}`
+        `รับเงินเกินยอดที่ค้างอยู่ไม่ได้ — ค้าง ${baht(st.outstanding)} (ก่อน VAT) แต่กรอก ${baht(amount)}`
       );
     }
-    const ok = await run(() => EventService.AddPayment(event._id, { ...payForm, amount }));
+    // 💰 กรอกเป็นยอดก่อน VAT · ส่งไปบันทึกเป็นเงินที่โอนจริง (ใบเสร็จ/รายงานภาษีใช้ยอดนั้น — ดู toActualAmount)
+    const ok = await run(() => EventService.AddPayment(event._id, { ...payForm, amount: toActualAmount(event.billing, amount) }));
     if (ok) setPayForm(emptyPayment());
   };
 
@@ -303,7 +298,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
       for (const file of list) {
         // eslint-disable-next-line no-await-in-loop -- เรียงลำดับตามที่เลือก
         const saved = await EventService.Upload(event._id, file, "invoice");
-        added.push({ _id: saved.fileId, fileName: saved.fileName, fileUrl: saved.fileUrl, fileType: saved.fileType });
+        added.push({ _id: saved.fileId, fileName: saved.fileName, fileUrl: saved.fileUrl, fileType: saved.fileType, uploadedAt: new Date().toISOString() });
       }
       onSaved?.({
         ...event,
@@ -346,29 +341,70 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
    * 🔁 (17 พ.ย. 2569 ผู้ใช้: "ให้ AI อ่านยอดได้ กรณีที่บิลมีหลายบิล แต่บันทึกเป็นยอดรวม")
    *    ส่งไฟล์เดียว = อ่านใบนั้น · ส่ง "all" = อ่านทุกรูปที่แนบ → เลขที่รวมทุกใบ · ยอดก่อน VAT รวม · วันที่ล่าสุด
    */
-  const scanInvoice = async (file) => {
+  // งานที่เปิดอยู่ตอนนี้ — AI ใช้เวลาหลายวินาที ถ้าสลับไปงานอื่นก่อนอ่านเสร็จ ห้ามเอายอดไปเติมผิดงาน
+  const currentId = useRef("");
+  currentId.current = event ? String(event._id) : "";
+  // ช่องที่ผู้ใช้แก้เอง + เวลาที่แก้ — ผลอ่านจาก AI ห้ามทับช่องที่แก้หลังเริ่มอ่าน
+  const editedAt = useRef({});
+  const editForm = (k, v) => { editedAt.current[k] = Date.now(); setForm((f) => ({ ...f, [k]: v })); };
+
+  const scanInvoice = async (file, auto = null) => {
     const all = file === "all";
+    const jobId = String(event._id);
+    const startedAt = Date.now();
     setScanning(all ? "all" : file._id); setError(""); setScanResult(null);
     try {
-      const ids = all ? imageFiles.map((f) => f._id) : file._id;
-      const { result } = await EventService.ScanInvoice(event._id, ids);
+      const ids = auto?.ids || (all ? readableFiles.map((f) => f._id) : file._id);
+      const result = (auto && autoScanCache.get(auto.key)) || (await EventService.ScanInvoice(jobId, ids)).result;
+      if (auto) autoScanCache.set(auto.key, result);
+      if (currentId.current !== jobId) return;
       setScanResult(result);
       if (result?.found) {
-        setForm((f) => ({
-          ...f,
-          invoiceNo: result.invoiceNo || f.invoiceNo,
-          invoicedAt: result.invoicedAt || f.invoicedAt,
-          amountBeforeVat: result.amountBeforeVat > 0 ? result.amountBeforeVat : f.amountBeforeVat,
-          vatRate: Number.isFinite(result.vatRate) ? result.vatRate : f.vatRate,
-          whtRate: Number.isFinite(result.whtRate) ? result.whtRate : f.whtRate,
-        }));
+        // เติมเฉพาะช่องที่ผู้ใช้ไม่ได้แก้ระหว่างรอ AI อ่าน
+        setForm((f) => {
+          const put = (k, v, ok) => (ok && !(editedAt.current[k] > startedAt) ? { [k]: v } : {});
+          return {
+            ...f,
+            ...put("invoiceNo", result.invoiceNo, Boolean(result.invoiceNo)),
+            ...put("invoicedAt", result.invoicedAt, Boolean(result.invoicedAt)),
+            ...put("amountBeforeVat", result.amountBeforeVat, result.amountBeforeVat > 0),
+            ...put("vatRate", Number(result.vatRate) > 0 ? 7 : 0, Number.isFinite(result.vatRate)),
+            ...put("whtRate", result.whtRate, Number.isFinite(result.whtRate)),
+          };
+        });
       }
     } catch (err) {
-      setError(err?.response?.data?.message || "อ่านรูปไม่สำเร็จ");
+      if (currentId.current !== jobId) return;
+      const text = err?.response?.data?.message || "อ่านเอกสารไม่สำเร็จ";
+      // อ่านให้เองไม่ได้ = แจ้งเบาๆ กรอกเองต่อได้ · กดปุ่มเอง = แจ้งข้อผิดพลาดตามปกติ
+      if (auto) setScanResult({ found: false, note: text }); else setError(text);
     } finally {
-      setScanning(null);
+      if (currentId.current === jobId) setScanning(null);
     }
   };
+
+  // 🤖 อ่านเอกสารที่แนบให้เอง (ดู AUTO_SCAN_FROM) — เฉพาะงานที่ยังไม่บันทึกวางบิล · ชุดไฟล์เดิมอ่านครั้งเดียว
+  const autoScanned = useRef(new Set());
+  const autoFiles = event && !event.billing?.invoicedAt && !lockInv
+    ? (event.invoiceFiles || []).filter((f) => f._id && isReadableFile(f) && f.uploadedAt && new Date(f.uploadedAt) >= AUTO_SCAN_FROM).slice(0, 8) : [];
+  const autoKey = autoFiles.length ? `${event._id}:${autoFiles.map((f) => f._id).join(",")}` : "";
+  useEffect(() => {
+    if (!scanEnabled || !autoKey || saving || scanning || autoScanned.current.has(autoKey)) return;
+    autoScanned.current.add(autoKey);
+    scanInvoice("all", { key: autoKey, ids: autoFiles.map((f) => f._id) });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- อ่านเมื่อชุดไฟล์เปลี่ยนเท่านั้น
+  }, [scanEnabled, autoKey, saving, scanning]);
+
+  // กด "AI อ่านยอด" จากตาราง → เปิดกล่องแล้วอ่านทุกไฟล์ให้เลย (งานละครั้งต่อการเปิด)
+  const openedScan = useRef("");
+  useEffect(() => {
+    if (!event) { openedScan.current = ""; return; }
+    if (!scanOnOpen || !scanEnabled || openedScan.current === String(event._id) || event.billing?.invoicedAt) return;
+    const ids = (event.invoiceFiles || []).filter((f) => f._id && isReadableFile(f)).slice(0, 8).map((f) => f._id);
+    openedScan.current = String(event._id);
+    if (ids.length) { autoScanned.current.add(autoKey); scanInvoice("all", { key: `${event._id}:${ids.join(",")}`, ids }); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- อ่านตอนเปิดกล่องครั้งเดียว
+  }, [event?._id, scanOnOpen, scanEnabled]);
 
   // ⚠️ hook ต้องอยู่ก่อน return ใดๆ — คิดไฟล์หลักจาก event?. ตรงนี้
   const mainFile = (event?.invoiceFiles || []).find((f) => f._id === mainFileId) || (event?.invoiceFiles || [])[0] || null;
@@ -378,9 +414,9 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
 
   // ⚠️ ช่างอัปโหลดผ่านหน้าการดำเนินงานด้วย type="invoice" → เก็บลง invoiceFiles (ดู models/Events.js)
   const attachments = event.invoiceFiles || [];
-  const imageFiles = attachments.filter((f) => isImageFile(f)); // อ่านรวมยอดได้เฉพาะรูป
+  const readableFiles = attachments.filter(isReadableFile); // รูปและ PDF ให้ AI อ่านได้
   // โชว์เฉพาะตอนยังไม่เคยวางบิล — ใบที่บันทึกไปแล้วยอดมาจากของจริง ไม่ใช่ค่าที่ระบบแบ่งให้
-  const hint = event.billing?.invoicedAt ? "" : amountHint(event);
+  const hint = event.billing?.invoicedAt ? "" : (expectedBillAmount(event)?.hint || "");
 
   const st = billingStatus(event.billing);
   const meta = BILLING_STATE_META[st.state];
@@ -399,7 +435,10 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
   const isSettled = st.state !== "not_invoiced" && outstanding <= 0;
   const payAmount = Number(payForm.amount);
   const hasPayAmount = payForm.amount !== "" && Number.isFinite(payAmount);
-  const payOverpaid = hasPayAmount && payAmount - outstanding > 0.005;
+  const payOverpaid = hasPayAmount && payAmount - outstanding > MONEY_TOLERANCE;
+  // พิมพ์ยอดตามสลิป (รวม VAT) มา — บอกตรงๆ ว่าต้องกรอกเท่าไร
+  const typedWithVat = payOverpaid && [st.actualOutstanding, st.grossOutstanding].some((v) => Math.abs(payAmount - v) <= 1);
+  const paidRows = paymentsBeforeVat(event.billing);
   const payNotPositive = hasPayAmount && payAmount <= 0;
   const payInvalid = !hasPayAmount || payOverpaid || payNotPositive;
 
@@ -412,11 +451,18 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
    * (2) ทำให้ช่อง "ยอดรับ" สูงกว่าช่อง "วันที่รับเงิน" ที่อยู่ข้างกัน แถวของฟอร์มเลยเหลื่อมกันทั้งบล็อก
    * ตอนไม่มี error ทุกช่องจึงสูงเท่ากันหมด ฟอร์มอ่านเป็นตารางเดียวกัน
    */
-  const payHelperText = payOverpaid
+  const payHelperText = typedWithVat
+    ? `ยอดนี้รวม VAT — กรอกยอดก่อน VAT ${baht(outstanding)}`
+    : payOverpaid
     ? `เกินยอดคงเหลือ ${baht(outstanding)} อยู่ ${baht(payAmount - outstanding)}`
     : payNotPositive
       ? "ยอดรับต้องมากกว่า 0"
       : "";
+  // 🔍 จุดที่ควรตรวจก่อนบันทึก (เตือน ไม่ห้าม) — เฉพาะบิลที่ยังไม่บันทึก
+  const checks = event.billing?.invoicedAt || lockInv ? [] : [
+    ...billingChecks(event, form, { fileCount: attachments.length }),
+    ...(scanResult?.found && Number(form.whtRate) === 0 ? ["เอกสารไม่ได้ระบุหัก ณ ที่จ่าย — ถ้าลูกค้าหักไว้ ให้เลือกอัตราก่อนบันทึก"] : []),
+  ];
   const preview = previewAmounts({
     amountBeforeVat: form.amountBeforeVat, vatRate: form.vatRate, whtRate: form.whtRate,
   });
@@ -558,19 +604,25 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                 )}
               </Box>
               {/* ✅ มีรูปบิลหลายใบ = ปุ่มหลักอ่านทุกใบแล้วรวมยอด · ปุ่มรองอ่านเฉพาะใบที่เปิดอยู่ */}
-              {scanEnabled && imageFiles.length > 1 && !event.billing?.invoicedAt && (
-                <Button fullWidth variant="contained" disableElevation startIcon={scanning === "all" ? <CircularProgress size={15} sx={{ color: C.white }} /> : <AutoAwesome />}
-                  disabled={Boolean(scanning) || saving} onClick={() => scanInvoice("all")}
-                  sx={{ mt: 1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
-                  {scanning === "all" ? `AI กำลังอ่าน ${imageFiles.length} ใบ…` : `ให้ AI อ่านทุกใบ (${imageFiles.length} ใบ) แล้วรวมยอด`}
-                </Button>
-              )}
-              {scanEnabled && mainIsImage && !event.billing?.invoicedAt && (
-                <Button fullWidth variant="outlined" startIcon={scanning === mainFile._id ? <CircularProgress size={15} /> : <AutoAwesome />}
-                  disabled={Boolean(scanning) || saving} onClick={() => scanInvoice(mainFile)}
-                  sx={{ mt: 1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.purple, borderColor: alpha(C.purple, 0.4), "&:hover": { bgcolor: alpha(C.purple, 0.06), borderColor: C.purple } }}>
-                  {scanning === mainFile._id ? "AI กำลังอ่านใบวางบิล…" : imageFiles.length > 1 ? "อ่านเฉพาะใบที่เปิดอยู่" : "ให้ AI อ่านเลขที่และยอดจากใบนี้"}
-                </Button>
+              {readableFiles.length > 0 && !event.billing?.invoicedAt && !lockInv && (
+                <Box sx={{ mt: 1 }}>
+                  <Stack direction={{ xs: "column", sm: "row" }} gap={1}>
+                    <Button fullWidth variant="contained" disableElevation disabled={!scanEnabled || Boolean(scanning) || saving}
+                      startIcon={scanning ? <CircularProgress size={15} sx={{ color: "inherit" }} /> : <AutoAwesome />} onClick={() => scanInvoice("all")}
+                      sx={{ minHeight: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
+                      {scanning ? "AI กำลังอ่านเอกสาร…" : readableFiles.length > 1 ? `ให้ AI อ่านทุกไฟล์ (${readableFiles.length}) แล้วรวมยอด` : "ให้ AI อ่านเลขที่และยอด"}
+                    </Button>
+                    {readableFiles.length > 1 && mainFile && isReadableFile(mainFile) && (
+                      <Button variant="outlined" disabled={!scanEnabled || Boolean(scanning) || saving} onClick={() => scanInvoice(mainFile)}
+                        sx={{ minHeight: 40, flexShrink: 0, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, color: C.blue, borderColor: C.blueLine, whiteSpace: "nowrap" }}>เฉพาะใบที่เปิดอยู่</Button>
+                    )}
+                  </Stack>
+                  <Typography sx={{ mt: 0.6, fontSize: FS.xs, lineHeight: 1.5, color: scanState === "off" || scanState === "error" ? C.amberDark : TEXT_SUB }}>
+                    {scanState === "off" ? "เซิร์ฟเวอร์ที่ใช้อยู่ยังไม่ได้ตั้งค่า AI จึงยังอ่านให้ไม่ได้ — กรอกยอดเองได้ตามปกติ"
+                      : scanState === "error" ? "ติดต่อระบบ AI ไม่ได้ในขณะนี้ — กรอกยอดเองได้ตามปกติ หรือเปิดหน้านี้ใหม่อีกครั้ง"
+                        : "AI เติมเลขที่ วันที่ และยอดก่อน VAT ลงในฟอร์มให้ตรวจ ยังไม่บันทึกจนกว่าจะกดบันทึก"}
+                  </Typography>
+                </Box>
               )}
             </Box>
           )}
@@ -648,10 +700,10 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                               <Close sx={{ fontSize: 12 }} />
                             </IconButton>
                           </Tooltip>
-                          {/* ✅ ให้ AI อ่านยอดจากรูปมาเติมในฟอร์ม — เฉพาะไฟล์รูป (PDF อ่านไม่ได้)
+                          {/* ✅ ให้ AI อ่านยอดจากรูปมาเติมในฟอร์ม — รูปและ PDF
                               ⚠️ โผล่เฉพาะเมื่อเซิร์ฟเวอร์เปิดใช้งานไว้จริง ไม่งั้นกดแล้วเจอ error เปล่าๆ */}
-                          {scanEnabled && isImage && !event.billing?.invoicedAt && (
-                            <Tooltip title="ให้ AI อ่านยอดจากรูปนี้มาเติมในฟอร์ม">
+                          {scanEnabled && isReadableFile(f) && !event.billing?.invoicedAt && (
+                            <Tooltip title="ให้ AI อ่านยอดจากไฟล์นี้มาเติมในฟอร์ม">
                               <IconButton
                                 className="tileAction" size="small" disabled={Boolean(scanning) || saving}
                                 onClick={() => scanInvoice(f)}
@@ -694,16 +746,22 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             sx={{ mb: 2, "& .MuiAlert-message": { width: "100%" } }}
           >
             {!scanResult.found ? (
-              <Typography variant="body2">อ่านใบวางบิลจากรูปนี้ไม่ได้ — กรุณากรอกยอดเอง{scanResult.note ? ` (${scanResult.note})` : ""}</Typography>
+              <Typography variant="body2">อ่านใบวางบิลจากไฟล์นี้ไม่ได้ — กรุณากรอกยอดเอง{scanResult.note ? ` (${scanResult.note})` : ""}</Typography>
             ) : (
               <>
                 <Typography variant="body2" sx={{ fontWeight: FW.semi }}>
-                  AI เติมยอดให้แล้ว — <u>ต้องตรวจกับรูปก่อนกดบันทึกทุกครั้ง</u>
+                  AI เติมยอดให้แล้ว — <u>ตรวจกับเอกสารก่อนกดบันทึกทุกครั้ง</u>
                 </Typography>
                 <Typography variant="caption" sx={{ display: "block", mt: 0.25 }}>
                   ความมั่นใจ: {{ high: "สูง", medium: "ปานกลาง", low: "ต่ำ" }[scanResult.confidence] || scanResult.confidence}
                   {scanResult.note ? ` · ${scanResult.note}` : ""}
                 </Typography>
+                {/* ยอดที่อ่านได้ทั้งสองแบบ — เทียบกับเอกสารได้ทันที */}
+                {scanResult.amountBeforeVat > 0 && (
+                  <Typography sx={{ mt: 0.5, fontSize: FS.base, color: C.ink }}>
+                    ก่อน VAT <b>{baht(scanResult.amountBeforeVat)}</b>{scanResult.totalInclVat > 0 ? <> · รวม VAT {baht(scanResult.totalInclVat)}</> : null}
+                  </Typography>
+                )}
                 {/* อ่านหลายใบ: แสดงรายใบ + ยอดรวม ให้ตรวจเทียบกับรูปทีละใบ */}
                 {(scanResult.invoices || []).length > 1 && (
                   <Box sx={{ mt: 1, borderRadius: 1.5, border: `1px solid ${alpha(C.ink, 0.12)}`, bgcolor: alpha(C.white, 0.7), overflow: "hidden" }}>
@@ -711,13 +769,13 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                       <Stack key={i} direction="row" alignItems="center" gap={1} sx={{ px: 1, py: 0.6, borderTop: i ? `1px solid ${alpha(C.ink, 0.08)}` : 0 }}>
                         <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, fontWeight: FW.semi }} noWrap>
                           {x.invoiceNo || "ไม่พบเลขที่"}
-                          <Box component="span" sx={{ fontWeight: FW.medium, color: TEXT_SUB }}>{x.files?.length ? ` · รูปที่ ${x.files.join(", ")}` : ""}</Box>
+                          <Box component="span" sx={{ fontWeight: FW.medium, color: TEXT_SUB }}>{`${x.files?.length ? ` · ไฟล์ที่ ${x.files.join(", ")}` : ""}${x.counted === false ? " · ไม่นับซ้ำ" : ""}`}</Box>
                         </Typography>
                         <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" }}>฿{Number(x.amountBeforeVat || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</Typography>
                       </Stack>
                     ))}
                     <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1, py: 0.7, borderTop: `1px solid ${alpha(C.ink, 0.12)}`, bgcolor: alpha(C.purple, 0.06) }}>
-                      <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.bold }}>รวม {scanResult.invoices.length} ใบ (ก่อน VAT)</Typography>
+                      <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.bold }}>รวม {scanResult.invoices.filter((x) => x.counted !== false).length} ใบ (ก่อน VAT)</Typography>
                       <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.purpleDark, whiteSpace: "nowrap" }}>฿{Number(scanResult.amountBeforeVat || 0).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</Typography>
                     </Stack>
                   </Box>
@@ -730,7 +788,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
         <SectionCard
           accent={ACCENT}
           title="ข้อมูลใบวางบิล"
-          caption="กรอกยอดก่อน VAT แล้วระบบจะคำนวณยอดที่ลูกค้าต้องโอนให้"
+          caption="กรอกยอดก่อน VAT — ระบบใช้ยอดก่อน VAT ทั้งวางบิลและรับเงิน"
         >
         {chainDocs.length > 0 && (
           <Box sx={{ mb: 1.5 }}>
@@ -746,26 +804,27 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           <TextField size="small" label="เลขที่ใบวางบิล" value={form.invoiceNo} disabled={lockInv}
             helperText={chain ? "มาจากเอกสารขาย — แก้ที่เมนูเอกสารขาย" : systemInvoice ? "ออกจากระบบแล้ว — เลขที่/ยอดแก้ไม่ได้จนกว่าจะยกเลิกใบ" : "เลขที่จากโปรแกรมบัญชีเดิม (ถ้ามี)"}
             FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
-            onChange={(e) => setForm((f) => ({ ...f, invoiceNo: e.target.value }))} />
+            onChange={(e) => editForm("invoiceNo", e.target.value)} />
           <ThaiDateField label="วันที่วางบิล" value={form.invoicedAt} disabled={chain}
-            onChange={(v) => setForm((f) => ({ ...f, invoicedAt: v }))} />
+            onChange={(v) => editForm("invoicedAt", v)} />
           <TextField size="small" type="number" label="ยอดก่อน VAT" value={form.amountBeforeVat} disabled={lockInv}
-            onChange={(e) => setForm((f) => ({ ...f, amountBeforeVat: e.target.value }))}
+            onChange={(e) => editForm("amountBeforeVat", e.target.value)}
             helperText={hint}
             FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
             InputProps={{ startAdornment: <InputAdornment position="start">฿</InputAdornment> }} />
           <TextField size="small" type="number" label="เครดิตเทอม (วัน)" value={form.creditTermDays} disabled={chain}
-            onChange={(e) => setForm((f) => ({ ...f, creditTermDays: e.target.value }))} />
+            onChange={(e) => editForm("creditTermDays", e.target.value)} />
           <TextField select size="small" label="VAT" value={form.vatRate} disabled={lockInv}
-            onChange={(e) => setForm((f) => ({ ...f, vatRate: e.target.value }))}>
+            onChange={(e) => editForm("vatRate", e.target.value)}>
             <MenuItem value={7}>7%</MenuItem>
             <MenuItem value={0}>ไม่คิด VAT</MenuItem>
           </TextField>
           <TextField select size="small" label="ภาษีหัก ณ ที่จ่าย" value={form.whtRate} disabled={lockInv}
-            onChange={(e) => setForm((f) => ({ ...f, whtRate: e.target.value }))}>
+            onChange={(e) => editForm("whtRate", e.target.value)}>
             <MenuItem value={3}>3% (งานบริการ)</MenuItem>
             <MenuItem value={1}>1%</MenuItem>
             <MenuItem value={0}>ไม่หัก</MenuItem>
+            {![0, 1, 3].includes(Number(form.whtRate)) && <MenuItem value={form.whtRate}>{form.whtRate}%</MenuItem>}
           </TextField>
         </Box>
 
@@ -774,24 +833,26 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             ส่วน "ยอดที่ลูกค้าต้องโอน" เป็นตัวเลขใหญ่ — เดิมทั้ง 4 บรรทัดขนาดพอๆ กัน ต้องไล่อ่านทีละ
             บรรทัดกว่าจะรู้ว่าตกลงต้องเก็บเงินเท่าไหร่ ทั้งที่เป็นข้อมูลชิ้นเดียวที่คนเปิดกล่องนี้มาหา */}
         <Box sx={{ p: 1.5, borderRadius: 2, bgcolor: alpha(ACCENT, 0.06), border: `1px solid ${alpha(ACCENT, 0.2)}`, mb: 1.5 }}>
+          {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ให้เอาค่าก่อน vat เสมอ จะได้ไม่งง") ตัวเลขใหญ่ = ยอดก่อน VAT (ค่าที่ใช้ทั้งระบบ)
+              VAT / หัก ณ ที่จ่าย / ยอดที่ลูกค้าโอน เป็นบรรทัดเล็กไว้เทียบกับสลิป */}
+          <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base }}>ยอดก่อน VAT</Typography>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: ACCENT, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
+              {baht(preview.amountBeforeVat)}
+            </Typography>
+          </Stack>
+          <Divider sx={{ my: 1 }} />
           <Stack spacing={0.35}>
             {[
-              { k: "ยอดก่อน VAT", v: baht(preview.amountBeforeVat) },
               { k: `VAT ${form.vatRate}%`, v: `+${baht(preview.vatAmount)}` },
-              { k: `หัก ณ ที่จ่าย ${form.whtRate}%`, v: `−${baht(preview.whtAmount)}` },
+              { k: "ยอดรวม VAT", v: baht(preview.amountBeforeVat + preview.vatAmount) },
+              ...(Number(form.whtRate) > 0 ? [{ k: `หัก ณ ที่จ่าย ${form.whtRate}%`, v: `−${baht(preview.whtAmount)}` }, { k: "ลูกค้าโอนจริง", v: baht(preview.netAmount) }] : []),
             ].map((r) => (
               <Stack key={r.k} direction="row" justifyContent="space-between">
                 <Typography variant="caption" sx={{ color: TEXT_SUB }}>{r.k}</Typography>
                 <Typography variant="caption" sx={{ color: TEXT_SUB, fontVariantNumeric: "tabular-nums" }}>{r.v}</Typography>
               </Stack>
             ))}
-          </Stack>
-          <Divider sx={{ my: 1 }} />
-          <Stack direction="row" justifyContent="space-between" alignItems="baseline" spacing={1}>
-            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base }}>ยอดที่ลูกค้าต้องโอน</Typography>
-            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.display, color: ACCENT, letterSpacing: "-0.01em", whiteSpace: "nowrap" }}>
-              {baht(preview.netAmount)}
-            </Typography>
           </Stack>
           {/* ✅ วันครบกำหนดชำระ — คำนวณจากวันที่วางบิล + เครดิตเทอมที่กรอกไว้ เดิมกรอกเครดิตเทอม 30 วัน
               แล้วต้องไปนับปฏิทินเองว่าครบกำหนดวันไหน ทั้งที่เป็นคำถามแรกที่คนตามเก็บเงินต้องตอบ */}
@@ -803,11 +864,18 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
         </Box>
 
         <TextField fullWidth size="small" label="หมายเหตุ" value={form.note} multiline minRows={1}
-          onChange={(e) => setForm((f) => ({ ...f, note: e.target.value }))} />
+          onChange={(e) => editForm("note", e.target.value)} />
+
+        {checks.length > 0 && Number(form.amountBeforeVat) > 0 && (
+          <Box sx={{ mt: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.amberDark }}>ตรวจก่อนบันทึก</Typography>
+            {checks.map((t) => <Typography key={t} sx={{ fontSize: FS.sm, color: C.ink, lineHeight: 1.55 }}>• {t}</Typography>)}
+          </Box>
+        )}
 
         {/* ปุ่มบันทึกของ "ส่วนใบวางบิล" — อยู่มุมขวาล่างของการ์ดตัวเอง ไม่ปนกับปุ่มของส่วนรับเงิน */}
         <Stack direction="row" justifyContent="flex-end" sx={{ mt: 1.5 }}>
-          <Button variant="contained" disableElevation fullWidth onClick={saveInvoice} disabled={saving || !form.amountBeforeVat}
+          <Button variant="contained" disableElevation fullWidth onClick={() => saveInvoice()} disabled={saving || !form.amountBeforeVat}
             sx={{ bgcolor: ACCENT, textTransform: "none", fontWeight: FW.bold, fontSize: FS.lg, borderRadius: 2, py: 1.1, "&:hover": { bgcolor: C.blueDark } }}>
             {saving ? "กำลังบันทึก..." : event.billing?.invoicedAt ? "อัปเดตใบวางบิล" : "บันทึกการวางบิล"}
           </Button>
@@ -823,7 +891,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
           <SectionCard
             accent={C.green}
             title="การรับเงิน"
-            caption={`รับแล้ว ${baht(paidTotal(event.billing))} จาก ${baht(st.net)}`}
+            caption={`รับแล้ว ${baht(st.paid)} จาก ${baht(st.net)} (ก่อน VAT)`}
             right={st.outstanding > 0 ? (
               // ✅ ยอดค้างเป็นป้ายสีแยกออกมา ไม่ใช่ข้อความต่อท้ายบรรทัดเดียวกับยอดที่รับแล้ว —
               // เป็นตัวเลขที่ต้องตามเก็บ ควรสะดุดตาต่างจากตัวเลขที่จบไปแล้ว
@@ -839,13 +907,13 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             )}
           >
             <Stack spacing={0.5} sx={{ mb: 1.5 }}>
-              {(event.billing?.payments || []).map((p) => (
+              {(event.billing?.payments || []).map((p, pi) => (
                 <Stack key={p._id} direction="row" alignItems="center" spacing={1}
                   sx={{ p: 0.9, borderRadius: 2, bgcolor: alpha(C.green, 0.06) }}>
                   <Payments sx={{ fontSize: 15, color: C.green }} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" alignItems="center" spacing={0.75} flexWrap="wrap">
-                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }}>{baht(p.amount)}</Typography>
+                      <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base }}>{baht(paidRows[pi])}</Typography>
                       {/* เลขที่ใบเสร็จเป็นตัวอ้างอิงตอนกระทบยอดกับบัญชี ควรเห็นคู่กับยอดเสมอ
                           ✅ กดที่ชิปเพื่อแก้ได้ในที่ — ใบเสร็จมักออกหลังเงินเข้า ต้องเติมย้อนหลังได้ */}
                       {editingReceiptId === p._id ? (
@@ -954,7 +1022,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, gap: 1.25, mb: 1, alignItems: "start" }}>
               {/* ✅ ปุ่ม "เต็มจำนวน" อยู่ในช่องเลย ไม่ต้องอ่านยอดคงเหลือจากหัวการ์ดแล้วพิมพ์ตามเอง
                   (การพิมพ์ตามคือจุดที่ตัวเลขผิดบ่อยที่สุด) — ซ่อนเมื่อรับครบแล้วเพราะไม่มีอะไรให้เติม */}
-              <TextField size="small" type="number" label="ยอดรับ" value={payForm.amount}
+              <TextField size="small" type="number" label="ยอดรับ (ก่อน VAT)" value={payForm.amount}
                 onChange={(e) => setPayForm((f) => ({ ...f, amount: e.target.value }))}
                 error={payOverpaid || payNotPositive}
                 helperText={payHelperText}
@@ -963,7 +1031,7 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                   startAdornment: <InputAdornment position="start">฿</InputAdornment>,
                   endAdornment: !isSettled && outstanding > 0 && (
                     <InputAdornment position="end">
-                      <Tooltip title={`ใส่ยอดคงเหลือทั้งหมด ${baht(outstanding)}`}>
+                      <Tooltip title={`ใส่ยอดคงเหลือทั้งหมด ${baht(outstanding)}${st.actualOutstanding !== outstanding ? ` · ลูกค้าโอนจริง ${baht(st.actualOutstanding)}` : ""}`}>
                         <Button
                           size="small" onClick={fillOutstanding} disabled={saving}
                           sx={{
@@ -996,6 +1064,13 @@ export default function BillingDialog({ event, onClose, onSaved, subtitle, zInde
                 sx={{ gridColumn: { sm: "1 / -1" } }}
                 onChange={(e) => setPayForm((f) => ({ ...f, note: e.target.value }))} />
             </Box>
+
+            {/* 💰 กรอกยอดก่อน VAT · บอกยอดโอนจริงคู่กัน ให้เทียบกับสลิป (กันพิมพ์ยอดรวม VAT ลงไปโดยไม่รู้ตัว) */}
+            {!payInvalid && toActualAmount(event.billing, payAmount) !== payAmount && (
+              <Typography sx={{ mb: 1, fontSize: FS.sm, color: TEXT_SUB }}>
+                เท่ากับยอดในสลิป <Box component="span" sx={{ fontWeight: FW.bold, color: C.ink }}>{baht(toActualAmount(event.billing, payAmount))}</Box> (รวม VAT{Number(event.billing?.whtAmount) > 0 ? " หลังหัก ณ ที่จ่าย" : ""})
+              </Typography>
+            )}
 
             {/* ✅ แนบสลิปโอน/ใบเสร็จ — อัปไปพร้อมกับตอนกดบันทึกรับเงินในคำขอเดียว ไม่ต้องบันทึกก่อน
                 แล้วค่อยกลับมาแนบทีหลัง (ซึ่งเป็นขั้นตอนที่คนลืมทำบ่อยที่สุด) */}

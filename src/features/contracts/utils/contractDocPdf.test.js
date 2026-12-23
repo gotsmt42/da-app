@@ -113,6 +113,34 @@ describe("buildContractBlocks — เนื้อสัญญา", () => {
   });
 });
 
+describe("เอกสารแนบท้ายที่เพิ่มเอง (ภาคผนวก 4+)", () => {
+  const base = { ...buildContractDocDefaults(contract, { today }), ...finalFill };
+  const annex = (f) => buildContractBlocks(f).filter((b) => /^2\.\d+\.$/.test(b.no || ""));
+  const po = { id: "a", kind: "po", name: "ใบสั่งซื้อ (PO) ของผู้ว่าจ้าง", no: "PO-001", date: "2026-12-20" };
+  it("ไม่เพิ่ม/ฉบับเก่าไม่มีช่องนี้ = 3 ข้อตามต้นแบบ", () => {
+    expect(annex(base).map((b) => b.no)).toEqual(["2.1.", "2.2.", "2.3."]);
+    expect(annex({ ...base, annexes: undefined })).toHaveLength(3);
+  });
+  it("เรียงต่อจากภาคผนวก 3 พร้อมเลขที่/วันที่ · ไม่มีวันที่ = ไม่พิมพ์", () => {
+    const b = annex({ ...base, annexes: [po, { id: "b", kind: "other", name: "บันทึกข้อตกลง" }] });
+    expect(b.map((x) => x.no)).toEqual(["2.1.", "2.2.", "2.3.", "2.4.", "2.5."]);
+    expect(b[3].text).toBe("เอกสารแนบท้ายสัญญา (ภาคผนวก) 4 ใบสั่งซื้อ (PO) ของผู้ว่าจ้าง เลขที่ PO-001 ลงวันที่ 20 ธันวาคม 2569");
+    expect(b[4].text).toBe("เอกสารแนบท้ายสัญญา (ภาคผนวก) 5 บันทึกข้อตกลง");
+  });
+  it("PO ยังไม่มีเลขที่: ร่าง = เส้นจุด · ฉบับจริง = ออกไม่ได้ · ไม่มีชื่อ = ออกไม่ได้ทั้งคู่", () => {
+    const f = { ...base, annexes: [{ ...po, no: "", date: "" }] };
+    expect(annex({ ...f, isDraft: "1" })[3].text).toMatch(/เลขที่ \.{5,} ลงวันที่ \./);
+    expect(checkContractDoc({ ...f, isDraft: "1" }, { system: "Fire Alarm" }).errors).toEqual([]);
+    expect(checkContractDoc(f, { system: "Fire Alarm" }).errors.join()).toContain("ภาคผนวก 4");
+    expect(checkContractDoc({ ...f, isDraft: "1", annexes: [{ id: "x", kind: "other", name: " " }] }, {}).errors.join()).toContain("ชื่อเอกสาร");
+  });
+  it("แก้ไขฉบับเดิม: รายการกลับมาครบ ไม่กลายเป็นข้อความ", () => {
+    const f = buildContractDocDefaults(contract, { saved: { ...base, annexes: [po] }, today });
+    expect(f.annexes).toHaveLength(1);
+    expect(f.annexes[0]).toMatchObject(po);
+  });
+});
+
 describe("ตัวช่วย", () => {
   it("สถานที่ทำสัญญา: ที่โครงการ / สำนักงานบริษัท / ระบุเอง", () => {
     const f = { projectName: "P", projectAddress: "12 ถนนเอ", contractorName: "บริษัท บี", contractorAddress: "9 ถนนซี", signPlace: "ห้องประชุม" };

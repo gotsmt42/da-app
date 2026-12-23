@@ -68,7 +68,7 @@ function BillingChip({ roundVisits = [], canManage, onOpen, compact = true, word
   const tip = [
     st.label,
     st.target.billing?.invoiceNo ? `เลขที่ ${st.target.billing.invoiceNo}` : null,
-    `ยอดวางบิล ${baht(st.net)}`,
+    `ยอดวางบิล ${baht(st.net)} (ก่อน VAT)`,
     st.paid > 0 ? `รับแล้ว ${baht(st.paid)}` : null,
     st.outstanding > 0 ? `ค้างรับ ${baht(st.outstanding)}` : null,
     st.target.billing?.dueAt ? `ครบกำหนด ${new Date(st.target.billing.dueAt).toLocaleDateString("th-TH")}` : null,

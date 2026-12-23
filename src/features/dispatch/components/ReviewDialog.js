@@ -13,7 +13,7 @@ import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Typography,
-  TextField, MenuItem, Alert, Stack, useMediaQuery,
+  TextField, Alert, Stack, useMediaQuery,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { CheckCircleRounded as CheckCircle, CancelRounded as Cancel } from "@mui/icons-material";
@@ -21,6 +21,7 @@ import { CheckCircleRounded as CheckCircle, CancelRounded as Cancel } from "@mui
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import DispatchService from "../services/DispatchService";
 import { TEXT_SUB, BORDER_MAIN } from "../dispatchMeta";
+import SelectField from "@/shared/ui/SelectField";
 
 /**
  * @param {"approve"|"reject"} mode  สิ่งที่ผู้ใช้เลือกไว้แล้วจากปุ่มในกล่องใบแจ้งงาน
@@ -123,19 +124,15 @@ export default function ReviewDialog({ dispatch, mode = "approve", onClose, onRe
               <ThaiDatePicker label="ถึงวันที่" value={end} onChange={setEnd} />
             </Box>
 
-            <TextField
-              select fullWidth size="small" label="ผู้รับผิดชอบ"
+            <SelectField
+              people fullWidth size="small" label="ผู้รับผิดชอบ"
               value={responsibleId} onChange={(e) => setResponsibleId(e.target.value)}
               helperText="เว้นว่างได้ถ้ายังไม่รู้ว่าใครว่าง — มอบหมายทีหลังได้จากกล่องใบแจ้งงาน"
               FormHelperTextProps={{ sx: { fontSize: FS.micro, mx: 0 } }}
             >
-              <MenuItem value="">— ยังไม่ระบุ —</MenuItem>
-              {people.map((u) => (
-                <MenuItem key={u._id} value={u._id}>
-                  {[u.fname, u.lname].filter(Boolean).join(" ") || u.username}
-                </MenuItem>
-              ))}
-            </TextField>
+              <option value="">— ยังไม่ระบุ —</option>
+              {people.map((u) => <option key={u._id} value={u._id}>{[u.fname, u.lname].filter(Boolean).join(" ") || u.username}</option>)}
+            </SelectField>
 
             <Box sx={{ mt: 2, p: 1.25, borderRadius: 2, bgcolor: alpha(C.green, 0.07), border: "1px solid", borderColor: alpha(C.green, 0.3) }}>
               <Typography variant="caption" sx={{ color: C.greenDark, fontWeight: FW.semi }}>

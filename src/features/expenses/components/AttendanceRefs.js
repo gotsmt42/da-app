@@ -19,7 +19,10 @@ import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 const GREEN = C.green;
 const MUTED = C.muted;
 
-/** Map "YYYY-MM-DD" → [{ at, outAt, by, note, summary, photos, job }] ของงานที่ระบุ */
+/**
+ * Map "YYYY-MM-DD" → [{ at, outAt, by, userId, eventIds, teamNames, note, summary, photos }] ของงานที่ระบุ
+ * ✅ (23 ธ.ค. 2569) .loaded = โหลดเสร็จแล้ว · .failed = งานที่โหลดไม่ได้ (ไม่มีสิทธิ์/เน็ตหลุด) — "ไม่มีบันทึก" ต้องไม่ปนกับ "ยังไม่รู้"
+ */
 export function useAttendanceByDay(eventIds) {
   const key = [...new Set((eventIds || []).filter(Boolean).map(String))].sort().join(",");
   const [map, setMap] = useState(() => new Map());
@@ -27,23 +30,32 @@ export function useAttendanceByDay(eventIds) {
     const ids = key ? key.split(",") : [];
     if (!ids.length) { setMap(new Map()); return undefined; }
     let alive = true;
+    const failed = new Set();
     // ✅ (25 พ.ย. 2569) ติดรหัสงานที่ขอ (eventId) ให้ทุกรายการ — ฟอร์ม OT กรองเฉพาะงานของรายการนั้นได้
-    Promise.all(ids.map((id) => AttendanceService.ofEvent(id, { group: true }).then((r) => (r?.attendance || []).map((a) => ({ ...a, __eventId: id }))).catch(() => [])))
+    Promise.all(ids.map((id) => AttendanceService.ofEvent(id, { group: true }).then((r) => (r?.attendance || []).map((a) => ({ ...a, __eventId: id }))).catch(() => { failed.add(id); return []; })))
       .then((lists) => {
         if (!alive) return;
         const m = new Map();
-        const seen = new Set();
+        m.loaded = true;
+        m.failed = failed;
+        const seen = new Map();
         lists.flat().forEach((r) => {
-          if (!r?.checkIn?.at || seen.has(String(r._id))) return;
-          seen.add(String(r._id));
+          if (!r?.checkIn?.at) return;
+          // งานหลายวัน (กลุ่มเดียวกัน) คืนบันทึกชุดเดียวกันทุกใบ — เก็บครั้งเดียวแต่จำว่าเป็นของงานใบไหนบ้าง
+          const dup = seen.get(String(r._id));
+          if (dup) { dup.eventIds.push(r.__eventId); return; }
           const day = r.workDay || moment(r.checkIn.at).utcOffset(7).format("YYYY-MM-DD");
           const list = m.get(day) || [];
-          list.push({
-            id: r._id, eventId: r.__eventId, at: r.checkIn.at, outAt: r.checkOut?.at || null,
+          const teamNames = [r.team?.head, ...(r.team?.members || [])].filter(Boolean);
+          const entry = {
+            id: r._id, eventId: r.__eventId, eventIds: [r.__eventId], userId: String(r.userId || ""),
+            teamNames, at: r.checkIn.at, outAt: r.checkOut?.at || null,
             by: r.userName || "", note: r.checkIn?.note || "", summary: r.checkOut?.summary || "",
             photos: [...(r.checkIn?.photos || []), ...(r.checkOut?.photos || [])].filter((p) => p?.fileUrl),
-            team: (r.team || []).length,
-          });
+            team: teamNames.length > 1 ? teamNames.length : 0,
+          };
+          list.push(entry);
+          seen.set(String(r._id), entry);
           m.set(day, list);
         });
         setMap(m);

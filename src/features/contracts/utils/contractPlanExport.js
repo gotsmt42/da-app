@@ -11,6 +11,7 @@ import { C } from "@/shared/theme";
 import moment from "moment";
 import { ISSUER } from "@/features/documents/utils/deliveryNotePdf";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
+import { installThaiShaping } from "@/shared/utils/thaiPdfGlyphs";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import { TH_MONTHS, PLAN_STATES, thaiMonthLabel, roundsByMonthOfYear, contractRowInfo, roundYearShort, roundVisitShort, contractYearsInView, monthKeyOf, addMonthsKey, yearProgress } from "@/shared/utils/contractPlan";
 
@@ -181,10 +182,11 @@ export async function exportYearPlanPdf({ year, items, includeProjected = false,
   ]);
   const boldFont = await loadBoldFont();
   // แนวนอน — ฟอนต์ชุดเดียวกับ newDoc (ตัวนั้นสร้างแนวตั้งเท่านั้น)
-  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "A4", compress: true });
+  const doc = new jsPDF({ orientation: "landscape", unit: "mm", format: "A4", compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS("THSarabun.ttf", fontModule.default);
   doc.addFont("THSarabun.ttf", "THSarabun", "normal");
   if (boldFont) { doc.addFileToVFS("THSarabunBold.ttf", boldFont); doc.addFont("THSarabunBold.ttf", "THSarabun", "bold"); }
+  installThaiShaping(doc, ["THSarabun"]);
   const bold = (on) => doc.setFont("THSarabun", on && boldFont ? "bold" : "normal");
   const rgb = (h) => { const x = String(h || C.black).replace("#", ""); return [0, 2, 4].map((i) => parseInt(x.slice(i, i + 2), 16)); };
   const T = (t) => spaceThaiLatin(String(t ?? ""));

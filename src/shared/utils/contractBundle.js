@@ -8,6 +8,9 @@
  *   • เอกสารสัญญา / Scope of Work ผูกที่ bundleKeyOf (ฉบับเดียวต่อสัญญา ไม่ใช่ต่อระบบ)
  */
 
+import { round2 } from "./billing";
+import { vatParts } from "./workValue";
+
 /** ข้อมูลที่ต้องตรงกันทุกระบบในสัญญาเดียวกัน — ตรงกับ BUNDLE_SHARED_FIELDS ฝั่ง server */
 export const BUNDLE_SHARED_FIELDS = [
   "contractNo", "quotationNo", "contractStart", "contractEnd", "contractYears", "province", "city",
@@ -23,18 +26,37 @@ export const contractValueOf = (c) => {
   return v === null || v === undefined || v === "" || Number.isNaN(Number(v)) ? null : Number(v);
 };
 
-/** รวมมูลค่าของรายการ — สัญญาหลายระบบนับครั้งเดียว แม้ตัวกรองเหลือแค่บางระบบ */
+/**
+ * มูลค่าของแถวแยก ก่อน VAT / รวม VAT — สัญญาที่กรอกแบบรวม VAT ต้องถอด VAT ก่อนเอาไปรวมยอด (ยังไม่ระบุ = ก่อน VAT)
+ * @returns {{net, vat, gross}|null}
+ */
+export const contractValueParts = (c) => vatParts(contractValueOf(c), (c?.bundle ? c.bundle.vat : c?.jobValueVatIncluded) === true);
+
+/**
+ * รวมมูลค่าของรายการ — สัญญาหลายระบบนับครั้งเดียว แม้ตัวกรองเหลือแค่บางระบบ
+ * 🐛 (23 ธ.ค. 2569 ผู้ใช้: "ตรวจสอบยอด … โดยเฉพาะเรื่องเงิน ให้ละเอียด") เดิมบวกค่าที่กรอกตรงๆ สัญญารวม VAT กับก่อน VAT ปนกัน
+ *    → total = ก่อน VAT ทั้งหมด · gross = รวม VAT ทั้งหมด
+ */
 export function sumContractValue(rows) {
-  const seen = new Set();
-  let total = 0, filledCount = 0;
-  rows.forEach((c) => {
-    const k = c.bundle ? `b:${c.bundle.key}` : c;
-    if (seen.has(k)) return;
-    seen.add(k);
-    const v = contractValueOf(c);
-    if (v !== null) { total += v; filledCount += 1; }
+  let total = 0, gross = 0, filledCount = 0, rowCount = 0;
+  valueRowsOnce(rows).forEach((v) => {
+    if (v === undefined) return;
+    rowCount += 1;
+    if (v) { total += v.net; gross += v.gross; filledCount += 1; }
   });
-  return { total, filledCount, missingCount: seen.size - filledCount, rowCount: seen.size };
+  return { total: round2(total), gross: round2(gross), filledCount, missingCount: rowCount - filledCount, rowCount };
+}
+
+/** มูลค่าต่อแถวสำหรับไฟล์/ตารางที่รวมยอด — สัญญาหลายระบบใส่ที่แถวแรกที่พบแถวเดียว (undefined = ระบบอื่นของสัญญาที่นับไปแล้ว) */
+export function valueRowsOnce(rows) {
+  const seen = new Set();
+  return (rows || []).map((c) => {
+    if (c.bundle) {
+      if (seen.has(c.bundle.key)) return undefined;
+      seen.add(c.bundle.key);
+    }
+    return contractValueParts(c);
+  });
 }
 
 /** คีย์ของ "ทั้งสัญญา" — สัญญาระบบเดียว = key ของแถวเอง */

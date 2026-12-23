@@ -134,10 +134,10 @@ export default function PurchaseVatPage() {
           </>
         )} />
 
-      <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ mb: 1.5 }}>
-        <Box sx={{ width: { sm: 220 } }}><ThaiMonthSelect value={month} onChange={(v) => v && setMonth(v)} label="เดือนภาษี" after={2} /></Box>
-        {companies.length > 1 && <Box sx={{ width: { sm: 300 } }}><CompanySelect value={companyId} onChange={setCompanyId} allLabel="ทุกบริษัท" label="บริษัทผู้ซื้อ" /></Box>}
-      </Stack>
+      <FilterBar>
+        <ThaiMonthSelect value={month} onChange={(v) => v && setMonth(v)} label="เดือนภาษี" after={2} />
+        {companies.length > 1 && <CompanySelect value={companyId} onChange={setCompanyId} allLabel="ทุกบริษัท" label="บริษัทผู้ซื้อ" />}
+      </FilterBar>
       {noVatNote && <Typography sx={{ mb: 1.5, fontSize: FS.sm, color: C.red }}>{noVatNote}</Typography>}
 
       <KpiRow columns={4}>

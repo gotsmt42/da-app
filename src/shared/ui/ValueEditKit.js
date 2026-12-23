@@ -15,17 +15,20 @@ import { Box, Button, ButtonBase, Drawer, InputAdornment, Popover, Stack, TextFi
 import { EditRounded, PaymentsRounded } from "@mui/icons-material";
 
 /** ยอด + ดินสอ เป็นปุ่มเดียว · disabled = แสดงยอดอย่างเดียว */
-export const ValueTrigger = forwardRef(function ValueTrigger({ children, emptyText = "ยังไม่ใส่", disabled = false, active = false, onClick, label }, ref) {
+export const ValueTrigger = forwardRef(function ValueTrigger({ children, emptyText = "ยังไม่ใส่", disabled = false, active = false, onClick, label, quiet = false }, ref) {
   const text = children
-    ? <Box component="span" sx={{ minWidth: 0, textAlign: "right", fontSize: FS.base, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 }}>{children}</Box>
+    ? <Box component="span" sx={{ minWidth: 0, textAlign: quiet === "start" ? "left" : "right", fontSize: FS.base, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums", lineHeight: 1.35 }}>{children}</Box>
     : <Box component="span" sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: C.faint, whiteSpace: "nowrap" }}>{emptyText}</Box>;
   if (disabled) return <Box component="span" ref={ref} sx={{ display: "inline-flex", alignItems: "center", minHeight: 32 }}>{text}</Box>;
   return (
     <ButtonBase ref={ref} onClick={(e) => { e.stopPropagation(); onClick?.(e); }} aria-label={label} title={label}
       sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, minWidth: 0, minHeight: { xs: 40, sm: 32 }, px: 1, py: 0.5, mr: -1, borderRadius: "10px", fontFamily: "inherit",
-        bgcolor: active ? C.blueSoft : "transparent", "&:hover": { bgcolor: C.fill } }}>
+        bgcolor: active ? C.blueSoft : "transparent", "&:hover": { bgcolor: C.fill },
+        // quiet = ในตาราง: ดินสอโผล่ตอนชี้ที่แถว (จอสัมผัสไม่มีดินสอ แตะที่ยอดได้เลย)
+        //   "end" = คอลัมน์ชิดขวา ดินสออยู่ซ้ายของตัวเลข · "start" = ชิดซ้ายใต้ป้ายสถานะ ดินสออยู่ขวา — ตัวเลขทุกแถวตรงแนวเดียวกัน
+        ...(quiet ? { ...(quiet === "start" ? { ml: -1, mr: 0 } : { flexDirection: "row-reverse" }), "& .vt-pen": { opacity: active ? 1 : 0, transition: "opacity .12s" }, "tr:hover & .vt-pen, &:hover .vt-pen, &:focus-visible .vt-pen": { opacity: 1 } } : {}) }}>
       {text}
-      <EditRounded sx={{ fontSize: 16, color: active ? C.blue : C.muted }} />
+      <EditRounded className="vt-pen" sx={{ fontSize: 16, color: active ? C.blue : C.muted }} />
     </ButtonBase>
   );
 });

@@ -215,6 +215,10 @@
 .ec-modern .fc-daygrid .ec-card-team-ico { margin-right: 2px !important; }
 .ec-card-team .ec-team-name { font-weight: 700; }
 .ec-card-team .ec-team-rest { font-weight: 600; opacity: .9; }
+/* ชื่อคนไม่ถูกหั่นกลางชื่อ (เดิม "สม / รักษ์") — ขึ้นบรรทัดใหม่ทั้งชื่อ */
+.ec-card-team .ec-team-name, .ec-card-team .ec-nm { white-space: nowrap; }
+/* ▾ = เปิดการ์ดรายละเอียดลอย (ไม่ใช่กาง/ย่อแล้ว) — ลูกศรไม่พลิก */
+.ec-modern .ec-card.is-expanded .ec-card-toggle-icon { transform: none; }
 /* ระยะไอคอน → ข้อความ: ชิด (ผู้ใช้: "ระยะห่างจาก icon มากไป") */
 .modern-calendar-container.ec-modern .fc-daygrid .ec-card-ico { margin-right: 1px !important; width: auto !important; }
 .modern-calendar-container.ec-modern .fc-daygrid .ec-card-k { margin-right: 0 !important; padding-right: 0 !important; }

@@ -17,6 +17,7 @@ import "@/shared/utils/momentThaiLocale";
 import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { bahtText } from "@/features/expenses/expenseMeta";
 import { ISSUER, wrapParagraph, drawJustified, spaceThaiLatin, createDocument, outputDocument } from "@/features/documents/utils/deliveryNotePdf";
+import { FIXED_ANNEXES, annexProblems, annexText, readAnnexes } from "./contractAnnexes";
 
 /** ชื่อระบบภาษาไทยตามที่ใช้ในสัญญา — ระบบที่ไม่อยู่ในตารางต้องให้คนตรวจชื่อเอง (เตือนในฟอร์ม) */
 export const SYSTEM_TH = {
@@ -131,6 +132,8 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
     quotationDate: ymd(quote?.quotationDate),
     // 🔗 ใบเสนอราคาในระบบ (เอกสารขาย) ที่ผูกไว้ — ว่าง = พิมพ์เลขที่เอง
     quotationDocId: "",
+    // 📎 เอกสารแนบท้ายที่เพิ่มเอง (PO ฯลฯ) — ภาคผนวก 4 เป็นต้นไป (ดู contractAnnexes.js)
+    annexes: [],
     visitsPerYear: perYear ? String(perYear) : "",
     employerSigner: "", employerSignerPos: "",
     empWit1: "", empWit1Pos: "", empWit2: "", empWit2Pos: "",
@@ -144,7 +147,7 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
   }
   const merged = { ...base };
   // ฉบับที่ออกแล้ว = ค่าตามที่ออกไปทุกช่อง (ช่องที่เพิ่มทีหลังใช้ค่าเริ่มต้น)
-  if (saved) Object.keys(base).forEach((k) => { if (saved[k] !== undefined && saved[k] !== null) merged[k] = String(saved[k]); });
+  if (saved) Object.keys(base).forEach((k) => { if (saved[k] !== undefined && saved[k] !== null) merged[k] = k === "annexes" ? readAnnexes(saved[k]) : String(saved[k]); });
   if (!merged.employerSigner && merged.employerRep) merged.employerSigner = merged.employerRep;
   // ฉบับเก่าก่อนมีตัวเลือกสถานที่ — มีข้อความเดิม = ระบุเอง (ข้อความเดิมไม่หาย)
   if (saved && saved.signPlaceMode === undefined) merged.signPlaceMode = String(saved.signPlace || "").trim() ? "custom" : "project";
@@ -183,6 +186,7 @@ export const checkContractDoc = (f, { system = "", contract = null } = {}) => {
   if ((f.signPlaceMode || "project") === "custom" && empty("signPlace")) errors.push("ยังไม่ได้พิมพ์สถานที่ทำสัญญา");
   const badNum = NUM_FIELDS.filter(([k]) => String(f[k] ?? "").trim() && !(num(f[k]) > 0));
   if (badNum.length) errors.push(`${[...new Set(badNum.map(([, l]) => l))].join(" · ")} ต้องเป็นตัวเลขมากกว่า 0`);
+  annexProblems(f.annexes, { draft: isDraftDoc(f) }).forEach((p) => errors.push(p.text));
   const s = f.startDate && moment(f.startDate);
   const e = f.endDate && moment(f.endDate);
   if (s && e && e.isBefore(s, "day")) errors.push("วันสิ้นสุดสัญญาอยู่ก่อนวันเริ่ม");
@@ -228,6 +232,10 @@ export const buildContractBlocks = (f) => {
   B.push({ type: "item", level: 1, no: "2.1.", text: "เอกสารแนบท้ายสัญญา (ภาคผนวก) 1 ข้อกำหนดและเงื่อนไขทั่วไปของผู้รับจ้าง" });
   B.push({ type: "item", level: 1, no: "2.2.", text: `เอกสารแนบท้ายสัญญา (ภาคผนวก) 2 ใบเสนอราคาของผู้รับจ้างเลขที่ ${blank(f.quotationNo, "....................")} ลงวันที่ ${dateOrBlank(f.quotationDate)} ระบุรายละเอียดอุปกรณ์${sys}และอุปกรณ์ทั้งหมด` });
   B.push({ type: "item", level: 1, no: "2.3.", text: "เอกสารแนบท้ายสัญญา (ภาคผนวก) 3 หนังสือมอบอำนาจและเอกสารประกอบ (หากมี)" });
+  readAnnexes(f.annexes).forEach((a, i) => {
+    const no = FIXED_ANNEXES + 1 + i;
+    B.push({ type: "item", level: 1, no: `2.${no}.`, text: `เอกสารแนบท้ายสัญญา (ภาคผนวก) ${no} ${annexText(a, { draft: isDraftDoc(f) })}` });
+  });
   B.push({ type: "item", no: "3.", text: `ผู้รับจ้างตกลงรับเป็นผู้ดำเนินการการตรวจสอบ${sys}และอุปกรณ์ พร้อมทำความสะอาด ดูแลบำรุงรักษาเชิงป้องกัน และปรับปรุงซ่อมแซม โดยมีรายละเอียดการดำเนินการและเงื่อนไขการบริการ ดังนี้` });
   const sub = [
     "รายละเอียดเครื่องจักรและอุปกรณ์ทั้งหมด ตามเอกสารใบเสนอราคาของผู้รับจ้าง",
@@ -282,7 +290,9 @@ export const buildContractBlocks = (f) => {
 // ── วาด PDF ────────────────────────────────────────────────────────────────
 // 📐 ตามต้นแบบ (วัดจากไฟล์ FAPTY06-2570): ขอบซ้ายกว้างกว่าขวา (เข้าเล่ม/เย็บมุม) · TH Sarabun 14 · บรรทัดห่าง ~6.6 มม.
 //    เว้น 1 บรรทัดระหว่างย่อหน้า/ข้อหลัก · ข้อย่อยติดกัน · ย่อหน้าเยื้องบรรทัดแรก 12.7 มม. · เลขที่สัญญาขวาบนทุกหน้า
-const M = { left: 27, right: 19, top: 24, bottom: 20 };
+// top = แนวฐานของบรรทัดแรก · 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ระยะเลขที่สัญญาในระบบดูชิดไป อยากได้เท่าใน word")
+//    24 → 30 มม. = ห่างจากเลขที่สัญญา (หัวกระดาษ 14 มม.) เท่าไฟล์ Word ทุกหน้า (Word เริ่มเนื้อหาที่ขอบ 24 มม. = ฐานบรรทัดแรก ~30)
+const M = { left: 27, right: 19, top: 30, bottom: 20 };
 const W = 210 - M.left - M.right;
 const FS_BODY = 14;
 const LH = 6.6;
@@ -380,7 +390,8 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
         const tail = GAP * 1.5 + cl * LH + GAP * 2 + SIGN_H;
         if (y + lines.length * LH + tail > lim && y > M.top + 1 && M.top + lines.length * LH + tail <= lim) newPage();
       }
-      ensure(Math.min(lines.length, 2) * LH);
+      // ข้อที่มีหัวข้อแล้วตามด้วยเนื้อความ ("11. ค่าปรับ") — ไม่ทิ้งหัวข้อไว้ท้ายหน้าลำพัง
+      ensure((Math.min(lines.length, 2) + (more.length ? 2 : 0)) * LH);
       doc.text(b.no, nx, y);
       lines.forEach((ln, i) => {
         if (i > 0) ensure(LH);

@@ -115,8 +115,11 @@ describe("มูลค่าเป็นของทั้งสัญญา ไ
   });
   it("ยอดรวมนับสัญญาละครั้ง — กรองเหลือระบบรองก็ยังได้มูลค่าสัญญา", () => {
     const rows = make();
-    expect(sumContractValue(rows)).toEqual({ total: 52000, filledCount: 2, missingCount: 1, rowCount: 3 });
-    expect(sumContractValue([rows[1]])).toEqual({ total: 50000, filledCount: 1, missingCount: 0, rowCount: 1 });
+    expect(sumContractValue(rows)).toEqual({ total: 52000, gross: 55640, filledCount: 2, missingCount: 1, rowCount: 3 });
+    expect(sumContractValue([rows[1]])).toEqual({ total: 50000, gross: 53500, filledCount: 1, missingCount: 0, rowCount: 1 });
+  });
+  it("สัญญาที่กรอกแบบรวม VAT ถอด VAT ก่อนรวมกับสัญญาก่อน VAT", () => {
+    expect(sumContractValue([row("a", { jobValue: 107000, jobValueVatIncluded: true }), row("b", { jobValue: 100000 })])).toMatchObject({ total: 200000, gross: 214000 });
   });
 });
 

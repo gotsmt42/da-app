@@ -9,13 +9,15 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import moment from "moment";
-import { Alert, Box, Button, ButtonBase, CircularProgress, Collapse, InputAdornment, Skeleton, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
+import { Alert, Box, Button, ButtonBase, CircularProgress, Collapse, Skeleton, Stack, Typography, useMediaQuery } from "@mui/material";
 import { AppIcon } from "@/shared/ui/appIcons";
 import RefreshRounded from "@mui/icons-material/RefreshRounded";
 import PrintRounded from "@mui/icons-material/PrintRounded";
 import AccessTimeRounded from "@mui/icons-material/AccessTimeRounded";
 import ExpandMoreRounded from "@mui/icons-material/ExpandMoreRounded";
-import SearchRounded from "@mui/icons-material/SearchRounded";
+import PersonRounded from "@mui/icons-material/PersonRounded";
+import DeviceHubRounded from "@mui/icons-material/DeviceHubRounded";
+import HourglassBottomRounded from "@mui/icons-material/HourglassBottomRounded";
 import { C, FS, FW } from "@/shared/theme";
 import { useAuth } from "@/features/auth/AuthContext";
 import { can, seesOperationBoard } from "@/shared/utils/roles";
@@ -23,9 +25,9 @@ import { formatThai } from "@/shared/utils/thaiDate";
 import EventService from "@/shared/services/EventService";
 import AttendanceService from "@/shared/services/AttendanceService";
 import useRealtime from "@/shared/realtime/useRealtime";
-import { PageHeader, PAGE_SX } from "@/shared/ui/PageKit";
+import { FilterBar, PageHeader, PAGE_SX } from "@/shared/ui/PageKit";
 import FilterPills from "@/shared/ui/FilterPills";
-import SelectField from "@/shared/ui/SelectField";
+import FilterSelect, { countOptions } from "@/shared/ui/FilterSelect";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import { useUserDirectory } from "@/shared/utils/userDirectory";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
@@ -476,11 +478,11 @@ export default function JobBacklog() {
   //    → ชื่อต้น "admin" กับชื่อเต็ม "adminn admin" ของคนเดียวกันรวมเป็นแถวเดียว · มีรูปโปรไฟล์ + จำนวนงาน
   const users = useUserDirectory();
   const personKeys = useMemo(() => backlogPeople(jobs, users), [jobs, users]);
-  const systems = useMemo(() => [...new Set(jobs.map(j => j.focus.system).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th")), [jobs]);
-  const others = jobs.filter(job => (!keyword || job.search.includes(keyword)) &&
-    (scope !== "mine" || job.mine) &&
-    (!system || job.focus.system === system) &&
-    (!days || job.days > Number(days)));
+  const passes = (job, skip) => (!keyword || job.search.includes(keyword)) &&
+    (scope !== "mine" || skip === "person" || job.mine) &&
+    (!system || skip === "system" || job.focus.system === system) &&
+    (!days || skip === "days" || job.days > Number(days));
+  const others = jobs.filter(job => passes(job));
   const hasPerson = job => personKeys.byJob.get(job.key)?.has(person) || job.owner === person;
   const base = person ? others.filter(hasPerson) : others;
   const people = [...personKeys.who.values()]
@@ -494,7 +496,6 @@ export default function JobBacklog() {
   useEffect(() => { setPage(1); }, [filter, scope, keyword, person, system, days, setPage]);
   const seesAll = can(userData, "viewAllJobs") || can(userData, "approveJobs"); // เงื่อนไขเดียวกับ GET /attendance?scope=backlog
   const [listRef, holdHeight] = useSteadyHeight([filter, scope, keyword, person, system, days, pg.page].join("|"));
-  const filtered = Boolean(q || person || system || days || scope !== "all" || filter !== "all");
 
   // 🖨️ (17 ธ.ค. 2569 ผู้ใช้: "ทำให้มี filter และสามารถ print เอกสารที่มีงานค้างหรือไม่จบออกมาดู")
   //    พิมพ์ "ทุกงานที่ตรงตัวกรองตอนนี้" (ไม่ใช่เฉพาะหน้าที่เห็น) — A4 แนวนอน · หัวรายงานบอกตัวกรองที่ใช้ + ยอดแต่ละหมวด
@@ -573,27 +574,33 @@ export default function JobBacklog() {
   };
   const partial = data && !Array.isArray(data.visits);
   const countOf = key => partial && ["unfinished", "missing"].includes(key) ? "—" : key === "all" ? base.length : base.filter(j => j.flags.includes(key)).length;
-  const scopeField = (
-    <SelectField label="แสดง" value={scope} onChange={e => update("scope", e.target.value)}>
-      <option value="all">ทุกงาน</option>
-      <option value="mine">งานที่ฉันมีชื่อ</option>
-    </SelectField>
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "filter ต่างๆ ให้มันดูสอดคล้อง … เข้าใจง่าย") ช่องแบบเดียวกันทุกหน้า · จำนวน = งานที่จะเหลือถ้าเลือก
+  //    "งานที่ฉันมีชื่อ" รวมอยู่ในช่องเลือกคน (เดิมแยกเป็นช่อง "แสดง" ซ้ำความหมายกัน)
+  const personFiltered = skip => jobs.filter(job => passes(job, skip) && (!person || hasPerson(job)));
+  const anyScope = jobs.filter(job => passes(job, "person"));
+  const personOptions = [
+    { value: "__mine", label: "งานที่ฉันมีชื่อ", count: anyScope.filter(j => j.mine).length, person: true, avatar: userData?.imageUrl },
+    ...[...personKeys.who.values()]
+      .map(p => ({ value: p.id, label: p.name, avatar: p.avatar, person: true, count: anyScope.filter(j => personKeys.byJob.get(j.key)?.has(p.id)).length }))
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, "th")),
+  ];
+  const pickPerson = id => setParams(prev => {
+    const next = new URLSearchParams(prev);
+    next.delete("scope"); next.delete("person");
+    if (id === "__mine") next.set("scope", "mine"); else if (id) next.set("person", id);
+    return next;
+  }, { replace: true });
+  const personValue = scope === "mine" ? "__mine" : person;
+  const systemOptions = countOptions(personFiltered("system"), j => j.focus.system);
+  const daysOptions = [7, 30, 90].map(n => ({ value: String(n), label: `เกิน ${n} วัน`, count: personFiltered("days").filter(j => j.days > n).length }));
+  const filterFields = block => (
+    <>
+      <FilterSelect block={block} label="ผู้รับผิดชอบ / ช่าง" icon={PersonRounded} value={personValue} allValue="" onChange={pickPerson} options={personOptions} allLabel="ทุกคน" allCount={anyScope.length} />
+      <FilterSelect block={block} label="ระบบ" icon={DeviceHubRounded} value={system} allValue="" onChange={v => update("system", v)} options={systemOptions} allLabel="ทุกระบบ" />
+      <FilterSelect block={block} label="ค้างนาน" icon={HourglassBottomRounded} value={days} allValue="" onChange={v => update("days", v)} options={daysOptions} allLabel="ไม่จำกัด" valueLabel={days ? `ค้างเกิน ${days} วัน` : undefined} />
+    </>
   );
-  const systemField = (
-    <SelectField label="ระบบ" value={system} onChange={e => update("system", e.target.value)}>
-      <option value="">ทุกระบบ</option>
-      {systems.map(n => <option key={n} value={n}>{n}</option>)}
-    </SelectField>
-  );
-  const daysField = (
-    <SelectField label="ค้างนาน" value={days} onChange={e => update("days", e.target.value)}>
-      <option value="">ไม่จำกัด</option>
-      <option value="7">เกิน 7 วัน</option>
-      <option value="30">เกิน 30 วัน</option>
-      <option value="90">เกิน 90 วัน</option>
-    </SelectField>
-  );
-  const extra = [scope !== "all", system, days].filter(Boolean).length;
+  const extra = [scope !== "all" || person, system, days].filter(Boolean).length;
 
   return (
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
@@ -619,30 +626,19 @@ export default function JobBacklog() {
             {data && !error && <SegTabs onPage label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)} sx={{ mb: 1.5 }}
               tabs={backlogTabs.slice(1).map(([key, label, short]) => ({ key, label: short || label, count: countOf(key), danger: key === "late" }))} />}
             <FilterCard label={days ? `ค้างเกิน ${days} วัน` : "ค้างนาน"} count={extra} onClear={() => setParams(params.get("filter") ? { filter } : {}, { replace: true })}
-              quick={<PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกคน" unit="งาน" value={person} allValue="" allCount={others.length} options={people} onChange={id => update("person", id)} />}>
-              {scopeField}
-              {systemField}
-              {daysField}
+              quick={<PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกคน" unit="งาน" value={person} allValue="" allCount={others.length} options={people} onChange={pickPerson} />}>
+              {filterFields(true)}
             </FilterCard>
           </Box>
         ) : (
-          // ตัวกรอง + หมวดงานค้างอยู่กล่องเดียวกัน · "ล้างตัวกรอง" ขึ้นเฉพาะตอนมีตัวกรอง
-          <Box sx={{ p: 1.5, bgcolor: C.white, border: "1px solid " + C.line, borderRadius: 3 }}>
-            <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { sm: "1fr 1fr", lg: "minmax(220px, 2fr) repeat(4, minmax(0, 1fr))" }, alignItems: "center" }}>
-              <TextField size="small" fullWidth placeholder="ค้นหางาน โครงการ ช่าง หรือเหตุผล" value={q}
-                InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 20, color: C.faint }} /></InputAdornment> }}
-                inputProps={{ "aria-label": "ค้นหา" }} onChange={e => update("q", e.target.value)} sx={{ gridColumn: { sm: "1 / -1", lg: "auto" } }} />
-              <PersonSelectField label="ผู้รับผิดชอบ / ช่าง" title="เลือกคน" unit="งาน" value={person} allValue=""
-                allCount={others.length} options={people} onChange={id => update("person", id)} />
-              {scopeField}
-              {systemField}
-              {daysField}
-            </Box>
-            <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, minHeight: 38 }}>
-              <FilterPills label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)} sx={{ flex: 1, minWidth: 0 }}
-                items={backlogTabs.map(([key, label]) => ({ key, label, count: data ? countOf(key) : "" }))} />
-              {filtered && <Button size="small" onClick={() => setParams({}, { replace: true })} sx={{ flexShrink: 0, whiteSpace: "nowrap" }}>ล้างตัวกรอง</Button>}
-            </Stack>
+          // ลำดับเดียวกันทุกหน้า: หมวด → ค้นหา + ตัวกรอง → รายการ
+          <Box sx={{ mb: "-12px !important" }}>
+            <FilterPills label="ประเภทงานค้าง" value={filter} onChange={key => update("filter", key)} sx={{ mb: 1.5 }}
+              items={backlogTabs.map(([key, label]) => ({ key, label, count: data ? countOf(key) : "" }))} />
+            <FilterBar search={q} onSearch={v => update("q", v)} placeholder="ค้นหางาน โครงการ ช่าง หรือเหตุผล"
+              canClear={Boolean(q || extra)} onClear={() => setParams(params.get("filter") ? { filter } : {}, { replace: true })}>
+              {filterFields(false)}
+            </FilterBar>
           </Box>
         )}
         {error ? <Alert severity="error">โหลดรายการงานไม่สำเร็จ กรุณากดโหลดใหม่</Alert> : !data ? <Skeleton variant="rounded" height={180} /> : <>

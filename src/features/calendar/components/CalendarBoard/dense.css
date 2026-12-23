@@ -1,0 +1,80 @@
+/* ════════════════════════════════════════════════════════════════════════════
+ * ปฏิทินแบบย่อ (จอคอม) — ข้อมูลเท่าแบบปกติ (ประเภท · โครงการ · ทีมทุกคน · ไอคอน) แต่จัดชิดขึ้น สูงราวครึ่งเดียว
+ * (23 ธ.ค. 2569 ผู้ใช้: "เมื่อมีงานเยอะๆในเดือนนั้น ต้องเลื่อนหางาน กว่าจะถึง ทำให้ใช้งานยาก" · "ให้แสดงให้ครบแบบเดิม")
+ *   งานวันเดียว: [ป้ายประเภท] ... ไอคอน / โครงการ / ทีม   ·   งานหลายวันที่แถบกว้าง: ทั้งหมดอยู่บรรทัดเดียว
+ *   (ผู้ใช้: "สิ่งที่อยากเห็นที่แสดงหน้าแรก" = ป้ายประเภท · 🏢 โครงการ · 👷 ทีม + เส้นคั่น — คงหน้าตาเดิมไว้)
+ *   ชื่อยาว = ขึ้นบรรทัดใหม่ ไม่ตัดทิ้ง · ที่ประหยัดได้มาจากติ่งไอคอนนอกการ์ด และระยะห่างในการ์ด/ระหว่างการ์ด
+ *   สลับที่ปุ่ม ย่อ / ปกติ / เต็ม ข้างปุ่ม "วันนี้" (จำค่าไว้ต่อผู้ใช้)
+ * ⚠️ ทุกกฎอยู่ใต้ .ec-dense · ใช้ :not(#_) ยกน้ำหนักให้ชนะกฎ !important เดิมของ index.css / modern.css
+ * ════════════════════════════════════════════════════════════════════════════ */
+
+/* เลขวันสูงเท่ากันทุกช่อง (วันนี้เป็นวงกลม) — งานหลายวันกับงานวันเดียวจึงอยู่แนวเดียวกัน */
+.ec-dense:not(#_) .fc-daygrid .fc-daygrid-day-top { height: 30px; align-items: center; }
+.ec-dense:not(#_) .fc-daygrid .fc-daygrid-day-top .fc-daygrid-day-number { margin-top: 0 !important; }
+.ec-dense:not(#_) .fc-daygrid .fc-daygrid-day-events { margin-top: 2px !important; margin-bottom: 4px !important; }
+.ec-dense:not(#_) .fc-daygrid .fc-daygrid-event-harness { padding-bottom: 3px !important; }
+.ec-dense:not(#_) .fc-daygrid .fc-daygrid-event { padding: 0 !important; margin-top: 0 !important; margin-bottom: 0 !important; box-shadow: none !important; }
+.ec-dense:not(#_) .fc-daygrid .fc-event-main { padding: 0 !important; container-type: inline-size; }
+
+/* การ์ด = ข้อความไหลต่อกัน ไม่ใช่กล่องซ้อน */
+.ec-dense:not(#_) .fc-daygrid .ec-card { display: flow-root !important; height: auto !important; min-height: 0 !important; padding: 3px 6px 3px 6px !important; overflow: visible; text-align: left; font-size: 12.5px; line-height: 18px; }
+.ec-dense:not(#_) .fc-daygrid .ec-card:hover { transform: none; }
+.ec-dense:not(#_) .fc-daygrid .ec-card-head { display: inline !important; }
+.ec-dense:not(#_) .fc-daygrid .ec-card-title { display: inline !important; padding: 0 !important; margin: 0 !important; line-height: 18px !important; }
+.ec-dense:not(#_) .fc-daygrid .ec-card-type { display: inline-block !important; padding: 0 5px !important; margin-right: 4px; font-size: 11px !important; line-height: 16px !important; vertical-align: 0; }
+.ec-dense:not(#_) .fc-daygrid .ec-card-site { display: block !important; padding: 0 !important; margin: 0 !important; font-size: 12.5px; line-height: 18px; white-space: normal !important; overflow: visible !important; overflow-wrap: anywhere; }
+.ec-dense:not(#_) .fc-daygrid .ec-card-team { display: block !important; margin: 1px 0 0 !important; padding: 1px 0 0 !important; font-size: 12px !important; line-height: 17px !important; white-space: normal !important; }
+
+/* แถบกว้าง (งานหลายวัน): โครงการต่อท้ายป้ายประเภท · กว้างพอจริงๆ ทีมต่อในบรรทัดเดียวกันด้วย */
+@container (min-width: 260px) {
+  .ec-dense:not(#_) .fc-daygrid .ec-card-site { display: inline !important; }
+}
+@container (min-width: 430px) {
+  .ec-dense:not(#_) .fc-daygrid .ec-card-team { display: inline !important; margin-left: 12px !important; padding: 0 !important; border: 0 !important; line-height: 18px !important; }
+}
+
+/* ไอคอน: เลิกเป็นติ่งนอกการ์ด — อยู่มุมขวาบนในการ์ด */
+.ec-dense:not(#_) .fc-daygrid .ec-card-badges {
+  float: right; position: static !important; transform: none !important; height: 18px; margin: 0 0 0 2px !important; padding: 0 !important; gap: 3px;
+  background: transparent !important; border: 0 !important;
+}
+.ec-dense:not(#_) .fc-daygrid .ec-card-icon { font-size: 11px; }
+.ec-dense:not(#_) .fc-daygrid .ec-card-toggle { position: relative; width: 14px; height: 16px; }
+.ec-dense:not(#_) .fc-daygrid .ec-card-toggle::after { inset: -4px -6px -4px -3px !important; }
+
+.ec-dense:not(#_) .fc-daygrid .ec-card-group,
+.ec-dense:not(#_) .fc-daygrid .ec-card-grip,
+.ec-dense:not(#_) .fc-daygrid .ec-card-detail { display: none !important; }
+
+/* วันหยุด · วันลา: บรรทัดเดียว */
+.ec-dense:not(#_) .fc-daygrid .ec-card-head:not(:has(.ec-card-icon, .ec-card-toggle)) .ec-card-type { display: inline !important; padding: 0 !important; margin: 0; font-size: 12px !important; line-height: 18px !important; }
+.ec-dense:not(#_) .fc-daygrid .ec-leave { padding: 3px 6px !important; font-size: 12px !important; line-height: 18px !important; }
+
+/* ── ปุ่มเลือกขนาดการ์ด (ข้างปุ่ม "วันนี้") — เฉพาะจอคอม · มือถือมีแค่ปุ่มย่อ/ขยายทั้งหมดแบบเดิม ── */
+.ec-modern:not(#_) .fc .fc-toolbar .fc-dDense-button,
+.ec-modern:not(#_) .fc .fc-toolbar .fc-dNormal-button,
+.ec-modern:not(#_) .fc .fc-toolbar .fc-dFull-button { font-weight: 500; font-size: 13px !important; min-width: 0; height: 38px; padding: 0 13px !important; }
+.ec-modern:not(#_).ec-d-dense .fc .fc-dDense-button,
+.ec-modern:not(#_).ec-d-normal .fc .fc-dNormal-button,
+.ec-modern:not(#_).ec-d-full .fc .fc-dFull-button { background: var(--c-blue-soft) !important; border-color: var(--c-blue-line) !important; color: var(--c-blue-dark) !important; font-weight: 600; z-index: 1; }
+@media (max-width: 991px) {
+  .ec-modern:not(#_) .fc .fc-dDense-button, .ec-modern:not(#_) .fc .fc-dNormal-button, .ec-modern:not(#_) .fc .fc-dFull-button { display: none !important; }
+}
+
+/* ── ปุ่มไปแต่ละสัปดาห์ (ซ้ายของชื่อเดือน) — จอกว้างเท่านั้น ── */
+.ec-modern:not(#_) .fc .fc-toolbar > .fc-toolbar-chunk:first-child .fc-button { font-weight: 500; font-size: 13px !important; min-width: 0; height: 38px; padding: 0 11px !important; }
+.ec-modern:not(#_).ec-wk-0 .fc .fc-week0-button, .ec-modern:not(#_).ec-wk-1 .fc .fc-week1-button, .ec-modern:not(#_).ec-wk-2 .fc .fc-week2-button,
+.ec-modern:not(#_).ec-wk-3 .fc .fc-week3-button, .ec-modern:not(#_).ec-wk-4 .fc .fc-week4-button, .ec-modern:not(#_).ec-wk-5 .fc .fc-week5-button { color: var(--c-blue) !important; font-weight: 700 !important; }
+@media (max-width: 1100px) { .ec-modern:not(#_) .fc .fc-toolbar > .fc-toolbar-chunk:first-child { visibility: hidden; } }
+
+/* ── หัววัน (อาทิตย์–เสาร์) ค้างบนสุดตอนเลื่อน ──
+   🐛 เดิมตั้ง stickyHeaderDates ไว้แล้วแต่ไม่ค้าง: กรอบตารางใช้ overflow:hidden (ทำมุมโค้ง) ซึ่งสร้างกล่องเลื่อนของตัวเอง
+   → clip ตัดมุมได้เหมือนกันแต่ไม่สร้างกล่องเลื่อน หัววันจึงค้างตามหน้าเว็บได้จริง */
+@media (min-width: 769px) {
+  .ec-modern:not(#_) .fc .fc-scrollgrid { overflow: clip; }
+}
+
+/* ── ตัวกรองบนแถบเครื่องมือ (จอใหญ่) — ปุ่มกว้างตามข้อความ อยู่แถวเดียวกับช่องค้นหา ── */
+.ec-modern:not(#_) .event-toolbar-row > .ec-filter-chips { display: flex !important; flex: 0 1 auto !important; flex-wrap: wrap; order: 3 !important; width: auto; gap: 8px; align-items: center; }
+.ec-modern:not(#_) .event-toolbar-row > .tb-break { display: none !important; }
+.ec-modern:not(#_) .ec-filter-chips .event-filter-msel { width: auto; flex: 0 0 auto !important; min-width: 0; }

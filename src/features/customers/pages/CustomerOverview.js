@@ -32,6 +32,7 @@ import EventService from "@/shared/services/EventService";
 import CustomerService from "@/shared/services/CustomerService";
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
 import { groupEventsByContract, isRoundOverdue, contractStatusInfo, renewalMap, contractLifecycle } from "@/shared/utils/contractOverdue";
+import { contractValueParts } from "@/shared/utils/contractBundle";
 import { getFollowUpInfo } from "@/shared/utils/quotationTracking";
 import { buildAllJobs, lastActivityOf, recordFinder } from "../utils/customerJobs";
 import { customerFromRegistry } from "@/features/salesDocs/components/CustomerPicker";
@@ -187,7 +188,7 @@ export default function CustomerOverview() {
       contracts.forEach((c) => {
         const b = bucketOf({ company: c.company, site: c.site, customerId: (c.visits || []).find((v) => v.customerId)?.customerId });
         if (!b) return;
-        b.totalValue += Number(c.jobValue) || 0;
+        b.totalValue += contractValueParts(c)?.net || 0; // ก่อน VAT (สัญญาที่กรอกรวม VAT ถอด VAT ก่อน)
         if (c.isRealContract) {
           b.contracts.push(c);
           if (renewed.has(c.key)) { b.renewedKeys.add(c.key); (b.nextOf ||= new Map()).set(c.key, renewed.get(c.key)); }
@@ -325,7 +326,7 @@ export default function CustomerOverview() {
         ) : (
           <KpiRow columns={5}>
             <Kpi label="ลูกค้าทั้งหมด" value={`${totals.customers} ราย`} sub={`มีงานในระบบ ${totals.active} ราย`} onClick={() => setFilter("all")} active={filter === "all"} />
-            <Kpi label="มูลค่างานรวม" value={baht(totals.value)} sub="ตามมูลค่างาน/สัญญาที่บันทึก" />
+            <Kpi label="มูลค่างานรวม (ก่อน VAT)" value={baht(totals.value)} sub="ตามมูลค่างาน/สัญญาที่บันทึก" />
             <Kpi label="ต้องติดตาม" value={`${totals.attention} ราย`} sub={`งานค้าง ${totals.overdueJobs} · ใบเสนอราคา ${totals.quotations}`} alert={totals.attention > 0}
               onClick={() => setFilter("attention")} active={filter === "attention"} />
             <Kpi label="สัญญาหมดอายุ" value={`${totals.expired} ฉบับ`} sub={totals.expiring ? `ใกล้หมดอีก ${totals.expiring} ฉบับ` : "ไม่มีสัญญาใกล้หมด"} alert={totals.expired > 0}

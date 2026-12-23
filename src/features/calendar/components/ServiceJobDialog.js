@@ -5,8 +5,8 @@
  *    · "การจัดวางให้กระชับแบบนี้ มันดูเยอะและยาก" · "ดูไม่สวย")
  *    แบบเดียวกับหน้านัดของฝ่ายขาย (SalesAppointmentDialog):
  *    หัว (ไอคอน · ประเภท·ระบบ·ครั้งที่ + สถานะ · ชื่อหน้างาน · ลูกค้า/เลขงาน)
- *    → แผนที่หน้างาน → ขั้นตอนงาน (รับทราบ › ยืนยันนัด › เข้างาน …) + ปุ่มของขั้นนั้น
- *    → 2 คอลัมน์: ข้อมูลงาน (แถว ไอคอน·ป้าย·ค่า) | ไฟล์แนบ → เอกสารประจำงาน
+ *    → ขั้นตอนงาน (รับทราบ › ยืนยันนัด › เข้างาน …) + ปุ่มของขั้นนั้น
+ *    → 2 คอลัมน์: รายละเอียดงาน · อุปกรณ์ · ข้อมูลงาน | แผนที่ · เอกสารประจำงาน · ไฟล์แนบ
  *    ฟอร์มเต็มเดิม (ทุกช่อง · มูลค่า · สัญญา · สี ฯลฯ) เปิดจากปุ่ม "แก้ไข" / "ดูทั้งหมด" — ข้อมูลไม่หายสักช่อง
  */
 import { C, FS, FW } from "@/shared/theme";
@@ -15,10 +15,8 @@ import moment from "moment";
 import { Alert, Box, Button, CircularProgress, Dialog, IconButton, ListItemIcon, ListItemText, ListSubheader, Menu, MenuItem, Divider, Stack, Typography, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import {
-  CloseRounded as Close, EditRounded, NotesRounded, PlaceRounded,
-  PhoneRounded, GroupsRounded, PersonRounded, Inventory2Rounded, TagRounded, StickyNote2Rounded,
-  PhotoCameraRounded, ChevronRightRounded, FlagRounded, DescriptionRounded, AssignmentRounded, VisibilityRounded,
-  MoreHorizRounded, CalendarMonthRounded, CategoryRounded,
+  CloseRounded as Close, EditRounded, NotesRounded, Inventory2Rounded, TagRounded, PhotoCameraRounded,
+  ChevronRightRounded, AssignmentRounded, VisibilityRounded, MoreHorizRounded,
 } from "@mui/icons-material";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faHourglassHalf, faCheck, faClockRotateLeft, faCheckDouble, faWrench } from "@fortawesome/free-solid-svg-icons";
@@ -33,6 +31,7 @@ import { can, seesOperationBoard } from "@/shared/utils/roles";
 import { INK, MUTED, FAINT, LINE, SURFACE } from "@/shared/ui/PageKit";
 import SiteMapCard from "@/shared/ui/SiteMapCard";
 import SitePhotos from "@/shared/ui/SitePhotos";
+import InfoCard, { InfoRows } from "@/shared/ui/InfoCard";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import TelLink from "@/shared/components/TelLink";
 import CheckInOutPanel from "@/features/attendance/components/CheckInOutPanel";
@@ -48,35 +47,14 @@ const FOOT_BTN_SX = { textTransform: "none", fontWeight: FW.semi, borderRadius: 
 const STATUS_ICON = { "กำลังรอยืนยัน": faHourglassHalf, ยืนยันแล้ว: faCheck, กำลังดำเนินการ: faClockRotateLeft, ดำเนินการเสร็จสิ้น: faCheckDouble };
 const STATUS_COLOR = { "กำลังรอยืนยัน": C.amber, ยืนยันแล้ว: C.blue, กำลังดำเนินการ: C.purple, ดำเนินการเสร็จสิ้น: C.green };
 
-/** หัวข้อกลุ่มข้อมูล — แบบเดียวกับหน้านัดของฝ่ายขาย */
-const Section = ({ icon, title, right, children }) => (
-  <Box sx={{ mt: 2.25, display: "flex", flexDirection: "column", minWidth: 0 }}>
-    <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.9, minHeight: 28 }}>
-      <Box sx={{ display: "flex", color: MUTED, "& svg": { fontSize: 17 } }}>{icon}</Box>
-      <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{title}</Typography>
-      {right}
-    </Stack>
-    {children}
-  </Box>
-);
-
-/** แถวข้อมูล ไอคอน · ป้าย · ค่า */
-const InfoRow = ({ icon, label, children, tone }) => (
-  <Stack direction="row" spacing={1.25} alignItems="flex-start" sx={{ py: 1, borderTop: `1px solid ${LINE}`, "&:first-of-type": { borderTop: 0 } }}>
-    <Box sx={{ display: "flex", color: tone || FAINT, height: 22, alignItems: "center", "& svg": { fontSize: 17 } }}>{icon}</Box>
-    <Typography sx={{ width: 88, flexShrink: 0, fontSize: FS.sm, lineHeight: "22px", color: MUTED, fontWeight: FW.semi }}>{label}</Typography>
-    <Box sx={{ flex: 1, minWidth: 0, fontSize: FS.base, lineHeight: "22px", color: INK, fontWeight: FW.semi, overflowWrap: "anywhere" }}>{children}</Box>
-  </Stack>
-);
-
 /** ชื่อคน + รูปเล็ก ในแถวข้อมูล — ทุกแถวคนหน้าตาเดียวกัน */
-const PersonValue = ({ name, userId }) => (
+const PersonValue = ({ name, userId, emptyText = "ยังไม่ระบุ" }) => (
   name
     ? <Stack direction="row" alignItems="center" spacing={1} component="span" sx={{ minWidth: 0 }}>
         <UserAvatar name={name} userId={userId} size={22} />
         <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{name}</Box>
       </Stack>
-    : <Box component="span" sx={{ color: FAINT, fontWeight: FW.medium }}>ยังไม่ระบุ</Box>
+    : <Box component="span" sx={{ color: FAINT }}>{emptyText}</Box>
 );
 
 const THAI_DOW_FULL = ["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"];
@@ -108,6 +86,7 @@ const longDate = (e) => {
  */
 export default function ServiceJobDialog({ eventId, userData, canEdit = true, isAdminOrManager = false, onClose, onEdit, onOpenJob, onChanged, editing = null, reloadKey = 0, actions = {} }) {
   const fullScreen = useMediaQuery("(max-width:600px)");
+  const oneColumn = useMediaQuery("(max-width:899.95px)"); // มือถือ/แท็บเล็ตแนวตั้ง = คอลัมน์เดียว · แผนที่ขึ้นบนสุด
   const [moreEl, setMoreEl] = useState(null);
   const [ev, setEv] = useState(null);
   const [err, setErr] = useState("");
@@ -172,6 +151,8 @@ export default function ServiceJobDialog({ eventId, userData, canEdit = true, is
 
   const ref = ev ? [ev.intakeDocType, ev.intakeDocNo, ev.dispatchNo && `คำขอ ${ev.dispatchNo}`].filter(Boolean).join(" · ") : "";
 
+  const map = ev && (ev.site || ev.company) ? <SiteMapCard compact company={ev.company} site={ev.site} canEdit={isAdminOrManager} height={fullScreen ? 130 : 150} /> : null;
+
   return (
     // 🃏 ฟอร์มแก้ไขเปิดซ้อน: หน้านี้ถอยไปข้างหลัง (ย่อ + เลื่อนขึ้นนิด + หรี่) แบบการ์ดซ้อนกัน · ปิดฟอร์มแล้วกลับมาเต็มเหมือนเดิม
     //    disableEnforceFocus ตอนมีฟอร์มซ้อน — ไม่งั้น MUI ดึงโฟกัสกลับมาที่หน้านี้ พิมพ์ในฟอร์มด้านบนไม่ได้
@@ -230,14 +211,11 @@ export default function ServiceJobDialog({ eventId, userData, canEdit = true, is
           <Box sx={{ py: 6, display: "flex", justifyContent: "center" }}><CircularProgress size={28} /></Box>
         ) : (
           <>
-            {(ev.site || ev.company) && (
-              <Box sx={{ mb: 2 }}>
-                <SiteMapCard compact company={ev.company} site={ev.site} canEdit={isAdminOrManager} height={fullScreen ? 112 : 160} />
-              </Box>
-            )}
+            {/* 📱 (ผู้ใช้: "หน้ามือถือ ให้วางแมพไว้ข้างบน ให้ดูง่าย") */}
+            {oneColumn && map && <Box sx={{ mb: 1.5 }}>{map}</Box>}
 
             {/* ขั้นตอนงาน + ปุ่มของขั้นนั้น (รับทราบ / เข้างาน / ออกงาน …) — ตัวเดียวกับหน้างานของฉัน */}
-            <CheckInOutPanel compact event={evForPanel} user={userData} sx={{ mt: 0 }}
+            <CheckInOutPanel compact event={evForPanel} user={userData} sx={{ mt: 0, bgcolor: C.white, borderRadius: 3 }}
               docsComplete={JOB_DOC_TYPES.every((t) => isDocComplete(ev, t.key))}
               onChanged={changed}
               onPatched={(events) => {
@@ -246,99 +224,67 @@ export default function ServiceJobDialog({ eventId, userData, canEdit = true, is
                 if (mine) setEv((cur) => ({ ...cur, ...mine }));
               }} />
 
-            {/* ✅ (17 ธ.ค. 2569 ผู้ใช้: "ให้รายละเอียดวางและอ่านง่ายกว่านี้" · "ดูสับสนกับหัวข้ออุปกรณ์ต้องเตรียม")
-                 ซ้าย = สิ่งที่ต้องทำ (รายละเอียดงาน → อุปกรณ์ที่ต้องเตรียม แยกกล่อง/หัวข้อชัดเจน)
-                 ขวา  = ข้อมูลงาน (ใคร · เมื่อไร · ที่ไหน · ติดต่อใคร) → ไฟล์แนบ
-                 มือถือเรียงลงมาตามลำดับนี้ — เปิดมาเห็นรายละเอียดงานก่อน */}
-            <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) minmax(0,1fr)" }, columnGap: 3, alignItems: "start" }}>
-              <Box sx={{ minWidth: 0 }}>
-                {/* ── รายละเอียดงาน ── */}
-                <Section icon={<NotesRounded />} title="รายละเอียดงาน">
-                  <Box sx={{ px: 2, py: 1.75, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
-                    <Typography sx={{ fontSize: FS.md, color: ev.description ? INK : FAINT, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.85 }}>
-                      {ev.description || "ยังไม่ได้ระบุรายละเอียดงาน"}
-                    </Typography>
-                  </Box>
-                </Section>
+            {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "หน้านี้ยังดูรกๆ จัดวางไม่ลงตัว") เดิมแผนที่เต็มแถวบนสุด · คอลัมน์ซ้ายมีแค่รายละเอียดงาน (ว่างครึ่งจอ)
+                 · หัวข้ออยู่นอกกล่องแล้วซ้ำในกล่อง → กล่องแบบเดียวกันหมด (หัวข้อในกล่อง) สองฝั่งสูงใกล้กัน เห็นครบไม่ต้องเลื่อน
+                 ซ้าย = งานอะไร เมื่อไร ใคร ติดต่อใคร · ขวา = ที่ไหน (แผนที่) · เอกสาร · ไฟล์แนบ — มือถือเรียงลงมาตามลำดับนี้ (แผนที่ขึ้นบนสุด) */}
+            <Box sx={{ mt: 1.5, display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", md: "minmax(0,1.15fr) minmax(0,1fr)" }, gap: 1.5, alignItems: "start" }}>
+              <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+                <InfoCard tone={C.amber} icon={<NotesRounded />} title="รายละเอียดงาน" empty={ev.description ? "" : "ยังไม่ได้ระบุ"}>
+                  <Typography sx={{ fontSize: FS.md, color: INK, whiteSpace: "pre-wrap", overflowWrap: "anywhere", lineHeight: 1.75 }}>{ev.description}</Typography>
+                </InfoCard>
 
-                {/* ── อุปกรณ์ / อะไหล่ที่ต้องเตรียม (กล่องของตัวเอง · 1 รายการ 1 แถว มีลำดับ) ── */}
+                {/* อุปกรณ์ / อะไหล่ที่ต้องเตรียม (1 รายการ 1 แถว มีลำดับ) */}
                 {equipment.length > 0 && (
-                  <Section icon={<Inventory2Rounded />} title="อุปกรณ์ / อะไหล่ที่ต้องเตรียม"
-                    right={<Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: MUTED }}>{equipment.length} รายการ</Typography>}>
-                    <Box sx={{ borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, overflow: "hidden" }}>
-                      {equipment.map((x, i) => (
-                        <Stack key={i} direction="row" spacing={1.25} alignItems="flex-start"
-                          sx={{ px: 2, py: 1, borderTop: i ? `1px solid ${LINE}` : 0 }}>
-                          <Box sx={{ width: 22, height: 22, mt: "1px", flexShrink: 0, borderRadius: "50%", bgcolor: SURFACE, color: MUTED,
-                            fontSize: FS.xs, fontWeight: FW.bold, display: "flex", alignItems: "center", justifyContent: "center" }}>{i + 1}</Box>
-                          <Typography sx={{ fontSize: FS.md, color: INK, lineHeight: 1.6, overflowWrap: "anywhere" }}>{x}</Typography>
-                        </Stack>
-                      ))}
-                    </Box>
-                  </Section>
+                  <InfoCard tone={C.cyan} icon={<Inventory2Rounded />} title="อุปกรณ์ / อะไหล่ที่ต้องเตรียม"
+                    right={<Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: MUTED }}>{equipment.length} รายการ</Typography>}>
+                    {equipment.map((x, i) => (
+                      <Stack key={i} direction="row" spacing={1} alignItems="baseline" sx={{ py: 0.35 }}>
+                        <Typography sx={{ width: 20, flexShrink: 0, fontSize: FS.sm, color: MUTED, fontVariantNumeric: "tabular-nums" }}>{i + 1}.</Typography>
+                        <Typography sx={{ fontSize: FS.md, color: INK, lineHeight: 1.6, overflowWrap: "anywhere" }}>{x}</Typography>
+                      </Stack>
+                    ))}
+                  </InfoCard>
                 )}
-              </Box>
 
-              <Box sx={{ minWidth: 0 }}>
-                {/* ── ข้อมูลงาน ── */}
-                <Section icon={<AssignmentRounded />} title="ข้อมูลงาน">
-                  {/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ตรงข้อมูลงานทำไมดูจัดวางแปลกๆ ไม่ลงตัว" + ส่งรูปหน้านัดฝ่ายขายเป็นตัวอย่าง)
-                      แบบเดียวกับกล่อง "ข้อมูลนัดหมาย" ฝ่ายขาย: ผู้รับผิดชอบเป็นหัวกล่อง → แถว ไอคอน · ป้าย · ค่า เรียงต่อกันครบ
-                      รูปแบบงานเป็นแถวของตัวเอง (เดิมลอยขวาหัวกล่อง ดูไม่ลงตัว) · หัวหน้าทีมมีรูปเล็ก */}
-                  <Box sx={{ borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, overflow: "hidden" }}>
-                    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: 1.5, py: 1.1, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>
-                      <UserAvatar name={ev.responsiblePerson || "?"} userId={ev.responsiblePersonId} size={38} />
-                      <Box sx={{ minWidth: 0 }}>
-                        <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: MUTED }}>ผู้รับผิดชอบงาน</Typography>
-                        <Typography noWrap sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: ev.responsiblePerson ? INK : FAINT }}>{ev.responsiblePerson || "ยังไม่ได้มอบหมาย"}</Typography>
-                      </Box>
-                    </Stack>
-                    <Box sx={{ px: 1.5 }}>
-                      <InfoRow icon={<CalendarMonthRounded />} label="วัน-เวลา">{longDate(ev)}</InfoRow>
-                      <InfoRow icon={<PersonRounded />} label="หัวหน้าทีม"><PersonValue name={ev.team} /></InfoRow>
-                      {team.length > 0 && <InfoRow icon={<GroupsRounded />} label="ลูกทีม">{team.join(", ")}</InfoRow>}
-                      {cls && <InfoRow icon={<CategoryRounded />} label="รูปแบบงาน">{cls.label}</InfoRow>}
-                      {/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ไม่ซ้ำซ้อน") วันเข้างาน · ชื่อหน้างาน · ลูกค้า อยู่บนหัวแล้ว — ที่นี่เหลือ "ใคร · ติดต่อใคร · อ้างอิง"
-                          ที่อยู่ (อำเภอ/จังหวัด) แสดงเมื่อมีข้อมูลเพิ่มจากชื่อหน้างาน */}
-                      {(ev.city || ev.province) && <InfoRow icon={<PlaceRounded />} label="ที่อยู่">{[ev.city, ev.province].filter(Boolean).join(" · ")}</InfoRow>}
-                      {(ev.contactName || ev.contactTel) && (
-                        <InfoRow icon={<PhoneRounded />} label="ผู้ติดต่อ">
-                          <Stack direction="row" gap={1} alignItems="center" flexWrap="wrap" component="span">
-                            {ev.contactName && <span>{ev.contactName}</span>}
-                            {ev.contactTel && <TelLink tel={ev.contactTel} />}
-                          </Stack>
-                        </InfoRow>
-                      )}
-                      {ev.dueDate && <InfoRow icon={<FlagRounded />} label="กำหนดเสร็จ">{formatThai(moment(ev.dueDate).utcOffset(7), "D MMM YYYY")}</InfoRow>}
-                      {(ev.docNo || ref) && <InfoRow icon={<TagRounded />} label="อ้างอิง">{[ev.docNo, ref].filter(Boolean).join(" · ")}</InfoRow>}
-                      {ev.remark && <InfoRow icon={<StickyNote2Rounded />} label="หมายเหตุ"><Box component="span" sx={{ whiteSpace: "pre-wrap" }}>{ev.remark}</Box></InfoRow>}
-                    </Box>
-                  </Box>
-                </Section>
+                <InfoCard tone={C.blue} icon={<AssignmentRounded />} title="ข้อมูลงาน">
+                  <InfoRows rows={[
+                    ["วัน-เวลา", longDate(ev)],
+                    ["ผู้รับผิดชอบ", <PersonValue key="r" name={ev.responsiblePerson} userId={ev.responsiblePersonId} emptyText="ยังไม่ได้มอบหมาย" />],
+                    ["หัวหน้าทีม", <PersonValue key="t" name={ev.team} userId={ev.resPerson} />],
+                    ["ลูกทีม", team.length > 0 && (
+                      <Stack key="m" direction="row" useFlexGap flexWrap="wrap" sx={{ columnGap: 1.5, rowGap: 0.5 }}>{team.map((n) => <PersonValue key={n} name={n} />)}</Stack>
+                    )],
+                    ["ผู้ติดต่อ", (ev.contactName || ev.contactTel) && (
+                      <Stack key="c" direction="row" gap={1} alignItems="center" flexWrap="wrap" component="span">
+                        {ev.contactName && <span>{ev.contactName}</span>}
+                        {ev.contactTel && <TelLink tel={ev.contactTel} />}
+                      </Stack>
+                    )],
+                    ["ที่อยู่", [ev.city, ev.province].filter(Boolean).join(" · ")],
+                    ["รูปแบบงาน", cls?.label],
+                    ["กำหนดเสร็จ", ev.dueDate && formatThai(moment(ev.dueDate).utcOffset(7), "D MMM YYYY")],
+                    ["อ้างอิง", [ev.docNo, ref].filter(Boolean).join(" · ")],
+                    ["หมายเหตุ", ev.remark && <Box key="n" component="span" sx={{ whiteSpace: "pre-wrap" }}>{ev.remark}</Box>],
+                  ]} />
+                </InfoCard>
+              </Stack>
 
-                {/* ── ไฟล์แนบ ── 🔁 (17 ธ.ค. 2569 ผู้ใช้: "รูปและไฟล์หน้างาน ใช้คำให้สอดคล้องกว่านี้") ใช้คำเดียวกับทั้งแอป "ไฟล์แนบ"
-                     (SitePhotos · หน้าการดำเนินงาน) + จำนวนต่อท้ายหัวข้อแบบหน้านัดฝ่ายขาย "รูปหน้างาน · 2 รูป" */}
-                <Section icon={<PhotoCameraRounded />} title={`ไฟล์แนบ${files.length ? ` · ${files.length} ไฟล์` : ""}`}>
-                  <Box sx={{ p: 1.25, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
-                    {files.length || canPhotos ? (
-                      <SitePhotos bare event={evForPanel} canEdit={canPhotos} onChange={changed} sx={{ mt: 0, p: 0, border: 0, bgcolor: "transparent" }} />
-                    ) : (
-                      <Typography sx={{ py: 3, textAlign: "center", fontSize: FS.base, color: FAINT }}>ยังไม่มีไฟล์แนบ</Typography>
-                    )}
-                    <Typography sx={{ mt: 1, fontSize: FS.xs, color: MUTED }}>รูปหน้างาน · PO · ไฟล์อ้างอิง — ไม่ใช่เอกสารประจำงาน</Typography>
-                  </Box>
-                </Section>
-              </Box>
+              <Stack spacing={1.5} sx={{ minWidth: 0 }}>
+                {!oneColumn && map}
+
+                {/* เอกสารประจำงาน (ถึงขั้นเอกสารแล้วเท่านั้น) */}
+                {docsUnlocked(ev) && (
+                  <Suspense fallback={<Box sx={{ height: 150, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }} />}>
+                    <EditEventDocs card event={evForPanel} currentUser={userData} onChanged={changed} />
+                  </Suspense>
+                )}
+
+                <InfoCard tone={C.purple} icon={<PhotoCameraRounded />} title="ไฟล์แนบ" empty={files.length || canPhotos ? "" : "ยังไม่มีไฟล์"}
+                  right={<Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: MUTED }}>{files.length ? `${files.length} ไฟล์` : "รูปหน้างาน · PO · ไฟล์อ้างอิง"}</Typography>}>
+                  <SitePhotos bare event={evForPanel} canEdit={canPhotos} onChange={changed} sx={{ mt: 0, p: 0, border: 0, bgcolor: "transparent" }} />
+                </InfoCard>
+              </Stack>
             </Box>
-
-            {/* ── เอกสารประจำงาน (ถึงขั้นเอกสารแล้วเท่านั้น) ── */}
-            {docsUnlocked(ev) && (
-              <Section icon={<DescriptionRounded />} title="เอกสารประจำงาน">
-                <Suspense fallback={<CircularProgress size={20} />}>
-                  <EditEventDocs event={evForPanel} currentUser={userData} onChanged={changed} />
-                </Suspense>
-              </Section>
-            )}
           </>
         )}
       </Box>

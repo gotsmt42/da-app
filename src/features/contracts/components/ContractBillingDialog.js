@@ -122,7 +122,7 @@ export default function ContractBillingDialog({ open, contract: c, total, onClos
               { l: "มูลค่าสัญญา", v: Number(c.jobValue) > 0 ? money(c.jobValue) : "ยังไม่ระบุ", s: c.jobValueVatIncluded === true ? "รวม VAT แล้ว" : c.jobValueVatIncluded === false ? "ก่อน VAT" : "ยังไม่ระบุ VAT" },
               { l: "ต่องวด", v: rounds[0]?.amount != null ? money(rounds[0].amount) : "-", s: `${count} งวด` },
               { l: "วางบิลแล้ว", v: `${billed.length}/${count} งวด`, s: billed.length === count && count ? "ครบทุกงวด" : `เหลือ ${count - billed.length} งวด` },
-              { l: "ค้างรับ (กล่องวางบิล)", v: money(outstanding), s: outstanding > 0 ? "ยังเก็บเงินไม่ครบ" : "ไม่มีค้าง", alert: outstanding > 0 },
+              { l: "ค้างรับ (ก่อน VAT)", v: money(outstanding), s: outstanding > 0 ? "ยังเก็บเงินไม่ครบ" : "ไม่มีค้าง", alert: outstanding > 0 },
             ].map((k) => (
               <Box key={k.l} sx={{ p: 1.25, borderRadius: 2, border: `1px solid ${C.line}`, bgcolor: C.white, minWidth: 0 }}>
                 <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, fontWeight: FW.semi }}>{k.l}</Typography>

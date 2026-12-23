@@ -3,6 +3,7 @@ import { saveAs } from "file-saver";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { excelDate, XL_DATE, XL_DATETIME } from "@/shared/utils/excelDate";
+import { jobTotalKey, jobTotalNet } from "@/shared/utils/workValue";
 
 /**
  * calendarExcelExport.js — ส่งออกตารางงานช่าง / ตารางนัดหมายฝ่ายขาย เป็นไฟล์ Excel (.xlsx)
@@ -97,7 +98,7 @@ const SERVICE_COLS = [
   { key: "responsiblePerson", header: "ผู้รับผิดชอบ", width: 16, group: "ผู้เกี่ยวข้อง" },
   { key: "contactName", header: "ผู้ติดต่อหน้างาน", width: 16, group: "ผู้ติดต่อ" },
   { key: "contactTel", header: "เบอร์โทร", width: 14, group: "ผู้ติดต่อ" },
-  { key: "jobValue", header: "มูลค่างาน", width: 14, group: "มูลค่า", align: "right", numFmt: MONEY_FMT, sum: true },
+  { key: "jobValue", header: "มูลค่างาน ก่อน VAT (นับสัญญา/งานละครั้ง)", width: 18, group: "มูลค่า", align: "right", numFmt: MONEY_FMT, sum: true },
 ];
 const SALES_COLS = [
   { key: "startDate", header: "วันที่นัด", width: 12, group: "วันเวลา", align: "center", numFmt: DATE_FMT },
@@ -268,7 +269,17 @@ export async function exportCalendarEventsToExcel({ rows, mode = "service", meta
   const title = meta.title || theme.title;
   const cols = mode === "sales" ? SALES_COLS : SERVICE_COLS;
   const data = (rows || []).filter((ev) => !ev?.extendedProps?.isHoliday && !ev?.isHoliday);
-  const rowsInfo = data.map((ev) => (mode === "sales" ? salesValues(ev) : serviceValues(ev, { classifyJob, getApprovalState, formatRoundLabel })));
+  /* 🐛 (23 ธ.ค. 2569 ผู้ใช้: "ตรวจสอบยอด … โดยเฉพาะเรื่องเงิน ให้ละเอียด") มูลค่าสัญญาติดอยู่กับงานทุกครั้ง
+     เดิมสัญญา 4 ครั้ง = บวกมูลค่าทั้งสัญญา 4 รอบ · งานหลายช่วงวันก็บวกซ้ำ → แสดงที่แถวแรกของสัญญา/งานแถวเดียว และเป็นยอดก่อน VAT */
+  const countedValue = new Set();
+  const valueOnce = (info, ev) => {
+    if (info.values.jobValue === "") return info;
+    const key = jobTotalKey(ev, ev.jobGroupId ? `g:${ev.jobGroupId}` : `e:${ev._id || ev.id}`);
+    const first = !countedValue.has(key);
+    countedValue.add(key);
+    return { ...info, values: { ...info.values, jobValue: first ? jobTotalNet([ev]) : "" } };
+  };
+  const rowsInfo = data.map((ev) => valueOnce(mode === "sales" ? salesValues(ev) : serviceValues(ev, { classifyJob, getApprovalState, formatRoundLabel }), ev));
 
   const wb = new ExcelJS.Workbook();
   wb.creator = "TidTam";

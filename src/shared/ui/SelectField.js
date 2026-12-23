@@ -1,7 +1,10 @@
 import { C, FS, FW } from "@/shared/theme";
-import { Children, Fragment, isValidElement, useRef, useState } from "react";
-import { ListSubheader, MenuItem, TextField } from "@mui/material";
+import { Children, Fragment, isValidElement, useContext, useRef, useState } from "react";
+import { Box, ListSubheader, MenuItem, TextField } from "@mui/material";
 import { alpha } from "@mui/material/styles";
+import FilterSelect from "./FilterSelect";
+import UserAvatar from "./UserAvatar";
+import { allOptionOf, FilterContext, filterIconOf, optionsFromChildren } from "./filterContext";
 
 /**
  * ช่องเลือก (select) แบบเมนูสวยๆ ของ MUI — ใช้แทน <TextField select SelectProps={{ native: true }}>
@@ -13,6 +16,8 @@ import { alpha } from "@mui/material/styles";
  * ⚠️ ค่าที่ได้จาก onChange เป็น "สตริง" เสมอเหมือน native (ค่าตัวเลข เช่น ปี จะเป็น "2026") — โค้ดเดิมที่เขียนไว้
  *    รองรับ native อยู่แล้วจึงทำงานเหมือนเดิมทุกอย่าง
  *
+ * @param people  รายชื่อคน → รูปโปรไฟล์จริงหน้าชื่อ (ค่าว่าง/"all" ไม่มีรูป) · value เป็นรหัสหรือชื่อก็ได้
+ *
  * โหมดแก้ไขในตาราง (inline): ส่ง autoOpen + onMenuClose
  *    เมนูเปิดทันทีที่โผล่ · เลือกแล้ว onChange ทำงาน (จุดเรียกใช้บันทึกเอง) · ปิดเมนูโดยไม่ได้เลือก → onMenuClose
  *    ⚠️ ห้ามใช้ onBlur บันทึกในโหมดนี้ — เปิดเมนูแล้วช่องเสียโฟกัสทันที จะบันทึกค่าเดิมทิ้งก่อนได้เลือก
@@ -20,7 +25,7 @@ import { alpha } from "@mui/material/styles";
 // ✅ น้ำเงินหลักของแอป (ผู้ใช้ไม่เอาสีเข้ม/แดงทั้งหน้า — ดู ACCENT ใน PageKit)
 const ACCENT = C.blue;
 
-const toItems = (children) => {
+const toItems = (children, people) => {
   const out = [];
   const walk = (nodes) => {
     Children.forEach(nodes, (node) => {
@@ -35,7 +40,12 @@ const toItems = (children) => {
         const value = node.props.value === undefined ? "" : String(node.props.value);
         out.push(
           <MenuItem key={`o-${value}-${out.length}`} value={value} disabled={node.props.disabled}>
-            {node.props.children}
+            {people && value && value !== "all" ? (
+              <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1, minWidth: 0, verticalAlign: "middle" }}>
+                <UserAvatar name={String([].concat(node.props.children).join(""))} userId={value} size={22} />
+                <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>{node.props.children}</Box>
+              </Box>
+            ) : node.props.children}
           </MenuItem>,
         );
       }
@@ -45,7 +55,7 @@ const toItems = (children) => {
   return out;
 };
 
-export default function SelectField({ children, SelectProps = {}, InputLabelProps, autoOpen = false, onMenuClose, onChange, value, size = "small", sx, ...props }) {
+function BaseSelect({ children, SelectProps = {}, InputLabelProps, autoOpen = false, onMenuClose, onChange, value, size = "small", sx, people = false, ...props }) {
   const [open, setOpen] = useState(Boolean(autoOpen));
   const pickedRef = useRef(false);
   /**
@@ -112,11 +122,27 @@ export default function SelectField({ children, SelectProps = {}, InputLabelProp
       {...props}
       ref={rootRef}
     >
-      {toItems(children)}
+      {toItems(children, people)}
     </TextField>
   );
 }
 
+/** ช่องเดียวกันเมื่ออยู่ในแถบตัวกรอง (ดู filterContext) */
+function FilterFace({ mode, children, label, value, onChange, disabled, sx, people = false, filterLabel, "aria-label": aria }) {
+  const list = optionsFromChildren(children);
+  const all = allOptionOf(list);
+  const name = filterLabel || label || aria || all?.label || "ตัวกรอง";
+  return (
+    <FilterSelect block={mode === "block"} label={name} icon={filterIconOf(name)} value={value} disabled={disabled} fixed={!all}
+      allValue={all?.value ?? ""} allLabel={all?.label} allCount={all?.count} onChange={(v) => onChange?.({ target: { value: v } })}
+      options={list.filter((o) => o !== all).map((o) => (people ? { ...o, person: true } : o))} sx={sx?.display ? { display: sx.display } : undefined} />
+  );
+}
+
+export default function SelectField({ filterLabel, ...props }) {
+  const mode = useContext(FilterContext);
+  return mode && !props.autoOpen ? <FilterFace mode={mode} filterLabel={filterLabel} {...props} /> : <BaseSelect {...props} />;
+}
 
 /**
  * สไตล์ชุดเดียวกับ SelectField สำหรับ <TextField select> ที่ใช้ <MenuItem> เป็นลูกอยู่แล้ว (เช่นมีจุดสีหน้าตัวเลือก)

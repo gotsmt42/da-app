@@ -28,7 +28,7 @@ import { CloseRounded as Close, PrintRounded as Print, ShareRounded as Share, Do
 
 import EmailDocumentDialog from "@/shared/components/EmailDocumentDialog";
 import {
-  renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, isInAppBrowser,
+  renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, needsScreenWeight, isInAppBrowser,
 } from "@/shared/utils/pdfRaster";
 import PdfPagesView, { PDF_VIEW_BG } from "@/shared/components/PdfPagesView";
 import PdfActionBar from "@/shared/components/PdfActionBar";
@@ -63,7 +63,10 @@ const loadPrintable = async (id) => {
 export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose }) {
   const isMobile = useMediaQuery("(max-width:600px)");
   // ตัดสินครั้งเดียวต่อการเปิดหน้า — ชนิดเครื่องไม่เปลี่ยนระหว่างใช้งาน
-  const imageMode = useMemo(() => prefersImagePrint(), []);
+  const imagePrint = useMemo(() => prefersImagePrint(), []);
+  /* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "พวกเอกสารต่างๆ ให้เหมือนกันกับของสัญญา ให้สมบูรณ์") ทุกจอเห็นเป็นหน้ากระดาษ ตัวหนังสือหนาเท่า Word เหมือนสัญญา
+     จอคอมพิมพ์หลายใบ (เกิน 20) = โปรแกรมอ่าน PDF ของเบราว์เซอร์ตามเดิม — วาดภาพหลายสิบแผ่นช้าและกินหน่วยความจำ */
+  const imageMode = imagePrint || (bulk?.docs || []).length <= 20;
   const [pdf, setPdf] = useState(null);
   const [pages, setPages] = useState(null);
   // ✅ (25 ต.ค. 2569 "แก้อาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") หน้าที่วาดเสร็จแล้วแสดงทันทีทีละหน้า — ปุ่มพิมพ์ยังรอ pages (ครบ + เตรียมพิมพ์แล้ว)
@@ -180,11 +183,11 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
 
       if (!imageMode) return;
       try {
-        const imgs = await renderPdfToImages(out.blob, { startDelay: 260, isCancelled: () => !alive, onLayout: setLayout, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
+        const imgs = await renderPdfToImages(out.blob, { thickenRegular: needsScreenWeight(), startDelay: 260, isCancelled: () => !alive, onLayout: setLayout, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
         owned.pages = imgs;
         if (!alive) { revokePageImages(imgs); return; }
-        const printer = await preparePagePrint(imgs, { title: out.safeName });
-        if (!alive) { printer.dispose(); return; }
+        const printer = imagePrint ? await preparePagePrint(imgs, { title: out.safeName }) : null;
+        if (!alive) { printer?.dispose(); return; }
         owned.printer = printer;
         printerRef.current = printer;
         // ⚠️ ปล่อยภาพให้หน้าจอ "หลัง" เตรียมหน้าพิมพ์เสร็จ — ปุ่มพิมพ์เปิดใช้ตาม pages ถ้าปล่อยก่อน
@@ -207,13 +210,13 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
       if (owned.url) URL.revokeObjectURL(owned.url);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- สร้างใหม่เมื่อเปิดหรือใบ/สถานะเปลี่ยนเท่านั้น (ดู jobKey)
-  }, [open, jobKey, imageMode]);
+  }, [open, jobKey, imageMode, imagePrint]);
 
   const openTab = () => { if (pdf?.url) window.open(pdf.url, "_blank"); };
 
   const handlePrint = () => {
     if (!pdf?.url) return;
-    if (imageMode) {
+    if (imagePrint) {
       if (isInAppBrowser()) setNotice(IN_APP_NOTICE);
       if (printerRef.current) {
         printerRef.current.print();
@@ -251,8 +254,8 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
   };
 
   if (!expense && !blank && !bulk) return null;
-  const printReady = imageMode ? Boolean(pages) || rasterFailed : Boolean(pdf);
-  const preparing = Boolean(pdf) && imageMode && !pages && !rasterFailed;
+  const printReady = imagePrint ? Boolean(pages) || rasterFailed : Boolean(pdf);
+  const preparing = Boolean(pdf) && imagePrint && !pages && !rasterFailed;
 
   const headTitle = bulk ? `พิมพ์หลายใบ · ${(bulk.docs || []).length} ใบ` : blank ? `${blankName}เปล่า · กรอกด้วยลายมือ` : expense.docNo;
   const headSub = bulk
@@ -298,7 +301,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
           </Alert>
         )}
         {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{notice}</Alert>}
-        {rasterFailed && !notice && (
+        {rasterFailed && imagePrint && !notice && (
           <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>
             แสดงตัวอย่างในเครื่องนี้ไม่ได้ — ไฟล์พร้อมแล้ว กดดาวน์โหลด/แชร์ หรือพิมพ์ (จะเปิดในแท็บใหม่) ได้ตามปกติ
           </Alert>
@@ -306,9 +309,9 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
         <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
           {imageMode && (pages || shown)?.length ? (
             // ✅ มือถือ: แสดงภาพหน้าเอกสาร (iframe PDF เป็นหน้าว่างบน Android) — ซูมด้วยนิ้วได้ตามปกติ
-            <PdfPagesView pages={pages || shown} layout={layout} footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : "กำลังเปิดหน้าถัดไป…"}
+            <PdfPagesView pages={pages || shown} layout={layout} footer={pages ? `${pages.length} หน้า · ${isMobile ? "ถ่างนิ้ว/แตะสองครั้งเพื่อซูม" : "ปุ่ม + / − หรือดับเบิลคลิกเพื่อซูม"}` : "กำลังเปิดหน้าถัดไป…"}
               sx={{ position: "absolute", inset: 0, height: "auto" }} />
-          ) : !imageMode && pdf?.url ? (
+          ) : (!imageMode || (rasterFailed && !imagePrint)) && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !error && !rasterFailed && (
             <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: TEXT_SUB }} spacing={1.5}>
@@ -322,7 +325,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
           )}
         </Box>
         {/* iframe ซ่อนสำหรับสั่งพิมพ์บนจอคอม — แยกจากตัวแสดงตัวอย่าง ไม่งั้นการเปลี่ยน src จะทำให้ตัวอย่างกระพริบ */}
-        {!imageMode && (
+        {!imagePrint && (
           <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />
         )}
       </DialogContent>

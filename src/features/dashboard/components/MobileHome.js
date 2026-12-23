@@ -186,6 +186,19 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
     if (left < box.scrollLeft + 8) box.scrollTo({ left: Math.max(0, left - 16), behavior: "smooth" });
     else if (right > box.scrollLeft + box.clientWidth - 8) box.scrollTo({ left: right - box.clientWidth + 16, behavior: "smooth" });
   }, [curKey]);
+  // แถบ "ต้องดำเนินการ" — ขอบจางฝั่งที่ยังมีการ์ดซ่อนอยู่ (เลื่อนสุดแล้วไม่จาง)
+  const todoRef = useRef(null);
+  const [todoEdge, setTodoEdge] = useState({ left: false, right: false });
+  const syncTodoEdge = () => {
+    const b = todoRef.current; if (!b) return;
+    const left = b.scrollLeft > 4; const right = b.scrollLeft + b.clientWidth < b.scrollWidth - 4;
+    setTodoEdge((e) => (e.left === left && e.right === right ? e : { left, right }));
+  };
+  useEffect(() => {
+    syncTodoEdge();
+    window.addEventListener("resize", syncTodoEdge);
+    return () => window.removeEventListener("resize", syncTodoEdge);
+  }, [todo.length]); // eslint-disable-line react-hooks/exhaustive-deps
   const curItems = curGroup ? curGroup.items.slice().sort((x, y) => (countOf(y) > 0) - (countOf(x) > 0)) : [];
 
   const g = greetingOf(new Date().getHours());
@@ -257,6 +270,7 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
       {todayCard && <div className="mh-today">{todayCard}</div>}
 
       {/* ── ต้องดำเนินการ — 🔁 (1 พ.ย. 2569 ผู้ใช้: "ย้ายมาแทรกด้านบนให้ดูง่ายชัดเจน") ใต้งานของฉัน ก่อนปุ่มหลัก ── */}
+      {/* (23 ธ.ค. 2569 ลองเป็นช่องเล็ก 2 คอลัมน์แล้ว → ผู้ใช้: "ต้องดำเนินการหน้าแรก ให้เป็นรูปแบบเดิม") การ์ดเลื่อนข้าง ใบถัดไปจางที่ขอบ */}
       {todo.length > 0 && (
         <>
           <section className="mh-sec">
@@ -265,11 +279,11 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
               <span className="mh-sec-pill">{todo.length} เรื่อง</span>
               {/* ✅ (10 ธ.ค. 2569) ทางเข้าศูนย์งาน "สิ่งที่ต้องทำ" (รวมรอคุณ · ติดตาม · รอคนอื่น) + ป้าย New ของรุ่นนี้ */}
               <Link to={DEST.tasks.href} className="mh-sec-link">
-                ดูทั้งหมด{isNew({ key: "tasks", ...DEST.tasks }) && <span className="nav-new">New</span>}
+                ทั้งหมด{isNew({ key: "tasks", ...DEST.tasks }) && <span className="nav-new">New</span>}
                 <ChevronRightRounded sx={{ fontSize: 18 }} aria-hidden="true" />
               </Link>
             </div>
-            <div className="mh-todo" role="list">
+            <div className={`mh-todo${todoEdge.left ? " fade-l" : ""}${todoEdge.right ? " fade-r" : ""}`} role="list" ref={todoRef} onScroll={syncTodoEdge}>
               {todo.map((it) => {
                 const Icon = iconOf(it);
                 const n = countOf(it);
@@ -321,7 +335,6 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
           </div>
           </div>
           <section className="mh-qgroup" role="tabpanel" aria-label={curGroup.title}>
-            <h2 className="mh-qlabel">{curGroup.title}</h2>
             <div className="mh-qgrid">
               {curItems.map((it) => <MenuIcon key={it.key} it={it} n={countOf(it)} />)}
             </div>
@@ -329,7 +342,6 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
         </nav>
       )}
 
-      <div className="mh-band mh-band--end" aria-hidden="true" />
     </div>
   );
 }

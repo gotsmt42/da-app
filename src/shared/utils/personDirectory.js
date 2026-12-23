@@ -81,6 +81,14 @@ export function slotIsMe(id, name, me) {
   return !isSharedName(myF);
 }
 
+/**
+ * งานนี้อยู่ในความรับผิดชอบของฉันไหม — มอบหมายผู้รับผิดชอบไว้แล้ว = ต้องเป็นฉัน · ยังไม่มอบหมาย = ฉันเป็นหัวหน้าทีม
+ * กติกาเดียวกับ isMyResponsibility ฝั่ง server (routes/calendarEvent/shared.js) · ใช้กรองหน้าการเงินของช่าง
+ */
+export const isMyResponsibility = (e, me) => (e?.responsiblePersonId || e?.responsiblePerson
+  ? slotIsMe(e.responsiblePersonId, e.responsiblePerson, me)
+  : slotIsMe(e?.resPerson, e?.team, me));
+
 /** ชื่อนี้ (ที่อยู่ในงาน) เป็นชื่อของฉันไหม — ใช้กับรายการชื่อที่ไม่มีรหัสคู่ */
 export const isMyName = (name, me) => Boolean(name) && myNameSet(me).has(keyOf(name));
 
@@ -99,6 +107,21 @@ export function personKeywords(name) {
   const people = exact.length ? exact : byName.get(k) || [];
   if (!people.length) return "";
   return people.map((u) => [u.fname, u.lname, `${u.fname || ""} ${u.lname || ""}`, u.username, u.nickname].filter(Boolean).join(" ")).join(" ").toLowerCase();
+}
+
+/**
+ * รูปโปรไฟล์จริงของคนนี้ (URL) — รหัสก่อน แล้วค่อยชื่อ (ชื่อที่ใช้อ้างถึง · ชื่อเต็ม · ชื่อต้น) · ไม่มีรูป/ไม่รู้จัก = ""
+ * ⚠️ ชื่อต้นซ้ำกันหลายคนและระบุตัวไม่ได้ = ไม่ใส่รูป (ไม่เดารูปผิดคน)
+ */
+export function personPhoto(name, id) {
+  const ok = (u) => (/^https?:\/\//i.test(str(u?.imageUrl)) ? u.imageUrl : "");
+  if (id && byId.has(str(id))) return ok(byId.get(str(id)));
+  const k = keyOf(name);
+  if (!k) return "";
+  const sameFirst = byName.get(keyOf(k.split(/\s+/)[0])) || [];
+  const exact = [...(byName.get(k) || []), ...sameFirst].filter((u, i, l) => l.indexOf(u) === i)
+    .filter((u) => keyOf(displayNameOf(u)) === k || keyOf(`${str(u.fname).trim()} ${str(u.lname).trim()}`) === k);
+  return exact.length === 1 ? ok(exact[0]) : "";
 }
 
 /** พนักงานที่ใช้ชื่อต้นนี้ (มากกว่า 1 คน = ชื่อซ้ำ) */

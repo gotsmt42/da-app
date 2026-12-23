@@ -41,12 +41,13 @@ const fmt2 = (n) => Number(n).toLocaleString("th-TH", { minimumFractionDigits: 2
  * @param vatIncluded  ค่าที่บันทึกไว้รวม VAT แล้วหรือไม่
  * @param event        ข้อมูลงาน (ใช้หาค่าแนะนำอัตโนมัติ) — ไม่ส่ง = ไม่แนะนำ
  * @param label        หัวข้อ (แบบเต็ม + หัวกล่องลอยของแบบย่อ) · ค่าเริ่ม "มูลค่างานครั้งนี้"
+ * @param quiet        ในตาราง: ดินสอโผล่ตอนชี้ · "ก่อน VAT" ไม่เขียนซ้ำทุกแถว (หัวตารางบอกแล้ว) เหลือเฉพาะยอดที่รวม VAT
  * @param noSuggest    ไม่เติมค่าแนะนำ — ✅ (17 พ.ย. 2569) มูลค่ารายคน: ค่าแนะนำคือยอดทั้งงาน ไม่ใช่ของคนนั้น
  */
 // ที่มาของยอดที่บันทึกไว้ (workValueSource) — แสดงเล็กๆ ให้ตรวจได้ว่ายอดมาจากไหน
 const SOURCE_TEXT = { contract: "จากมูลค่าสัญญา ÷ ครั้ง", job: "จากมูลค่างานรวม", quotation: "จากใบเสนอราคา", ai: "AI อ่านจากไฟล์" };
 
-export default function WorkValueField({ value, vatIncluded = false, event, onSave, disabled = false, compact = false, label = "มูลค่างานครั้งนี้", noSuggest = false, emptyText, source: savedSource = "" }) {
+export default function WorkValueField({ value, vatIncluded = false, event, onSave, disabled = false, compact = false, label = "มูลค่างานครั้งนี้", noSuggest = false, emptyText, source: savedSource = "", note = "", quiet = false }) {
   const has = hasWorkValue(value);
   const ct = contractVatInfo(event);
   const anchorRef = useRef(null);
@@ -162,14 +163,13 @@ export default function WorkValueField({ value, vatIncluded = false, event, onSa
   if (compact) {
     return (
       <>
-        <ValueTrigger ref={anchorRef} disabled={disabled} active={editing} onClick={start} label={has ? `แก้${label}` : `ใส่${label}`} emptyText={emptyText || "ยังไม่ใส่"}>
+        <ValueTrigger ref={anchorRef} quiet={quiet} disabled={disabled} active={editing} onClick={start} label={has ? `แก้${label}` : `ใส่${label}`} emptyText={emptyText || "ยังไม่ใส่"}>
           {has ? (
             <>
               {/* 🔁 (14 ธ.ค. 2569) ยอดบรรทัดเดียวไม่ตัดคำ · ก่อน/รวม VAT เป็นบรรทัดเล็กใต้ยอด (เดิม "ก่อน" กับ "VAT" แตกคนละบรรทัด) */}
-              <Box component="span" sx={{ display: "block", whiteSpace: "nowrap" }}>฿{fmt(value)}</Box>
-              <Box component="span" sx={{ display: "block", fontSize: FS.micro, fontWeight: FW.medium, color: MUTED, whiteSpace: "nowrap" }}>{vatLabel(vatIncluded)}</Box>
-              {/* ที่มาของยอด = บรรทัดเล็กใต้ยอด (ไม่ต่อท้ายจนตัดคำกลางประโยค) */}
-              {SOURCE_TEXT[savedSource] && <Box component="span" sx={{ display: "block", fontSize: FS.micro, fontWeight: FW.semi, color: savedSource === "job" ? C.amberDark : C.faint }}>{SOURCE_TEXT[savedSource]}</Box>}
+              {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ไม่ดูรก เข้าใจง่าย") ที่มาของยอด/มูลค่างานรวม = ชี้ที่ยอดเพื่อดู (เดิม 4 บรรทัดซ้อนกันทุกแถว) */}
+              <Box component="span" title={[SOURCE_TEXT[savedSource], note].filter(Boolean).join(" · ") || undefined} sx={{ display: "block", whiteSpace: "nowrap" }}>฿{fmt(value)}</Box>
+              {(!quiet || vatIncluded) && <Box component="span" sx={{ display: "block", fontSize: FS.micro, fontWeight: FW.medium, color: MUTED, whiteSpace: "nowrap" }}>{vatLabel(vatIncluded)}</Box>}
             </>
           ) : null}
         </ValueTrigger>

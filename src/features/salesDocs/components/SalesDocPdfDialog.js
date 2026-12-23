@@ -95,7 +95,7 @@ export default function SalesDocPdfDialog({ open, preview, src, title, headerTit
   return (
     <DocumentPreviewDialog open={open} title={title} preview={shown} issued docNumber={shown?.docNumber || ""}
       headerTitle={headerTitle} headerSub={viewOnly ? "ร่าง · ดูได้อย่างเดียว" : [shown?.docNumber, "พรีวิวเอกสาร"].filter(Boolean).join(" · ")} headerIcon={<PreviewRounded sx={{ fontSize: 20 }} />} progressive={false} toolbar={toolbar}
-      headerExtra={isMobile ? extra : (extra ? <Stack direction="row" alignItems="center" gap={1}>{extra}{seg}</Stack> : seg)} pagesView
+      headerExtra={isMobile ? extra : (extra ? <Stack direction="row" alignItems="center" gap={1}>{extra}{seg}</Stack> : seg)}
       onClose={onClose} onBack={onClose} zIndex={zIndex} viewOnly={viewOnly} />
   );
 }

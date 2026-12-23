@@ -11,16 +11,20 @@
  *       แต่ละงานมีรูป + ชื่อผู้ลงมูลค่า + วันที่ลง · แถว "ผู้ลงมูลค่า" (รูป + จำนวนงาน) กดกรองดูเฉพาะที่คนนั้นลง
  *       นับเป็นจำนวนงานที่ลงให้ ไม่รวมเป็นยอดเงินของคน (ไม่ใช่ผลงานรายคน)
  *
+ * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ปรับให้มันดูง่าย เข้าใจง่าย ไม่ดูรก ใช้งานง่าย") ตัดแถบความครบ/แถบสัดส่วน/เปอร์เซ็นต์ออก
+ *    ปุ่มกรองใช้เม็ดเดียวกับหน้าอื่น · "ผู้ลง" เป็นช่องเลือก (FilterSelect) แทนแถวรูปคนยาวๆ · ที่มามีแบบเดียว = ไม่ต้องมีกล่องแจกแจง
+ *
  * ข้อมูลมาจาก valueSummary ของ OperationBoard (นับงานละครั้ง · งานหลายช่วงวันนับครั้งเดียว)
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import { Box, ButtonBase, Stack, Typography, useMediaQuery } from "@mui/material";
-import { alpha } from "@mui/material/styles";
 import { ChevronRightRounded, PersonOutlineRounded, InfoRounded } from "@mui/icons-material";
 import MobileSheet from "@/shared/ui/MobileSheet";
 import UserAvatar from "@/shared/ui/UserAvatar";
+import FilterSelect from "@/shared/ui/FilterSelect";
+import { MobileStatusPills } from "@/shared/ui/MobileListKit";
 import { INK, INK_2, MUTED, FAINT, LINE, ACCENT, ACCENT_SOFT, ACCENT_LINE } from "@/shared/ui/PageKit";
 
 // 🔁 (18 พ.ย. 2569 ผู้ใช้: "สีสันมันดูรก เข้มเกินไป ตาลาย" → "เอาให้มองง่ายๆ สวยงาม สบายตา ชวนดู สีสันยังมีแต่มืออาชีพ
@@ -28,14 +32,11 @@ import { INK, INK_2, MUTED, FAINT, LINE, ACCENT, ACCENT_SOFT, ACCENT_LINE } from
 //    ธีมระบบ: น้ำเงินหลัก (ACCENT) + พื้นฟ้าอ่อน · ตัวเลขสีเข้ม · สีบอกสถานะอยู่ในไอคอนกลม/ป้ายพื้นอ่อน (ไม่ใช้ตัวอักษรสีเข้มทั้งก้อน)
 //    น้ำเงิน = นับแล้ว/ลงแล้ว · ส้มอ่อน = ต้องตรวจ/ยังไม่ลง · เขียวอมฟ้า = เฉลี่ย · เทา = ยังไม่ใส่
 //    มือถือ: ตัวอักษรใหญ่ขึ้น ช่องไฟมากขึ้น · ยอดหลักเป็นกล่องเด่นเต็มแถว
-const WARN = C.amber;
+const NO_ONE = "__none";
 const WARN_TEXT = C.amberDark;
 const WARN_SOFT = C.amberSoft;
 const WARN_LINE = C.amberLine;
 const SLATE = C.muted;
-const TRACK = C.line;
-const BAR_BLUE = ACCENT;
-const BAR_WARN = C.amber;
 const NUM = { fontVariantNumeric: "tabular-nums" };
 const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 0 })}`;
 
@@ -101,10 +102,9 @@ function SumPair({ main, side }) {
  * แถบสรุปมูลค่า — 🔁 (3 ธ.ค. 2569 ผู้ใช้: "มันดูรกและใหญ่ไป แก้ให้ดูง่าย")
  *   เดิมหัวกล่อง + 4 ช่องใหญ่ + วงกลม สูงเกือบ 200px · ตัวเลขชุดเดียวกันซ้ำ 2 ที่ (ช่อง/คำอธิบายวง)
  *   → แถวเดียว: ชื่อ + ยอดหลัก | ต้องตรวจ · ยังไม่ใส่ (กดดูได้) | แถบความครบ | แจกแจงที่มา · มือถือขึ้นบรรทัดใหม่เอง
- * @param chips [{ label, value, color?, onClick? }]
+ * @param chips [{ label, value, color?, onClick }]
  */
-function CompactBar({ title, phoneTitle = title, sub, value, valueSub, onValue, chips, done, n, doneLabel, onDetail }) {
-  const pct = n ? Math.floor((done / n) * 100) : 0;
+function CompactBar({ title, sub, value, valueSub, onValue, chips, done, n, doneLabel, onDetail }) {
   const phone = useMediaQuery("(max-width:600px)");
   // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือดูไม่ค่อยคลีน") มือถือ: แถวเดียว แตะเปิดแผ่นแจกแจง (รายละเอียดอยู่ในแผ่น ไม่ต้องยกมาทั้งหมด)
   if (phone) {
@@ -114,42 +114,36 @@ function CompactBar({ title, phoneTitle = title, sub, value, valueSub, onValue, 
       <ButtonBase data-value-bar component="div" onClick={onDetail} disabled={!onDetail}
         sx={{ display: "flex", mx: 0.5, width: "calc(100% - 8px)", mb: 0.5, minHeight: 36, px: 0.25, gap: 0.5, borderRadius: 2, textAlign: "left", fontFamily: "inherit" }}>
         {/* 🎨 (18 ธ.ค. 2569) บรรทัดเดียว — รายละเอียดอยู่ในแผ่นที่กดเปิด · (23 ธ.ค.) วางบนพื้นหน้า ไม่มีกล่อง ไม่แข่งกับการ์ดงาน */}
-        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: MUTED, ...NUM }}>{phoneTitle} <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.text }}>{value}</Box></Typography>
-        <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: note?.color || MUTED, ...NUM }}>{note ? note.short || `${note.label} ${note.value}` : n > done ? `ยังไม่ใส่ยอด ${(n - done).toLocaleString()} งาน` : "ใส่ยอดครบทุกงาน"}</Typography>
+        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: MUTED, ...NUM }}>{title} <Box component="span" sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.text }}>{value}</Box></Typography>
+        <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: note?.color || MUTED, ...NUM }}>{note ? `${note.label} ${note.value}` : n > done ? `ยังไม่ใส่ยอด ${(n - done).toLocaleString()} งาน` : "ใส่ยอดครบทุกงาน"}</Typography>
         {onDetail && <ChevronRightRounded sx={{ fontSize: 20, color: C.lineStrong, flexShrink: 0 }} />}
       </ButtonBase>
     );
   }
   return (
-    <Box data-value-bar sx={{ mb: 1.5, px: { xs: 1.5, sm: 2 }, py: 1.1, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}`,
+    <Box data-value-bar sx={{ mb: 1.5, px: 2, py: 1.1, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}`,
       display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2.5, rowGap: 0.75 }}>
       <Box sx={{ minWidth: 0 }}>
-        <Typography title={sub} sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.35 }}>{title} <Box component="span" sx={{ color: FAINT }}>· {sub}</Box></Typography>
+        <Typography sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.35 }}>{title} · {sub}</Typography>
         <Stack direction="row" alignItems="baseline" gap={1} useFlexGap flexWrap="wrap">
           <Typography component={onValue ? "button" : "span"} type={onValue ? "button" : undefined} onClick={onValue}
             sx={{ border: 0, p: 0, bgcolor: "transparent", font: "inherit", fontSize: `${FS.xxl} !important`, fontWeight: `${FW.bold} !important`, color: INK, lineHeight: 1.3, ...NUM, ...(onValue ? { cursor: "pointer", "&:hover": { color: ACCENT } } : {}) }}>{value}</Typography>
           <Typography component="span" sx={{ fontSize: FS.sm, color: MUTED, ...NUM }}>{valueSub}</Typography>
         </Stack>
       </Box>
-      <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.5}>
-        {chips.map((x) => (
-          <ButtonBase key={x.label} component={x.onClick ? "button" : "div"} disabled={!x.onClick} onClick={x.onClick}
-            sx={{ minHeight: 32, px: 1.1, borderRadius: 2, gap: 0.6, fontFamily: "inherit", fontSize: FS.sm, color: x.color || INK_2, bgcolor: C.surface, ...NUM, "&:hover": x.onClick ? { bgcolor: ACCENT_SOFT } : {} }}>
-            {x.label} <b>{x.value}</b>{x.onClick && <ChevronRightRounded sx={{ fontSize: 16, color: FAINT, mr: -0.5 }} />}
-          </ButtonBase>
-        ))}
-      </Stack>
-      <Stack direction="row" alignItems="center" gap={1} sx={{ flex: { xs: "1 1 100%", md: 1 }, minWidth: 0, justifyContent: { md: "flex-end" } }}>
-        <Box title={`${doneLabel} ${done} จาก ${n} งาน`} sx={{ width: { xs: "auto", md: 120 }, flex: { xs: 1, md: "none" }, height: 6, borderRadius: 99, bgcolor: TRACK, overflow: "hidden" }}>
-          <Box sx={{ width: `${pct}%`, minWidth: done ? 4 : 0, height: "100%", borderRadius: 99, bgcolor: ACCENT }} />
-        </Box>
-        <Typography sx={{ fontSize: FS.sm, color: MUTED, whiteSpace: "nowrap", ...NUM }}>{doneLabel} <b style={{ color: INK }}>{done}/{n}</b></Typography>
-        {onDetail && (
-          <ButtonBase onClick={onDetail} sx={{ flexShrink: 0, minHeight: 32, px: 0.75, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, "&:hover": { bgcolor: ACCENT_SOFT } }}>
-            แจกแจงที่มา<ChevronRightRounded sx={{ fontSize: 18 }} />
-          </ButtonBase>
-        )}
-      </Stack>
+      <Box sx={{ flex: 1 }} />
+      <Typography sx={{ fontSize: FS.sm, color: MUTED, whiteSpace: "nowrap", ...NUM }}>{doneLabel} {done.toLocaleString()} จาก {n.toLocaleString()} งาน</Typography>
+      {chips.map((x) => (
+        <ButtonBase key={x.label} onClick={x.onClick}
+          sx={{ minHeight: 32, px: 1.25, borderRadius: 2, gap: 0.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: x.color || INK_2, bgcolor: x.color ? WARN_SOFT : C.surface, ...NUM }}>
+          {x.label} {x.value}
+        </ButtonBase>
+      ))}
+      {onDetail && (
+        <ButtonBase onClick={onDetail} sx={{ flexShrink: 0, minHeight: 32, px: 0.75, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, "&:hover": { bgcolor: ACCENT_SOFT } }}>
+          ดูที่มาของยอด<ChevronRightRounded sx={{ fontSize: 18 }} />
+        </ButtonBase>
+      )}
     </Box>
   );
 }
@@ -173,19 +167,16 @@ export function WorkValueSummaryCard({ s, periodText, member, onOpenDetail }) {
     );
   }
   return (
-    <CompactBar title="มูลค่าครั้งนี้ของงาน" phoneTitle="ยอดงานรวม" sub={sub} value={baht(s.total)} valueSub={s.withValue ? `เฉลี่ย ${baht(s.total / s.withValue)} / งาน` : "ยังไม่มีงานที่นับได้"}
+    <CompactBar title="ยอดงานรวม" sub={sub} value={baht(s.total)} valueSub={s.withValue ? `เฉลี่ย ${baht(s.total / s.withValue)} / งาน` : "ยังไม่มีงานที่นับได้"}
       onValue={s.withValue ? () => onOpenDetail("counted") : undefined}
-      chips={[
-        ...(s.wholeCount ? [{ label: `ต้องตรวจ ${s.wholeCount} งาน`, short: `ต้องตรวจ ${s.wholeCount} งาน`, value: baht(s.wholeTotal), color: WARN_TEXT, onClick: () => onOpenDetail("whole") }] : []),
-        ...(s.missing ? [{ label: "ยังไม่ใส่", value: `${s.missing} งาน` }] : []),
-      ]}
-      done={s.withValue} n={s.withValue + s.wholeCount + s.missing} doneLabel="ใส่แล้ว" onDetail={s.items.length > 0 ? () => onOpenDetail("all") : undefined} />
+      chips={s.wholeCount ? [{ label: "ต้องตรวจ", value: `${s.wholeCount} งาน`, color: WARN_TEXT, onClick: () => onOpenDetail("whole") }] : []}
+      done={s.withValue} n={s.withValue + s.wholeCount + s.missing} doneLabel="ใส่ยอดแล้ว" onDetail={s.items.length > 0 ? () => onOpenDetail("all") : undefined} />
   );
 }
 
 /** ปุ่มสลับมุมมองในแผ่นแจกแจง (เลือกคนอยู่): ผลงานรายคน ↔ มูลค่าครั้งนี้ของงาน */
 function ViewSwitch({ value, onChange, member }) {
-  const opts = [["person", `ผลงานของ ${member}`], ["job", "มูลค่าครั้งนี้ของงาน"]];
+  const opts = [["person", `ผลงานของ ${member}`], ["job", "ยอดของงาน"]];
   return (
     <Box sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.5, p: 0.5, mb: 1.5, borderRadius: "12px", bgcolor: C.fill }}>
       {opts.map(([k, label]) => {
@@ -199,29 +190,6 @@ function ViewSwitch({ value, onChange, member }) {
         );
       })}
     </Box>
-  );
-}
-
-/** ปุ่มกรองแบบเม็ดยา · เลือกอยู่ = น้ำเงินเต็ม (ธีมระบบ) · items = [[key, label, count, warn?]] (warn = โทนส้มอ่อน) */
-function FilterChips({ items, value, onChange }) {
-  return (
-    <Stack direction="row" gap={0.75} sx={{ mb: 1, overflowX: "auto", "& > *": { flexShrink: 0 }, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-      {items.map(([k, label, count, warn]) => {
-        const on = value === k;
-        const off = !count && !k.endsWith("all");
-        const fill = warn ? WARN : ACCENT;
-        return (
-          <ButtonBase key={k} onClick={() => onChange(k)} disabled={off}
-            sx={{ gap: 0.75, pl: 1.4, pr: 0.6, py: 0.55, borderRadius: 99, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi,
-              color: on ? (warn ? WARN_TEXT : ACCENT) : INK_2, bgcolor: on ? (warn ? WARN_SOFT : ACCENT_SOFT) : C.white,
-              border: `1px solid ${on ? (warn ? WARN_LINE : ACCENT_LINE) : LINE}`, opacity: off ? 0.45 : 1, transition: "all .15s ease" }}>
-            {label}
-            <Box component="span" sx={{ minWidth: 22, px: 0.6, py: 0.05, borderRadius: 99, fontSize: FS.xs, fontWeight: FW.bold, textAlign: "center",
-              bgcolor: on ? alpha(fill, 0.12) : C.fill, color: on ? (warn ? WARN_TEXT : ACCENT) : warn && count ? WARN_TEXT : MUTED, ...NUM }}>{count}</Box>
-          </ButtonBase>
-        );
-      })}
-    </Stack>
   );
 }
 
@@ -249,34 +217,23 @@ function Pill({ tone = "slate", children }) {
   );
 }
 
-/** กล่องแจกแจงสัดส่วน (ใครเป็นคนลง / ยอดมาจากไหน) */
+/** กล่องแจกแจงยอด (ใครเป็นคนลง / ยอดมาจากไหน) — แถวละ 1 ที่มา ชื่อซ้าย ยอดขวา */
 function BreakdownBox({ title, children }) {
   return (
-    <Box sx={{ mb: 1.75, px: 1.5, py: 1.25, borderRadius: "14px", bgcolor: C.white, border: `1px solid ${LINE}` }}>
-      <Typography sx={{ mb: 1, fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{title}</Typography>
-      <Stack spacing={1.1}>{children}</Stack>
+    <Box sx={{ mb: 1.5, px: 1.5, py: 1.1, borderRadius: "14px", bgcolor: C.white, border: `1px solid ${LINE}` }}>
+      <Typography sx={{ mb: 0.75, fontSize: FS.sm, color: MUTED }}>{title}</Typography>
+      <Stack spacing={0.75}>{children}</Stack>
     </Box>
   );
 }
-
-/** แถวสัดส่วน: ชื่อ · ยอด / จำนวนงาน · % + แถบบาง (มีแถวเดียว = ไม่ต้องมีแถบ) */
-function ShareRow({ lead, label, count, total, pct, color = BAR_BLUE, only = false }) {
+function ShareRow({ lead, label, count, total }) {
   return (
-    <Box>
-      <Stack direction="row" alignItems="center" gap={0.9}>
-        {lead}
-        <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: INK_2 }}>
-          {label} <Box component="span" sx={{ fontSize: FS.xs, color: FAINT, ...NUM }}>· {count} งาน</Box>
-        </Typography>
-        <Typography sx={{ textAlign: "right", fontSize: FS.md, fontWeight: FW.semi, color: INK, ...NUM }}>{baht(total)}</Typography>
-        {!only && <Typography sx={{ width: 34, textAlign: "right", fontSize: FS.xs, color: MUTED, ...NUM }}>{Math.round(pct)}%</Typography>}
-      </Stack>
-      {!only && (
-        <Box sx={{ mt: 0.5, height: 4, borderRadius: 2, bgcolor: TRACK, overflow: "hidden" }}>
-          <Box sx={{ width: `${Math.max(pct, 1.5)}%`, height: "100%", bgcolor: color, borderRadius: 2 }} />
-        </Box>
-      )}
-    </Box>
+    <Stack direction="row" alignItems="center" gap={0.9}>
+      {lead}
+      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: INK_2 }}>{label}</Typography>
+      <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: MUTED, ...NUM }}>{count} งาน</Typography>
+      <Typography sx={{ minWidth: 92, textAlign: "right", fontSize: FS.base, fontWeight: FW.semi, color: INK, ...NUM }}>{baht(total)}</Typography>
+    </Stack>
   );
 }
 
@@ -320,22 +277,21 @@ function PersonValueBody({ s, member, filter, onFilter, onOpenJob, employees }) 
       <SumPair main={{ label: "ผลงานที่ลงเอง", value: baht(s.own), sub: `ลงแล้ว ${s.ownCount} งาน` }}
         side={{ label: "ยังไม่ลง", value: `${notYet} งาน`, sub: "ยังไม่มีผลงานรายคน", warn: notYet > 0 }} />
 
-      {byWho.length > 0 && (
+      {byWho.length > 1 && (
         <BreakdownBox title="ใครเป็นคนลง">
           {byWho.map((r) => {
             const p = personOf(r.kind === "proxy" ? r.by : member);
             return (
-              <ShareRow key={r.key} only={byWho.length === 1} lead={<ByAvatar name={p.name} src={p.src} size={24} />}
+              <ShareRow key={r.key} lead={<ByAvatar name={p.name} src={p.src} size={24} />}
                 label={r.kind === "proxy" ? `${PERSON_KIND.proxy.label} ${firstName(p.name)}` : PERSON_KIND[r.kind].label}
-                count={r.count} total={r.total} pct={s.own ? (r.total / s.own) * 100 : 0}
-                color={r.kind === "legacy" ? C.faint : r.kind === "proxy" ? BAR_WARN : BAR_BLUE} />
+                count={r.count} total={r.total} />
             );
           })}
         </BreakdownBox>
       )}
 
-      <FilterChips value={filter} onChange={onFilter}
-        items={[["p-all", "ทั้งหมด", list.length], ["p-done", "ลงแล้ว", doneCount], ["p-missing", "ยังไม่ลง", notYet, true]]} />
+      <MobileStatusPills wrap value={filter} onChange={onFilter}
+        items={[{ value: "p-all", label: "ทั้งหมด", count: list.length }, { value: "p-done", label: "ลงแล้ว", count: doneCount }, { value: "p-missing", label: "ยังไม่ลง", count: notYet, alert: true }]} />
 
       <Box sx={LIST_SX}>
         {!items.length && <Typography sx={{ p: 2.5, textAlign: "center", fontSize: FS.md, color: FAINT }}>ไม่มีรายการ</Typography>}
@@ -413,44 +369,33 @@ function JobValueBody({ open, s, member, filter, onFilter, onOpenJob, employees 
         <Stack direction="row" gap={0.75} sx={{ mb: 1.25, px: 1.25, py: 1, borderRadius: "12px", bgcolor: ACCENT_SOFT, border: `1px solid ${ACCENT_LINE}` }}>
           <InfoRounded sx={{ fontSize: 17, color: ACCENT, mt: "1px" }} />
           <Typography sx={{ fontSize: FS.sm, color: INK_2, lineHeight: 1.55 }}>
-            มูลค่าครั้งนี้ของงานที่ <b>{member}</b> อยู่ในทีม — 1 ค่าต่องาน เป็นของทั้งงาน ไม่ใช่ผลงานของ {member} คนเดียว
+            ยอดของงานที่ <b>{member}</b> อยู่ในทีม — เป็นยอดของทั้งงาน ไม่ใช่ของ {member} คนเดียว
           </Typography>
         </Stack>
       )}
-      <SumPair main={{ label: "นับแล้ว", value: baht(s.total), sub: `${s.withValue} งาน · ก่อน VAT` }}
+      <SumPair main={{ label: "นับแล้ว", value: baht(s.total), sub: [`${s.withValue} งาน`, "ก่อน VAT", bySource.length === 1 && bySource[0].label].filter(Boolean).join(" · ") }}
         side={{ label: "ต้องตรวจ (ไม่นับ)", value: s.wholeCount ? baht(s.wholeTotal) : "—", sub: s.wholeCount ? `${s.wholeCount} งาน` : "ไม่มี", warn: s.wholeCount > 0 }} />
 
-      {bySource.length > 0 && (
-        <BreakdownBox title="ยอดที่นับ มาจากไหน">
+      {bySource.length > 1 && (
+        <BreakdownBox title="ยอดที่นับมาจาก">
           {bySource.map((r) => (
-            <ShareRow key={r.key || "none"} only={bySource.length === 1} label={r.label} count={r.count} total={r.total}
-              pct={s.total ? (r.total / s.total) * 100 : 0} color={r.key === "job" ? BAR_WARN : BAR_BLUE} />
+            <ShareRow key={r.key || "none"} label={r.label} count={r.count} total={r.total} />
           ))}
         </BreakdownBox>
       )}
 
-      <FilterChips value={filter} onChange={onFilter}
-        items={[["all", "ทั้งหมด", s.items.length], ["whole", "ต้องตรวจ", s.wholeCount, true], ["counted", "นับแล้ว", s.withValue]]} />
-      {people.length > 1 && (
-        <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 1.25, overflowX: "auto", pb: 0.25, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-          <Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: MUTED, mr: 0.25 }}>ผู้ลง</Typography>
-          {people.map((p) => {
-            const on = who === p.key;
-            return (
-              <ButtonBase key={p.key || "none"} onClick={() => setWho(on ? null : p.key)}
-                sx={{ flexShrink: 0, gap: 0.7, pl: 0.45, pr: 1.1, py: 0.4, borderRadius: 99, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi,
-                  color: on ? ACCENT : INK_2, bgcolor: on ? ACCENT_SOFT : C.white, border: `1px solid ${on ? ACCENT : LINE}`, transition: "all .15s ease" }}>
-                <ByAvatar name={p.name} src={p.src} size={24} />
-                <span>{p.name ? p.name.split(" ")[0] : "ไม่ทราบ"}</span>
-                <Box component="span" sx={{ fontWeight: FW.bold, color: on ? ACCENT : FAINT, ...NUM }}>{p.count}</Box>
-              </ButtonBase>
-            );
-          })}
-        </Stack>
-      )}
+      <Stack direction="row" alignItems="flex-start" justifyContent="space-between" useFlexGap flexWrap="wrap" gap={1} sx={{ mb: 1.5 }}>
+        <MobileStatusPills wrap value={filter} onChange={onFilter} sx={{ mb: { xs: 0, sm: 0 } }}
+          items={[{ value: "all", label: "ทั้งหมด", count: s.items.length }, { value: "counted", label: "นับแล้ว", count: s.withValue }, { value: "whole", label: "ต้องตรวจ", count: s.wholeCount, alert: true }]} />
+        {people.length > 1 && (
+          <FilterSelect label="ผู้ลงยอด" icon={PersonOutlineRounded} value={who === null ? "all" : who || NO_ONE} onChange={(v) => setWho(v === "all" ? null : v === NO_ONE ? "" : v)} allLabel="ทุกคน" allCount={s.items.length}
+            options={people.map((p) => (p.key ? { value: p.key, label: p.name, count: p.count, person: true, avatar: p.src } : { value: NO_ONE, label: "ไม่ทราบผู้ลง", count: p.count, unassigned: true }))}
+            sx={{ height: 34 }} />
+        )}
+      </Stack>
       {filter === "whole" && items.length > 0 && (
         <Typography sx={{ mb: 1, px: 0.25, fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
-          ใส่ยอดเท่ามูลค่างานรวม จึงยังไม่นับ — กดงานเพื่อแก้เป็นยอดของครั้งนี้ (เข้าครั้งเดียวจริง = ถูกแล้ว)
+          ยอดของครั้งนี้เท่ากับมูลค่าทั้งงาน อาจใส่ผิดช่อง จึงยังไม่นับ — กดงานเพื่อแก้เป็นยอดเฉพาะครั้งนี้
         </Typography>
       )}
 
@@ -501,8 +446,8 @@ export function WorkValueSourceSheet({ filter, onFilter, onClose, s, periodText,
   const period = periodText ? ` · ${periodText}` : "";
   return (
     <MobileSheet open={open} onClose={onClose} maxWidth="md"
-      title={view === "person" ? `แจกแจงผลงานของ ${member}` : "แจกแจงมูลค่าครั้งนี้"}
-      subtitle={view === "person" ? `กดงานเพื่อเปิด${period}` : `กดงานเพื่อเปิดไปแก้${period}`}>
+      title={view === "person" ? `ผลงานของ ${member}` : "ที่มาของยอดงานรวม"}
+      subtitle={view === "person" ? `กดงานเพื่อเปิด${period}` : `รวมมูลค่าครั้งนี้ของทุกงาน · กดงานเพื่อแก้${period}`}>
       <Box sx={{ p: { xs: 1.5, sm: 2 } }}>
         {member && <ViewSwitch member={member} value={view} onChange={(v) => onFilter(v === "person" ? "p-all" : "all")} />}
         {view === "person"

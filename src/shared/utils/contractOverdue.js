@@ -46,6 +46,22 @@ export const overviewResponsibleOf = (event, allEvents = []) => {
   return { name: owner?.responsiblePerson || "", id: owner?.responsiblePersonId || "" };
 };
 
+/**
+ * ผู้รับผิดชอบของทุกงานในคราวเดียว (หน้ารายการที่มีงานหลายร้อยแถว — วางบิล/รับเงิน) · กติกาเดียวกับ overviewResponsibleOf
+ * @returns (event) => { name, id, lead } — ยังไม่มอบหมายทั้งสัญญา/งาน = หัวหน้าทีมที่เข้างาน (lead: true) · ไม่มีใครเลย = name ""
+ */
+export const ownerFinder = (events = []) => {
+  const groups = new Map();
+  events.forEach((e) => { const k = overviewKeyOf(e); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e); });
+  const owners = new Map([...groups].map(([k, list]) => [k, groupOwnerOf(list.slice().sort(byRound))]));
+  return (event) => {
+    if (event?.responsiblePerson) return { name: event.responsiblePerson, id: event.responsiblePersonId || "", lead: false };
+    const owner = owners.get(overviewKeyOf(event || {}));
+    if (owner) return { name: owner.responsiblePerson, id: owner.responsiblePersonId || "", lead: false };
+    return { name: String(event?.team || "").trim(), id: event?.resPerson || "", lead: true };
+  };
+};
+
 export const groupEventsByContract = (events) => {
   const map = new Map();
   events.forEach((e) => {
@@ -380,33 +396,48 @@ export const renewalCandidates = (c, contracts) => {
   const s0 = startDayOf(c);
   return (contracts || [])
     .filter((x) => x.isRealContract && x.key !== c.key && (s0 === null || (startDayOf(x) !== null && startDayOf(x) > s0)))
-    .map((x) => ({ c: x, score: scoreRenewal(x, c) }))
-    .sort((a, b) => b.score - a.score || (startDayOf(a.c) || 0) - (startDayOf(b.c) || 0));
+    .map((x) => ({ c: x, score: scoreRenewal(x, c), likely: isLikelyRenewal(x, c) }))
+    .sort((a, b) => Number(b.likely) - Number(a.likely) || b.score - a.score || (startDayOf(a.c) || 0) - (startDayOf(b.c) || 0));
 };
 /**
- * ⚡ ฉบับที่ "น่าจะใช่" ของหลายสัญญาพร้อมกัน — ผลเท่ากับ renewalCandidates(c)[0] (คะแนน ≥ minScore) แต่ไม่ไล่เทียบทุกคู่:
- *    คะแนน ≥ 6 ต้องโครงการตรงกัน (4) หรือ บริษัท+ระบบ+ประเภทงานตรงกัน (3+2+1) → เทียบเฉพาะกลุ่มนั้น
+ * ฉบับนี้ "น่าจะเป็นฉบับต่อ" จริงไหม — ใช้กับข้อความ "พบฉบับใหม่" ใต้ปุ่มต่อสัญญา และตัวที่เลือกไว้ให้ในกล่องผูก
+ * 🐛 (23 ธ.ค. 2569 ผู้ใช้: "ทำไมขึ้นพบสัญญาฉบับใหม่ ทั้งที่ไม่เกี่ยวข้องกันเลย") เดิมนับคะแนนอย่างเดียว บริษัท + ระบบ + ประเภทงานตรงกัน
+ *    ก็ผ่านทั้งที่คนละโครงการ (กลุ่มโรงแรมที่ใช้บริษัทเดียวกันทุกแห่ง) และไม่ได้ดูว่าเริ่มต่อจากฉบับเดิมหรือซ้อนกันอยู่
+ * ✅ ต้องครบทุกข้อ: โครงการเดียวกัน · ไม่ใช่คนละระบบ · ไม่ใช่อีกระบบของสัญญาเดียวกัน · เริ่มไม่เร็วกว่า 90 วันก่อนฉบับเดิมหมด
+ *    ไม่ครบ = ไม่เสนอ แต่ยังค้นหาแล้วผูกเองได้
+ */
+const EARLY_RENEW_MS = 90 * 86400000;
+export const isLikelyRenewal = (x, c) => {
+  const site = normContractText(c.site);
+  if (!site || normContractText(x.site) !== site) return false;
+  const [sx, sc] = [normContractText(x.system), normContractText(c.system)];
+  if (sx && sc && sx !== sc) return false;
+  if (c.contractBundleId && c.contractBundleId === x.contractBundleId) return false;
+  const start = startDayOf(x);
+  const from = startDayOf(c);
+  if (start === null || (from !== null && start <= from)) return false;
+  const end = c.contractEnd ? moment(c.contractEnd).startOf("day").valueOf() : NaN;
+  return !Number.isFinite(end) || start >= end - EARLY_RENEW_MS;
+};
+/**
+ * ⚡ ฉบับที่ "น่าจะใช่" ของหลายสัญญาพร้อมกัน — เทียบเฉพาะสัญญาของโครงการเดียวกัน (ไม่ไล่ทุกคู่) · คะแนนมากสุด แล้วเริ่มก่อนสุด
  * @param sources สัญญาที่ต้องหาฉบับใหม่ · @returns Map(key → สัญญาฉบับที่น่าจะใช่)
  */
-export const likelyRenewalMap = (sources, contracts, minScore = 6) => {
+export const likelyRenewalMap = (sources, contracts) => {
   const out = new Map();
   if (!sources?.length) return out;
-  const bySite = new Map(); const byCst = new Map();
-  const push = (m, k, x) => { if (!k) return; if (!m.has(k)) m.set(k, []); m.get(k).push(x); };
-  const cstKey = (x) => { const parts = [x.company, x.system, x.title].map(normContractText); return parts.every(Boolean) ? parts.join("|") : ""; };
-  (contracts || []).forEach((x) => { if (!x.isRealContract) return; push(bySite, normContractText(x.site), x); push(byCst, cstKey(x), x); });
+  const bySite = new Map();
+  (contracts || []).forEach((x) => {
+    const k = x.isRealContract ? normContractText(x.site) : "";
+    if (!k) return;
+    if (!bySite.has(k)) bySite.set(k, []);
+    bySite.get(k).push(x);
+  });
   sources.forEach((c) => {
-    const s0 = startDayOf(c);
-    const pool = new Set([...(bySite.get(normContractText(c.site)) || []), ...(byCst.get(cstKey(c)) || [])]);
-    let best = null; let bestScore = -1; let bestStart = 0;
-    pool.forEach((x) => {
-      if (x.key === c.key) return;
-      const sx = startDayOf(x);
-      if (s0 !== null && (sx === null || sx <= s0)) return;
-      const sc = scoreRenewal(x, c);
-      if (sc > bestScore || (sc === bestScore && (sx || 0) < bestStart)) { best = x; bestScore = sc; bestStart = sx || 0; }
-    });
-    if (best && bestScore >= minScore) out.set(c.key, best);
+    const best = (bySite.get(normContractText(c.site)) || [])
+      .filter((x) => x.key !== c.key && isLikelyRenewal(x, c))
+      .sort((a, b) => scoreRenewal(b, c) - scoreRenewal(a, c) || startDayOf(a) - startDayOf(b))[0];
+    if (best) out.set(c.key, best);
   });
   return out;
 };

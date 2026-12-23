@@ -53,11 +53,12 @@ import {
 import { alpha } from "@mui/material/styles";
 import {
   CloseRounded, ChevronLeftRounded, ChevronRightRounded, SearchRounded, CheckCircleRounded, EventBusyRounded, CalendarMonthRounded,
-  RadioButtonUncheckedRounded, CheckRounded, LockRounded, EditCalendarRounded,
+  RadioButtonUncheckedRounded, CheckRounded, LockRounded, EditCalendarRounded, CheckBoxRounded, CheckBoxOutlineBlankRounded, ExpandMoreRounded, InfoOutlined,
 } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import { jobText, jobRangeText } from "@/features/expenses/expenseMeta";
 import { slotIsMe } from "@/shared/utils/personDirectory";
@@ -129,6 +130,9 @@ export default function JobCalendarPicker({
   onlyMine = "auto", lockedIds = [], max = 20, loadDayLocks = null, canPick = null,
   // นับ "ผู้รับผิดชอบงาน" เป็นงานของฉันด้วย (เบิกเงิน/จัดซื้อ/เอกสาร) · OT ส่ง false — ลง OT ได้เฉพาะงานที่ไปทำจริง
   includeResponsible = true,
+  /* ── mode "day" (OT) ──
+     visitOf(job, วัน) → { inAt, outAt } บันทึกเข้างานจริงของวันนั้น · dayTag(วัน) → ป้ายชนิดวัน · dayExtra(วัน, งานที่เลือก) → ส่วนเวลา OT ของวันนั้น · daySummary(วัน) → ข้อความสรุปในแถบล่าง */
+  visitOf = null, dayTag = null, dayExtra = null, daySummary = null,
 }) {
   const OT_ACCENT = accent;
   const OT_DARK = accentDark;
@@ -161,6 +165,8 @@ export default function JobCalendarPicker({
   //    คลิกขวา (มือถือ: กดค้าง) ที่การ์ดงาน = กล่องรายละเอียดงานตัวเดียวกับหน้ารายงาน/ลูกค้า (JobQuickView) — ไม่เลือก/ไม่ยกเลิกงาน
   //    เปิดได้เฉพาะงานในรายการนี้ (มาจาก server ตามสิทธิ์อยู่แล้ว) · ไม่แสดงมูลค่างาน
   const [peekId, setPeekId] = useState(null);
+  const [showOthers, setShowOthers] = useState(false); // mode "day": งานที่ไม่มีชื่อเรา (พับไว้)
+  const [searching, setSearching] = useState(false);
   /**
    * ปัดลงเพื่อปิดแผ่นรายการงาน (มือถือ) — ลากเกิน 110px = กลับปฏิทิน (ปิดเฉพาะแผ่นนี้)
    * 🐛 (29 พ.ย. 2569 ผู้ใช้: "เลื่อนลงพื้นที่ว่างด้านล่าง ยังปิดทั้งหมดอยู่ดี · ให้ปิดเฉพาะแถบที่บังล่าสุดก่อน")
@@ -208,7 +214,7 @@ export default function JobCalendarPicker({
     if (!open) return undefined;
     setMonth(moment(date || today).startOf("month"));
     setDay(date || today);
-    setQ("");
+    setQ(""); setShowOthers(false); setSearching(false);
     setSel((jobs || []).filter((j) => j?._id));
     setSheet(false);
     setError("");
@@ -259,7 +265,7 @@ export default function JobCalendarPicker({
   /** เปลี่ยนวัน = งานที่เลือกไว้เหลือเฉพาะที่มีในวันใหม่ (OT 1 รายการ = 1 วัน) */
   const pickDay = (d) => {
     setDay(d);
-    setQ("");
+    setQ(""); setShowOthers(false); setSearching(false);
     if (moment(d).month() !== month.month() || moment(d).year() !== month.year()) setMonth(moment(d).startOf("month"));
     if (dayMode) setSel((cur) => cur.filter((j) => covers(j, d)));
   };
@@ -288,6 +294,68 @@ export default function JobCalendarPicker({
   };
   const selKind = dayKind(day);
 
+  /**
+   * ── mode "day" (OT): การ์ดงานแบบสั้น ──
+   * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "หน้าเลือก OT จะทำยังไงไม่ให้ดูงง ถ้าวันหนึ่งเข้าหลายงาน และช่วงเวลา OT ให้เป็นแค่ช่วงของวันนั้น")
+   *    เดิมทุกงานของวันเรียงปนกัน การ์ดละ 5 บรรทัด (วันที่ 4 จาก 5 ของงาน · สถานะ · รูป+ชื่อทุกคน) เห็นทีละ 3 งาน
+   *    → งานของคุณขึ้นก่อน (ที่บันทึกเข้างานวันนั้นอยู่บนสุด) · งานของคนอื่นพับไว้ · การ์ด 2 บรรทัด: งาน + เวลาเข้างานของ "วันนั้นวันเดียว"
+   */
+  const visitText = (j) => {
+    const v = visitOf?.(j, day);
+    if (!v) return "";
+    const t = (x) => moment(x).utcOffset(7).format("HH:mm");
+    return `คุณเข้างาน ${t(v.inAt)}${v.outAt ? ` – ${t(v.outAt)}` : " (ยังไม่กดออก)"}`;
+  };
+  const wentTo = (j) => Boolean(visitOf?.(j, day));
+  const isOwnDayJob = (j) => techOnly || isMine(j) || wentTo(j) || isSel(j);
+  // งานที่เลือกไว้แต่ไม่อยู่ในรายการของวัน (ใบเดิม/งานถูกย้ายวัน) ต้องเห็นและเอาออกได้ด้วย
+  const strays = dayMode && events ? sel.filter((j) => !dayJobs.some((x) => x._id === j._id)) : [];
+  const ownJobs = dayMode ? [...strays, ...dayJobs.filter(isOwnDayJob).sort((a, b) => (Number(wentTo(b)) - Number(wentTo(a))) || (String(b.title || "").length - String(a.title || "").length))] : []; // ที่เข้างานแล้วก่อน แล้วชื่อประเภทยาวก่อน
+  /** งานจากใบเดิมมีแค่ชื่อเต็ม "PM · Fire Alarm · โครงการ" → แยกประเภทออกมาเป็นป้าย */
+  const nameOf = (j) => {
+    if (j.title || !j.__label) return { chip: j, name: withoutType(j) };
+    const [t, ...rest] = String(j.__label).split(" · ");
+    return { chip: { ...j, title: t }, name: rest.join(" · ") || t };
+  };
+  const otherJobs = dayMode ? dayJobs.filter((j) => !isOwnDayJob(j)) : [];
+  const dayCard = (j) => {
+    const on = isSel(j);
+    const lock = !on && !needle ? blockOf(j, day) : "";
+    const { chip, name } = nameOf(j);
+    const sub = lock || (needle ? jobRangeText(j) : visitText(j));
+    /* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ถ้ามันมีคนเข้างานหลายคน ให้มันดูง่ายๆ ไม่ให้รก" → "ให้มันดูระบุชื่อได้แบบเดิม แค่ปรับให้ดูง่าย")
+       รูปจริงซ้อนกันไม่เกิน 3 คน + ชื่อทุกคนบรรทัดเดียว (ตัวเองขึ้นก่อน "คุณ") · ชื่อยาวเกินชี้ค้างเห็นครบ */
+    const isMe = (w) => slotIsMe(w.userId, w.name, meRef);
+    const team = workersOf(j).sort((a, b) => Number(isMe(b)) - Number(isMe(a)));
+    return (
+      <Stack key={j._id} direction="row" alignItems="center" sx={{ borderRadius: 2.5, bgcolor: on ? alpha(OT_ACCENT, 0.06) : lock ? C.surface : C.white, border: `1px solid ${on ? OT_ACCENT : BORDER_MAIN}`, transition: "border-color .12s, background-color .12s", ...(!lock && { "&:hover": { borderColor: OT_ACCENT } }) }}>
+        <ButtonBase onClick={() => toggle(j)} onContextMenu={(ev) => { ev.preventDefault(); setPeekId(j._id); }} role="checkbox" aria-checked={on} aria-disabled={Boolean(lock)}
+          sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 1.25, px: 1.25, py: 1, textAlign: "left", fontFamily: "inherit", borderRadius: 2.5, cursor: lock ? "not-allowed" : "pointer" }}>
+          {lock ? <LockRounded sx={{ color: C.lineStrong, fontSize: 22, flexShrink: 0 }} />
+            : on ? <CheckBoxRounded sx={{ color: OT_ACCENT, fontSize: 24, flexShrink: 0 }} /> : <CheckBoxOutlineBlankRounded sx={{ color: C.lineStrong, fontSize: 24, flexShrink: 0 }} />}
+          <Box sx={{ flex: 1, minWidth: 0, opacity: lock ? 0.75 : 1 }}>
+            <Stack direction="row" gap={0.75} alignItems="center" sx={{ minWidth: 0 }}>
+              <JobTypeChip job={chip} soft sx={{ flexShrink: 0 }} />
+              <Typography noWrap title={name} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, minWidth: 0 }}>{name}</Typography>
+            </Stack>
+            {sub && <Typography noWrap={!lock} sx={{ mt: 0.25, fontSize: FS.xs, lineHeight: 1.45, color: !lock && !needle && wentTo(j) ? C.greenDark : TEXT_SUB }}>{sub}</Typography>}
+            {!lock && team.length > 0 && (
+              <Stack direction="row" alignItems="center" gap={0.75} title={team.map((w) => w.name).join(", ")} sx={{ mt: 0.5, minWidth: 0 }}>
+                <Stack direction="row" sx={{ flexShrink: 0, "& > * + *": { ml: "-6px" } }}>
+                  {team.slice(0, 3).map((w) => <UserAvatar key={w.userId || w.name} name={w.name} userId={w.userId || undefined} size={20} sx={{ border: `1.5px solid ${C.white}`, boxSizing: "content-box" }} />)}
+                </Stack>
+                <Typography noWrap sx={{ minWidth: 0, fontSize: FS.xs, color: TEXT_SUB }}>
+                  {team.map((w, n) => <Box key={w.userId || w.name} component="span" sx={isMe(w) ? { color: C.text, fontWeight: FW.semi } : undefined}>{n ? ", " : ""}{isMe(w) ? "คุณ" : w.name}</Box>)}
+                </Typography>
+              </Stack>
+            )}
+          </Box>
+        </ButtonBase>
+        <IconButton size="small" onClick={() => setPeekId(j._id)} aria-label="ดูรายละเอียดงาน" title="ดูรายละเอียดงาน" sx={{ mx: 0.5, color: C.faint }}><InfoOutlined sx={{ fontSize: 19 }} /></IconButton>
+      </Stack>
+    );
+  };
+
   /* ── ปฏิทิน ── */
   const calendar = (
     <Box sx={{ p: { xs: 1.5, sm: 2 }, borderRight: { md: `1px solid ${BORDER_MAIN}` }, borderBottom: { xs: `1px solid ${BORDER_MAIN}`, md: 0 } }}>
@@ -309,7 +377,9 @@ export default function JobCalendarPicker({
         {cells.map((m) => {
           const d = m.format("YYYY-MM-DD");
           const inMonth = m.month() === month.month();
+          if (dayMode && !inMonth) return <Box key={d} aria-hidden sx={{ height: { xs: 50, sm: 56 } }} />; // เห็นเฉพาะวันของเดือนนี้ — ไม่ปนกับเดือนอื่น
           const jobs = byDay.get(d) || [];
+          const own = dayMode ? jobs.filter((j) => techOnly || isMine(j)).length : 0;
           const sel = d === day && !needle;
           const kind = dayKind(d);
           const isToday = d === today;
@@ -321,8 +391,8 @@ export default function JobCalendarPicker({
                 sx={{
                   position: "relative", flexDirection: "column", justifyContent: "flex-start", gap: 0.4, height: { xs: 50, sm: 56 }, pt: 0.6,
                   borderRadius: 2, fontFamily: "inherit", opacity: inMonth ? 1 : 0.38,
-                  bgcolor: sel ? OT_ACCENT : jobs.length ? C.white : "transparent",
-                  border: `1px solid ${sel ? OT_ACCENT : isToday ? alpha(OT_ACCENT, 0.6) : jobs.length ? BORDER_MAIN : "transparent"}`,
+                  bgcolor: sel ? OT_ACCENT : (dayMode ? own : jobs.length) ? C.white : "transparent",
+                  border: `1px solid ${sel ? OT_ACCENT : isToday ? alpha(OT_ACCENT, 0.6) : (dayMode ? own : jobs.length) ? BORDER_MAIN : "transparent"}`,
                   boxShadow: sel ? `0 4px 12px ${alpha(OT_ACCENT, 0.35)}` : "none",
                   transition: "background-color .12s, box-shadow .12s",
                   "&:hover": { bgcolor: sel ? OT_DARK : alpha(OT_ACCENT, 0.07) },
@@ -330,7 +400,10 @@ export default function JobCalendarPicker({
                 <Typography component="span" sx={{ fontSize: FS.base, fontWeight: isToday || sel ? FW.bold : FW.semi, lineHeight: 1, color: sel ? C.white : kind ? kind.color : TEXT_MAIN }}>
                   {m.date()}
                 </Typography>
-                {jobs.length > 0 && (
+                {/* OT: บอกเฉพาะจำนวนงานของเรา (เดิมจุด + "+4" ของทุกคนในบริษัท) */}
+                {dayMode ? own > 0 && (
+                  <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, lineHeight: 1.1, color: sel ? C.white : OT_ACCENT }}>{own} งาน</Typography>
+                ) : jobs.length > 0 && (
                   <Stack direction="row" spacing={0.3} alignItems="center">
                     {jobs.slice(0, 3).map((j) => (
                       <Box key={j._id} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: sel ? C.white : OT_ACCENT }} />
@@ -349,7 +422,7 @@ export default function JobCalendarPicker({
       </Box>
       <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.25, flexWrap: "wrap", rowGap: 0.5 }}>
         {[
-          [<Stack key="d" direction="row" spacing={0.3}>{[0, 1].map((c) => <Box key={c} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: OT_ACCENT }} />)}</Stack>, "จุด = จำนวนงานในวันนั้น"],
+          ...(dayMode ? [] : [[<Stack key="d" direction="row" spacing={0.3}>{[0, 1].map((c) => <Box key={c} sx={{ width: 6, height: 6, borderRadius: "50%", bgcolor: OT_ACCENT }} />)}</Stack>, "จุด = จำนวนงานในวันนั้น"]]),
           ...(dayMode ? [[<Box key="o" component="span" sx={{ px: 0.5, borderRadius: 1, fontSize: "0.52rem", fontWeight: FW.bold, lineHeight: "12px", bgcolor: alpha(OT_ACCENT, 0.12), color: OT_DARK }}>OT</Box>, "ลงในใบนี้แล้ว"]] : []),
           [<Box key="h" sx={{ width: 8, height: 8, borderRadius: 0.5, bgcolor: HOLIDAY }} />, "วันหยุดนักขัตฤกษ์"],
         ].map(([icon, text]) => (
@@ -362,7 +435,7 @@ export default function JobCalendarPicker({
       {isMobile && (
         <Button fullWidth variant="outlined" onClick={() => setSheet(true)} endIcon={<ChevronRightRounded />}
           sx={{ mt: 1.5, height: 46, justifyContent: "space-between", textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, color: OT_DARK, borderColor: alpha(OT_ACCENT, 0.5) }}>
-          งานวันที่ {moment(day).date()} {thaiDate(day).split(" ")[1]} ({(byDay.get(day) || []).length} งาน)
+          งานวันที่ {moment(day).date()} {thaiDate(day).split(" ")[1]} ({dayMode ? `${ownJobs.length} งานของคุณ` : `${(byDay.get(day) || []).length} งาน`})
         </Button>
       )}
     </Box>
@@ -370,8 +443,8 @@ export default function JobCalendarPicker({
 
   /* ── งานของวันที่เลือก / ผลค้นหา ── */
   const jobList = (
-    <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, height: "100%", bgcolor: SOFT }}>
-      <Box sx={{ p: { xs: 1.5, sm: 2 }, pb: 1.25, bgcolor: C.white, borderBottom: `1px solid ${BORDER_MAIN}` }}>
+    <Box sx={{ display: "flex", flexDirection: "column", minHeight: 0, minWidth: 0, height: "100%", bgcolor: dayMode ? C.white : SOFT }}>
+      <Box sx={{ p: { xs: 1.5, sm: 2 }, py: dayMode ? 1.25 : undefined, pb: 1.25, bgcolor: C.white, borderBottom: `1px solid ${BORDER_MAIN}` }}>
         {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "แก้ให้หน้านี้เลื่อนลงเพื่อย้อนกลับไปเลือกวันได้ ตอนนี้ต้องกดลูกศรย้อนกลับซึ่งใช้ยากในจอมือถือ")
             มือถือ: แถบจับด้านบน + ปัดลงที่ไหนก็ได้ (ตอนรายการอยู่บนสุด) = กลับไปปฏิทิน · ปุ่มใหญ่ "เลือกวันอื่น" ยังกดได้ */}
         {isMobile && (
@@ -387,19 +460,32 @@ export default function JobCalendarPicker({
           <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: TEXT_MAIN }}>ผลการค้นหา “{q.trim()}” ({searchResults.length})</Typography>
         ) : (
           <>
-            <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: TEXT_MAIN }}>
-              วัน{DAY_TH[moment(day).day()]}ที่ {thaiDate(day)}
-            </Typography>
-            <Typography sx={{ fontSize: FS.sm, color: selKind ? selKind.color : TEXT_SUB, fontWeight: selKind ? FW.semi : FW.regular }}>
-              {selKind ? `${selKind.label} · ` : ""}{events === null ? "กำลังโหลดงาน…" : dayJobs.length ? `มี ${dayJobs.length} งาน${techOnly ? "ที่คุณมีชื่อ" : ""} — แตะเพื่อเลือก · ${isMobile ? "กดค้าง" : "คลิกขวา"} = ดูรายละเอียดงาน` : techOnly ? "ไม่มีงานที่คุณมีชื่อในวันนี้" : "ไม่มีงานในวันนี้"}
-            </Typography>
+            <Stack direction="row" alignItems="center" gap={1}>
+              <Typography sx={{ flex: dayMode ? "0 0 auto" : 1, minWidth: 0, fontWeight: dayMode ? FW.bold : FW.semi, fontSize: FS.lg, color: TEXT_MAIN }}>
+                {dayMode ? `${DOW[moment(day).day()]}. ${thaiDate(day)}` : `วัน${DAY_TH[moment(day).day()]}ที่ ${thaiDate(day)}`}
+              </Typography>
+              {dayMode && <Box sx={{ flex: 1, minWidth: 0 }}>{dayTag?.(day)}</Box>}
+              {dayMode && !searching && <IconButton size="small" onClick={() => setSearching(true)} aria-label="ค้นหางานวันอื่น" title="ค้นหางานวันอื่น"><SearchRounded sx={{ fontSize: 20 }} /></IconButton>}
+            </Stack>
+            {!dayMode && (
+              <Typography sx={{ fontSize: FS.sm, color: selKind ? selKind.color : TEXT_SUB, fontWeight: selKind ? FW.semi : FW.regular }}>
+                {selKind ? `${selKind.label} · ` : ""}{events === null ? "กำลังโหลดงาน…" : dayJobs.length ? `มี ${dayJobs.length} งาน${techOnly ? "ที่คุณมีชื่อ" : ""} — แตะเพื่อเลือก · ${isMobile ? "กดค้าง" : "คลิกขวา"} = ดูรายละเอียดงาน` : techOnly ? "ไม่มีงานที่คุณมีชื่อในวันนี้" : "ไม่มีงานในวันนี้"}
+              </Typography>
+            )}
           </>
         )}
-        <TextField size="small" fullWidth value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหางานวันอื่น: โครงการ / บริษัท / ระบบ"
-          InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 18, color: C.faint }} /></InputAdornment> }}
-          sx={{ mt: 1.25, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SOFT } }} />
+        {(!dayMode || searching) && <TextField size="small" fullWidth autoFocus={dayMode} value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหางานวันอื่น: โครงการ / บริษัท / ระบบ"
+          InputProps={{ endAdornment: dayMode ? <InputAdornment position="end"><IconButton size="small" aria-label="ปิดค้นหา" onClick={() => { setQ(""); setSearching(false); }}><CloseRounded sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null, startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 18, color: C.faint }} /></InputAdornment> }}
+          sx={{ mt: 1.25, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SOFT } }} />}
       </Box>
-      <Box data-sheet-scroll sx={{ flex: 1, overflowY: "auto", p: { xs: 1.25, sm: 1.5 }, minHeight: 0, overscrollBehavior: "contain" }}>
+      {/* OT: งาน แล้วต่อด้วยเวลาทันที (เดิมเวลาติดขอบล่าง มีที่ว่างคั่นกลาง) · งานเยอะ = เลื่อนเฉพาะส่วนงาน เวลายังเห็นอยู่ */}
+      {dayMode && (
+        <Stack direction="row" alignItems="center" sx={{ px: { xs: 1.5, sm: 2 }, pt: 1.5, pb: 0.75, flexShrink: 0 }}>
+          <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{needle ? "งานที่ค้นเจอ" : "งานที่ทำ OT"}</Typography>
+          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{sel.length ? `เลือกแล้ว ${sel.length} งาน` : "ติ๊กได้หลายงาน"}</Typography>
+        </Stack>
+      )}
+      <Box data-sheet-scroll sx={{ flex: dayMode ? "0 1 auto" : 1, overflowY: "auto", minHeight: 0, overscrollBehavior: "contain", ...(dayMode ? { px: { xs: 1.5, sm: 2 }, pb: 1.5, minHeight: 96 } : { p: { xs: 1.25, sm: 1.5 } }) }}>
         {error && <Typography sx={{ p: 1, fontSize: FS.sm, color: HOLIDAY }}>{error}</Typography>}
         {events === null ? (
           <Stack alignItems="center" sx={{ py: 5 }}><CircularProgress size={26} sx={{ color: OT_ACCENT }} /></Stack>
@@ -408,6 +494,25 @@ export default function JobCalendarPicker({
             <EventBusyRounded sx={{ fontSize: 36, color: C.lineStrong }} />
             <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_SUB }}>{needle ? "ไม่พบงานที่ค้นหา" : "วันนี้ไม่มีงานของคุณ"}</Typography>
             <Typography sx={{ fontSize: FS.sm, color: C.faint }}>เลือกวันที่มีจุดในปฏิทิน หรือพิมพ์ชื่อโครงการเพื่อค้นหา</Typography>
+          </Stack>
+        ) : dayMode ? (
+          <Stack spacing={0.75}>
+            {needle ? searchResults.map(dayCard) : (
+              <>
+                {!ownJobs.length && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>วันนี้ไม่มีงานที่คุณมีชื่อ</Typography>}
+                {ownJobs.map(dayCard)}
+                {otherJobs.length > 0 && (
+                  <>
+                    <ButtonBase onClick={() => setShowOthers((v) => !v)} aria-expanded={showOthers}
+                      sx={{ justifyContent: "space-between", width: "100%", minHeight: 36, px: 1.25, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: TEXT_SUB, "&:hover": { bgcolor: C.fill } }}>
+                      งานอื่นในวันนี้ ({otherJobs.length})
+                      <ExpandMoreRounded sx={{ fontSize: 20, transition: "transform .15s", transform: showOthers ? "rotate(180deg)" : "none" }} />
+                    </ButtonBase>
+                    {showOthers && otherJobs.map(dayCard)}
+                  </>
+                )}
+              </>
+            )}
           </Stack>
         ) : (
           <Stack spacing={1}>
@@ -484,12 +589,14 @@ export default function JobCalendarPicker({
           </Stack>
         )}
       </Box>
+      {/* เวลา OT ของวันที่เลือก — ทำครบในหน้าเดียว (วัน → งาน → เวลา) */}
+      {dayMode && dayExtra && !needle && <Box sx={{ flexShrink: 0, px: { xs: 1.5, sm: 2 }, py: 1.5, borderTop: `1px solid ${BORDER_MAIN}` }}>{dayExtra(day, sel)}</Box>}
     </Box>
   );
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={isMobile}
-      PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3.5, overflow: "hidden", height: isMobile ? "100%" : "min(640px, calc(100vh - 64px))" } }}>
+      PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3.5, overflow: "hidden", height: isMobile ? "100%" : dayMode ? "min(660px, calc(100vh - 48px))" : "min(640px, calc(100vh - 64px))" } }}>
       <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}`, flexShrink: 0 }}>
         <Box sx={{ width: 34, height: 34, borderRadius: 2.25, bgcolor: alpha(OT_ACCENT, 0.12), color: OT_DARK, display: "grid", placeItems: "center", flexShrink: 0 }}>
           <CalendarMonthRounded sx={{ fontSize: 20 }} />
@@ -516,10 +623,10 @@ export default function JobCalendarPicker({
       )}
       <Stack direction="row" spacing={1} alignItems="center" sx={{ px: { xs: 1.75, sm: 2.25 }, py: 1.1, borderTop: `1px solid ${BORDER_MAIN}`, flexShrink: 0, bgcolor: C.white }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: sel.length ? OT_DARK : TEXT_SUB }}>
-            {sel.length ? `เลือกแล้ว ${sel.length} งาน` : "ยังไม่ได้เลือกงาน"}
+          <Typography noWrap sx={{ fontSize: dayMode ? FS.sm : FS.xs, fontWeight: dayMode ? FW.semi : FW.bold, color: dayMode ? (sel.length ? TEXT_MAIN : TEXT_SUB) : sel.length ? OT_DARK : TEXT_SUB }}>
+            {dayMode ? (sel.length ? [thaiDate(day).split(" ").slice(0, 2).join(" "), `${sel.length} งาน`, daySummary?.(day)].filter(Boolean).join(" · ") : "ติ๊กงานที่ทำ OT อย่างน้อย 1 งาน") : sel.length ? `เลือกแล้ว ${sel.length} งาน` : "ยังไม่ได้เลือกงาน"}
           </Typography>
-          {sel.length > 0 && (
+          {sel.length > 0 && !dayMode && (
             <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.4, display: { xs: "none", sm: "flex" }, flexWrap: "wrap", rowGap: 0.4, maxHeight: 54, overflowY: "auto" }}>
               {sel.map((j) => (
                 <Box key={j._id} component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, maxWidth: 260, pl: 0.5, pr: 0.25, py: 0.15, borderRadius: 1.5, bgcolor: alpha(OT_ACCENT, 0.08), border: `1px solid ${alpha(OT_ACCENT, 0.25)}` }}>
@@ -533,10 +640,10 @@ export default function JobCalendarPicker({
         </Box>
         <Stack direction="row" spacing={1} justifyContent="flex-end" sx={{ flexShrink: 0 }}>
           <Button onClick={onClose} sx={{ display: { xs: "none", sm: "inline-flex" }, textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ยกเลิก</Button>
-          <Button variant="contained" disableElevation onClick={confirm} startIcon={<CheckRounded />}
+          <Button variant="contained" disableElevation onClick={confirm} disabled={dayMode && !sel.length} startIcon={<CheckRounded />}
             sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, px: 2, whiteSpace: "nowrap", bgcolor: C.blue, backgroundImage: "none", "&:hover": { bgcolor: C.blueDark, backgroundImage: "none" } }}>
             {dayMode
-              ? (sel.length ? `ตกลง · ${sel.length} งาน · ${moment(day).date()} ${thaiDate(day).split(" ")[1]}` : `ใช้วันที่ ${moment(day).date()} ${thaiDate(day).split(" ")[1]}`)
+              ? "ตกลง"
               : (sel.length ? `ตกลง · ${sel.length} งาน` : "ไม่ผูกงาน")}
           </Button>
         </Stack>

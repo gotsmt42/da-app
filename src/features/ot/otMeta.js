@@ -133,12 +133,19 @@ export const periodLabel = (p) => {
 };
 
 /**
+ * เรียงงานหลายงานในรายการเดียวกัน — ชื่อประเภทยาวขึ้นก่อน (Inspection → PM) ให้ป้ายไล่ระดับเป็นระเบียบ
+ * ✅ (23 ธ.ค. 2569 ผู้ใช้: "เรียงพวกประเภทงานที่ยาวขึ้นก่อนให้ดูง่าย เป็นระเบียบ · เช่น Inspection ต้องขึ้นก่อน PM")
+ * ยาวเท่ากัน = คงลำดับเดิม · ไม่แก้ array ต้นฉบับ
+ */
+export const sortByType = (list, typeOf) => [...list].sort((a, b) => String(typeOf(b) || "").length - String(typeOf(a) || "").length);
+
+/**
  * งานทั้งหมดที่บรรทัด OT อิง — ✅ (25 พ.ย. 2569 ผู้ใช้: "ให้ผูกหลายงานได้รายการเดียว")
  * ใบใหม่มี line.jobs · ใบเก่ามีแค่ eventId/jobTitle ตัวเดียว → ห่อเป็นรายการเดียวให้อ่านแบบเดียวกัน
  * @returns {Array<{eventId: string, jobTitle: string}>}
  */
 export const lineJobs = (l) => {
-  if (Array.isArray(l?.jobs) && l.jobs.length) return l.jobs.filter((j) => j?.jobTitle || j?.eventId);
+  if (Array.isArray(l?.jobs) && l.jobs.length) return sortByType(l.jobs.filter((j) => j?.jobTitle || j?.eventId), (j) => String(j.jobTitle || "").split(" · ")[0]);
   return l?.jobTitle || l?.eventId ? [{ eventId: l.eventId || "", jobTitle: l.jobTitle || "" }] : [];
 };
 /** ชื่องานของบรรทัด (หลายงานคั่นด้วย " + ") */

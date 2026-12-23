@@ -90,7 +90,7 @@ export function JobFlowChips({ event, showAck = false, hideJobNo = false, sx }) 
  * ข้อควรระวังในตาราง — เฉพาะเรื่องที่ต้องสนใจ
  * 🔁 (19 ต.ค. 2569 ผู้ใช้: "ตรงนี้ทำให้สับสนมากว่าคืออะไร") เดิมเป็นป้ายคำเดียว (ด่วน · เลยกำหนด · รอข้อมูล) เรียงใต้สถานะ
  *    ดูเหมือนสถานะงานซ้อนกันหลายอัน → เป็นบรรทัดข้อความเต็มความหมาย (เลยกำหนดเสร็จวันไหน · รอข้อมูลอะไร)
- *    ใต้หัวข้อเล็ก "ต้องระวัง" แยกจากป้ายสถานะชัดเจน
+ * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "สีมันดูรก ดูงง สับสน") ตัดเส้นประ หัวข้อ "ต้องระวัง" และลิงก์แยก — เหลือไอคอนสี + ข้อความเทา กดที่ข้อความไปแก้ได้เลย
  */
 export function JobFlowFlags({ event }) {
   if (!event || event.department === "sales" || isClosedJob(event)) return null;
@@ -107,23 +107,20 @@ export function JobFlowFlags({ event }) {
     items.push({ k: "a", color: MUTED, icon: <ThumbUpAltRounded />, text: "ผู้รับผิดชอบยังไม่รับทราบงาน", fix: "ผู้รับผิดชอบกด “รับทราบงาน” ในหน้างานของฉัน" });
   if (!items.length) return null;
   return (
-    <Box sx={{ mt: 0.75, pt: 0.6, borderTop: `1px dashed ${C.line}`, maxWidth: 220 }}>
-      <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: C.faint, letterSpacing: 0.3, mb: 0.2 }}>ต้องระวัง</Typography>
-      {items.map((x) => (
-        <Stack key={x.k} direction="row" spacing={0.5} alignItems="flex-start" title={`${x.text}
-วิธีแก้: ${x.fix}`}>
-          <Box sx={{ color: x.color, display: "flex", mt: "2px", "& svg": { fontSize: 13 } }}>{x.icon}</Box>
-          <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: x.color, lineHeight: 1.4, overflowWrap: "anywhere",
-            display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{x.text}</Typography>
-        </Stack>
-      ))}
-      {items.some((x) => ["u", "d", "i"].includes(x.k)) && (
-        <Box component={Link} to={calendarLinkOf(event)} onClick={(e) => e.stopPropagation()}
-          sx={{ display: "inline-block", mt: 0.4, fontSize: FS.micro, fontWeight: FW.bold, color: C.blue, textDecoration: "none", "&:hover": { textDecoration: "underline" } }}>
-          แก้ไขข้อมูลงาน ›
-        </Box>
-      )}
-    </Box>
+    <Stack gap={0.25} sx={{ mt: 0.75, maxWidth: 220 }}>
+      {items.map((x) => {
+        const fixable = ["u", "d", "i"].includes(x.k); // แก้ที่ฟอร์มข้อมูลงาน — กดที่ข้อความได้เลย
+        return (
+          <Stack key={x.k} direction="row" gap={0.5} alignItems="flex-start" title={`${x.text}\nวิธีแก้: ${x.fix}`}
+            {...(fixable ? { component: Link, to: calendarLinkOf(event), onClick: (e) => e.stopPropagation() } : {})}
+            sx={{ color: C.sub, textDecoration: "none", ...(fixable ? { "&:hover": { color: C.blue, textDecoration: "underline" } } : {}) }}>
+            <Box sx={{ color: x.color, display: "flex", mt: "2px", "& svg": { fontSize: 14 } }}>{x.icon}</Box>
+            <Typography sx={{ fontSize: FS.sm, color: "inherit", lineHeight: 1.4, overflowWrap: "anywhere",
+              display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{x.text}</Typography>
+          </Stack>
+        );
+      })}
+    </Stack>
   );
 }
 

@@ -33,6 +33,7 @@ import {
   PageHeader, Panel, EmptyState, DotLabel, PRIMARY_BTN_SX,
   INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT_DARK, TABLE_HEAD_SX, TABLE_ROW_SX, ICON_BTN_SX,
   PAGE_SX,
+  FilterBar,
 } from "@/shared/ui/PageKit";
 import { Link, useSearchParams } from "react-router-dom";
 import "@/shared/utils/momentThaiLocale";
@@ -655,26 +656,17 @@ const IssuedDocuments = () => {
       {/* 🎨 (22 ธ.ค. 2569 ผู้ใช้: "หน้าเอกสารปรับให้ดูง่าย" · "หน้าจอคอม ไม่จำเป็นต้องซ่อน select ... ที่ว่างเยอะ")
           จอคอม: ค้นหา + ชนิด + ช่วงวันที่ แถวเดียว เห็นครบไม่ต้องกดเปิด · สถานะเป็นป้ายแถวล่าง (เดิมกล่องตัวเลขใหญ่ 5 กล่อง) */}
       {!isMobile && (
-        <Box sx={{ mb: 1.5, p: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3 }}>
-          <Box sx={{ display: "grid", gap: 1, alignItems: "center", gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", lg: "minmax(260px, 1fr) 200px 190px 190px" }, ...FILTER_H_SX }}>
-            <TextField size="small" fullWidth value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ค้นหาเลขที่ โครงการ บริษัท เรื่อง หรือผู้ออก"
-              inputProps={{ "aria-label": "ค้นหาเอกสาร" }} sx={{ gridColumn: { xs: "1 / -1", lg: "auto" } }}
-              InputProps={{
-                startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 20, color: FAINT }} /></InputAdornment>,
-                endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => setSearch("")} edge="end"><CloseIcon sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
-              }} />
+        <>
+          <FilterPills label="สถานะเอกสาร" value={status} onChange={(k) => { setStatus(k); setPage(1); }} items={statusItems} sx={{ mb: 1.5 }} />
+          <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาเลขที่ โครงการ บริษัท เรื่อง หรือผู้ออก" canClear={activeFilters.length > 0} onClear={clearFilters}>
             <SelectField label="ชนิดเอกสาร" value={docType} onChange={(e) => { setDocType(e.target.value); setPage(1); }}>
               <option value="all">ทุกชนิด</option>
               {Object.entries(DOC_TYPE_META).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
             </SelectField>
-            <ThaiDatePicker label="ออกตั้งแต่วันที่" value={from} onChange={(v) => { setFrom(v); setPage(1); }} />
-            <ThaiDatePicker label="ถึงวันที่" value={to} onChange={(v) => { setTo(v); setPage(1); }} />
-          </Box>
-          <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, minHeight: 38 }}>
-            <FilterPills label="สถานะเอกสาร" value={status} onChange={(k) => { setStatus(k); setPage(1); }} items={statusItems} sx={{ flex: 1, minWidth: 0 }} />
-            {activeFilters.length > 0 && <Button size="small" onClick={clearFilters} sx={{ flexShrink: 0, whiteSpace: "nowrap", textTransform: "none" }}>ล้างตัวกรอง</Button>}
-          </Stack>
-        </Box>
+            <Box sx={{ width: 176, ...FILTER_H_SX }}><ThaiDatePicker label="ออกตั้งแต่วันที่" value={from} onChange={(v) => { setFrom(v); setPage(1); }} /></Box>
+            <Box sx={{ width: 176, ...FILTER_H_SX }}><ThaiDatePicker label="ถึงวันที่" value={to} onChange={(v) => { setTo(v); setPage(1); }} /></Box>
+          </FilterBar>
+        </>
       )}
 
       {error && <Alert severity="error" sx={{ mb: 1.5, borderRadius: 2 }} action={<Button color="inherit" size="small" onClick={() => fetchRows()}>ลองใหม่</Button>}>{error}</Alert>}

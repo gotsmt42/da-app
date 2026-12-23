@@ -47,6 +47,7 @@ import { resolveJobFields, referencePresetsFor, attentionPresetsFor } from "../u
 import DocumentPreviewDialog from "./DocumentPreviewDialog";
 import MailService from "@/shared/services/MailService";
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import ThaiMonthSelect from "@/shared/ui/ThaiMonthSelect";
 import { addMonthsKey, isMonthKey, monthDiff } from "@/shared/utils/contractPlan";
@@ -922,6 +923,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                   filterOptions={filterStaff}
                   renderOption={({ key, ...liProps }, o) => (
                     <li {...liProps} key={o.userId}>
+                      <UserAvatar name={o.name} src={o.imageUrl} userId={o.userId} size={30} sx={{ mr: 1.25 }} />
                       <Box sx={{ minWidth: 0 }}>
                         <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{o.name}</Typography>
                         <Typography variant="caption" sx={{ color: FAINT }}>{[o.position, o.tel].filter(Boolean).join(" · ") || o.role}</Typography>

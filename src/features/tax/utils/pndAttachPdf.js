@@ -18,8 +18,8 @@ import {
 const L = 10;
 const R = 287;
 const W = R - L;
-const INK = [17, 24, 39];
-const SUB = [71, 85, 105];
+const INK = [0, 0, 0];
+const SUB = [51, 65, 85];
 const LINE = [100, 116, 139];
 const SHADE = [241, 245, 249];
 const BODY_BOTTOM = 160; // ตารางห้ามเลยเส้นนี้ (เหลือที่ให้ยอดรวม + ลายเซ็น)

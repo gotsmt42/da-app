@@ -85,8 +85,10 @@ export function EvidencePicker({ files, onChange, existing = [] }) {
  * files = ไฟล์ใหม่ที่ยังไม่อัปโหลด (อัปหลังบันทึกใบ พร้อมรหัสรายการ) · existing = ไฟล์ที่รายการนี้มีอยู่แล้ว (แก้ใบเดิม)
  */
 export const MAX_ITEM_EVIDENCE = 10;
-export function ItemEvidence({ files = [], onChange, existing = [] }) {
-  const ref = useRef(null);
+/** @param inputRef ผู้เรียกเปิดหน้าต่างเลือกไฟล์เอง (inputRef.current.click()) — ไม่แสดงแถวปุ่ม เหลือเฉพาะรายการไฟล์ที่แนบแล้ว */
+export function ItemEvidence({ files = [], onChange, existing = [], inputRef = null }) {
+  const own = useRef(null);
+  const ref = inputRef || own;
   const total = existing.length + files.length;
   const room = MAX_ITEM_EVIDENCE - total;
   const pick = async (picked) => onChange([...files, ...(await prepareEvidence(picked.slice(0, room)))]);
@@ -96,7 +98,7 @@ export function ItemEvidence({ files = [], onChange, existing = [] }) {
    */
   return (
     <Box>
-      {room > 0 ? (
+      {inputRef ? null : room > 0 ? (
         <ButtonBase onClick={() => ref.current?.click()} sx={{
           width: "100%", justifyContent: "flex-start", gap: 0.75, px: 1, py: 0.6, mx: -1, boxSizing: "content-box", borderRadius: "10px",
           fontFamily: "inherit", textAlign: "left", "&:hover": { bgcolor: C.surface }, "&:hover .ev-cta": { bgcolor: C.blueSoft, borderColor: C.blueLine },
@@ -112,7 +114,17 @@ export function ItemEvidence({ files = [], onChange, existing = [] }) {
       ) : (
         <Stack direction="row" alignItems="center" spacing={0.75} sx={{ py: 0.6 }}><EvidenceHead total={total} /></Stack>
       )}
-      {total > 0 && (
+      {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "แนบไฟล์แล้วดูไม่สวย แปลกๆ ดูรก" · "ไฟล์แนบมันดูใหญ่ไป ลดลงให้ดูพอดี") การ์ดรายการ OT = ชิปเล็กเรียงต่อกัน */}
+      {total > 0 && inputRef && (
+        <Stack direction="row" useFlexGap flexWrap="wrap" gap={0.75} sx={{ mt: 0.75 }}>
+          {existing.map((a) => <FileChip key={a._id} name={a.name} type={a.type} size={a.size} href={a.url} thumb={isImg(a.type) ? a.url.replace("/upload/", "/upload/c_fill,w_64,h_64,q_auto,f_auto/") : ""} />)}
+          {files.map((f, i) => (
+            <FileChip key={f.preview} name={f.name} type={f.type} size={f.file?.size} href={f.preview} thumb={isImg(f.type) ? f.preview : ""}
+              onRemove={() => { URL.revokeObjectURL(f.preview); onChange(files.filter((_, j) => j !== i)); }} />
+          ))}
+        </Stack>
+      )}
+      {total > 0 && !inputRef && (
         <Stack spacing={0.75} sx={{ mt: 0.75 }}>
           {existing.map((a) => <FileRow key={a._id} name={a.name} type={a.type} size={a.size} href={a.url}
             thumb={isImg(a.type) ? a.url.replace("/upload/", "/upload/c_fill,w_96,h_96,q_auto,f_auto/") : ""} />)}
@@ -146,6 +158,23 @@ const fileKind = (name, type) => {
   return { label: ext ? ext.toUpperCase() : "ไฟล์", color: C.muted };
 };
 const sizeText = (n) => (!n ? "" : n >= 1048576 ? `${(n / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1024))} KB`);
+
+/** ชิปไฟล์เล็ก (สูง 30) — ไอคอน/รูปย่อ + ชื่อย่อ · กด = เปิดดู · X = เอาออก · ชี้ค้างเห็นชื่อเต็ม + ขนาด */
+const FileChip = ({ name, type, size, href, thumb, onRemove }) => {
+  const k = fileKind(name, type);
+  return (
+    <Box sx={{ display: "inline-flex", alignItems: "center", height: 30, maxWidth: { xs: "100%", sm: 230 }, borderRadius: "8px", border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white, overflow: "hidden" }}>
+      <Box component="a" href={href} target="_blank" rel="noreferrer" title={[name, k.label, sizeText(size)].filter(Boolean).join(" · ")}
+        sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, minWidth: 0, height: "100%", pl: 0.75, pr: onRemove ? 0.25 : 1, textDecoration: "none", color: C.text, "&:hover": { color: C.blue } }}>
+        {thumb ? <Box component="img" src={thumb} alt="" sx={{ width: 20, height: 20, borderRadius: "4px", objectFit: "cover", flexShrink: 0 }} /> : <InsertDriveFile sx={{ fontSize: 16, color: C.muted, flexShrink: 0 }} />}
+        <Typography component="span" noWrap sx={{ minWidth: 0, fontSize: FS.sm, color: "inherit" }}>{name || "ไฟล์"}</Typography>
+      </Box>
+      {onRemove && (
+        <IconButton size="small" onClick={onRemove} aria-label={`เอา ${name || "ไฟล์"} ออก`} sx={{ width: 26, height: 26, mr: 0.25, color: C.faint, "&:hover": { color: C.red, bgcolor: "transparent" } }}><Close sx={{ fontSize: 15 }} /></IconButton>
+      )}
+    </Box>
+  );
+};
 
 /** แถวไฟล์หลักฐาน — กดชื่อ = เปิดดู (แท็บใหม่) · X = เอาออก */
 const FileRow = ({ name, type, size, href, thumb, onRemove }) => {

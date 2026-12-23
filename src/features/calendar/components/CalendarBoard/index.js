@@ -1,6 +1,7 @@
 import { C, FW, FS } from "@/shared/theme";
 import React, { useState, useEffect, useRef, useMemo, useCallback, Suspense } from "react";
 import { Snackbar, Alert, Button as MuiButton, Menu, MenuItem, ListItemIcon, ListItemText, Divider, ListSubheader } from "@mui/material";
+import { FilterContext } from "@/shared/ui/filterContext";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import SelectField from "@/shared/ui/SelectField";
 import useQuietRefresh from "@/shared/hooks/useQuietRefresh";
@@ -18,6 +19,7 @@ import listPlugin from "@fullcalendar/list";
 
 import Swal from "@/shared/ui/swal";
 
+import { HANDOVER_TEXT, handoverKey, handoverMap } from "@/shared/utils/handover";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"; // Import FontAwesomeIcon component
 
 import {
@@ -30,6 +32,7 @@ import {
   faSliders,
   faAnglesDown,
   faFileCircleCheck,
+  faHandshakeSimple,
 } from "@fortawesome/free-solid-svg-icons"; // Import ไอคอนต่างๆ
 
 import CustomerService from "@/shared/services/CustomerService";
@@ -50,6 +53,7 @@ import PageLoader from "@/shared/ui/PageLoader";
 
 import "./index.css";
 import "./modern.css"; // 🎨 (26 ต.ค. 2569) หน้าตาแบบใหม่ — คลาส ec-modern ที่กล่องปฏิทิน
+import "./dense.css";
 import FloatPersonPicker from "./FloatPersonPicker";
 
 import API from "@/shared/api/axiosInstance";
@@ -84,6 +88,7 @@ import { attendanceLink, copyText as copyToClipboard, jobLink } from "../jobMore
 import SalesAgenda, { SalesTopBar, SalesViewToggle } from "../SalesAgenda";
 import EventSplitView from "../EventSplitView";
 import { ViewAgendaRounded, CalendarMonthRounded, ViewSidebarRounded, OpenInNewRounded, VisibilityRounded, UnfoldMoreRounded, UnfoldLessRounded, ContentCopyRounded, AddCircleOutlineRounded, DeleteOutlineRounded, EditRounded, TagRounded, ContentPasteRounded } from "@mui/icons-material";
+import JobPeek from "../JobPeek";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import TechAgenda, { TechTopBar } from "../TechAgenda";
 import { getSaveEventToDB } from "../EventForms/SaveEvent";
@@ -194,41 +199,21 @@ const faIconToSvg = (iconDef, { color = C.black } = {}) => {
 // ✅ ตัดสถานะซูมออกทั้งชุด เริ่มที่ 100% เสมอทุกครั้งที่เปิดหน้า (ไม่อ่าน/ไม่เขียน localStorage อีก)
 
 /**
- * 🗂️ การ์ดงานในปฏิทิน "พับ/กางได้" + จำค่าที่ผู้ใช้เลือกไว้
- *
- * ⚠️ ปัญหาที่แก้: การ์ดหนึ่งใบมีได้ถึง 7 บรรทัด (ชื่องาน · โครงการ · ระบบ · ครั้งที่ · ทีม · ผู้ติดต่อ ·
- * เวลา) วันไหนมีงาน 3-4 งานคือเต็มช่องวันจนอ่านอะไรไม่ออก
- *
- * ✅ ค่าเริ่มต้น = "กางไว้" (เห็นรายละเอียดครบ) ตามที่ผู้ใช้สั่ง — คนส่วนใหญ่เปิดปฏิทินมาเพื่อดูว่างาน
- * แต่ละใบคืออะไร การให้พับไว้ก่อนแปลว่าต้องกดทุกใบก่อนถึงจะได้ข้อมูลที่ต้องการจริงๆ
- * ✅ ถ้ากดปิด = ปิดค้างยาว จำไว้ข้ามการเปิด-ปิดแอป และ "แยกตามผู้ใช้" (คนละคนคนละค่า ใช้เครื่อง
- * เดียวกันก็ไม่ปนกัน)
- *
- * ⚠️ โครงสร้างที่เก็บเป็น "ค่าเริ่มต้น + รายการยกเว้น" ไม่ใช่ลิสต์ของการ์ดที่กางไว้ทั้งหมด:
- * ถ้าเก็บเป็นลิสต์ตรงๆ ทุกครั้งที่กางการ์ดใหม่ลิสต์จะยาวขึ้นเรื่อยๆ ไม่มีที่สิ้นสุด (งานเก่าที่ถูกลบไปแล้ว
- * ก็ยังค้างอยู่ในนั้นตลอดไป) ✅ แบบนี้เก็บเฉพาะ "ใบที่ต่างจากค่าเริ่มต้น" และการกดกาง/ย่อทั้งหมดจะ
- * ล้างรายการยกเว้นทิ้งทุกครั้ง ขนาดจึงคุมได้เองโดยธรรมชาติ (มี cap กันไว้อีกชั้นตอนบันทึก)
- *
- * ⚠️ ยังต้องเก็บสถานะไว้ "นอก React" เหมือนเดิม: eventContent ของ FullCalendar ถูกเรียกใหม่ทุกครั้ง
- * ที่ events เปลี่ยน ซึ่งเกิดทุก 30 วินาทีจาก background polling — ถ้าเก็บใน state การ toggle แต่ละครั้ง
- * จะ re-render ปฏิทินทั้งอัน (กระตุก) และการ์ดที่เพิ่งกางอาจถูกรีเซ็ตกลางคัน
+ * 🗂️ การ์ดงานในปฏิทิน กาง/ย่อรายละเอียด "ทั้งตาราง" (ปุ่มขนาดการ์ด) + จำค่าที่ผู้ใช้เลือกไว้
+ * ⚠️ เก็บไว้ "นอก React": eventContent ของ FullCalendar ถูกเรียกใหม่ทุกครั้งที่ events เปลี่ยน (ทุก 30 วินาทีจาก
+ *    background polling) — ถ้าเก็บใน state การสลับแต่ละครั้งจะ re-render ปฏิทินทั้งอัน
+ * 🔁 (23 ธ.ค. 2569) เลิกกาง/ย่อทีละใบ (การ์ดสูงขึ้นแล้วกระโดดไปอยู่ใต้งานอื่น) — ▾ เปิดการ์ดรายละเอียดลอยแทน (ดู JobPeek)
  */
 const CARD_PREF_KEY_PREFIX = "eventCalendar.cardState.";
-// กันรายการยกเว้นบวมข้ามปี — เกินนี้ตัดตัวเก่าสุดทิ้ง (เป็นแค่ค่าความชอบในการแสดงผล ไม่ใช่ข้อมูลงาน)
-const CARD_PREF_MAX_EXCEPTIONS = 300;
 
-const cardPrefs = { def: true, ex: new Set(), key: null };
+const cardPrefs = { def: true, key: null };
 
 const loadCardPrefs = (userId) => {
   cardPrefs.key = CARD_PREF_KEY_PREFIX + (userId || "anonymous");
   cardPrefs.def = true;
-  cardPrefs.ex = new Set();
   try {
-    const raw = localStorage.getItem(cardPrefs.key);
-    if (!raw) return;
-    const parsed = JSON.parse(raw);
+    const parsed = JSON.parse(localStorage.getItem(cardPrefs.key) || "null");
     if (typeof parsed?.def === "boolean") cardPrefs.def = parsed.def;
-    if (Array.isArray(parsed?.ex)) cardPrefs.ex = new Set(parsed.ex.map(String));
   } catch {
     /* ค่าที่เก็บไว้เสีย/อ่านไม่ได้ — ใช้ค่าเริ่มต้นไปเลย ไม่ควรทำให้ปฏิทินพังเพราะเรื่องแค่นี้ */
   }
@@ -236,23 +221,10 @@ const loadCardPrefs = (userId) => {
 
 const saveCardPrefs = () => {
   if (!cardPrefs.key) return;
-  try {
-    const ex = [...cardPrefs.ex].slice(-CARD_PREF_MAX_EXCEPTIONS);
-    localStorage.setItem(cardPrefs.key, JSON.stringify({ def: cardPrefs.def, ex }));
-  } catch {
-    /* โควตาเต็ม/โหมดส่วนตัว — ไม่บันทึกก็ยังใช้งานได้ปกติในรอบนี้ */
-  }
+  try { localStorage.setItem(cardPrefs.key, JSON.stringify({ def: cardPrefs.def })); } catch { /* ไม่บันทึกก็ใช้รอบนี้ได้ */ }
 };
 
-/** การ์ดใบนี้ควรกางอยู่ไหม = ค่าเริ่มต้น XOR อยู่ในรายการยกเว้น */
-const isCardExpanded = (id) => cardPrefs.def !== cardPrefs.ex.has(String(id));
-
-/** จำว่าใบนี้ถูกตั้งเป็นกาง/ย่อ — ถ้าตรงกับค่าเริ่มต้นอยู่แล้วก็ถอดออกจากรายการยกเว้น */
-const rememberCardState = (id, expanded) => {
-  const key = String(id);
-  if (expanded === cardPrefs.def) cardPrefs.ex.delete(key);
-  else cardPrefs.ex.add(key);
-};
+const DENSITY_LABEL = { dense: "ย่อ", normal: "ปกติ", full: "เต็ม" };
 
 /**
  * ล้าง "สถานะกดค้าง" ที่ FullCalendar ทิ้งค้างไว้หลังลากเสร็จ
@@ -392,6 +364,8 @@ function EventCalendar() {
   const [events, setEvents] = useState([]);
   // งานที่มีใบแจ้งเข้างาน (ไม่ถูกยกเลิก) — ดู isNoticeIssued
   const [noticeIds, setNoticeIds] = useState(() => new Set());
+  // งานที่ออกใบส่งมอบจากระบบแล้ว — ใช้คู่กับไฟล์ใบส่งมอบที่แนบในงาน (ดู shared/utils/handover)
+  const [deliveryIds, setDeliveryIds] = useState(() => new Set());
   /* 🐛 จอกระตุกตอนเปิดหน้า (วัดได้ CLS 0.186 — เกินเกณฑ์ "ดี" ที่ 0.1 สองเท่า):
      ปฏิทินถูกวาดทันทีตั้งแต่ยังไม่มีข้อมูล ทุกแถวจึงเตี้ยเท่ากันหมด พอข้อมูลมาถึง (ราว 1.2 วินาที)
      แถวที่มีงานก็ยืดขึ้นพรวดเดียว ดันแถวล่างทั้งหมดเลื่อนลง — ถ้าผู้ใช้กำลังจะแตะอะไรอยู่พอดี
@@ -484,16 +458,76 @@ function EventCalendar() {
   };
 
   // 🧹 (17 ธ.ค. 2569 ผู้ใช้: "เอาโหมดขาวดำออกหน่อยไม่มีประโยชน์") ตัดโหมดคนตาบอด (ปฏิทินขาวดำ) ออก
-  const [allCardsExpanded, setAllCardsExpanded] = useState(() => {
-    loadCardPrefs(userData?.userId);
-    return cardPrefs.def;
-  });
+  // โหลดค่าที่จำไว้ตั้งแต่ก่อนวาดรอบแรก (การ์ดอ่านจาก cardPrefs ตรงๆ)
+  useState(() => { loadCardPrefs(userData?.userId); return null; });
   // ✅ สลับผู้ใช้ (ล็อกเอาต์แล้วเข้าใหม่คนละคนบนเครื่องเดียวกัน) ต้องได้ค่าของคนใหม่ ไม่ใช่ค่าที่ค้างจาก
   // คนก่อนหน้า — initializer ด้านบนทำงานครั้งเดียวตอน mount เท่านั้น จึงต้องมีตัวนี้คู่กัน
   useEffect(() => {
     loadCardPrefs(userData?.userId);
-    setAllCardsExpanded(cardPrefs.def);
   }, [userData?.userId]);
+
+  // ✅ จอใหญ่ (≥992px) แสดงตัวกรองตลอด ไม่ต้องกดเปิด (ผู้ใช้ขอ) — มือถือยังพับเก็บไว้เหมือนเดิม
+  const [isWideToolbar, setIsWideToolbar] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 992px)").matches);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 992px)");
+    const on = () => setIsWideToolbar(mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
+  /**
+   * ขนาดการ์ดงานในตารางเดือน
+   *   จอคอม: ย่อ (ข้อมูลเท่าปกติ จัดชิด) / ปกติ / เต็ม (กางรายละเอียด) — ปุ่มข้าง "วันนี้"
+   *   มือถือ/แท็บเล็ต: ย่อ-ขยายทั้งหมด 2 จังหวะแบบเดิม (ผู้ใช้: "หน้ามือถือให้มันได้แค่ ย่อ ขยาย แบบเดิมแค่นั้น")
+   * ✅ (23 ธ.ค. 2569 ผู้ใช้: "เมื่อมีงานเยอะๆในเดือนนั้น ต้องเลื่อนหางาน กว่าจะถึง ทำให้ใช้งานยาก")
+   *    จอคอมเริ่มที่ "ย่อ" (เตี้ยลง เลื่อนน้อยลง ข้อมูลครบเท่าเดิม) · เลือกแบบอื่นแล้วจำไว้ต่อผู้ใช้
+   *    หน้าตาแบบย่ออยู่ใน dense.css ทั้งหมด — โครงการ์ด/การลาก/การกดเปิดงานเป็นตัวเดิม
+   */
+  const DENSITY_KEY = "eventCalendar.density.";
+  const readDesk = () => {
+    try {
+      const v = localStorage.getItem(DENSITY_KEY + (userData?.userId || "anonymous"));
+      if (["dense", "normal", "full"].includes(v)) return v;
+    } catch { /* อ่านไม่ได้ก็ใช้ค่าเริ่มต้น */ }
+    return "dense";
+  };
+  const [deskDensity, setDeskDensity] = useState(readDesk);
+  const [cardsFull, setCardsFull] = useState(() => cardPrefs.def);
+  useEffect(() => { setDeskDensity(readDesk()); setCardsFull(cardPrefs.def); }, [userData?.userId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const density = isWideToolbar ? deskDensity : cardsFull ? "full" : "normal";
+  // การ์ดกาง/ย่อตามแบบที่ใช้อยู่ แล้วให้ปฏิทินวัดความสูงใหม่ 2 รอบ (รอบแรกได้ความสูงแถว รอบสองจัดชั้นงานหลายวัน)
+  useEffect(() => {
+    if (density !== "dense") cardPrefs.def = density === "full";
+    document.querySelectorAll("[data-ec-card]").forEach((c) => c.classList.toggle("is-expanded", cardPrefs.def));
+    const fit = () => calendarRef.current?.getApi?.()?.updateSize();
+    const a = requestAnimationFrame(() => { fit(); requestAnimationFrame(fit); });
+    return () => cancelAnimationFrame(a);
+  }, [density]);
+  const setDensity = (next) => {
+    if (isWideToolbar) {
+      try { localStorage.setItem(DENSITY_KEY + (userData?.userId || "anonymous"), next); } catch { /* ไม่บันทึกก็ใช้รอบนี้ได้ */ }
+      setDeskDensity(next);
+      return;
+    }
+    cardPrefs.def = next === "full";
+    saveCardPrefs();
+    setCardsFull(cardPrefs.def);
+  };
+  // "วันนี้" (ปุ่มบนหัวปฏิทิน + แถบลอยด้านล่าง) = ไปเดือนปัจจุบัน แล้วเลื่อนจอไปที่ช่องวันนี้ให้เห็นเลย · ช่องกระพริบบอกตำแหน่ง
+  const goTodayRef = useRef(() => {
+    calendarRef.current?.getApi?.()?.today();
+    setTimeout(() => {
+      const root = document.getElementById("content-id") || document;
+      const el = root.querySelector(".fc-daygrid-day.fc-day-today, .fc-list-day.fc-day-today, .fc-timegrid-col.fc-day-today, .fc-col-header-cell.fc-day-today");
+      if (!el) return;
+      el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      el.classList.remove("ec-today-flash");
+      void el.offsetWidth; // เริ่มแอนิเมชันใหม่ทุกครั้งที่กด
+      el.classList.add("ec-today-flash");
+      setTimeout(() => el.classList.remove("ec-today-flash"), 1600);
+    }, 80);
+  });
+  const setDensityRef = useRef(setDensity);
+  setDensityRef.current = setDensity;
 
   // ✅ (10 ต.ค. 2569 ผู้ใช้: "ใน event ตัดระบบแผนงานล่วงหน้าออกเลย ไม่ใช้แล้ว") — ไม่มีแผงแผนล่วงหน้า/
   //    ลากไป-กลับ/ย้ายไปแผนล่วงหน้าในหน้านี้อีกแล้ว · งานที่ยังไม่ลงตารางจัดการที่เมนู "งานใหม่" (/jobs/intake)
@@ -509,11 +543,36 @@ function EventCalendar() {
   // ✅ แถบเปลี่ยนเดือนลอย (ผู้ใช้สั่ง 3 ต.ค. 2569: "เดือนข้อมูลยาว ต้องเลื่อนขึ้นไปเปลี่ยนด้านบน") —
   //    โผล่เมื่อแถบหัวปฏิทิน (‹ เดือน ›) เลื่อนพ้นจอ · กดชื่อเดือน = กลับขึ้นบนสุด
   const [calTitle, setCalTitle] = useState("");
+  /**
+   * ปุ่มไปแต่ละสัปดาห์ของเดือน ("1–5" "6–12" …) บนหัวปฏิทิน — กดแล้วเลื่อนไปแถวนั้นเลย ไม่ต้องไล่เลื่อนเอง
+   * (23 ธ.ค. 2569 ผู้ใช้: "เมื่อมีงานเยอะๆในเดือนนั้น ต้องเลื่อนหางาน กว่าจะถึง") · สัปดาห์ปัจจุบันเป็นสีน้ำเงิน
+   */
+  const [monthStart, setMonthStart] = useState("");
+  const weeks = useMemo(() => {
+    if (!monthStart) return [];
+    const last = moment(monthStart).endOf("month");
+    const out = [];
+    for (let d = moment(monthStart); !d.isAfter(last, "day");) {
+      const end = moment.min(d.clone().day(6), last);
+      out.push({ from: d.date(), to: end.date(), now: moment().isBetween(d, end, "day", "[]") });
+      d = end.clone().add(1, "day");
+    }
+    return out;
+  }, [monthStart]);
+  const goWeek = (i) => {
+    const row = document.querySelectorAll("#content-id .fc-daygrid-body tbody > tr")[i];
+    const head = document.querySelector("#content-id .fc-col-header");
+    if (row) window.scrollBy({ top: row.getBoundingClientRect().top - (head?.offsetHeight || 0) - 2, behavior: "smooth" });
+  };
   const [toolbarOffscreen, setToolbarOffscreen] = useState(false);
-  // ตัวช่วย "เปลี่ยนสถานะการ์ดแล้วจัดแถวใหม่พร้อมอนิเมชัน" — ถูกเซ็ตค่าจริงใน useEffect ของปุ่มพับ/กาง
-  // (ต้องอยู่ใน ref เพราะ toggleAllCards อยู่คนละ scope กับตัวช่วยที่ประกาศไว้ใน useEffect นั้น)
-  const ecReflowRef = useRef((fn) => fn());
-  const ecToggleOneRef = useRef(() => {});
+  // ▾ บนการ์ด = การ์ดรายละเอียดลอย (JobPeek) — ตารางไม่ขยับ
+  const [peek, setPeek] = useState(null); // { event, rect }
+  const openPeekRef = useRef(() => {});
+  openPeekRef.current = (id, el) => {
+    const event = calendarRef.current?.getApi?.()?.getEventById(String(id));
+    const box = (el || document.querySelector(`[data-ec-card="${CSS.escape(String(id))}"]`))?.getBoundingClientRect();
+    if (event && box) setPeek({ event, rect: { left: box.left, right: box.right, top: box.top, bottom: box.bottom } });
+  };
   // ✅ กล่องครอบปฏิทิน — ใช้เป็นพื้นที่รับการปัดซ้าย-ขวาเปลี่ยนเดือนบนมือถือ ต้องเป็น element ของ React
   // เอง (ไม่ใช่ element ข้างในที่ FullCalendar สร้าง/ทิ้งใหม่เองตอนสลับมุมมอง) ดูเหตุผลเต็มที่ useEffect
   // ที่ผูก touch event ด้านล่าง
@@ -1481,6 +1540,7 @@ function EventCalendar() {
   const handleDatesSet = useCallback((info) => {
     handleHighlightWeekends();
     setCalTitle(info.view.title || "");
+    setMonthStart(info.view.type === "dayGridMonth" ? moment(info.view.currentStart).format("YYYY-MM-DD") : "");
   }, [handleHighlightWeekends]);
 
   // 🐛 ที่แก้ (5 ต.ค. 2569 ผู้ใช้: "ค้นหาชื่อที่ไม่มีในตาราง แถบนี้จะหายไป"): เดิมใช้ IntersectionObserver
@@ -1602,6 +1662,7 @@ function EventCalendar() {
     .map((t) => ({ id: t._id, name: t.fname ? `${t.rawFname || t.fname} ${t.lname || ""}`.trim() : t.username, avatar: t.imageUrl, count: personCounts.get(String(t._id)) || 0 }))
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "th"));
 
+  const handovers = useMemo(() => (isSalesView ? new Map() : handoverMap(events, deliveryIds)), [events, deliveryIds, isSalesView]);
   const filteredCalendarEvents = useMemo(() => {
     const keyword = searchTerm.toLowerCase();
     // เผื่องานเก่าที่ยังไม่มี resPerson (ผูกด้วยชื่อ team แทน) ให้ยังกรองเจอได้เหมือนกัน
@@ -1664,8 +1725,10 @@ function EventCalendar() {
       return matchesKeyword && matchesTechnician && matchesStatus && matchesJobType && matchesSystem && matchesApproval;
     }).map((event) => {
       // ✅ ไอคอน "ออกใบแจ้งเข้างานแล้ว" — ต้องเป็นอ็อบเจกต์ใหม่ FullCalendar ถึงจะวาดการ์ดใหม่ตอนผลตรวจมาถึงทีหลัง
-      if (!isSalesEvent(event) && !event.extendedProps?.isHoliday && isNoticeIssued(event, noticeIds)) {
-        return { ...event, noticeIssued: true };
+      if (!isSalesEvent(event) && !event.extendedProps?.isHoliday) {
+        const noticeIssued = isNoticeIssued(event, noticeIds);
+        const handover = handovers.get(handoverKey(event)) || "";
+        if (noticeIssued || handover) return { ...event, noticeIssued, handover };
       }
       // ✅ (7 ต.ค. 2569) สีนัดเซลคิดจาก "ประเภทนัด" ตอนแสดงผลเสมอ — นัดเก่าที่บันทึกสีม่วงไว้ก็เปลี่ยนตามชุดสีใหม่
       //    ยกเลิกนัด = สีเทา (ยังเห็นว่ามีนัด แต่ไม่แย่งสายตา)
@@ -1676,7 +1739,7 @@ function EventCalendar() {
         : salesEventColors(event.title);
       return { ...event, backgroundColor, borderColor: backgroundColor, textColor };
     });
-  }, [events, searchTerm, employeeList, selectedTechnician, selectedStatus, selectedJobType, selectedSystem, selectedApproval, technicianOptions, isSalesView, noticeIds]);
+  }, [events, searchTerm, employeeList, selectedTechnician, selectedStatus, selectedJobType, selectedSystem, selectedApproval, technicianOptions, isSalesView, noticeIds, handovers]);
 
   // ถามทีเดียวทุกงานช่างที่โหลดมา (ไม่ใช่ทีละงาน) — ตอบแค่ id · server เก่า/เน็ตสะดุด = ไม่มีไอคอน ไม่พัง
   useEffect(() => {
@@ -1685,6 +1748,7 @@ function EventCalendar() {
     if (!ids.length) return undefined;
     let alive = true;
     IssuedDocumentService.eventFlags(ids).then((set) => { if (alive) setNoticeIds(set); });
+    IssuedDocumentService.eventFlags(ids, "delivery").then((set) => { if (alive) setDeliveryIds(set); });
     return () => { alive = false; };
   }, [events, isSalesView]);
 
@@ -1986,256 +2050,24 @@ function EventCalendar() {
   }, [events]);
 
   /**
-   * ปุ่มพับ/กางการ์ดงาน — ดักคลิกที่ document แล้วสลับคลาสบน DOM ตรงๆ
-   *
-   * ⚠️ ต้องดักใน capture phase + stopPropagation — ถ้าปล่อยให้ event ไหลต่อ FullCalendar จะจับเป็น
-   * eventClick แล้วเปิดฟอร์มแก้ไขงานทับทันที กลายเป็นกดดูรายละเอียดไม่ได้เลยสักครั้ง
-   * ⚠️ ไม่แตะ React state โดยตั้งใจ — การ์ดใบอื่นทั้งเดือนไม่ต้อง re-render ตาม การกางจึงลื่นสนิท
-   * และไม่ไปรีเซ็ตอะไรที่ค้างอยู่ (เช่นฟอร์มที่เปิดค้าง/ตำแหน่ง scroll)
-   * ⚠️ ผูกครั้งเดียวตอน mount ([]) — ตัวดักอ่านจาก DOM/Set เสมอ ไม่ได้ปิดทับค่าจาก render รอบไหน
+   * ปุ่ม ▾ บนการ์ดงาน = เปิดการ์ดรายละเอียดลอย (JobPeek) — ดักที่ document (capture) ให้มาก่อน FullCalendar
+   * ⚠️ เพิ่งลากจัดลำดับเสร็จ/ระหว่างซูมสองนิ้ว = คลิกนี้เป็นของแถมจากการปล่อยนิ้ว ไม่นับ (clickSuppressRef · pinchGuardRef)
    */
   useEffect(() => {
-    /**
-     * 🐛 BUG ที่แก้ (กางแล้วการ์ดทับกัน / พับแล้วเหลือช่องว่างค้าง / ขยับแบบแข็งๆ):
-     *
-     * งานที่กินหลายวันในมุมมองเดือนถูก FullCalendar วางเป็นแท่ง absolute โดยคำนวณ "top" ของแต่ละชั้น
-     * (level) มาจากความสูงที่วัดได้ตอน render — พอเนื้อหาในการ์ดเปลี่ยนความสูงทีหลัง ค่า top ของแท่ง
-     * ชั้นถัดไปยังเป็นค่าเดิม ผลคือกางแล้วทับกัน และพับแล้วเหลือช่องว่างค้างไว้เท่าความสูงเดิม
-     *
-     * ✅ วิธีแก้ 2 ชั้นที่ต้องทำคู่กัน:
-     *   1) ให้ปฏิทินวัดใหม่แล้วจัดแถวใหม่ด้วย updateSize() ของตัวมันเอง → ตำแหน่ง "ปลายทาง" ถูกต้อง
-     *      ทันที แถวของวันยืด/หดจริง และไม่มีการทับกันเลยแม้แต่เฟรมเดียว
-     *   2) อนิเมตด้วยเทคนิค FLIP (First-Last-Invert-Play) → จำตำแหน่งเดิมไว้ก่อน พอ layout ใหม่เสร็จ
-     *      ก็ดึงทุกแท่งกลับไปที่เดิมด้วย transform แล้วค่อยปล่อยให้ไหลไปตำแหน่งใหม่
-     *
-     * ⚠️ ทำไมต้อง FLIP ไม่ใช่อนิเมตความสูงตรงๆ: ถ้าอนิเมตความสูง ระหว่างนั้นแท่งอื่นยังอยู่ตำแหน่งเดิม
-     * (top เป็นค่าคงที่ที่ FullCalendar ใส่ไว้) การ์ดที่กำลังขยายจะล้นไปทับ หรือไม่ก็ต้องสั่ง updateSize()
-     * ใหม่ทุกเฟรมซึ่งหน่วงทั้งเดือน — FLIP ได้ทั้งความถูกต้องของ layout และความลื่นพร้อมกัน เพราะ
-     * transform ไม่กระทบ layout เลย (เบราว์เซอร์อนิเมตบน compositor ไม่ต้องคำนวณ layout ซ้ำสักเฟรม)
-     *
-     * ⚠️ เทียบตำแหน่งด้วย "id ของงาน" ไม่ใช่ตัว element — updateSize() อาจสร้าง DOM ใหม่ ถ้าเก็บ
-     * reference ของ element ไว้ตรงๆ จะกลายเป็นอ้างถึงของที่หลุดจากหน้าจอไปแล้วแล้วอนิเมตไม่ขึ้น
-     */
-    const HARNESS_SELECTOR = ".fc-daygrid-event-harness, .fc-timegrid-event-harness";
-    // ⚠️ ต้องเท่ากับ --ec-anim ใน index.css เป๊ะๆ — การ์ดที่กำลังยืด/หด กับแท่งงานที่กำลังเลื่อนหลบ
-    // ต้องวิ่งด้วยจังหวะและ easing เดียวกัน ไม่งั้นจะเห็นเป็น 2 จังหวะซ้อนกันแล้วรู้สึกสะดุด
-    const FLIP_MS = 240;
-    // ⚠️ ต้องตรงกับ easing ของ .ec-card.ec-anim-height ใน index.css เป๊ะๆ — การ์ดที่กำลังยืด/หด
-    // กับแท่งงานที่กำลังเลื่อนหลบ ต้องวิ่งเป็นเส้นโค้งเดียวกัน ไม่งั้นเห็นเป็น 2 จังหวะแล้วรู้สึกสะดุด
-    const FLIP_EASE = "cubic-bezier(.4, 0, .2, 1)";
-
-    /**
-     * คีย์ประจำ "ชิ้นส่วนของแท่งงาน" หนึ่งชิ้น
-     *
-     * 🐛 BUG ที่แก้ (กดเปิดงานหนึ่ง แล้วงานที่ยาวข้ามสัปดาห์กระโดดแปลกๆ): งานที่กินหลายวันจนล้นไป
-     * สัปดาห์ถัดไปจะถูก FullCalendar ตัดเป็น "หลายชิ้น" คนละแถวกัน แต่ทุกชิ้นมี event id เดียวกันหมด
-     * — เดิมใช้ id เป็นคีย์ตรงๆ ตำแหน่งของชิ้นหลังจึงไปเขียนทับชิ้นแรก พอ invert ก็ดึงทั้งสองชิ้นไป
-     * ที่ตำแหน่งเดียวกัน (ของอีกสัปดาห์หนึ่ง) = กระโดดข้ามแถวแล้ววิ่งกลับ
-     * ✅ ผูกวันที่ของช่องที่ชิ้นนั้นอยู่เข้าไปด้วย ชิ้นแต่ละชิ้นจึงมีคีย์ของตัวเองไม่ชนกัน
-     */
-    const segKeyOf = (card) => {
-      const cell = card.closest("[data-date]");
-      return `card:${card.getAttribute("data-ec-card")}@${cell?.getAttribute("data-date") || ""}`;
+    const open = (e) => {
+      const btn = e.target.closest?.('[data-ec-toggle="1"]');
+      if (!btn) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const card = btn.closest("[data-ec-card]");
+      if (card) openPeekRef.current(card.getAttribute("data-ec-card"), card);
     };
-
-    /**
-     * จำตำแหน่งเดิมของ "แท่งงานทุกชิ้น" ตอนการ์ดยืด/หด
-     *
-     * 🐛 BUG ที่แก้ (แท่งงานบางใบกระโดดข้ามแถวแล้ววิ่งกลับ): เคยใส่ transform ให้ <tr> ของสัปดาห์ด้วย
-     * เพื่อให้เส้นตารางเลื่อนตามไปด้วย — แต่ transform ของแม่ส่งผลกับลูกที่อยู่ข้างในเสมอ พอชดเชยที่
-     * ลูกอีกชั้นในบางกรณีจึงกลายเป็นเลื่อนซ้ำสองเท่า (เห็นชัดมากกับแท่งที่ถูกตัดข้ามสัปดาห์ ซึ่งมีชิ้นส่วน
-     * อยู่คนละแถวกัน) ✅ อนิเมตเฉพาะ "แท่งงาน" ชั้นเดียวจบ ไม่มีแม่-ลูกซ้อนกันให้คำนวณพลาดได้อีก
-     * ⚠️ เส้นตาราง/ความสูงแถวจะปรับทันทีโดยไม่อนิเมต ซึ่งแทบไม่มีใครสังเกต (เป็นเส้นจางๆ พื้นหลัง)
-     * ต่างจากแท่งงานที่เป็นก้อนสีทึบมีตัวหนังสือ — ถ้าอันนั้นกระโดดคือเห็นชัดทันที
-     */
-    const snapshotTops = () => {
-      const map = new Map();
-      document.querySelectorAll("[data-ec-card]").forEach((card) => {
-        const h = card.closest(HARNESS_SELECTOR);
-        if (h) map.set(segKeyOf(card), h.getBoundingClientRect().top);
-      });
-      return map;
-    };
-
-    /**
-     * เปลี่ยนสถานะการ์ดแล้วจัดแถวใหม่พร้อมอนิเมชันลื่นๆ
-     *
-     * 🐛 BUG ที่แก้ (แท่งงานใบอื่นไม่ขยับตาม แล้วทับกันตลอดอนิเมชัน):
-     * ลำดับสำคัญมาก — updateSize() วัด "ความสูงจริงของการ์ด ณ วินาทีที่เรียก" ถ้าเรียกตอนที่การ์ด
-     * กำลังค่อยๆ ยืด (transition ยังวิ่งอยู่) มันจะวัดได้ความสูงเก่าแล้วจัดแถวเหมือนไม่มีอะไรเปลี่ยน
-     * → แท่งอื่นไม่ถูกดันลง → การ์ดที่ยืดเสร็จแล้วก็ทับใบถัดไปอยู่ดี
-     *
-     * ✅ ลำดับที่ถูกต้อง (FLIP เต็มรูปแบบ ทั้งตำแหน่งและความสูง):
-     *   1. จำตำแหน่งเดิมของทุกชิ้นไว้ (First)
-     *   2. สลับคลาสโดย "ปิดอนิเมชันชั่วคราว" → การ์ดกระโดดไปความสูงสุดท้ายทันที
-     *   3. updateSize() → ปฏิทินวัดความสูงสุดท้ายที่ถูกต้อง แล้วจองตำแหน่งปลายทางให้ทุกแท่ง (Last)
-     *   4. ดึงทุกอย่างกลับไปสภาพเดิมด้วย transform + บังคับการ์ดให้กลับไปความสูงเริ่มต้น (Invert)
-     *   5. เฟรมถัดไปเปิดอนิเมชันแล้วปล่อย → ทุกอย่างไหลไปที่ปลายทางพร้อมกัน (Play)
-     *
-     * ⚠️ ผลลัพธ์: พื้นที่ปลายทางถูกจองไว้ตั้งแต่เฟรมแรก การ์ดจึงค่อยๆ ขยายเข้าไปในที่ว่างของตัวเอง
-     * ไม่มีทางทับใบอื่นได้เลยแม้แต่เฟรมเดียว ขณะที่แท่งอื่นก็เลื่อนหลบไปพร้อมกันด้วยจังหวะเดียวกัน
-     */
-    const reflowWithAnimation = (mutate) => {
-      const before = snapshotTops();
-      const cards = [...document.querySelectorAll("[data-ec-card]")];
-      // จำสถานะเดิมด้วย "id ของงาน" ไม่ใช่ตัว element — element ชุดนี้อาจถูกสร้างใหม่หลัง updateSize()
-      const wasExpandedById = new Map(
-        cards.map((c) => [c.getAttribute("data-ec-card"), c.classList.contains("is-expanded")])
-      );
-      // 🐛 BUG ที่แก้ (กดเปิดใบเดียวแต่การ์ดอื่นอนิเมตตามหมด): เดิมใส่คลาส invert ให้ "ทุกใบ" ซึ่งบังคับ
-      // ใบที่กางอยู่แล้วให้ยุบกลับไป 0fr ชั่วขณะแล้วค่อยกางใหม่ = เห็นทั้งหน้าจอกระพริบขยับพร้อมกันหมด
-      // ✅ จำสถานะก่อนหน้าไว้ แล้ว invert เฉพาะใบที่ "สถานะเปลี่ยนจริง" เท่านั้น ใบที่ไม่ได้แตะจะอยู่นิ่ง
-      // (ยังเลื่อนตำแหน่งตามแถวได้ตามปกติผ่าน transform ซึ่งเป็นคนละเรื่องกับการยืด/หดตัวเอง)
-      // (2) ปิดอนิเมชันชั่วคราวแล้วสลับคลาส — ให้ความสูงเป็นค่าสุดท้ายทันที
-      cards.forEach((c) => c.classList.add("ec-anim-off"));
-      mutate();
-
-      // (3) ให้ปฏิทินวัดความสูงสุดท้ายแล้วจัดตำแหน่งปลายทาง
-      calendarRef.current?.getApi()?.updateSize();
-
-      // 🐛 BUG ที่แก้ (บางแท่งกระโดดข้ามแถวแล้ววิ่งกลับ): updateSize() ทำให้ FullCalendar สร้าง DOM
-      // ของงานใหม่ได้ — element ที่เก็บไว้ตั้งแต่ก่อนหน้านี้จะกลายเป็นของที่หลุดออกจากหน้าจอไปแล้ว
-      // (detached) พอเอาไปใส่ transform จึงไม่มีผลอะไร ส่วนตัวจริงบนจอก็ไม่เคยถูก invert เลย
-      // = เห็นเป็นแท่งนั้นโผล่ที่ตำแหน่งใหม่ทันทีทั้งที่ใบอื่นกำลังค่อยๆ เลื่อน
-      // ✅ ดึงรายการใหม่จาก DOM จริงหลัง updateSize() เสมอ แล้วบังคับคลาสให้ตรงกับค่าที่บันทึกไว้
-      // (eventContent อ่านจาก cardPrefs อยู่แล้ว ตัวที่สร้างใหม่จึงถูกต้องอยู่ก่อนแล้ว — ตรงนี้เป็น
-      // การการันตีซ้ำให้ครอบคลุมกรณีที่ FullCalendar เลือกใช้ DOM เดิมต่อ)
-      //
-      // 🐛 BUG ที่แก้ (งานวันเดียวกดแล้วแท่งอื่นกระโดด ไม่ยอมเลื่อน): updateSize() ไม่ได้จัด layout ใหม่
-      // เสร็จภายในบรรทัดนั้นเสมอไป — FullCalendar ทยอยทำต่อในคิวของเฟรมถัดไป ถ้าวัดตำแหน่งทันทีจะยัง
-      // ได้ค่าเก่าอยู่ ทำให้ระยะ invert คำนวณได้ ~0 แล้วข้ามไป (ไม่ใส่ transform) พอเฟรมถัดมา layout
-      // จริงขยับ แท่งนั้นจึงเด้งไปตำแหน่งใหม่ทันทีโดยไม่มีอนิเมชัน = กระโดดโดดๆ ใบเดียวกลางจอ
-      // ✅ รอให้ผ่านไป 1 เฟรมก่อนแล้วค่อยวัด/invert/เล่นอนิเมชัน — ตำแหน่งปลายทางนิ่งแน่นอนแล้ว
-      requestAnimationFrame(() => {
-      // 🐛 BUG ที่แก้ (งานข้ามสัปดาห์: กางแล้วงานใบล่างในแถวถัดไปทับกัน): FullCalendar ต้องวัด 2 รอบ
-      // สำหรับเคสนี้ — รอบแรกรู้แค่ว่า "ความสูงของแถวเปลี่ยน" แล้วดันทั้งแถวลง แต่ยังไม่ได้จัดลำดับ
-      // ชั้นของงานที่อยู่ "ใต้แท่งที่สูงขึ้น" ภายในช่องวันเดียวกันใหม่ ผลคือใบล่างขยับแค่ครึ่งเดียวของ
-      // ระยะที่ควรเป็น (ถูกดันตามแถว แต่ไม่ถูกดันตามแท่งที่สูงขึ้น) แล้วไปนั่งทับแท่งนั้นพอดี
-      // ✅ เรียกซ้ำอีกรอบหลังผ่านไป 1 เฟรม — รอบนี้ค่าความสูงใหม่ถูกบันทึกไว้หมดแล้ว การจัดชั้นจึงถูกต้อง
-      // 🐛 BUG ที่แก้ (งานข้ามสัปดาห์: กางแล้วงานใบล่างในแถวถัดไปทับกัน):
-      // งานที่กินหลายวัน FullCalendar จะวาง "ตัวจริง" ไว้แค่ชิ้นเดียวแบบ absolute แล้วใส่ "ตัวสำรอง"
-      // (คัดลอกเนื้อหาเดิม ซ่อนไว้ไม่ให้เห็น) ไว้ในช่องวันอื่นๆ ที่แท่งนั้นพาดผ่าน เพื่อ "จองความสูง"
-      // ให้งานใบล่างในช่องเดียวกันรู้ว่าต้องเริ่มต่อจากตรงไหน
-      // ⚠️ ตอนกดกาง เราสลับคลาสให้เฉพาะการ์ดที่กดเท่านั้น ตัวสำรองในช่องอื่นยังเป็นความสูงเดิม —
-      // ปฏิทินจึงจองที่ไว้เท่าความสูงตอนพับ แล้วงานใบล่างก็ไปนั่งทับแท่งที่สูงขึ้นพอดี
-      // ✅ ต้องบังคับคลาสให้ "ทุกชิ้นที่มี id เดียวกัน" (รวมตัวสำรอง) ให้ตรงกับค่าที่บันทึกไว้ "ก่อน"
-      // สั่งวัดใหม่เสมอ — ลำดับตรงนี้สำคัญมาก ถ้าวัดก่อนแล้วค่อยแก้คลาส การวัดจะใช้ค่าเก่าทั้งหมด
-      const liveCards = [...document.querySelectorAll("[data-ec-card]")];
-      liveCards.forEach((c) => {
-        c.classList.add("ec-anim-off");
-        c.classList.toggle("is-expanded", isCardExpanded(c.getAttribute("data-ec-card")));
-      });
-      calendarRef.current?.getApi()?.updateSize();
-
-      // (4) Invert — ดึงกลับไปสภาพก่อนกด
-      //
-      // ⚠️ ใส่ transform ที่ "แท่งงาน" ชั้นเดียวเท่านั้น ไม่แตะ <tr> ของสัปดาห์ — ดูเหตุผลที่ snapshotTops
-      // (transform ของแม่ส่งผลกับลูก ทำให้เลื่อนซ้ำสองเท่าในบางกรณี)
-      const moved = [];
-      const applyInvert = (el, delta) => {
-        if (Math.abs(delta) < 1) return;
-        el.style.transition = "none";
-        el.style.transform = `translateY(${delta}px)`;
-        moved.push(el);
-      };
-
-      liveCards.forEach((card) => {
-        const h = card.closest(HARNESS_SELECTOR);
-        const key = segKeyOf(card);
-        if (!h || !before.has(key)) return;
-        applyInvert(h, before.get(key) - h.getBoundingClientRect().top);
-      });
-
-      const changed = liveCards.filter(
-        (c) => wasExpandedById.get(c.getAttribute("data-ec-card")) !== c.classList.contains("is-expanded")
-      );
-      // ⚠️ ความสูงต้องอนิเมตเป็น "พิกเซลจริง" ไม่ใช่หน่วย fr — เบราว์เซอร์ไล่ค่า fr ไม่เป็นเส้นตรงกับ
-      // พิกเซล ทำให้ช่วงต้นกระโดดเยอะช่วงท้ายลากยาว เห็นเป็นกระตุก (ดู .ec-card-detail ใน index.css)
-      // ✅ วัด scrollHeight ตอนนี้ได้ค่าที่ถูกต้องแน่นอน เพราะ layout ปลายทางถูกจัดเสร็จแล้วในขั้นที่ 3
-      const heights = changed.map((card) => {
-        const detail = card.querySelector(".ec-card-detail");
-        if (!detail) return null;
-        const full = detail.scrollHeight;
-        const expanding = card.classList.contains("is-expanded");
-        detail.style.height = `${expanding ? 0 : full}px`; // Invert
-        return { detail, to: expanding ? full : 0 };
-      }).filter(Boolean);
-      changed.forEach((c) => c.classList.add("ec-anim-invert"));
-
-      // บังคับให้เบราว์เซอร์รับรู้สภาพ "ย้อนกลับ" ก่อน ไม่งั้นมันจะยุบ 2 สเต็ปเป็นสเต็ปเดียวแล้วไม่มีอนิเมชัน
-      void document.body.getBoundingClientRect();
-
-      // (5) Play
-      requestAnimationFrame(() => {
-        liveCards.forEach((c) => c.classList.remove("ec-anim-off"));
-        changed.forEach((c) => {
-          c.classList.remove("ec-anim-invert");
-          c.classList.add("ec-anim-height");
-        });
-        heights.forEach(({ detail, to }) => { detail.style.height = `${to}px`; });
-        moved.forEach((el) => {
-          el.style.transition = `transform ${FLIP_MS}ms ${FLIP_EASE}`;
-          el.style.transform = "";
-        });
-        // ล้าง inline style ทิ้งเมื่อจบ — ปล่อยค้างไว้จะไปชนกับการ render รอบถัดไปของ FullCalendar
-        // ⚠️ ความสูงต้องคืนเป็น 0/auto ตามคลาส ไม่ใช่ค้างค่าพิกเซลไว้ — เนื้อหาสูงเปลี่ยนได้เอง
-        // (ย่อจอแล้วข้อความขึ้นบรรทัดใหม่) ถ้าค้างพิกเซลไว้จะโดนตัดหรือเหลือที่ว่างทันที
-        setTimeout(() => {
-          moved.forEach((el) => { el.style.transition = ""; el.style.transform = ""; });
-          heights.forEach(({ detail }) => { detail.style.height = ""; });
-          changed.forEach((c) => c.classList.remove("ec-anim-height"));
-        }, FLIP_MS + 80);
-      });
-      });
-    };
-    // ให้ปุ่ม "กาง/ย่อทั้งหมด" (อยู่นอก useEffect นี้) เรียกตัวเดียวกันได้ โดยไม่ต้องก๊อปตรรกะไปไว้ 2 ที่
-    ecReflowRef.current = reflowWithAnimation;
-    // ✅ (7 ธ.ค. 2569) ให้เมนูคลิกขวากาง/ย่อการ์ดใบเดียวได้ — ใช้ตัวเดียวกับปุ่ม ▾ ในการ์ด
-    ecToggleOneRef.current = (id) => {
-      const card = document.querySelector(`[data-ec-card="${CSS.escape(String(id))}"]`);
-      if (card && card.querySelector('[data-ec-toggle="1"]')) setExpanded(card, !card.classList.contains("is-expanded"));
-    };
-
-    const setExpanded = (card, next) => {
-      const id = card.getAttribute("data-ec-card");
-      reflowWithAnimation(() => {
-        card.classList.toggle("is-expanded", next);
-        const btn = card.querySelector('[data-ec-toggle="1"]');
-        if (btn) {
-          btn.setAttribute("aria-expanded", String(next));
-          btn.setAttribute("title", next ? "ย่อรายละเอียดงานนี้" : "ดูรายละเอียดงานนี้");
-        }
-        rememberCardState(id, next);
-        saveCardPrefs();
-      });
-    };
-
     const onToggleClick = (e) => {
-      // ⚠️ เพิ่งลากจัดลำดับเสร็จ = คลิกนี้เป็นของแถมจากการปล่อยนิ้ว ไม่ใช่เจตนาจะพับการ์ด
-      // (ดูเหตุผลที่ต้องเช็กเองตรงนี้ที่ clickSuppressRef)
-      // ⚠️ และระหว่าง/หลังซูมสองนิ้ว การ์ดต้องนิ่งสนิท ไม่พับไม่กางเอง (ดู pinchGuardRef)
       if (Date.now() < clickSuppressRef.current) return;
       if (touchCountRef.current > 1 || Date.now() < pinchGuardRef.current) return;
-      const btn = e.target.closest?.('[data-ec-toggle="1"]');
-      if (!btn) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const card = btn.closest("[data-ec-card]");
-      if (card) setExpanded(card, !card.classList.contains("is-expanded"));
+      open(e);
     };
-
-    // ✅ กดคีย์บอร์ดได้ด้วย (Enter/Space) — ปุ่มนี้เป็น div ที่ใส่ role="button" ไว้ จึงไม่ได้
-    // พฤติกรรมคีย์บอร์ดมาให้เองเหมือน <button> จริง ต้องเติมเอง
-    const onToggleKey = (e) => {
-      if (e.key !== "Enter" && e.key !== " ") return;
-      const btn = e.target.closest?.('[data-ec-toggle="1"]');
-      if (!btn) return;
-      e.preventDefault();
-      e.stopPropagation();
-      const card = btn.closest("[data-ec-card]");
-      if (card) setExpanded(card, !card.classList.contains("is-expanded"));
-    };
-
+    const onToggleKey = (e) => { if (e.key === "Enter" || e.key === " ") open(e); };
     document.addEventListener("click", onToggleClick, true);
     document.addEventListener("keydown", onToggleKey, true);
     return () => {
@@ -2694,40 +2526,8 @@ function EventCalendar() {
    * render จริงในเดือน/สัปดาห์ที่เปิดอยู่เท่านั้น การไปกางงานของเดือนอื่นที่ยังไม่ได้ render ไว้ล่วงหน้า
    * ไม่มีความหมายอะไรและทำให้ปุ่มนี้ "ทำงานแล้วแต่ไม่เห็นอะไรเปลี่ยน"
    */
-  // ✅ จอใหญ่ (≥992px) แสดงตัวกรองตลอด ไม่ต้องกดเปิด (ผู้ใช้ขอ) — มือถือยังพับเก็บไว้เหมือนเดิม
-  const [isWideToolbar, setIsWideToolbar] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 992px)").matches);
-  useEffect(() => {
-    const mq = window.matchMedia("(min-width: 992px)");
-    const on = () => setIsWideToolbar(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
 
-  const toggleAllCards = () => {
-    const cards = [...document.querySelectorAll("[data-ec-card]")]
-      .filter((c) => c.querySelector('[data-ec-toggle="1"]'));
-    if (cards.length === 0) return;
-    // ถ้ายังมีใบที่พับอยู่แม้แต่ใบเดียว = กดแล้ว "กางทั้งหมด" (คนกดคาดหวังให้เห็นครบก่อนเสมอ)
-    const next = cards.some((c) => !c.classList.contains("is-expanded"));
-    // ⚠️ ใช้ตัวช่วยชุดเดียวกับปุ่มในการ์ด (ecReflowRef) — ถูกผูกไว้ตอน mount ใน useEffect ด้านบน
-    // เพื่อไม่ต้องก๊อปตรรกะ FLIP มาไว้ 2 ที่แล้วต้องคอยแก้ให้ตรงกันตลอด
-    ecReflowRef.current(() => {
-      cards.forEach((card) => {
-        card.classList.toggle("is-expanded", next);
-        const btn = card.querySelector('[data-ec-toggle="1"]');
-        if (btn) {
-          btn.setAttribute("aria-expanded", String(next));
-          btn.setAttribute("title", next ? "ย่อรายละเอียดงานนี้" : "ดูรายละเอียดงานนี้");
-        }
-      });
-      // ✅ กดกาง/ย่อ "ทั้งหมด" = ตั้งค่าเริ่มต้นใหม่ทั้งชุด แล้วล้างรายการยกเว้นทิ้ง — งานใบใหม่ที่ยังไม่เคย
-      // เห็นก็จะเป็นไปตามค่านี้ด้วย (ไม่ใช่แค่ใบที่อยู่บนจอตอนกด) และรายการยกเว้นไม่บวมข้ามเวลา
-      cardPrefs.def = next;
-      cardPrefs.ex.clear();
-      saveCardPrefs();
-      setAllCardsExpanded(next);
-    });
-  };
+  const toggleAllCards = () => setDensity(density === "full" ? "normal" : "full");
 
   /**
    * ✅ (7 ธ.ค. 2569 ผู้ใช้: "อยากให้เวลากดคลิกขวาแล้วให้สามารถมีการดำเนินการต่างๆได้ เช่น เปิด ปิด กางรายละเอียดงาน
@@ -2783,14 +2583,14 @@ function EventCalendar() {
                   แอดมิน/ผู้จัดการเปิดดูรวมของทุกเซล */}
               {viewingSalesCalendar && isWideToolbar && (
                 <div className="event-filter-msel" style={{ minWidth: 0, flex: "1 1 190px" }}>
-                  <PersonSelectField label="" title="เลือกพนักงานฝ่ายขาย" value={selectedTechnician || "all"}
+                  <PersonSelectField label="" filterLabel="พนักงานขาย" title="เลือกพนักงานฝ่ายขาย" value={selectedTechnician || "all"}
                     onChange={(v) => setSelectedTechnician(v === "all" ? "" : v)}
                     allLabel="ฝ่ายขายทุกคน" allCount={events.length} unit="นัด" options={personOptionsFor(salespersonOptions)} sx={{ width: "100%" }} />
                 </div>
               )}
 
               <SelectField
-                className="event-filter-msel" fullWidth
+                className="event-filter-msel" fullWidth filterLabel="สถานะนัด"
                 value={selectedStatus}
                 onChange={(e) => setSelectedStatus(e.target.value)}
               >
@@ -2801,7 +2601,7 @@ function EventCalendar() {
               </SelectField>
 
               <SelectField
-                className="event-filter-msel" fullWidth
+                className="event-filter-msel" fullWidth filterLabel="ประเภทนัด"
                 value={selectedJobType}
                 onChange={(e) => setSelectedJobType(e.target.value)}
               >
@@ -2815,7 +2615,7 @@ function EventCalendar() {
             <>
               {isWideToolbar && (
               <div className="event-filter-msel" style={{ minWidth: 0, flex: "1 1 190px" }}>
-                <PersonSelectField label="" title="เลือกช่างที่เข้างาน" value={selectedTechnician || "all"}
+                <PersonSelectField label="" filterLabel="ช่าง" title="เลือกช่างที่เข้างาน" value={selectedTechnician || "all"}
                   onChange={(v) => setSelectedTechnician(v === "all" ? "" : v)}
                   allLabel="ช่างทุกคน" allCount={events.length} unit="งาน" options={personOptionsFor(technicianOptions)} sx={{ width: "100%" }} />
               </div>
@@ -2825,7 +2625,7 @@ function EventCalendar() {
                   2 จุดถึงจะรู้ว่างานไหนต้องดูแล) — ใช้ prefix "status:"/"approval:" แยกประเภทค่าที่เลือก
                   แล้วแปลงกลับเป็น selectedStatus/selectedApproval ตามเดิม (ดู handleCombinedStatusChange) */}
               <SelectField
-                className="event-filter-msel" fullWidth
+                className="event-filter-msel" fullWidth filterLabel="สถานะ"
                 value={combinedStatusValue}
                 onChange={(e) => handleCombinedStatusChange(e.target.value)}
               >
@@ -2839,7 +2639,7 @@ function EventCalendar() {
               </SelectField>
 
               <SelectField
-                className="event-filter-msel" fullWidth
+                className="event-filter-msel" fullWidth filterLabel="ประเภทงาน"
                 value={selectedJobType}
                 onChange={(e) => setSelectedJobType(e.target.value)}
               >
@@ -2850,7 +2650,7 @@ function EventCalendar() {
               </SelectField>
 
               <SelectField
-                className="event-filter-msel" fullWidth
+                className="event-filter-msel" fullWidth filterLabel="ระบบ"
                 value={selectedSystem}
                 onChange={(e) => setSelectedSystem(e.target.value)}
               >
@@ -2872,7 +2672,7 @@ function EventCalendar() {
 
   return (
     <div
-      className={`modern-calendar-container ec-modern${mobileZoom > 0 ? " ec-zoomed" : ""}${isWideToolbar ? " ec-wide-toolbar" : ""}${isSalesView ? " ec-sales-page" : ""}`}
+      className={`modern-calendar-container ec-modern${mobileZoom > 0 ? " ec-zoomed" : ""}${isWideToolbar ? " ec-wide-toolbar" : ""}${isSalesView ? " ec-sales-page" : ` ec-d-${density}${density === "dense" ? " ec-dense" : ""}${weeks.some((w) => w.now) ? ` ec-wk-${weeks.findIndex((w) => w.now)}` : ""}`}`}
       // ✅ (15 ต.ค. 2569 ผู้ใช้: "ไม่ให้ content ขึ้นก่อนหน้าโหลดเสร็จ ไม่มืออาชีพ") — โหลดครั้งแรก: ซ่อนเนื้อหาทั้งหน้า
       //    (visibility ไม่ใช่ display — ปฏิทินยังวัดขนาด/จัดหน้าได้ปกติ) เหลือแค่หน้าโหลด TidTam กลางจอ แล้วโผล่พร้อมกันทีเดียว
       style={{ "--ec-m-zoom": mobileColW, visibility: firstEventsLoaded ? "visible" : "hidden" }}
@@ -2918,7 +2718,8 @@ function EventCalendar() {
           />
         </div>
 
-        {isWideToolbar && <div className="event-filter-inline">{filterFields}</div>}
+        {/* จอใหญ่: ช่องตัวกรองแบบเดียวกับทุกหน้า (FilterSelect ผ่าน FilterContext) */}
+        {isWideToolbar && <FilterContext.Provider value="bar"><div className="event-filter-inline ec-filter-chips">{filterFields}</div></FilterContext.Provider>}
 
         {/* ✅ ตารางเซล: ปุ่มสลับ รายการ/ปฏิทิน อยู่แถวเดียวกับช่องค้นหา (ไม่แยกเป็นแถวใหญ่อีกแถว) */}
         <div className="tb-view">
@@ -2938,15 +2739,16 @@ function EventCalendar() {
         {/* ✅ กาง/ย่อรายละเอียดของการ์ดงานทั้งหมดในหน้าจอนี้ทีเดียว — ค่าเริ่มต้นคือ "ย่อ" เพื่อให้
             ปฏิทินอ่านง่าย (ดูเหตุผลเต็มที่ expandedCardIds) แล้วกดปุ่มนี้ตอนต้องการดูรายละเอียดครบทุกใบ
             ⚠️ ไม่ทำเป็นการตั้งค่าค้างถาวร — เป็นการสลับมุมมองชั่วคราวของการดูรอบนี้เท่านั้น */}
-        {!isSalesView && !listMode && (
+        {/* จอคอมใช้ปุ่ม ย่อ/ปกติ/เต็ม ข้าง "วันนี้" · มือถือปุ่มเดียว ย่อ/ขยายทั้งหมด */}
+        {!isSalesView && !listMode && !isWideToolbar && (
         <button
-          className={`filter-toggle-btn tb-expand ${allCardsExpanded ? "filter-toggle-btn--open" : ""}`}
+          className={`filter-toggle-btn tb-expand ${density === "full" ? "filter-toggle-btn--open" : ""}`}
           onClick={toggleAllCards}
-          title={allCardsExpanded ? "ย่อรายละเอียดงานทั้งหมด" : "กางรายละเอียดงานทั้งหมด"}
-          aria-label={allCardsExpanded ? "ย่อรายละเอียดงานทั้งหมด" : "กางรายละเอียดงานทั้งหมด"}
+          title={density === "full" ? "ย่อรายละเอียดงานทั้งหมด" : "กางรายละเอียดงานทั้งหมด"}
+          aria-label={density === "full" ? "ย่อรายละเอียดงานทั้งหมด" : "กางรายละเอียดงานทั้งหมด"}
         >
-          <FontAwesomeIcon icon={faAnglesDown} style={{ transition: "transform .2s ease", transform: allCardsExpanded ? "rotate(180deg)" : "none" }} />
-          <span className="tb-label">{allCardsExpanded ? "ย่อทั้งหมด" : "กางทั้งหมด"}</span>
+          <FontAwesomeIcon icon={faAnglesDown} style={{ transition: "transform .2s ease", transform: density === "full" ? "rotate(180deg)" : "none" }} />
+          <span className="tb-label">{density === "full" ? "ย่อทั้งหมด" : "กางทั้งหมด"}</span>
         </button>
         )}
 
@@ -2999,9 +2801,6 @@ function EventCalendar() {
           const sales = isSalesEvent(ctxSrc) || isSalesEvent(ctxEvent);
           const canView = Boolean(ctxEvent) && !holiday && canViewEvent(ep);
           const canEdit = Boolean(ctxEvent) && !holiday && canEditEvent(ep);
-          const card = ctxMenu.id ? document.querySelector(`[data-ec-card="${CSS.escape(ctxMenu.id)}"]`) : null;
-          const hasToggle = Boolean(card?.querySelector('[data-ec-toggle="1"]'));
-          const expanded = Boolean(card?.classList.contains("is-expanded"));
           const dateTh = ctxMenu.date ? moment(ctxMenu.date).add(543, "year").format("D MMM YYYY") : "";
           const item = (k, icon, primary, secondary, onClick, extra = {}) => (
             <MenuItem key={k} onClick={onClick} dense {...extra}>
@@ -3019,8 +2818,7 @@ function EventCalendar() {
               if (fc) handleEditEvent({ event: fc }, { form: true });
             })),
             canView && !sales && item("peek", <VisibilityRounded />, "ดูรายละเอียดแบบย่อ", "การ์ดงาน · ไม่ออกจากปฏิทิน", runCtx((m) => setQuickJobId(m.id))),
-            hasToggle && item("toggle", expanded ? <UnfoldLessRounded /> : <UnfoldMoreRounded />, expanded ? "ย่อรายละเอียดการ์ดนี้" : "กางรายละเอียดการ์ดนี้", null, runCtx((m) => ecToggleOneRef.current(m.id))),
-            item("toggleAll", <UnfoldMoreRounded />, "กาง/ย่อทุกการ์ด", "ทุกงานที่เห็นในหน้านี้", runCtx(() => toggleAllCards())),
+            item("toggleAll", density === "full" ? <UnfoldLessRounded /> : <UnfoldMoreRounded />, density === "full" ? "ย่อทุกการ์ด" : "กางทุกการ์ด", "ทุกงานในเดือนนี้", runCtx(() => toggleAllCards())),
             canView && !sales && <Divider key="d1" sx={{ my: 0.5 }} />,
             canView && !sales && item("op", <OpenInNewRounded />, "เปิดในหน้าการดำเนินงาน", "เอกสาร · ปิดงาน · มูลค่า", runCtx((m) => navigate(`/operation/${m.id}`))),
             ctxSrc && !holiday && !isServiceObserver && item("copy", <ContentCopyRounded />, "คัดลอกงานนี้", "แล้วคลิกวันที่ต้องการวาง", runCtx(() => handleCopyEvent(ctxSrc))),
@@ -3033,6 +2831,10 @@ function EventCalendar() {
           ].filter(Boolean);
         })()}
       </Menu>
+      <JobPeek peek={peek} onClose={() => setPeek(null)}
+        openLabel={peek && canEditEvent(peek.event.extendedProps) ? "เปิดงาน / แก้ไข" : "เปิดดูงาน"}
+        onOpen={peek && canViewEvent(peek.event.extendedProps) ? () => { const { event } = peek; setPeek(null); handleEditEvent({ event }, { form: true }); } : undefined}
+        onFull={peek && canViewEvent(peek.event.extendedProps) ? () => { setQuickJobId(String(peek.event.id)); setPeek(null); } : undefined} />
       <JobQuickView eventId={quickJobId} onClose={() => setQuickJobId(null)} showValue={can(userData, "approveJobs")} zIndex={1400} />
 
       {clipboardEvent && (
@@ -3443,6 +3245,11 @@ function EventCalendar() {
               : "";
             // ✅ (17 ธ.ค. 2569 ผู้ใช้: "งานไหนที่ออกใบแจ้งเข้างานแล้ว ... เหมือนสัญลักษณ์สถานะต่างๆ" · "ไม่ให้บดบัง และทับตัวอื่น")
             //    ไอคอนเอกสาร✓ ในติ่งเดียวกับไอคอนสถานะ (ดู isNoticeIssued) · ติ่งไม่กว้างเกินการ์ด (ดู .ec-card-badges ใน modern.css)
+            // 🤝 (23 ธ.ค. 2569 ผู้ใช้: "เพิ่มสัญลักษณ์งานที่ส่งมอบงานแล้ว ... ให้ดูสวยงาม ไม่รก") ไอคอนจับมือในติ่งเดียวกัน
+            //    🔁 (ผู้ใช้: "ให้แสดงทั้ง 2 นะ ใบส่งมอบงาน ใบแจ้งเข้างาน ให้แยกกัน ไม่ดูงง") มีทั้งคู่ = ขึ้นทั้งคู่ เรียงตามขั้นงาน: แจ้งเข้างาน → ส่งมอบ → สถานะ
+            const handoverIconHtml = extendedProps.handover
+              ? `<span class="ec-card-icon ec-card-handover" title="${HANDOVER_TEXT[extendedProps.handover]}" aria-label="${HANDOVER_TEXT[extendedProps.handover]}">${faIconToSvg(faHandshakeSimple, { color: "currentColor" })}</span>`
+              : "";
             const noticeIconHtml = extendedProps.noticeIssued
               ? `<span class="ec-card-icon ec-card-notice" title="ออกใบแจ้งเข้างานให้ลูกค้าแล้ว" aria-label="ออกใบแจ้งเข้างานแล้ว">${faIconToSvg(faFileCircleCheck, { color: "currentColor" })}</span>`
               : "";
@@ -3484,7 +3291,7 @@ function EventCalendar() {
             // 🎨 (26 ต.ค. 2569 ผู้ใช้: "แสดงรายชื่อทุกคน ถ้าเกินค่อยตัดแถวลงมา") 👷 หัวหน้าทีม (ตัวหนา) ตามด้วยลูกทีมต่อกันเป็นข้อความเดียว
             const [teamHead, ...teamRest] = allTeamNames;
             const teamBadgeHtml = allTeamNames.length
-              ? `<span class="ec-card-team" style="${badgeChipStyle}" title="หัวหน้าทีม: ${escapeHtml(teamHead)}${teamRest.length ? ` · ลูกทีม: ${escapeHtml(teamRest.join(", "))}` : ""}"><span class="ec-card-team-ico" aria-hidden="true">👷</span><b class="ec-team-name">${escapeHtml(teamHead)}</b>${teamRest.length ? `<span class="ec-team-rest">, ${teamRest.map(escapeHtml).join(", ")}</span>` : ""}</span>`
+              ? `<span class="ec-card-team" style="${badgeChipStyle}" title="หัวหน้าทีม: ${escapeHtml(teamHead)}${teamRest.length ? ` · ลูกทีม: ${escapeHtml(teamRest.join(", "))}` : ""}"><span class="ec-card-team-ico" aria-hidden="true">👷</span><b class="ec-team-name">${escapeHtml(teamHead)}</b>${teamRest.length ? `<span class="ec-team-rest">, ${teamRest.map((n) => `<span class="ec-nm">${escapeHtml(n)}</span>`).join(", ")}</span>` : ""}</span>`
               : "";
 
             const detailRows = [
@@ -3496,7 +3303,7 @@ function EventCalendar() {
               [timeRangeDisplay, ""],
             ].filter(([html]) => html);
             const hasDetail = detailRows.length > 0;
-            const isExpanded = isCardExpanded(eventIdStr);
+            const isExpanded = cardPrefs.def;
 
             // ⚠️ ปุ่มนี้ต้องไม่ใช่ <button> ที่ซ้อนอยู่ใน element ซึ่ง FullCalendar ผูก drag ไว้ —
             // ใช้ div + ตัวดักคลิกที่ document (capture) แทน ดู useEffect "ปุ่มพับ/กางการ์ด"
@@ -3514,8 +3321,7 @@ function EventCalendar() {
 
             const toggleHtml = hasDetail
               ? `<div class="ec-card-toggle" data-ec-toggle="1" data-event-id="${escapeHtml(eventIdStr)}"
-                      role="button" tabindex="0" aria-expanded="${isExpanded}"
-                      title="${isExpanded ? "ย่อรายละเอียดงานนี้" : "ดูรายละเอียดงานนี้"}">
+                      role="button" tabindex="0" aria-haspopup="dialog" title="ดูรายละเอียดงานนี้">
                    <span class="ec-card-toggle-icon">▾</span>
                  </div>`
               : "";
@@ -3528,7 +3334,7 @@ function EventCalendar() {
             // ถ้าปล่อยให้ข้อความลอยกลางแท่ง (พฤติกรรมเดิม) จะอ่านไล่ลงมาเป็นคอลัมน์ไม่ได้เลย
             return {
               html: `
-                <div class="ec-card${isExpanded ? " is-expanded" : ""}" data-ec-card="${escapeHtml(eventIdStr)}" style="--ec-c:${escapeHtml(backgroundColor || "#3788d8")};--ec-t:${escapeHtml(textColor || C.white)}">
+                <div class="ec-card${isExpanded ? " is-expanded" : ""}" data-ec-card="${escapeHtml(eventIdStr)}" title="${escapeHtml([title, site, system, time ? `ครั้งที่ ${time}${visitCount ? `/${visitCount}` : ""}` : "", allTeamNames.length ? `ทีม ${allTeamNames.join(", ")}` : "", status].filter(Boolean).join(" · "))}" style="--ec-c:${escapeHtml(backgroundColor || "#3788d8")};--ec-t:${escapeHtml(textColor || C.white)}">
                   <div class="ec-card-head">
                     ${/* ⚠️ ลำดับใน DOM นี้ถูกจัดเพื่อ "โหมดลอยขวา (float)" บนมือถือโดยเฉพาะ — ตัวที่ float
                           ก่อนจะไปอยู่ขวาสุด เรียง toggle → สถานะ → กลุ่มงาน จึงได้ภาพ [🔗][✓][▲] ตามที่ต้องการ
@@ -3539,7 +3345,7 @@ function EventCalendar() {
                           ต่อเนื่องกัน ถ้าให้แต่ละไอคอนมีพื้นของตัวเองจะกลายเป็น 3 ก้อนเรียงกันดูรก
                           ⚠️ ลำดับใน DOM คือ toggle → สถานะ → กลุ่มงาน แล้วพลิกด้วย row-reverse ใน CSS
                           จึงเห็นเป็น [🔗][✓][▲] โดยที่ปุ่มพับอยู่ขวาสุดตามตำแหน่งที่คนคุ้นเคย */""}
-                    <span class="ec-card-badges" style="${badgeChipStyle}">${toggleHtml}${badgeHtml}${noticeIconHtml}${groupBadgeHtml}</span>
+                    <span class="ec-card-badges" style="${badgeChipStyle}">${toggleHtml}${badgeHtml}${handoverIconHtml}${noticeIconHtml}${groupBadgeHtml}</span>
                     <div class="ec-card-title" title="${escapeHtml(title)}"><span class="ec-card-deco">[ </span><span class="ec-card-type" style="${typeChipStyle}">${escapeHtml(title)}</span><span class="ec-card-deco"> ]</span></div>
                   </div>
                   ${approvalPillHtml}
@@ -3560,17 +3366,19 @@ function EventCalendar() {
           // ซ้าย-ขวาสับสน — รวมทั้งคู่ไว้ขนาบ title ในกลุ่มกลางเดียวกัน "‹ กรกฎาคม 2569 ›"
           // ให้เห็นชัดว่าเป็นชุดเลื่อนเดือนเดียวกัน กดง่ายขึ้นโดยเฉพาะจอมือถือ
           headerToolbar={{
-            left: "",
+            left: isSalesView ? "" : weeks.map((_, i) => `week${i}`).join(","),
             center: "prev title next",
             // ⚠️ ปุ่มย่อ/ขยายโผล่เฉพาะจอมือถือ (ซ่อนด้วย CSS บนจอคอม — ดู .fc-zoomIn-button)
-            right: "zoomOut,zoomIn today",
+            right: isSalesView ? "zoomOut,zoomIn today" : "zoomOut,zoomIn dDense,dNormal,dFull today",
           }}
           // ⚠️ ตารางเซลมีปุ่มสลับ "รายการ/ปฏิทิน" ของตัวเองด้านบนแล้ว — ไม่โชว์ปุ่มมุมมองของ FullCalendar ซ้ำ
           footerToolbar={isSalesView ? false : {
             right: "dayGridMonth,timeGridWeek,listWeek",
             // right: "dayGridMonth,timeGridWeek,timeGridDay,listWeek",
           }}
+          fixedWeekCount={false} // เดือนมีกี่สัปดาห์ก็กี่แถว — ไม่มีแถวว่างท้ายเดือนให้เลื่อนผ่าน
           customButtons={{
+            ...Object.fromEntries(weeks.map((w, i) => [`week${i}`, { text: w.from === w.to ? `${w.from}` : `${w.from}–${w.to}`, hint: `ไปสัปดาห์วันที่ ${w.from}–${w.to}`, click: () => goWeek(i) }])),
             prev: {
               text: "ย้อนกลับ",
               click: () => calendarRef.current.getApi().prev(),
@@ -3583,23 +3391,14 @@ function EventCalendar() {
             //    (ทั้งแนวตั้ง และแนวนอนตอนขยายคอลัมน์บนมือถือ) · ช่องวันนี้กระพริบให้เห็นตำแหน่ง
             today: {
               text: "วันนี้",
-              click: () => {
-                calendarRef.current.getApi().today();
-                setTimeout(() => {
-                  const root = document.getElementById("content-id") || document;
-                  const el = root.querySelector(".fc-daygrid-day.fc-day-today, .fc-list-day.fc-day-today, .fc-timegrid-col.fc-day-today, .fc-col-header-cell.fc-day-today");
-                  if (!el) return;
-                  el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
-                  el.classList.remove("ec-today-flash");
-                  void el.offsetWidth; // เริ่มแอนิเมชันใหม่ทุกครั้งที่กด
-                  el.classList.add("ec-today-flash");
-                  setTimeout(() => el.classList.remove("ec-today-flash"), 1600);
-                }, 80);
-              },
+              click: () => goTodayRef.current(),
             },
             // ✅ ปุ่มย่อ/ขยายความกว้างคอลัมน์ — วางไว้แถวเดียวกับ "วันนี้" ตรงกลางจอ กดง่ายด้วยนิ้วโป้ง
             // (เดิมอยู่บนสุดปนกับปุ่มค้นหา/ตัวกรอง/ส่งออก ซึ่งเป็นกลุ่มเครื่องมือคนละเรื่องกันและอยู่ไกล)
             // ⚠️ ซ่อนบนจอคอมด้วย CSS — คอลัมน์กว้างพออยู่แล้ว ไม่มีอะไรต้องย่อ/ขยาย
+            dDense: { text: DENSITY_LABEL.dense, hint: "ข้อมูลครบเท่าเดิม จัดชิดขึ้น เลื่อนน้อยลง", click: () => setDensityRef.current("dense") },
+            dNormal: { text: DENSITY_LABEL.normal, hint: "ประเภทงาน · โครงการ · ทีม", click: () => setDensityRef.current("normal") },
+            dFull: { text: DENSITY_LABEL.full, hint: "กางรายละเอียดทุกงาน", click: () => setDensityRef.current("full") },
             zoomOut: {
               text: "−",
               click: () => changeMobileCol(-1),
@@ -3622,7 +3421,7 @@ function EventCalendar() {
           //    จอใหญ่คงไว้ 10 แถว
           views={{
             listWeek: { dayMaxEventRows: window.innerWidth >= 576 ? 10 : false },
-            dayGridMonth: { dayMaxEventRows: window.innerWidth >= 576 ? 10 : false },
+            dayGridMonth: { dayMaxEventRows: window.innerWidth >= 576 && density !== "dense" ? 10 : false }, // แบบย่อ = เห็นครบทุกงาน
             timeGridWeek: { dayMaxEventRows: window.innerWidth >= 576 ? 10 : false },
             timeGridDay: { dayMaxEventRows: window.innerWidth >= 576 ? 10 : false },
           }}
@@ -4042,6 +3841,10 @@ function EventCalendar() {
               <span className="ec-legend-icon"><FontAwesomeIcon icon={faFileCircleCheck} style={{ color: C.blue }} /></span>
               <span>ออกใบแจ้งเข้างานให้ลูกค้าแล้ว</span>
             </div>
+            <div className="ec-legend-item">
+              <span className="ec-legend-icon"><FontAwesomeIcon icon={faHandshakeSimple} style={{ color: C.green }} /></span>
+              <span>ส่งมอบงานแล้ว (มีใบส่งมอบงาน)</span>
+            </div>
           </div>
 
           <div className="ec-legend-group">
@@ -4254,7 +4057,7 @@ function EventCalendar() {
           {calTitle}
         </button>
         <button type="button" aria-label="เดือนถัดไป" onClick={() => calendarRef.current?.getApi()?.next()}>›</button>
-        <button type="button" className="ec-month-float-today" onClick={() => calendarRef.current?.getApi()?.today()}>วันนี้</button>
+        <button type="button" className="ec-month-float-today" onClick={() => goTodayRef.current()}>วันนี้</button>
         {/* ✅ (5 ต.ค. 2569) ผู้ใช้: "ให้มี select เลือกช่างที่เข้างานได้ด้วย" — ค่าเดียวกับตัวกรองบนหัวปฏิทิน
             (selectedTechnician) เลื่อนลงมาดูเดือนยาวๆ ก็สลับดูทีละช่างได้โดยไม่ต้องเลื่อนกลับขึ้นไป */}
         {(!isSalesView || viewingSalesCalendar) && (isSalesView ? salespersonOptions : technicianOptions).length > 0 && (

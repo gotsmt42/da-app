@@ -110,12 +110,11 @@ export default function MoneyLogPage() {
       <PageHeader icon={<HistoryRounded />} title="ประวัติแก้ไขรายการเงิน" subtitle="ใครแก้ตัวเลขอะไร จากเท่าไรเป็นเท่าไร — รวมรายการที่ยกเลิกหรือลบไปแล้ว"
         actions={<Tooltip title="โหลดใหม่"><IconButton onClick={() => setTick((t) => t + 1)} sx={ICON_BTN_SX} aria-label="โหลดใหม่"><RefreshRounded /></IconButton></Tooltip>} />
 
-      <Stack direction="row" gap={1} sx={{ mb: 1.5, flexWrap: "wrap", "& > *": { flex: { xs: "1 1 46%", sm: "0 0 auto" } } }}>
+      <MobileStatusPills items={pills} value={kind} onChange={pick(setKind)} />
+      <FilterBar search={q} onSearch={setQ} placeholder={isMobile ? "ค้นหาเลขที่ ชื่อ หรือยอด" : "ค้นหาเลขที่เอกสาร / ชื่องาน / ลูกค้า / คนแก้ / ยอด"} canClear={filtered} onClear={clear}>
         <PeriodFilter value={period} onChange={(patch) => pick(setPeriod)((p) => ({ ...p, ...patch }))} />
         <PersonSelectField label="คนแก้ไข" title="เลือกคนแก้ไข" value={person} onChange={pick(setPerson)} options={(data?.people || []).map((p) => ({ id: p.userId, name: p.name }))} sx={{ minWidth: { sm: 200 } }} />
-      </Stack>
-      <FilterBar search={q} onSearch={setQ} placeholder={isMobile ? "ค้นหาเลขที่ ชื่อ หรือยอด" : "ค้นหาเลขที่เอกสาร / ชื่องาน / ลูกค้า / คนแก้ไข / ยอดเงิน เช่น 25,000"} />
-      <MobileStatusPills items={pills} value={kind} onChange={pick(setKind)} />
+      </FilterBar>
       {error && <Alert severity="error" sx={{ mb: 1.5 }} action={<Button color="inherit" size="small" onClick={() => setTick((t) => t + 1)}>ลองใหม่</Button>}>{error}</Alert>}
 
       {!data ? (!error && <Stack gap={1}>{[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={72} sx={{ borderRadius: 3 }} />)}</Stack>)

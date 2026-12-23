@@ -13,8 +13,8 @@ import { FORM_ROWS, ROW4B, CONDITIONS, incomeType, fmtTaxId, money, dmy } from "
 const L = 12;
 const R = 198;
 const W = R - L;
-const INK = [17, 24, 39];
-const SUB = [71, 85, 105];
+const INK = [0, 0, 0];
+const SUB = [51, 65, 85];
 const LINE = [100, 116, 139];
 const SHADE = [241, 245, 249];
 const PND_BOXES = [

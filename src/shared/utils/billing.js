@@ -3,7 +3,7 @@ import { C } from "@/shared/theme";
  * billing.js (ฝั่งหน้าจอ) — สถานะ/ยอดของการวางบิลและรับเงิน
  *
  * ⚠️ ไฟล์นี้ต้อง "เหมือน" da-app-server/utils/billing.js เป๊ะๆ ในส่วนที่ซ้ำกัน (round2 / paidTotal /
- * billingStatus) — 2 repo แยกกันจึงแชร์โมดูลกันตรงๆ ไม่ได้ ถ้าแก้เกณฑ์ที่ไหนต้องแก้อีกที่ทุกครั้ง
+ * billAmounts / billingStatus) — 2 repo แยกกันจึงแชร์โมดูลกันตรงๆ ไม่ได้ ถ้าแก้เกณฑ์ที่ไหนต้องแก้อีกที่ทุกครั้ง
  * ไม่งั้นตัวเลขบนจอกับตัวเลขในแจ้งเตือนจะไม่ตรงกัน ซึ่งผู้ใช้จับได้ทันที
  *
  * ⚠️ ฝั่งนี้ "ไม่คำนวณยอดภาษีเอง" โดยตั้งใจ — VAT / หัก ณ ที่จ่าย / ยอดสุทธิ คำนวณที่ server เท่านั้น
@@ -41,29 +41,79 @@ export const BILLING_STATE_META = {
 };
 
 /**
+ * 💰 ยอดก่อน VAT (23 ธ.ค. 2569 ผู้ใช้: "บันทึกรับเงินไม่อยากให้บันทึกค่ารวม vat ให้เอาค่าก่อน vat เสมอ จะได้ไม่งง"
+ *    · "ให้มีช่องบอก ยอดรวม vat และ ไม่รวม vat ในรายงานอีกที")
+ *
+ * net / paid / outstanding ที่ทุกหน้าใช้ = "ก่อน VAT" (เทียบกับมูลค่างาน/สัญญาได้ตรงๆ) · gross* = รวม VAT (ใช้ในรายงาน)
+ * ⚠️ ในฐานข้อมูล payments[].amount ยังเก็บ "เงินที่ลูกค้าโอนจริง" (รวม VAT หลังหัก ณ ที่จ่าย) เหมือนเดิม
+ *    เพราะใบเสร็จ/รายงานภาษีออกจากยอดนั้น — แปลงตามสัดส่วนของบิลตอนแสดงและตอนบันทึก (รายการเก่าจึงถูกต้องทันที ไม่ต้องแก้ข้อมูล)
+ *    actual* = ยอดเงินจริงที่ใช้ตัดสินว่าครบหรือยัง
+ */
+export const billAmounts = (billing) => {
+  const actual = round2(billing?.netAmount);
+  const base = round2(billing?.amountBeforeVat);
+  // บิลเก่าที่ไม่มียอดก่อน VAT = ใช้ยอดบิลตามที่มี
+  if (!(base > 0) || !(actual > 0)) return { base: actual, gross: actual, actual };
+  return { base, gross: round2(base + (Number(billing.vatAmount) || 0)), actual };
+};
+const scale = (amount, from, to) => (from > 0 ? round2((Number(amount) || 0) * (to / from)) : round2(amount));
+
+/** เงินที่โอนจริง → ยอดก่อน VAT */
+export const toBeforeVat = (billing, amount) => { const a = billAmounts(billing); return scale(amount, a.actual, a.base); };
+
+/** ยอดก่อน VAT ของการรับเงินแต่ละรายการ — คิดจากยอดสะสม ผลรวมจึงตรงกับยอดรับรวมเสมอ (ไม่เพี้ยนเศษสตางค์) */
+export const paymentsBeforeVat = (billing) => {
+  let sum = 0; let prev = 0;
+  return (billing?.payments || []).map((p) => {
+    sum += Number(p.amount) || 0;
+    const cum = toBeforeVat(billing, sum);
+    const v = round2(cum - prev);
+    prev = cum;
+    return v;
+  });
+};
+
+/** ต่างกันไม่เกินนี้ = ยอดเดียวกัน (เศษสตางค์จากการถอด VAT หลายงวด) */
+export const MONEY_TOLERANCE = 0.02;
+/** ยอดก่อน VAT ที่กรอก → เงินที่โอนจริง (ค่าที่ส่งไปบันทึก) · กรอกครบยอดค้าง = ปิดยอดพอดี */
+export const toActualAmount = (billing, beforeVat) => {
+  const st = billingStatus(billing);
+  if (Math.abs(Number(beforeVat) - st.outstanding) <= MONEY_TOLERANCE + 1e-9) return st.actualOutstanding;
+  const a = billAmounts(billing);
+  return Math.min(scale(beforeVat, a.base, a.actual), st.actualOutstanding);
+};
+
+/**
  * สถานะของใบวางบิล — เป็นค่าคำนวณเสมอ ไม่เก็บลงฐานข้อมูล
  * ⚠️ "เลยกำหนด" เปลี่ยนเองตามเวลาโดยไม่มีใครแตะข้อมูลเลย จึงเป็นไปไม่ได้ที่จะเก็บให้ถูกตลอด
  */
 export const billingStatus = (billing, now = new Date()) => {
   if (!billing?.invoicedAt) {
-    return { state: "not_invoiced", label: BILLING_STATE_META.not_invoiced.label, net: 0, paid: 0, outstanding: 0 };
+    return { state: "not_invoiced", label: BILLING_STATE_META.not_invoiced.label, net: 0, paid: 0, outstanding: 0, gross: 0, grossPaid: 0, grossOutstanding: 0, actualNet: 0, actualPaid: 0, actualOutstanding: 0 };
   }
-  const net = round2(billing.netAmount);
-  const paid = paidTotal(billing);
-  const outstanding = round2(net - paid);
+  const { base, gross, actual } = billAmounts(billing);
+  const actualPaid = paidTotal(billing);
+  const actualOutstanding = round2(actual - actualPaid);
+  const paid = scale(actualPaid, actual, base);
+  const grossPaid = scale(actualPaid, actual, gross);
+  const money = {
+    net: base, paid, outstanding: round2(base - paid),
+    gross, grossPaid, grossOutstanding: round2(gross - grossPaid),
+    actualNet: actual, actualPaid, actualOutstanding,
+  };
 
   // ⚠️ <= 0 ไม่ใช่ === 0 — ลูกค้าโอนเกินเศษสตางค์เกิดขึ้นจริง ถ้าเทียบเท่ากันเป๊ะ ใบนั้นจะค้าง
   // อยู่ที่ "ชำระบางส่วน" ตลอดกาลทั้งที่รับเงินครบแล้ว
-  if (net > 0 && outstanding <= 0) {
-    return { state: "paid", label: BILLING_STATE_META.paid.label, net, paid, outstanding: 0 };
+  if (actual > 0 && actualOutstanding <= 0) {
+    return { state: "paid", label: BILLING_STATE_META.paid.label, ...money, outstanding: 0, grossOutstanding: 0, actualOutstanding: 0 };
   }
   const due = billing.dueAt ? new Date(billing.dueAt) : null;
   const overdueDays = due ? Math.floor((now - due) / 86400000) : 0;
   if (due && overdueDays > 0) {
-    return { state: "overdue", label: `เลยกำหนดชำระ ${overdueDays} วัน`, net, paid, outstanding, overdueDays };
+    return { state: "overdue", label: `เลยกำหนดชำระ ${overdueDays} วัน`, ...money, overdueDays };
   }
-  if (paid > 0) return { state: "partial", label: BILLING_STATE_META.partial.label, net, paid, outstanding };
-  return { state: "unpaid", label: BILLING_STATE_META.unpaid.label, net, paid, outstanding };
+  if (actualPaid > 0) return { state: "partial", label: BILLING_STATE_META.partial.label, ...money };
+  return { state: "unpaid", label: BILLING_STATE_META.unpaid.label, ...money };
 };
 
 /**
@@ -83,7 +133,7 @@ export const contractBillingSummary = (visits = [], now = new Date()) => {
   const real = visits.filter((v) => !v.unscheduled);
   if (real.length === 0) return null;
 
-  let net = 0, paid = 0, outstanding = 0, invoicedCount = 0, overdueDays = 0;
+  let net = 0, paid = 0, outstanding = 0, gross = 0, grossPaid = 0, grossOutstanding = 0, invoicedCount = 0, overdueDays = 0;
   let worst = null;
   real.forEach((v) => {
     const st = billingStatus(v.billing, now);
@@ -92,6 +142,9 @@ export const contractBillingSummary = (visits = [], now = new Date()) => {
       net = round2(net + st.net);
       paid = round2(paid + st.paid);
       outstanding = round2(outstanding + Math.max(0, st.outstanding));
+      gross = round2(gross + st.gross);
+      grossPaid = round2(grossPaid + st.grossPaid);
+      grossOutstanding = round2(grossOutstanding + Math.max(0, st.grossOutstanding));
       if (st.overdueDays > overdueDays) overdueDays = st.overdueDays;
     }
     if (!worst || RANK[st.state] < RANK[worst]) worst = st.state;
@@ -101,7 +154,7 @@ export const contractBillingSummary = (visits = [], now = new Date()) => {
     state: worst,
     label: BILLING_STATE_META[worst].label,
     color: BILLING_STATE_META[worst].color,
-    net, paid, outstanding, overdueDays,
+    net, paid, outstanding, gross, grossPaid, grossOutstanding, overdueDays,
     invoicedCount,
     totalCount: real.length,
   };
@@ -148,9 +201,8 @@ export const roundBillingStatus = (roundVisits = [], now = new Date()) => {
   const worst = parts.reduce((a, b) => (RANK[b.state] < RANK[a.state] ? b : a));
   return {
     ...worst,
-    net: round2(parts.reduce((sum, x) => sum + x.net, 0)),
-    paid: round2(parts.reduce((sum, x) => sum + x.paid, 0)),
-    outstanding: round2(parts.reduce((sum, x) => sum + Math.max(0, x.outstanding), 0)),
+    ...Object.fromEntries(["net", "paid", "gross", "grossPaid", "actualNet", "actualPaid"].map((k) => [k, round2(parts.reduce((sum, x) => sum + x[k], 0))])),
+    ...Object.fromEntries(["outstanding", "grossOutstanding", "actualOutstanding"].map((k) => [k, round2(parts.reduce((sum, x) => sum + Math.max(0, x[k]), 0))])),
     extraInvoices: invoiced.length - 1,
     target: invoiced[0],
   };

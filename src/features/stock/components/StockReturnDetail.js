@@ -7,7 +7,7 @@ import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, TextField, IconButton, Alert,
-  CircularProgress, Skeleton, useMediaQuery, Avatar,
+  CircularProgress, Skeleton, useMediaQuery, 
 } from "@mui/material";
 import { CloseRounded as Close, TaskAltRounded as TaskAlt, DoNotDisturbAltRounded as DoNotDisturbAlt, PictureAsPdfRounded as PictureAsPdf, CheckRounded as Check, WarningAmberRounded as WarningAmber, AssignmentReturnRounded as AssignmentReturn, InsertDriveFileRounded as InsertDriveFile } from "@mui/icons-material";
 
@@ -15,7 +15,7 @@ import useRealtime from "@/shared/realtime/useRealtime";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import StockService, { errorText } from "../services/StockService";
 import { TEXT_MAIN, TEXT_SUB, BORDER_MAIN, CONDITIONS, rtStatus, fmt, jobOf } from "../stockMeta";
 import { KindTag, Thumb, FIELD_SX, Label, SignatureToggle } from "./StockBits";
@@ -117,7 +117,7 @@ export default function StockReturnDetail({ id, open, canManage, myId, items = [
 
               <Box sx={{ ...CARD, p: { xs: 1.5, sm: 2 } }}>
                 <Stack direction="row" spacing={1.25} alignItems="center">
-                  <Avatar sx={{ width: 40, height: 40, fontWeight: FW.bold, bgcolor: personColor(doc.requester?.name) }}>{personInitial(doc.requester?.name)}</Avatar>
+                  <UserAvatar name={doc.requester?.name} userId={doc.requester?.userId} size={40} />
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Typography noWrap sx={{ fontWeight: FW.bold }}>{doc.requester?.name}</Typography>
                     <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB }}>

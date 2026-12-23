@@ -16,6 +16,7 @@
  *
  * ⚠️ พิกัดทั้งหมดเป็นมิลลิเมตร (jsPDF unit:"mm", A4 = 210 x 297)
  */
+import { installThaiShaping } from "@/shared/utils/thaiPdfGlyphs";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
@@ -607,11 +608,12 @@ export const printAsset = (url) => printAssetCache.get(url) || url;
 export const createDocument = (jsPDF, thSarabunFont) => {
   // ⚠️ compress: true บีบทั้งฟอนต์ที่ฝังและเนื้อหา — ฟอนต์ TH Sarabun ตัวเดียวหนัก ~470 KB
   // ถ้าไม่บีบ ไฟล์จะใหญ่กว่าที่ควรเป็นหลายเท่าโดยที่หน้าตาเอกสารเหมือนกันทุกประการ
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "A4", compress: true });
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "A4", compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS("THSarabun.ttf", thSarabunFont);
   doc.addFont("THSarabun.ttf", "THSarabun", "normal");
   doc.addFileToVFS("THSarabunBold.ttf", thSarabunBold);
   doc.addFont("THSarabunBold.ttf", "THSarabun", "bold");
+  installThaiShaping(doc, ["THSarabun"]); // วรรณยุกต์/สระตรงตำแหน่ง (jsPDF ไม่จัดให้เอง)
   doc.setFont("THSarabun", "normal");
   return doc;
 };
@@ -648,7 +650,7 @@ export const drawLetterhead = (doc, { left = 16, right = 16, compact = false } =
   const tw = PAGE.w - right - tx;
   if (compact) {
     let cy = top + 4.2;
-    doc.setTextColor(30, 41, 59);
+    doc.setTextColor(0, 0, 0);
     const hb = Boolean(doc.getFontList?.()?.THSarabun?.includes?.("bold"));
     doc.setFont("THSarabun", hb ? "bold" : "normal"); doc.setFontSize(14);
     doc.text(ISSUER.nameTh, tx, cy);
@@ -658,7 +660,7 @@ export const drawLetterhead = (doc, { left = 16, right = 16, compact = false } =
     return Math.max(top + logoH, cy + 1);
   }
   let y = top + 5;
-  doc.setTextColor(30, 41, 59);
+  doc.setTextColor(0, 0, 0);
   // ⚠️ บางเอกสารไม่ได้ฝังฟอนต์ตัวหนา — ใช้ตัวหนาเฉพาะเมื่อมีจริง (ไม่งั้น jsPDF ถอยไปฟอนต์ที่ไม่มีภาษาไทย)
   const hasBold = Boolean(doc.getFontList?.()?.THSarabun?.includes?.("bold"));
   doc.setFont("THSarabun", hasBold ? "bold" : "normal"); doc.setFontSize(16.5);
@@ -686,6 +688,13 @@ export const drawLetterhead = (doc, { left = 16, right = 16, compact = false } =
 export const outputDocument = (doc, rawName, mode = "open") => {
   const safeName = String(rawName || "เอกสาร").replace(/[/\\:*?"<>|]/g, "-").trim();
   const fileName = `${safeName}.pdf`;
+  // ชื่อฟอนต์จริงในไฟล์ (เดิม "THSarabun" ทั้งตัวธรรมดาและตัวหนา แยกกันไม่ออก) — ตั้งตอนออกไฟล์เท่านั้น ระหว่างวาดใช้ชื่อเดิม
+  const { fontName: curName, fontStyle: curStyle } = doc.getFont();
+  if (doc.getFontList().THSarabun) {
+    const fonts = doc.getFontList().THSarabun.map((st) => { doc.setFont("THSarabun", st); return [doc.getFont(), st]; });
+    doc.setFont(curName, curStyle);
+    fonts.forEach(([f, st]) => { f.fontName = st === "bold" ? "THSarabunNew-Bold" : "THSarabunNew"; });
+  }
   const blob = doc.output("blob");
   const url = URL.createObjectURL(blob);
   if (mode === "download") {
@@ -717,7 +726,7 @@ export const outputDocument = (doc, rawName, mode = "open") => {
 export const LM = 20;
 export const RM = 20;
 export const CW = 210 - LM - RM;
-const INK_RGB = [30, 41, 59];
+const INK_RGB = [0, 0, 0]; // 🖨️ (23 ธ.ค. 2569 ผู้ใช้: "เอกสารต่างๆ ให้เหมือนกันกับของสัญญา") ดำสนิทเท่าสัญญา — สีเข้มที่ไม่ใช่ดำ เครื่องพิมพ์จะพิมพ์เป็นจุด ขอบตัวอักษรไม่คม
 const SUB_RGB = [51, 65, 85]; // 🖨️ (22 ธ.ค. 2569 ผู้ใช้: "ตัวหนังสือจางๆ เวลาปริ้นออกมามันดูไม่ชัด") เทาเข้มขึ้น พิมพ์แล้วอ่านชัด
 const LINE_RGB = [203, 213, 225];
 const HEAD_FILL = [241, 245, 249];

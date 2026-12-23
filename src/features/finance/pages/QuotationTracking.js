@@ -22,11 +22,11 @@ import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { alpha } from "@mui/material/styles";
 import {
-  Box, Stack, Typography, TextField, InputAdornment, IconButton, Chip, Avatar, Tooltip, Skeleton, CircularProgress, Snackbar, Alert,
+  Box, Stack, Typography, TextField, IconButton, Chip, Avatar, Tooltip, Skeleton, CircularProgress, Snackbar, Alert,
   Button, Dialog, DialogTitle, DialogContent, DialogActions, useMediaQuery, Pagination, Checkbox, FormControlLabel,
   Collapse, Drawer, Menu, MenuItem, ListItemIcon, ListItemText, Divider,
 } from "@mui/material";
-import { SearchRounded as Search, CloseRounded as Close, RefreshRounded as Refresh, RequestQuoteRounded as RequestQuote, SendRounded as Send, CheckCircleRounded as CheckCircle, CancelRounded as Cancel, AutorenewRounded as Autorenew, HourglassTopRounded as HourglassTop, WarningAmberRounded as WarningAmber, ChevronRightRounded as ChevronRight, AttachFileRounded as AttachFile, ChatRounded as Chat, OpenInNewRounded as OpenInNew, HistoryRounded as History, AppsRounded as Apps, DescriptionRounded as Description, EditRounded as Edit, PhoneRounded as Phone, EmailRounded as Email, EventRepeatRounded as EventRepeat, UndoRounded as Undo, SaveRounded as Save, InsightsRounded as Insights, ExpandMoreRounded as ExpandMore, CheckRounded as Check, BlockRounded as Block, RestoreRounded as Restore, MoreHorizRounded as MoreHoriz, VisibilityRounded as Visibility, FactCheckRounded as FactCheckIcon } from "@mui/icons-material";
+import { CloseRounded as Close, RefreshRounded as Refresh, RequestQuoteRounded as RequestQuote, SendRounded as Send, CheckCircleRounded as CheckCircle, CancelRounded as Cancel, AutorenewRounded as Autorenew, HourglassTopRounded as HourglassTop, WarningAmberRounded as WarningAmber, ChevronRightRounded as ChevronRight, AttachFileRounded as AttachFile, ChatRounded as Chat, OpenInNewRounded as OpenInNew, HistoryRounded as History, AppsRounded as Apps, DescriptionRounded as Description, EditRounded as Edit, PhoneRounded as Phone, EmailRounded as Email, EventRepeatRounded as EventRepeat, UndoRounded as Undo, SaveRounded as Save, InsightsRounded as Insights, ExpandMoreRounded as ExpandMore, CheckRounded as Check, BlockRounded as Block, RestoreRounded as Restore, MoreHorizRounded as MoreHoriz, VisibilityRounded as Visibility, FactCheckRounded as FactCheckIcon } from "@mui/icons-material";
 
 import useRealtime from "@/shared/realtime/useRealtime";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -39,7 +39,7 @@ import { getOverdueGroupKey } from "@/shared/utils/overdueJobs";
 import { WARNING_DAYS_AFTER_SENT, getFollowUpInfo, resolveQuotationGroup, QUOTE_STATUS, quoteRevOf, revLabel, currentFollowUps } from "@/shared/utils/quotationTracking";
 import DateCell from "@/shared/ui/DateCell";
 import JobKindTag from "@/shared/ui/JobKindTag";
-import { DescriptionOutlined, CalendarTodayOutlined, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
+import { PersonRounded, CalendarMonthRounded, DescriptionOutlined, CalendarTodayOutlined, ReceiptLongRounded as ReceiptLong } from "@mui/icons-material";
 import { MobileSearch, MobileStatusPills, MobileFilterRow, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { classifyJob, getJobClassMeta } from "@/shared/utils/jobClassification";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
@@ -47,14 +47,13 @@ import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import { formatThai, thaiDate } from "@/shared/utils/thaiDate";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { can } from "@/shared/utils/roles";
-import ViewTiles from "@/shared/ui/ViewTiles";
-import SelectField from "@/shared/ui/SelectField";
+import { isMyResponsibility } from "@/shared/utils/personDirectory";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import AuthService from "@/shared/services/authService";
 import { hasValidAvatar } from "@/shared/utils/user";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
-import { PAGE_SX } from "@/shared/ui/PageKit";
+import { PAGE_SX, PageHeader, Kpi, KpiRow, FilterBar, ICON_BTN_SX, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import QuoteOnlyDialog from "@/features/finance/components/QuoteOnlyDialog";
 import SystemQuotesBox from "@/features/finance/components/SystemQuotesBox";
@@ -63,6 +62,8 @@ import useSalesDocPeek from "@/features/salesDocs/components/useSalesDocPeek";
 import Swal from "@/shared/ui/swal";
 import AddRounded from "@mui/icons-material/AddRounded";
 import fitTable from "@/shared/utils/fitTable";
+import FilterSelect from "@/shared/ui/FilterSelect";
+import { PERIODS, inPeriod as dateInPeriod, periodOptions } from "@/shared/utils/periodFilter";
 
 const TEXT_MAIN = C.ink;
 const TEXT_SUB = C.muted;
@@ -91,12 +92,6 @@ const CHANNELS = [
   { value: "other", label: "อื่นๆ" },
 ];
 const channelLabel = (v) => CHANNELS.find((c) => c.value === v)?.label || "";
-const PERIODS = [
-  { value: "all", label: "ทุกช่วงเวลา" },
-  { value: "month", label: "เดือนนี้" },
-  { value: "3m", label: "3 เดือนล่าสุด" },
-  { value: "year", label: "ปีนี้" },
-];
 
 const baht = (n) => `฿${(Number(n) || 0).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const ymd = (d) => (d ? moment(d).format("YYYY-MM-DD") : "");
@@ -253,23 +248,6 @@ const Owner = ({ name, size = 30 }) => {
   );
 };
 
-const Kpi = ({ label, value, sub, color = TEXT_MAIN, onClick, active, alert }) => (
-  <Box component={onClick ? "button" : "div"} type={onClick ? "button" : undefined} onClick={onClick} sx={{
-    textAlign: "left", font: "inherit", cursor: onClick ? "pointer" : "default", minWidth: 0,
-    // 🔁 (26 ต.ค. 2569 ผู้ใช้: "ส่วนเมนูด้านบนมันใหญ่ไป ลดขนาดให้กระทัดรัด พอดี") ตัวเลขสรุปเตี้ยลง
-    px: { xs: 1.25, sm: 1.4 }, py: { xs: 0.9, sm: 0.85 }, borderRadius: 2.5,
-    // 🔁 (29 พ.ย. 2569) การ์ดที่เลือก = ขอบน้ำเงินธีมหลัก (เดิมขอบดำหนา ดูแข็ง)
-    // 🎨 (19 ธ.ค. 2569 ผู้ใช้: "จุดไหนที่ควรเน้น ให้สังเกตง่าย") ตัวเลขที่ต้องจัดการ (alert) = พื้นสีอ่อน + ขอบสีเดียวกัน · ที่เหลือขาวเรียบ
-    border: `1px solid ${active ? C.blueMid : alert ? alpha(color, 0.35) : BORDER}`, boxShadow: active ? `inset 0 -2px 0 ${C.blue}` : "none",
-    bgcolor: active ? C.surface : alert ? alpha(color, 0.06) : C.white,
-    transition: "border-color .15s", "&:hover": onClick ? { borderColor: C.faint } : {},
-  }}>
-    <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi }}>{label}</Typography>
-    <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xl }, color: alert ? color : TEXT_MAIN, lineHeight: 1.3 }}>{value}</Typography>
-    {sub && <Typography noWrap sx={{ fontSize: FS.micro, color: TEXT_SUB }}>{sub}</Typography>}
-  </Box>
-);
-
 const Section = ({ title, icon, action, children }) => (
   <Box sx={{ border: `1px solid ${BORDER}`, borderRadius: 2.5, bgcolor: C.white, overflow: "hidden" }}>
     <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.75, py: 1.1, borderBottom: `1px solid ${BORDER}`, bgcolor: C.surface }}>
@@ -290,12 +268,12 @@ const AiTag = ({ title = "AI อ่านจากไฟล์แล้วเต
 );
 
 /** ช่องข้อมูล: ป้าย · ค่า (ว่าง = "ยังไม่กรอก" จาง / warn = ส้ม "ยังไม่ระบุ") · คำอธิบายเล็ก */
-const Field = ({ label, children, warn, danger, sub, big, ai }) => {
+const Field = ({ label, children, warn, danger, sub, ai }) => {
   const empty = children === "" || children == null;
   return (
     <Box sx={{ minWidth: 0 }}>
       <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, fontWeight: FW.semi }}>{label}{ai && !empty && <AiTag />}</Typography>
-      <Typography sx={{ fontSize: big && !empty ? FS.lg : FS.base, fontWeight: empty ? FW.semi : FW.bold, lineHeight: 1.35, wordBreak: "break-word",
+      <Typography sx={{ fontSize: FS.base, fontWeight: empty ? FW.semi : FW.bold, lineHeight: 1.35, wordBreak: "break-word",
         color: empty ? (warn ? C.amberDark : C.faint) : danger ? C.red : TEXT_MAIN }}>
         {empty ? (warn ? "ยังไม่ระบุ" : "ยังไม่กรอก") : children}
       </Typography>
@@ -529,7 +507,7 @@ const MobileCard = ({ job, onOpen, onPreview, onPeek, isFinance, onCancel, onRes
               <Typography sx={{ fontWeight: FW.semi, fontSize: FS.xxl, lineHeight: 1.25, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>
                 {Number(a.quotationAmount).toLocaleString("th-TH", { maximumFractionDigits: 2 })} <Box component="span" sx={{ fontSize: FS.sm, fontWeight: FW.medium }}>บาท</Box>
               </Typography>
-              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{a.quotationVatIncluded ? "รวม VAT" : "ไม่รวม VAT"}</Typography>
+              <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{a.quotationVatIncluded ? "รวม VAT" : "ก่อน VAT"}</Typography>
             </>
           ) : <Typography sx={{ fontSize: FS.base, lineHeight: 1.65, color: C.faint }}>ยังไม่ใส่ยอด</Typography>}
         </Box>
@@ -982,7 +960,7 @@ const RevisionHistory = ({ a, onPreview }) => {
 };
 
 // ─── ข้อมูลใบเสนอราคา (ดู/แก้ไข) ─────────────────────────────────────────────
-const InfoSection = ({ a, isFinance, canEdit, onSave, bare = false, inline = false }) => {
+const InfoSection = ({ a, isFinance, canEdit, onSave }) => {
   const [editing, setEditing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [f, setF] = useState({});
@@ -1007,8 +985,7 @@ const InfoSection = ({ a, isFinance, canEdit, onSave, bare = false, inline = fal
     if (ok) setEditing(false);
   };
   const contact = a.quotationContact || {};
-  const editBtn = canEdit && !editing ? <Button size="small" startIcon={<Edit sx={{ fontSize: 16 }} />} onClick={start} sx={{ textTransform: "none", fontWeight: FW.semi }}>แก้ไข</Button> : null;
-  // ✅ bare = ไม่มีกรอบ/หัวของตัวเอง (ใช้ซ้อนในแถบพับ "ข้อมูลใบเสนอราคา" ของกล่องรายละเอียด)
+  const editBtn = canEdit && !editing ? <Button size="small" startIcon={<Edit sx={{ fontSize: 16 }} />} onClick={start} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.blue }}>{missingInfo(a) ? "กรอกให้ครบ" : "แก้ไข"}</Button> : null;
   // ⚠️ ไม่ห่อด้วยคอมโพเนนต์ที่สร้างใหม่ทุก render — ช่องกรอกจะถูก remount แล้วหลุดโฟกัสทุกตัวอักษร
   const body = (
     <>
@@ -1040,67 +1017,48 @@ const InfoSection = ({ a, isFinance, canEdit, onSave, bare = false, inline = fal
           </Stack>
         </Stack>
       ) : (
-        // 🔁 (19 ต.ค. 2569 ผู้ใช้: "รายละเอียดตรงนี้ปรับวางให้สวยงาม ดูง่าย สมบูรณ์กว่านี้")
-        //    2 กลุ่มชัดเจน: ใบเสนอราคา (เลขที่ · วันที่ · ยืนราคาถึง · มูลค่า) | ผู้ติดต่อลูกค้า (ชื่อ · โทร · อีเมล)
+        // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ปรับให้มันดูง่าย เข้าใจง่าย ไม่ดูรก") แถวเดียว 4 ช่อง + แถวผู้ติดต่อ — เดิม 2 กล่องเทาซ้อนในกรอบ มีหัวข้อซ้ำอีกชั้น
         //    ช่องว่าง = "ยังไม่กรอก" สีจาง · ช่องที่จำเป็นแต่ว่าง (เลขที่/มูลค่า) = ส้ม · ยืนราคาหมดอายุ = แดง
-        <Box sx={{ display: "grid", gap: 1.25, gridTemplateColumns: { xs: "1fr", sm: "1.6fr 1fr" } }}>
-          <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER}` }}>
-            <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: TEXT_SUB, mb: 0.75, letterSpacing: 0.2 }}>ใบเสนอราคา</Typography>
-            <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "1fr 1fr" }}>
-              <Field label="เลขที่" warn={!a.quotationNo} ai={aiFilled(a, "quotationNo")}>{a.quotationNo}</Field>
-              <Field label="มูลค่า" ai={aiFilled(a, "quotationAmount")} warn={!a.quotationAmount} sub={a.quotationAmount ? (a.quotationVatIncluded ? "รวม VAT แล้ว" : "ก่อน VAT") : ""} big>
-                {a.quotationAmount ? baht(a.quotationAmount) : ""}
-              </Field>
-              <Field label="วันที่ใบเสนอราคา" ai={aiFilled(a, "quotationDate")}>{a.quotationDate ? thaiDate(a.quotationDate) : ""}</Field>
-              <Field label="ยืนราคาถึง" ai={aiFilled(a, "quotationValidUntil")} danger={isExpired(a)} sub={isExpired(a) ? "หมดอายุแล้ว" : ""}>{a.quotationValidUntil ? thaiDate(a.quotationValidUntil) : ""}</Field>
-            </Box>
+        <>
+          <Box sx={{ display: "grid", columnGap: 2, rowGap: 1.25, gridTemplateColumns: { xs: "1fr 1fr", sm: "1.2fr 1.1fr 1fr 1fr" } }}>
+            <Field label="เลขที่" warn={!a.quotationNo} ai={aiFilled(a, "quotationNo")}>{a.quotationNo}</Field>
+            <Field label="มูลค่า" ai={aiFilled(a, "quotationAmount")} warn={!a.quotationAmount} sub={a.quotationAmount ? (a.quotationVatIncluded ? "รวม VAT แล้ว" : "ก่อน VAT") : ""}>
+              {a.quotationAmount ? baht(a.quotationAmount) : ""}
+            </Field>
+            <Field label="วันที่ใบเสนอราคา" ai={aiFilled(a, "quotationDate")}>{a.quotationDate ? thaiDate(a.quotationDate) : ""}</Field>
+            <Field label="ยืนราคาถึง" ai={aiFilled(a, "quotationValidUntil")} danger={isExpired(a)} sub={isExpired(a) ? "หมดอายุแล้ว" : ""}>{a.quotationValidUntil ? thaiDate(a.quotationValidUntil) : ""}</Field>
           </Box>
-          <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER}` }}>
-            <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: TEXT_SUB, mb: 0.75, letterSpacing: 0.2 }}>ผู้ติดต่อลูกค้า (คนรับใบเสนอราคา)</Typography>
-            <Field label="ชื่อ" ai={aiFilled(a, "quotationContact")}>{contact.name || a.contactName}</Field>
-            <Stack spacing={0.5} sx={{ mt: 1 }}>
-              {(contact.phone || a.contactTel) ? (
-                <Typography component="a" href={`tel:${contact.phone || a.contactTel}`} onClick={(e) => e.stopPropagation()}
-                  sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.blue, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5 }}>
-                  <Phone sx={{ fontSize: 15 }} />{contact.phone || a.contactTel}
-                </Typography>
-              ) : null}
-              {contact.email ? (
-                <Typography component="a" href={`mailto:${contact.email}`} sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.blue, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5, wordBreak: "break-all" }}>
-                  <Email sx={{ fontSize: 15 }} />{contact.email}
-                </Typography>
-              ) : null}
-              {!contact.phone && !a.contactTel && !contact.email && <Typography sx={{ fontSize: FS.sm, color: C.faint }}>ยังไม่มีเบอร์/อีเมล</Typography>}
-            </Stack>
-          </Box>
-        </Box>
+          <Stack direction="row" useFlexGap flexWrap="wrap" alignItems="center" sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${C.fill}`, columnGap: 2, rowGap: 0.5 }}>
+            <Typography sx={{ fontSize: FS.base, color: TEXT_MAIN, fontWeight: FW.semi }}>
+              <Box component="span" sx={{ mr: 0.75, fontSize: FS.xs, fontWeight: FW.regular, color: TEXT_SUB }}>ผู้ติดต่อลูกค้า</Box>
+              {contact.name || a.contactName || <Box component="span" sx={{ color: C.faint }}>ยังไม่กรอก</Box>}{aiFilled(a, "quotationContact") && (contact.name || a.contactName) ? <AiTag /> : null}
+            </Typography>
+            {(contact.phone || a.contactTel) && (
+              <Typography component="a" href={`tel:${contact.phone || a.contactTel}`} onClick={(e) => e.stopPropagation()}
+                sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.blue, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5 }}>
+                <Phone sx={{ fontSize: 15 }} />{contact.phone || a.contactTel}
+              </Typography>
+            )}
+            {contact.email && (
+              <Typography component="a" href={`mailto:${contact.email}`} sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.blue, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 0.5, wordBreak: "break-all" }}>
+                <Email sx={{ fontSize: 15 }} />{contact.email}
+              </Typography>
+            )}
+          </Stack>
+        </>
       )}
     </>
   );
-  // ✅ inline = ฝังในกล่อง "ใบเสนอราคา" ของกล่องรายละเอียด (หัวข้อเล็ก + ปุ่มแก้ไข) — เห็นเสมอ ไม่ต้องกางแถบพับ
-  if (inline) {
-    return (
-      <Box>
-        <Stack direction="row" alignItems="center" sx={{ mb: 1 }}>
-          <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.bold, color: C.sub }}>
-            ข้อมูลใบเสนอราคา{missingInfo(a) && !editing ? <Box component="span" sx={{ ml: 0.75, color: C.amberDark }}>· ยังไม่ครบ (เลขที่ / มูลค่า)</Box> : null}
-          </Typography>
-          {canEdit && !editing && missingInfo(a)
-            ? <Button size="small" variant="contained" startIcon={<Edit sx={{ fontSize: 16 }} />} onClick={start}
-                sx={{ textTransform: "none", fontWeight: FW.semi, boxShadow: "none", borderRadius: 2, bgcolor: C.orangeSoft, color: C.orangeDark, backgroundImage: "none", border: `1px solid ${C.orangeLine}`, "&:hover": { bgcolor: C.orangeTint, boxShadow: "none" } }}>กรอกให้ครบ</Button>
-            : editBtn}
-        </Stack>
-        {body}
-      </Box>
-    );
-  }
-  return bare ? (
-    <Box sx={{ p: 1.75 }}>
-      {editBtn && <Box sx={{ display: "flex", justifyContent: "flex-end", mt: -0.75, mb: 0.5 }}>{editBtn}</Box>}
+  return (
+    <Box>
+      <Stack direction="row" alignItems="center" sx={{ mb: 0.75, minHeight: 30 }}>
+        <Typography sx={{ flex: 1, fontSize: FS.sm, color: missingInfo(a) && !editing ? C.amberDark : TEXT_SUB, fontWeight: FW.medium }}>
+          {missingInfo(a) && !editing ? "ยังไม่ครบ — ใส่เลขที่และมูลค่า" : "ข้อมูลในใบ"}
+        </Typography>
+        {editBtn}
+      </Stack>
       {body}
     </Box>
-  ) : (
-    <Section title="ข้อมูลใบเสนอราคา" icon={<RequestQuote />} action={editBtn}>{body}</Section>
   );
 };
 
@@ -1428,11 +1386,11 @@ const STEPS = [
 ];
 const stepIndex = (k) => ({ waiting_file: 0, not_sent: 1, sent: 2, follow_up: 2, revising: 2, approved: 3, rejected: 3 }[k] ?? 0);
 
-/** ตัวเลขสรุปเล็ก (กล่องขั้นตอนถัดไป / ผลลัพธ์) */
+/** ตัวเลขสรุปเล็ก (กล่องขั้นตอนถัดไป / ผลลัพธ์) — ป้าย + ค่า ไม่มีกรอบซ้อนในกรอบ (23 ธ.ค. 2569 "ไม่ดูรก") */
 const MiniStat = ({ label, value, color }) => (
-  <Box sx={{ minWidth: 0, px: 1.25, py: 0.9, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER}` }}>
-    <Typography noWrap sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: TEXT_SUB }}>{label}</Typography>
-    <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: color || TEXT_MAIN }}>{value || "—"}</Typography>
+  <Box sx={{ minWidth: 0 }}>
+    <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{label}</Typography>
+    <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: color || TEXT_MAIN }}>{value || "—"}</Typography>
   </Box>
 );
 
@@ -1538,7 +1496,7 @@ const DetailDialog = ({
         title: due,
         tone: k === "follow_up" ? C.red : null,
         text: k === "follow_up"
-          ? "ถึงเวลาโทร/ทักลูกค้าแล้ว — บันทึกผลทุกครั้งที่ติดต่อ ระบบจะนับรอบถัดไปให้"
+          ? "ติดต่อลูกค้า แล้วบันทึกผลไว้ — ระบบจะนับรอบถัดไปให้"
           : isFinance
             ? "รอลูกค้าตัดสินใจ — ติดต่อแล้วบันทึกผลไว้ เมื่อลูกค้าตอบ กด “ได้งาน” หรือ “ไม่ได้งาน”"
             : "รอลูกค้าตัดสินใจ — ติดต่อแล้วบันทึกผลไว้ เมื่อลูกค้าตอบ กดส่งคำขอ “ได้งาน/ไม่ได้งาน” ให้แอดมินอนุมัติ",
@@ -1570,20 +1528,13 @@ const DetailDialog = ({
             </Typography>
             {/* 🆕 (19 ธ.ค. 2569 ผู้ใช้: "ให้มีปุ่มลบ หรือยกเลิกรายการได้ด้วย เนื่องจากบางทีการอัพเดตมันไม่ทัน")
                 รายการจากงาน → ยกเลิกการติดตาม (ไม่ลบงาน/ไฟล์ · กู้คืนได้) · ใบแยก (quoteOnly) ใช้ปุ่ม "ยกเลิกใบนี้" เดิม */}
-            {!a.quoteOnly && canCancelTracking && (
+            {!a.quoteOnly && canCancelTracking && k === "cancelled" && (
               <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
-                {k === "cancelled" ? (
-                  <>
-                    <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
-                      ยกเลิกการติดตามแล้ว{a.quotationCancel?.reason ? ` — ${a.quotationCancel.reason}` : ""}{a.quotationCancel?.by ? ` · โดย ${a.quotationCancel.by}` : ""}
-                    </Typography>
-                    <Button size="small" startIcon={<Restore sx={{ fontSize: 15 }} />} onClick={restoreTracking} disabled={busy}
-                      sx={{ textTransform: "none", fontWeight: FW.bold, py: 0, minHeight: 0, fontSize: FS.xs, color: C.blue }}>กู้คืนการติดตาม</Button>
-                  </>
-                ) : (
-                  <Button size="small" startIcon={<Block sx={{ fontSize: 15 }} />} onClick={cancelTracking} disabled={busy}
-                    sx={{ textTransform: "none", fontWeight: FW.semi, py: 0, minHeight: 0, fontSize: FS.xs, color: TEXT_SUB, "&:hover": { color: C.red } }}>ยกเลิกการติดตาม</Button>
-                )}
+                <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
+                  ยกเลิกการติดตามแล้ว{a.quotationCancel?.reason ? ` — ${a.quotationCancel.reason}` : ""}{a.quotationCancel?.by ? ` · โดย ${a.quotationCancel.by}` : ""}
+                </Typography>
+                <Button size="small" startIcon={<Restore sx={{ fontSize: 15 }} />} onClick={restoreTracking} disabled={busy}
+                  sx={{ textTransform: "none", fontWeight: FW.bold, py: 0, minHeight: 0, fontSize: FS.xs, color: C.blue }}>กู้คืนการติดตาม</Button>
               </Stack>
             )}
             {a.quoteOnly && (
@@ -1642,23 +1593,15 @@ const DetailDialog = ({
           {/* ── ② ขั้นตอนถัดไป ── */}
           {next && (
             // 🔁 (10 พ.ย. 2569 ผู้ใช้: "สีดูเข้มไป ไม่เข้าธีม") กล่องขาวขอบเทา · แถบซ้ายน้ำเงิน · เลยกำหนด = ป้ายแดงเล็ก (ไม่ระบายทั้งกล่อง)
-            <Box sx={{ p: { xs: 1.5, sm: 1.75 }, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${BORDER}`, boxShadow: `inset 4px 0 0 ${next.tone && next.tone !== C.red ? next.tone : C.blue}` }}>
-              <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: TEXT_SUB, letterSpacing: 0.3 }}>ขั้นตอนถัดไป</Typography>
-              <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.15, flexWrap: "wrap" }}>
-                {next.tone === C.red && (
-                  <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.9, borderRadius: 99, bgcolor: C.redSoft, color: C.redDark, fontSize: FS.xs, fontWeight: FW.bold }}>
-                    <WarningAmber sx={{ fontSize: 14 }} />ต้องติดตาม
-                  </Box>
-                )}
-                <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: next.tone && next.tone !== C.red ? next.tone : TEXT_MAIN }}>{next.title}</Typography>
-              </Stack>
+            <Box sx={{ p: { xs: 1.5, sm: 1.75 }, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${BORDER}`, boxShadow: `inset 4px 0 0 ${next.tone || C.blue}` }}>
+              <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: next.tone || TEXT_MAIN }}>{next.title}</Typography>
               {next.text && <Typography sx={{ fontSize: FS.sm, color: C.sub, mt: 0.25 }}>{next.text}</Typography>}
               {next.stats && info && (
-                <Box sx={{ display: "grid", gap: 0.75, mt: 1.25, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, minmax(0, 1fr))" } }}>
+                <Box sx={{ display: "grid", gap: 1, mt: 1.25, pt: 1.25, borderTop: `1px solid ${C.fill}`, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(4, minmax(0, 1fr))" } }}>
                   <MiniStat label="เริ่มนับ" value={thaiDate(a.quotationSentAt)} />
                   <MiniStat label="ติดต่อล่าสุด" value={thaiDate(info.lastContactAt)} />
                   <MiniStat label={info.scheduled ? "นัดติดตาม" : "ครบกำหนดติดตาม"} value={thaiDate(info.dueAt)} color={info.needsFollowUp ? C.red : undefined} />
-                  <MiniStat label="ติดตามแล้ว" value={`${info.followUpCount || 0} ครั้ง · เงียบ ${info.daysSinceLastContact} วัน`} />
+                  <MiniStat label="ติดตามแล้ว" value={`${info.followUpCount || 0} ครั้ง · เงียบมา ${info.daysSinceLastContact} วัน`} />
                 </Box>
               )}
               {(next.primary || next.decide) && (
@@ -1793,7 +1736,7 @@ const DetailDialog = ({
               </Button>
             ) : null}>
             <Box sx={{ pb: 1.5, mb: 1.5, borderBottom: `1px dashed ${BORDER}` }}>
-              <InfoSection a={a} isFinance={isFinance} canEdit onSave={(body) => onQuotation(job, body)} inline />
+              <InfoSection a={a} isFinance={isFinance} canEdit onSave={(body) => onQuotation(job, body)} />
             </Box>
             <Box ref={filesRef} />
             <FileUploadSection
@@ -1849,10 +1792,14 @@ const DetailDialog = ({
             </Section>
           )}
 
-          <Button fullWidth endIcon={<OpenInNew sx={{ fontSize: 17 }} />} onClick={() => navigate(`/operation/${a._id}`)}
-            sx={{ textTransform: "none", justifyContent: "space-between", border: `1px dashed ${BORDER}`, borderRadius: 2, color: TEXT_SUB, bgcolor: C.white }}>
-            เปิดงานนี้ในหน้าการดำเนินงาน
-          </Button>
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ flexWrap: "wrap" }}>
+            <Button startIcon={<OpenInNew sx={{ fontSize: 17 }} />} onClick={() => navigate(`/operation/${a._id}`)}
+              sx={{ textTransform: "none", fontWeight: FW.semi, color: C.blue }}>เปิดหน้าการดำเนินงาน</Button>
+            {!a.quoteOnly && canCancelTracking && k !== "cancelled" && (
+              <Button startIcon={<Block sx={{ fontSize: 17 }} />} onClick={cancelTracking} disabled={busy}
+                sx={{ textTransform: "none", fontWeight: FW.medium, color: TEXT_SUB, "&:hover": { color: C.red, bgcolor: C.redSoft } }}>ยกเลิกการติดตาม</Button>
+            )}
+          </Stack>
         </Stack>
       </DialogContent>
       <ReviseDialog a={a} open={revising} onClose={() => setRevising(false)} onConfirm={(p) => onRevise(job, p)} />
@@ -2156,24 +2103,26 @@ export default function QuotationTracking() {
   const detailJob = useMemo(() => jobs.find((j) => j.sessions.some((s) => s._id === detailId)) || null, [jobs, detailId]);
 
   // ── ตัวกรอง ──
-  const inPeriod = useCallback((a) => {
-    if (period === "all") return true;
-    const d = moment(refDateOf(a));
-    if (period === "month") return d.isSameOrAfter(moment().startOf("month"));
-    if (period === "3m") return d.isSameOrAfter(moment().subtract(2, "months").startOf("month"));
-    return d.isSameOrAfter(moment().startOf("year"));
-  }, [period]);
+  const inPeriod = useCallback((a) => dateInPeriod(refDateOf(a), period), [period]);
   const matchQ = useCallback((a) => {
     const q = search.trim().toLowerCase();
     return !q || [a.company, a.site, a.title, a.system, a.docNo, a.quotationNo, a.quotationPoNo, ownerOf(a), a.quotationContact?.name, ...(a.salesDocLinks || []).map((l) => l.docNumber)]
       .some((v) => String(v || "").toLowerCase().includes(q));
   }, [search]);
-  const scoped = useMemo(() => jobs.filter((j) => matchQ(j.anchor) && inPeriod(j.anchor)), [jobs, matchQ, inPeriod]);
-  const owners = useMemo(() => {
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "หน้าของช่างให้เห็นแค่ของตัวเองรับผิดชอบ") ไม่มีสิทธิ์ดูงานทุกคน = เฉพาะใบของงานที่ตัวเองรับผิดชอบ
+  //    + ใบเสนอราคาแยกที่ตัวเองเพิ่มเอง · ลิงก์เจาะจง (?jobId=) ยังเปิดได้ตามสิทธิ์เดิม
+  const seesAll = can(userData, "viewAllJobs") || can(userData, "editFinance");
+  const listed = useMemo(() => (seesAll ? jobs : jobs.filter(({ anchor: a }) => isMyResponsibility(a, userData)
+    || (a.quoteOnly && String(a.userId || "") === String(userData?.userId || "-")))), [jobs, seesAll, userData]);
+  const scoped = useMemo(() => listed.filter((j) => matchQ(j.anchor) && inPeriod(j.anchor)), [listed, matchQ, inPeriod]);
+  // จำนวนในตัวเลือก = จำนวนใบที่จะเหลือถ้าเลือก (ตามคำค้นและตัวกรองอีกช่อง)
+  const ownerOptions = useMemo(() => {
     const m = new Map();
     scoped.forEach((j) => { const n = ownerOf(j.anchor) || "ไม่ระบุ"; m.set(n, (m.get(n) || 0) + 1); });
-    return [...m].sort((x, y) => y[1] - x[1]);
-  }, [scoped]);
+    return [...m].sort((x, y) => (x[0] === "ไม่ระบุ") - (y[0] === "ไม่ระบุ") || y[1] - x[1])
+      .map(([n, count]) => (n === "ไม่ระบุ" ? { value: n, label: "ยังไม่มีผู้รับผิดชอบ", count, unassigned: true } : { value: n, label: n, count, person: true, avatar: photos?.get(n) }));
+  }, [scoped, photos]);
+  const periodOpts = useMemo(() => periodOptions(listed.filter((j) => matchQ(j.anchor) && (owner === "all" || (ownerOf(j.anchor) || "ไม่ระบุ") === owner)), (j) => refDateOf(j.anchor)), [listed, matchQ, owner]);
   const base = useMemo(() => scoped.filter((j) => owner === "all" || (ownerOf(j.anchor) || "ไม่ระบุ") === owner), [scoped, owner]);
 
   const counts = useMemo(() => {
@@ -2249,7 +2198,7 @@ export default function QuotationTracking() {
   const tiles = [
     // 🔁 (26 ต.ค. 2569 ผู้ใช้: "สถานะหน้าติดตามใบเสนอราคาให้สอดคล้องกับปัจจุบันด้วย") ชื่อบนแถบ = ชื่อป้ายสถานะในตาราง/การ์ดเป๊ะ
     //    (เดิมแถบใช้ชื่อย่อ "ตามด่วน/รอตอบ/รอไฟล์" แต่แถวใช้ "ถึงเวลาติดตาม/รอลูกค้าตอบ/..." อ่านแล้วไม่ตรงกัน)
-    { value: "open", label: "กำลังดำเนินการ", count: counts.open, unit: "ใบ", icon: <Apps />, color: C.sub },
+    { value: "open", label: "กำลังดำเนินการ", count: counts.open, unit: "ใบ", icon: <Apps /> },
     // ✅ คำขอ ได้งาน/ไม่ได้งาน ที่รอแอดมินอนุมัติ — แสดงเมื่อมี
     ...(counts.decision_req > 0 || status === "decision_req" ? [{
       value: "decision_req", label: "รออนุมัติผล", count: counts.decision_req, unit: "ใบ", icon: <HourglassTop />, color: REQ_COLOR, alert: counts.decision_req > 0,
@@ -2258,36 +2207,19 @@ export default function QuotationTracking() {
     ...STATUS_ORDER.filter((s) => (counts[s] || 0) > 0 || status === s).map((s) => {
       const m = STATUS[s];
       const Icon = m.icon;
-      return { value: s, label: m.label, count: counts[s] || 0, unit: "ใบ", icon: <Icon />, color: s === "follow_up" ? m.color : C.sub, alert: s === "follow_up" };
+      return { value: s, label: m.label, count: counts[s] || 0, unit: "ใบ", icon: <Icon />, color: m.color, alert: s === "follow_up" };
     }),
-    { value: "all", label: "ทั้งหมด", count: counts.all, unit: "ใบ", icon: <Insights />, color: C.sub },
+    { value: "all", label: "ทั้งหมด", count: counts.all, unit: "ใบ", icon: <Insights /> },
   ];
 
-  const filterBar = (
-      <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
-        sx={isDesktop ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER}`, borderRadius: 3, boxShadow: "none" } : {}}>
-        {isDesktop && (
-        <TextField size="small" placeholder="ค้นหาลูกค้า / โครงการ / เลขที่ใบเสนอราคา / PO / ผู้ติดต่อ" value={search} onChange={(e) => setSearch(e.target.value)}
-          sx={{ flex: 1, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.surface, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: BORDER }, "&.Mui-focused": { bgcolor: C.white } } }}
-          InputProps={{
-            startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: TEXT_SUB }} /></InputAdornment>,
-            endAdornment: search ? <InputAdornment position="end"><IconButton size="small" onClick={() => setSearch("")}><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
-          }} />
-        )}
-        <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-          {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ใส่รูปแบบ user ให้ดูง่ายเวลาจะเลือก") — ช่องเลือกคนแบบมีรูป ชุดเดียวกับหน้าตารางงาน */}
-          <PersonSelectField label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={owner} onChange={setOwner}
-            allLabel="ทุกคน" allCount={scoped.length} unit="ใบ"
-            options={owners.map(([n, c]) => ({ id: n, name: n, count: c, avatar: n === "ไม่ระบุ" ? undefined : photos?.get(n) }))}
-            sx={{ minWidth: { xs: 0, md: 220 }, flex: { xs: "1 1 0", md: "none" } }} />
-          <SelectField label="ช่วงเวลา" value={period} onChange={(e) => setPeriod(e.target.value)} sx={{ minWidth: { xs: 0, md: 150 }, flex: { xs: "1 1 0", md: "none" } }}>
-            {PERIODS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
-          </SelectField>
-          {isDesktop && <ExportExcelButton onClick={doExport} loading={exporting} disabled={!visible.length} count={visible.length} />}
-        </Stack>
-      </Stack>
+  const statusItems = [...tiles.slice(0, -1), ...(counts.incomplete > 0 || status === "incomplete" ? [{ value: "incomplete", label: "ข้อมูลไม่ครบ", count: counts.incomplete }] : []), tiles[tiles.length - 1]];
+  const clearFilters = () => { setSearch(""); setOwner("all"); setPeriod("all"); };
+  const filterFields = (block) => (
+    <>
+      {seesAll && <FilterSelect block={block} label="ผู้รับผิดชอบ" icon={PersonRounded} value={owner} onChange={setOwner} options={ownerOptions} allLabel="ทุกคน" allCount={scoped.length} />}
+      <FilterSelect block={block} label="ช่วงเวลา" title="วันที่ใบเสนอราคา" icon={CalendarMonthRounded} value={period} onChange={setPeriod} options={periodOpts} allLabel="ทุกช่วงเวลา" />
+    </>
   );
-  const tilesEl = <ViewTiles value={status} onChange={setStatus} isMobile={!isDesktop} compact groups={[{ title: "", items: tiles }]} />;
 
   return (
     <Box sx={PAGE_SX}>
@@ -2303,40 +2235,29 @@ export default function QuotationTracking() {
         </MobileSearch>
         </Box>
       ) : (
-      <Box sx={{ borderRadius: 3, border: `1px solid ${BORDER}`, bgcolor: C.white, px: 2, py: 1.5, mb: 1.5 }}>
-        <Stack direction="row" alignItems="center" spacing={{ xs: 1.1, sm: 1.5 }}>
-          <Box sx={{ width: { xs: 34, sm: 40 }, height: { xs: 34, sm: 40 }, borderRadius: "50%", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.blueSoft, color: C.blue, "& svg": { fontSize: 22 } }}>
-            <RequestQuote />
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.display }, color: TEXT_MAIN, lineHeight: 1.25 }}>ติดตามใบเสนอราคา</Typography>
-            <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, display: { xs: "none", sm: "block" } }}>
-              แนบใบเสนอราคา → เริ่มนับติดตามอัตโนมัติทันที → ติดตามลูกค้า (ทุก {WARNING_DAYS_AFTER_SENT} วัน หรือตามนัด) → ได้งาน / ไม่ได้งาน
-              {lastRefreshed ? ` · อัปเดต ${moment(lastRefreshed).format("HH:mm")}` : ""}
-            </Typography>
-          </Box>
-          {/* ✅ (10 พ.ย. 2569) เพิ่มใบเสนอราคาแยก — อิงงาน/สัญญาได้ หรือไม่อิง */}
-          <Button variant="contained" startIcon={<AddRounded sx={{ fontSize: "19px !important" }} />} onClick={() => setQuoteDlg({ open: true, initial: null, edit: null })}
-            sx={{ display: { xs: "none", sm: "inline-flex" }, flexShrink: 0, height: 40, px: 2, borderRadius: 2.5, textTransform: "none", fontWeight: FW.bold, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
-            เพิ่มใบเสนอราคา
-          </Button>
-          <Tooltip title="รีเฟรช">
-            <IconButton onClick={() => fetchJobs()} sx={{ border: `1px solid ${BORDER}`, borderRadius: 2, display: { xs: "none", md: "inline-flex" } }}><Refresh sx={{ fontSize: 20 }} /></IconButton>
-          </Tooltip>
-        </Stack>
-      </Box>
+        <PageHeader icon={<RequestQuote />} title="ติดตามใบเสนอราคา"
+          subtitle={`${seesAll ? "" : "เฉพาะงานที่คุณรับผิดชอบ · "}แนบใบแล้วระบบเตือนให้ติดตามลูกค้าทุก ${WARNING_DAYS_AFTER_SENT} วัน จนได้คำตอบ`}
+          actions={(
+            <>
+              <ExportExcelButton onClick={doExport} loading={exporting} disabled={!visible.length} count={visible.length} />
+              {/* ✅ (10 พ.ย. 2569) เพิ่มใบเสนอราคาแยก — อิงงาน/สัญญาได้ หรือไม่อิง */}
+              <Button variant="contained" startIcon={<AddRounded sx={{ fontSize: "19px !important" }} />} onClick={() => setQuoteDlg({ open: true, initial: null, edit: null })} sx={{ ...PRIMARY_BTN_SX, height: 40, px: 2 }}>เพิ่มใบเสนอราคา</Button>
+              <Tooltip title={lastRefreshed ? `โหลดใหม่ · อัปเดตล่าสุด ${moment(lastRefreshed).format("HH:mm")}` : "โหลดใหม่"}>
+                <IconButton onClick={() => fetchJobs()} aria-label="โหลดใหม่" sx={ICON_BTN_SX}><Refresh sx={{ fontSize: 20 }} /></IconButton>
+              </Tooltip>
+            </>
+          )} />
       )}
 
       {/* จอเล็ก: สถานะกดสลับได้ทันที (แบบเดียวกับหน้าการดำเนินงาน) → ยอดสรุป 3 ช่องในกรอบเดียว */}
       {!isDesktop && !loading && (
         <>
           <Box sx={MOBILE_GUTTER}>
-            <MobileStatusPills value={status} onChange={setStatus}
-              items={[...tiles.slice(0, -1), ...(counts.incomplete > 0 || status === "incomplete" ? [{ value: "incomplete", label: "ข้อมูลไม่ครบ", count: counts.incomplete }] : []), tiles[tiles.length - 1]]} />
+            <MobileStatusPills value={status} onChange={setStatus} items={statusItems} />
             <MobileFilterRow>
-              <PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={owner} onChange={setOwner}
+              {seesAll && <PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={owner} onChange={setOwner}
                 allLabel="ทุกคน" allCount={scoped.length} unit="ใบ"
-                options={owners.map(([n, c]) => ({ id: n, name: n, count: c, avatar: n === "ไม่ระบุ" ? undefined : photos?.get(n) }))} />
+                options={ownerOptions.map((o) => ({ id: o.value, name: o.label, count: o.count, avatar: o.avatar }))} />}
               <MobileFilterPill label={PERIODS.find((x) => x.value === period)?.label || "ช่วงเวลา"} on={period !== "all"} onClick={() => setFiltersOpen(true)} />
             </MobileFilterRow>
           </Box>
@@ -2355,28 +2276,28 @@ export default function QuotationTracking() {
 
       {/* ── ตัวเลขสรุป ── */}
       {loading ? (
-        <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(5, 1fr)" }, mb: 1.5 }}>
-          {[0, 1, 2, 3, 4].map((i) => <Skeleton key={i} variant="rounded" height={78} sx={{ borderRadius: 2.5 }} />)}
+        <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, 1fr)" }, mb: 1.5 }}>
+          {[0, 1, 2, 3].map((i) => <Skeleton key={i} variant="rounded" height={78} sx={{ borderRadius: 2.5 }} />)}
         </Box>
       ) : isDesktop && (
-        <Box sx={{
-          display: "grid", gap: 1, mb: 1.5,
-          gridTemplateColumns: "repeat(5, 1fr)",
-        }}>
-          <Kpi label="มูลค่ารอลูกค้าตอบ" value={baht(stats.pendingValue)} sub={`${stats.pendingCount} ใบ`} color={C.blue} onClick={() => setStatus("open")} active={status === "open"} />
-          <Kpi label="ต้องติดตามด่วน" value={`${counts.follow_up || 0} ใบ`} sub={counts.follow_up ? `มูลค่า ${baht(stats.urgentValue)}` : "ไม่มีใบเลยกำหนด"} color={C.red} alert={counts.follow_up > 0} onClick={() => setStatus("follow_up")} active={status === "follow_up"} />
-          <Kpi label="ได้งานแล้ว" value={baht(stats.approvedValue)} sub={`${stats.approvedCount} ใบ`} color={C.greenDark} onClick={() => setStatus("approved")} active={status === "approved"} />
-          <Kpi label="อัตราปิดการขาย" value={stats.winRate === null ? "—" : `${stats.winRate}%`} sub={stats.decided ? `ได้งาน ${stats.approvedCount} จาก ${stats.decided} ใบที่ได้คำตอบ` : "ยังไม่มีใบที่ได้คำตอบ"} color={C.ink} />
-          <Box sx={{ display: "grid" }}><Kpi label="ข้อมูลไม่ครบ" value={`${counts.incomplete} ใบ`} sub="ไม่มีเลขที่ หรือ ไม่มีมูลค่า" color={C.amberDark} alert={counts.incomplete > 0} onClick={() => setStatus("incomplete")} active={status === "incomplete"} /></Box>
-        </Box>
+        // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ปรับให้มันดูง่าย ไม่ดูรก") การ์ดตัวเลขขาวชุดเดียวกับทุกหน้า · "ข้อมูลไม่ครบ" ย้ายไปอยู่แถบสถานะ
+        <KpiRow columns={4}>
+          <Kpi label="รอลูกค้าตอบ" value={baht(stats.pendingValue)} sub={`${stats.pendingCount} ใบ`} onClick={() => setStatus("open")} />
+          <Kpi label="ถึงเวลาติดตาม" value={`${counts.follow_up || 0} ใบ`} sub={counts.follow_up ? `มูลค่า ${baht(stats.urgentValue)}` : "ไม่มีใบที่ต้องตาม"} alert={counts.follow_up > 0} onClick={() => setStatus("follow_up")} active={status === "follow_up"} />
+          <Kpi label="ได้งานแล้ว" value={baht(stats.approvedValue)} sub={`${stats.approvedCount} ใบ`} onClick={() => setStatus("approved")} active={status === "approved"} />
+          <Kpi label="อัตราปิดการขาย" value={stats.winRate === null ? "—" : `${stats.winRate}%`} sub={stats.decided ? `ได้งาน ${stats.approvedCount} จาก ${stats.decided} ใบที่ได้คำตอบ` : "ยังไม่มีใบที่ได้คำตอบ"} />
+        </KpiRow>
       )}
 
       {/* ── ค้นหา + ตัวกรอง ── จอใหญ่วางบนหน้า · มือถืออยู่ในแผ่นล่าง */}
       <Box ref={topRef} sx={{ scrollMarginTop: 72 }} />
       {isDesktop ? (
         <>
-          {filterBar}
-          {tilesEl}
+          <MobileStatusPills wrap value={status} onChange={setStatus} items={statusItems} />
+          <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาลูกค้า / โครงการ / เลขที่ใบเสนอราคา / PO / ผู้ติดต่อ"
+            canClear={Boolean(search.trim()) || owner !== "all" || period !== "all"} onClear={clearFilters}>
+            {filterFields(false)}
+          </FilterBar>
         </>
       ) : (
         <>
@@ -2385,11 +2306,11 @@ export default function QuotationTracking() {
             <Stack direction="row" alignItems="center" sx={{ mb: 1.5 }}>
               <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>ตัวกรอง</Typography>
               {activeFilters > 0 && (
-                <Button size="small" onClick={() => { setSearch(""); setOwner("all"); setPeriod("all"); setStatus("open"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>ล้างทั้งหมด</Button>
+                <Button size="small" onClick={() => { clearFilters(); setStatus("open"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>ล้างทั้งหมด</Button>
               )}
               <IconButton size="small" aria-label="ปิด" onClick={() => setFiltersOpen(false)}><Close /></IconButton>
             </Stack>
-            {filterBar}
+            <Stack spacing={1}>{filterFields(true)}</Stack>
             <Button fullWidth variant="contained" onClick={() => setFiltersOpen(false)}
               sx={{ mt: 2, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
               ดูผลลัพธ์ {visible.length.toLocaleString()} ใบ
@@ -2404,8 +2325,8 @@ export default function QuotationTracking() {
       ) : !visible.length ? (
         <Stack alignItems="center" spacing={1} sx={{ py: 6, px: 2, bgcolor: C.white, border: `1px dashed ${BORDER}`, borderRadius: 2.5, textAlign: "center" }}>
           <RequestQuote sx={{ fontSize: 44, color: C.lineStrong }} />
-          <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>{jobs.length ? "ไม่พบใบเสนอราคาตามตัวกรอง" : "ยังไม่มีใบเสนอราคาให้ติดตาม"}</Typography>
-          {!jobs.length && <Typography sx={{ fontSize: FS.sm, color: C.faint }}>งานที่ระบุว่า "มีใบเสนอราคา" ในหน้าการดำเนินงาน จะขึ้นที่นี่</Typography>}
+          <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>{listed.length ? "ไม่พบใบเสนอราคาตามตัวกรอง" : "ยังไม่มีใบเสนอราคาให้ติดตาม"}</Typography>
+          {!listed.length && <Typography sx={{ fontSize: FS.sm, color: C.faint }}>งานที่ระบุว่า "มีใบเสนอราคา" ในหน้าการดำเนินงาน จะขึ้นที่นี่</Typography>}
         </Stack>
       ) : (
         <>

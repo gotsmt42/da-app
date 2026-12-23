@@ -353,7 +353,6 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
         preview={preview}
         issued={issued}
         docNumber={doc?.docNumber || form?.contractNo}
-        pagesView
         exports={issued ? docExportsFor("scope", previewFormRef.current) : null}
         confirmLabel={doc ? "บันทึกการแก้ไข" : "ยืนยันออก Scope of Work"}
         headerSub={!issued ? (doc ? `เลขที่เดิม ${doc.docNumber} · ยังไม่บันทึกจนกว่าจะยืนยัน` : "ยังไม่ออกจนกว่าจะยืนยัน · ตรวจทุกหน้าก่อน") : undefined}

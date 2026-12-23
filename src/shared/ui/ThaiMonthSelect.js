@@ -5,8 +5,11 @@
  *    มีหัวปี พ.ศ. คั่น เลื่อนหาได้ในรายการเดียว ไม่ต้องสลับ 2 ช่อง (เดือน/ปี) ให้สับสน
  */
 import { C, FS, FW } from "@/shared/theme";
-import { useMemo } from "react";
+import { useContext, useMemo } from "react";
 import { TextField, MenuItem, ListSubheader } from "@mui/material";
+import { CalendarMonthRounded } from "@mui/icons-material";
+import FilterSelect from "./FilterSelect";
+import { FilterContext } from "./filterContext";
 import { TH_MONTHS_FULL, addMonthsKey, isMonthKey, monthDiff, monthKeyOf } from "@/shared/utils/contractPlan";
 
 /**
@@ -53,6 +56,14 @@ export default function ThaiMonthSelect({
     items.push(<MenuItem key={k} value={k} sx={{ fontSize: FS.base, pl: 3 }}>{TH_MONTHS_FULL[m - 1]} {y + 543}</MenuItem>);
   });
 
+  // ในแถบตัวกรอง = ช่องแบบเดียวกับช่องอื่น (ไม่มี "ทุกเดือน" = ต้องเลือกเดือนเสมอ)
+  const mode = useContext(FilterContext);
+  if (mode) {
+    return (
+      <FilterSelect block={mode === "block"} label={label || "เดือน"} icon={CalendarMonthRounded} value={isMonthKey(value) ? value : ""} allValue="" allLabel={emptyLabel || undefined} fixed={!emptyLabel}
+        disabled={disabled} onChange={onChange} options={[...options].reverse().map((k) => { const [y, m] = k.split("-").map(Number); return { value: k, label: `${TH_MONTHS_FULL[m - 1]} ${y + 543}` }; })} />
+    );
+  }
   return (
     <TextField
       select size={size} fullWidth={fullWidth} label={label} value={isMonthKey(value) ? value : ""} disabled={disabled}

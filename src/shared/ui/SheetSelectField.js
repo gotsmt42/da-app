@@ -6,7 +6,7 @@
  *    ป้ายชื่อด้านบน · ช่องขาวขอบเทา สูง 44 · แตะแล้วแผ่นรายการเลื่อนขึ้น (ค้นหาบนสุด · เรียง ก-ฮ · ปัดลงปิด)
  *
  * @param options      [{ value, label, sub?, icon?, person?, avatar? }]  sub = บรรทัดเล็กใต้ชื่อ · icon = HTML สั้น (เช่น โลโก้) แทนอักษรย่อ
- *                     person = รายชื่อคน → รูปโปรไฟล์จริง (avatar) · ไม่มีรูป = อักษรย่อบนสีประจำตัว (ชุดเดียวกับ PersonChip ทั้งแอป)
+ *                     person = รายชื่อคน → รูปโปรไฟล์จริง (avatar · ไม่ส่ง = หาจากสมุดรายชื่อให้เอง) · ไม่มีรูป = อักษรย่อบนสีประจำตัว (ชุดเดียวกับ PersonChip ทั้งแอป)
  * @param allowCreate  พิมพ์ค่าใหม่ที่ไม่มีในรายการได้ (onChange(value, true))
  * @param renderValue  (option, value) => ReactNode — แสดงค่าที่เลือกในช่อง
  * @param sort         false = คงลำดับเดิม (เช่น อัตราภาษี)
@@ -15,20 +15,12 @@
  */
 import { FW, C, FS } from "@/shared/theme";
 import { useRef } from "react";
-import { Avatar, Box, ButtonBase, Typography } from "@mui/material";
+import { Box, ButtonBase, Typography } from "@mui/material";
 import { ExpandMoreRounded } from "@mui/icons-material";
-import { openSheetPicker, SORTER } from "@/shared/utils/sheetPicker";
+import { openSheetPicker, personFaceHtml, SORTER } from "@/shared/utils/sheetPicker";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
-import { hasValidAvatar } from "@/shared/utils/user";
+import UserAvatar from "@/shared/ui/UserAvatar";
 
-/** วงกลมรูปคน (HTML) — รูปจริงทับอักษรย่อสีประจำตัว · รูปเสีย = เหลืออักษรย่อ */
-const personHtml = (name, url) => {
-  const letter = `<span style="flex-shrink:0;width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:${FS.base};font-weight:${FW.bold};color:${C.white};background:${personColor(name)}">${escapeHtml(personInitial(name))}</span>`;
-  return hasValidAvatar(url)
-    ? `<span style="position:relative;flex-shrink:0;width:32px;height:32px">${letter}<img src="${escapeHtml(url)}" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:32px;height:32px;border-radius:50%;object-fit:cover"></span>`
-    : letter;
-};
 const initialOf = (text) => escapeHtml((String(text).trim().replace(/^[^\p{L}\p{N}]+/u, "").replace(/^[เแโใไ]/, "") || String(text)).slice(0, 1).toUpperCase());
 
 export default function SheetSelectField({
@@ -48,7 +40,7 @@ export default function SheetSelectField({
         value: String(o.value),
         label: text,
         search: `${o.value} ${text} ${o.sub || ""}`.toLowerCase(),
-        html: `${o.icon || (o.person ? personHtml(text, o.avatar) : `<span class="tt-si-av" aria-hidden="true">${initialOf(text) || "•"}</span>`)}<span class="tt-si-txt"><span style="display:block;font-weight:${FW.semi}">${escapeHtml(text)}</span>${o.sub ? `<span style="display:block;font-size:${FS.xs};font-weight:${FW.medium};color:${C.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(o.sub)}</span>` : ""}</span>`,
+        html: `${o.icon || (o.person ? personFaceHtml(text, { url: o.avatar, id: o.value }) : `<span class="tt-si-av" aria-hidden="true">${initialOf(text) || "•"}</span>`)}<span class="tt-si-txt"><span style="display:block;font-weight:${FW.semi}">${escapeHtml(text)}</span>${o.sub ? `<span style="display:block;font-size:${FS.xs};font-weight:${FW.medium};color:${C.muted};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${escapeHtml(o.sub)}</span>` : ""}</span>`,
       };
     });
     if (sort) items.sort((a, b) => SORTER.compare(a.label, b.label));
@@ -78,10 +70,7 @@ export default function SheetSelectField({
         }}>
         {startIcon}
         {has && cur?.person && (
-          <Avatar src={hasValidAvatar(cur.avatar) ? cur.avatar : undefined}
-            sx={{ width: dense ? 22 : 26, height: dense ? 22 : 26, fontSize: dense ? 11 : 12, fontWeight: FW.bold, bgcolor: personColor(cur.label), flexShrink: 0 }}>
-            {personInitial(cur.label)}
-          </Avatar>
+          <UserAvatar name={String(cur.label)} src={cur.avatar} userId={cur.value} size={dense ? 22 : 26} />
         )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {has

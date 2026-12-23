@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import moment from "moment";
-import { nextVisitOverdueInfo, isRoundOverdue, renewalMap, renewalCandidates, likelyRenewalMap, contractStatusInfo, contractCompleteness } from "./contractOverdue";
+import { ownerFinder, nextVisitOverdueInfo, isRoundOverdue, renewalMap, renewalCandidates, likelyRenewalMap, contractStatusInfo, contractCompleteness } from "./contractOverdue";
 
 /**
  * เกณฑ์เตือน "รอบเข้างานถัดไป" — คิดเป็นเดือน ไม่ใช่วัน (ดู nextVisitOverdueInfo)
@@ -129,31 +129,31 @@ describe("renewalMap", () => {
   });
 });
 
-describe("likelyRenewalMap — ฉบับที่น่าจะใช่ (เร็ว) ต้องได้ผลเท่ากับ renewalCandidates", () => {
-  const base = { isRealContract: true, company: "A", site: "S1", title: "PM", system: "Fire Alarm" };
-  const all = [
-    { ...base, key: "g1", contractStart: "2025-10-01" },
-    { ...base, key: "g2", contractStart: "2026-10-01" },
-    { ...base, key: "g3", site: "S 1", contractStart: "2027-10-01" }, // เว้นวรรคต่าง = โครงการเดียวกัน
-    { ...base, key: "h1", site: "S9", company: "B", contractStart: "2025-01-01" },
-    { ...base, key: "h2", site: "S8", company: "C", system: "CCTV", contractStart: "2026-01-01" }, // ต่างหมด = ไม่ใช่
-    { ...base, key: "k1", site: "", company: "D", contractStart: "2025-01-01" },
-    { ...base, key: "k2", site: "อื่น", company: "D", contractStart: "2026-01-01" }, // บริษัท+ระบบ+ประเภท = 6
-  ];
-  it("ตรงกับ renewalCandidates()[0] ที่คะแนน ≥ 6 ทุกสัญญา", () => {
-    const fast = likelyRenewalMap(all, all);
-    all.forEach((c) => {
-      const top = renewalCandidates(c, all)[0];
-      const expected = top && top.score >= 6 ? top.c.key : undefined;
-      expect(fast.get(c.key)?.key).toBe(expected);
-    });
-    expect(fast.get("g1")?.key).toBe("g2");
-    expect(fast.get("k1")?.key).toBe("k2");
-    expect(fast.has("h1")).toBe(false);
+describe("likelyRenewalMap — เสนอฉบับใหม่เฉพาะที่เกี่ยวข้องจริง", () => {
+  const base = { isRealContract: true, company: "ดิ เอราวัณ", site: "Holiday Inn Ex Tower", title: "PM", system: "Fire Alarm" };
+  const old = { ...base, key: "g1", contractStart: "2026-01-01", contractEnd: "2026-12-31" };
+  const next = { ...base, key: "g2", title: "บำรุงรักษา", contractStart: "2027-01-01" };
+  const pick = (...xs) => likelyRenewalMap([old], [old, ...xs]).get("g1")?.key;
+  it("โครงการ + ระบบเดียวกัน เริ่มต่อจากฉบับเดิม = เสนอ (เว้นวรรคต่างไม่มีผล · เริ่มก่อนหมดได้ไม่เกิน 90 วัน)", () => {
+    expect(pick(next)).toBe("g2");
+    expect(pick({ ...next, site: "holiday inn  extower" })).toBe("g2");
+    expect(pick({ ...next, contractStart: "2026-11-15" })).toBe("g2");
   });
-  it("ไม่มีสัญญาให้หา = Map ว่าง", () => {
-    expect(likelyRenewalMap([], all).size).toBe(0);
+  it("คนละโครงการของบริษัทเดียวกัน = ไม่เสนอ แม้ระบบ/ประเภทงานตรงกัน", () => {
+    expect(pick({ ...base, key: "x", site: "The Riviera Jomtien", contractStart: "2027-01-01" })).toBeUndefined();
+    expect(likelyRenewalMap([{ ...old, site: "" }], [{ ...next, site: "" }]).size).toBe(0);
   });
+  it("คนละระบบ · สัญญาที่ซ้อนกันอยู่ · อีกระบบของสัญญาเดียวกัน = ไม่เสนอ", () => {
+    expect(pick({ ...next, system: "CCTV" })).toBeUndefined();
+    expect(pick({ ...next, contractStart: "2026-06-01" })).toBeUndefined();
+    expect(likelyRenewalMap([{ ...old, contractBundleId: "b" }], [{ ...next, contractBundleId: "b" }]).size).toBe(0);
+  });
+  it("ตรงกับตัวแรกในกล่องผูกเสมอ · ที่ไม่เกี่ยวข้องยังอยู่ในรายการให้เลือกเอง", () => {
+    const other = { ...base, key: "x", site: "อื่น", contractStart: "2026-12-01" };
+    const list = renewalCandidates(old, [old, other, next]);
+    expect(list.map((r) => [r.c.key, r.likely])).toEqual([["g2", true], ["x", false]]);
+  });
+  it("ไม่มีสัญญาให้หา = Map ว่าง", () => expect(likelyRenewalMap([], [old]).size).toBe(0));
 });
 
 describe("contractStatusInfo — จำผลต่อวัน", () => {
@@ -175,5 +175,22 @@ describe("contractCompleteness — บอกคีย์ของช่องท
     const r = contractCompleteness({ ...full, contractNo: "", storedVisitCount: 5 });
     expect(r.items.map((i) => i.key)).toEqual(["contractNo", "visitCountMismatch"]);
     expect(r.items.map((i) => i.label)).toEqual(r.missing);
+  });
+});
+
+describe("ownerFinder — งานของใคร (หน้าวางบิล/รับเงิน)", () => {
+  const who = (events, e) => { const w = ownerFinder(events)(e); return [w.name, w.lead]; };
+  it("มอบหมายไว้ที่ครั้งไหนของสัญญาก็นับทั้งสัญญา", () => {
+    const evs = [{ _id: "1", contractGroupId: "g", time: 1, responsiblePerson: "บอย", team: "ก" }, { _id: "2", contractGroupId: "g", time: 2, team: "ข" }];
+    expect(who(evs, evs[1])).toEqual(["บอย", false]);
+  });
+  it("ไม่มีใครถูกมอบหมาย = หัวหน้าทีมของครั้งนั้น · ไม่มีทีมด้วย = ว่าง", () => {
+    const evs = [{ _id: "1", team: "ก" }, { _id: "2" }];
+    expect(who(evs, evs[0])).toEqual(["ก", true]);
+    expect(who(evs, evs[1])[0]).toBe("");
+  });
+  it("งานคนละสัญญาไม่ปนกัน", () => {
+    const evs = [{ _id: "1", contractGroupId: "a", responsiblePerson: "บอย" }, { _id: "2", contractGroupId: "b", team: "ข" }];
+    expect(who(evs, evs[1])).toEqual(["ข", true]);
   });
 });

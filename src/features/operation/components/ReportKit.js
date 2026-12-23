@@ -12,6 +12,7 @@ import { createContext, useContext, useState } from "react";
 import { Avatar, Box, ButtonBase, Collapse, Stack, Typography, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import MobileFilterSheet from "@/shared/ui/MobileFilterSheet";
+import { FilterContext } from "@/shared/ui/filterContext";
 import { MobileFilterPill, MobileFilterRow, pillSx, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { ChevronRightRounded, ExpandMoreRounded } from "@mui/icons-material";
 import { INK, MUTED, FAINT, LINE, ACCENT } from "@/shared/ui/PageKit";
@@ -215,18 +216,20 @@ export function FilterCard({ children, footer, label = "ตัวกรอง", 
           {quick}
         </MobileFilterRow>
         <MobileFilterSheet open={open} onClose={() => setOpen(false)} title="ตัวกรอง" activeCount={count} onClear={onClear}>
-          {children}
+          <FilterContext.Provider value="block">{children}</FilterContext.Provider>
           {footer && <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>{footer}</Typography>}
         </MobileFilterSheet>
       </>
     );
   }
   return (
-    <Box sx={{ ...R_CARD, p: { xs: 1.5, sm: 2 }, mb: { xs: 2, sm: 2.5 }, overflow: "visible" }}>
-      <Stack direction={{ xs: "column", md: "row" }} spacing={1.25} alignItems={{ md: "center" }} useFlexGap flexWrap="wrap">
-        {children}
+    // แถบเดียวกับ FilterBar ของหน้าอื่น: ช่องค้นหาซ้ายสุด · ช่องตัวกรองต่อท้าย (FilterSelect ผ่าน FilterContext)
+    <Box sx={{ mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3 }}>
+      <Stack direction="row" gap={1} alignItems="center" useFlexGap flexWrap="wrap"
+        sx={{ "& > .MuiTextField-root": { order: -1, flex: "1 1 260px !important" }, "& > .MuiTextField-root .MuiOutlinedInput-root": { height: 40, borderRadius: 2.5, bgcolor: `${C.surface} !important`, "& fieldset": { borderColor: "transparent" } } }}>
+        <FilterContext.Provider value="bar">{children}</FilterContext.Provider>
       </Stack>
-      {footer && <Typography sx={{ mt: 1.25, fontSize: FS.sm, color: MUTED, fontWeight: FW.semi }}>{footer}</Typography>}
+      {footer && <Typography sx={{ mt: 1, px: 0.5, fontSize: FS.sm, color: MUTED, fontWeight: FW.semi }}>{footer}</Typography>}
     </Box>
   );
 }

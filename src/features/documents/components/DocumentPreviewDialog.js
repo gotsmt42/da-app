@@ -25,7 +25,7 @@ import { CloseRounded as Close, ArrowBackRounded as ArrowBack, DownloadRounded a
 import { saveAs } from "file-saver";
 
 import EmailDocumentDialog from "@/shared/components/EmailDocumentDialog";
-import { renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, isInAppBrowser } from "@/shared/utils/pdfRaster";
+import { renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, needsScreenWeight, isInAppBrowser } from "@/shared/utils/pdfRaster";
 import PdfPagesView, { PDF_VIEW_BG } from "@/shared/components/PdfPagesView";
 import PdfActionBar from "@/shared/components/PdfActionBar";
 import { alpha } from "@mui/material/styles";
@@ -72,9 +72,6 @@ const DocumentPreviewDialog = ({
   toolbar = null,
   // ✅ (11 ธ.ค. 2569) ตัวควบคุมเสริมบนแถวหัว (ข้างปุ่มปิด) — จอคอมของเอกสารขายวางตัวเลือกรูปแบบไว้ตรงนี้ ไม่เสียแถว
   headerExtra = null,
-  // 🔁 (11 ธ.ค. 2569 ผู้ใช้: "หน้าพรีวิว ยังไม่สมูท และดูแล้วยังไม่ลงตัว") true = จอคอมก็แสดงเป็นหน้ากระดาษ (ภาพ) แทนโปรแกรมอ่าน PDF ของเบราว์เซอร์
-  //    (แถบดำ ชื่อไฟล์ blob ยาวๆ ปุ่มดาวน์โหลด/พิมพ์ซ้ำกับของเรา) — พื้นเทาอ่อนตามธีม หน้ากระดาษอยู่กลาง มีปุ่มซูมของเราเอง
-  pagesView = false,
   // ✅ (22 ธ.ค. 2569 ผู้ใช้: "เพิ่มปุ่มให้สามารถ ออกเอกสารเป็นไฟล์ word หรือ excel ได้ด้วย") ไฟล์แบบอื่นของเอกสารเดียวกัน
   //    [{ key: "word"|"excel", label, run: () => Promise<{ blob, fileName }> }] · แสดงเฉพาะเอกสารที่บันทึกแล้ว (เหมือนปุ่มดาวน์โหลด)
   exports = null,
@@ -87,7 +84,13 @@ const DocumentPreviewDialog = ({
   /* 🔒 (22 ธ.ค. 2569 ผู้ใช้: "ป้องกันการปริ้นเอกสาร ทั้งที่ยังไม่บันทึกลงระบบด้วย เดี๋ยวหาเอกสารไม่เจอ")
      ยังไม่บันทึก/ออกเลข = แสดงเป็นภาพหน้ากระดาษเสมอ — โปรแกรมอ่าน PDF ของเบราว์เซอร์มีปุ่มพิมพ์/ดาวน์โหลดในตัว
      · ไม่มีปุ่ม "เปิดแท็บใหม่" ก่อนบันทึก · บันทึกแล้วจึงพิมพ์/ดาวน์โหลด/แชร์ได้ */
-  const imageMode = useMemo(() => pagesView || !issued || prefersImagePrint(), [pagesView, issued]);
+  /* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "พวกเอกสารต่างๆ ให้เหมือนกันกับของสัญญา ให้สมบูรณ์") ทุกเอกสาร/ทุกจอ = หน้ากระดาษแบบเดียวกัน
+     ตัวหนังสือธรรมดาหนาเท่า Word (needsScreenWeight) — เดิมมีแค่สัญญา/Scope ใบอื่นเปิดในโปรแกรมอ่าน PDF ของเบราว์เซอร์ ตัวบางกว่า
+     วาดเป็นภาพไม่ได้ (rasterFailed) จึงค่อยใช้โปรแกรมอ่าน PDF */
+  /* 🖨️ (23 ธ.ค. 2569 ผู้ใช้: "ตัวหนังสือในสัญญาเวลาปริ้นมาดูไม่คมชัด") จอคอมพิมพ์จากไฟล์ PDF จริงเสมอ (ตัวอักษรเวกเตอร์)
+     แม้บนจอจะแสดงเป็นภาพ (pagesView) — เดิมพิมพ์ภาพ 200 dpi ที่ใช้แสดงบนจอ ตัวบางของ TH Sarabun New จึงเบลอ
+     พิมพ์ด้วยภาพเฉพาะเครื่องที่พิมพ์ PDF จากหน้าเว็บไม่ได้ (มือถือ · Safari) */
+  const imagePrint = useMemo(() => prefersImagePrint(), []);
   const [swapping, setSwapping] = useState(false); // กำลังวาดไฟล์ใหม่ทับหน้าที่แสดงอยู่ (สลับรูปแบบ)
   const liveRef = useRef(null); // { pages, printer } ที่แสดงอยู่ตอนนี้ — คืนหน่วยความจำตอนสลับเสร็จ/ปิดกล่อง
   const [pages, setPages] = useState(null);
@@ -115,7 +118,7 @@ const DocumentPreviewDialog = ({
   //    เดิมล้างเป็นโครงหน้าว่างก่อน → เห็นวาบขาว + ตำแหน่งเลื่อนกลับบนสุดทุกครั้งที่สลับ
   useEffect(() => {
     setNotice("");
-    if (!open || !imageMode || !preview?.blob) { releaseLive(); setPages(null); setShown(null); setLayout(null); setRasterFailed(false); setSwapping(false); return undefined; }
+    if (!open || !preview?.blob) { releaseLive(); setPages(null); setShown(null); setLayout(null); setRasterFailed(false); setSwapping(false); return undefined; }
     let alive = true;
     let mine = null;
     const keepOld = Boolean(liveRef.current?.pages?.length);
@@ -123,11 +126,11 @@ const DocumentPreviewDialog = ({
     if (keepOld) setSwapping(true); else { setPages(null); setShown(null); setLayout(null); }
     (async () => {
       try {
-        const imgs = await renderPdfToImages(preview.blob, { startDelay: keepOld ? 0 : 260, isCancelled: () => !alive, onLayout: keepOld ? undefined : setLayout, onPage: (soFar) => { mine = soFar; if (progressive && !keepOld) setShown(soFar); } });
+        const imgs = await renderPdfToImages(preview.blob, { thickenRegular: needsScreenWeight(), startDelay: keepOld ? 0 : 260, isCancelled: () => !alive, onLayout: keepOld ? undefined : setLayout, onPage: (soFar) => { mine = soFar; if (progressive && !keepOld) setShown(soFar); } });
         mine = imgs;
         if (!alive) { revokePageImages(imgs); mine = null; return; }
-        const printer = await preparePagePrint(imgs, { title: preview.fileName });
-        if (!alive) { printer.dispose(); revokePageImages(imgs); mine = null; return; }
+        const printer = imagePrint ? await preparePagePrint(imgs, { title: preview.fileName }) : null;
+        if (!alive) { printer?.dispose(); revokePageImages(imgs); mine = null; return; }
         const old = liveRef.current;
         liveRef.current = { pages: imgs, printer };
         printerRef.current = printer;
@@ -144,13 +147,13 @@ const DocumentPreviewDialog = ({
       alive = false;
       if (mine) revokePageImages(mine); // วาดค้างครึ่งทาง (ยังไม่ได้เป็นหน้าที่แสดง)
     };
-  }, [open, imageMode, preview?.blob, preview?.fileName, progressive]);
+  }, [open, imagePrint, preview?.blob, preview?.fileName, progressive]);
 
   const openTab = () => { if (preview?.url) window.open(preview.url, "_blank"); };
 
   const handlePrint = () => {
     if (!preview?.url) return;
-    if (imageMode) {
+    if (imagePrint) {
       if (isInAppBrowser()) setNotice(IN_APP_NOTICE);
       if (printerRef.current) { printerRef.current.print(); return; }
       openTab();
@@ -198,8 +201,9 @@ const DocumentPreviewDialog = ({
     sharePdf({ blob: preview.blob, fileName: preview.fileName, pages, text: title, download: handleDownload, notify: setNotice });
   };
 
-  const preparing = imageMode && Boolean(preview?.blob) && !pages && !rasterFailed;
-  const printReady = imageMode ? Boolean(pages) || rasterFailed : Boolean(preview?.url);
+  const preparing = Boolean(preview?.blob) && !pages && !rasterFailed;
+  const printReady = imagePrint ? Boolean(pages) || rasterFailed : Boolean(preview?.url);
+  const printWaiting = preparing && !printReady;
 
   return (
     <Dialog
@@ -262,21 +266,16 @@ const DocumentPreviewDialog = ({
           </Alert>
         )}
 
-        <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
-          {imageMode && !rasterFailed ? (
+        <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: rasterFailed ? "hidden" : "auto" }}>
+          {!rasterFailed ? (
             // มือถือ: ยังวาดไม่เสร็จ = โครงหน้ากระดาษจางๆ ตำแหน่งเดียวกับหน้าจริง (ไม่สลับวงหมุน → หน้า ให้เห็นวาบ)
             <PdfPagesView pages={pages || shown || []} layout={layout} placeholder maxWidth={isMobile ? 820 : 760}
               footer={pages ? `${pages.length} หน้า · ${isMobile ? "ถ่างนิ้ว/แตะสองครั้งเพื่อซูม" : "ปุ่ม + / − หรือดับเบิลคลิกเพื่อซูม"}` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
               sx={{ position: "absolute", inset: 0, height: "auto", pointerEvents: swapping ? "none" : undefined }} />
-          ) : (!imageMode || rasterFailed) && preview?.url ? (
+          ) : preview?.url ? (
             // ยังไม่บันทึก (ภาพวาดไม่ได้) = ซ่อนแถบเครื่องมือของโปรแกรมอ่าน PDF (ปุ่มพิมพ์/ดาวน์โหลด)
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={issued ? preview.url : `${preview.url}#toolbar=0&navpanes=0`} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
-          ) : !rasterFailed && (
-            <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: MUTED }} spacing={1.5}>
-              <CircularProgress size={28} sx={{ color: C.blue }} />
-              <Typography variant="caption">{preparing ? "กำลังจัดหน้าเอกสาร..." : "กำลังสร้างตัวอย่างเอกสาร..."}</Typography>
-            </Stack>
-          )}
+          ) : null}
           {/* 🔁 (22 ธ.ค. 2569 "preview ดูเด้งๆ วาบๆ") เดิมม่านดำ 55% ทับทั้งเอกสารโผล่/หายทันที = วาบมืดทุกครั้งที่กดยืนยัน
               → ม่านขาวบางๆ จางเข้า + การ์ดเล็กกลางจอ เอกสารยังเห็นอยู่ */}
           <Fade in={Boolean(busy && preview?.url)} timeout={{ enter: 180, exit: 220 }} unmountOnExit>
@@ -288,7 +287,7 @@ const DocumentPreviewDialog = ({
             </Stack>
           </Fade>
         </Box>
-        {!imageMode && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
+        {!imagePrint && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
       </DialogContent>
 
       {viewOnly ? (
@@ -302,7 +301,7 @@ const DocumentPreviewDialog = ({
           { key: "share", label: "แชร์", icon: <Share />, onClick: handleShare, disabled: !preview?.blob },
           multiFile && { key: "export", label: exportList.map((x) => x.label).join("/"), icon: <DescriptionRounded />, tone: FILE_TONE.word, onClick: (e) => setExportMenu(e.currentTarget), busy: Boolean(exporting) },
           email && { key: "mail", label: "อีเมล", icon: <MailOutline />, onClick: () => setMailOpen(true), disabled: !preview?.blob },
-          { key: "print", label: preparing ? "กำลังเตรียม" : "พิมพ์", icon: <Print />, onClick: handlePrint, disabled: !printReady, busy: preparing, primary: true },
+          { key: "print", label: printWaiting ? "กำลังเตรียม" : "พิมพ์", icon: <Print />, onClick: handlePrint, disabled: !printReady, busy: printWaiting, primary: true },
         ]} />
       ) : (
       <DialogActions sx={{ px: { xs: 1, sm: 2 }, py: 1.25, borderTop: `1px solid ${LINE}`, gap: { xs: 0.25, sm: 1 }, flexWrap: "wrap" }}>
@@ -324,10 +323,10 @@ const DocumentPreviewDialog = ({
               <Button onClick={() => setMailOpen(true)} disabled={!preview?.blob} startIcon={<MailOutline sx={{ fontSize: 18 }} />} sx={BTN_SX}>อีเมล</Button>
             )}
             <Button variant="contained" onClick={handlePrint} disabled={!printReady}
-              startIcon={preparing ? <CircularProgress size={15} color="inherit" /> : <Print sx={{ fontSize: 18 }} />}
+              startIcon={printWaiting ? <CircularProgress size={15} color="inherit" /> : <Print sx={{ fontSize: 18 }} />}
               sx={{ ...PRIMARY_BTN_SX, px: 2.25, minWidth: 128 }}>
               {/* ความกว้างคงที่ — ข้อความเปลี่ยนแล้วปุ่มข้างๆ ไม่ขยับ */}
-              {preparing ? "กำลังเตรียม..." : "พิมพ์"}
+              {printWaiting ? "กำลังเตรียม..." : "พิมพ์"}
             </Button>
           </>
         ) : (

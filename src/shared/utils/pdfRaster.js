@@ -60,9 +60,38 @@ const decodeImage = (url) => {
 };
 
 /**
+ * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ความหนาให้เป็นแบบเดียวกับปกติใน word ที่ไม่ใส่ B")
+ * ฟอนต์และขนาดเดียวกับไฟล์ Word แต่พอย่อหน้ากระดาษลงบนจอคอม เส้นบางของ TH Sarabun New กลายเป็นเทาจาง
+ * (วัดจากภาพหน้าจอจริง: ตัวธรรมดาเข้มแค่ ~70% ของ Word · ตัวหนาเท่ากันอยู่แล้ว) — Word ขยายเส้นให้เต็มพิกเซลบนจอ
+ * → ตอนวาดภาพขึ้นจอ เติมเส้นขอบบางๆ ให้เฉพาะตัวธรรมดา (ตัวหนา = ชื่อฟอนต์ในไฟล์ลงท้าย Bold ดู outputDocument)
+ * ⚠️ ใช้เฉพาะภาพบนจอ — บนกระดาษ PDF กับ Word หนาเท่ากันอยู่แล้ว ห้ามใช้กับภาพที่จะพิมพ์
+ */
+const REGULAR_STROKE = 0.016; // เท่าของขนาดตัวอักษร
+const thickenRegularText = (ctx, page) => {
+  const fill = ctx.fillText.bind(ctx);
+  const bold = new Map();
+  const isBold = (id) => {
+    if (!bold.has(id)) {
+      try { bold.set(id, /bold/i.test(page.commonObjs.get(id)?.name || "")); } catch { return true; }
+    }
+    return bold.get(id);
+  };
+  ctx.fillText = (text, x, y, ...rest) => {
+    fill(text, x, y, ...rest);
+    const m = /([\d.]+)px "?([^",]+)/.exec(ctx.font);
+    if (!m || isBold(m[2])) return;
+    const { strokeStyle, lineWidth, lineJoin } = ctx;
+    ctx.strokeStyle = ctx.fillStyle; ctx.lineWidth = Number(m[1]) * REGULAR_STROKE; ctx.lineJoin = "round";
+    ctx.strokeText(text, x, y, ...rest);
+    ctx.strokeStyle = strokeStyle; ctx.lineWidth = lineWidth; ctx.lineJoin = lineJoin;
+  };
+};
+
+/**
  * @param {Blob} blob  ไฟล์ PDF
  * @param {object} [opt]
  * @param {number}   [opt.dpi=200]         ความละเอียด (ดูอย่างเดียวใช้ 150 ก็คมพอ และเร็วกว่าเกือบเท่าตัว)
+ * @param {boolean}  [opt.thickenRegular]  ตัวธรรมดาหนาเท่าที่เห็นใน Word (เฉพาะดูบนจอคอม — ดู thickenRegularText)
  * @param {number}   [opt.startDelay=0]    รอก่อนเริ่ม (ms) — ให้ท่าเปิดกล่องเลื่อนขึ้นจบก่อน ไม่แย่งเครื่องกัน (กระตุก)
  * @param {Function} [opt.onPage]          (pagesSoFar) เรียกทุกครั้งที่วาดเสร็จ 1 หน้า — แสดงหน้าแรกได้ทันที ไม่ต้องรอทั้งไฟล์
  * @param {Function} [opt.onLayout]        ([{ width, height }]) ขนาดทุกหน้า รู้ก่อนเริ่มวาด — จองพื้นที่ครบทุกหน้าได้ทันที
@@ -76,7 +105,7 @@ const decodeImage = (url) => {
  * ✅ (25 ต.ค. 2569 ผู้ใช้: "แก้ไขอาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") — เดิมเริ่มวาดทันทีพร้อมท่าเปิดกล่อง
  *    และวาดครบทุกหน้าก่อนแสดง (ไฟล์หลายหน้าเห็นแต่ตัวหมุนนาน แล้วภาพทุกหน้าโผล่พร้อมกันจนจอสะดุด)
  */
-export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 0, onPage, onLayout, isCancelled, type = "image/jpeg", quality = 0.92 } = {}) {
+export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 0, onPage, onLayout, isCancelled, type = "image/jpeg", quality = 0.92, thickenRegular = false } = {}) {
   const stop = () => Boolean(isCancelled?.());
   if (startDelay) await wait(startDelay);
   if (stop()) return [];
@@ -104,6 +133,7 @@ export async function renderPdfToImages(blob, { dpi = DEFAULT_DPI, startDelay = 
       const canvas = document.createElement("canvas");
       canvas.width = Math.floor(viewport.width);
       canvas.height = Math.floor(viewport.height);
+      if (thickenRegular) thickenRegularText(canvas.getContext("2d", { alpha: false }), page);
       // eslint-disable-next-line no-await-in-loop
       await page.render({ canvas, viewport, background: C.white }).promise;
       // eslint-disable-next-line no-await-in-loop
@@ -241,6 +271,13 @@ export const isInAppBrowser = () => /\bLine\/|FBAN|FBAV|Instagram|MicroMessenger
  * ควรพิมพ์ด้วยภาพ (window.print) แทน iframe PDF ไหม
  * ✅ จอคอม Chrome/Edge/Firefox ยังใช้ iframe PDF ต่อ — ได้เส้นและตัวอักษรแบบเวกเตอร์ คมกว่าภาพ
  */
+/**
+ * ภาพหน้าเอกสารที่แสดงบนจอคอมต้องเติมความหนาตัวธรรมดาให้เท่า Word ไหม (ดู thickenRegularText)
+ * จอความละเอียดสูง/มือถือเห็นหนาพออยู่แล้ว · เครื่องที่พิมพ์ด้วยภาพ (prefersImagePrint) ห้ามเติม — งานพิมพ์จะหนาเกิน
+ * ✅ (23 ธ.ค. 2569 ผู้ใช้: "พวกเอกสารต่างๆ ให้เหมือนกันกับของสัญญา ให้สมบูรณ์") ใช้กับทุกเอกสารที่ระบบสร้าง
+ */
+export const needsScreenWeight = () => !prefersImagePrint() && (window.devicePixelRatio || 1) < 1.75;
+
 export const prefersImagePrint = () => {
   if (isIOS() || isAndroid() || isDesktopSafari()) return true;
   try {

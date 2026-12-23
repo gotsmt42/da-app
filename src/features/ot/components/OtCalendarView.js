@@ -17,7 +17,9 @@ import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import { dayKind } from "./OtDayInfo";
 import HoursFigure from "./HoursFigure";
+import { DayTag, OtFindings, TypeDot } from "./OtCheck";
 import JobQuickView from "@/shared/ui/JobQuickView";
+import usePermissions from "@/shared/hooks/usePermissions";
 import MobileSheet from "@/shared/ui/MobileSheet";
 import { TEXT_MAIN, TEXT_SUB, BORDER_MAIN, typeMeta, hoursText, lineJobs } from "../otMeta";
 
@@ -43,7 +45,8 @@ const LINK_BTN = {
 };
 
 
-export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
+export default function OtCalendarView({ doc, holidays, cfg, isMobile, findingsOf = () => [] }) {
+  const { can } = usePermissions();
   const lines = useMemo(() => doc?.lines || [], [doc]);
   const otDays = useMemo(() => [...new Set(lines.map((l) => ymd(l.date)))].sort(), [lines]);
   const [month, setMonth] = useState(() => moment(otDays[0] || doc?.period || undefined).startOf("month"));
@@ -77,7 +80,9 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
   }, [lines]);
 
   const start = month.clone().startOf("month").startOf("week");
-  const cells = Array.from({ length: 42 }, (_, i) => start.clone().add(i, "day"));
+  // เฉพาะสัปดาห์ที่มีวันของเดือนนี้ (เดิม 6 แถวเสมอ — แถวท้ายเป็นเดือนถัดไปล้วน)
+  const weeks = Math.ceil((month.clone().endOf("month").diff(start, "days") + 1) / 7);
+  const cells = Array.from({ length: weeks * 7 }, (_, i) => start.clone().add(i, "day"));
   const dayLines = linesByDay.get(day) || [];
   const dk = dayKind(day, holidays, cfg);
 
@@ -86,12 +91,9 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
       <Box sx={{ p: { xs: 1.25, sm: 1.75 }, minWidth: 0 }}>
         {!isMobile && (<>
         <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>วัน{["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][moment(day).day()]}ที่ {thaiDate(day)}</Typography>
-        <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, mb: 1.5 }}>
-          {dk ? (dk.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${dk.label}` : dk.kind === "work" ? "วันทำงาน" : "วันหยุดประจำสัปดาห์") : ""}
-        </Typography>
+        <DayTag dk={dk} sx={{ mt: 0.5, mb: 1.5 }} />
         </>)}
 
-        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text, mb: 0.75 }}>OT ที่ขอวันนี้</Typography>
         {dayLines.length ? dayLines.map((l) => {
           const tm = typeMeta(l.type);
           const jobs = lineJobs(l);
@@ -123,6 +125,7 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
                   );
                 }) : <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, mt: 0.4 }}>ไม่ระบุงาน</Typography>}
                 {l.task && <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, mt: 0.35 }}>{l.task}</Typography>}
+                <OtFindings items={findingsOf(l)} sx={{ mt: 0.6 }} />
                 {linked && (
                   <Stack direction="row" spacing={0.5} useFlexGap sx={{ mt: 0.75, flexWrap: "wrap", rowGap: 0.5 }}>
                     {jobs.filter((j) => j.eventId).map((j, _i, arr) => (
@@ -162,24 +165,28 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
             const ot = linesByDay.get(d);
             const kind = dayKind(d, holidays, cfg)?.kind;
             const on = d === day;
+            const flagged = ot?.some((l) => findingsOf(l).length > 0);
             const otHours = ot ? ot.reduce((t, l) => t + (l.hours || 0), 0) : 0;
             return (
-              <ButtonBase key={d} onClick={() => { setDay(d); if (isMobile) openDaySheet(); }} aria-pressed={on} title={ot ? `ขอ OT ${hoursText(otHours)}` : ""}
-                sx={{ flexDirection: "column", justifyContent: "flex-start", gap: "2px", minHeight: isMobile ? 46 : 54, py: 0.5, borderRadius: 1.5, fontFamily: "inherit",
+              <ButtonBase key={d} onClick={() => { setDay(d); if (isMobile) openDaySheet(); }} aria-pressed={on} title={ot ? `${[...new Set(ot.map((l) => typeMeta(l.type).label))].join(" + ")} ${hoursText(otHours)}${flagged ? " · ควรตรวจดู" : ""}` : ""}
+                sx={{ position: "relative", flexDirection: "column", justifyContent: "flex-start", gap: "2px", minHeight: isMobile ? 46 : 54, py: 0.5, borderRadius: 1.5, fontFamily: "inherit",
                   opacity: inMonth ? 1 : 0.35,
                   bgcolor: on ? BLUE : ot ? C.blueSoft : "transparent",
                   border: `1px solid ${on ? BLUE : ot ? C.blueLine : "transparent"}`,
                   color: on ? C.white : kind && kind !== "work" ? C.red : TEXT_MAIN }}>
                 <Typography component="span" sx={{ fontSize: FS.base, fontWeight: ot || on ? FW.bold : FW.semi, lineHeight: 1.2 }}>{c.date()}</Typography>
                 {ot && <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.bold, lineHeight: 1, color: on ? C.white : BLUE }}>{hoursText(otHours).replace(" ชม.", "ช.").replace(" น.", "น.")}</Typography>}
+                {/* จุดสีประเภท OT ของวันนั้น (ดูคำอธิบายใต้ปฏิทิน) · จุดส้มมุมขวาบน = มีจุดที่ควรตรวจดู */}
+                {ot && !on && <Stack component="span" direction="row" gap="3px" sx={{ mt: "2px" }}>{[...new Set(ot.map((l) => l.type))].map((t) => <TypeDot key={t} type={t} size={5} />)}</Stack>}
+                {flagged && <Box component="span" sx={{ position: "absolute", top: 4, right: 4, width: 7, height: 7, borderRadius: "50%", bgcolor: C.amber, boxShadow: `0 0 0 1.5px ${C.white}` }} />}
               </ButtonBase>
             );
           })}
         </Box>
         <Stack direction="row" spacing={1.5} useFlexGap sx={{ mt: 1.25, flexWrap: "wrap", rowGap: 0.5 }}>
-          <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, display: "inline-flex", alignItems: "center", gap: 0.5 }}>
-            <Box component="span" sx={{ width: 12, height: 12, borderRadius: 0.75, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}` }} />วันที่ขอ OT
-          </Typography>
+          {[...new Set(lines.map((l) => l.type))].map((t) => (
+            <Typography key={t} sx={{ fontSize: FS.micro, color: TEXT_SUB, display: "inline-flex", alignItems: "center", gap: 0.5 }}><TypeDot type={t} />{typeMeta(t).label}</Typography>
+          ))}
           <Typography sx={{ fontSize: FS.micro, color: C.red }}>ตัวเลขแดง = วันหยุด</Typography>
         </Stack>
       </Box>
@@ -187,13 +194,13 @@ export default function OtCalendarView({ doc, holidays, cfg, isMobile }) {
       {!isMobile && dayPanel}
       {isMobile && (
         <MobileSheet fit={sheetH} open={daySheet} onClose={() => setDaySheet(false)} title={`วัน${["อาทิตย์", "จันทร์", "อังคาร", "พุธ", "พฤหัสบดี", "ศุกร์", "เสาร์"][moment(day).day()]}ที่ ${thaiDate(day)}`} zIndex={1400}
-          subtitle={dk ? (dk.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${dk.label}` : dk.kind === "work" ? "วันทำงาน" : "วันหยุดประจำสัปดาห์") : ""}>
+          subtitle={dk ? (dk.kind === "public" ? `วันหยุดนักขัตฤกษ์ · ${dk.label}` : dk.kind === "work" ? "วันทำงานปกติ" : "วันหยุดประจำสัปดาห์") : ""}>
           {dayPanel}
         </MobileSheet>
       )}
       {/* การ์ดงานที่เปิดซ้อนบนแผ่นวัน = ขอบบนอยู่ใต้ชื่อวันของแผ่นวันพอดี (ซ้อนเป็นขั้นบันได เห็น "วัน…ที่…" ด้านหลัง)
           (29 พ.ย. 2569 ผู้ใช้: "อีกแถบที่ซ้อนเท่าเดิม" → ส่งภาพตัวอย่าง "ให้เป็นแบบนี้") */}
-      {peekId && <JobQuickView eventId={peekId} onClose={() => setPeekId(null)} zIndex={1400}
+      {peekId && <JobQuickView eventId={peekId} onClose={() => setPeekId(null)} showValue={can("approveJobs")} zIndex={1400}
         sheetHeight={isMobile ? otSheetHeight(2) : undefined} />}
     </Box>
   );

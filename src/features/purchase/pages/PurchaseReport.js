@@ -29,6 +29,7 @@ import usePermissions from "@/shared/hooks/usePermissions";
 import useRealtime from "@/shared/realtime/useRealtime";
 import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
+import { FilterContext } from "@/shared/ui/filterContext";
 import SelectField from "@/shared/ui/SelectField";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
@@ -627,6 +628,7 @@ export default function PurchaseReport() {
   }[group];
 
   const filterBox = (
+    <FilterContext.Provider value={isDesktop ? "bar" : "block"}>
     <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
       sx={isDesktop ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 } : { "& > *": { width: "100%" } }}>
       <SelectField label="ช่วงเวลา" value={preset} onChange={(e) => applyPreset(e.target.value)} sx={{ minWidth: 170 }}>
@@ -654,6 +656,7 @@ export default function PurchaseReport() {
       <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>{periodLabel} · อิงวันที่ของใบขอซื้อ</Typography>
       <ExportExcelButton onClick={doExport} loading={exporting} disabled={loading || !rows.length} />
     </Stack>
+    </FilterContext.Provider>
   );
 
   return (

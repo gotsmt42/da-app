@@ -8,12 +8,13 @@
  * มือถือใช้แผ่นล่างแบบเดิม (ดู RowMenuHost)
  *
  * @param items  [{ key, title, Icon, onClick, sub?, hint?, tone? } | { key, title, Icon, items: [...] }]  (null = เส้นคั่น)
+ * @param point  { x, y } เปิดด้วยคลิกขวา — แผงหมวดย่อยกางไปทางที่มีที่ว่าง (ขวาก่อน) · เปิดจากปุ่ม ⋮ (ชิดขอบขวา) = กางซ้าย
  * @param onRun  (item) => void — ปิดเมนูแล้วทำคำสั่ง
  */
 import { useEffect, useRef, useState } from "react";
 import { Box, Divider, MenuItem, MenuList } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { ChevronLeftRounded } from "@mui/icons-material";
+import { ChevronLeftRounded, ChevronRightRounded } from "@mui/icons-material";
 import { C, FS, FW } from "@/shared/theme";
 
 const ROW_H = 42;
@@ -56,7 +57,10 @@ function Row({ it, showSub = false, ...rest }) {
   );
 }
 
-export default function ContractRowMenu({ items, onRun }) {
+const MENU_W = 270, SUB_W = 430;
+export default function ContractRowMenu({ items, onRun, point = null }) {
+  const subRight = Boolean(point) && point.x + MENU_W + SUB_W < window.innerWidth;
+  const Chevron = subRight ? ChevronRightRounded : ChevronLeftRounded;
   const [sub, setSub] = useState(null); // { key, top, el, keyboard }
   const timer = useRef(0);
   const panelRef = useRef(null);
@@ -85,11 +89,11 @@ export default function ContractRowMenu({ items, onRun }) {
           <MenuItem key={it.key} aria-haspopup="menu" aria-expanded={on}
             onMouseEnter={(e) => { const el = e.currentTarget; hover(() => openSub(it, el)); }}
             onClick={(e) => openSub(it, e.currentTarget, e.detail === 0)}
-            onKeyDown={(e) => { if (e.key === "ArrowLeft") { e.preventDefault(); openSub(it, e.currentTarget, true); } }}
+            onKeyDown={(e) => { if (e.key === (subRight ? "ArrowRight" : "ArrowLeft")) { e.preventDefault(); openSub(it, e.currentTarget, true); } }}
             sx={{ ...itemSx(), ...(on ? { bgcolor: C.fill } : {}) }}>
             <Tile it={it} />
             <Box component="span" sx={{ flex: 1 }}>{it.title}</Box>
-            <ChevronLeftRounded sx={{ fontSize: 20, mr: -0.5, color: C.faint }} />
+            <Chevron sx={{ fontSize: 20, mr: -0.5, color: C.faint }} />
           </MenuItem>
         );
       })}
@@ -99,9 +103,9 @@ export default function ContractRowMenu({ items, onRun }) {
           onKeyDown={(e) => {
             if (e.key === "Tab") return;
             e.stopPropagation();
-            if (e.key === "ArrowRight" || e.key === "Escape") { e.preventDefault(); closeSub(); }
+            if (e.key === (subRight ? "ArrowLeft" : "ArrowRight") || e.key === "Escape") { e.preventDefault(); closeSub(); }
           }}
-          sx={{ position: "absolute", top: sub.top, right: "calc(100% + 4px)", listStyle: "none" }}>
+          sx={{ position: "absolute", top: sub.top, [subRight ? "left" : "right"]: "calc(100% + 4px)", listStyle: "none" }}>
           <MenuList aria-label={active.title} sx={{ py: 0.75, minWidth: 250, width: "max-content", maxWidth: 420, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}`, boxShadow: "0 12px 32px rgba(15,23,42,.14)" }}>
             {active.items.map((x) => <Row key={x.key} it={x} showSub onClick={() => onRun(x)} />)}
           </MenuList>

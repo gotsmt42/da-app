@@ -25,9 +25,12 @@ import JobQuickView from "@/shared/ui/JobQuickView";
 import OtPersonAvatar from "./OtPersonAvatar";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { useHolidays, dayKind } from "./OtDayInfo";
+import { OtTypeSummary, OtCheckBadge, OtCheckTable, OtFindings } from "./OtCheck";
+import { checkOtLines } from "../utils/otCheck";
+import { useAttendanceByDay } from "@/features/expenses/components/AttendanceRefs";
 import { EvidenceGallery, prepareEvidence } from "./OtEvidence";
 import {
-  OT_ACCENT, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, typeMeta, hoursText, money, periodLabel, OT_TYPES, lineJobs, lineJobText,
+  OT_ACCENT, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, typeMeta, hoursText, money, periodLabel, lineJobs, lineJobText,
 } from "../otMeta";
 import RecordComments from "@/shared/components/comments/RecordComments";
 
@@ -39,7 +42,7 @@ const Card = ({ title, right, children, flush, ...rest }) => (
   <Box {...rest} sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, mb: 1.5, overflow: "hidden" }}>
     {title && (
       <Stack direction="row" alignItems="center" sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}` }}>
-        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, flex: 1 }}>{title}</Typography>
+        <Typography component="div" sx={{ fontWeight: FW.bold, fontSize: FS.md, flex: 1, minWidth: 0 }}>{title}</Typography>
         {right}
       </Stack>
     )}
@@ -121,12 +124,13 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
   const [otCfg, setOtCfg] = useState(null);
   const [moreEl, setMoreEl] = useState(null);
   // ✅ (28 พ.ย. 2569 ผู้ใช้: "เปิดเป็นตารางย่อ · แสดงงานของช่างที่ขอ OT มา") รายการ OT ดูได้ 2 แบบ: รายการ / ปฏิทินเทียบงานของช่าง
-  //    ผู้ตรวจ/ผู้อนุมัติเริ่มที่ปฏิทิน (งานคือการตรวจเทียบกับงาน) · ผู้ยื่นเริ่มที่รายการ · จำค่าที่เลือกล่าสุดในเครื่อง
+  // ✅ (23 ธ.ค. 2569 ผู้ใช้: "ให้แอดมินดูได้ว่าช่างกรอก OT มาประเภทไหน…ตรวจสอบได้ง่าย") เพิ่มมุมมอง "ตรวจสอบ" (OtCheckTable)
+  //    ผู้ตรวจ/ผู้อนุมัติเริ่มที่ตรวจสอบ · ผู้ยื่นเริ่มที่รายการ · จำค่าที่เลือกล่าสุดในเครื่อง
   const [listMode, setListModeRaw] = useState(() => {
-    try { const v = localStorage.getItem("ot.detail.view"); if (v === "list" || v === "calendar") return v; } catch { /* ใช้ค่าเริ่มต้น */ }
-    return can("reviewExpense") || can("approveExpense") ? "calendar" : "list";
+    try { const v = localStorage.getItem("ot.detail.view2"); if (["check", "list", "calendar"].includes(v)) return v; } catch { /* ใช้ค่าเริ่มต้น */ }
+    return can("reviewExpense") || can("approveExpense") ? "check" : "list";
   });
-  const setListMode = (v) => { setListModeRaw(v); try { localStorage.setItem("ot.detail.view", v); } catch { /* ไม่เป็นไร */ } };
+  const setListMode = (v) => { setListModeRaw(v); try { localStorage.setItem("ot.detail.view2", v); } catch { /* ไม่เป็นไร */ } };
   useEffect(() => { if (open && !otCfg) OtService.config().then(setOtCfg).catch(() => {}); }, [open, otCfg]);
   const holidays = useHolidays(otCfg);
 
@@ -144,6 +148,17 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
   const involved = e && (e.requester?.userId === me || (e.memberIds || []).includes(me));
   const selfBlocked = involved && !can("approveOwnExpense");
   const isOwner = e && (e.requester?.userId === me || e.createdBy?.userId === me);
+  /**
+   * ระบบตรวจเบื้องต้น — ประเภทตรงกับวัน/เวลา · ทับเวลางาน · ชั่วโมง · เทียบเวลาเข้า–ออกงานจริง (utils/otCheck.js)
+   * รอวันหยุดโหลดก่อน (ไม่งั้นวันหยุดจะถูกอ่านเป็นวันทำงานชั่วครู่แล้วเตือนผิด) · ใบที่ตัดสินแล้วไม่เทียบตัวคูณปัจจุบัน
+   */
+  const kindOf = useCallback((d) => dayKind(d, holidays, otCfg), [holidays, otCfg]);
+  const attendance = useAttendanceByDay(open && e ? e.lines.flatMap((l) => lineJobs(l).map((j) => j.eventId)) : []);
+  const check = useMemo(() => (!e || e.status === "cancelled" || !holidays?.size ? null
+    : checkOtLines(e.lines, { kindOf, attendance, multipliers: ["pending", "reviewed"].includes(e.status) ? otCfg?.multipliers : undefined })), [e, kindOf, attendance, holidays, otCfg]);
+  const findingsOf = useCallback((l) => check?.byLine[(e?.lines || []).indexOf(l)] || [], [check, e]);
+  /** "5 ธ.ค.: …" ทุกจุด — ใช้ในกล่องยืนยัน และเติมเหตุผลตอนตีกลับ */
+  const findingLines = useMemo(() => (check ? e.lines.flatMap((l, i) => check.byLine[i].map((x) => ({ code: x.code, text: `${thaiDate(l.date).split(" ").slice(0, 2).join(" ")}${e.memberIds?.length > 1 ? ` ${l.person?.name || ""}` : ""}: ${x.text}` }))) : []), [check, e]);
   const canReview = can("reviewExpense");
   const canApprove = can("approveExpense");
   const chain = canReview && canApprove && can("approveOwnReview");
@@ -233,23 +248,8 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   <HoursFigure hours={e.totalHours} size="1.5rem" sx={{ lineHeight: 1.1, flexShrink: 0, fontWeight: FW.bold }} />
                 </Stack>
                 <Steps e={e} />
-                {/* 🎨 (28 พ.ย. 2569 ผู้ใช้: "การแสดงผลซ้ำซ้อน ดูตาลาย รก") ชั่วโมงรวมแสดงที่เดียว (ตัวใหญ่ขวาบน)
-                    แยกประเภทแสดงเฉพาะใบที่มีหลายประเภท — ใบประเภทเดียวรู้จากป้ายในรายการอยู่แล้ว (เดิมมีป้ายเดือน/จำนวนรายการ/ประเภทซ้ำกับด้านล่าง) */}
-                {(() => {
-                  const parts = OT_TYPES.map((t) => ({ t, h: e.lines.filter((l) => l.type === t.value).reduce((s2, l) => s2 + l.hours, 0) })).filter((x) => x.h > 0);
-                  if (parts.length < 2) return null;
-                  return (
-                    <Stack direction="row" spacing={2} sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${BORDER_MAIN}`, flexWrap: "wrap", rowGap: 0.5 }}>
-                      {parts.map(({ t, h }) => (
-                        <Stack key={t.value} direction="row" spacing={0.75} alignItems="center">
-                          <Box sx={{ width: 7, height: 7, borderRadius: "50%", bgcolor: typeMeta(t.value).color }} />
-                          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{typeMeta(t.value).label}</Typography>
-                          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: TEXT_MAIN }}>{hoursText(h)}</Typography>
-                        </Stack>
-                      ))}
-                    </Stack>
-                  );
-                })()}
+                {/* ✅ (23 ธ.ค. 2569) ขอประเภทไหน วันไหนบ้าง กี่ชั่วโมง — เห็นได้จากหัวใบโดยไม่ต้องกดทีละวัน */}
+                <OtTypeSummary lines={e.lines} kindOf={kindOf} />
                 {["rejected", "cancelled"].includes(e.status) && nextText && (
                   <Alert severity="error" sx={{ mt: 1.5, borderRadius: 2, py: 0.25, "& .MuiAlert-message": { fontSize: FS.base, fontWeight: FW.semi } }}>{nextText}</Alert>
                 )}
@@ -263,11 +263,14 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
               </Card>
 
               {/* รายการ — จัดกลุ่มตามงานที่อิง */}
-              <Card title="รายการ OT" right={
+              <Card title={
+                <Stack direction="row" alignItems="center" gap={{ xs: 0.25, sm: 1.25 }} useFlexGap sx={{ flexWrap: "wrap" }}>
+                  <span>รายการ OT{e.lines.length > 1 ? ` (${e.lines.length})` : ""}</span>
+                  <OtCheckBadge check={check} onView={listMode === "check" ? undefined : () => setListMode("check")} />
+                </Stack>} right={
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi, display: { xs: "none", sm: "block" } }}>{e.lines.length} รายการ</Typography>
                   <Stack direction="row" sx={{ p: "3px", borderRadius: "9px", bgcolor: C.fill }}>
-                    {[{ k: "list", label: "รายการ" }, { k: "calendar", label: "ปฏิทิน" }].map((o) => (
+                    {[{ k: "check", label: "ตรวจสอบ" }, { k: "list", label: "รายการ" }, { k: "calendar", label: "ปฏิทิน" }].map((o) => (
                       <ButtonBase key={o.k} onClick={() => setListMode(o.k)} aria-pressed={listMode === o.k}
                         sx={{ height: 28, px: 1.25, borderRadius: "7px", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.bold,
                           color: listMode === o.k ? C.blue : TEXT_SUB, bgcolor: listMode === o.k ? C.white : "transparent", boxShadow: listMode === o.k ? "0 1px 2px rgba(15,23,42,.12)" : "none" }}>
@@ -276,7 +279,9 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                     ))}
                   </Stack>
                 </Stack>} flush>
-                {listMode === "calendar" ? <OtCalendarView doc={e} holidays={holidays} cfg={otCfg} isMobile={isMobile} /> : (<>
+                {listMode === "check" ? (
+                  <OtCheckTable lines={e.lines} check={check} kindOf={kindOf} attendance={attendance} isMobile={isMobile} showPerson={byPerson.length > 1} onOpenJob={setPeekId} />
+                ) : listMode === "calendar" ? <OtCalendarView doc={e} holidays={holidays} cfg={otCfg} isMobile={isMobile} findingsOf={findingsOf} /> : (<>
                 {/* ✅ (25 พ.ย. 2569) 1 รายการอิงได้หลายงาน — กลุ่ม = ชุดงานเดียวกัน · หัวกลุ่มแสดงทุกงานในชุด (ชั่วโมงนับครั้งเดียว) */}
                 {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "หน้ารายการก็ให้กดดูการ์ดงานได้ด้วย และจัดวางให้มองดูง่ายกว่านี้ ในจอคอมพื้นที่เยอะ")
                     กดหัวกลุ่ม/แถวรายการ = เปิดการ์ดงานที่อิง (JobQuickView) · จอคอม = แถวเป็นคอลัมน์ (วัน | เวลา·ประเภท | รายละเอียด | ดูในตาราง | ชั่วโมง)
@@ -338,7 +343,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                         const info = (
                           <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.5 }}>
                             {thaiDate(l.date)}
-                            {off && <> · <Box component="span" sx={{ color: off.kind === "public" ? C.redDark : TEXT_SUB, fontWeight: off.kind === "public" ? FW.semi : FW.regular }}>{off.label}</Box></>}
+                            {dk && <> · <Box component="span" sx={{ color: off?.kind === "public" ? C.redDark : off ? C.amberDark : TEXT_SUB, fontWeight: off ? FW.semi : FW.regular }}>{off?.kind === "public" ? `วันหยุดนักขัตฤกษ์ (${off.label})` : off ? "วันหยุดประจำสัปดาห์" : "วันทำงานปกติ"}</Box></>}
                             {byPerson.length > 1 && <> · <Box component="span" sx={{ color: TEXT_MAIN, fontWeight: FW.semi }}>{l.person.name}</Box></>}
                             {l.task && <><br /><Box component="span" sx={{ color: C.text }}>{l.task}</Box></>}
                           </Typography>
@@ -392,6 +397,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                               </>
                             )}
                             <Box sx={{ textAlign: "right" }}><HoursFigure hours={l.hours} size={isMobile ? "1.05rem" : "1.15rem"} sx={{ fontWeight: FW.bold }} /></Box>
+                            <OtFindings items={findingsOf(l)} sx={{ gridColumn: "2 / -1", mt: 0.5 }} />
                           </Box>
                         );
                       })}
@@ -510,7 +516,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
 
       {/* ✅ (27 ต.ค. 2569 ผู้ใช้: "ให้ออกเอกสารเป็น PDF ด้วย") */}
       {/* การ์ดงานจากหน้ารายการ = ชั้นที่ 1 ขนาดเดียวกับแผ่นวันในมุมมองปฏิทิน (otSheetHeight) */}
-      {peekId && <JobQuickView eventId={peekId} onClose={() => setPeekId(null)} zIndex={1400} sheetHeight={isMobile ? otSheetHeight(1) : undefined} />}
+      {peekId && <JobQuickView eventId={peekId} onClose={() => setPeekId(null)} showValue={can("approveJobs")} zIndex={1400} sheetHeight={isMobile ? otSheetHeight(1) : undefined} />}
       <PdfPrintDialog
         open={pdfOpen && Boolean(e)}
         onClose={() => setPdfOpen(false)}
@@ -534,6 +540,17 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
             <DialogContent>
               <Typography variant="body2" sx={{ color: TEXT_SUB, mb: 2 }}>{cfg.body}</Typography>
               {actionError && <Alert severity="error" sx={{ mb: 1.5 }}>{actionError}</Alert>}
+              {/* กันพลาด — ก่อนตรวจ/อนุมัติ เห็นจุดที่ระบบพบอีกครั้ง · ตีกลับ = เติมเป็นเหตุผลให้ได้ */}
+              {["review", "reviewApprove", "approve"].includes(action) && findingLines.length > 0 && (
+                <Box sx={{ mb: 2, px: 1.5, py: 1.25, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, mb: 0.5 }}>ระบบพบ {findingLines.length} จุดที่ควรตรวจดูก่อน</Typography>
+                  <OtFindings items={findingLines.slice(0, 5)} />
+                  {findingLines.length > 5 && <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: TEXT_SUB }}>และอีก {findingLines.length - 5} จุด — ดูในมุมมอง “ตรวจสอบ”</Typography>}
+                </Box>
+              )}
+              {action === "reject" && findingLines.length > 0 && !text.trim() && (
+                <Button size="small" onClick={() => setText(findingLines.map((x) => x.text).join("\n").slice(0, 500))} sx={{ mb: 1.25, textTransform: "none", fontWeight: FW.semi }}>ใส่จุดที่ระบบพบเป็นเหตุผล</Button>
+              )}
               <TextField size="small" fullWidth autoFocus multiline minRows={2} value={text} onChange={(ev) => setText(ev.target.value)}
                 label={action === "reject" ? "เหตุผลที่ตีกลับ *" : action === "cancel" ? "เหตุผล (ไม่บังคับ)" : "หมายเหตุ (ไม่บังคับ)"} inputProps={{ maxLength: 500 }} />
             </DialogContent>

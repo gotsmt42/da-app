@@ -293,6 +293,8 @@
 @media (max-width: 767.98px) {
   .contentArea { background-color: var(--c-white) !important; }
   .contentArea.soft-page { background-color: var(--c-page) !important; }
+  /* 🔁 (23 ธ.ค. 2569) หน้าแรกเป็นการ์ดขาวบนพื้นเทาอ่อนแบบเดียวกับหน้าอื่นแล้ว (MobileHome.css) */
+  .contentArea:has(.dash-phone) { background-color: var(--c-page) !important; }
 }
 
 /* ✅ (2 พ.ย. 2569 ผู้ใช้: "ระยะย่น บน ล่าง มากเกินไป ลดลงให้พอดีสวยงาม")

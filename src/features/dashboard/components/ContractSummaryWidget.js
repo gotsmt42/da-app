@@ -220,7 +220,7 @@ export default function ContractSummaryWidget({ contracts = [], overdue = [], lo
       <PhoneSection title="งานสัญญา" tabs={phoneTabs} loading={loading} to="/contracts" empty="ไม่มีสัญญาที่ต้องจัดการตอนนี้"
         hint={loading ? undefined : data.thisMonth ? `ต้องเข้าเดือนนี้ ${data.thisMonth} งาน · ${notBooked ? `ยังไม่ลงตาราง ${notBooked}` : "ลงตารางครบแล้ว"}` : "เดือนนี้ไม่มีรอบเข้างาน"}
         footer={data.planProblems > 0 && (
-          <Box component={Link} to="/contracts?plan=year" sx={{ display: "flex", alignItems: "center", px: 2, pb: 1.5, pt: 0.25, textDecoration: "none", fontSize: FS.sm, color: INK_2 }}>
+          <Box component={Link} to="/contracts?plan=year" sx={{ display: "flex", alignItems: "center", px: 1.75, pb: 1.5, pt: 0.25, textDecoration: "none", fontSize: FS.sm, color: INK_2 }}>
             <Box component="span" sx={{ flex: 1, minWidth: 0 }}>ลงงานไม่ตรงแผนที่ส่งลูกค้า <Hl color={DANGER}>{data.planProblems} สัญญา</Hl></Box>
             <ChevronRight sx={{ fontSize: 18, color: FAINT }} />
           </Box>

@@ -57,8 +57,8 @@ const AFTER_H = TOTAL_ROW_H * 3 + 6.8 + 6.8 + 3.2 + RULES_H + 2.5;
 /** แบบสำรองจ่าย: มีแถวยอดรวมแถวเดียว (ไม่มีหัก Advance / ส่วนต่าง) */
 const AFTER_H_SIMPLE = AFTER_H - TOTAL_ROW_H * 2;
 
-const SLATE = [15, 23, 42];
-const GRAY = [100, 116, 139];
+const SLATE = [0, 0, 0];
+const GRAY = [51, 65, 85]; // เทาเข้มเท่าเอกสารอื่น (เดิมจางเกินเมื่อพิมพ์)
 const LINE = [148, 163, 184];
 const FAINT = [215, 222, 232];
 const NA_FILL = [241, 245, 249];

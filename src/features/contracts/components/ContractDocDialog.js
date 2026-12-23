@@ -33,6 +33,8 @@ import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { buildContractDocDefaults, checkContractDoc, generateContractPdf, durationOf, REQUIRED_FIELDS, FILL_LATER_FIELDS, isDraftDoc, SIGN_PLACE_MODES, signPlaceOf } from "../utils/contractDocPdf";
 import { docExportsFor } from "../utils/contractDocExport";
 import { QuotationLink } from "./QuotationPicker";
+import ContractAnnexes from "./ContractAnnexes";
+import { FIXED_ANNEXES, annexProblems } from "../utils/contractAnnexes";
 
 const ACCENT = C.blue;
 const fieldSx = { bgcolor: C.white };
@@ -55,7 +57,7 @@ const SECTION_KEYS = {
   sign: ["employerSigner", "contractorSigner"],
 };
 
-const SECTION_TITLES = { contract: "1. สัญญา", employer: "2. ผู้ว่าจ้าง", project: "3. โครงการ", term: "4. อายุสัญญา", quote: "5. ใบเสนอราคา", contractor: "6. ผู้รับจ้าง", sign: "8. ผู้ลงนาม" };
+const SECTION_TITLES = { contract: "1. สัญญา", employer: "2. ผู้ว่าจ้าง", project: "3. โครงการ", term: "4. อายุสัญญา", quote: "5. เอกสารแนบท้าย", contractor: "6. ผู้รับจ้าง", sign: "8. ผู้ลงนาม" };
 
 // 💾 จำสิ่งที่กรอกค้างไว้ (ใช้ระบบเดียวกับฟอร์มอื่น: formDraft) — เผลอปิด/รีเฟรช แล้วเปิดใหม่ได้ข้อมูลเดิม
 //    กุญแจผูกกับ "ฉบับที่กำลังแก้" (เลขครั้งที่แก้) — ฉบับในทะเบียนเปลี่ยนไปแล้ว (คนอื่นแก้/ออกก่อน) = ไม่เอาข้อมูลเก่ามาทับ
@@ -127,8 +129,9 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   }, [missingKeys]);
   /** สถานะของหัวข้อ: ครบ ✓ · ยังขาด N ช่อง (ออกไม่ได้) · เว้นไว้ N ช่อง (ร่าง — พิมพ์เป็นเส้นจุด) */
   const sectionState = (sec) => {
-    const missing = SECTION_KEYS[sec].filter((k) => missingKeys.has(k)).length;
-    const blank = SECTION_KEYS[sec].filter((k) => !String(form?.[k] ?? "").trim()).length - missing;
+    const missing = SECTION_KEYS[sec].filter((k) => missingKeys.has(k)).length
+      + (sec === "quote" ? annexProblems(form?.annexes, { draft }).length : 0);
+    const blank = SECTION_KEYS[sec].filter((k) => !missingKeys.has(k) && !String(form?.[k] ?? "").trim()).length;
     return { alert: showCheck && missing > 0, status: missing ? { missing } : blank ? { blank } : { done: true } };
   };
   const locked = Boolean(doc) && !editing;
@@ -373,10 +376,22 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={5} icon={<RequestQuote />} tone="amber" title="ใบเสนอราคาที่แนบท้ายสัญญา" {...sectionState("quote")}
-              summary={[form.quotationNo, form.quotationDate && `ลงวันที่ ${thaiDateFull(form.quotationDate)}`].filter(Boolean).join(" · ") || "ยังไม่ระบุ"}>
-              {row(field("quotationNo", "เลขที่ใบเสนอราคา"), dateField("quotationDate", "ลงวันที่"))}
-              <QuotationLink form={form} setForm={setForm} editable={editable} />
+            <FoldSection step={5} icon={<RequestQuote />} tone="amber" title="เอกสารแนบท้ายสัญญา" {...sectionState("quote")}
+              summary={[form.quotationNo ? `ใบเสนอราคา ${form.quotationNo}` : "ยังไม่ระบุใบเสนอราคา", ...(form.annexes || []).map((a) => [a.name, a.no].filter(Boolean).join(" "))].filter(Boolean).join(" · ")}>
+              <FieldGroup title="ใบเสนอราคา" hint="ภาคผนวก 2">
+                <Box>
+                  {row(field("quotationNo", "เลขที่ใบเสนอราคา"), dateField("quotationDate", "ลงวันที่"))}
+                  <QuotationLink form={form} setForm={setForm} editable={editable} />
+                </Box>
+              </FieldGroup>
+              {/* 📎 (23 ธ.ค. 2569 ผู้ใช้: "เอกสารท้ายสัญญาให้เพิ่มเอกสารอื่นๆ ได้ด้วย เช่น PO") */}
+              <FieldGroup title="เอกสารอื่นๆ" hint={`เช่น PO · ต่อเป็นภาคผนวก ${FIXED_ANNEXES + 1}`}>
+                <ContractAnnexes list={form.annexes || []} onChange={(fn) => setForm((f) => ({ ...f, annexes: fn(f.annexes || []) }))}
+                  contract={c} draft={draft} showCheck={showCheck} canUpload={canEdit} onFileAdded={onChanged} />
+                <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
+                  ภาคผนวก 1 (ข้อกำหนดทั่วไป) และ 3 (หนังสือมอบอำนาจ หากมี) อยู่ในสัญญาทุกฉบับแล้ว
+                </Typography>
+              </FieldGroup>
             </FoldSection>
 
             <FoldSection step={6} icon={<Engineering />} tone="teal" title="ผู้รับจ้าง (บริษัทเรา)" {...sectionState("contractor")}
@@ -465,7 +480,6 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
         preview={preview}
         issued={issued}
         docNumber={doc?.docNumber || form?.contractNo}
-        pagesView
         exports={issued ? docExportsFor("contract", previewFormRef.current) : null}
         confirmLabel={doc ? "บันทึกการแก้ไข" : draft ? "บันทึกร่างสัญญา" : "ยืนยันออกสัญญา"}
         headerSub={!issued ? (doc ? `เลขที่เดิม ${doc.docNumber} · ยังไม่บันทึกจนกว่าจะยืนยัน` : "ยังไม่ออกจนกว่าจะยืนยัน · ตรวจทุกหน้าก่อน") : undefined}

@@ -15,24 +15,19 @@
  * @param disabled  ดูได้อย่างเดียว เปิดเมนูไม่ได้
  */
 import { C, FW, FS } from "@/shared/theme";
-import { useState } from "react";
-import { Avatar, Box, ButtonBase, Popover, Stack, Typography } from "@mui/material";
-import { CheckRounded as Check, GroupsRounded as Groups, ExpandMoreRounded as ExpandMore, PersonOffRounded as PersonOff } from "@mui/icons-material";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
-import { hasValidAvatar } from "@/shared/utils/user";
+import { useContext, useState } from "react";
+import { Box, ButtonBase, Popover, Stack, Typography } from "@mui/material";
+import { PersonRounded, CheckRounded as Check, GroupsRounded as Groups, ExpandMoreRounded as ExpandMore, PersonOffRounded as PersonOff } from "@mui/icons-material";
+import UserAvatar from "@/shared/ui/UserAvatar";
+import FilterSelect from "@/shared/ui/FilterSelect";
+import { FilterContext } from "@/shared/ui/filterContext";
 
 const BORDER = C.lineStrong;
 
-const PersonAvatar = ({ name, avatar, size = 30 }) => (
-  <Avatar
-    src={hasValidAvatar(avatar) ? avatar : undefined}
-    sx={{ width: size, height: size, fontSize: size * 0.42, fontWeight: FW.bold, bgcolor: personColor(name), flexShrink: 0 }}
-  >
-    {personInitial(name)}
-  </Avatar>
-);
+/** รูปโปรไฟล์จริง — ไม่ได้ส่ง avatar มา = หาจากสมุดรายชื่อให้เอง (รหัส → ชื่อ) */
+export const PersonAvatar = ({ name, avatar, userId, size = 30 }) => <UserAvatar name={String(name || "")} src={avatar} userId={userId} size={size} />;
 
-export default function PersonSelectField({
+function BasePersonSelect({
   label = "ชื่อพนักงาน", value, onChange, options = [],
   allLabel = "ทุกคน", allCount, allValue = "all", title = "เลือกชื่อ", unit = "", allIcon: AllIcon = Groups, disabled = false, dense = false, sx,
 }) {
@@ -51,7 +46,7 @@ export default function PersonSelectField({
           bgcolor: on ? C.blueSoft : "transparent", "&:hover": { bgcolor: on ? C.blueSoft : C.surface },
         }}
       >
-        {icon || <PersonAvatar name={name} avatar={avatar} />}
+        {icon || <PersonAvatar name={name} avatar={avatar} userId={id} />}
         <Box sx={{ flex: 1, minWidth: 0, textAlign: "left" }}>
           <Typography noWrap sx={{ fontSize: FS.md, fontWeight: on ? FW.bold : FW.semi, color: on ? C.blueDark : C.ink, lineHeight: 1.35 }}>{name}</Typography>
           {note && <Typography noWrap sx={{ fontSize: FS.micro, color: C.muted, lineHeight: 1.3 }}>{note}</Typography>}
@@ -92,7 +87,7 @@ export default function PersonSelectField({
           {label}
         </Typography>}
         {current ? (
-          <PersonAvatar name={current.name} avatar={current.avatar} size={dense ? 20 : 24} />
+          <PersonAvatar name={current.name} avatar={current.avatar} userId={current.id} size={dense ? 20 : 24} />
         ) : !dense && (
           <Box sx={{ width: 24, height: 24, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", bgcolor: C.fill, color: C.sub, flexShrink: 0 }}>
             <AllIcon sx={{ fontSize: 15 }} />
@@ -138,5 +133,17 @@ export default function PersonSelectField({
         </Stack>
       </Popover>
     </>
+  );
+}
+
+/** ในแถบตัวกรอง = ช่องตัวกรองแบบเดียวกับช่องอื่น (ดู filterContext) · ที่อื่น = ช่องเลือกคนปกติ */
+export default function PersonSelectField({ filterLabel, ...props }) {
+  const mode = useContext(FilterContext);
+  if (!mode || props.dense) return <BasePersonSelect {...props} />;
+  const { label, title, value, onChange, options = [], allLabel = "ทุกคน", allCount, allValue = "all", disabled, sx } = props;
+  return (
+    <FilterSelect block={mode === "block"} label={filterLabel || label || title || "คน"} title={title} icon={PersonRounded} value={value} onChange={onChange}
+      allValue={allValue} allLabel={allLabel} allCount={allCount} disabled={disabled} sx={sx?.display ? { display: sx.display } : undefined}
+      options={options.map((o) => ({ value: o.id, label: o.name, count: o.count, hint: o.note, avatar: o.avatar, ...(o.unassigned ? { unassigned: true } : { person: true }) }))} />
   );
 }

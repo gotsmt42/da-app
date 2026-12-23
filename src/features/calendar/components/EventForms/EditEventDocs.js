@@ -15,9 +15,12 @@
  *    เนื้อหาย้ายไปตัวกลาง JobDocsBody (ใช้ร่วมกับกล่องเอกสารหน้าภาพรวมงาน) · แนบ/ลบบันทึกประวัติแบบเดียวกับหน้าการดำเนินงาน (jobDocActions)
  *    หน้านี้คง layout "roomy" (การ์ดใหญ่ 2 คอลัมน์บนจอคอม) ตามที่ผู้ใช้ขอไว้ 11 พ.ย.
  */
-import { C, FS } from "@/shared/theme";
+import { C, FS, FW } from "@/shared/theme";
 import { useState } from "react";
-import { Stack, Typography } from "@mui/material";
+import { Button, Stack, Typography } from "@mui/material";
+import { AssignmentTurnedInRounded } from "@mui/icons-material";
+import InfoCard from "@/shared/ui/InfoCard";
+import { JOB_DOC_TYPES, isDocComplete } from "@/shared/utils/jobDocTypes";
 import MobileSheet from "@/shared/ui/MobileSheet";
 import EventService from "@/shared/services/EventService";
 import JobDocsSummaryCard from "@/shared/ui/JobDocsSummaryCard";
@@ -27,7 +30,7 @@ import { uploadJobDocFiles, deleteJobDocFile, jobDocErrorText } from "@/shared/u
 
 const IDLE = { type: null, progress: 0, size: "" };
 
-export default function EditEventDocs({ event: initial, currentUser, onChanged, onReportFiles }) {
+export default function EditEventDocs({ event: initial, currentUser, onChanged, onReportFiles, card = false }) {
   const [event, setEvent] = useState(initial);
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(IDLE);
@@ -68,10 +71,20 @@ export default function EditEventDocs({ event: initial, currentUser, onChanged, 
     await refresh();
   };
 
+  const doneDocs = JOB_DOC_TYPES.filter((t) => isDocComplete(event, t.key)).length;
+  const allDone = doneDocs === JOB_DOC_TYPES.length;
   return (
     <>
-      <JobDocsSummaryCard event={event} onOpen={() => setOpen(true)} openLabel="ดู / ตรวจเอกสาร"
-        sx={{ mt: 0, mb: 1.5, borderRadius: "14px", borderColor: C.line, boxShadow: "0 1px 2px rgba(15,23,42,.04)" }} />
+      {/* card = กล่องแบบเดียวกับกล่องข้อมูลอื่นในหน้าต่างงาน (InfoCard) */}
+      {card ? (
+        <InfoCard tone={allDone ? C.green : C.blue} icon={<AssignmentTurnedInRounded />} title="เอกสารประจำงาน"
+          right={<Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: allDone ? C.greenDark : C.muted }}>{allDone ? "ครบแล้ว" : `มีแล้ว ${doneDocs} จาก ${JOB_DOC_TYPES.length}`}</Typography>}>
+          <JobDocsSummaryCard bare event={event} />
+          <Button fullWidth variant="outlined" onClick={() => setOpen(true)}
+            sx={{ mt: 1.25, height: 38, borderRadius: 2, textTransform: "none", fontWeight: FW.semi, color: C.blue, borderColor: C.blueLine }}>ดู / ตรวจเอกสาร</Button>
+        </InfoCard>
+      ) : <JobDocsSummaryCard event={event} onOpen={() => setOpen(true)} openLabel="ดู / ตรวจเอกสาร"
+        sx={{ mt: 0, mb: 1.5, borderRadius: "14px", borderColor: C.line, boxShadow: "0 1px 2px rgba(15,23,42,.04)" }} />}
       <MobileSheet open={open} onClose={() => setOpen(false)} zIndex={20010} maxWidth="md"
         title="เอกสารประจำงาน"
         subtitle={[event.title, event.system, event.site].filter(Boolean).join(" · ")}>

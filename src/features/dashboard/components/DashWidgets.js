@@ -112,9 +112,9 @@ export function Row({ to, onClick, leading, title, sub, trailing, trailingSub, d
     cursor: to || onClick ? "pointer" : "default", transition: "background-color .12s",
     "&:hover": to || onClick ? { bgcolor: alpha(ACCENT, 0.035) } : {},
   };
-  if (to) return <Box component={Link} to={to} sx={sx}>{inner}</Box>;
-  if (onClick) return <Box component="button" type="button" onClick={onClick} sx={sx}>{inner}</Box>;
-  return <Box sx={sx}>{inner}</Box>;
+  if (to) return <Box className="dw-row" component={Link} to={to} sx={sx}>{inner}</Box>;
+  if (onClick) return <Box className="dw-row" component="button" type="button" onClick={onClick} sx={sx}>{inner}</Box>;
+  return <Box className="dw-row" sx={sx}>{inner}</Box>;
 }
 
 export const Dot = ({ color }) => <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: color, flexShrink: 0 }} />;

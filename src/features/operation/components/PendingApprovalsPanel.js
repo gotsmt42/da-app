@@ -20,7 +20,7 @@ import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import {
   Box, Stack, Typography, Chip, Button, Skeleton,
-  Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, TextField, MenuItem,
+  Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, TextField,
   Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Paper,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -39,6 +39,7 @@ import { classifyJob, getJobClassMeta } from "@/shared/utils/jobClassification";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { PersonChip, UnassignedChip } from "@/shared/ui/PersonChip";
 import { QueueToolbar, SectionHead, AllClear, ActionCard, PeopleField, QueueRow, RowGroup, SoftPill, AMBER, BLUE } from "@/features/dispatch/components/QueueKit";
+import SelectField from "@/shared/ui/SelectField";
 
 /**
  * @param embedded  ฝังในหน้า "คำขอลงงาน" — ใช้ช่องค้นหา/ปุ่มรีเฟรชของหน้าแม่ (search · refreshKey)
@@ -419,18 +420,17 @@ export default function PendingApprovalsPanel({ onCountChange, active = true, em
                     sx={{ minHeight: 28, px: 1, textTransform: "none", fontSize: FS.sm }}>ดูงาน</Button>
                 </>}
                 extra={
-                  <TextField
-                    select fullWidth size="small" label="ผู้รับผิดชอบงาน" value={responsibleName}
+                  <SelectField
+                    people fullWidth size="small" label="ผู้รับผิดชอบงาน" value={responsibleName}
                     disabled={isAssigning || busy || employees.length === 0}
                     onChange={(e) => handleAssignResponsible(sessions, e.target.value)}
-                    InputLabelProps={{ shrink: true }} SelectProps={{ displayEmpty: true }}
                     helperText={isAssigning ? "กำลังบันทึก..." : responsibleName ? "" : "ควรเลือกก่อนอนุมัติ"}
                     FormHelperTextProps={{ sx: { m: 0, mt: 0.25, fontSize: FS.micro, color: AMBER } }}
                     sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: responsibleName ? C.white : alpha(AMBER, 0.05) } }}
                   >
-                    <MenuItem value=""><em>— ยังไม่มอบหมาย —</em></MenuItem>
-                    {employees.map((e) => <MenuItem key={e._id} value={e.fname}>{e.fname}</MenuItem>)}
-                  </TextField>
+                    <option value="">— ยังไม่มอบหมาย —</option>
+                    {employees.map((e) => <option key={e._id} value={e.fname}>{e.fname}</option>)}
+                  </SelectField>
                 }
                 actions={
                   <Stack direction="row" spacing={1}>

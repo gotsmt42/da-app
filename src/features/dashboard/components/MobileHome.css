@@ -248,14 +248,6 @@
   box-shadow: 0 0 0 2px var(--c-white);
 }
 
-/* ── แถบเทาแบ่งส่วน (เต็มจอ) ── */
-.mh-band {
-  height: 8px;
-  margin: 2px calc(-1 * var(--mh-pad));
-  background: var(--mh-band);
-}
-.mh-band--end { margin-bottom: 0; }
-
 /* ── 4. ต้องดำเนินการ ── */
 .mh-sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
 /* 🐛 (15 ธ.ค. 2569) ลิงก์ "ดูทั้งหมด" ไม่มีสไตล์ → ขีดเส้นใต้ ชิดป้ายจำนวน · ให้ชิดขวา สีน้ำเงิน ไม่ขีดเส้น */
@@ -348,19 +340,9 @@
 /* ── 5. กล่องข้อมูลด้านล่าง (งานวันนี้ · งานค้าง ฯลฯ) แบบรายการบนพื้นขาว ──
  * 🎨 (1 พ.ย. 2569 ผู้ใช้: ภาพตัวอย่าง Agoda ส่วน "จุดหมายปลายทางยอดนิยม") ไม่มีกรอบการ์ด หัวข้อตัวหนาใหญ่
  *    แบ่งแต่ละกล่องด้วยแถบเทาเต็มจอ — ใช้เฉพาะจอมือถือ (.dash-phone) จอคอมยังเป็นการ์ดเดิม */
-.dash-phone .dashboard-widgets { margin: 0 -14px; }
-.dash-phone .dw {
-  margin: 0 !important;
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-  border-bottom: 8px solid var(--c-fill) !important;
-}
-.dash-phone .dw-head { border-bottom: 0 !important; padding: 16px 16px 4px !important; }
 /* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ระยะขอบให้พอดี") เดิมบังคับ padding 12px ให้ลูกตรงทุกตัว — กล่องที่ห่อแถวไว้อีกชั้น
    (งานค้างของช่าง ฯลฯ) ได้ 12 + 16 ของแถวซ้อนกัน แถวเยื้องเข้าไปไม่ตรงแนว
    → หัว/แถบสรุป 16px · แถวรายการใช้ระยะของตัวเอง (16px) ทุกกล่องตรงแนวเดียวกัน */
-.dash-phone .dw-summary { padding-left: 16px !important; padding-right: 16px !important; }
 .dash-phone .dw-icon { display: none !important; }
 .dash-phone .dw-title { font-size: 1.1rem !important; font-weight: 700 !important; }
 /* ไอคอนหัวกล่องซ่อนอยู่ แต่ Stack spacing ยังเว้นระยะให้ตัวถัดไป → ชื่อเยื้อง 10px · ตัดออกให้ตรงแนวส่วนบน */
@@ -797,3 +779,68 @@
 .mh .mh-quick .mh-qlabel { padding: 0 4px; }
 .mh-cats-arrow.is-right { right: -8px; }
 .mh-cats-arrow.is-left { left: -8px; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   การ์ดขาวชุดเดียวทั้งหน้า
+   ✅ (23 ธ.ค. 2569 ผู้ใช้: "หน้าแรกของมือถือ ส่วนนี้มันดูรกๆ ไม่สมบูรณ์ ระยะห่างขอบดูไม่เท่ากันกับส่วนอื่น"
+      · "ปรับให้มันดูง่ายกว่านี้ ดูตาลายไปหน่อย")
+      เดิม: ส่วนบนเป็นการ์ดมีเส้นขอบ · ส่วนล่างเต็มจอคั่นด้วยแถบเทา · หัวข้ออยู่ในการ์ดบ้างนอกการ์ดบ้าง
+      ใหม่: พื้นหน้าเทาอ่อน ทุกส่วน = การ์ดขาวไม่มีเส้นขอบ (แบบเดียวกับหน้าอื่นบนมือถือ) ห่างขอบจอ 16px ห่างกัน 12px
+            หัวข้อขนาดเท่ากันทุกส่วน · เส้นคั่นแถวอยู่ในระยะขอบการ์ด
+   ══════════════════════════════════════════════════════════════════════════ */
+.mh { background: transparent; gap: 12px; }
+.mh .mh-greet { margin-bottom: 2px; }
+.mh .mh-avatar { outline-color: var(--c-line-strong); }
+.mh .mh-sec,
+.mh .mh-quick,
+.mh .mh-today .mh-card,
+.dash-phone .dw {
+  border: 0 !important;
+  border-radius: var(--mh-radius, 16px) !important;
+  background: var(--c-white);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 16px rgba(15, 23, 42, 0.05) !important;
+}
+.mh .mh-sec-head { margin-bottom: 8px; }
+.mh .mh-sec-head h2 { font-size: 1rem; line-height: 1.3; }
+.mh .mh-sec-link { font-size: 0.78rem; }
+
+/* ต้องดำเนินการ — การ์ดเลื่อนข้างแบบเดิม
+   (23 ธ.ค. 2569 ลองช่อง 2 คอลัมน์ และแถวเรียงลงแล้ว → ผู้ใช้: "เอาแบบเดิม แค่ปรับให้มันดูสวยงาม ดูไม่ขัดตา")
+   · หัวข้อ/ใบแรกตรงแนวกับส่วนอื่น · ใบถัดไปค่อยๆ จางที่ขอบ (แบบเดียวกับแถบหมวดด้านล่าง) ไม่ถูกตัดขาดครึ่งใบ
+   · เลื่อนแล้วหยุดตรงใบพอดี · มีเรื่องเดียว = เต็มความกว้าง */
+.mh .mh-sec { padding: 12px 0 14px; overflow: hidden; }
+.mh .mh-sec-head { padding: 0 14px; margin-bottom: 10px; }
+.mh .mh-todo { margin: 0; padding: 0 14px; scroll-padding: 0 14px; scroll-snap-type: x mandatory; gap: 8px; }
+.mh .mh-todo.fade-r { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 64px), transparent calc(100% - 6px)); mask-image: linear-gradient(90deg, black calc(100% - 64px), transparent calc(100% - 6px)); }
+.mh .mh-todo.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent 6px, black 64px); mask-image: linear-gradient(90deg, transparent 6px, black 64px); }
+.mh .mh-todo.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent 0, black 28px, black calc(100% - 64px), transparent calc(100% - 6px)); mask-image: linear-gradient(90deg, transparent 0, black 28px, black calc(100% - 64px), transparent calc(100% - 6px)); }
+.mh .mh-todo-item { flex: 0 0 80%; padding: 11px 14px 11px 11px; border: 0; border-radius: 12px; background: var(--c-page); }
+.mh .mh-todo-item:active { background: var(--c-fill); }
+.mh .mh-todo-item:only-child { flex-basis: 100%; }
+.mh .mh-todo-ic { width: 40px; height: 40px; background: var(--c-white); }
+.mh .mh-todo-icon { font-size: 22px; }
+
+/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "สีตัวเลขแจ้งเตือนให้มันดูเข้ากัน ทั้งหน้า ไม่ดูโดดไปมา สับสน")
+   เลขค้างทั้งหน้าใช้แดงทึบตัวขาวแบบเดียว (= แถบบน/แถบล่าง) · ตัวเลขอื่นเป็นสีตัวหนังสือปกติ — แดง = เรื่องที่ค้างเท่านั้น */
+.mh .mh-badge,
+.mh .mh-cat-n {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  background: var(--mh-red);
+  color: var(--c-white);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 18px;
+}
+.mh .mh-quick .mh-qgroup { padding: 16px 6px; }
+
+/* กล่องข้อมูล (ต้องติดตาม · งานสัญญา …) */
+.dash-phone .dashboard-widgets { display: flex; flex-direction: column; gap: 12px; margin: 12px 2px 0; }
+.dash-phone .dashboard-widgets > :empty { display: none; }
+.dash-phone .dw { margin: 0 !important; overflow: hidden; }
+.dash-phone .dw-head { align-items: flex-start !important; border-bottom: 0 !important; padding: 12px 14px 4px !important; }
+.dash-phone .dw-title { font-size: 1rem !important; line-height: 1.3 !important; }
+.dash-phone .dw-summary { padding-left: 14px !important; padding-right: 14px !important; }
+.dash-phone .dw-row { width: auto !important; margin: 0 14px; padding-left: 0 !important; padding-right: 0 !important; background: transparent !important; }
+.dash-phone .dw-pill { color: var(--c-text) !important; }

@@ -7,12 +7,12 @@
  */
 import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
-import { Drawer, Box, Stack, Typography, IconButton, ButtonBase, Avatar, Skeleton, useMediaQuery } from "@mui/material";
+import { Drawer, Box, Stack, Typography, IconButton, ButtonBase, Skeleton, useMediaQuery } from "@mui/material";
 import { CloseRounded as Close, ChevronRightRounded as ChevronRight } from "@mui/icons-material";
 
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import StockService from "../services/StockService";
 import { TEXT_MAIN, TEXT_SUB, BORDER_MAIN, MOVE_TYPES, KINDS, available, fmt, jobOf } from "../stockMeta";
 import { Thumb, KindTag } from "./StockBits";
@@ -41,7 +41,7 @@ const Group = ({ title, tone, count, empty, children }) => (
 const PersonRow = ({ r, qty, unit, sub, tone, onOpen }) => (
   <ButtonBase onClick={() => onOpen(r._id)} sx={{ width: "100%", justifyContent: "flex-start", textAlign: "left", fontFamily: "inherit", gap: 1.25, px: 1.25, py: 1,
     borderTop: `1px solid ${BORDER_MAIN}`, "&:first-of-type": { borderTop: 0 }, "&:hover": { bgcolor: C.surface } }}>
-    <Avatar sx={{ width: 32, height: 32, fontSize: FS.base, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
+    <UserAvatar name={r.requester?.name} userId={r.requester?.userId} size={32} />
     <Box sx={{ flex: 1, minWidth: 0 }}>
       <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md }}>{r.requester?.name}</Typography>
       <Stack direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>

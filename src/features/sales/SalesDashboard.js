@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
-import { Box, Stack, Typography, Button, Avatar } from "@mui/material";
+import { Box, Stack, Typography, Button } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { AddRounded as Add, TodayRounded as Today, EventRounded, ReportProblemRounded, SendRounded, LockRounded, ChevronRightRounded as ChevronRight, CalendarMonthRounded } from "@mui/icons-material";
 
@@ -23,7 +23,7 @@ import EventService from "@/shared/services/EventService";
 import DispatchService from "@/features/dispatch/services/DispatchService";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { can, rankLabel, DEPARTMENT, isServiceCalendarObserver } from "@/shared/utils/roles";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import { SALES_TYPE_META, salesStatusMeta } from "@/features/calendar/salesAppointmentTypes";
 import { DISPATCH_STATUS_META, jobStatusColor } from "@/features/dispatch/dispatchMeta";
 import { INK, MUTED, LINE, SURFACE, CARD_SHADOW, ACCENT, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
@@ -143,7 +143,7 @@ export default function SalesDashboard() {
           <Stack direction={{ xs: "column", sm: "row" }} spacing={1.5} alignItems={{ sm: "center" }}
             sx={{ mb: 2, px: { xs: 1.5, sm: 2 }, py: 1.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, boxShadow: CARD_SHADOW }}>
             <Stack direction="row" spacing={1.5} alignItems="center" sx={{ flex: 1, minWidth: 0 }}>
-              <Avatar sx={{ width: 42, height: 42, fontWeight: FW.bold, bgcolor: personColor(name) }}>{personInitial(name)}</Avatar>
+              <UserAvatar user={userData} name={name} size={42} />
               <Box sx={{ minWidth: 0 }}>
                 <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED }}>{greeting()} · {formatThai(moment(), "D MMMM YYYY")} · {rankLabel(userData?.rank || userData?.role)}</Typography>
                 <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: { xs: FS.xl, sm: FS.xxl }, color: INK, lineHeight: 1.3 }}>{name}</Typography>

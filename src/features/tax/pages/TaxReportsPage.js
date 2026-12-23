@@ -10,11 +10,12 @@
 import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
-import { Box, Button, ButtonBase, IconButton, Menu, MenuItem, Stack, Tab, Tabs, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material";
+import { Box, Button, ButtonBase, IconButton, Menu, MenuItem, Stack, Tab, Tabs, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { FileDownloadRounded, RefreshRounded, AssessmentRounded, PrintRounded, DescriptionRounded, ExpandMoreRounded } from "@mui/icons-material";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
-import { PageShell, PageHeader, KpiRow, Kpi, EmptyState, ICON_BTN_SX } from "@/shared/ui/PageKit";
+import SelectField from "@/shared/ui/SelectField";
+import { PageShell, PageHeader, KpiRow, Kpi, FilterBar, EmptyState, ICON_BTN_SX } from "@/shared/ui/PageKit";
 import ThaiMonthSelect from "@/shared/ui/ThaiMonthSelect";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { useAuth } from "@/features/auth/AuthContext";
@@ -395,16 +396,14 @@ export default function TaxReportsPage() {
             {!isMobile && <Tooltip title="โหลดใหม่"><span><IconButton onClick={() => load()} disabled={loading} sx={ICON_BTN_SX} aria-label="โหลดใหม่"><RefreshRounded /></IconButton></span></Tooltip>}
           </>
         )} />
-      <Stack direction={{ xs: "column", sm: "row" }} gap={1} sx={{ mb: 1 }}>
-        <Box sx={{ width: { sm: 220 } }}>
+      <FilterBar>
           {annual ? (
-            <TextField select size="small" fullWidth label="ปีภาษี" value={year} onChange={(e) => setParam({ y: e.target.value })} sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2 } }}>
-              {years.map((y) => <MenuItem key={y} value={y}>พ.ศ. {y + 543}</MenuItem>)}
-            </TextField>
+            <SelectField label="ปีภาษี" value={year} onChange={(e) => setParam({ y: e.target.value })}>
+              {years.map((y) => <option key={y} value={y}>{`พ.ศ. ${y + 543}`}</option>)}
+            </SelectField>
           ) : <ThaiMonthSelect value={month} onChange={(v) => v && setParam({ m: v })} label="เดือนภาษี" after={1} />}
-        </Box>
-        {companies.length > 1 && <Box sx={{ width: { sm: 300 } }}><CompanySelect value={companyId} onChange={setCompanyId} allLabel="ทุกบริษัท" label="บริษัท" /></Box>}
-      </Stack>
+        {companies.length > 1 && <CompanySelect value={companyId} onChange={setCompanyId} allLabel="ทุกบริษัท" label="บริษัท" />}
+      </FilterBar>
       <Tabs value={tab} onChange={(_, v) => setParam({ r: v })} variant="scrollable" allowScrollButtonsMobile
         sx={{ mb: 1.5, minHeight: 40, borderBottom: `1px solid ${C.line}`, "& .MuiTab-root": { textTransform: "none", minHeight: 40, fontSize: FS.base, fontWeight: FW.semi, color: C.muted }, "& .Mui-selected": { color: `${C.blue} !important` }, "& .MuiTabs-indicator": { bgcolor: C.blue } }}>
         {TABS.map((t) => <Tab key={t.key} value={t.key} label={t.label} />)}

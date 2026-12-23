@@ -10,7 +10,7 @@ import moment from "moment";
 import { ISSUER, drawLetterhead, outputDocument, spaceThaiLatin, preparePrintAssets } from "@/features/documents/utils/deliveryNotePdf";
 import { loadBoldFont, newDoc, wrapText } from "@/features/expenses/utils/expensePdf";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
-import { otStatus, typeMeta, hoursText, periodLabel, OT_TYPES, lineJobs, lineJobText } from "../otMeta";
+import { restDaysOf, otStatus, typeMeta, hoursText, periodLabel, OT_TYPES, lineJobs, lineJobText } from "../otMeta";
 import OtService from "../services/OtService";
 
 /**
@@ -33,9 +33,9 @@ const SIG_H = 34;
 const SIG_TOP = H_PAGE - 12 - SIG_H;
 const BODY_LIMIT = H_PAGE - 16;
 
-const INK = [15, 23, 42];
-const SUB = [100, 116, 139];
-const FAINT = [148, 163, 184];
+const INK = [0, 0, 0];
+const SUB = [51, 65, 85]; // เทาเข้มเท่าเอกสารอื่น (เดิมจางเกินเมื่อพิมพ์)
+const FAINT = [71, 85, 105];
 const RULE = [226, 232, 240];
 const ZEBRA = [241, 245, 249];
 const LINE = [148, 163, 184];
@@ -117,7 +117,7 @@ export async function generateOtPdf({ request: r, holidays = null, mode = "open"
   y += 6;
 
   // ── 3. ตารางรายการ ─────────────────────────────────────────────────────
-  const cols = [{ k: "no", w: 10 }, { k: "date", w: 30 }, { k: "time", w: 25 }, { k: "type", w: 30 }, { k: "desc", w: 0 }, { k: "hrs", w: 17 }];
+  const cols = [{ k: "no", w: 10 }, { k: "date", w: 30 }, { k: "time", w: 25 }, { k: "type", w: 30 }, { k: "desc", w: 0 }, { k: "hrs", w: 22 }];
   cols[4].w = W - cols.reduce((sum, c) => sum + c.w, 0);
   let cx = L; cols.forEach((c) => { c.x = cx; cx += c.w; });
   const col = (k) => cols.find((c) => c.k === k);
@@ -147,20 +147,23 @@ export async function generateOtPdf({ request: r, holidays = null, mode = "open"
     const descLines = wrapText(doc, T(main), col("desc").w - 4);
     size(11);
     const subLines = l.task ? wrapText(doc, T(l.task), col("desc").w - 4) : [];
-    const dateSub = hol ? wrapText(doc, T(hol), col("date").w - 3).slice(0, 2) : [];
+    // วันนั้นเป็นวันอะไร — นักขัตฤกษ์ = ชื่อวันหยุด (แดง) · เสาร์/อาทิตย์ = "วันหยุดประจำสัปดาห์" · วันทำงานไม่ต้องบอก
+    const rest = !hol && restDaysOf(null).includes(moment(l.date).day());
+    size(10);
+    const dateSub = hol ? wrapText(doc, T(hol), col("date").w - 3).slice(0, 2) : rest ? ["วันหยุดประจำสัปดาห์"] : [];
     const rh = Math.max(9, 3.5 + descLines.length * 5 + subLines.length * 4.4, 3.5 + 5 + dateSub.length * 4.2);
     if (y + rh > BODY_LIMIT) { closeTable(); doc.addPage(); y = 16; tableTop = y; drawHead(); }
     const base = y + 5.6;
     size(12.5); color(INK);
     doc.text(String(idx + 1), col("no").x + col("no").w / 2, base, { align: "center" });
     doc.text(`${DAY[moment(l.date).day()]} ${thaiDate(l.date)}`, col("date").x + 2, base);
-    if (dateSub.length) { size(10); color([185, 28, 28]); dateSub.forEach((ln, i) => doc.text(ln, col("date").x + 2, base + 4.6 + i * 4.2)); size(12.5); color(INK); }
+    if (dateSub.length) { size(10); color(hol ? [185, 28, 28] : SUB); dateSub.forEach((ln, i) => doc.text(ln, col("date").x + 2, base + 4.6 + i * 4.2)); size(12.5); color(INK); }
     doc.text(`${l.start}–${l.end}`, col("time").x + col("time").w / 2, base, { align: "center" });
     const tm = typeMeta(l.type);
     doc.text(`${tm.label} ×${l.multiplier}`, col("type").x + 2, base);
     descLines.forEach((ln, i) => doc.text(ln, col("desc").x + 2, base + i * 5));
     if (subLines.length) { size(11); color(SUB); subLines.forEach((ln, i) => doc.text(ln, col("desc").x + 2, base + descLines.length * 5 + i * 4.4 - 0.4)); size(12.5); color(INK); }
-    bold(true); doc.text(hoursText(l.hours).replace(" ชม.", ""), col("hrs").x + col("hrs").w / 2, base, { align: "center" }); bold(false);
+    bold(true); doc.text(hoursText(l.hours), col("hrs").x + col("hrs").w / 2, base, { align: "center" }); bold(false);
     y += rh;
     doc.setDrawColor(...RULE); doc.setLineWidth(0.2); doc.line(L, y, R, y);
   });
@@ -186,9 +189,9 @@ export async function generateOtPdf({ request: r, holidays = null, mode = "open"
   const sumTop = y;
   OT_TYPES.forEach((t) => {
     const h = lines.filter((l) => l.type === t.value).reduce((s, l) => s + l.hours, 0);
-    if (h) sumRow(t.label, hoursText(h).replace(" ชม.", ""));
+    if (h) sumRow(t.label, hoursText(h));
   });
-  sumRow("รวมชั่วโมง OT", hoursText(r.totalHours).replace(" ชม.", ""), true);
+  sumRow("รวมชั่วโมง OT", hoursText(r.totalHours), true);
   const sumBottom = y;
 
   // กล่องไกด์ "อัตราคูณ OT" — ช่องว่างด้านซ้ายของตารางสรุป (กว้างถึงก่อนคอลัมน์ งาน/รายละเอียด)

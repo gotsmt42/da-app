@@ -29,25 +29,28 @@ import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, TextField, IconButton, Alert,
-  useMediaQuery, MenuItem, Tooltip, CircularProgress, ButtonBase,
+  useMediaQuery, CircularProgress,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, SendRounded as Send, SaveRounded as Save, AccessTimeRounded as AccessTime, ContentCopyRounded as ContentCopy, AddRounded as Add, EditCalendarRounded as EditCalendar, SaveOutlined, EditNoteRounded as EditNote } from "@mui/icons-material";
+import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, SendRounded as Send, SaveRounded as Save, AccessTimeRounded as AccessTime, AddRounded as Add, SaveOutlined, EditNoteRounded as EditNote } from "@mui/icons-material";
 
 import { thaiDate } from "@/shared/utils/thaiDate";
 import { useAuth } from "@/features/auth/AuthContext";
-import { jobText, jobRangeText } from "@/features/expenses/expenseMeta";
-import JobTypeChip from "@/shared/ui/JobTypeChip";
+import { jobText } from "@/features/expenses/expenseMeta";
 import OtService, { errorText } from "../services/OtService";
 import {
-  OT_ACCENT, OT_ACTION, OT_ACTION_DARK, OT_ACTION_SOFT, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, lineHours, hoursText, guessType, timeForType, crossesMidnight, lineJobs,
+  OT_ACCENT, OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, lineHours, hoursText, guessType, timeForType, crossesMidnight, lineJobs, sortByType,
 } from "../otMeta";
 import useFormDraft, { DraftBanner } from "@/shared/hooks/useFormDraft";
-import OtDayInfo, { useHolidays } from "./OtDayInfo";
-import { ItemEvidence, EvidenceGallery } from "./OtEvidence";
-import { useAttendanceByDay, AttendanceDayStrip } from "@/features/expenses/components/AttendanceRefs";
+import { useHolidays, dayKind } from "./OtDayInfo";
+import { OtFindings } from "./OtCheck";
+import { checkOtLines, checkOtLine } from "../utils/otCheck";
+import { slotOfType } from "../utils/otSlots";
+import OtFormItem from "./OtFormItem";
+import { EvidenceGallery } from "./OtEvidence";
+import { useAttendanceByDay } from "@/features/expenses/components/AttendanceRefs";
 import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
-import OtJobPicker, { dayOfJobText } from "./OtJobPicker";
+import OtJobPicker from "./OtJobPicker";
 import OtPersonAvatar from "./OtPersonAvatar";
 
 let seq = 0;
@@ -113,23 +116,6 @@ const saveOtBasket = (uid, list) => {
 
 const DAY_SHORT = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
 
-const TimeField = ({ value, onChange, error, label }) => (
-  <TextField size="small" type="time" value={value} onChange={(e) => onChange(e.target.value)}
-    inputProps={{ step: 300, "aria-label": label }} error={error} fullWidth />
-);
-/**
- * 🎨 (29 พ.ย. 2569 ผู้ใช้: "ux ui ไม่มีความคลีน ไม่สบายตา ปรับให้ดูดีกว่านี้ แบบธีมระบบ")
- *    ช่องกรอกแบบเดียวกับฟอร์มลงงาน/แก้ไขงาน: ป้ายชื่อเหนือช่อง (ไม่ใช่ป้ายลอยบนเส้นขอบ) · ช่องสูง 44 มุม 10 ขอบเทาอ่อน
- */
-const Field = ({ label, req, hint, children, sx }) => (
-  <Box sx={{ minWidth: 0, ...sx }}>
-    <Typography component="div" sx={{ mb: 0.75, fontSize: FS.sm, fontWeight: FW.semi, color: C.sub, lineHeight: 1.3 }}>
-      {label}{req && <Box component="span" sx={{ color: C.red }}> *</Box>}
-      {hint && <Box component="span" sx={{ ml: 0.75, fontWeight: FW.regular, color: C.faint, fontSize: FS.xs }}>{hint}</Box>}
-    </Typography>
-    {children}
-  </Box>
-);
 const FIELD_SX = {
   "& .MuiOutlinedInput-root": { borderRadius: "10px", bgcolor: C.white, fontSize: FS.lg },
   "& .MuiOutlinedInput-root:not(.MuiInputBase-multiline)": { height: 44 },
@@ -153,6 +139,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   const [owners, setOwners] = useState([]); // ผู้ทำ OT — ใบใหม่ = ตัวเอง · แก้ใบเดิม = ตามใบ
   const [items, setItems] = useState([]);
   const [note, setNote] = useState("");
+  const [showNote, setShowNote] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [touched, setTouched] = useState(false);
@@ -163,9 +150,10 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   const draft = useFormDraft({
     key: editing ? `ot:edit:${request._id}` : "ot:new:v3",
     enabled: Boolean(open) && !basketMode,
-    data: { items: items.map(normItem), note },
+    data: { items: items.filter((it) => jobsOf(it).length).map(normItem), note }, // แถวที่ยังไม่เลือกงาน = ยังไม่ใช่ข้อมูลที่กรอก
     restore: (d) => {
-      if (Array.isArray(d.items) && d.items.length) setItems(d.items.map(normItem));
+      const kept = (Array.isArray(d.items) ? d.items : []).map(normItem).filter((it) => it.jobs.length);
+      if (kept.length) setItems(kept);
       setNote(d.note || "");
     },
   });
@@ -237,8 +225,28 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   const clearBasket = () => { saveOtBasket(uid, []); setItems([blankItem(cfg)]); setConfirmClear(false); };
 
   const holidays = useHolidays(cfg);
+  const who0 = owners[0] || me;
   // บันทึกเข้างานของทุกงานที่เลือกในฟอร์ม (แยกวัน · ติดรหัสงาน) — แต่ละรายการกรองเฉพาะงานของตัวเอง
   const attByDay = useAttendanceByDay(items.flatMap((it) => jobsOf(it).map((j) => j._id)));
+  /**
+   * ✅ (23 ธ.ค. 2569 ผู้ใช้: "ให้ระบบเช็คความถูกต้องเบื้องต้นก่อนด้วย กันพลาด") ตรวจชุดเดียวกับที่แอดมินเห็นตอนอนุมัติ
+   *    เตือนใต้รายการนั้นทันที + ถามอีกครั้งก่อนส่ง (ไม่บล็อก) · ไม่ได้เลือกงาน/เวลาผิด/งานซ้ำ ฟอร์มบังคับแก้อยู่แล้วจึงไม่เตือนซ้ำ
+   *    "ไม่มีบันทึกเข้างาน" ไม่ขึ้นที่ช่าง (29 พ.ย. 2569 "ดูรกไป") — แอดมินเห็นตอนตรวจ
+   */
+  const FORM_SKIP = ["job", "time", "noAttendance"];
+  const formCheck = holidays?.size
+    ? checkOtLines(items.map((it) => (!jobsOf(it).length ? { date: it.date, start: "", end: "" } : { ...it, person: who0, jobs: jobsOf(it).map((j) => ({ eventId: j._id, jobTitle: j.title })) })), { kindOf: (d) => dayKind(d, holidays, cfg), multipliers: cfg?.multipliers, attendance: attByDay })
+      .byLine.map((list) => list.filter((x) => !FORM_SKIP.includes(x.code)))
+    : items.map(() => []);
+  /** "แก้ให้" — เปลี่ยนเป็นประเภทที่ตรงกับวัน · เวลาเดิมใช้ไม่ได้กับประเภทใหม่ (เช่น 08:30 ในวันทำงาน) = ใช้เวลาตั้งต้นของประเภทนั้น */
+  const fixType = (it, type) => {
+    const ctx = { kindOf: (d) => dayKind(d, holidays, cfg) };
+    const ok = !checkOtLine({ date: it.date, start: it.start, end: it.end, type, jobs: [{ eventId: "x" }] }, ctx).length;
+    const slot = ok ? { start: it.start, end: it.end } : slotOfType(type);
+    setItem(it.key, { ...slot, type, typeTouched: false });
+  };
+  const warnItems = items.map((it, i) => ({ it, i, list: formCheck[i] || [] })).filter((x) => x.list.length);
+  const [askSend, setAskSend] = useState(false);
   const gallery = useFileGallery();
   const attachments = editing ? request.attachments || [] : [];
   const itemKeys = new Set(items.map((it) => it.key));
@@ -280,10 +288,23 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
    * มีปุ่มเพิ่มรายการที่แถบล่าง (เห็นตลอด) · เพิ่มแล้วเลื่อนไปที่รายการใหม่ให้เอง
    */
   const [scrollToKey, setScrollToKey] = useState(null);
+  /**
+   * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "กดเพิ่มรายการดูเด้งไม่สมูท") เดิมใส่แถวว่างก่อน (หน้าต่างขยาย + เลื่อนลง) แล้วค่อยเปิดหน้าเลือก ปิดแล้วแถวหาย = เด้ง 3 จังหวะ
+   *    → เปิดหน้าเลือกทันทีโดยฟอร์มไม่ขยับ · กด "ตกลง" แล้วจึงเพิ่มรายการจริง
+   */
+  const [newItem, setNewItem] = useState(null);
   const addItem = () => {
-    const it = blankItem(cfg, items[items.length - 1]);
-    setItems((cur) => [...cur, it]);
-    setScrollToKey(it.key);
+    const it = blankItem(cfg, filled[filled.length - 1]);
+    setNewItem(it);
+    setPickerFor(it.key);
+  };
+  const closePicker = () => { setPickerFor(null); setNewItem(null); };
+  const applyPick = (picked) => {
+    if (newItem && pickerFor === newItem.key) {
+      setItems((cur) => [...cur.filter((x) => jobsOf(x).length), { ...newItem, ...picked, timeTouched: true }]);
+      if (filled.length > 2) setScrollToKey(newItem.key);
+    } else if (pickerFor) setItem(pickerFor, picked);
+    closePicker();
   };
   useEffect(() => {
     if (!scrollToKey) return;
@@ -297,12 +318,16 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
     const d = moment(it.date).add(1, "day").format("YYYY-MM-DD");
     const i = cur.findIndex((x) => x.key === it.key);
     const t = it.timeTouched ? it : defaultTime(d, cfg);
-    const copy = { ...it, key: key(), date: d, start: t.start, end: t.end, type: it.typeTouched ? it.type : guessType(d, t.start, cfg) };
+    // งานที่ไม่มีในวันถัดไปไม่ต้องตามไปด้วย (เดิมคัดลอกไปทั้งหมดแล้วขึ้นเตือน) · ไม่เหลือเลย = คงไว้ให้ผู้ใช้แก้เอง
+    const stay = jobsOf(it).filter((j) => { const ds = daysOfJob(j); return !ds.length || ds.includes(d); });
+    const copy = { ...it, key: key(), files: [], jobs: stay.length ? stay : jobsOf(it), date: d, start: t.start, end: t.end, type: it.typeTouched ? it.type : guessType(d, t.start, cfg) };
     return [...cur.slice(0, i + 1), copy, ...cur.slice(i + 1)];
   });
 
   // ✅ ชั่วโมงรวมของใบ = ผลรวมทุกรายการ × จำนวนคนในใบ (ใบที่หัวหน้ายื่นให้หลายคน — server สร้างบรรทัดให้ทุกคน)
-  const itemHours = useMemo(() => items.reduce((s, it) => s + (lineHours(it.start, it.end, it.breakMin) || 0), 0), [items]);
+  // แถบ "เลือกวัน งาน และเวลา" ที่ยังว่าง = ยังไม่ใช่รายการ — ไม่นับชั่วโมง ไม่ส่งไปกับใบ
+  const filled = items.filter((it) => jobsOf(it).length > 0);
+  const itemHours = useMemo(() => items.filter((it) => jobsOf(it).length > 0).reduce((s, it) => s + (lineHours(it.start, it.end, it.breakMin) || 0), 0), [items]);
   const totalHours = itemHours * Math.max(1, (owners.length || 1));
 
   /**
@@ -329,16 +354,17 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   };
 
   const problems = [];
-  if (!items.length) problems.push("เพิ่มรายการ OT อย่างน้อย 1 รายการ");
-  if (items.some((it) => !jobsOf(it).length)) problems.push("เลือกงานที่ทำ OT ให้ครบทุกรายการ");
-  if (items.some((it) => dupOf(it).length)) problems.push("แก้รายการที่เบิกงานซ้ำ (1 งานเบิกได้วันละ 1 รายการ)");
-  if (items.some((it) => lineHours(it.start, it.end, it.breakMin) === null)) problems.push("ตรวจสอบเวลาเริ่ม-เลิกให้ครบทุกรายการ");
+  if (!filled.length) problems.push("เลือกวันและงานที่ทำ OT อย่างน้อย 1 รายการ");
+  if (filled.some((it) => dupOf(it).length)) problems.push("แก้รายการที่เบิกงานซ้ำ (1 งานเบิกได้วันละ 1 รายการ)");
+  if (filled.some((it) => lineHours(it.start, it.end, it.breakMin) === null)) problems.push("ตรวจสอบเวลาเริ่ม-เลิกให้ครบทุกรายการ");
 
-  const submit = async () => {
+  const submit = async (confirmed = false) => {
     setTouched(true);
     if (problems.length) { setError(`กรุณา${problems.join(" · ")}`); return; }
+    if (warnItems.length && confirmed !== true) { setAskSend(true); return; }
+    setAskSend(false);
     setSaving(true); setError("");
-    const sorted = [...items].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
+    const sorted = [...filled].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
     const payload = {
       subject: editing ? request.subject || "" : "", note: note.trim(),
       lines: sorted.flatMap((it) => who.map((p) => ({
@@ -353,7 +379,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
       // หลักฐาน (ไม่บังคับ) — อัปไม่สำเร็จไม่ทำให้ใบหาย แนบเพิ่มได้ภายหลังในหน้ารายละเอียด
       let fileWarn = "";
       // หลักฐานของแต่ละรายการ — อัปทีเดียวพร้อมรหัสรายการ (server ผูกไฟล์กับรายการที่มีอยู่ในใบจริงเท่านั้น)
-      const uploads = items.flatMap((it) => (it.files || []).map((f) => ({ file: f.file, ref: it.key })));
+      const uploads = filled.flatMap((it) => (it.files || []).map((f) => ({ file: f.file, ref: it.key })));
       if (uploads.length) {
         try { saved = await OtService.addFiles(saved._id, uploads.map((u) => u.file), uploads.map((u) => u.ref)); } catch (e) { fileWarn = `บันทึกใบแล้ว แต่แนบหลักฐานไม่สำเร็จ (${errorText(e)}) — แนบเพิ่มได้ในหน้ารายละเอียด`; }
       }
@@ -379,31 +405,20 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
             <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }} noWrap>
               {editing ? `แก้ไข ${request.docNo}` : "ยื่นขออนุมัติ OT"}
             </Typography>
-            <Typography variant="caption" sx={{ color: TEXT_SUB }} noWrap component="div">
-              กรอกรายการ OT ของคุณ → แอดมินตรวจสอบ → อนุมัติ
-            </Typography>
+            {/* ผู้ทำ OT (ตัวเอง) — แสดงเพื่อยืนยัน ไม่ต้องเลือก · จำนวน/ชั่วโมงรวมอยู่แถบล่างที่เดียว */}
+            <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.25, minWidth: 0 }}>
+              {who.slice(0, 4).map((p) => <OtPersonAvatar key={p.userId} userId={p.userId} name={p.name} size={20} />)}
+              <Typography noWrap sx={{ fontSize: FS.sm, color: TEXT_SUB, minWidth: 0 }}>{who.map((p) => p.name).join(", ")}</Typography>
+            </Stack>
           </Box>
           <IconButton onClick={() => onClose?.({ kept: basketMode, count: items.length })} disabled={saving}><Close /></IconButton>
-        </Stack>
-        {/* ผู้ทำ OT (ตัวเอง) — แสดงเพื่อยืนยัน ไม่ต้องเลือก */}
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ px: { xs: 2, sm: 2.5 }, py: 1, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}>
-          {who.map((p) => (
-            <Stack key={p.userId} direction="row" alignItems="center" spacing={0.75}>
-              <OtPersonAvatar userId={p.userId} name={p.name} size={24} />
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{p.name}</Typography>
-            </Stack>
-          ))}
-          <Box sx={{ flex: 1 }} />
-          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, whiteSpace: "nowrap" }}>
-            {items.length} รายการ · <b style={{ color: TEXT_MAIN }}>{hoursText(totalHours)}</b>
-          </Typography>
         </Stack>
       </DialogTitle>
 
       {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "สีมันจะกลืนกันหมด ทำให้มองแยกยาก") พื้นหลังเนื้อหาเทาอ่อนลงอีกขั้น (#eef2f6)
           ให้การ์ดรายการสีขาวลอยแยกออกมาชัด · หัวรายการแถบฟ้าอ่อน + ขอบซ้ายน้ำเงิน = รู้ทันทีว่ารายการเริ่มตรงไหน */}
       <DialogContent sx={{ px: { xs: 1.25, sm: 2.5 }, pt: "14px !important", pb: 1, bgcolor: C.fill, ...FIELD_SX }}>
-        <DraftBanner draft={draft} />
+        <DraftBanner draft={draft} quiet />
         {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ยังดูรก กินพื้นที่ไปในการอธิบาย" → บรรทัดเดียว "สังเกตได้ยาก จัดวางให้ดี")
             แถบฟ้าอ่อนขอบซ้ายน้ำเงิน · ไอคอนในวงกลม · "ฉบับร่าง n รายการ" ตัวหนาสีน้ำเงินเข้ม + คำอธิบายสั้นบรรทัดรอง · ปุ่ม "ล้างร่าง" มีกรอบ */}
         {basketMode && items.some((it) => jobsOf(it).length > 0) && (
@@ -427,171 +442,46 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         )}
 
         {/* ── รายการ OT 1, 2, 3 … ── */}
-        <Stack spacing={2}>
+        <Stack spacing={1.25}>
           {items.map((it, i) => {
             const h = lineHours(it.start, it.end, it.breakMin);
             const jobs = jobsOf(it);
-            const bad = h === null || (touched && !jobs.length) || dupOf(it).length > 0;
+            const dups = dupOf(it);
             // งานที่เลือกแต่ไม่มีในวันที่ทำ OT (งานที่ไม่รู้ช่วงวัน เช่นจากใบเดิม = ไม่เตือน)
             const offJobs = jobs.filter((j) => { const ds = daysOfJob(j); return ds.length > 0 && !ds.includes(it.date); });
-            const dups = dupOf(it);
             // พักเที่ยง/ข้ามเที่ยงคืน — บอกให้รู้ว่าทำไมชั่วโมงไม่เท่าช่วงเวลา
             const [sh, sm] = String(it.start || "").split(":").map(Number);
             const [eh, em] = String(it.end || "").split(":").map(Number);
             const rawMin = [sh, sm, eh, em].every(Number.isFinite) ? ((eh * 60 + em) - (sh * 60 + sm) + 1440) % 1440 : 0;
             const lunchOff = h !== null && rawMin ? Math.round((rawMin / 60 - h) * 100) / 100 : 0;
-            const hoursNote = [lunchOff > 0 ? `หักพักเที่ยง ${hoursText(lunchOff)}` : "", crossesMidnight(it.start, it.end) ? "ข้ามเที่ยงคืน" : ""].filter(Boolean).join(" · ");
+            const note = [lunchOff > 0 ? `หักพักเที่ยง ${hoursText(lunchOff)}` : "", crossesMidnight(it.start, it.end) && it.end !== "00:00" ? "เลิกหลังเที่ยงคืน" : ""].filter(Boolean).join(" · ");
+            const list = formCheck[i] || [];
+            const fix = list.find((x) => x.suggest);
             return (
-              <Box key={it.key} id={`ot-item-${it.key}`} sx={{ bgcolor: C.white, border: `1px solid ${bad ? C.redLine : C.line}`, borderRadius: 3, boxShadow: "0 1px 3px rgba(15,23,42,.06)", overflow: "hidden", scrollMarginTop: 8 }}>
-                {/* หัวรายการ: เลขที่ · สรุปสั้น (วัน · ชั่วโมง) · คัดลอก/ลบ
-                    🎨 (29 พ.ย. 2569 ผู้ใช้: "รายการ 1 2 3 ทำให้มองง่ายชัดเจน จัดวางให้ดีกว่านี้ ยังดูเล็กไป")
-                    → "แต่ยังต้องกระชับพื้นที่ให้กะทัดรัด": แถวเดียว — เลขวงกลมน้ำเงิน · "รายการที่ n" ตัวหนา + วันที่ · ชั่วโมงตัวหนาชิดขวา */}
-                <Stack direction="row" alignItems="center" spacing={1} sx={{ px: { xs: 1.25, sm: 1.75 }, py: 0.9, borderBottom: `1px solid ${bad ? C.redTint : C.blueTint}`, bgcolor: bad ? C.redSoft : C.surface, boxShadow: `inset 3px 0 0 ${bad ? C.red : OT_ACTION}` }}>
-                  <Box sx={{ width: 30, height: 30, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: bad ? C.redSoft : C.blueSoft, color: bad ? C.red : OT_ACTION, border: `1px solid ${bad ? C.redLine : C.blueTint}`, fontWeight: FW.bold, fontSize: FS.md }}>{i + 1}</Box>
-                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN }}>
-                    รายการที่ {i + 1}
-                    <Box component="span" sx={{ ml: 1, fontWeight: FW.medium, fontSize: FS.sm, color: TEXT_SUB }}>{DAY_SHORT[moment(it.date).day()]} {thaiDate(it.date)}</Box>
-                  </Typography>
-                  {h !== null && <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, whiteSpace: "nowrap", pr: 0.25 }}>{hoursText(h)}</Typography>}
-                  <Tooltip title="คัดลอกไปวันถัดไป"><IconButton size="small" onClick={() => copyNextDay(it)}><ContentCopy sx={{ fontSize: 17 }} /></IconButton></Tooltip>
-                  <Tooltip title={items.length === 1 ? "ต้องมีอย่างน้อย 1 รายการ" : "ลบรายการนี้"}>
-                    <span><IconButton size="small" disabled={items.length === 1} onClick={() => setItems((cur) => cur.filter((x) => x.key !== it.key))}><DeleteOutline sx={{ fontSize: 19 }} /></IconButton></span>
-                  </Tooltip>
-                </Stack>
-
-                {/* 🎨 (25 พ.ย. 2569 ผู้ใช้: "ดูชิดติดกันเกินไป") เว้นระยะแถวให้ป้ายของช่องกรอกไม่ชนการ์ดด้านบน */}
-                <Box sx={{ p: { xs: 1.5, sm: 2 }, display: "grid", rowGap: { xs: 2, sm: 2.25 }, columnGap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "repeat(6, 1fr)", md: "repeat(12, 1fr)" } }}>
-                  {/* ✅ (25 พ.ย. 2569) วันและงาน = ช่องเดียว แตะแล้วเปิดปฏิทินย่อ · 🎨 ผู้ใช้: "ทำให้ดูสังเกตว่าเป็นปุ่มเลือกงานง่ายกว่านี้"
-                      ยังไม่เลือก = กรอบเส้นประสีหลัก + ปุ่มทึบ "เลือกงาน" · เลือกแล้ว = รายชื่องาน + ปุ่ม "เปลี่ยน/เพิ่มงาน" */}
-                  <Field label={`งานที่ทำ OT${jobs.length > 1 ? ` · ${jobs.length} งาน` : ""}`} req sx={{ gridColumn: "1 / -1" }}>
-                  <ButtonBase onClick={() => setPickerFor(it.key)} aria-label="เลือกวันและงานที่ทำ OT"
-                    sx={{
-                      gridColumn: "1 / -1", display: "flex", alignItems: "stretch", textAlign: "left", width: "100%", overflow: "hidden", fontFamily: "inherit",
-                      // 🎨 (28 พ.ย. 2569) กรอบเทาเรียบ — สิ่งที่เด่นคือปุ่ม "เลือกงาน" สีน้ำเงินปุ่มเดียว (เดิมพื้น/กรอบ/ปุ่มฟ้าอมเขียวทั้งกล่อง)
-                      border: `1px solid ${touched && !jobs.length ? C.red : C.line}`, borderRadius: "10px",
-                      bgcolor: C.white,
-                      transition: "border-color .12s, box-shadow .12s, background-color .12s",
-                      "&:hover": { borderColor: alpha(OT_ACTION, 0.5), boxShadow: `0 4px 14px ${alpha(OT_ACTION, 0.1)}` },
-                      "&:hover .pick-cta": { bgcolor: C.blueTint },
-                    }}>
-                    <Stack alignItems="center" justifyContent="center" sx={{ width: 64, flexShrink: 0, py: 1, bgcolor: C.surface, color: TEXT_SUB, borderRight: `1px solid ${C.fill}` }}>
-                      <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.semi, lineHeight: 1.2 }}>{DAY_SHORT[moment(it.date).day()]}</Typography>
-                      <Typography component="span" sx={{ fontSize: FS.display, fontWeight: FW.semi, lineHeight: 1.05, color: TEXT_MAIN }}>{moment(it.date).date()}</Typography>
-                      <Typography component="span" sx={{ fontSize: FS.micro, fontWeight: FW.medium, lineHeight: 1.2 }}>{thaiDate(it.date).split(" ").slice(1).join(" ")}</Typography>
-                    </Stack>
-                    <Box sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1.1 }}>
-                      {jobs.length ? (
-                        /* 🎨 (25 พ.ย. 2569 ผู้ใช้: "เวลาเลือกหลายงานยังดูจัดวางแปลกๆ") ตาราง 3 คอลัมน์ — ป้ายประเภท | ชื่องาน | วันที่เท่าไรของงาน
-                           ป้ายกว้างเท่ากันทุกแถว ชื่องานเริ่มตรงกัน · แสดงครบทุกงาน (เกิน 5 งานค่อยย่อ) */
-                        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "auto minmax(0, 1fr)", sm: "auto minmax(0, 1fr) auto" }, columnGap: 1, rowGap: 0.6, alignItems: "center" }}>
-                          {jobs.slice(0, jobs.length > 5 ? 4 : 5).map((j) => (
-                            <Box key={j._id || jobLabel(j)} sx={{ display: "contents" }}>
-                              <Box sx={{ display: "flex" }}>{jobType(j) ? <JobTypeChip job={{ ...j, title: jobType(j) }} soft /> : null}</Box>
-                              <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN, minWidth: 0, gridColumn: jobType(j) ? "auto" : "1 / 3" }}>{jobMain(j)}</Typography>
-                              {/* ✅ งานหลายวัน = บอกว่าวันนี้คือวันที่เท่าไรของงาน (ไม่นับรวมวันอื่น) */}
-                              <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.xs, color: TEXT_SUB, textAlign: "right" }}>
-                                {dayOfJobText(j, it.date) ? dayOfJobText(j, it.date).replace(" ของงาน", "") : "งาน 1 วัน"}
-                              </Typography>
-                            </Box>
-                          ))}
-                          {jobs.length > 5 && <Typography sx={{ gridColumn: "1 / -1", fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi }}>+ อีก {jobs.length - 4} งาน — กด “เปลี่ยน / เพิ่มงาน” เพื่อดูทั้งหมด</Typography>}
-                        </Box>
-                      ) : (
-                        <>
-                          <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: touched ? C.red : TEXT_MAIN }}>ยังไม่ได้เลือกงาน</Typography>
-                          <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>เลือกวันและงานจากปฏิทิน</Typography>
-                        </>
-                      )}
-                    </Box>
-                    <Stack justifyContent="center" sx={{ pr: 1.25, pl: 0.5, flexShrink: 0 }}>
-                      <Box className="pick-cta" component="span" sx={{
-                        display: "inline-flex", alignItems: "center", gap: 0.6, px: { xs: 1, sm: 1.4 }, height: 36, borderRadius: 2, fontSize: FS.base, fontWeight: FW.bold, whiteSpace: "nowrap",
-                        transition: "background-color .12s, color .12s",
-                        ...(jobs.length
-                          ? { color: OT_ACTION, border: `1px solid ${C.blueLine}`, bgcolor: C.white }
-                          : { color: OT_ACTION, bgcolor: OT_ACTION_SOFT, border: `1px solid ${C.blueTint}` }),
-                      }}>
-                        <EditCalendar sx={{ fontSize: 19 }} />
-                        <Box component="span" sx={{ display: { xs: jobs.length ? "none" : "inline", sm: "inline" } }}>{jobs.length ? "เปลี่ยน / เพิ่มงาน" : "เลือกงาน"}</Box>
-                      </Box>
-                    </Stack>
-                  </ButtonBase>
-                  </Field>
-                  <Field label="เวลาเริ่ม" sx={{ gridColumn: { xs: "span 3", md: "span 3" } }}><TimeField label="เวลาเริ่ม" value={it.start} onChange={(v) => setItem(it.key, { start: v })} error={h === null} /></Field>
-                  <Field label="เวลาเลิก" sx={{ gridColumn: { xs: "span 3", md: "span 3" } }}><TimeField label="เวลาเลิก" value={it.end} onChange={(v) => setItem(it.key, { end: v })} error={h === null} /></Field>
-                  {/* = ชั่วโมง OT (ผลลัพธ์ อ่านอย่างเดียว) — หน้าตาเหมือนช่องกรอก วางต่อจากเวลาเลิก */}
-                  <Field label="ชั่วโมง OT" sx={{ gridColumn: { xs: "span 2", md: "span 2" } }}>
-                    <Box sx={{ height: 44, px: 1.5, display: "flex", alignItems: "center", borderRadius: "10px", border: `1px solid ${h === null ? C.red : C.line}`, bgcolor: C.surface }}>
-                      <Typography component="span" sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: h === null ? C.red : TEXT_MAIN, whiteSpace: "nowrap" }}>{h === null ? "เวลาไม่ถูก" : hoursText(h)}</Typography>
-                    </Box>
-                  </Field>
-                  <Field label="ประเภท OT" sx={{ gridColumn: { xs: "span 4", md: "span 4" } }}>
-                  <TextField select size="small" fullWidth value={it.type} onChange={(e) => setItem(it.key, { type: e.target.value, typeTouched: true })}
-                    inputProps={{ "aria-label": "ประเภท OT" }} sx={{ "& .MuiSelect-select": { color: TEXT_MAIN, fontWeight: FW.medium } }}>
-                    {OT_TYPES.map((t) => (
-                      <MenuItem key={t.value} value={t.value}>
-                        {t.label}{cfg?.multipliers?.[t.value] ? ` (×${cfg.multipliers[t.value]})` : ""}
-                      </MenuItem>
-                    ))}
-                  </TextField>
-                  </Field>
-                  {dups.length > 0 && (
-                    <Alert severity="error" sx={{ gridColumn: "1 / -1", py: 0.25, borderRadius: 2 }}
-                      action={<Button size="small" color="inherit" onClick={() => setPickerFor(it.key)} sx={{ textTransform: "none", fontWeight: FW.bold, whiteSpace: "nowrap" }}>เปลี่ยนงาน</Button>}>
-                      <b>เบิกงานซ้ำ:</b> {dups.map((d) => `${jobMain(d.job)} (${d.where})`).join(" · ")} — 1 งานเบิก OT ได้วันละ 1 รายการ
-                      {dups.some((d) => d.where.startsWith("อยู่ใน")) ? " · ลบรายการที่ซ้ำ หรือเปลี่ยนงาน/วันของรายการนี้" : " · เปลี่ยนงาน/วัน หรือแก้ในใบเดิม"}
-                    </Alert>
-                  )}
-                  {offJobs.length > 0 && (
-                    <Alert severity="warning" sx={{ gridColumn: "1 / -1", py: 0, borderRadius: 2 }}
-                      action={<Button size="small" onClick={() => setPickerFor(it.key)} sx={{ textTransform: "none", fontWeight: FW.bold, whiteSpace: "nowrap" }}>แก้วัน/งาน</Button>}>
-                      วันที่ {thaiDate(it.date)} ไม่อยู่ในช่วงของ {offJobs.length === 1 ? `งาน ${jobMain(offJobs[0])} (${jobRangeText(offJobs[0])})` : `${offJobs.length} งานที่เลือก`}
-                    </Alert>
-                  )}
-                  {/* ชนิดวัน/กติกา OT ของวันนั้น + เหตุที่ชั่วโมงไม่เท่าช่วงเวลา (พักเที่ยง/ข้ามเที่ยงคืน) */}
-                  <Box sx={{ gridColumn: "1 / -1", mt: -1.25 }}>
-                    <OtDayInfo compact date={it.date} cfg={cfg} holidays={holidays} note={hoursNote} />
-                  </Box>
-                  <Field label="รายละเอียดงานที่ทำ" hint="ไม่บังคับ" sx={{ gridColumn: "1 / -1" }}>
-                    <TextField size="small" fullWidth multiline minRows={2} value={it.task} onChange={(e) => setItem(it.key, { task: e.target.value })}
-                      inputProps={{ maxLength: 300, "aria-label": "รายละเอียดงานที่ทำ" }}
-                      placeholder="เช่น เดินสายสัญญาณชั้น 5 ต่อจากเวลางาน"
-                      helperText={crossesMidnight(it.start, it.end) ? "ข้ามเที่ยงคืน — นับต่อเนื่องถึงวันถัดไป" : undefined} />
-                  </Field>
-                  {/* บันทึกเข้างาน + หลักฐานของรายการนี้ */}
-                  <Box sx={{ gridColumn: "1 / -1", pt: 1.5, borderTop: `1px dashed ${BORDER_MAIN}`, display: "grid", gap: 1.5 }}>
-                    {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "แบบนี้ก็ดูรกไป มองยาก") แสดงบันทึกเข้างานเฉพาะวันที่มีบันทึก — ไม่มี = ไม่ต้องมีหัวข้อ+ข้อความว่างให้รก */}
-                    {(() => {
-                      const att = jobs.length ? (attByDay.get(it.date) || []).filter((e) => !e.eventId || jobs.some((j) => String(j._id) === String(e.eventId))) : [];
-                      if (!att.length) return null;
-                      return (
-                        <Box>
-                          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.sm, color: C.text, mb: 0.75 }}>บันทึกเข้างานวันนี้</Typography>
-                          <AttendanceDayStrip hasJobs onOpen={gallery.open} entries={att} />
-                        </Box>
-                      );
-                    })()}
-                    <ItemEvidence files={it.files || []} onChange={(files) => setItem(it.key, { files })}
-                      existing={attachments.filter((a) => a.itemRef && a.itemRef === it.key)} />
-                  </Box>
-                </Box>
+              <Box key={it.key} id={`ot-item-${it.key}`} sx={{ scrollMarginTop: 8 }}>
+                <OtFormItem item={it} hours={h} note={note} multipliers={cfg?.multipliers} dayKind={dayKind(it.date, holidays, cfg)}
+                  jobs={sortByType(jobs, jobType).map((j) => ({ key: j._id || jobLabel(j), type: jobType(j), name: jobMain(j) }))}
+                  missing={touched && !filled.length} removable={items.length > 1}
+                  problem={dups.length ? `เบิกงานซ้ำ: ${dups.map((x) => `${jobMain(x.job)} (${x.where})`).join(" · ")} — 1 งานเบิกได้วันละ 1 รายการ` : ""}
+                  warnings={[...list, ...(offJobs.length ? [{ code: "offday", text: `${offJobs.map((j) => jobMain(j)).join(", ")} ไม่มีงานในวันนี้` }] : [])]}
+                  onFixType={fix ? () => fixType(it, fix.suggest) : undefined}
+                  existingFiles={attachments.filter((a) => a.itemRef && a.itemRef === it.key)}
+                  onEdit={() => setPickerFor(it.key)} onCopy={() => copyNextDay(it)} onChange={(patch) => setItem(it.key, patch)}
+                  onRemove={() => setItems((cur) => (cur.length > 1 ? cur.filter((x) => x.key !== it.key) : [blankItem(cfg)]))} />
               </Box>
             );
           })}
         </Stack>
-        {/* มือถือ: ปุ่มเพิ่มรายการอยู่แถบล่างแล้ว (กดได้ตลอด) — ไม่ซ้ำในเนื้อหา
-            🔁 (29 พ.ย. 2569 ผู้ใช้: "ทำไมหน้ามือถือไม่มีปุ่มกดเพิ่มรายการ" → "เอาแบบเดิม แค่แก้ชื่อปุ่ม") ปุ่มแถบล่างเขียนเต็ม "เพิ่มรายการ" ทุกจอ (เดิมมือถือ "เพิ่ม") */}
-        <Button fullWidth variant="outlined" startIcon={<Add />} onClick={addItem}
-          sx={{ display: { xs: "none", sm: "inline-flex" }, mt: 1.25, height: 44, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, borderStyle: "dashed", bgcolor: C.white, color: OT_ACTION, borderColor: C.lineStrong, "&:hover": { borderStyle: "dashed", borderColor: alpha(OT_ACTION, 0.5), bgcolor: OT_ACTION_SOFT } }}>
-          เพิ่มรายการที่ {items.length + 1}
-        </Button>
 
-        <Box sx={{ mt: 1.5, mb: 0.5, p: { xs: 1.5, sm: 2 }, bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, boxShadow: "0 1px 3px rgba(15,23,42,.06)" }}>
-          <Field label="เหตุผล / หมายเหตุของใบ" hint="ไม่บังคับ">
-            <TextField size="small" fullWidth value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2}
-              inputProps={{ maxLength: 1000, "aria-label": "เหตุผล / หมายเหตุ" }} placeholder="เช่น ลูกค้าขอให้เข้างานนอกเวลาเพื่อไม่กระทบการเปิดร้าน" />
-          </Field>
-        </Box>
+        {note || showNote ? (
+          <TextField size="small" fullWidth value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={1} autoFocus={showNote && !note} onBlur={() => setShowNote(false)}
+            inputProps={{ maxLength: 1000, "aria-label": "หมายเหตุของใบ" }} placeholder="หมายเหตุรวมทั้งใบ เช่น ลูกค้าขอให้เข้างานนอกเวลา" sx={{ mt: 1.25, mb: 0.5 }} />
+        ) : (
+          <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 0.75, mb: 0.25 }}>
+            <Button size="small" startIcon={<Add />} onClick={() => setShowNote(true)} sx={{ textTransform: "none", fontWeight: FW.medium, color: TEXT_SUB }}>หมายเหตุรวมทั้งใบ</Button>
+            {isMobile && filled.length > 0 && <Typography sx={{ pr: 0.5, fontSize: FS.xs, color: C.faint }}>กดค้างที่รายการ = คัดลอก / ลบ</Typography>}
+          </Stack>
+        )}
         {looseFiles.length > 0 && (
           <Box sx={{ mt: 1.5, p: 1.5, bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, boxShadow: "0 1px 3px rgba(15,23,42,.06)" }}>
             <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: TEXT_MAIN, mb: 1 }}>หลักฐานเดิมของใบ <Box component="span" sx={{ fontWeight: FW.medium, fontSize: FS.xs, color: TEXT_SUB }}>· แนบไว้รวมทั้งใบ (ไม่ระบุรายการ)</Box></Typography>
@@ -599,6 +489,26 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
           </Box>
         )}
         {gallery.dialog}
+        {/* กันพลาด — ระบบพบจุดที่ควรดู ถามอีกครั้งก่อนส่ง (ส่งตามเดิมได้ เผื่อมีเหตุผล) */}
+        <Dialog open={askSend} onClose={() => setAskSend(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
+          <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>ตรวจอีกครั้งก่อนส่ง</DialogTitle>
+          <DialogContent>
+            <Stack gap={1.25}>
+              {warnItems.slice(0, 5).map(({ it, i, list }) => (
+                <Box key={it.key}>
+                  <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>รายการที่ {i + 1} · {DAY_SHORT[moment(it.date).day()]} {thaiDate(it.date)} · {it.start}–{it.end}</Typography>
+                  <OtFindings items={list} sx={{ mt: 0.25 }} />
+                </Box>
+              ))}
+              {warnItems.length > 5 && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>และอีก {warnItems.length - 5} รายการ</Typography>}
+            </Stack>
+          </DialogContent>
+          <DialogActions sx={{ px: 3, pb: 2 }}>
+            <Button onClick={() => submit(true)} disabled={saving} sx={{ textTransform: "none", color: TEXT_SUB, fontWeight: FW.semi }}>ถูกต้องแล้ว ส่งเลย</Button>
+            <Button variant="contained" disableElevation onClick={() => { setAskSend(false); setScrollToKey(warnItems[0]?.it.key || null); }}
+              sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, bgcolor: OT_ACTION, "&:hover": { bgcolor: OT_ACTION_DARK } }}>กลับไปแก้</Button>
+          </DialogActions>
+        </Dialog>
         <Dialog open={confirmClear} onClose={() => setConfirmClear(false)} maxWidth="xs" fullWidth PaperProps={{ sx: { borderRadius: 3 } }}>
           <DialogTitle sx={{ fontWeight: FW.bold, pb: 0.5 }}>ล้างฉบับร่าง OT?</DialogTitle>
           <DialogContent>
@@ -622,12 +532,12 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         ) : (
           <Box sx={{ flex: "1 0 auto", minWidth: 56 }}>
             <Typography noWrap sx={{ fontWeight: FW.bold, lineHeight: 1.2, fontSize: FS.lg, color: TEXT_MAIN }}>{hoursText(totalHours)}</Typography>
-            <Typography noWrap sx={{ color: TEXT_SUB, fontSize: FS.xs }}>{items.length} รายการ</Typography>
+            <Typography noWrap sx={{ color: TEXT_SUB, fontSize: FS.xs }}>{filled.length ? `${filled.length} รายการ` : "ยังไม่มีรายการ"}</Typography>
           </Box>
         )}
         {/* เพิ่มรายการ — อยู่แถบล่างให้กดได้ตลอด ไม่ต้องเลื่อนลงไปหาปุ่มท้ายรายการ */}
-        <Button variant="outlined" onClick={addItem} disabled={saving} startIcon={<Add />} aria-label={`เพิ่มรายการที่ ${items.length + 1}`}
-          sx={{ height: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, whiteSpace: "nowrap", color: OT_ACTION, borderColor: C.blueLine, bgcolor: OT_ACTION_SOFT, minWidth: 0, px: { xs: 1.25, sm: 1.75 },
+        <Button variant="outlined" onClick={addItem} disabled={saving} startIcon={<Add />} aria-label="เพิ่มรายการ OT"
+          sx={{ height: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, whiteSpace: "nowrap", color: OT_ACTION, borderColor: C.lineStrong, bgcolor: C.white, minWidth: 0, px: { xs: 1.25, sm: 1.75 },
             "&:hover": { borderColor: alpha(OT_ACTION, 0.5), bgcolor: C.blueTint },
             "& .MuiButton-startIcon": { mr: 0.5 } }}>
           เพิ่มรายการ
@@ -644,7 +554,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
             ยกเลิก
           </Button>
         )}
-        <Button variant="contained" onClick={submit} disabled={saving}
+        <Button variant="contained" onClick={() => submit()} disabled={saving}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : editing && !resubmit ? <Save /> : <Send />}
           sx={{ height: 40, flexBasis: { xs: basketMode ? "100%" : "auto", sm: "auto" }, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: OT_ACTION, backgroundImage: "none", "&:hover": { bgcolor: OT_ACTION_DARK, boxShadow: "none" } }}>
           {saving ? "กำลังบันทึก..." : resubmit ? "ส่งใหม่" : editing ? "บันทึก" : "ส่งขออนุมัติ"}
@@ -653,13 +563,13 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
 
       {/* ปฏิทินย่อ — เลือกวัน + งานของรายการที่กด */}
       {(() => {
-        const cur = items.find((x) => x.key === pickerFor);
+        const cur = items.find((x) => x.key === pickerFor) || (newItem?.key === pickerFor ? newItem : null);
         return (
-          <OtJobPicker open={Boolean(cur)} date={cur?.date} jobs={cur ? jobsOf(cur) : []} cfg={cfg} holidays={holidays}
+          <OtJobPicker open={Boolean(cur)} date={cur?.date} start={cur && jobsOf(cur).length ? cur.start : undefined} end={cur?.end} type={cur?.type} personId={who0?.userId} jobs={cur ? jobsOf(cur) : []} cfg={cfg} holidays={holidays}
             markedDates={items.filter((x) => x.key !== pickerFor).map((x) => x.date)}
             blocked={usedBy(pickerFor)}
-            onClose={() => setPickerFor(null)}
-            onPick={({ date, jobs }) => { if (cur) setItem(cur.key, { date, jobs }); setPickerFor(null); }} />
+            onClose={closePicker}
+            onPick={applyPick} />
         );
       })()}
     </Dialog>

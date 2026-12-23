@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import { workValueNet, vatLabel } from "@/shared/utils/workValue";
 import { saveAs } from "file-saver";
 // ✅ ของกลางชุดเดียวกับหน้าจอ — ยอดในไฟล์ต้องตรงกับที่เห็นบนจอเสมอ
+import { sumContractValue, valueRowsOnce } from "@/shared/utils/contractBundle";
 import { contractBillingSummary, roundBillingStatus, baht as bahtText } from "@/shared/utils/billing";
 import { JOB_DOC_TYPES, roundDocs } from "@/shared/utils/jobDocTypes";
 // ✅ ป้ายแผนกชุดเดียวกับหน้าจอ — ไฟล์ที่ส่งออกต้องเรียกชื่อแผนกเหมือนที่คนกรอกเห็นบนจอเป๊ะๆ
@@ -136,7 +137,8 @@ export async function exportContractsToExcel({
     { key: "estimatedDaysPerVisit", header: "วันเข้างาน/ครั้ง", width: 20, group: "ระยะเวลา", align: "center" },
     { key: "perYear", header: "เข้าปีละ (ครั้ง)", width: 14, group: "ระยะเวลา", align: "center" },
     { key: "visitCount", header: "จำนวนครั้ง", width: 11, group: "ระยะเวลา", align: "center" },
-    { key: "jobValue", header: "มูลค่างานรวม (฿)", width: 15, group: "มูลค่า", align: "right", numFmt: MONEY_FMT },
+    { key: "jobValue", header: "มูลค่างาน ก่อน VAT (฿)", width: 15, group: "มูลค่า", align: "right", numFmt: MONEY_FMT },
+    { key: "jobValueVat", header: "มูลค่างาน รวม VAT (฿)", width: 15, group: "มูลค่า", align: "right", numFmt: MONEY_FMT },
     // ✅ (4 พ.ย. 2569 ผู้ใช้: "หน้าภาพรวมงานด้วยให้แก้ไขให้สอดคล้อง และข้อมูลครบถ้วน สมบูรณ์") ผลรวม "มูลค่างานครั้งนี้" ที่ใส่ไว้ (นับครั้งละ 1 ค่า)
     // 🔁 (17 พ.ย. 2569) มูลค่าครั้งนี้ของงาน (1 ค่าต่อครั้ง · แอดมิน/ผู้รับผิดชอบลง) รวมทุกครั้งของสัญญา — ไม่ใช่ยอดที่ช่างลงรายคน
     { key: "workValueSum", header: "มูลค่าครั้งนี้รวมทุกครั้ง ก่อน VAT (฿)", width: 17, group: "มูลค่า", align: "right", numFmt: MONEY_FMT },
@@ -160,9 +162,11 @@ export async function exportContractsToExcel({
     // (บัญชี/ผู้บริหาร) ทำงานกับไฟล์ Excel เป็นหลัก ไม่ได้เปิดหน้าจอนั่งไล่ดูทีละแถว
     // ⚠️ 3 ช่องยอดเป็นตัวเลขจริง ไม่ใช่ข้อความ — ต้องเอาไป sum/pivot ต่อในไฟล์ได้
     { key: "billingStatus", header: "สถานะวางบิล", width: 18, group: "วางบิล / รับเงิน", align: "center" },
-    { key: "billingInvoiced", header: "ยอดวางบิล (฿)", width: 15, group: "วางบิล / รับเงิน", align: "right", numFmt: MONEY_FMT },
-    { key: "billingPaid", header: "รับเงินแล้ว (฿)", width: 15, group: "วางบิล / รับเงิน", align: "right", numFmt: MONEY_FMT },
-    { key: "billingOutstanding", header: "ค้างรับ (฿)", width: 15, group: "วางบิล / รับเงิน", align: "right", numFmt: MONEY_FMT },
+    // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ให้มีช่องบอก ยอดรวม vat และ ไม่รวม vat ในรายงาน") ทุกยอดมีคู่ ก่อน VAT / รวม VAT
+    ...[["billingInvoiced", "ยอดวางบิล"], ["billingPaid", "รับเงินแล้ว"], ["billingOutstanding", "ค้างรับ"]].flatMap(([key, label]) => [
+      { key, header: `${label} ก่อน VAT (฿)`, width: 15, group: "วางบิล / รับเงิน", align: "right", numFmt: MONEY_FMT },
+      { key: `${key}Vat`, header: `${label} รวม VAT (฿)`, width: 15, group: "วางบิล / รับเงิน", align: "right", numFmt: MONEY_FMT },
+    ]),
     // ✅ จำนวนไฟล์เอกสารแยกตามชนิด รวมทุกครั้งของแถวนั้น — บนจอเห็นเป็นไอคอนรายครั้ง (ดูง่ายเวลาไล่
     // ทีละงาน) แต่ในไฟล์ต้องเป็น "ตัวเลขต่อคอลัมน์" ถึงจะใช้งานแบบ Excel ได้จริง คือกรอง/เรียง/pivot
     // เพื่อตอบคำถามอย่าง "งานไหนบ้างที่ยังไม่มีใบส่งมอบงาน" ซึ่งเป็นเหตุผลหลักที่คนส่งออกไฟล์นี้
@@ -213,9 +217,10 @@ export async function exportContractsToExcel({
     departmentTag: "departmentTag", contractNo: "doc", quotationNo: "doc", docNo: "doc", jobNo: "doc",
     company: "customer", site: "customer", system: "work", title: "work",
     contractStart: "period", contractEnd: "period", durationYears: "period", intervalMonths: "period", estimatedDaysPerVisit: "period", perYear: "period", visitCount: "period",
-    jobValue: "jobValue", workValueSum: "jobValue", commission: "commission", commissionPct: "commission",
+    jobValue: "jobValue", jobValueVat: "jobValue", workValueSum: "jobValue", commission: "commission", commissionPct: "commission",
     contractStatus: "statusProgress", renewedTo: "statusProgress", statusNote: "statusProgress", missingFields: "statusProgress", progress: "statusProgress",
     billingStatus: "statusProgress", billingInvoiced: "statusProgress", billingPaid: "statusProgress", billingOutstanding: "statusProgress",
+    billingInvoicedVat: "statusProgress", billingPaidVat: "statusProgress", billingOutstandingVat: "statusProgress",
     responsiblePerson: "responsiblePerson", contactName: "customer", contactTel: "customer",
     teamMembers: "visits", remark: "remark",
   };
@@ -287,6 +292,8 @@ export async function exportContractsToExcel({
   headerRow.height = 30;
 
   // ── แถวข้อมูล ────────────────────────────────────────────────────────────
+  // สัญญาหลายระบบ = มูลค่าอยู่แถวแรกแถวเดียว (แถวรวมท้ายตารางไม่นับซ้ำ)
+  const rowValues = valueRowsOnce(rows);
   rows.forEach((c, rIdx) => {
     const st = contractStatusInfo(c);
     const life = lifeOf ? lifeOf(c) : null;
@@ -311,7 +318,8 @@ export async function exportContractsToExcel({
       estimatedDaysPerVisit: c.estimatedDaysPerVisit ?? "",
       perYear: visitsPerYear(c.intervalMonths) ?? "",
       visitCount: c.visitCount ?? "",
-      jobValue: c.jobValue ?? "",
+      jobValue: rowValues[rIdx]?.net ?? "",
+      jobValueVat: rowValues[rIdx]?.gross ?? "",
       commission: c.commission ?? "",
       // ⚠️ เก็บเป็นสัดส่วน (0.1) ไม่ใช่ 10 — numFmt "0.00%" ของ Excel คูณ 100 ให้เองตอนแสดงผล
       // ถ้าใส่ 10 ไปตรงๆ จะกลายเป็น 1000% · เว้นว่างเมื่อคำนวณไม่ได้ ไม่ใส่ 0 (0% กับ "ไม่รู้มูลค่างาน"
@@ -338,14 +346,15 @@ export async function exportContractsToExcel({
       ])),
       ...(() => {
         const bs = contractBillingSummary(c.visits || []);
-        if (!bs) return { billingStatus: "", billingInvoiced: "", billingPaid: "", billingOutstanding: "" };
+        if (!bs) return { billingStatus: "" };
+        const money = (v) => (bs.invoicedCount > 0 ? v : "");
         return {
           billingStatus: bs.state === "overdue" && bs.overdueDays > 0
             ? `เลยกำหนดชำระ ${bs.overdueDays} วัน`
             : `${bs.label} (${bs.invoicedCount}/${bs.totalCount} ครั้ง)`,
-          billingInvoiced: bs.invoicedCount > 0 ? bs.net : "",
-          billingPaid: bs.invoicedCount > 0 ? bs.paid : "",
-          billingOutstanding: bs.invoicedCount > 0 ? bs.outstanding : "",
+          billingInvoiced: money(bs.net), billingInvoicedVat: money(bs.gross),
+          billingPaid: money(bs.paid), billingPaidVat: money(bs.grossPaid),
+          billingOutstanding: money(bs.outstanding), billingOutstandingVat: money(bs.grossOutstanding),
         };
       })(),
       progress: progressLabel ? progressLabel(c) : "",
@@ -405,7 +414,7 @@ export async function exportContractsToExcel({
         if (bst.state !== "not_invoiced") {
           const num = bst.target?.billing?.invoiceNo ? " " + bst.target.billing.invoiceNo : "";
           lines.push(bst.outstanding > 0
-            ? `[บิล]${num} ${bst.label} · ค้าง ${bahtText(bst.outstanding)}`
+            ? `[บิล]${num} ${bst.label} · ค้าง ${bahtText(bst.outstanding)} (ก่อน VAT)`
             : `[บิล]${num} ${bst.label}`);
         }
 
@@ -493,11 +502,10 @@ export async function exportContractsToExcel({
     const lastDataRow = HEADER_ROW + rows.length;
     const totalRowIdx = lastDataRow + 1;
     const totalRow = ws.getRow(totalRowIdx);
-    const SUM_KEYS = ["jobValue", "commission", "billingInvoiced", "billingPaid", "billingOutstanding"];
+    const SUM_KEYS = ["jobValue", "jobValueVat", "commission", "billingInvoiced", "billingInvoicedVat", "billingPaid", "billingPaidVat", "billingOutstanding", "billingOutstandingVat"];
     const firstSumIdx = Math.min(...SUM_KEYS.map((k) => cols.findIndex((c) => c.key === k) + 1));
 
-    const filledCount = rows.filter((r) => r.jobValue !== null && r.jobValue !== undefined && r.jobValue !== "" && !Number.isNaN(Number(r.jobValue))).length;
-    const missingCount = rows.length - filledCount;
+    const { filledCount, missingCount } = sumContractValue(rows);
 
     // ป้ายกำกับ — merge ตั้งแต่คอลัมน์แรกจนถึงก่อนคอลัมน์ยอดแรกสุด ให้ยอดตกลงใต้คอลัมน์ของมันพอดี
     if (firstSumIdx > 1) ws.mergeCells(totalRowIdx, 1, totalRowIdx, firstSumIdx - 1);
@@ -550,20 +558,25 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
   ws.columns = [
-    { width: 34 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
+    { width: 34 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
   ];
 
   // ── รวบรวมตัวเลขทั้งหมดในรอบเดียว ──────────────────────────────────────
-  const blank = () => ({ count: 0, jobValue: 0, commission: 0, invoiced: 0, paid: 0, outstanding: 0 });
+  const once = valueRowsOnce(rows);
+  const valueOf = new Map(rows.map((r, i) => [r, once[i]]));
+  const blank = () => ({ count: 0, jobValue: 0, commission: 0, invoiced: 0, paid: 0, outstanding: 0, grossInvoiced: 0, grossPaid: 0, grossOutstanding: 0 });
   const add = (acc, r) => {
     const bs = contractBillingSummary(r.visits || []);
     acc.count += 1;
-    acc.jobValue += Number(r.jobValue) || 0;
+    acc.jobValue += valueOf.get(r)?.net || 0;
     acc.commission += Number(r.commission) || 0;
     if (bs && bs.invoicedCount > 0) {
       acc.invoiced += bs.net || 0;
       acc.paid += bs.paid || 0;
       acc.outstanding += bs.outstanding || 0;
+      acc.grossInvoiced += bs.gross || 0;
+      acc.grossPaid += bs.grossPaid || 0;
+      acc.grossOutstanding += bs.grossOutstanding || 0;
     }
     return acc;
   };
@@ -601,7 +614,7 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     const dy = durationYears ? durationYears(r) : null;
     const dyk = dy ? `สัญญา ${dy} ปี` : "— ยังไม่ระบุอายุสัญญา —";
     byDuration[dyk] = add(byDuration[dyk] || blank(), r);
-    if (!Number(r.jobValue)) noJobValue += 1;
+    if (valueOf.get(r) === null) noJobValue += 1;
     if (missingFields && missingFields(r)) incompleteRows += 1;
     const bs = contractBillingSummary(r.visits || []);
     if (bs?.state === "overdue") overdueBilling += 1;
@@ -632,7 +645,7 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     row += 1;
   };
   // หัวตารางย่อยของแต่ละหมวด — ชุดคอลัมน์เดียวกันหมดทุกหมวด อ่านซ้ำได้โดยไม่ต้องเรียนรู้ใหม่
-  const BREAKDOWN_HEAD = ["", "จำนวนงาน", "มูลค่างาน (฿)", "วางบิลแล้ว (฿)", "รับเงินแล้ว (฿)", "ค้างรับ (฿)"];
+  const BREAKDOWN_HEAD = ["", "จำนวนงาน", "มูลค่างาน ก่อน VAT (฿)", "วางบิลแล้ว ก่อน VAT (฿)", "รับเงินแล้ว ก่อน VAT (฿)", "ค้างรับ ก่อน VAT (฿)", "วางบิลแล้ว รวม VAT (฿)", "รับเงินแล้ว รวม VAT (฿)", "ค้างรับ รวม VAT (฿)"];
   const headRow = (firstLabel) => {
     BREAKDOWN_HEAD.forEach((h, i) => {
       const cell = ws.getCell(row, i + 1);
@@ -642,11 +655,11 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
       cell.alignment = { vertical: "middle", horizontal: i === 0 ? "left" : "center", wrapText: true };
       cell.border = thinBorder;
     });
-    ws.getRow(row).height = 22;
+    ws.getRow(row).height = 32; // หัวคอลัมน์ 2 บรรทัด (ก่อน VAT / รวม VAT)
     row += 1;
   };
   const dataRow = (label, v, { bold = false, labelColor = null, zebra = false } = {}) => {
-    const cells = [label, v.count, v.jobValue, v.invoiced, v.paid, v.outstanding];
+    const cells = [label, v.count, v.jobValue, v.invoiced, v.paid, v.outstanding, v.grossInvoiced, v.grossPaid, v.grossOutstanding];
     cells.forEach((val, i) => {
       const cell = ws.getCell(row, i + 1);
       cell.value = val;
@@ -678,10 +691,10 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
   // ⚠️ ป้ายกำกับอยู่แถวบน ตัวเลขอยู่แถวล่าง — อ่านเป็นคู่จากซ้ายไปขวา ไม่ใช่ตารางที่ต้องไล่หัวคอลัมน์
   const KPI = [
     ["จำนวนงานทั้งหมด", rows.length, null, C.titleText],
-    ["มูลค่างานรวม", total.jobValue, MONEY_FMT, C.titleText],
-    ["วางบิลแล้ว", total.invoiced, MONEY_FMT, C.visitDone],
-    ["รับเงินแล้ว", total.paid, MONEY_FMT, C.active],
-    ["ค้างรับ", total.outstanding, MONEY_FMT, total.outstanding > 0 ? C.expired : C.muted],
+    ["มูลค่างานรวม (ก่อน VAT)", total.jobValue, MONEY_FMT, C.titleText],
+    ["วางบิลแล้ว (ก่อน VAT)", total.invoiced, MONEY_FMT, C.visitDone],
+    ["รับเงินแล้ว (ก่อน VAT)", total.paid, MONEY_FMT, C.active],
+    ["ค้างรับ (ก่อน VAT)", total.outstanding, MONEY_FMT, total.outstanding > 0 ? C.expired : C.muted],
   ];
   KPI.forEach(([label], i) => {
     const cell = ws.getCell(row, i + 1);
@@ -763,7 +776,7 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     ["ข้อมูลสัญญายังไม่ครบ", incompleteRows, "รายการ", incompleteRows > 0 ? C.nearExpiry : C.muted],
     ["ยังไม่ได้กรอกมูลค่างาน", noJobValue, "รายการ", noJobValue > 0 ? C.nearExpiry : C.muted],
     ["วางบิลแล้วเลยกำหนดชำระ", overdueBilling, "รายการ", overdueBilling > 0 ? C.expired : C.muted],
-    ["ยอดค้างรับรวม", total.outstanding, "฿", total.outstanding > 0 ? C.expired : C.muted],
+    ["ยอดค้างรับรวม (ก่อน VAT)", total.outstanding, "฿", total.outstanding > 0 ? C.expired : C.muted],
   ];
   alerts.forEach(([label, value, unit, color], i) => {
     const l = ws.getCell(row, 1);

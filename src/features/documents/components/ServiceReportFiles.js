@@ -15,12 +15,12 @@ import {
   Box, Stack, Typography,
   IconButton, Tooltip,
   Divider, LinearProgress, Pagination,
-  Menu, MenuItem, ListItemIcon, ListItemText, Avatar,
+  Menu, MenuItem, ListItemIcon, ListItemText, 
 } from "@mui/material";
 import { DownloadRounded as Download, VisibilityRounded as Visibility, FolderOpenRounded as FolderOpen, OpenInNewRounded as OpenInNew, RefreshRounded as Refresh, MoreVertRounded as MoreVert, PrintRounded as Print, ShareRounded as Share } from "@mui/icons-material";
 import SelectField from "@/shared/ui/SelectField";
 import { FilterArea } from "@/shared/ui/MobileFilterSheet";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import { Kpi, KpiRow, FilterBar, Panel, EmptyState, INK, INK_2, MUTED, LINE, SURFACE, ICON_BTN_SX } from "@/shared/ui/PageKit";
 import { formatThai } from "@/shared/utils/thaiDate";
 
@@ -230,12 +230,10 @@ const ServiceReportFiles = () => {
       </KpiRow>
 
       <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาชื่อไฟล์ / บริษัท / โครงการ / เลขที่เอกสาร">
-        <Box sx={{ width: { xs: "100%", sm: 190 } }}>
-          <SelectField fullWidth value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)}>
-            <option value="all">ทีม/ช่าง: ทุกคน</option>
-            {teamOptions.map((t) => <option key={t} value={t}>{t}</option>)}
-          </SelectField>
-        </Box>
+        <SelectField people label="ทีม / ช่าง" value={teamFilter} onChange={(e) => setTeamFilter(e.target.value)}>
+          <option value="all">ทุกคน</option>
+          {teamOptions.map((t) => <option key={t} value={t}>{t}</option>)}
+        </SelectField>
         <Tooltip title="รีเฟรช">
           <IconButton onClick={fetchData} sx={{ ...ICON_BTN_SX, flexShrink: 0, display: { xs: "none", sm: "inline-flex" } }}><Refresh sx={{ fontSize: 20 }} /></IconButton>
         </Tooltip>
@@ -252,7 +250,7 @@ const ServiceReportFiles = () => {
             <Panel key={grp.teamName}>
               {/* หัวกลุ่ม: ช่าง/ทีม + จำนวนไฟล์ */}
               <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>
-                <Avatar sx={{ width: 28, height: 28, fontSize: FS.sm, fontWeight: FW.bold, bgcolor: personColor(grp.teamName) }}>{personInitial(grp.teamName)}</Avatar>
+                <UserAvatar name={grp.teamName} size={28} />
                 <Typography noWrap sx={{ flex: 1, minWidth: 0, fontWeight: FW.bold, fontSize: FS.md, color: INK }}>{grp.teamName}</Typography>
                 <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: MUTED }}>{grp.files.length} ไฟล์</Typography>
               </Stack>

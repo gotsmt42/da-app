@@ -97,18 +97,19 @@ export default function useFormDraft({ key, enabled, data, restore }) {
  * แถบบอกว่ากู้คืนข้อมูลที่กรอกค้างไว้ + ปุ่มล้างทิ้ง
  * ✅ (25 พ.ย. 2569 ผู้ใช้: "ถ้ามีล้างทิ้งให้มีคอนเฟิร์มก่อนทุกตัว") — กด "ล้างทิ้ง" แล้วถามก่อนเสมอ (กันกดผิด ข้อมูลหาย)
  */
-export function DraftBanner({ draft, sx }) {
+/** @param quiet บรรทัดเล็กสีเทา ไม่มีกล่อง — ฟอร์มที่เนื้อหาเป็นการ์ดอยู่แล้ว (OT) */
+export function DraftBanner({ draft, sx, quiet = false }) {
   const [ask, setAsk] = useState(false);
   if (!draft?.restoredAt) return null;
   return (
-    <Box sx={{ mb: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, ...sx }}>
-      <Stack direction="row" alignItems="center" spacing={1}>
-        <History sx={{ fontSize: 18, color: C.blueDark }} />
-        <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.semi, color: C.blueDark }}>
-          กู้คืนข้อมูลที่กรอกค้างไว้{draft.restoredCount ? ` ${draft.restoredCount} ช่อง` : ""} ({draftAgoText(draft.restoredAt)})
+    <Box sx={quiet ? { mb: 0.75, px: 0.5, ...sx } : { mb: 1.5, px: 1.5, py: 1, borderRadius: 2, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, ...sx }}>
+      <Stack direction="row" alignItems="center" spacing={quiet ? 0.75 : 1}>
+        <History sx={{ fontSize: quiet ? 16 : 18, color: quiet ? C.muted : C.blueDark }} />
+        <Typography sx={{ flex: 1, fontSize: quiet ? FS.sm : FS.base, fontWeight: quiet ? FW.regular : FW.semi, color: quiet ? C.muted : C.blueDark }}>
+          กู้คืนข้อมูลที่กรอกค้างไว้{!quiet && draft.restoredCount ? ` ${draft.restoredCount} ช่อง` : ""} ({draftAgoText(draft.restoredAt)})
         </Typography>
-        <Button size="small" variant="outlined" onClick={() => setAsk(true)}
-          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.blueDark, borderColor: C.blueLine, bgcolor: C.white, py: 0.2 }}>
+        <Button size="small" variant={quiet ? "text" : "outlined"} onClick={() => setAsk(true)}
+          sx={quiet ? { textTransform: "none", fontWeight: FW.medium, color: C.muted, minHeight: 0, py: 0.2 } : { textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.blueDark, borderColor: C.blueLine, bgcolor: C.white, py: 0.2 }}>
           ล้างทิ้ง
         </Button>
       </Stack>

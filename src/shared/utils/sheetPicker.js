@@ -9,7 +9,8 @@
  */
 import { FS, FW, C } from "@/shared/theme";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
-import { personKeywords } from "@/shared/utils/personDirectory";
+import { personKeywords, personPhoto } from "@/shared/utils/personDirectory";
+import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { isTouchUi, tapToType } from "@/shared/utils/tapToType";
 
 const CSS = `
@@ -121,6 +122,17 @@ export const SORTER = {
     if (la !== lb) return la ? -1 : 1;
     return COLLATOR.compare(a, b);
   },
+};
+
+/** วงกลมรูปคน (HTML) — รูปโปรไฟล์จริงทับอักษรย่อสีประจำตัว · ไม่มีรูป/รูปเสีย = เหลืออักษรย่อ
+ *  (23 ธ.ค. 2569 ผู้ใช้: "การที่จะเลือกคน ให้เอารูป user จริงมาใส่") ไม่ส่ง url = หาจากสมุดรายชื่อกลางด้วยรหัส/ชื่อ */
+export const personFaceHtml = (name, { url, id, size = 36 } = {}) => {
+  const src = /^https?:\/\//i.test(String(url || "")) ? url : personPhoto(name, id);
+  const box = `width:${size}px;height:${size}px;border-radius:50%`;
+  const letter = `<span style="${box};flex-shrink:0;display:inline-flex;align-items:center;justify-content:center;font-size:${Math.round(size * 0.42)}px;font-weight:${FW.bold};color:${C.white};background:${personColor(name)}">${escapeHtml(personInitial(name))}</span>`;
+  return src
+    ? `<span aria-hidden="true" style="position:relative;flex-shrink:0;width:${size}px;height:${size}px">${letter}<img src="${escapeHtml(src)}" alt="" onerror="this.remove()" style="${box};position:absolute;inset:0;object-fit:cover;background:${C.white}"></span>`
+    : letter;
 };
 
 const SEARCH_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M10 18a8 8 0 1 1 5.3-14A8 8 0 0 1 10 18Zm0-2a6 6 0 1 0 0-12 6 6 0 0 0 0 12Zm7.6.2 4.1 4.1-1.4 1.4-4.1-4.1 1.4-1.4Z"/></svg>';

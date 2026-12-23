@@ -13,6 +13,7 @@ import { buildDocx, para, run, table, image, field, mm } from "@/shared/utils/do
 import { buildContractBlocks, isDraftDoc, signPlaceOf } from "./contractDocPdf";
 import { scopeTexts, planLegend, splitService, marksOf, visitsOf } from "./scopeOfWorkPdf";
 import { TERM_FIELDS } from "./termOptions";
+import { FIXED_ANNEXES, annexText, readAnnexes } from "./contractAnnexes";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const str = (v) => String(v ?? "").trim();
@@ -417,6 +418,7 @@ export const contractToExcel = async (f) => {
       ["เลขที่สัญญา", f.contractNo], ["ระบบ", f.systemName], ["วันที่ทำสัญญา", date(f.signDate)], ["สถานที่ทำสัญญา", signPlaceOf(f)],
       ["อายุสัญญา", f.durationText], ["เริ่มสัญญา", date(f.startDate)], ["สิ้นสุดสัญญา", date(f.endDate)],
       ["เข้าบำรุงรักษา (ครั้งต่อปี)", f.visitsPerYear], ["ใบเสนอราคาเลขที่", f.quotationNo], ["ใบเสนอราคาลงวันที่", date(f.quotationDate)],
+      ...readAnnexes(f.annexes).map((a, i) => [`ภาคผนวก ${FIXED_ANNEXES + 1 + i}`, annexText(a)]),
     ]],
     ["โครงการ / ผู้ว่าจ้าง", [
       ["โครงการ", f.projectName], ["ที่ตั้งโครงการ", f.projectAddress],

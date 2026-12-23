@@ -11,8 +11,6 @@ import { C, FS, FW } from "@/shared/theme";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { renewalCandidates } from "@/shared/utils/contractOverdue";
 
-/** โครงการเดียวกัน + บริษัทหรือระบบเดียวกัน = น่าจะใช่ */
-export const LIKELY_SCORE = 6;
 const period = (c) => [c.contractStart, c.contractEnd].filter(Boolean).map((d) => formatThai(d, "D MMM YY")).join(" – ") || "ยังไม่ระบุช่วงสัญญา";
 const nameOf = (c) => c.site || c.company || "ไม่ระบุโครงการ";
 
@@ -22,7 +20,7 @@ export default function LinkRenewalDialog({ contract, contracts, onClose, onLink
   const [busy, setBusy] = useState(false);
   const all = useMemo(() => (contract ? renewalCandidates(contract, contracts) : []), [contract, contracts]);
   // ฉบับที่น่าจะใช่ = เลือกไว้ให้เลย (ตรวจแล้วกด "ผูกสัญญา" ได้ทันที)
-  const [pick, setPick] = useState(() => (all[0]?.score >= LIKELY_SCORE ? all[0].c.key : ""));
+  const [pick, setPick] = useState(() => (all[0]?.likely ? all[0].c.key : ""));
   const list = useMemo(() => {
     const t = q.trim().toLowerCase();
     if (!t) return all.filter((x) => x.score > 0).slice(0, 30);
@@ -60,7 +58,7 @@ export default function LinkRenewalDialog({ contract, contracts, onClose, onLink
           </Typography>
         ) : (
           <Stack gap={0.75}>
-            {list.map(({ c, score }) => {
+            {list.map(({ c, likely }) => {
               const on = pick === c.key;
               return (
                 <ButtonBase key={c.key} onClick={() => setPick(c.key)} aria-pressed={on}
@@ -70,7 +68,7 @@ export default function LinkRenewalDialog({ contract, contracts, onClose, onLink
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap">
                       <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink }}>{c.contractNo || "ยังไม่มีเลขที่สัญญา"}</Typography>
-                      {score >= LIKELY_SCORE && (
+                      {likely && (
                         <Box component="span" sx={{ px: 0.9, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.semi, lineHeight: "20px", color: C.greenDark, bgcolor: C.greenSoft }}>ใกล้เคียง</Box>
                       )}
                     </Stack>

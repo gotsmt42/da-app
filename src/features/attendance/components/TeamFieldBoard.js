@@ -19,7 +19,7 @@ import { ChevronRightRounded } from "@mui/icons-material";
 import AttendanceService from "@/shared/services/AttendanceService";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { can } from "@/shared/utils/roles";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import { resultOf } from "../attendanceMeta";
 import { AttendanceDetailDialog } from "./AttendanceList";
 
@@ -64,15 +64,13 @@ function statusOf(r, key) {
   return { color: res?.color || C.sub, label: res?.label || "ออกงานแล้ว", note };
 }
 
-function Row({ r, k, onOpen, pill = true, desk = false }) {
+function Row({ r, k, onOpen, pill = true, desk = false, flush = false }) {
   const s = statusOf(r, k);
   const job = [r.job?.title, r.job?.system].filter(Boolean).join(" · ") || (r.jobLabel || "งาน").split(" · ")[0];
   return (
     <ButtonBase onClick={() => onOpen(r, k)}
-      sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, px: 0.5, py: 0.85, borderRadius: 2, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
-      <Box sx={{ width: 30, height: 30, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: personColor(r.userName), color: C.white, fontSize: FS.sm, fontWeight: FW.bold }}>
-        {personInitial(r.userName)}
-      </Box>
+      sx={{ width: "100%", display: "flex", alignItems: "center", gap: flush ? 1.25 : 1, px: flush ? 0 : 0.5, py: 0.85, borderRadius: 2, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
+      <UserAvatar name={r.userName} userId={String(r.userId || "")} size={32} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{r.userName || "ช่าง"}</Typography>
         <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.4 }}>
@@ -90,7 +88,8 @@ function Row({ r, k, onOpen, pill = true, desk = false }) {
 }
 
 /** @param desk 🔁 (19 ธ.ค. 2569 ผู้ใช้: "แก้แค่ของหน้าจอคอมก่อน") หน้าแรกจอคอม — ป้ายไม่ซ้ำทุกแถว · ลืมออกงานบอกวันที่ · หัวไม่ขึ้น "0 คน" (มือถือคงเดิม) */
-export default function TeamFieldBoard({ userData, sx, desk = false }) {
+/** @param phone การ์ดบนหน้าแรกมือถือ — ขอบ/หัวข้อชุดเดียวกับการ์ดอื่น (MobileHome.css) · ไม่มี "ดูอีก N คน" ซ้ำกับ "ทั้งหมด" */
+export default function TeamFieldBoard({ userData, sx, desk = false, phone = false }) {
   const allowed = can(userData, "viewAllJobs") || can(userData, "approveJobs");
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -129,9 +128,9 @@ export default function TeamFieldBoard({ userData, sx, desk = false }) {
   return (
     // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ปรับหน้าแรกด้วย มันดูรก กินพื้นที่ไป") หัวบรรทัดเดียว (ไม่มีไอคอนวงกลม/คำอธิบาย)
     //    ตัวเลข 5 กล่องใหญ่ → ป้ายเล็กแถวเดียว เฉพาะสถานะที่มีจริง (กดกรองได้) · รายการแค่ 3 คน
-    <Box sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, px: 1.5, py: 1.25, ...sx }}>
+    <Box className={phone ? "mh-card" : undefined} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, px: phone ? 1.75 : 1.5, py: phone ? 1.5 : 1.25, ...sx }}>
       <Stack direction="row" alignItems="center" gap={1}>
-        <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>หน้างานวันนี้</Typography>
+        <Typography sx={{ fontSize: phone ? FS.lg : FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>หน้างานวันนี้</Typography>
         <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.muted }}>
           {/* 🔁 (19 ธ.ค. 2569) เดิมขึ้น "0 คน" ทั้งที่มีรายการลืมออกงานเต็ม — ดูขัดกัน */}
           {(() => {
@@ -156,15 +155,15 @@ export default function TeamFieldBoard({ userData, sx, desk = false }) {
                   sx={{ flexShrink: 0, gap: 0.6, height: 30, px: 1.1, borderRadius: 99, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, whiteSpace: "nowrap",
                     border: `1px solid ${on ? C.blue : C.line}`, bgcolor: on ? C.blueSoft : C.white, color: on ? C.blue : C.text }}>
                   {t.label}
-                  <Box component="span" sx={{ fontWeight: FW.bold, color: on ? C.blue : t.color, fontVariantNumeric: "tabular-nums" }}>{n}</Box>
+                  <Box component="span" sx={{ fontWeight: FW.bold, color: on ? C.blue : phone ? C.ink : t.color, fontVariantNumeric: "tabular-nums" }}>{n}</Box>
                 </ButtonBase>
               );
             })}
           </Stack>
           {list.length > 0 && (
             <Box sx={{ mt: 0.75 }}>
-              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} pill={mixed} desk={desk} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
-              {list.length > SHOW && (
+              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} pill={mixed} desk={desk} flush={phone} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
+              {list.length > SHOW && !phone && (
                 <ButtonBase component={Link} to="/attendance" sx={{ width: "100%", minHeight: 36, mt: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, "&:hover": { bgcolor: C.blueSoft } }}>
                   ดูอีก {list.length - SHOW} คน
                 </ButtonBase>

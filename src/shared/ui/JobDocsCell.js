@@ -57,58 +57,53 @@ export default function JobDocsCell({ event }) {
       </Box>
     );
   }
-  const done = JOB_DOC_TYPES.filter((t) => isDocComplete(event, t.key)).length;
-  const all = done === JOB_DOC_TYPES.length;
-  const qKey = resolveQuotationGroup(event);
-  const q = QUOTE[qKey];
-  const canQuote = can(userData, "viewFinance");
-  // 🔁 (14 ธ.ค. 2569 ผู้ใช้: "ปรับหน้านี้ให้มันดูลงตัว ใช้ง่าย และจัดวางให้ดูสวยงามขึ้น")
-  //    เดิมไล่ครบ 4 บรรทัดทุกแถว (แถวตารางสูง อ่านยาก) → บรรทัดเดียว "x/4" + แถบ 4 ช่อง (เขียว = ครบ · ส้ม = ต้องมียังไม่แนบ · เทา = ไม่มี/ยังไม่ตอบ)
-  //    แล้วแสดงเฉพาะ "ที่ยังขาด" + สถานะใบเสนอราคา (ที่ต้องกดติดตาม) — ที่ครบแล้วดูได้จากแถบ (ชี้ค้างเห็นชื่อ)
+  /**
+   * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "สีมันดูรก ดูงง สับสน" → "ให้เป็นช่องแบบเดิม แค่ปรับไม่ให้มันดูรก และให้ดูง่าย แยกสีให้ดูง่าย")
+   *    ช่องแบบเดิม (x/4 + แถบ 4 ช่อง + รายการ) แต่ 1 สี = 1 ความหมาย: เขียว = มีแล้ว · ส้ม = ต้องแนบ ยังขาด · เทา = ยังไม่แนบ (ไม่บังคับ)
+   *    • แถบเรียงตามสี (เขียว → ส้ม → เทา) อ่านเป็นแถบความคืบหน้า — เดิมสลับสีตามชนิดเอกสาร · เอกสารที่ระบุว่า "ไม่มี" นับเป็นเขียว (เดิมเทา ทั้งที่ขึ้น 4/4)
+   *    • สีอยู่ที่ไอคอน ชื่อเอกสารเป็นเทาเข้มเหมือนกันทุกบรรทัด (เดิมส้มทั้งบรรทัด + ดอกจัน)
+   */
   const rows = JOB_DOC_TYPES.map((t) => {
     const n = (event[t.field] || []).length;
     const ok = isDocComplete(event, t.key);
-    const notNeeded = ok && !n && event[`${t.key}Applicable`] === false;
     const required = isDocRequired(event, t.key);
-    return { t, n, ok, notNeeded, required, tone: notNeeded ? C.line : ok ? C.green : required ? C.amber : C.fill };
+    return { t, n, ok, required, notNeeded: ok && !n && event[`${t.key}Applicable`] === false, rank: ok ? 0 : required ? 1 : 2 };
   });
-  // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรกไป") เดิมไล่ทุกเอกสารที่ยังไม่แนบ (4 บรรทัดต่อแถว) → เฉพาะที่ต้องมีแต่ยังขาด + ใบเสนอราคาที่ต้องติดตาม
-  const shown = rows.filter((r) => (!r.ok && r.required) || (r.t.key === "quotation" && q));
+  const done = rows.filter((r) => r.ok).length;
+  const all = done === rows.length;
+  const qKey = resolveQuotationGroup(event);
+  const q = QUOTE[qKey];
+  const canQuote = can(userData, "viewFinance");
+  const stateText = (r) => (r.notNeeded ? "ไม่มี" : r.ok ? `แนบแล้ว${r.n ? ` ${r.n} ไฟล์` : ""}` : r.required ? "ต้องแนบ ยังขาด" : "ยังไม่แนบ (ไม่บังคับ)");
+  const detail = rows.map((r) => `${r.t.label}: ${stateText(r)}`).join("\n"); // ชี้ค้าง = ครบทั้ง 4 ชนิด
+  // บรรทัดรายการ: เฉพาะที่ยังขาด + ใบเสนอราคาที่ต้องติดตาม
+  const shown = rows.filter((r) => r.rank === 1 || (r.t.key === "quotation" && q));
   return (
     <Box onClick={(e) => e.stopPropagation()} sx={{ cursor: "default", minWidth: 0 }}>
-      <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: shown.length ? 0.5 : 0 }}>
-        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: all ? C.greenDark : C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-          {done}/{JOB_DOC_TYPES.length}
+      <Stack direction="row" alignItems="center" gap={1} title={detail} sx={{ width: "fit-content", mb: shown.length ? 0.5 : 0 }}>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: all ? C.greenDark : C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
+          {done}/{rows.length}
         </Typography>
         <Stack direction="row" gap="3px" aria-hidden>
-          {rows.map((r) => (
-            <Box key={r.t.key} title={`${r.t.label} — ${r.notNeeded ? "ไม่มี" : r.ok ? `ครบ${r.n ? ` (${r.n} ไฟล์)` : ""}` : r.required ? "ต้องมี ยังไม่แนบ" : "ยังไม่แนบ"}`}
-              sx={{ width: 16, height: 6, borderRadius: 99, bgcolor: r.tone, boxShadow: r.tone === C.fill ? `inset 0 0 0 1px ${C.line}` : "none" }} />
+          {[...rows].sort((a, b) => a.rank - b.rank).map((r) => (
+            <Box key={r.t.key} sx={{ width: 18, height: 6, borderRadius: 99, bgcolor: [C.green, C.amber, C.line][r.rank] }} />
           ))}
         </Stack>
-        {all && <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.greenDark }}>พร้อมปิดงาน</Typography>}
+        {all && <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.greenDark }}>ครบแล้ว</Typography>}
       </Stack>
-      <Stack spacing={0.25}>
-        {shown.map(({ t, n, ok, required }) => {
-          const Icon = ok ? CheckCircleRounded : RadioButtonUncheckedRounded;
-          const isQuote = t.key === "quotation";
+      <Stack gap={0.25}>
+        {shown.map((r) => {
+          const Icon = r.ok ? CheckCircleRounded : RadioButtonUncheckedRounded;
           return (
-            <Stack key={t.key} direction="row" spacing={0.5} alignItems="center" sx={{ minWidth: 0 }}>
-              <Icon sx={{ fontSize: 14, color: ok ? C.green : required ? C.amber : C.lineStrong, flexShrink: 0 }} />
-              <Typography noWrap sx={{ fontSize: FS.sm, color: ok ? C.sub : required ? C.amberDark : C.faint }}>
-                {t.label}{ok && n ? ` ${n}` : ""}{!ok && required ? " *" : ""}
-              </Typography>
-              {isQuote && q && (
-                <>
-                  {canQuote ? (
-                    // 🔁 (4 ธ.ค. 2569) ผลใบเสนอราคา = ลิงก์ข้อความ (เดิมคำ + ปุ่มแคปซูลสีทึบในทุกแถว)
-                    <Box component="button" type="button" onClick={() => setQuoteOpen(true)} title={`${q[2]}ใบเสนอราคา`}
-                      sx={{ p: 0, border: 0, bgcolor: "transparent", color: q[1], font: "inherit", fontSize: FS.sm, fontWeight: FW.medium, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, "&:hover": { textDecoration: "underline" } }}>
-                      · {q[0]} ›
-                    </Box>
-                  ) : <Typography noWrap sx={{ fontSize: FS.sm, color: q[1] }}>· {q[0]}</Typography>}
-                </>
-              )}
+            <Stack key={r.t.key} direction="row" gap={0.6} alignItems="center" title={stateText(r)} sx={{ minWidth: 0 }}>
+              <Icon sx={{ fontSize: 15, color: [C.green, C.amber, C.faint][r.rank], flexShrink: 0 }} />
+              <Typography noWrap sx={{ fontSize: FS.sm, color: C.sub }}>{r.t.label}</Typography>
+              {r.t.key === "quotation" && q && (canQuote ? (
+                <Box component="button" type="button" onClick={() => setQuoteOpen(true)} title={`${q[2]}ใบเสนอราคา`}
+                  sx={{ p: 0, border: 0, bgcolor: "transparent", color: q[1], font: "inherit", fontSize: FS.sm, fontWeight: FW.semi, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, "&:hover": { textDecoration: "underline" } }}>
+                  {q[0]} ›
+                </Box>
+              ) : <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: q[1] }}>{q[0]}</Typography>)}
             </Stack>
           );
         })}

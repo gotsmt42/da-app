@@ -28,9 +28,9 @@ const SIG_H = 38;
 const SIG_TOP = H_PAGE - 12 - SIG_H;
 const BODY_LIMIT = H_PAGE - 16;
 
-const INK = [15, 23, 42];
-const SUB = [100, 116, 139];
-const FAINT = [148, 163, 184];
+const INK = [0, 0, 0];
+const SUB = [51, 65, 85]; // เทาเข้มเท่าเอกสารอื่น (เดิมจางเกินเมื่อพิมพ์)
+const FAINT = [71, 85, 105];
 const RULE = [226, 232, 240];
 const ZEBRA = [241, 245, 249];
 const LINE = [148, 163, 184];

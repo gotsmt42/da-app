@@ -17,8 +17,9 @@ import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { Box, Stack, Typography, Button, ButtonBase } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { AddRounded as Add, ChevronRightRounded as ChevronRight, EngineeringRounded, Groups2Rounded, EventRounded } from "@mui/icons-material";
+import { AddRounded as Add, ChevronRightRounded as ChevronRight, EngineeringRounded, Groups2Rounded, EventRounded, HandshakeRounded } from "@mui/icons-material";
 import { formatThai } from "@/shared/utils/thaiDate";
+import { HANDOVER_TEXT } from "@/shared/utils/handover";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import { Kpi, usePaged, ListPager } from "./SalesAgenda";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
@@ -57,6 +58,7 @@ export const rowOf = (e) => {
     st: e.status || "กำลังรอยืนยัน",
     approval: e.approvalStatus || "approved",
     closeReq: Boolean(e.closeRequested) && e.status !== DONE,
+    handover: e.handover || e.extendedProps?.handover || "",
     time: startTime ? `${startTime}${endTime ? `–${endTime}` : ""}` : (multiDay ? `ถึง ${formatThai(end, "D MMM")}` : "ทั้งวัน"),
     // ✅ (8 ต.ค. 2569 "สีประเภทงานไม่ตรงหน้าปฏิทิน") ใช้คู่สีของงานเอง (พื้น + ตัวหนังสือ) ชุดเดียวกับการ์ดบนปฏิทิน
     color: e.backgroundColor || C.muted,
@@ -91,6 +93,7 @@ export const mergeGroups = (rows) => {
       segs: list.flatMap((r) => r.segs).sort((a, b) => a.start - b.start),
       approval: list.some((r) => r.approval === "pending") ? "pending" : list.some((r) => r.approval === "rejected") ? "rejected" : "approved",
       closeReq: list.some((r) => r.closeReq),
+      handover: list.map((r) => r.handover).find(Boolean) || "",
       team: [...new Set(list.flatMap((r) => r.team))],
     };
   });
@@ -233,6 +236,11 @@ function Row({ r, onOpen, showDate }) {
           <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 20, px: 0.8, borderRadius: 99, fontSize: FS.micro, fontWeight: FW.bold, bgcolor: alpha(c, 0.1), color: c, whiteSpace: "nowrap" }}>
             <Box component="span" sx={{ width: 5, height: 5, borderRadius: "50%", bgcolor: c }} />{isDone ? "เสร็จสิ้น" : r.st}
           </Box>
+          {r.handover && (
+            <Box component="span" title={HANDOVER_TEXT[r.handover]} sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, height: 20, fontSize: FS.micro, fontWeight: FW.semi, color: C.greenDark, whiteSpace: "nowrap" }}>
+              <HandshakeRounded sx={{ fontSize: 15 }} />ส่งมอบแล้ว
+            </Box>
+          )}
         </Stack>
         <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK, lineHeight: 1.35, mt: 0.3, overflowWrap: "anywhere" }}>
           {r.e.site || "-"}

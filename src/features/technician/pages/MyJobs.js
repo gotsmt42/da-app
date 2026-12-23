@@ -31,7 +31,7 @@ import EventService from "@/shared/services/EventService";
 import AuthService from "@/shared/services/authService";
 import TechnicianJobCard from "../components/TechnicianJobPanel";
 import { buildDaysPastDueMap, isFlaggedDays, isSevereDays, getOverdueGroupKey } from "@/shared/utils/overdueJobs";
-import { PAGE_SX, PageHeader, ICON_BTN_SX, INK, INK_2, MUTED, LINE, SURFACE, ACCENT } from "@/shared/ui/PageKit";
+import { PAGE_SX, PageHeader, FilterBar, ICON_BTN_SX, INK, INK_2, MUTED, LINE, SURFACE, ACCENT } from "@/shared/ui/PageKit";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
 import { JobFlowFlags } from "@/shared/ui/JobFlow";
 import DateCell from "@/shared/ui/DateCell";
@@ -45,11 +45,11 @@ import JobDocsCell from "@/shared/ui/JobDocsCell";
 import RefDoc, { hasRefDoc } from "@/shared/ui/RefDoc";
 import { PersonChip } from "@/shared/ui/PersonChip";
 import {
-  Box, Stack, Typography, TextField, InputAdornment, IconButton,
+  Box, Stack, Typography, IconButton,
   Chip, Skeleton, Dialog, DialogContent,
   Tooltip, Button, Snackbar, Alert, Collapse, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { SearchRounded as Search, ClearRounded as Clear, RefreshRounded as Refresh, WorkOutlineRounded as WorkOutline, HourglassTopRounded as HourglassTop, TaskAltRounded as TaskAlt, WarningRounded as Warning, ViewAgendaRounded, TableRowsRounded, CloseRounded as Close, TodayRounded as Today } from "@mui/icons-material";
+import { RefreshRounded as Refresh, WorkOutlineRounded as WorkOutline, HourglassTopRounded as HourglassTop, TaskAltRounded as TaskAlt, WarningRounded as Warning, ViewAgendaRounded, TableRowsRounded, CloseRounded as Close, TodayRounded as Today } from "@mui/icons-material";
 import fitTable from "@/shared/utils/fitTable";
 
 // 🔁 (21 ต.ค. 2569) กล่องดูไฟล์ตัวกลาง — เลื่อนดูไฟล์อื่นในช่องเดียวกัน (← → · ปัด · แถบรูปย่อ)
@@ -786,29 +786,13 @@ export default function MyJobs() {
         })}
       </Stack>
 
-      {!loading && <MyDayHero s={todaySummary} name={myDisplayName(userData) || userData?.fname} userId={userData?.userId} />}
+      {!loading && todaySummary.total > 0 && <MyDayHero s={todaySummary} name={myDisplayName(userData) || userData?.fname} userId={userData?.userId} />}
 
       {group === "active" && subCounts.all > 0 && (
         <MobileStatusPills value={sub} onChange={setSub} items={SUBS.map((x) => ({ value: x.key, label: x.label, count: subCounts[x.key] || 0 }))} />
       )}
 
-      <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1.5 }}>
-        <TextField
-          fullWidth size="small" placeholder="ค้นหาโครงการ ไซต์ หรือเลขงาน"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          sx={{ "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: C.white, height: { xs: 38, md: 40 }, fontSize: FS.md } }}
-          InputProps={{
-            startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: "text.disabled" }} /></InputAdornment>,
-            endAdornment: search ? (
-              <InputAdornment position="end">
-                <IconButton size="small" onClick={() => setSearch("")}><Clear sx={{ fontSize: 17 }} /></IconButton>
-              </InputAdornment>
-            ) : null,
-          }}
-        />
-        <JobSortSelect value={sort} onChange={setSort} sx={{ flexShrink: 0, height: { xs: 38, md: 40 } }} />
-      </Stack>
+      <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาโครงการ ไซต์ หรือเลขงาน" after={<JobSortSelect value={sort} onChange={setSort} />} />
 
       {/* ── รายการงาน ── */}
       {loading ? (

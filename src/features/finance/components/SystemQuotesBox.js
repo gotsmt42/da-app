@@ -97,20 +97,20 @@ export default function SystemQuotesBox({ a, canCreate, onChanged }) {
     finally { setBusy(false); }
   };
   return (
-    <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
+    <Box sx={{ mt: 1.5, pt: 1.5, borderTop: `1px solid ${C.fill}` }}>
       <Stack direction="row" alignItems="center" gap={1} sx={{ mb: links.length ? 1 : 0.5, flexWrap: "wrap" }}>
         <Box sx={{ flex: 1, minWidth: 160 }}>
           <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>ใบเสนอราคาในระบบ</Typography>
           <Typography sx={{ fontSize: FS.xs, color: C.muted }}>
-            {links.length ? "เลขที่ มูลค่า และผลอนุมัติ ตามใบในเมนูเอกสารขายอัตโนมัติ" : "ออกใบในระบบแทนการแนบไฟล์ — ข้อมูลและผลอนุมัติตรงกันเอง"}
+            {links.length ? "เลขที่ มูลค่า และผลอนุมัติ ดึงจากใบนี้ให้เอง" : "ออกใบในระบบแทนการแนบไฟล์ได้"}
           </Typography>
         </Box>
         {canCreate && (
           <Stack direction="row" gap={0.75} sx={{ flexShrink: 0 }}>
             <Button size="small" variant="outlined" startIcon={<LinkRounded sx={{ fontSize: 16 }} />} onClick={() => setPicker(true)}
               sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.white, color: C.sub, borderColor: C.lineStrong }}>ผูกใบที่มีอยู่</Button>
-            <Button size="small" variant="contained" disableElevation disabled={busy} startIcon={<AddRounded sx={{ fontSize: 16 }} />} onClick={create}
-              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>สร้างใบเสนอราคา</Button>
+            <Button size="small" variant="outlined" disabled={busy} startIcon={<AddRounded sx={{ fontSize: 16 }} />} onClick={create}
+              sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, bgcolor: C.white, color: C.blue, borderColor: C.blueLine }}>สร้างใบเสนอราคา</Button>
           </Stack>
         )}
       </Stack>

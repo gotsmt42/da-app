@@ -19,7 +19,7 @@ import { alpha } from "@mui/material/styles";
 import { ReceiptLongRounded, PaymentsRounded, VisibilityRounded, BlockRounded, AddRounded, OpenInNewRounded } from "@mui/icons-material";
 import moment from "moment";
 import FinanceDocService from "@/shared/services/FinanceDocService";
-import { baht } from "@/shared/utils/billing";
+import { baht, billingStatus, paymentsBeforeVat } from "@/shared/utils/billing";
 import { formatThai } from "@/shared/utils/thaiDate";
 import Swal from "@/shared/ui/swal";
 import DocumentPreviewDialog from "@/features/documents/components/DocumentPreviewDialog";
@@ -137,6 +137,9 @@ export default function FinanceDocsPanel({ event, onSaved, disabled }) {
   }
   const systemInvoice = b.invoiceSource === "system" && b.invoiceDocId;
   const payments = b.payments || [];
+  // ยอดบนแถวเอกสาร = ก่อน VAT ชุดเดียวกับการรับเงินด้านบน (ตัวเอกสารจริงมียอดรวม VAT ครบ)
+  const net = billingStatus(b).net;
+  const paidRows = paymentsBeforeVat(b);
   const lock = busy || disabled;
 
   return (
@@ -145,14 +148,14 @@ export default function FinanceDocsPanel({ event, onSaved, disabled }) {
       <Box sx={{ "& > * + *": { borderTop: `1px solid ${C.fill}` } }}>
         {systemInvoice ? (
           <DocRow icon={<ReceiptLongRounded />} title={KIND_LABEL[b.invoiceDocType] || "ใบแจ้งหนี้"} number={b.invoiceNo}
-            sub={`ยอด ${baht(b.netAmount)} · อยู่ในเมนูเอกสารขาย`} busy={lock}
+            sub={`${baht(net)} (ก่อน VAT) · อยู่ในเมนูเอกสารขาย`} busy={lock}
             onView={() => showPdf(String(b.invoiceDocId))} onOpen={() => openDoc(b.invoiceDocType || "invoice", String(b.invoiceDocId))} onCancel={() => doCancel(String(b.invoiceDocId), KIND_LABEL[b.invoiceDocType] || "ใบแจ้งหนี้")} />
         ) : (
           <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} gap={1} sx={{ py: 0.9 }}>
             <Box sx={{ flex: 1, minWidth: 0 }}>
               <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>ใบวางบิล / ใบกำกับภาษี</Typography>
               <Typography sx={{ fontSize: FS.xs, color: C.muted }}>
-                {b.invoiceNo ? `ใช้เลขที่ภายนอก ${b.invoiceNo} อยู่ · ออกในระบบจะได้เลขที่ใหม่` : `ยังไม่ออก · ยอด ${baht(b.netAmount)}`}
+                {b.invoiceNo ? `ใช้เลขที่ภายนอก ${b.invoiceNo} อยู่ · ออกในระบบจะได้เลขที่ใหม่` : `ยังไม่ออก · ${baht(net)} (ก่อน VAT)`}
               </Typography>
             </Box>
             <Stack direction="row" gap={1} flexWrap="wrap">
@@ -164,12 +167,12 @@ export default function FinanceDocsPanel({ event, onSaved, disabled }) {
             </Stack>
           </Stack>
         )}
-        {payments.map((p) => (p.receiptDocId ? (
+        {payments.map((p, i) => (p.receiptDocId ? (
           <DocRow key={p._id} icon={<PaymentsRounded />} title="ใบเสร็จรับเงิน" number={p.receiptNo}
-            sub={`${baht(p.amount)} · รับ ${formatThai(moment(p.paidAt), "D MMM YY")}`} busy={lock}
+            sub={`${baht(paidRows[i])} (ก่อน VAT) · รับ ${formatThai(moment(p.paidAt), "D MMM YY")}`} busy={lock}
             onView={() => showPdf(String(p.receiptDocId))} onOpen={() => openDoc("receipt", String(p.receiptDocId))} onCancel={() => doCancel(String(p.receiptDocId), "ใบเสร็จรับเงิน")} />
         ) : (
-          <DocRow key={p._id} icon={<PaymentsRounded />} title={`รับเงิน ${baht(p.amount)}`}
+          <DocRow key={p._id} icon={<PaymentsRounded />} title={`รับเงิน ${baht(paidRows[i])} (ก่อน VAT)`}
             sub={`${formatThai(moment(p.paidAt), "D MMM YY")}${p.receiptNo ? ` · ใบเสร็จภายนอก ${p.receiptNo}` : " · ยังไม่มีใบเสร็จ"}`} busy={lock}>
             <Button size="small" variant="outlined" disabled={lock} startIcon={<AddRounded />} onClick={() => doIssueReceipt(p)} sx={BTN}>ออกใบเสร็จ</Button>
           </DocRow>

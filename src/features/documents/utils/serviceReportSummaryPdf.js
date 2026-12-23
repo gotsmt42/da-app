@@ -18,8 +18,8 @@ import {
 import { groupIssues, issueLine, sectionsOf, workLines, unclearList } from "./serviceReportData";
 
 const beYear = (m) => m.year() + 543;
-const INK = [30, 41, 59];
-const SUB = [100, 116, 139];
+const INK = [0, 0, 0];
+const SUB = [51, 65, 85]; // เทาเข้มเท่าเอกสารอื่น (เดิมจางเกินเมื่อพิมพ์)
 const ACCENT = [37, 99, 235];
 // สีกลุ่มปัญหา — ตรงกับหน้าจอ (ISSUE_TONE ใน ServiceReportSummaryDialog)
 const GROUP_RGB = { fixed: [21, 128, 61], pending: [180, 83, 9], need_quote: [194, 65, 12], unknown: SUB };

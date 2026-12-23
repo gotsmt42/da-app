@@ -10,11 +10,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import moment from "moment";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Alert, Skeleton,
-  useMediaQuery, TextField, CircularProgress, Tooltip, Divider, LinearProgress, MenuItem, Chip, Checkbox, FormControlLabel, Avatar, Autocomplete,
+  useMediaQuery, TextField, CircularProgress, Tooltip, Divider, LinearProgress, MenuItem, Chip, Checkbox, FormControlLabel, Autocomplete,
 } from "@mui/material";
 import { CloseRounded as Close, EditRounded as Edit, UndoRounded as Undo, BlockRounded as Block, FactCheckRounded as FactCheck, CheckCircleRounded as CheckCircle, DoneAllRounded as DoneAll, HistoryRounded as History, ShoppingCartRounded as ShoppingCart, Inventory2Rounded as Inventory2, PrintRounded as Print, AttachFileRounded as AttachFile, DeleteOutlineRounded as DeleteOutline, DescriptionRounded as Description, ImageRounded as ImageIcon, TaskAltRounded as TaskAlt, HistoryEduRounded as HistoryEdu, CheckRounded as Check, CalendarMonthRounded as CalendarMonth, BuildRounded as Build, StorefrontRounded as Storefront } from "@mui/icons-material";
 import { alpha } from "@mui/material/styles";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
 import SignatureService from "@/shared/services/SignatureService";
 
@@ -51,7 +51,7 @@ const Card = ({ title, icon, children, action }) => (
  */
 const RequesterRow = ({ label, name, position, extra }) => (
   <Box sx={{ display: "flex", alignItems: "center", gap: 1.25, p: 1.25, borderRadius: 2, bgcolor: C.surface, border: `1px solid ${BORDER_MAIN}` }}>
-    <Avatar sx={{ width: 40, height: 40, bgcolor: personColor(name), fontWeight: FW.bold, fontSize: FS.lg }}>{personInitial(name)}</Avatar>
+    <UserAvatar name={name} size={40} />
     <Box sx={{ minWidth: 0, flex: 1 }}>
       <Typography sx={{ fontSize: FS.xs, color: C.faint, fontWeight: FW.semi, lineHeight: 1.3 }}>{label}</Typography>
       <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }} noWrap>{name || "-"}</Typography>

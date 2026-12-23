@@ -4,7 +4,7 @@
  * 🔁 (29 พ.ย. 2569 ผู้ใช้: "หน้ารายงานทำให้ละเอียด และการค้นข้อมูลให้ชัดเจน แยกเดือน บุคคล ให้ครบ ให้สมบูรณ์
  *    รวมถึงการจัดวาง ให้ดูง่าย")
  *    • 2 มุมมอง: "รายเดือน" (รอบเงินเดือน · ปิดรอบได้) กับ "ทั้งปี" (พนักงาน × 12 เดือน — กดช่องไหนเปิดเดือนนั้นของคนนั้น)
- *    • ค้นได้ชัด: เลือกพนักงาน + ช่องค้น (ชื่อ · เลขที่ใบ · งาน · รายละเอียด) — ตัวเลขสรุปเปลี่ยนตามที่กรอง
+ *    • ค้นได้ชัด: เลือกพนักงาน + ประเภท OT + ช่องค้น (ชื่อ · เลขที่ใบ · งาน · รายละเอียด) — ตัวเลขสรุปเปลี่ยนตามที่กรอง
  *    • รายเดือนมี "สรุปรายคน" (กดชื่อ = ดูรายวันของคนนั้น) กับ "รายละเอียดรายวัน" (วัน · เวลา · ประเภท · งาน · ใบ · ชั่วโมง)
  *    • ส่งออก Excel ตามที่กรอง — สรุปรายคน/ใบ OT/รายการทุกวัน (ชุดเดียวกับหน้ารายการ)
  *    • ข้อมูลจากใบ OT จริงของรอบนั้น (ไม่นับใบยกเลิก/ตีกลับ) — เดิมใช้ /ot/report ที่นับใบตีกลับเป็น "ยังไม่อนุมัติ"
@@ -12,16 +12,19 @@
 import { C, FW, FS } from "@/shared/theme";
 import { Children, useCallback, useEffect, useMemo, useState } from "react";
 import {
-  Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, IconButton, MenuItem,
+  Box, Stack, Typography, Button, Skeleton, Alert, IconButton,
   Table, TableHead, TableRow, TableCell, TableBody, TableFooter, Dialog, DialogTitle, DialogContent, DialogActions, CircularProgress,
   ButtonBase, } from "@mui/material";
 import {
   ChevronLeftRounded as ChevronLeft, ChevronRightRounded as ChevronRight, TaskAltRounded as TaskAlt, InboxRounded as Inbox,
-  SearchRounded as Search, CloseRounded as Close,
+  PersonRounded, AccessTimeRounded,
 } from "@mui/icons-material";
 import moment from "moment";
 
 import JobTypeChip from "@/shared/ui/JobTypeChip";
+import FilterSelect from "@/shared/ui/FilterSelect";
+import { FilterBar } from "@/shared/ui/PageKit";
+import { TypeDot } from "./OtCheck";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import OtService, { errorText } from "../services/OtService";
@@ -48,11 +51,6 @@ const PRIMARY_SX = {
   bgcolor: OT_ACTION, backgroundImage: "none", "&:hover": { bgcolor: OT_ACTION_DARK, backgroundImage: "none", boxShadow: "none" },
 };
 const CARD_SX = { bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3 };
-const FIELD_SX = {
-  "& .MuiOutlinedInput-root": { height: 40, borderRadius: 2, bgcolor: C.white, fontSize: FS.md },
-  "& .MuiOutlinedInput-notchedOutline": { borderColor: C.line },
-};
-
 /** รูปย่อพนักงาน — พื้นอ่อน ตัวอักษรสีประจำคน (ไม่ใช้พื้นทึบ ให้สบายตา) */
 const PersonAvatar = ({ userId, name, size = 30 }) => <OtPersonAvatar userId={userId} name={name} size={size} />;
 
@@ -101,10 +99,11 @@ const StatRow = ({ children }) => {
   );
 };
 
-const Empty = ({ text }) => (
+const Empty = ({ text, action = null }) => (
   <Stack alignItems="center" sx={{ py: 6, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 3 }}>
     <Inbox sx={{ fontSize: 40, color: MUTED }} />
     <Typography sx={{ color: TEXT_SUB, fontWeight: FW.semi }}>{text}</Typography>
+    {action}
   </Stack>
 );
 
@@ -160,6 +159,7 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
   const [year, setYear] = useState(moment().year());
   const [person, setPerson] = useState("");
   const [q, setQ] = useState("");
+  const [type, setType] = useState(""); // ประเภท OT
   const [tab, setTab] = useState("people");
   const [requests, setRequests] = useState(null);
   const [error, setError] = useState("");
@@ -190,10 +190,11 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
   const needle = q.trim().toLowerCase();
   const lines = useMemo(() => allLines.filter((l) => {
     if (person && l.person?.userId !== person) return false;
+    if (type && l.type !== type) return false;
     if (!needle) return true;
     const hay = [l.person?.name, l.doc.docNo, l.task, ...lineJobs(l).map((j) => j.jobTitle)].join(" ").toLowerCase();
     return hay.includes(needle);
-  }), [allLines, person, needle]);
+  }), [allLines, person, type, needle]);
 
   const total = useMemo(() => { const a = emptyAgg(); lines.forEach((l) => addLine(a, l, l.doc.status, l.doc._id)); return a; }, [lines]);
   const byPerson = useMemo(() => {
@@ -213,7 +214,7 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
     if (mode === "month") setPeriod((p) => moment(`${p}-01`).add(n, "month").format("YYYY-MM"));
     else setYear((y) => y + n);
   };
-  const openMonth = (p, uid = "") => { setMode("month"); setPeriod(p); setPerson(uid); setTab(uid ? "days" : "people"); setQ(""); };
+  const openMonth = (p, uid = "") => { setMode("month"); setPeriod(p); setPerson(uid); setTab(uid ? "days" : "people"); setQ(""); setType(""); };
 
   const doClose = async () => {
     setClosing(true);
@@ -237,81 +238,90 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
       const ls = (r.lines || []).filter((l) => keep.has(l._id));
       return ls.length ? { ...r, lines: ls, totalHours: r2(ls.reduce((s, l) => s + (Number(l.hours) || 0), 0)) } : null;
     }).filter(Boolean);
-    const scope = [mode === "month" ? `รอบ ${periodLabel(period)}` : `ปี ${year + 543}`, personName, needle ? `ค้นหา "${q.trim()}"` : ""].filter(Boolean).join(" · ");
+    const scope = [mode === "month" ? `รอบ ${periodLabel(period)}` : `ปี ${year + 543}`, personName, type ? typeMeta(type).label : "", needle ? `ค้นหา "${q.trim()}"` : ""].filter(Boolean).join(" · ");
     exportOtList({ requests: reqs, holidays, scopeLabel: scope });
   };
 
   const titleText = mode === "month" ? periodLabel(period) : `ปี ${year + 543}`;
-  const filtered = Boolean(person || needle);
+  const filtered = Boolean(person || type || needle);
 
-  /* ── แถบเครื่องมือ: มุมมอง · ช่วงเวลา · พนักงาน · ค้นหา ─────────────────── */
-  const toolbar = (
-    <Box sx={{ ...CARD_SX, p: { xs: 1.25, sm: 1.5 }, mb: 1.5 }}>
-      <Stack direction="row" alignItems="center" spacing={1} sx={{ flexWrap: "wrap", rowGap: 1 }}>
-        <Seg value={mode} onChange={(v) => { setMode(v); if (v === "year") setYear(moment(`${period}-01`).year()); }}
-          options={[{ value: "month", label: "รายเดือน" }, { value: "year", label: "ทั้งปี" }]} sx={{ width: { xs: "100%", sm: "auto" } }} />
-        <Stack direction="row" alignItems="center" spacing={0.5} sx={{ flex: { xs: 1, sm: "0 0 auto" } }}>
-          <IconButton size="small" onClick={() => shift(-1)} aria-label="ก่อนหน้า" sx={{ border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}><ChevronLeft /></IconButton>
-          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, minWidth: 96, textAlign: "center", flex: { xs: 1, sm: "0 0 auto" } }}>{titleText}</Typography>
-          <IconButton size="small" onClick={() => shift(1)} aria-label="ถัดไป" sx={{ border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}><ChevronRight /></IconButton>
-        </Stack>
-        <Box sx={{ flex: 1, display: { xs: "none", sm: "block" } }} />
-        <ExportExcelButton compact={!isDesktop} disabled={!lines.length} onClick={exportExcel} />
-        {canClose && mode === "month" && (
-          <Button variant="contained" startIcon={<TaskAlt />} disabled={!approvedDocs.length} onClick={() => setConfirm(true)} sx={{ ...PRIMARY_SX, width: { xs: "100%", sm: "auto" }, height: 40 }}>
-            ปิดรอบ{approvedDocs.length ? ` (${approvedDocs.length} ใบ)` : ""}
-          </Button>
-        )}
+  /**
+   * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "การจัดวางให้ดูง่าย ใช้งานง่ายด้วย")
+   *    เดิม: กล่องเดียว 2 แถว 8 ปุ่ม + ตัวเลข 5 ช่อง (เดือนที่ไม่มี OT ก็เป็น 0 ทั้งแถว + ปุ่มสีเทากดไม่ได้)
+   *    ใหม่: ช่วงเวลา + ส่งออก/ปิดรอบ → สรุป 3 ช่อง → แถบตัวกรองแบบเดียวกับทุกหน้า → ตาราง (ปุ่มสลับสรุป/รายวันอยู่บนตารางที่มันเปลี่ยน)
+   *    เดือนที่ไม่มีข้อมูล = เหลือช่วงเวลากับปุ่มไปเดือนก่อน
+   */
+  const hasData = allLines.length > 0;
+  const periodBar = (
+    <Stack direction="row" alignItems="center" gap={1} sx={{ flexWrap: "wrap", mb: 1.5 }}>
+      <Stack direction="row" alignItems="center" gap={0.5} sx={{ ...CARD_SX, borderRadius: 2.5, p: 0.5, flex: { xs: 1, sm: "0 0 auto" } }}>
+        <IconButton size="small" onClick={() => shift(-1)} aria-label="ก่อนหน้า"><ChevronLeft /></IconButton>
+        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, minWidth: 104, textAlign: "center", flex: { xs: 1, sm: "0 0 auto" } }}>{titleText}</Typography>
+        <IconButton size="small" onClick={() => shift(1)} aria-label="ถัดไป"><ChevronRight /></IconButton>
       </Stack>
-      <Stack direction={{ xs: "column", sm: "row" }} spacing={1} sx={{ mt: 1.25 }}>
-        <TextField select size="small" value={person} onChange={(e) => { setPerson(e.target.value); if (e.target.value && mode === "month") setTab("days"); }}
-          sx={{ ...FIELD_SX, width: { xs: "100%", sm: 240 } }} SelectProps={{ displayEmpty: true, MenuProps: { PaperProps: { sx: { maxHeight: 360 } } } }}>
-          <MenuItem value="">พนักงานทุกคน{people.length ? ` (${people.length})` : ""}</MenuItem>
-          {person && !personName && <MenuItem value={person}>(ไม่มี OT ในช่วงนี้)</MenuItem>}
-          {people.map((p) => <MenuItem key={p.userId} value={p.userId}>{p.name}</MenuItem>)}
-        </TextField>
-        <TextField size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหา ชื่อ · เลขที่ใบ · งาน · รายละเอียด"
-          sx={{ ...FIELD_SX, flex: 1 }}
-          InputProps={{
-            startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: TEXT_SUB }} /></InputAdornment>,
-            endAdornment: q ? <InputAdornment position="end"><IconButton size="small" onClick={() => setQ("")} aria-label="ล้างคำค้น"><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,
-          }} />
-        {mode === "month" && (
-          <Seg value={tab} onChange={setTab} options={[{ value: "people", label: "สรุปรายคน" }, { value: "days", label: "รายละเอียดรายวัน" }]} />
-        )}
-      </Stack>
-      {filtered && (
-        <Stack direction="row" alignItems="center" spacing={1} sx={{ mt: 1, flexWrap: "wrap", rowGap: 0.5 }}>
-          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>
-            แสดง {total.lines} รายการ{personName ? ` ของ ${personName}` : ""}{needle ? ` ที่ตรงกับ "${q.trim()}"` : ""}
-          </Typography>
-          <ButtonBase onClick={() => { setPerson(""); setQ(""); }} sx={{ fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: OT_ACTION, borderRadius: 1, px: 0.5 }}>ล้างตัวกรอง</ButtonBase>
-        </Stack>
+      <Seg value={mode} onChange={(v) => { setMode(v); if (v === "year") setYear(moment(`${period}-01`).year()); }}
+        options={[{ value: "month", label: "รายเดือน" }, { value: "year", label: "ทั้งปี" }]} />
+      <Box sx={{ flex: 1, display: { xs: "none", sm: "block" } }} />
+      {hasData && <ExportExcelButton compact={!isDesktop} disabled={!lines.length} onClick={exportExcel} />}
+      {canClose && mode === "month" && approvedDocs.length > 0 && (
+        <Button variant="contained" startIcon={<TaskAlt />} onClick={() => setConfirm(true)} sx={{ ...PRIMARY_SX, flex: { xs: 1, sm: "0 0 auto" }, height: 40 }}>
+          ปิดรอบ ({approvedDocs.length} ใบ)
+        </Button>
       )}
-    </Box>
+    </Stack>
+  );
+  const filterBar = (
+    <FilterBar search={q} onSearch={setQ} placeholder={isDesktop ? "ค้นหาชื่อ เลขที่ใบ งาน รายละเอียด" : "ค้นหา"} onClear={() => { setPerson(""); setQ(""); setType(""); }} canClear={filtered}>
+      <FilterSelect label="พนักงาน" icon={PersonRounded} value={person} allValue="" allLabel="พนักงานทุกคน"
+        onChange={(v) => { setPerson(v); if (v && mode === "month") setTab("days"); }} valueLabel={person && !personName ? "(ไม่มี OT ในช่วงนี้)" : undefined}
+        options={people.map((p) => ({ value: p.userId, label: p.name, person: true }))} />
+      <FilterSelect label="ประเภท OT" icon={AccessTimeRounded} value={type} allValue="" allLabel="ทุกประเภท" onChange={setType}
+        options={OT_TYPES.map((t) => ({ value: t.value, label: t.label, dot: t.color, count: allLines.filter((l) => l.type === t.value).length })).filter((o) => o.count || o.value === type)} />
+    </FilterBar>
+  );
+  const viewSwitch = mode === "month" && (
+    <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
+      <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: TEXT_SUB }} noWrap>{byPerson.length} คน · {total.days.size} วัน · {total.lines} รายการ</Typography>
+      <Seg value={tab} onChange={setTab} options={[{ value: "people", label: "สรุปรายคน" }, { value: "days", label: "รายวัน" }]} />
+    </Stack>
   );
 
+  const okHours = r2(total.approved + total.paid);
+  const typeHours = OT_TYPES.map((t) => ({ t, v: total.byType[t.value] || 0 })).filter((x) => x.v > 0);
   const stats = (
     <StatRow>
-      {isDesktop && <Stat label={person ? "พนักงาน" : "พนักงานที่มี OT"} value={person ? (personName || "-") : byPerson.length} unit={person ? "" : "คน"} tone={OT_ACTION}
-        hint={`${total.days.size} วัน · ${total.docs.size} ใบ`} />}
-      <Stat big={isDesktop} label="อนุมัติแล้ว (รวม)" hours={r2(total.approved + total.paid)} tone={C.green} hint="นับเข้ารอบเงินเดือน" />
-      <Stat big={isDesktop} label="รอปิดรอบ" hours={total.approved} tone={C.amber} hint={mode === "month" ? (approvedDocs.length ? `${approvedDocs.length} ใบ พร้อมปิดรอบ` : "ไม่มีใบรอปิดรอบ") : "อนุมัติแล้ว ยังไม่ปิดรอบ"} />
-      <Stat big={isDesktop} label="ปิดรอบแล้ว" hours={total.paid} tone={C.muted} hint="ส่งให้ฝ่ายบุคคล/บัญชีแล้ว" />
-      <Stat big={isDesktop} label="ยังไม่อนุมัติ" hours={total.waiting} tone={C.faint} hint="ไม่นับจนกว่าจะอนุมัติ" />
+      <Stat big={isDesktop} label="อนุมัติแล้ว" hours={okHours}
+        hint={okHours ? [total.approved ? `รอปิดรอบ ${hoursText(total.approved)}` : "", total.paid ? `ปิดรอบแล้ว ${hoursText(total.paid)}` : ""].filter(Boolean).join(" · ") : ""} />
+      <Stat big={isDesktop} label="ยังไม่อนุมัติ" hours={total.waiting} tone={total.waiting ? C.amber : undefined} hint={total.waiting ? "นับเมื่ออนุมัติแล้ว" : ""} />
+      {isDesktop && typeHours.length > 0 && (
+        <Box sx={{ px: 2, py: 1.3 }}>
+          <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, fontWeight: FW.semi, mb: 0.5 }}>อนุมัติแล้ว แยกตามประเภท</Typography>
+          <Stack direction="row" gap={2} sx={{ flexWrap: "wrap", rowGap: 0.25 }}>
+            {typeHours.map(({ t, v }) => (
+              <Stack key={t.value} direction="row" alignItems="center" gap={0.75}>
+                <TypeDot type={t.value} />
+                <Typography noWrap sx={{ fontSize: FS.base, color: TEXT_SUB }}>{t.label} <Box component="b" sx={{ color: TEXT_MAIN, fontWeight: FW.semi }}>{hoursText(v)}</Box></Typography>
+              </Stack>
+            ))}
+          </Stack>
+        </Box>
+      )}
     </StatRow>
   );
 
   return (
     <Box sx={{ pt: 1 }}>
-      {toolbar}
+      {periodBar}
       {error && <Alert severity="error" sx={{ mb: 1.5 }} onClose={() => setError("")}>{error}</Alert>}
       {toast && <Alert severity="success" sx={{ mb: 1.5 }} onClose={() => setToast("")}>{toast}</Alert>}
       {!requests ? <Skeleton variant="rounded" height={260} sx={{ borderRadius: 3 }} /> : (
         <>
-          {stats}
+          {hasData && stats}
+          {(hasData || filtered) && filterBar}
+          {lines.length > 0 && viewSwitch}
           {!lines.length ? (
-            <Empty text={filtered ? "ไม่พบ OT ที่ตรงกับที่ค้นหา" : mode === "month" ? "ไม่มี OT ในรอบนี้" : "ไม่มี OT ในปีนี้"} />
+            <Empty text={hasData && filtered ? "ไม่พบ OT ที่ตรงกับที่ค้นหา" : `ไม่มี OT ใน${mode === "month" ? `เดือน ${titleText}` : titleText}`}
+              action={hasData ? null : <Button onClick={() => shift(-1)} startIcon={<ChevronLeft />} sx={{ mt: 1, textTransform: "none", fontWeight: FW.semi }}>ดู{mode === "month" ? "เดือน " : ""}{mode === "month" ? periodLabel(moment(`${period}-01`).subtract(1, "month").format("YYYY-MM")) : `ปี ${year + 542}`}</Button>} />
           ) : mode === "year" ? (
             <YearView lines={lines} year={year} isDesktop={isDesktop} onPick={openMonth} />
           ) : tab === "people" ? (

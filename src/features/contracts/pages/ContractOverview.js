@@ -40,7 +40,7 @@ import {
  Drawer, ListSubheader, MenuList,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { SearchRounded as Search, FolderOpenRounded as FolderOpen, AddRounded as Add, CloseRounded as Close, PlaylistAddRounded as PlaylistAdd, MergeTypeRounded as MergeType, GroupWorkRounded as GroupWork, DeleteOutlineRounded as DeleteOutline, WarningAmberRounded as WarningAmber, AddLinkRounded as AddLink, LinkOffRounded as LinkOff, BuildRounded as Build, EngineeringRounded as Engineering, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, CalendarMonthRounded as CalendarMonth, CategoryRounded as Category, AssignmentRounded as Assignment, DescriptionRounded as Description, HourglassEmptyRounded as HourglassEmpty, DeviceHubRounded as DeviceHub, SwapHorizRounded as SwapHoriz, FilterListRounded as FilterList, ViewAgendaRounded as ViewAgenda, TableRowsRounded as TableRows, ChevronLeftRounded as ChevronLeft, ChevronRightRounded as ChevronRight, AddCircleOutlineRounded as AddCircleOutline, CheckRounded as Check, AutorenewRounded as Autorenew, HistoryRounded as History, ApartmentRounded as Apartment, TimelapseRounded as Timelapse, SortRounded as SortIcon, FilterListOffRounded as FilterListOff } from "@mui/icons-material";
+import { FolderOpenRounded as FolderOpen, AddRounded as Add, CloseRounded as Close, PlaylistAddRounded as PlaylistAdd, MergeTypeRounded as MergeType, GroupWorkRounded as GroupWork, DeleteOutlineRounded as DeleteOutline, WarningAmberRounded as WarningAmber, AddLinkRounded as AddLink, LinkOffRounded as LinkOff, BuildRounded as Build, EngineeringRounded as Engineering, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, CalendarMonthRounded as CalendarMonth, CategoryRounded as Category, AssignmentRounded as Assignment, DescriptionRounded as Description, HourglassEmptyRounded as HourglassEmpty, DeviceHubRounded as DeviceHub, SwapHorizRounded as SwapHoriz, ViewAgendaRounded as ViewAgenda, TableRowsRounded as TableRows, ChevronLeftRounded as ChevronLeft, ChevronRightRounded as ChevronRight, AddCircleOutlineRounded as AddCircleOutline, CheckRounded as Check, AutorenewRounded as Autorenew, HistoryRounded as History, ApartmentRounded as Apartment, TimelapseRounded as Timelapse, SortRounded as SortIcon, GroupsRounded } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import EventService from "@/shared/services/EventService";
 import CustomerService from "@/shared/services/CustomerService";
@@ -53,7 +53,7 @@ import { countUsedRounds, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf,
 import { annotateBundles, keepBundlesTogether, bundleKeyOf, BUNDLE_SHARED_FIELDS, BUNDLE_SHARED_BASIC_FIELDS, validateSystemLines, contractValueOf, sumContractValue } from "@/shared/utils/contractBundle";
 import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle, likelyRenewalMap, isNewContract, contractAddedAt } from "@/shared/utils/contractOverdue";
 import ContractRowMenu, { rowMenuHeight } from "@/features/contracts/components/ContractRowMenu";
-import LinkRenewalDialog, { LIKELY_SCORE } from "@/features/contracts/components/LinkRenewalDialog";
+import LinkRenewalDialog from "@/features/contracts/components/LinkRenewalDialog";
 import ContractDocChip, { contractDocLine, ScopeDocChip } from "@/features/contracts/components/ContractDocChip";
 import ContractBundleTag, { NewContractTag } from "@/features/contracts/components/ContractBundleTag";
 import ContractSystemLines from "@/features/contracts/components/ContractSystemLines";
@@ -85,6 +85,9 @@ import FormSection, { FieldGrid } from "@/shared/ui/FormSection";
 import SelectField from "@/shared/ui/SelectField";
 import SheetSelectField, { FORM_FIELD_SX } from "@/shared/ui/SheetSelectField";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
+import FilterSelect, { countOptions } from "@/shared/ui/FilterSelect";
+import { FilterContext } from "@/shared/ui/filterContext";
+import { FilterBar } from "@/shared/ui/PageKit";
 import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
@@ -109,7 +112,7 @@ import FitWidth from "@mui/icons-material/SettingsEthernetRounded";
 import ViewColumn from "@mui/icons-material/ViewColumnRounded";
 import { OVERVIEW_COLUMNS, isLockedColumn } from "@/features/contracts/hooks/useColumnLayout";
 import { escapeHtml } from "@/shared/utils/escapeHtml";
-import { openSheetPicker, SORTER } from "@/shared/utils/sheetPicker";
+import { openSheetPicker, personFaceHtml, SORTER } from "@/shared/utils/sheetPicker";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import TelLink from "@/shared/components/TelLink";
 import { thaiDateNumeric, formatThai } from "@/shared/utils/thaiDate";
@@ -590,7 +593,9 @@ const MobileTool = ({ icon, label = "", onClick, primary = false, active = false
  * 🖥️ ตำแหน่งเมนูบนคอม (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้เหมือนจะดูบดบังเวลาเปิด") — เปิดใต้แถวที่สั่ง ที่ไม่พอ = เหนือแถว
  *    แถวที่กำลังสั่งงานจึงเห็นครบทั้งแถว · ไม่พอทั้งสองทาง = ฝั่งที่ว่างกว่า (ทับแถวน้อยที่สุด) MUI ขยับให้อยู่ในจอเอง
  */
-const rowMenuPlacement = (anchor, height) => {
+const rowMenuPlacement = (anchor, height, point) => {
+  // 🖱️ คลิกขวาที่แถว = เมนูขึ้นตรงเมาส์ (MUI ดันให้อยู่ในจอเอง)
+  if (point) return { anchorReference: "anchorPosition", anchorPosition: { left: point.x + 2, top: point.y + 2 }, transformOrigin: { vertical: "top", horizontal: "left" } };
   const btn = anchor?.getBoundingClientRect?.();
   const row = anchor?.closest?.("tr")?.getBoundingClientRect();
   if (!btn || !row) return { anchorEl: anchor, anchorOrigin: { vertical: "bottom", horizontal: "right" }, transformOrigin: { vertical: "top", horizontal: "right" } };
@@ -614,7 +619,17 @@ const RowMenuHost = forwardRef(({ render, heightOf, paperSx, mobile = false }, r
     tr.setAttribute("data-menu-open", "");
     return () => tr.removeAttribute("data-menu-open");
   }, [anchorEl]);
-  useImperativeHandle(ref, () => ({ open: (anchor, row) => setSt({ anchor, row }), close }), [close]);
+  /** @param point { x, y } จุดที่คลิกขวา — ไม่ส่ง = เปิดจากปุ่ม ⋮ */
+  useImperativeHandle(ref, () => ({ open: (anchor, row, point = null) => setSt({ anchor, row, point }), close }), [close]);
+  // คลิกขวาซ้ำที่แถวอื่นขณะเมนูเปิดอยู่ = ย้ายไปเปิดของแถวนั้นเลย (ฉากหลังของเมนูบังแถวไว้ จึงส่งคลิกต่อให้แถวข้างใต้)
+  const reopenUnder = (e) => {
+    e.preventDefault();
+    if (e.target.closest?.(".MuiPaper-root")) return;
+    const { clientX, clientY } = e;
+    close();
+    const under = document.elementsFromPoint(clientX, clientY).find((n) => !n.closest(".MuiModal-root"));
+    under?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX, clientY }));
+  };
   // 📱 (22 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือ…หาปุ่มการออกอะไรไม่เจอ ทำให้มันกดค้างเพื่อที่จะเหมือนกด more ในคอม")
   //    มือถือ = เมนูเดียวกับ ⋮ บนคอม แต่ขึ้นเป็นแผ่นจากด้านล่าง (นิ้วกดถึง · ปุ่มสูงกดง่าย) · หัวแผ่นบอกว่ากำลังสั่งงานไหน
   if (mobile) {
@@ -637,7 +652,7 @@ const RowMenuHost = forwardRef(({ render, heightOf, paperSx, mobile = false }, r
     );
   }
   return (
-    <Menu disableScrollLock disableAutoFocusItem open={Boolean(st)} onClose={close} {...rowMenuPlacement(st?.anchor, st?.row ? heightOf(st.row) : 0)}
+    <Menu disableScrollLock disableAutoFocusItem open={Boolean(st)} onClose={close} {...rowMenuPlacement(st?.anchor, st?.row ? heightOf(st.row) : 0, st?.point)} onContextMenu={reopenUnder}
       MenuListProps={{ sx: { py: 0.75 } }}
       slotProps={{ paper: { sx: { ...paperSx, overflow: "visible" } } }}>
       {st && render(st, close)}
@@ -1384,11 +1399,12 @@ const EditableCell = ({
     if (!editing || !usesPicker) { pickerShown.current = false; return; }
     if (pickerShown.current) return;
     pickerShown.current = true;
+    const isPerson = columnKey === "responsiblePerson" || columnKey === "team";
     const opts = (editOptions || []).map((o) => (typeof o === "object" ? o : { value: o, label: o })).filter((o) => String(o.value ?? "") !== "");
     const items = opts.map((o) => {
       const label = String(o.label ?? o.value);
       const initial = escapeHtml((label.trim().replace(/^[^\p{L}\p{N}]+/u, "").replace(/^[เแโใไ]/, "") || label).slice(0, 1).toUpperCase());
-      return { value: String(o.value), label, search: `${o.value} ${label}`.toLowerCase(), html: `<span class="tt-si-av" aria-hidden="true">${initial || "•"}</span><span class="tt-si-txt">${escapeHtml(label)}</span>` };
+      return { value: String(o.value), label, search: `${o.value} ${label}`.toLowerCase(), html: `${isPerson ? personFaceHtml(label) : `<span class="tt-si-av" aria-hidden="true">${initial || "•"}</span>`}<span class="tt-si-txt">${escapeHtml(label)}</span>` };
     }).sort((a, b) => SORTER.compare(a.label, b.label));
     const host = pickHostRef.current?.closest(".MuiDialog-paper") || document.body;
     const cur = String(editValue ?? "");
@@ -1796,15 +1812,6 @@ function ContractEditForm({ c, canEdit, canEditField, onSave, onDirtyChange, sta
   );
 }
 
-// 🔁 (22 ธ.ค. 2569 ผู้ใช้: "จัดวางให้สมมาตร ดูง่ายกว่านี้") แถบตัวกรองคอม = ตารางเดียวกันทั้ง 2 แถว
-//    N คอลัมน์เท่ากัน (ปกติ 6 — ดู filterCols) + คอลัมน์ปุ่มขวาสุดกว้างคงที่ → ช่องในแถว "ตัวกรองเพิ่มเติม" ตรงแนวกับแถวบนทุกช่อง
-const filterGridSx = (cols) => ({
-  display: "grid", gridTemplateColumns: { xs: `repeat(${cols}, minmax(0, 1fr)) 150px`, xl: `repeat(${cols}, minmax(0, 1fr)) 200px` }, columnGap: 1, rowGap: 1.75, alignItems: "center",
-  "& > .MuiFormControl-root, & > .MuiTextField-root": { width: "100% !important", minWidth: "0 !important", m: 0 },
-  // จอคอมขนาดกลาง: ซ่อนไอคอนเล็กในช่อง ให้ข้อความในช่องไม่ถูกตัด (จอกว้างยังแสดงไอคอนตามเดิม)
-  "@media (max-width: 1700px)": { "& .MuiInputAdornment-positionStart": { display: "none" } },
-  "& .MuiSelect-select": { fontSize: FS.base },
-});
 
 export default function ContractOverview() {
   const isMobile = useMediaQuery("(max-width:600px)");
@@ -1842,7 +1849,6 @@ export default function ContractOverview() {
   // (ผู้ใช้ขอ — เดิมการ์ดมุมมอง 7 ใบ + แผงผู้รับผิดชอบ + ช่องค้นหา กินจอเกือบ 2 หน้าก่อนถึงงานแรก)
   const [mobileSheetOpen, setMobileSheetOpen] = useState(false);
   // ✅ แผง "งานตามผู้รับผิดชอบ" (จอคอม) — พับไว้เป็นค่าเริ่มต้น จำค่าที่ผู้ใช้เลือกไว้
-  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
   // ✅ งานส่วนใหญ่ในระบบยังเป็นงานเก่าที่ยังไม่ได้จัดกลุ่มเป็นสัญญา (สร้างก่อนมีฟีเจอร์นี้) เดิม fallback
   // ให้ทุกงานเก่าขึ้นเป็น "สัญญา" 1 แถวของตัวเอง ทำให้ตารางท่วมไปด้วยแถวที่ไม่มีข้อมูลสัญญาจริงเลย
   // (ขึ้น "-" เกือบทุกช่อง) ดูรก/ไม่มีประโยชน์ — ใช้แท็บสลับมุมมองแทน switch เดียว (เทียบ pattern
@@ -2030,7 +2036,7 @@ export default function ContractOverview() {
   const likelyNextOf = useMemo(() => likelyRenewalMap(contracts.filter((c) => {
     const st = c.isRealContract && !c.renewDeclined && !renewalOf.has(c.key) ? contractStatusInfo(c)?.state : null;
     return st === "expired" || st === "expiring";
-  }), contracts, LIKELY_SCORE), [contracts, renewalOf]);
+  }), contracts), [contracts, renewalOf]);
   const [linkRenewKey, setLinkRenewKey] = useState("");
   /**
    * ✅ (7 ธ.ค. 2569 ผู้ใช้: "งานที่ไหนเข้าครบแล้ว หมดสัญญา รวมถึงงานไหนที่ยังไม่หมดสัญญา แต่ต่อสัญญาแล้ว ... ให้เข้าใจง่าย")
@@ -2372,10 +2378,10 @@ export default function ContractOverview() {
   };
   const applyCommonFilters = (list, { ignoreYear = false, skip } = {}) => {
     let base = list;
-    if (provinceFilter !== "all") {
+    if (provinceFilter !== "all" && skip !== "area") {
       base = base.filter((c) => provinceFilter === "__missing__" ? !String(c.province || "").trim() : String(c.province || "").trim() === provinceFilter);
     }
-    if (cityFilter !== "all") {
+    if (cityFilter !== "all" && skip !== "area" && skip !== "city") {
       base = base.filter((c) => cityFilter === "__missing__" ? !String(c.city || "").trim() : String(c.city || "").trim() === cityFilter);
     }
     // 🐛 BUG ที่แก้ (สร้างสัญญาแล้วหายไปเลย): เดิมกรองด้วย String(contractYear(c)) === yearFilter ตรงๆ —
@@ -2457,11 +2463,11 @@ export default function ContractOverview() {
     } else if (responsibleFilter !== "all") {
       base = base.filter((c) => c.responsiblePerson === responsibleFilter);
     }
-    if (titleFilter !== "all") {
-      base = base.filter((c) => (c.title || "") === titleFilter);
+    if (titleFilter !== "all" && skip !== "title") {
+      base = base.filter((c) => String(c.title || "").trim() === titleFilter);
     }
-    if (systemFilter !== "all") {
-      base = base.filter((c) => (c.system || "") === systemFilter);
+    if (systemFilter !== "all" && skip !== "system") {
+      base = base.filter((c) => String(c.system || "").trim() === systemFilter);
     }
     // ✅ กรองตามแผนก — เทียบผ่านค่าที่ fallback แล้วเสมอ ไม่เทียบ c.departmentTag ดิบ เพราะงานเก่าที่ยังไม่มี
     // ฟิลด์นี้ต้องนับเป็น "ฝ่ายบริการ" (ตรงกับ default ของ schema และตัวกรองฝั่ง server) ไม่งั้นเลือก
@@ -2601,11 +2607,6 @@ export default function ContractOverview() {
   }, [filtered, legacyGroupSuggestions]);
   const [showAllSuggest, setShowAllSuggest] = useState(false);
 
-  const provinceFilterOptions = useMemo(() => [...new Set(viewBase.map((c) => String(c.province || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th")), [viewBase]);
-  const cityFilterOptions = useMemo(() => [...new Set(viewBase
-    .filter((c) => provinceFilter === "all"
-      || (provinceFilter === "__missing__" ? !String(c.province || "").trim() : String(c.province || "").trim() === provinceFilter))
-    .map((c) => String(c.city || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "th")), [viewBase, provinceFilter]);
 
   // Keep the regional summary independent from the selected category and status tab.
   // Common filters still apply, while the status filter is skipped so all contract states are combined.
@@ -2747,6 +2748,19 @@ export default function ContractOverview() {
     return counts;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [viewBase, search, viewFilter, yearFilter, responsibleFilter, titleFilter, systemFilter, provinceFilter, cityFilter, statusFilter, durationFilter, dateFrom, dateTo]);
+
+  // จำนวนต่อตัวเลือกของ ระบบ · ประเภทงาน · จังหวัด · เมือง (นับหลังตัวกรองอื่นทั้งหมด ยกเว้นช่องของตัวเอง)
+  const facets = useMemo(() => {
+    const rowsOf = (skip) => applyCommonFilters(viewBase, { ignoreYear: viewFilter === "expired", skip });
+    const trim = (v) => String(v || "").trim();
+    return {
+      system: countOptions(rowsOf("system"), (c) => trim(c.system)),
+      title: countOptions(rowsOf("title"), (c) => trim(c.title)),
+      province: countOptions(rowsOf("area"), (c) => trim(c.province), { missing: { value: "__missing__", label: "ไม่ระบุจังหวัด" } }),
+      city: countOptions(rowsOf("city"), (c) => trim(c.city), { missing: { value: "__missing__", label: "ไม่ระบุเมือง" } }),
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewBase, search, viewFilter, yearFilter, responsibleFilter, titleFilter, systemFilter, provinceFilter, cityFilter, departmentFilter, statusFilter, durationFilter, dateFrom, dateTo]);
 
   // ⚠️ 1 แถวติดได้หลายสถานะพร้อมกัน (เช่น "หมดอายุแล้ว" + "มีหมายเหตุที่พิมพ์เอง" — ดู statusKinds)
   // ผลรวมของทุกตัวเลือกจึงมากกว่าจำนวนแถวได้ ซึ่งถูกต้องแล้วและตั้งใจ: แต่ละตัวเลขยังตอบคำถามเดิม
@@ -3206,10 +3220,13 @@ export default function ContractOverview() {
       net: acc.net + bs.net,
       paid: acc.paid + bs.paid,
       outstanding: acc.outstanding + bs.outstanding,
+      gross: acc.gross + bs.gross,
+      grossPaid: acc.grossPaid + bs.grossPaid,
+      grossOutstanding: acc.grossOutstanding + bs.grossOutstanding,
       overdueRows: acc.overdueRows + (bs.state === "overdue" ? 1 : 0),
       notInvoicedRows: acc.notInvoicedRows + (bs.invoicedCount < bs.totalCount ? 1 : 0),
     };
-  }, { net: 0, paid: 0, outstanding: 0, overdueRows: 0, notInvoicedRows: 0 }), [sortedFiltered]);
+  }, { net: 0, paid: 0, outstanding: 0, gross: 0, grossPaid: 0, grossOutstanding: 0, overdueRows: 0, notInvoicedRows: 0 }), [sortedFiltered]);
 
   // ✅ สรุปว่าตอนนี้มีตัวกรองอะไรทำงานอยู่บ้าง — ใช้อธิบายตอนตารางว่าง (กันเข้าใจผิดว่าข้อมูลหาย) และ
   // ผูกกับปุ่ม "ล้างตัวกรองทั้งหมด" ให้กลับมาเห็นข้อมูลได้ในคลิกเดียว ไม่ต้องไล่รีเซ็ตเองทีละช่อง
@@ -3430,16 +3447,6 @@ export default function ContractOverview() {
   );
   const titleOptions = useMemo(() => lookups.jobTypes.map((t) => t.name), [lookups.jobTypes]);
   const systemOptions = useMemo(() => lookups.systemTypes.map((s) => s.name), [lookups.systemTypes]);
-  // ✅ ตัวเลือกของ "ตัวกรองระบบ" = ระบบที่ตั้งค่าไว้ในระบบ + ระบบที่มีอยู่จริงในข้อมูลแต่ยังไม่ได้ตั้งค่าไว้
-  // ⚠️ ต้องรวม 2 ทางเสมอ เพราะช่องแก้ไข "ระบบ" ในตารางเป็นแบบ freeSolo (พิมพ์ชื่อระบบใหม่เองได้ ไม่บังคับ
-  // เลือกจากรายการ — ดู EditableCell editType="autocomplete") งานเก่าจำนวนมากจึงมีชื่อระบบที่ไม่มีในตาราง
-  // ตั้งค่า ถ้าเอาแต่ lookups.systemTypes มาทำตัวเลือกอย่างเดียว ระบบพวกนั้นจะไม่มีให้เลือกในตัวกรองเลย
-  // = กรองหางานเหล่านั้นไม่ได้ตลอดกาล ทั้งที่มองเห็นอยู่ในตารางตรงหน้า
-  const systemFilterOptions = useMemo(() => {
-    const names = new Set(lookups.systemTypes.map((s) => s.name).filter(Boolean));
-    contracts.forEach((c) => { if (c.system) names.add(c.system); });
-    return [...names].sort((a, b) => String(a).localeCompare(String(b), "th"));
-  }, [lookups.systemTypes, contracts]);
   // ⚠️ ตัดชื่อซ้ำออกเสมอ — ทั้งระบบใช้ "ชื่อต้น" เป็นคีย์ระบุคน พนักงาน 2 คนที่ชื่อต้นเหมือนกัน
   // จึงยุบเป็นตัวเลือกเดียวโดยธรรมชาติ ถ้าไม่ตัดซ้ำจะได้ <option> คีย์ซ้ำ (React เตือน และตัวเลือก
   // ซ้ำกันสองบรรทัดที่กดแล้วให้ผลเหมือนกัน) — เรียงตามตัวอักษรไทยให้หาง่ายด้วย
@@ -5048,6 +5055,13 @@ export default function ContractOverview() {
                 <TableRow
                   key={c.key}
                   data-row-key={c.key}
+                  // 🖱️ (23 ธ.ค. 2569 ผู้ใช้: "อยากให้กดคลิกขวา แล้วเปิด more ขึ้นมาเลย ของแถวงานนั้นๆ")
+                  //    ในช่องกรอก หรือลากเลือกข้อความไว้ = เมนูเบราว์เซอร์ตามปกติ (วาง/คัดลอก)
+                  onContextMenu={isAdminOrManager ? (e) => {
+                    if (e.target.closest("input, textarea, select") || String(window.getSelection?.() || "").trim()) return;
+                    e.preventDefault();
+                    rowMenuRef.current?.open(e.currentTarget.querySelector('[aria-label="คำสั่งเพิ่มเติม"]') || e.currentTarget, c, { x: e.clientX, y: e.clientY });
+                  } : undefined}
                   sx={{
                     bgcolor: idx % 2 ? SURFACE_STRIPE : C.white,
                     transition: "background-color .12s",
@@ -5653,7 +5667,7 @@ export default function ContractOverview() {
                                           (ไม่ sync กับทีมครั้งอื่น/ผู้รับผิดชอบสัญญา — ดู commitRoundTeamEdit) */}
                                       {!rowEditorKey && roundTeamEdit?.visitId === visit._id ? (
                                         <SelectField
-                                          autoFocus size="small" variant="standard" value={roundTeamEdit.value}
+                                          people autoFocus size="small" variant="standard" value={roundTeamEdit.value}
                                           disabled={roundTeamSaving}
                                           onChange={(e) => commitRoundTeamEdit(visit, e.target.value)}
                                           autoOpen onMenuClose={cancelRoundTeamEdit}
@@ -6072,19 +6086,19 @@ export default function ContractOverview() {
    *    สีอยู่ที่ตัวเลขอย่างเดียว (มูลค่า=น้ำเงิน · วางบิล=ม่วง · รับแล้ว=เขียว · ค้างรับ=ส้ม) · คำเตือนอยู่ข้างยอดที่มันเกี่ยว รายละเอียดเมื่อชี้
    */
   const totalStats = () => {
-    const { total, missingCount } = jobValueSummary;
+    const { total, gross, missingCount } = jobValueSummary;
     const b = billingSummary;
     const scope = `รวมทุกหน้า${summaryScopeLabels.length ? ` · ${summaryScopeLabels.join(" · ")}` : ""}`;
     const n = (v) => v.toLocaleString();
     const stats = [
       { label: "มูลค่ารวม", value: total, color: C.blueDark, note: missingCount ? `ขาด ${n(missingCount)}` : "", noteColor: C.amberDark,
-        tip: missingCount ? `ยังไม่ระบุมูลค่า ${n(missingCount)} รายการ — ยอดรวมนับเฉพาะที่ใส่แล้ว · ${scope}` : scope },
+        tip: `ก่อน VAT · รวม VAT ${formatBaht(Math.round(gross))} · ` + (missingCount ? `ยังไม่ระบุมูลค่า ${n(missingCount)} รายการ — ยอดรวมนับเฉพาะที่ใส่แล้ว · ${scope}` : scope) },
       ...(commissionSummary.total > 0 ? [{ label: "ค่าคอมลูกค้า", value: commissionSummary.total, color: C.tealDark, note: total > 0 ? `${((commissionSummary.total / total) * 100).toFixed(2)}%` : "", tip: `เทียบกับมูลค่างาน · ${scope}` }] : []),
       ...(b.net > 0 ? [
-        { label: "วางบิลแล้ว", value: b.net, color: C.purple, note: b.notInvoicedRows ? `เหลือ ${n(b.notInvoicedRows)}` : "", tip: b.notInvoicedRows ? `ยังวางบิลไม่ครบ ${n(b.notInvoicedRows)} รายการ · ${scope}` : scope },
-        { label: "รับเงินแล้ว", value: b.paid, color: C.greenDark, tip: scope },
+        { label: "วางบิลแล้ว", value: b.net, color: C.purple, note: b.notInvoicedRows ? `เหลือ ${n(b.notInvoicedRows)}` : "", tip: `ก่อน VAT · รวม VAT ${formatBaht(Math.round(b.gross))} · ${b.notInvoicedRows ? `ยังวางบิลไม่ครบ ${n(b.notInvoicedRows)} รายการ · ` : ""}${scope}` },
+        { label: "รับเงินแล้ว", value: b.paid, color: C.greenDark, tip: `ก่อน VAT · รวม VAT ${formatBaht(Math.round(b.grossPaid))} · ${scope}` },
         { label: "ค้างรับ", value: b.outstanding, color: C.orange, note: b.overdueRows ? `เลยกำหนด ${n(b.overdueRows)}` : "", noteColor: C.red,
-          tip: b.overdueRows ? `เลยกำหนดชำระ ${n(b.overdueRows)} รายการ · ${scope}` : scope },
+          tip: `ก่อน VAT · รวม VAT ${formatBaht(Math.round(b.grossOutstanding))} · ${b.overdueRows ? `เลยกำหนดชำระ ${n(b.overdueRows)} รายการ · ` : ""}${scope}` },
       ] : []),
     ];
     return { stats, scope };
@@ -6475,7 +6489,7 @@ export default function ContractOverview() {
             >
               <Stack direction="row" justifyContent="space-between" sx={{ py: 0.9, fontVariantNumeric: "tabular-nums" }}>
                 {[
-                  { k: "ยอดวางบิล", v: bs.net },
+                  { k: "ยอดวางบิล (ก่อน VAT)", v: bs.net },
                   { k: "รับแล้ว", v: bs.paid },
                   { k: "ค้างรับ", v: bs.outstanding },
                 ].map((it) => (
@@ -6577,7 +6591,7 @@ export default function ContractOverview() {
             )}
           </ButtonBase>
           {roundTeamEdit?.visitId === visit._id ? (
-            <SelectField autoFocus size="small" value={roundTeamEdit.value} disabled={roundTeamSaving}
+            <SelectField people autoFocus size="small" value={roundTeamEdit.value} disabled={roundTeamSaving}
               onChange={(e) => commitRoundTeamEdit(visit, e.target.value)} autoOpen onMenuClose={cancelRoundTeamEdit}
               onKeyDown={(e) => { if (e.key === "Escape") cancelRoundTeamEdit(); }} sx={{ mt: 0.5, width: "100%", maxWidth: 260 }}>
               <option value="">— ไม่ระบุ —</option>
@@ -6685,313 +6699,47 @@ export default function ContractOverview() {
     );
   };
 
-  // ✅ ตัวกรอง dropdown ทั้ง 4 ช่อง — แยกเป็นฟังก์ชันเดียวใช้ร่วมกันทั้งจอมือถือ (อยู่ในแผงพับ) และ
-  // จอใหญ่ (เรียงแถวเดียวกับช่องค้นหา) ไม่ก็อปปี้ JSX 2 ชุด กันแก้ที่เดียวแล้วอีกที่ตกหล่น
-  // ✅ (8 ต.ค. 2569 ผู้ใช้: "การ select ดูข้อมูลต่างๆ ดูเยอะและรก ใช้ยาก") แบ่ง 2 ชั้น
-  //    primary = ช่องที่ใช้บ่อย (ระบบ · อายุสัญญา · ช่วงเวลา) โชว์ตลอด
-  //    more    = ตรวจข้อมูล · ประเภทงาน · แผนก — พับไว้ใต้ปุ่ม "ตัวกรองเพิ่มเติม" (2 ช่องหลังมีเฉพาะงานสัญญา)
-  const renderStatusField = () => (
-      <SelectField
-        size="small" label="ตรวจข้อมูล" value={statusFilter}
-        onChange={(e) => setStatusFilter(e.target.value)}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <Autorenew sx={{ fontSize: 18, color: statusFilter !== "all" ? ACCENT : "text.disabled" }} />
-            </InputAdornment>
-          ),
-        }}
-        sx={{
-          width: { xs: "100%", sm: 190 }, flexShrink: 0,
-          "& .MuiOutlinedInput-root": {
-            borderRadius: 2.5,
-            bgcolor: statusFilter !== "all" ? alpha(ACCENT, 0.06) : "background.paper",
-            "& fieldset": statusFilter !== "all" ? { borderColor: alpha(ACCENT, 0.45) } : {},
-            "&:hover fieldset": statusFilter !== "all" ? { borderColor: ACCENT } : {},
-          },
-          "& .MuiInputLabel-root": statusFilter !== "all" ? { color: ACCENT, fontWeight: FW.semi } : {},
-        }}
-      >
-        <option value="all">ทั้งหมด</option>
-        {STATUS_FILTER_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label} ({statusCounts[o.value] || 0})
-          </option>
-        ))}
-      </SelectField>
-  );
-  const showDurationField = (category === "contracts" || category === "all" || durationFilter !== "all") && (durationOptions.years.length > 0 || durationOptions.none > 0);
-  const renderFilterFields = (part = "all") => {
-    const P = part !== "more";
-    const M = part !== "primary";
-    const contractish = category === "contracts" || category === "all";
-    // 🔁 (22 ธ.ค. 2569 ผู้ใช้ชี้ช่อง "ตรวจข้อมูล": "เอาไปในตัวกรอง") หมวดที่มีสัญญา: ตรวจข้อมูล + ประเภทงาน อยู่ในตัวกรองเพิ่มเติม
-    //    (อายุสัญญาขึ้นมาแถวหลักแทน) · งานทั่วไป/โปรเจค: ประเภทงาน ยังอยู่แถวหลัก
-    const showTitle = contractish ? M : P;
-    // จังหวัด/เมือง หน้าตาเดียวกับช่องอื่น (ไอคอน + เน้นสีตอนกรองอยู่)
-    const areaProps = (Icon, on) => ({
-      InputProps: { startAdornment: <InputAdornment position="start"><Icon sx={{ fontSize: 18, color: on ? ACCENT : "text.disabled" }} /></InputAdornment> },
-      sx: {
-        width: "100%",
-        "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: on ? alpha(ACCENT, 0.06) : "background.paper",
-          ...(on ? { "& fieldset": { borderColor: alpha(ACCENT, 0.45) }, "&:hover fieldset": { borderColor: ACCENT } } : {}) },
-        "& .MuiInputLabel-root": on ? { color: ACCENT, fontWeight: FW.semi } : {},
-      },
-    });
-    return (
-    <>
-      {/* ✅ ตรวจข้อมูล (ข้อมูลไม่ครบ · มีหมายเหตุ · ยังไม่แนบสัญญาเซ็น) — ในตัวกรองเพิ่มเติม */}
-      {M && (contractish || statusFilter !== "all") && renderStatusField()}
-      {/* ✅ กรองตามประเภทงาน (PM/Service/ติดตั้ง ฯลฯ) — เลือกจากรายชื่อประเภทงานจริงที่ตั้งค่าไว้ในระบบ */}
-{showTitle && (<>
-      <SelectField
-        size="small" label="ประเภทงาน" value={titleFilter}
-        onChange={(e) => setTitleFilter(e.target.value)}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <Category sx={{ fontSize: 18, color: titleFilter !== "all" ? ACCENT : "text.disabled" }} />
-            </InputAdornment>
-          ),
-        }}
-        sx={{
-          width: { xs: "100%", sm: 170 }, flexShrink: 0,
-          "& .MuiOutlinedInput-root": {
-            borderRadius: 2.5,
-            bgcolor: titleFilter !== "all" ? alpha(ACCENT, 0.06) : "background.paper",
-            "& fieldset": titleFilter !== "all" ? { borderColor: alpha(ACCENT, 0.45) } : {},
-            "&:hover fieldset": titleFilter !== "all" ? { borderColor: ACCENT } : {},
-          },
-          "& .MuiInputLabel-root": titleFilter !== "all" ? { color: ACCENT, fontWeight: FW.semi } : {},
-        }}
-      >
-        <option value="all">ทุกประเภท</option>
-        {titleOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-      </SelectField>
-      </>)}
-      {/* ✅ กรองตามระบบ (Fire Alarm/CCTV/Access Control ฯลฯ) — เดิมหาระบบได้แค่ผ่านช่องค้นหาข้อความ
-          อิสระ ซึ่งพิมพ์ไม่ตรงก็ไม่เจอ และปนกับผลจากฟิลด์อื่นที่บังเอิญมีคำเดียวกัน */}
-{P && (<>
-      <SelectField
-        size="small" label="ระบบ" value={systemFilter}
-        onChange={(e) => setSystemFilter(e.target.value)}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <DeviceHub sx={{ fontSize: 18, color: systemFilter !== "all" ? ACCENT : "text.disabled" }} />
-            </InputAdornment>
-          ),
-        }}
-        sx={{
-          width: { xs: "100%", sm: 170 }, flexShrink: 0,
-          "& .MuiOutlinedInput-root": {
-            borderRadius: 2.5,
-            bgcolor: systemFilter !== "all" ? alpha(ACCENT, 0.06) : "background.paper",
-            "& fieldset": systemFilter !== "all" ? { borderColor: alpha(ACCENT, 0.45) } : {},
-            "&:hover fieldset": systemFilter !== "all" ? { borderColor: ACCENT } : {},
-          },
-          "& .MuiInputLabel-root": systemFilter !== "all" ? { color: ACCENT, fontWeight: FW.semi } : {},
-        }}
-      >
-        <option value="all">ทุกระบบ</option>
-        {systemFilterOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-      </SelectField>
-      </>)}
-      {M && (<>
-        <SelectField size="small" label="จังหวัด" value={provinceFilter} {...areaProps(PlaceRounded, provinceFilter !== "all")}
-          onChange={(e) => { setProvinceFilter(e.target.value); setCityFilter("all"); }}>
-          <option value="all">ทุกจังหวัด</option>
-          {provinceFilterOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-          {viewBase.some((c) => !String(c.province || "").trim()) && <option value="__missing__">ไม่ระบุจังหวัด</option>}
-        </SelectField>
-        <SelectField size="small" label="เมือง" value={cityFilter} {...areaProps(LocationCity, cityFilter !== "all")} onChange={(e) => setCityFilter(e.target.value)}>
-          <option value="all">ทุกเมือง</option>
-          {cityFilterOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-          {viewBase.some((c) => (provinceFilter === "all"
-            || (provinceFilter === "__missing__" ? !String(c.province || "").trim() : String(c.province || "").trim() === provinceFilter))
-            && !String(c.city || "").trim()) && <option value="__missing__">ไม่ระบุเมือง</option>}
-        </SelectField>
-      </>)}
-      {/* ✅ กรองตามป้ายกำกับแผนก — ตามที่ผู้ใช้ขอให้ "ค้นหาแยกได้ชัดเจน" ระหว่างงานฝ่ายบริการกับฝ่ายขาย
-          ✅ เปิดให้ทุก role ที่เข้าหน้านี้ได้ใช้ (ไม่ใช่แค่แอดมิน) — ป้ายนี้เป็นข้อมูลประกอบของแถวที่เห็นอยู่
-          ตรงหน้าอยู่แล้ว การกรองจึงไม่ได้เปิดเผยอะไรใหม่ ต่างจาก "สิทธิ์แก้ป้าย" ที่ยังจำกัดแอดมิน/manager
-          ✅ ติดจำนวนจริงต่อแผนกไว้ในตัวเลือกเลย — รู้ตั้งแต่ยังไม่กดว่าแต่ละแผนกมีกี่สัญญา ไม่ต้องลองกด
-          ทีละอันเพื่อดูว่ามีข้อมูลไหม (เทียบ pattern เดียวกับ "ยังไม่มอบหมาย" ของตัวกรองผู้รับผิดชอบ) */}
-{M && (<>
-      <SelectField
-        size="small" label="แผนก" value={departmentFilter}
-        onChange={(e) => setDepartmentFilter(e.target.value)}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <Apartment sx={{ fontSize: 18, color: departmentFilter !== "all" ? departmentMeta(departmentFilter).color : "text.disabled" }} />
-            </InputAdornment>
-          ),
-        }}
-        sx={{
-          width: { xs: "100%", sm: 165 }, flexShrink: 0,
-          "& .MuiOutlinedInput-root": {
-            borderRadius: 2.5,
-            bgcolor: departmentFilter !== "all" ? departmentMeta(departmentFilter).bg : "background.paper",
-            "& fieldset": departmentFilter !== "all" ? { borderColor: alpha(departmentMeta(departmentFilter).color, 0.45) } : {},
-            "&:hover fieldset": departmentFilter !== "all" ? { borderColor: departmentMeta(departmentFilter).color } : {},
-          },
-          "& .MuiInputLabel-root": departmentFilter !== "all" ? { color: departmentMeta(departmentFilter).color, fontWeight: FW.semi } : {},
-        }}
-      >
-        <option value="all">ทุกแผนก</option>
-        {DEPARTMENT_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label} ({departmentCounts[o.value] || 0})
-          </option>
-        ))}
-      </SelectField>
-      </>)}
-      {/* ✅ กรองตามสถานะสัญญา — ตามที่ผู้ใช้ขอให้ "ค้นหาสถานะสัญญาได้ด้วย"
-          ⚠️ กรองด้วย kind (คีย์คงที่) ไม่ใช่ข้อความบนจอ — ดูเหตุผลที่ STATUS_FILTER_OPTIONS
-          ✅ "ข้อมูลไม่ครบ" เป็นตัวเลือกหนึ่งในนี้ด้วย จึงไล่เก็บสัญญาที่ยังกรอกไม่ครบทั้งหมดได้ในคลิกเดียว
-          ซึ่งเป็นงานที่เดิมทำไม่ได้เลยนอกจากกวาดตาดูทีละแถว */}
-
-      {/* 🧹 ตัวกรอง "ผู้รับผิดชอบงาน" เอาออก (ผู้ใช้ขอ) — ใช้แผง "งานตามผู้รับผิดชอบ" ด้านบนแทน (ตัวกรองเดียวกัน) */}
-      {/* ✅ กรองตามอายุสัญญา (1 ปี / 2 ปี / 3 ปี ...) — ตามที่ผู้ใช้ขอให้ "แยกค้นหางานต่อปี" เพราะสัญญา
-          หลายปีมีเงื่อนไขการดูแล/วางบิลต่างจากสัญญาปีต่อปีชัดเจน แต่เดิมปนกันอยู่ในตารางเดียวโดยไม่มี
-          ทางแยกดูเลย ⚠️ ตัวเลือกสร้างจากอายุที่มีอยู่จริงในแท็บนี้เท่านั้น (ดู durationOptions)
-          — กดตัวเลือกไหนก็ต้องมีข้อมูลเสมอ ไม่มีตัวเลือกที่กดแล้วว่างเปล่า */}
-      {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ช่องอายุสัญญาเอาออกมานอกตัวกรอง") อยู่แถวหลัก ไม่ต้องเปิดตัวกรองเพิ่มเติม */}
-      {P && showDurationField && (
-        <SelectField
-          size="small" label="อายุสัญญา" value={durationFilter}
-          onChange={(e) => setDurationFilter(e.target.value)}
-          InputProps={{
-            startAdornment: (
-              <InputAdornment position="start">
-                <Timelapse sx={{ fontSize: 18, color: durationFilter !== "all" ? ACCENT : "text.disabled" }} />
-              </InputAdornment>
-            ),
-          }}
-          sx={{
-            width: { xs: "100%", sm: 172 }, flexShrink: 0,
-            "& .MuiOutlinedInput-root": {
-              borderRadius: 2.5,
-              bgcolor: durationFilter !== "all" ? alpha(ACCENT, 0.06) : "background.paper",
-              "& fieldset": durationFilter !== "all" ? { borderColor: alpha(ACCENT, 0.45) } : {},
-              "&:hover fieldset": durationFilter !== "all" ? { borderColor: ACCENT } : {},
-            },
-            "& .MuiInputLabel-root": durationFilter !== "all" ? { color: ACCENT, fontWeight: FW.semi } : {},
-          }}
-        >
-          <option value="all">ทุกอายุ</option>
-          {durationOptions.years.map((o) => (
-            <option key={o.value} value={o.value}>{o.label} ({o.count})</option>
-          ))}
-          {durationOptions.none > 0 && <option value="none">ยังไม่ระบุ ({durationOptions.none})</option>}
-        </SelectField>
-      )}
-      {/* ✅ ตัวกรองช่วงเวลา — ช่องเดียวคุมทั้ง "เลือกปี" และ "เลือกช่วงวันที่เอง"
-          🐛 BUG ที่แก้: เดิมแยกเป็น 2 ช่อง ("ปี" กับ "ช่วงเวลาสัญญา") ซึ่งซ้ำซ้อนกันเอง — ทั้งคู่ตอบคำถาม
-          เดียวกันว่า "จะดูช่วงไหน" และตั้งขัดกันได้ด้วย (เลือกปี 2569 แต่เลือกช่วงเป็นปีหน้า แล้วได้ตาราง
-          ว่างเปล่าโดยไม่มีอะไรอธิบายว่าเพราะอะไร) ยุบเหลือช่องเดียวตามที่ผู้ใช้สั่ง
-          ✅ สัญญาหลายปีโผล่ครบทุกปีที่ยังมีผล ไม่ใช่แค่ปีที่เซ็น (ดู contractYears)
-          ⚠️ ค่าเริ่มต้นล็อกปีปัจจุบันไว้ตั้งแต่แรก + เน้นสีตอนกรองอยู่ ให้เห็นชัดว่ากำลังดูแค่ช่วงเดียว
-          ไม่ใช่ทั้งหมด ซึ่งเป็นจุดที่ผู้ใช้เข้าใจผิดบ่อยที่สุดในหน้านี้ */}
-{P && (<>
-      <SelectField
-        size="small" label="ช่วงเวลา" value={yearFilter}
-        onChange={(e) => {
-          const v = e.target.value;
-          setYearFilter(v);
-          // ⚠️ ออกจากโหมดกรอกช่วงเองเมื่อไหร่ ต้องล้างวันที่ที่ค้างไว้ทิ้งด้วย ไม่งั้นกดกลับมาอีกครั้ง
-          // จะเจอวันเก่าค้างอยู่แล้วตารางกรองทันทีโดยที่ผู้ใช้ไม่ได้สั่ง
-          if (v !== YEAR_FILTER_CUSTOM) { setDateFrom(""); setDateTo(""); }
-        }}
-        InputProps={{
-          startAdornment: (
-            <InputAdornment position="start">
-              <CalendarMonth sx={{ fontSize: 18, color: yearFilter !== "all" ? ACCENT : "text.disabled" }} />
-            </InputAdornment>
-          ),
-        }}
-        sx={{
-          width: { xs: "100%", sm: 178 }, flexShrink: 0, gridColumn: { xs: "1 / -1", sm: "auto" },
-          "& .MuiOutlinedInput-root": {
-            borderRadius: 2.5,
-            bgcolor: yearFilter !== "all" ? alpha(ACCENT, 0.06) : "background.paper",
-            "& fieldset": yearFilter !== "all" ? { borderColor: alpha(ACCENT, 0.45) } : {},
-            "&:hover fieldset": yearFilter !== "all" ? { borderColor: ACCENT } : {},
-          },
-          "& .MuiInputLabel-root": yearFilter !== "all" ? { color: ACCENT, fontWeight: FW.semi } : {},
-        }}
-      >
-        <option value={YEAR_FILTER_ALL}>ทุกช่วงเวลา</option>
-        {/* ⚠️ ติดป้าย "(ปีปัจจุบัน)" ไว้ที่ปีนี้ — เดิมตัวกรองตั้งค่าเริ่มต้นเป็นปีปัจจุบันให้เองโดยผู้ใช้ไม่ได้
-            เลือก ถ้าไม่บอกว่าปีไหนคือปีปัจจุบัน คนจะไม่รู้ว่าตัวเลขที่ค้างอยู่นั้นคือค่าเริ่มต้นหรือตัวเองเผลอกด */}
-        {/* ⚠️ แสดงเป็น พ.ศ. แต่ "ค่าที่เก็บยังเป็น ค.ศ." โดยตั้งใจ — ทั้งหน้าเทียบปีจาก contractYears()
-            ซึ่งอ่านจาก moment().year() (ค.ศ.) และลิงก์ข้ามหน้าที่ส่ง ?year= มาก็เป็น ค.ศ. ถ้าเปลี่ยนค่า
-            เป็น พ.ศ. ด้วยจะไม่ตรงกับอะไรเลยแล้วตารางว่างทุกครั้งที่เลือกปี — แปลงเฉพาะตอนแสดงผลเท่านั้น
-            (วันที่ทุกจุดในหน้านี้แสดงเป็น พ.ศ. อยู่แล้ว ตัวเลือกปีจึงต้องเป็น พ.ศ. ให้ตรงกัน) */}
-        {availableYears.map((y) => (
-          <option key={y} value={y}>{`${y + 543}${y === currentYear ? " (ปีปัจจุบัน)" : ""} · ${yearCounts[y] || 0}`}</option>
-        ))}
-        {/* ✅ สัญญาที่ยังไม่ได้กรอกวันที่เริ่มสัญญาและยังไม่ลงวันที่เข้างานเลย — ปกติเห็นอยู่ในทุกปีอยู่แล้ว
-            ตัวเลือกนี้ไว้กรองดูเฉพาะกลุ่มนี้เวลาต้องการไล่เก็บตกว่าเหลือสัญญาไหนค้างยังไม่ได้ลงวันที่ */}
-        {unknownYearCount > 0 && <option value={YEAR_FILTER_NONE}>ยังไม่ระบุปี ({unknownYearCount})</option>}
-        <option value={YEAR_FILTER_CUSTOM}>เลือกช่วงวันที่เอง…</option>
-      </SelectField>
-      </>)}
-
-      {P && yearFilter === YEAR_FILTER_CUSTOM && (
-        <Stack
-          direction="row" alignItems="center" spacing={0.75}
-          sx={{
-            width: { xs: "100%", sm: "auto" }, flexShrink: 0, gridColumn: { xs: "1 / -1", sm: "auto" },
-            px: 1, py: 0.25, borderRadius: 2.5,
-            border: "1px solid",
-            borderColor: (dateFrom || dateTo) ? alpha(ACCENT, 0.45) : "divider",
-            bgcolor: (dateFrom || dateTo) ? alpha(ACCENT, 0.06) : "background.paper",
-          }}
-        >
-          <ThaiDatePicker
-            value={dateFrom}
-            onChange={setDateFrom}
-            label="เริ่มสัญญาตั้งแต่"
-            textFieldProps={{
-              variant: "standard",
-              InputProps: { disableUnderline: true },
-              // ⚠️ ต้องบังคับ shrink — ช่องวันที่ที่ยังว่างจะโชว์ placeholder "วว/ดด/ปปปป" ของตัวเอง
-              // ซึ่ง MUI ไม่นับว่า "มีค่า" ป้ายกำกับจึงไม่ยกขึ้นแล้วไปทับตัวหนังสือในช่องจนอ่านไม่ออกทั้งคู่
-              InputLabelProps: { shrink: true },
-              sx: { width: { xs: "50%", sm: 132 }, "& input": { fontSize: FS.sm, py: 0.5 } },
-            }}
-          />
-          <Box component="span" sx={{ color: "text.disabled", fontSize: FS.sm, flexShrink: 0, pt: 1.2 }}>–</Box>
-          <ThaiDatePicker
-            value={dateTo}
-            onChange={setDateTo}
-            label="สิ้นสุดภายใน"
-            minDate={dateFrom || undefined}
-            textFieldProps={{
-              variant: "standard",
-              InputProps: { disableUnderline: true },
-              // ⚠️ ต้องบังคับ shrink — ช่องวันที่ที่ยังว่างจะโชว์ placeholder "วว/ดด/ปปปป" ของตัวเอง
-              // ซึ่ง MUI ไม่นับว่า "มีค่า" ป้ายกำกับจึงไม่ยกขึ้นแล้วไปทับตัวหนังสือในช่องจนอ่านไม่ออกทั้งคู่
-              InputLabelProps: { shrink: true },
-              sx: { width: { xs: "50%", sm: 132 }, "& input": { fontSize: FS.sm, py: 0.5 } },
-            }}
-          />
-          {(dateFrom || dateTo) && (
-            <IconButton
-              size="small" title="ล้างช่วงวันที่"
-              onClick={() => { setDateFrom(""); setDateTo(""); }}
-              sx={{ p: 0.25, flexShrink: 0, mt: 1 }}
-            >
-              <Close sx={{ fontSize: 15 }} />
-            </IconButton>
-          )}
-        </Stack>
-      )}
-    </>
-    );
+  /* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ปรับแก้เรื่อง filter ต่างๆ ให้มันดูสอดคล้อง และใช้งานได้จริง ไม่ดูมั่ว และเข้าใจง่าย")
+     ช่องเดียวกันทุกช่อง (FilterSelect) · นิยามที่เดียวใช้ทั้งจอคอมและแผ่นตัวกรองมือถือ
+     main = ใช้บ่อย อยู่บนแถว · more = อยู่ในปุ่ม "ตัวกรองอื่น" · จำนวน = แถวที่จะเหลือถ้าเลือก (นับหลังตัวกรองอื่น) */
+  const contractish = category === "contracts" || category === "all";
+  const showDurationField = (contractish || durationFilter !== "all") && (durationOptions.years.length > 0 || durationOptions.none > 0);
+  const setYear = (v) => {
+    setYearFilter(v);
+    // ออกจากโหมดกรอกช่วงเอง = ล้างวันที่ที่ค้างไว้ (เลือกกลับมาใหม่จะไม่กรองด้วยวันเก่าโดยไม่รู้ตัว)
+    if (v !== YEAR_FILTER_CUSTOM) { setDateFrom(""); setDateTo(""); }
   };
+  const customRangeText = [dateFrom && `ตั้งแต่ ${thaiDateNumeric(dateFrom)}`, dateTo && `ถึง ${thaiDateNumeric(dateTo)}`].filter(Boolean).join(" ");
+  const filterDefs = [
+    { key: "system", where: "main", label: "ระบบ", icon: DeviceHub, allLabel: "ทุกระบบ", value: systemFilter, onChange: setSystemFilter, options: facets.system },
+    { key: "title", where: contractish ? "more" : "main", label: "ประเภทงาน", icon: Category, allLabel: "ทุกประเภท", value: titleFilter, onChange: setTitleFilter, options: facets.title },
+    ...(showDurationField ? [{ key: "duration", where: "main", label: "อายุสัญญา", icon: Timelapse, allLabel: "ทุกอายุ", value: durationFilter, onChange: setDurationFilter,
+      valueLabel: durationFilter === "none" ? "ไม่ระบุอายุสัญญา" : `สัญญา ${durationFilter} ปี`,
+      options: [...durationOptions.years, ...(durationOptions.none > 0 ? [{ value: "none", label: "ยังไม่ระบุ", count: durationOptions.none }] : [])] }] : []),
+    { key: "year", where: "main", label: contractish ? "ปีของสัญญา" : "ปีที่เข้างาน", icon: CalendarMonth, allLabel: "ทุกปี", value: yearFilter, onChange: setYear,
+      valueLabel: yearFilter === YEAR_FILTER_CUSTOM ? (customRangeText || "เลือกช่วงวันที่") : yearFilter === YEAR_FILTER_NONE ? "ยังไม่ระบุปี" : `ปี ${Number(yearFilter) + 543}`,
+      options: [
+        ...availableYears.map((y) => ({ value: String(y), label: String(y + 543), hint: y === currentYear ? "ปีนี้" : "", count: yearCounts[y] || 0 })),
+        ...(unknownYearCount > 0 ? [{ value: YEAR_FILTER_NONE, label: "ยังไม่ระบุปี", count: unknownYearCount }] : []),
+        { value: YEAR_FILTER_CUSTOM, label: "เลือกช่วงวันที่เอง" },
+      ],
+      keepOpenOn: [YEAR_FILTER_CUSTOM],
+      footer: yearFilter === YEAR_FILTER_CUSTOM ? (
+        <Stack spacing={1.25} sx={{ pt: 0.5 }}>
+          <ThaiDatePicker value={dateFrom} onChange={setDateFrom} label={contractish ? "เริ่มสัญญาตั้งแต่" : "ตั้งแต่วันที่"} textFieldProps={{ InputLabelProps: { shrink: true } }} />
+          <ThaiDatePicker value={dateTo} onChange={setDateTo} label={contractish ? "สิ้นสุดภายใน" : "ถึงวันที่"} minDate={dateFrom || undefined} textFieldProps={{ InputLabelProps: { shrink: true } }} />
+        </Stack>
+      ) : null },
+    ...(contractish || statusFilter !== "all" ? [{ key: "status", where: "more", label: "ข้อมูลที่ต้องตรวจ", icon: Autorenew, allLabel: "ไม่กรอง", value: statusFilter, onChange: setStatusFilter,
+      options: STATUS_FILTER_OPTIONS.map((o) => ({ ...o, count: statusCounts[o.value] || 0 })) }] : []),
+    { key: "province", where: "more", label: "จังหวัด", icon: PlaceRounded, allLabel: "ทุกจังหวัด", value: provinceFilter, onChange: (v) => { setProvinceFilter(v); setCityFilter("all"); }, options: facets.province },
+    { key: "city", where: "more", label: "เมือง", icon: LocationCity, allLabel: "ทุกเมือง", value: cityFilter, onChange: setCityFilter, options: facets.city },
+    { key: "department", where: "more", label: "แผนก", icon: Apartment, allLabel: "ทุกแผนก", value: departmentFilter, onChange: setDepartmentFilter,
+      options: DEPARTMENT_OPTIONS.map((o) => ({ value: o.value, label: o.label, count: departmentCounts[o.value] || 0 })) },
+  ];
+  /** where: "main" | "more" | undefined (ทุกช่อง — แผ่นตัวกรองมือถือ) */
+  const renderFilterFields = (where) => filterDefs.filter((d) => !where || d.where === where)
+    .map(({ key, where: w, ...d }) => <FilterSelect key={key} {...d} block={where !== "main"} data-where={w} />);
 
   // ✅ กันคนนอก (role อื่น) เปิดหน้านี้ตรงๆ ผ่าน URL — เทียบ pattern เดียวกับ QuotationTracking.js
   // ✅ มือถือ: เลือกมุมมอง/ตัวกรองแล้วปิดแผ่นทันที — ยกเว้นเพิ่งเลือก "กำหนดช่วงวันที่เอง" (ยังต้องกรอกวันที่)
@@ -7087,7 +6835,7 @@ export default function ContractOverview() {
       { key: "g-money", label: "การเงิน", items: [
         a("value", ReceiptLong, "มูลค่าสัญญา · VAT", valueSub, () => setValueDialogKey(mainKey)),
         canFinance && a("billrounds", Payments, "วางบิลตามงวด",
-          mainRow ? "วางบิลของทั้งสัญญา" : billing ? `วางบิลแล้ว ${billing.invoicedCount}/${total} งวด${billing.outstanding > 0 ? ` · ค้างรับ ${bahtFmt(billing.outstanding)}` : ""}` : `ยังไม่วางบิล · ${total} งวด`,
+          mainRow ? "วางบิลของทั้งสัญญา" : billing ? `วางบิลแล้ว ${billing.invoicedCount}/${total} งวด${billing.outstanding > 0 ? ` · ค้างรับ ${bahtFmt(billing.outstanding)} (ก่อน VAT)` : ""}` : `ยังไม่วางบิล · ${total} งวด`,
           () => setBillRoundsKey(mainKey), { color: C.blue }),
       ] },
       { key: "g-renew", label: "ต่อสัญญา", items: [
@@ -7175,12 +6923,8 @@ export default function ContractOverview() {
 
   // ตัวกรองในแผ่นล่าง (ไม่นับคำค้น — ช่องค้นหาอยู่ด้านนอกแล้ว)
   const mobileFilterOnlyCount = activeFilterLabels.filter((l) => !l.startsWith("ค้นหา ")).length;
-  // ตัวกรองชั้นรองที่ตั้งค่าอยู่ — ถ้ามี ให้กางแถวนั้นค้างไว้เสมอ (ไม่ซ่อนตัวกรองที่ทำงานอยู่)
-  //    (ประเภทงานอยู่แถวหลักเมื่อหมวดนั้นไม่มีสถานะสัญญา — ดู renderFilterFields)
-  const titleInMore = category === "contracts" || category === "all";
-  const filterCols = showDurationField && !titleInMore ? 7 : 6; // ค้นหา 2 ช่อง + ช่องเลือก 4 (หรือ 5 ถ้าค้างตัวกรองอายุสัญญาในหมวดงานทั่วไป)
-  const moreFilterCount = [statusFilter, departmentFilter, titleInMore ? titleFilter : "all"].filter((v) => v !== "all").length;
-  const showMoreFilters = moreFiltersOpen || moreFilterCount > 0;
+  // ตัวกรองในปุ่ม "ตัวกรองอื่น" ที่ตั้งค่าอยู่ (ขึ้นตัวเลขบนปุ่ม) — 🐛 เดิมจังหวัด/เมืองไม่ถูกนับ กรองอยู่แต่มองไม่เห็น
+  const moreFilterCount = filterDefs.filter((d) => d.where === "more" && d.value !== "all").length;
   const unitLabel = category === "contracts" ? "สัญญา" : "งาน";
 
   return (
@@ -7441,94 +7185,19 @@ export default function ContractOverview() {
         </Paper>
       )}
 
-      {/* ── แถบค้นหา + ตัวกรอง ────────────────────────────────────────────────
-          ✅ จอมือถือ: โชว์แค่ช่องค้นหา + ปุ่ม "ตัวกรอง" (มีตัวเลขบอกจำนวนตัวกรองที่ทำงานอยู่) ส่วน
-          dropdown ทั้ง 4 ช่องพับซ่อนไว้ กดกางเมื่อต้องใช้ — เดิมกางเรียงเต็มความกว้างซ้อนกันลงมาหมด
-          กินพื้นที่เกือบเต็มจอก่อนถึงข้อมูลจริงสักแถว
-          ✅ จอใหญ่: เหมือนเดิมทุกประการ (ช่องค้นหา + ทุก dropdown เรียงแถวเดียวกัน ไม่มีปุ่มพับ) */}
-      {/* จอใหญ่: แถบค้นหา + ตัวกรองแถวเดียว (มือถือย้ายไปอยู่ในแผ่นล่าง) */}
+      {/* ── แถบค้นหา + ตัวกรอง (จอคอม · แบบเดียวกันทุกหน้า — FilterBar) · มือถืออยู่ในแผ่นล่าง ── */}
       {!isMobile && (
-      <Box sx={{ mb: 2, ...(isMobile ? {} : { p: 1.5, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, bgcolor: "background.paper", boxShadow: "none" }) }}>
-        {/* 🐛 BUG ที่แก้ (ตัวกรองล้นออกนอกจอ): แถวนี้ไม่เคยตั้ง flexWrap ไว้ พอตัวกรองเพิ่มขึ้นเรื่อยๆ
-            (แผนก/สถานะ/อายุสัญญา/ช่วงวันที่) ช่องท้ายๆ จะดันทะลุขอบขวาออกไปนอกจอจนกดไม่ได้เลย
-            ✅ ให้ห่อลงบรรทัดใหม่แทนเมื่อพื้นที่ไม่พอ — ช่องค้นหายังกินพื้นที่ที่เหลือของบรรทัดแรกเหมือนเดิม
-            แต่มีความกว้างขั้นต่ำกันไม่ให้ถูกบีบจนพิมพ์ไม่ได้ */}
-        {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ปรับให้มันดูดี และจัดวางให้สมมาตร ดูง่ายกว่านี้")
-            แถวเดียวเสมอ: ค้นหา | ช่องเลือกกว้างเท่ากันทุกช่อง (รวมผู้รับผิดชอบ) | ตัวกรองเพิ่มเติม | ล้าง
-            ทุกช่องสูง 40 · ปุ่มล้างอยู่ท้ายแถวเดียวกัน (ไม่ขึ้นบรรทัดใหม่ดันตารางลง) */}
-        <Box className="co-filters" sx={{ ...filterGridSx(filterCols), "& .MuiOutlinedInput-root": { height: 40 } }}>
-          <TextField
-            size="small"
-            placeholder="ค้นหาบริษัท / โครงการ / เลขที่สัญญา / ผู้รับผิดชอบ..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            sx={{
-              gridColumn: "span 2", minWidth: 0,
-              "& .MuiOutlinedInput-root": {
-                height: 40, borderRadius: 2.5, bgcolor: "background.paper",
-                "&.Mui-focused fieldset": { borderColor: ACCENT, borderWidth: 1.5 },
-              },
-            }}
-            InputProps={{
-              startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: "text.disabled" }} /></InputAdornment>,
-              endAdornment: search ? (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => setSearch("")} edge="end" aria-label="ล้างคำค้นหา">
-                    <Close sx={{ fontSize: 16 }} />
-                  </IconButton>
-                </InputAdornment>
-              ) : undefined,
-            }}
-          />
-            {renderFilterFields("primary")}
-            {/* 🔁 (26 ต.ค. 2569) ผู้รับผิดชอบ — รูป/อักษรย่อ · จำนวนสัญญาของแต่ละคน · ยังไม่มอบหมาย */}
-            {isAdminOrManager && responsibleOptions.total > 0 && (
-              <PersonSelectField
-                label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsibleFilter} onChange={setResponsibleFilter}
-                allLabel="ทุกคน" allCount={responsibleOptions.total} unit={unitLabel}
-                options={[
-                  ...(responsibleOptions.unassigned > 0 ? [{ id: "unassigned", name: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
-                  ...responsibleOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: lookups.employees.find((e) => e.fname === name)?.imageUrl })),
-                ]}
-                sx={{ width: "100%" }}
-              />
-            )}
-          {/* คอลัมน์ขวาสุด (กว้างคงที่ ตรงกับแถวตัวกรองเพิ่มเติม) — ตัวกรองเพิ่มเติม + ล้างตัวกรอง */}
-          <Stack direction="row" gap={1} sx={{ gridColumn: "-2 / -1", gridRow: 1 }}>
-          <Button
-            onClick={() => setMoreFiltersOpen((o) => !o)} startIcon={<FilterList sx={{ fontSize: 18 }} />}
-            sx={{
-              flex: 1, minWidth: 0, height: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2.5, px: 1.25, whiteSpace: "nowrap",
-              border: `1px solid ${showMoreFilters || moreFilterCount ? alpha(C.blue, 0.45) : BORDER_MAIN}`,
-              color: showMoreFilters || moreFilterCount ? C.blue : "text.primary",
-              bgcolor: showMoreFilters ? alpha(C.blue, 0.06) : "background.paper",
-            }}
-          >
-            ตัวกรอง<Box component="span" sx={{ display: { xs: "none", xl: "inline" } }}>เพิ่มเติม{moreFilterCount ? ` (${moreFilterCount})` : ""}</Box>
-          </Button>
-          {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "ล้างตัวกรองให้เป็นสีแดงด้วย ให้ชัดเจน") — ท้ายแถวเดียวกัน โผล่เฉพาะตอนกรองอยู่ */}
-          {hasActiveFilters && (
-            <Tooltip title={`ล้างตัวกรอง ${activeFilterLabels.length} รายการ: ${activeFilterLabels.join(" · ")}`}>
-              <IconButton onClick={clearAllFilters} aria-label={`ล้างตัวกรอง (${activeFilterLabels.length})`}
-                sx={{ flexShrink: 0, width: 40, height: 40, borderRadius: 2.5, color: C.red, bgcolor: C.redSoft, border: `1px solid ${C.redLine}`, "&:hover": { bgcolor: C.redTint } }}>
-                <Badge badgeContent={activeFilterLabels.length} sx={{ "& .MuiBadge-badge": { bgcolor: C.red, color: C.white, fontSize: FS.micro, height: 16, minWidth: 16, top: -6, right: -6 } }}>
-                  <FilterListOff sx={{ fontSize: 19 }} />
-                </Badge>
-              </IconButton>
-            </Tooltip>
+        <FilterBar search={search} onSearch={setSearch} placeholder="ค้นหาบริษัท โครงการ เลขที่สัญญา ผู้รับผิดชอบ"
+          more={renderFilterFields("more")} moreCount={moreFilterCount} onClear={clearAllFilters} canClear={hasActiveFilters}>
+          {renderFilterFields("main")}
+          {isAdminOrManager && responsibleOptions.total > 0 && (
+            <FilterSelect label="ผู้รับผิดชอบ" icon={GroupsRounded} allLabel="ทุกคน" allCount={responsibleOptions.total} value={responsibleFilter} onChange={setResponsibleFilter}
+              options={[
+                ...(responsibleOptions.unassigned > 0 ? [{ value: "unassigned", label: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
+                ...responsibleOptions.list.map(([name, n]) => ({ value: name, label: name, count: n, person: true, avatar: lookups.employees.find((e) => e.fname === name)?.imageUrl })),
+              ]} />
           )}
-          </Stack>
-        </Box>
-        <Collapse in={showMoreFilters} unmountOnExit>
-          <Box sx={{
-            ...filterGridSx(filterCols), pt: 1.75, mt: 1.5, borderTop: `1px dashed ${BORDER_MAIN}`,
-            "& .MuiOutlinedInput-root": { height: 40 },
-            "& .MuiSelect-select": { fontSize: FS.base },
-          }}>
-            {renderFilterFields("more")}
-          </Box>
-        </Collapse>
-      </Box>
+        </FilterBar>
       )}
 
       {/* ✅ (29 พ.ย. 2569 ผู้ใช้: "ถ้าอะไรผิดพลาดก็แจ้งเตือนให้รับรู้") สัญญาที่ข้อมูลไม่พอให้ตัวกรอง/แผนงานคำนวณถูก
@@ -7770,13 +7439,13 @@ export default function ContractOverview() {
             )}
             <IconButton size="small" aria-label="ปิด" onClick={() => setMobileSheetOpen(false)}><Close /></IconButton>
           </Stack>
-          {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ก็ดูเพี้ยนๆ") 2 คอลัมน์ เห็นครบไม่ต้องเลื่อน · เว้นบนให้ป้ายลอยแถวแรกไม่โดนตัด */}
-          <Box sx={{ overflowY: "auto", mx: -2, px: 2, pt: 1.25, pb: 1 }}>
-            <Box sx={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) minmax(0, 1fr)", columnGap: 1.25, rowGap: 2.5 }}>
+          {/* 🔁 (23 ธ.ค. 2569) ทุกช่องหน้าตาเดียวกันเต็มความกว้าง (เดิม 2 คอลัมน์ ชื่อถูกตัด "ทุกป…" และช่องผู้รับผิดชอบคนละแบบ) */}
+          <Box sx={{ overflowY: "auto", mx: -2, px: 2, pt: 0.5, pb: 1 }}>
+            <FilterContext.Provider value="block">
+            <Stack gap={1}>
               {/* ผู้รับผิดชอบ — ย้ายจากแถวเม็ดใต้ช่องค้นหามาไว้ที่นี่ (หน้าหลักเหลือแถวสถานะแถวเดียว ไม่รก) */}
               {isAdminOrManager && responsibleOptions.total > 0 && (
                 <PersonSelectField label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsibleFilter} onChange={setResponsibleFilter}
-                  sx={{ width: "100%", borderColor: C.line, "& > p": { fontSize: FS.lg, fontWeight: FW.regular } }}
                   allLabel="ทุกคน" allCount={responsibleOptions.total} unit={unitLabel}
                   options={[
                     ...(responsibleOptions.unassigned > 0 ? [{ id: "unassigned", name: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
@@ -7784,7 +7453,8 @@ export default function ContractOverview() {
                   ]} />
               )}
               {renderFilterFields()}
-            </Box>
+            </Stack>
+            </FilterContext.Provider>
           </Box>
           <Button
             fullWidth variant="contained" onClick={() => setMobileSheetOpen(false)}
@@ -8304,7 +7974,7 @@ export default function ContractOverview() {
           const close = closeMenu;
           const { groups, danger } = contractActionsOf(c, { where: "menu" });
           const sec = { fontSize: FS.micro };
-          if (!isMobile) return <ContractRowMenu items={rowMenuItems(c)} onRun={(it) => { close(); it.onClick({ currentTarget: rowMenu.anchor }); }} />;
+          if (!isMobile) return <ContractRowMenu items={rowMenuItems(c)} point={rowMenu.point} onRun={(it) => { close(); it.onClick({ currentTarget: rowMenu.anchor }); }} />;
           const evt = { currentTarget: rowMenu.anchor }; // คำสั่งที่เปิดกล่องลอย (จัดหมวด · ผู้ติดต่อ) ยึดตำแหน่งปุ่ม ⋮
           const head = (k, t) => (
             <ListSubheader key={k} disableSticky sx={{ lineHeight: "28px", fontSize: FS.micro, fontWeight: FW.bold, color: C.faint, bgcolor: "transparent", mt: 0.25 }}>{t}</ListSubheader>
@@ -8967,7 +8637,7 @@ export default function ContractOverview() {
 
               <FormSection step={2} optional title="ทีมที่เข้างาน" hint="เลือกภายหลังได้ในตาราง">
                 <SelectField
-                  fullWidth size="small" label="ผู้ปฏิบัติงาน 1 (หัวหน้าทีม)"
+                  people fullWidth size="small" label="ผู้ปฏิบัติงาน 1 (หัวหน้าทีม)"
                   value={newVisitTeam} onChange={(e) => setNewVisitTeam(e.target.value)}
                   InputLabelProps={{ shrink: true }}
                 >

@@ -653,7 +653,7 @@ const Dashboard = () => {
   if (isSale) return <SalesDashboard />;
 
   return (
-    <Container fluid style={isPhone ? { ...styles.container, backgroundColor: C.white } : styles.container} className={isPhone ? "dash-phone" : undefined}>
+    <Container fluid style={isPhone ? { ...styles.container, backgroundColor: C.page, minHeight: "auto", paddingBottom: 20 } : styles.container} className={isPhone ? "dash-phone" : undefined}>
       {/* ─── LAYOUT: จอกว้างพอ (≥960px) แบ่ง 2 คอลัมน์ เนื้อหาหลัก + แถบข้าง "งานค้างของช่าง"
         (เดิมจำกัด maxWidth ของ container ไว้แล้วเหลือพื้นที่ว่างข้างขวาเยอะบนจอกว้าง เอามาใช้ตรงนี้
         แทนที่จะปล่อยว่าง) — DOM แบ่งเนื้อหาหลักเป็น 2 ท่อน (บน/ล่าง) คั่นด้วยแถบข้างตรงกลาง เพื่อให้
@@ -684,7 +684,7 @@ const Dashboard = () => {
                 myStats={loading ? null : { todo: myActiveJobsCount, overdue: myOverdueCount, review: myPendingApprovalCount }}
                 // ✅ (17 ธ.ค. 2569) หัวหน้า/แอดมิน: "หน้างานวันนี้" ใต้การ์ดลงเวลาของตัวเอง — เห็นทันทีว่าใครจบ/ยังไม่จบ/รออะไหล่
                 // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "การแสดงผล การจัดวาง หน้ามือถือ … อย่าให้กินพื้นที่มากเกินไป จนดูรก") มือถือใช้แบบกะทัดรัดชุดเดียวกับจอคอม
-                todayCard={<Stack spacing={1.25}><TodayCheckInCard events={events} userData={userData} desk /><TeamFieldBoard userData={userData} desk /></Stack>}
+                todayCard={<Stack spacing={1.25}><TodayCheckInCard events={events} userData={userData} desk /><TeamFieldBoard userData={userData} desk phone /></Stack>}
                 badges={{ quotations: canViewQuotations ? staleQuotations.length : 0 }}
               />
             ) : (

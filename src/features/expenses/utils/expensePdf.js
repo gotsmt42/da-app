@@ -16,6 +16,7 @@
  */
 import boldFontUrl from "@/assets/fonts/THSarabunNew Bold.ttf?url";
 import { ISSUER, drawLetterhead, outputDocument, spaceThaiLatin, preparePrintAssets } from "@/features/documents/utils/deliveryNotePdf";
+import { installThaiShaping } from "@/shared/utils/thaiPdfGlyphs";
 import { thaiDateFull, thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
 import {
   KIND_META, slipKind, statusMeta, fmtMoney, bahtText, qtyText, differenceMeta, paymentLabel, fileKindLabel, jobText, jobRangeText, jobPartText, money, itemPersonName, personFullName,
@@ -106,13 +107,14 @@ export const wrapText = (doc, text, width) => {
 export const newDoc = (jsPDF, font, bold) => {
   // ⚠️ compress: true — บีบฟอนต์ที่ฝัง (TH Sarabun ปกติ+ตัวหนา ~800 KB) และเนื้อหาในไฟล์
   // ดูเหตุผลเต็มที่ deliveryNotePdf.js (หัวข้อ "ขนาดไฟล์ PDF")
-  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "A4", compress: true });
+  const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "A4", compress: true, putOnlyUsedFonts: true });
   doc.addFileToVFS("THSarabun.ttf", font);
   doc.addFont("THSarabun.ttf", "THSarabun", "normal");
   if (bold) {
     doc.addFileToVFS("THSarabunBold.ttf", bold);
     doc.addFont("THSarabunBold.ttf", "THSarabun", "bold");
   }
+  installThaiShaping(doc, ["THSarabun"]);
   doc.setFont("THSarabun", "normal");
   doc.setLineHeightFactor(1.15);
   return doc;
@@ -131,8 +133,8 @@ const FIT_STEPS = [
   { s: 0.5, compact: true, filler: 0 },
 ];
 
-const SLATE = [15, 23, 42];
-const GRAY = [100, 116, 139];
+const SLATE = [0, 0, 0];
+const GRAY = [51, 65, 85]; // เทาเข้มเท่าเอกสารอื่น (เดิมจางเกินเมื่อพิมพ์)
 const LINE = [148, 163, 184];
 
 /**

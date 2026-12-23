@@ -8,6 +8,7 @@
  *      2. งานสัญญา    ContractSummaryWidget (compact) ใช้ PhoneSection ตัวนี้ร่วมกัน
  *    🔁 (18 ธ.ค. 2569 ผู้ใช้: "แถบตารางงานตัดออกเลย ดูซ้ำซ้อน") งานวันนี้ดูที่การ์ด "หน้างานวันนี้" กับแถบล่าง "ตารางงานช่าง"
  *       "ต้องติดตามให้มันเปิดไปหน้างานค้าง" → งานค้างช่างเปิด /jobs/backlog (กดชื่อ = เฉพาะงานของคนนั้น)
+ *    🔁 (23 ธ.ค. 2569 ผู้ใช้: "ดูรกๆ ไม่สมบูรณ์ ระยะห่างขอบไม่เท่ากันกับส่วนอื่น · ดูตาลาย") การ์ดขาวขอบเดียวกับส่วนบน (MobileHome.css) · เรื่องละ 3 แถว
  *    ทุกแถว: ชื่อหน้างานก่อน · ประเภทงานเป็นบรรทัดรอง · ค่าท้ายแถวมีค่าเดียว
  * ⚠️ เฉพาะจอมือถือ — จอใหญ่ใช้กล่องเดิมใน Dashboard.js
  */
@@ -21,7 +22,6 @@ import SegTabs from "@/shared/ui/SegTabs";
 import { Widget, Row, Empty, Loading, Pill } from "./DashWidgets";
 
 const ROWS = 3;        // แถวต่อเรื่อง — ที่เหลือกด "ทั้งหมด"
-const ROWS_TECH = 5;   // รายชื่อคนที่มีงานค้าง
 
 /**
  * ส่วนข้อมูล 1 ส่วนบนมือถือ
@@ -34,7 +34,7 @@ export function PhoneSection({ title, hint, tabs, loading, empty, to, footer }) 
     <Widget title={title} hint={hint} to={cur?.to || to} toLabel="ทั้งหมด" footer={footer}>
       {loading ? <Loading rows={3} /> : !cur ? <Empty text={empty} /> : (
         <>
-          {tabs.length > 1 && <SegTabs tabs={tabs} value={cur.key} onChange={setPick} label={title} sx={{ px: 2, pt: 0.5, pb: 0.75 }} />}
+          {tabs.length > 1 && <SegTabs tabs={tabs} value={cur.key} onChange={setPick} label={title} sx={{ px: 1.75, pt: 0.75, pb: 0.75 }} />}
           <Box sx={{ pb: 0.75 }}>{cur.count > 0 ? cur.render() : <Empty text={cur.empty || empty} />}</Box>
         </>
       )}
@@ -56,7 +56,7 @@ export function PhoneFollowUps({ loading, lateCount, people, quotes, drafts }) {
   const tabs = [
     {
       key: "overdue", label: "งานค้าง", danger: true, count: lateCount, to: backlogUrl(),
-      render: () => people.slice(0, ROWS_TECH).map((p) => (
+      render: () => people.slice(0, ROWS).map((p) => (
         <Row key={p.id} chevron={false} to={backlogUrl(p.id)} leading={<UserAvatar name={p.name} src={p.avatar} size={34} />}
           title={p.name} sub={`ค้างนานสุด ${p.days} วัน`} trailing={<Pill color={p.days >= 14 ? C.red : C.amberDark}>{p.count} งาน</Pill>} />
       )),

@@ -13,7 +13,7 @@ import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import {
-  Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, IconButton, ButtonBase, Avatar, Menu, MenuItem, ListItemIcon,
+  Box, Stack, Typography, Button, TextField, InputAdornment, Skeleton, Alert, IconButton, ButtonBase, Menu, MenuItem, ListItemIcon,
   useMediaQuery, Snackbar, Table, TableHead, TableRow, TableCell, TableBody, Dialog, DialogTitle, DialogContent, DialogActions,
 } from "@mui/material";
 import { AddRounded as Add, SearchRounded as Search, CloseRounded as Close, Inventory2Rounded as Inventory2, AddBoxRounded as AddBox, FactCheckRounded as FactCheck, EditRounded as Edit, AppsRounded as Apps, WarningAmberRounded as WarningAmber, HandymanRounded as Handyman, CategoryRounded as Category, OutboxRounded as Outbox, MoreHorizRounded as MoreHoriz, BuildRounded as Build, AssignmentReturnRounded as AssignmentReturn } from "@mui/icons-material";
@@ -27,7 +27,7 @@ import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { PAGE_SX } from "@/shared/ui/PageKit";
 import moment from "moment";
 import { thaiDate } from "@/shared/utils/thaiDate";
-import { personColor, personInitial } from "@/shared/utils/personAvatar";
+import UserAvatar from "@/shared/ui/UserAvatar";
 import StockService, { errorText } from "../services/StockService";
 import {
   STOCK_ACCENT, STOCK_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, KINDS, REQ_VIEW, REQ_VIEW_ORDER, MOVE_TYPES, reqView,
@@ -263,7 +263,7 @@ const RequestTable = ({ rows, onOpen, itemById }) => (
               </TableCell>
               <TableCell sx={{ whiteSpace: "nowrap" }}>
                 <Stack direction="row" spacing={1} alignItems="center">
-                  <Avatar sx={{ width: 26, height: 26, fontSize: FS.xs, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
+                  <UserAvatar name={r.requester?.name} userId={r.requester?.userId} size={26} />
                   <span>{r.requester?.name}</span>
                 </Stack>
               </TableCell>
@@ -293,7 +293,7 @@ const RequestRow = ({ r, onOpen, itemById }) => {
   return (
     <Box role="button" onClick={() => onOpen(r._id)} sx={{ ...CARD, p: 1.5, cursor: "pointer", "&:hover": { borderColor: C.lineStrong }, "&:active": { bgcolor: C.surface } }}>
       <Stack direction="row" spacing={1.25} alignItems="center">
-        <Avatar sx={{ width: 34, height: 34, fontSize: FS.md, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name), flexShrink: 0 }}>{personInitial(r.requester?.name)}</Avatar>
+        <UserAvatar name={r.requester?.name} userId={r.requester?.userId} size={34} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{r.requester?.name}</Typography>
           <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{r.docNo} · {thaiDate(r.createdAt)}</Typography>
@@ -367,7 +367,7 @@ const ReturnTable = ({ rows, onOpen, itemById }) => (
             </TableCell>
             <TableCell sx={{ whiteSpace: "nowrap" }}>
               <Stack direction="row" spacing={1} alignItems="center">
-                <Avatar sx={{ width: 26, height: 26, fontSize: FS.xs, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name) }}>{personInitial(r.requester?.name)}</Avatar>
+                <UserAvatar name={r.requester?.name} userId={r.requester?.userId} size={26} />
                 <span>{r.requester?.name}</span>
               </Stack>
             </TableCell>
@@ -391,7 +391,7 @@ const ReturnTable = ({ rows, onOpen, itemById }) => (
 const ReturnCard = ({ r, onOpen, itemById }) => (
   <Box role="button" onClick={() => onOpen(r._id)} sx={{ ...CARD, p: 1.5, minWidth: 0, overflow: "hidden", cursor: "pointer", "&:hover": { borderColor: C.lineStrong }, "&:active": { bgcolor: C.surface } }}>
     <Stack direction="row" spacing={1.25} alignItems="center">
-      <Avatar sx={{ width: 34, height: 34, fontSize: FS.md, fontWeight: FW.bold, bgcolor: personColor(r.requester?.name), flexShrink: 0 }}>{personInitial(r.requester?.name)}</Avatar>
+      <UserAvatar name={r.requester?.name} userId={r.requester?.userId} size={34} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md }}>{r.requester?.name}</Typography>
         <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>{r.docNo} · {thaiDate(r.createdAt)}</Typography>

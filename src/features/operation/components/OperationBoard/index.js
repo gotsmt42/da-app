@@ -22,8 +22,6 @@ import PdfBlobView from "@/shared/components/PdfBlobView";
 import useRealtime from "@/shared/realtime/useRealtime";
 import EventService from "@/shared/services/EventService";
 import AuthService from "@/shared/services/authService";
-import JobTypeService from "@/shared/services/JobTypeService";
-import SystemTypeService from "@/shared/services/SystemTypeService";
 import useQuietRefresh from "@/shared/hooks/useQuietRefresh";
 import Swal from "@/shared/ui/swal";
 import moment from "moment";
@@ -54,12 +52,13 @@ import {
 } from "@mui/material";
 
 // MUI Icons
-import { TuneRounded, SearchRounded as Search, FilterListRounded as FilterList, ClearRounded as Clear, TableChartRounded as TableChart, ChevronRightRounded as ChevronRight, ViewListRounded as ViewList, UploadRounded as Upload, DownloadRounded as Download, DeleteRounded as Delete, VisibilityRounded as Visibility, CloseRounded as Close, CheckCircleRounded as CheckCircle, PendingActionsRounded as PendingActions, BuildRounded as Build, AssignmentRounded as Assignment, NotificationsRounded as Notifications, MoreVertRounded as MoreVert, CalendarMonthRounded as CalendarMonth, WarningRounded as Warning, TrendingUpRounded as TrendingUp, DescriptionRounded as Description, DateRangeRounded as DateRange, CloudUploadRounded as CloudUpload, InsertDriveFileRounded as InsertDriveFile, ImageRounded as Image, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, RefreshRounded as Refresh, ArrowUpwardRounded as ArrowUpward, ArrowDownwardRounded as ArrowDownward, CircleRounded as Circle, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, FolderOpenRounded as FolderOpen, AttachFileRounded as AttachFile, LoginRounded as Login, LogoutRounded as Logout, EditRounded as Edit, NoteAddRounded as NoteAdd, HistoryRounded as History, PersonRounded as Person, AccessTimeRounded as AccessTime, FiberManualRecordRounded as FiberManualRecord, TaskAltRounded as TaskAlt, HourglassTopRounded as HourglassTop, CancelRounded as Cancel, TodayRounded as Today, SendRounded as Send, ChatRounded as Chat, LinkRounded as LinkIcon, PrintRounded as Print, ShareRounded as Share, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn, AssignmentTurnedInRounded, EventAvailableRounded as EventAvailable, TuneRounded as Tune, RemoveCircleOutlineRounded as RemoveCircleOutline, NoteAltRounded as NoteAlt, LockRounded as Lock, GroupsRounded as Groups } from "@mui/icons-material";
+import { TuneRounded, SearchRounded as Search, FilterListRounded as FilterList, ClearRounded as Clear, TableChartRounded as TableChart, ChevronRightRounded as ChevronRight, ViewListRounded as ViewList, UploadRounded as Upload, DownloadRounded as Download, DeleteRounded as Delete, VisibilityRounded as Visibility, CloseRounded as Close, CheckCircleRounded as CheckCircle, PendingActionsRounded as PendingActions, BuildRounded as Build, AssignmentRounded as Assignment, NotificationsRounded as Notifications, MoreVertRounded as MoreVert, CalendarMonthRounded as CalendarMonth, WarningRounded as Warning, TrendingUpRounded as TrendingUp, DescriptionRounded as Description, DateRangeRounded as DateRange, CloudUploadRounded as CloudUpload, InsertDriveFileRounded as InsertDriveFile, ImageRounded as Image, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, RefreshRounded as Refresh, ArrowUpwardRounded as ArrowUpward, ArrowDownwardRounded as ArrowDownward, CircleRounded as Circle, ExpandMoreRounded as ExpandMore, ExpandLessRounded as ExpandLess, FolderOpenRounded as FolderOpen, AttachFileRounded as AttachFile, LoginRounded as Login, LogoutRounded as Logout, EditRounded as Edit, NoteAddRounded as NoteAdd, HistoryRounded as History, PersonRounded as Person, AccessTimeRounded as AccessTime, FiberManualRecordRounded as FiberManualRecord, TaskAltRounded as TaskAlt, HourglassTopRounded as HourglassTop, CancelRounded as Cancel, TodayRounded as Today, SendRounded as Send, ChatRounded as Chat, LinkRounded as LinkIcon, PrintRounded as Print, ShareRounded as Share, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn, AssignmentTurnedInRounded, EventAvailableRounded as EventAvailable, TuneRounded as Tune, RemoveCircleOutlineRounded as RemoveCircleOutline, NoteAltRounded as NoteAlt, LockRounded as Lock, GroupsRounded as Groups, GroupsRounded, CategoryRounded, DeviceHubRounded } from "@mui/icons-material";
 
 // MUI Date Picker
 // ✅ ปฏิทิน พ.ศ. ของแอป — มีหน้าจอเลือกปี→เดือน→วัน ครบ (ดู ThaiDatePickerInner)
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import { AmountInput, EditorActions, EditorHead, EditPopSheet, ValueTrigger } from "@/shared/ui/ValueEditKit";
+import StatusPill, { StatusSelect } from "@/shared/ui/StatusPill";
 import TelLink from "@/shared/components/TelLink";
 
 // Router
@@ -102,6 +101,7 @@ import JobInfoPanel from "@/shared/ui/JobInfoPanel";
 // ไม่มีปุ่ม/กล่องของตัวเอง (ดูเหตุผลตรงจุดที่ใช้)
 import { useSiteMapUrl, GoogleMapsPin } from "@/shared/ui/SiteMapLink";
 import { JOB_DOC_TYPES, systemDocsOf } from "@/shared/utils/jobDocTypes";
+import { escapeHtml } from "@/shared/utils/escapeHtml";
 import LinkedSalesDocs from "@/features/salesDocs/components/LinkedSalesDocs";
 import IssueSalesDocLinks from "@/features/salesDocs/components/IssueSalesDocLinks";
 import { formatThai } from "@/shared/utils/thaiDate";
@@ -110,9 +110,11 @@ import { can } from "@/shared/utils/roles";
 import ViewTiles from "@/shared/ui/ViewTiles";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import AppsIcon from "@mui/icons-material/AppsRounded";
-import SelectField, { SELECT_FIELD_SX, SELECT_MENU_PROPS } from "@/shared/ui/SelectField";
+import SelectField from "@/shared/ui/SelectField";
 import { MobileSearch, MobileStatusPills, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
+import FilterSelect, { countOptions } from "@/shared/ui/FilterSelect";
+import { FilterBar } from "@/shared/ui/PageKit";
 import WorkValueField from "@/shared/ui/WorkValueField";
 import { personValueOf, workersOfRows, jobTotalNet, jobWorkValueHit, jobWorkValueNet, vatLabel, visitValueKey, isWholeJobValue, sameWorkerName } from "@/shared/utils/workValue";
 import WorkerValuesPanel from "@/shared/ui/WorkerValuesPanel";
@@ -218,10 +220,10 @@ const StatusBadge = styled(Box, { shouldForwardProp: (p) => p !== "color" })(({ 
   fontSize: FS.xs,
   fontWeight: FW.semi,
   whiteSpace: "nowrap",
-  // ✅ (11 ต.ค. 2569 ผู้ใช้: "ปรับรูปแบบให้คล้ายงานของฉัน") — พื้นเทาอ่อน + จุดสีสถานะ (เดิมพื้น/ขอบ/ตัวหนังสือสีตามสถานะ)
-  background: C.surface,
-  border: `1px solid ${C.line}`,
-  color: C.text,
+  // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "แถบสถานะ ให้มันดูง่าย ชัดเจนกว่านี้ อาจจะใส่พื้นหลัง") พื้นสีอ่อนตามสถานะ ชุดเดียวกับ StatusPill
+  background: `color-mix(in srgb, ${color || C.muted} 12%, ${C.white})`,
+  border: "1px solid transparent",
+  color: `color-mix(in srgb, ${color || C.muted} 80%, ${C.ink})`,
   "& .MuiSvgIcon-root": { color: color || C.faint, fontSize: 8 },
 }));
 
@@ -240,10 +242,7 @@ const PulseDot = styled(Box)(({ color = C.green }) => ({
 }));
 
 // ─── Constants ────────────────────────────────────────────────────────
-// ✅ เดิม TYPE_LIST/SYSTEM_LIST ล็อกไว้ตายตัวแค่ 5/3 ชนิด ไม่ตรงกับข้อมูลจริงในระบบเลย (จริงๆ มี
-// ประเภทงาน 13 แบบ, ระบบ 4 แบบ ผ่านตาราง JobType/SystemType ที่จัดการได้จากหน้า "ประเภทงาน/ระบบ")
-// ย้ายไปดึงจาก JobTypeService/SystemTypeService แบบไดนามิกแทน (ดู typeOptions/systemOptions
-// ในคอมโพเนนต์หลัก) ให้ตัวกรองตรงกับข้อมูลจริงเสมอ ไม่ต้องแก้โค้ดทุกครั้งที่มีคนเพิ่มประเภท/ระบบใหม่
+// ตัวเลือก "ประเภทงาน/ระบบ" มาจากงานที่มีอยู่จริงในบอร์ด (ดู facets) — ไม่ล็อกรายชื่อไว้ในโค้ด
 const STATUS_BILLING = ["วางบิลแล้ว", "เก็บเงินแล้ว"];
 const OP_LIST      = ["กำลังรอยืนยัน", "ยืนยันแล้ว", "กำลังดำเนินการ", "ดำเนินการเสร็จสิ้น"];
 
@@ -2269,6 +2268,9 @@ const StatusStrip = ({ items, value, onChange }) => <MobileStatusPills wrap item
 
 const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}`;
 
+/** "2026-12" → "ธ.ค. 2569" */
+const monthLabel = (m) => { const d = moment(m, "YYYY-MM"); return `${d.locale("th").format("MMM")} ${d.year() + 543}`; };
+
 /** กรองผู้เข้างาน: "all" | "noteam" (ยังไม่มีทีม) | ชื่อคน (หัวหน้าทีมหรือลูกทีม) */
 const matchMember = (event, member) => {
   if (!member || member === "all") return true;
@@ -2277,202 +2279,30 @@ const matchMember = (event, member) => {
 };
 
 // ─── FilterPanel ──────────────────────────────────────────────────────
-const FilterPanel = ({
-  search, onSearch, filterType, onFilterType, filterSystem, onFilterSystem,
-  filterStatus, onFilterStatus, filterOP, onFilterOP, filterTeam, onFilterTeam,
-  showAll, onToggleShowAll, selectedDate, onDateChange, onClearAll, activeCount,
-  typeOptions, systemOptions, inSheet = false,
-  peopleSelect = null, // 🔁 (26 ต.ค. 2569) ช่องเลือกผู้รับผิดชอบ (รูป + จำนวนงาน) แทนปุ่มกางแผง — จอคอม · แอดมิน
-  sortSelect = null, // ✅ (4 ธ.ค. 2569) เรียงลำดับ
-  memberSelect = null, // ✅ (2 พ.ย. 2569) ช่องเลือกผู้เข้างานทีละคน
-}) => {
-  const [open, setOpen] = useState(false);
-  // ✅ จอคอม/จอใหญ่ แสดงช่องเลือกตัวกรองตลอด (ผู้ใช้ขอ) — พื้นที่พอ ไม่ต้องกดเปิดก่อน · มือถือยังพับเก็บได้เหมือนเดิม
-  const isWide = useMediaQuery("(min-width:900px)");
-
-  // ✅ รายการตัวกรองที่เปิดอยู่ตอนนี้ — ใช้ทั้งโชว์เป็นชิปถอดได้ และเป็นแหล่งความจริงเดียว
-  // ว่า "กำลังกรองอะไรอยู่บ้าง" (เดิมกระจายอยู่ตามชิปแต่ละกลุ่มซึ่งเห็นได้ต่อเมื่อกางแผงเท่านั้น)
-  const activeFilters = [
-    filterOP && { key: "op", label: "สถานะ", value: filterOP, color: OP_COLOR[filterOP], clear: () => onFilterOP("") },
-    filterType && { key: "type", label: "ประเภท", value: filterType, clear: () => onFilterType("") },
-    filterSystem && { key: "system", label: "ระบบ", value: filterSystem, clear: () => onFilterSystem("") },
-    filterStatus && { key: "billing", label: "การเงิน", value: filterStatus, clear: () => onFilterStatus("") },
-    filterTeam && { key: "team", label: "ทีม", value: filterTeam, clear: () => onFilterTeam("") },
-    search && { key: "search", label: "ค้นหา", value: search, clear: () => onSearch("") },
-  ].filter(Boolean);
-
-  // ✅ ช่องตัวกรองชุดเดียว — จอใหญ่วางในแถวเดียวกับช่องค้นหา (ผู้ใช้ขอ "ให้เหลือแถวเดียว") · มือถืออยู่ในแผงพับ
-  const filterSelects = (
+/**
+ * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ปรับแก้เรื่อง filter ต่างๆ ให้มันดูสอดคล้อง และใช้งานได้จริง ไม่ดูมั่ว และเข้าใจง่าย")
+ *    แถบเดียวกับทุกหน้า (FilterBar + FilterSelect) — เดิมมีช่องคนละแบบ 4 อย่างในแถวเดียว (ช่องเลือก · ปุ่มเดือน 2 ปุ่ม · ช่องคน · ปุ่มเรียง)
+ *    เดือน = เลือกจากเดือนที่มีงานจริงพร้อมจำนวน (เดิมต้องกด "เลือกเดือน" แล้วเปิดปฏิทินอีกที)
+ * @param facets  { type, system, month } ตัวเลือก + จำนวนงานที่จะเหลือ
+ * @param linked  ตัวกรองที่มาจากลิงก์หน้าอื่น [{ label, value, clear }] — แสดงให้เห็นและล้างได้
+ */
+const FilterPanel = ({ search, onSearch, filterType, onFilterType, filterSystem, onFilterSystem, month, onMonth, facets, linked = [], people = null, sortSelect = null, onClearAll, canClear, inSheet = false }) => {
+  const monthField = <FilterSelect block={inSheet} label="เดือน" icon={CalendarMonth} allValue="" allLabel="ทุกเดือน" value={month} onChange={onMonth} options={facets.month} valueLabel={month ? monthLabel(month) : undefined} />;
+  // ใช้บ่อย (คน · เดือน) อยู่บนแถบ · ที่เหลืออยู่ในกล่อง "ตัวกรองอื่น" — แถบไม่แน่น ช่องค้นหากว้างพอพิมพ์
+  const rest = (
     <>
-            {/* 🧹 (17 ต.ค. 2569) ตัดช่อง "สถานะงาน" — ซ้ำกับแถบสถานะด้านบน (2 ที่เลือกสถานะได้ = สับสนว่าอันไหนมีผล)
-                ลิงก์ที่ส่ง ?status= มายังกรองได้ และโชว์เป็นชิป "สถานะ: …" ให้กดล้างได้เหมือนเดิม */}
-            <TextField
-              select size="small" label="ประเภทงาน" value={filterType}
-              onChange={(e) => onFilterType(e.target.value)}
-              sx={SELECT_FIELD_SX} SelectProps={{ MenuProps: SELECT_MENU_PROPS }}
-            >
-              <MenuItem value=""><em>ทั้งหมด</em></MenuItem>
-              {typeOptions.map((t) => <MenuItem key={t} value={t}>{t}</MenuItem>)}
-            </TextField>
-
-            <TextField
-              select size="small" label="ระบบ" value={filterSystem}
-              onChange={(e) => onFilterSystem(e.target.value)}
-              sx={SELECT_FIELD_SX} SelectProps={{ MenuProps: SELECT_MENU_PROPS }}
-            >
-              <MenuItem value=""><em>ทั้งหมด</em></MenuItem>
-              {systemOptions.map((s) => <MenuItem key={s} value={s}>{s}</MenuItem>)}
-            </TextField>
+      <FilterSelect block label="ประเภทงาน" icon={CategoryRounded} allValue="" allLabel="ทุกประเภท" value={filterType} onChange={onFilterType} options={facets.type} />
+      <FilterSelect block label="ระบบ" icon={DeviceHubRounded} allValue="" allLabel="ทุกระบบ" value={filterSystem} onChange={onFilterSystem} options={facets.system} />
     </>
   );
-  // ✅ มือถือ: อยู่ในแผ่นล่าง (เปิดจากปุ่มในช่องค้นหา) — เดือน · ช่องเลือก เรียงแนวตั้งเต็มความกว้าง
-  if (inSheet) {
-    return (
-      <Stack gap={1.5}>
-        <Stack direction="row" gap={1} alignItems="center">
-          <Button size="small" variant={showAll ? "contained" : "outlined"} onClick={() => onToggleShowAll(true)}
-            sx={{ flex: 1, borderRadius: 2.5, textTransform: "none", fontWeight: FW.semi, height: 40, boxShadow: "none" }}>
-            ทุกเดือน
-          </Button>
-          {showAll ? (
-            <Button size="small" variant="outlined"
-              onClick={() => { onToggleShowAll(false); onDateChange(moment().format("YYYY-MM")); }}
-              sx={{ flex: 1, borderRadius: 2.5, textTransform: "none", fontWeight: FW.semi, height: 40, boxShadow: "none" }}>
-              เลือกเดือน
-            </Button>
-          ) : (
-            <Box sx={{ flex: 1 }}>
-              <ThaiDatePicker
-                views={["year", "month"]} openTo="month" label="เดือน"
-                valueFormat="YYYY-MM" inputFormat="MM/YYYY"
-                value={selectedDate || ""}
-                onChange={(v) => { if (v) onDateChange(v); }}
-                textFieldProps={{ sx: { "& .MuiOutlinedInput-root": { borderRadius: 2.5 } } }}
-              />
-            </Box>
-          )}
-        </Stack>
-        <Box sx={{ display: "grid", gridTemplateColumns: "1fr", gap: 1.5 }}>{filterSelects}</Box>
-      </Stack>
-    );
-  }
-
+  // มาจากลิงก์หน้าอื่น (เช่น สถานะ/ทีม) — ขึ้นบนแถบเสมอ ให้เห็นว่ากำลังกรองอยู่
+  const fromLink = linked.map((l) => <FilterSelect key={l.label} block={inSheet} label={l.label} allValue="" value={l.value} onChange={(v) => { if (!v) l.clear(); }} options={[{ value: l.value, label: l.value }]} />);
+  if (inSheet) return <Stack gap={1}>{monthField}{rest}{fromLink}</Stack>;
   return (
-    <GlassCard sx={{ mb: { xs: 2, sm: 3 } }}>
-      <CardContent sx={{ p: { xs: 1.5, sm: 2.5 }, "&:last-child": { pb: { xs: 1.5, sm: 2.5 } } }}>
-        <Stack direction="row" alignItems="center" gap={2} flexWrap="wrap">
-          <TextField
-            placeholder="ค้นหา บริษัท, ไซต์, เลขเอกสาร..."
-            size="small" value={search}
-            onChange={e => onSearch(e.target.value)}
-            InputProps={{
-              startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 18, color: "text.disabled" }} /></InputAdornment>,
-              endAdornment: search ? (
-                <InputAdornment position="end">
-                  <IconButton size="small" onClick={() => onSearch("")}><Clear fontSize="small" /></IconButton>
-                </InputAdornment>
-              ) : null,
-              sx: { borderRadius: 2 },
-            }}
-            sx={{ flex: 1, minWidth: isWide ? 180 : 220 }}
-          />
-          {isWide && (
-            <Stack direction="row" gap={1} sx={{ flexShrink: 1, minWidth: 0, "& > .MuiTextField-root": { width: 150, flexShrink: 1, minWidth: 110 } }}>
-              {filterSelects}
-            </Stack>
-          )}
-          <Stack direction="row" gap={1} alignItems="center" useFlexGap flexWrap="wrap">
-            <Button size="small" variant={showAll ? "contained" : "outlined"}
-              onClick={() => onToggleShowAll(true)}
-              sx={{ borderRadius: 2.5, textTransform: "none", fontSize: FS.base, fontWeight: FW.semi, height: 40, px: 1.75, boxShadow: "none" }}>
-              ทุกเดือน
-            </Button>
-            {/* ✅ ตัวเลือกเดือน — ใช้ ThaiDatePicker เหมือนกันทั้งแอป ปีจึงเป็น พ.ศ. ตรงกับที่อื่น
-                (เดิมเป็น DatePicker ดิบ + AdapterMoment ธรรมดา ขึ้นเป็น ค.ศ. อยู่จุดเดียวในหน้านี้)
-                ⚠️ ช่องนี้เก็บค่าเป็น "YYYY-MM" (ระดับเดือน) จึงต้องส่ง valueFormat/inputFormat เอง —
-                ค่าเริ่มต้นของ ThaiDatePicker เป็นระดับวัน (YYYY-MM-DD / วว/ดด/ปปปป) */}
-            {!showAll && (
-              <ThaiDatePicker
-                views={["year", "month"]} openTo="month" label="เดือน"
-                valueFormat="YYYY-MM" inputFormat="MM/YYYY"
-                value={selectedDate || ""}
-                onChange={(v) => { if (v) onDateChange(v); }}
-                fullWidth={false}
-                textFieldProps={{ sx: { width: 160, "& .MuiOutlinedInput-root": { borderRadius: 2 } } }}
-              />
-            )}
-            {showAll && (
-              <Button size="small" variant="outlined"
-                onClick={() => { onToggleShowAll(false); onDateChange(moment().format("YYYY-MM")); }}
-                sx={{ borderRadius: 2.5, textTransform: "none", fontSize: FS.base, fontWeight: FW.semi, height: 40, px: 1.75, boxShadow: "none" }}>
-                เลือกเดือน
-              </Button>
-            )}
-            {/* 🔁 (26 ต.ค. 2569 ผู้ใช้: "เลือกผู้รับผิดชอบ ให้ทำเป็น Select ... หน้าการดำเนินงาน และหน้าอื่นๆด้วยทำเหมือนกัน") */}
-            {peopleSelect && <Box sx={{ flexShrink: 0, width: 220 }}>{peopleSelect}</Box>}
-            {memberSelect && <Box sx={{ flexShrink: 0, width: 220 }}>{memberSelect}</Box>}
-            {sortSelect}
-          </Stack>
-          {!isWide && (
-          <Badge badgeContent={activeCount} color="error" invisible={activeCount === 0}>
-            <Button size="small" variant="outlined" startIcon={<FilterList />}
-              onClick={() => setOpen(p => !p)}
-              sx={{ borderRadius: 2, textTransform: "none" }}>
-              ตัวกรอง
-            </Button>
-          </Badge>
-          )}
-          {activeCount > 0 && (
-            <Tooltip title="ล้างตัวกรองทั้งหมด">
-              <IconButton size="small" onClick={onClearAll} color="error"><Clear fontSize="small" /></IconButton>
-            </Tooltip>
-          )}
-        </Stack>
-        <Collapse in={open && !isWide}>
-          <Divider sx={{ my: 2 }} />
-          {/* 🐛 ที่แก้: เดิมกางชิปทุกตัวเลือกออกมาทั้งหมด 4 กลุ่ม (23 ชิป) กินพื้นที่แนวตั้ง ~300px
-              ดันรายการงานตกจอไปเลย และต้องกวาดตาหาทีละชิปว่าตัวไหนคือตัวที่ต้องการ
-              ✅ ทั้ง 4 ตัวกรองเป็นแบบ "เลือกได้ทีละอัน" อยู่แล้ว (กดซ้ำ = ยกเลิก) จึงเป็น dropdown
-              ได้ตรงๆ — เหลือแถวเดียว ~56px และหาตัวเลือกได้จากรายการที่เรียงไว้แทนการกวาดตา
-              ⚠️ คงสีประจำสถานะไว้เป็นจุดสีหน้าตัวเลือก เพราะสีคือข้อมูล (คนใช้จำสถานะจากสีอยู่แล้ว)
-              ไม่ใช่แค่การตกแต่ง */}
-          <Box
-            sx={{
-              display: "grid",
-              gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", lg: "repeat(3, 1fr)" },
-              gap: 1.5,
-            }}
-          >
-            {filterSelects}
-          </Box>
-        </Collapse>
-
-        {/* ✅ ตัวกรองที่เปิดอยู่ โชว์เป็นชิปถอดได้ "นอกแผงที่พับได้" — เห็นตลอดแม้พับตัวกรองไปแล้ว
-            🐛 เดิมพอพับแผงลง จะไม่มีทางรู้เลยว่ากำลังกรองอะไรอยู่ (รู้แค่ตัวเลขบน badge ว่ามีกี่ตัว)
-            ทำให้เจอบ่อยว่า "ทำไมงานหาย" ทั้งที่จริงมีตัวกรองค้างอยู่จากครั้งก่อน */}
-        {activeFilters.length > 0 && (
-          <Stack direction="row" alignItems="center" gap={0.75} flexWrap="wrap" sx={{ mt: 1.5 }}>
-            <Typography variant="caption" fontWeight={FW.semi} color="text.secondary" sx={{ flexShrink: 0 }}>
-              กรองอยู่:
-            </Typography>
-            {activeFilters.map((f) => (
-              <Chip
-                key={f.key} size="small" label={`${f.label}: ${f.value}`} onDelete={f.clear}
-                sx={{
-                  height: 24, fontWeight: FW.semi, fontSize: FS.xs,
-                  bgcolor: alpha(f.color || C.ink, 0.1), color: f.color || C.text,
-                  "& .MuiChip-deleteIcon": { fontSize: 15, color: "inherit", opacity: 0.7, "&:hover": { opacity: 1 } },
-                }}
-              />
-            ))}
-            <Button size="small" onClick={onClearAll}
-              sx={{ textTransform: "none", fontWeight: FW.semi, fontSize: FS.xs, minWidth: 0, px: 1 }}>
-              ล้างทั้งหมด
-            </Button>
-          </Stack>
-        )}
-      </CardContent>
-    </GlassCard>
+    <FilterBar search={search} onSearch={onSearch} placeholder="ค้นหาบริษัท โครงการ เลขเอกสาร" onClear={onClearAll} canClear={canClear}
+      more={rest} moreCount={[filterType, filterSystem].filter(Boolean).length} after={sortSelect}>
+      {people}{monthField}{fromLink}
+    </FilterBar>
   );
 };
 
@@ -2493,7 +2323,7 @@ export const FilePreviewDialog = (props) => <FileGalleryDialog {...props} />;
 
 // ✅ (25 ต.ค. 2569 ผู้ใช้: "เปิดฟอร์มหน่วง กระตุก") memo — กดแถวเพื่อเปิดรายละเอียดไม่ต้องวาดตารางทั้งตารางใหม่
 //    (เดิมกดแถวแล้วรอ ~0.5 วินาทีก่อนหน้าต่างเริ่มเลื่อนขึ้น เพราะวาดทุกแถวใหม่หมด)
-const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMore, employee, canAssign, onAssignResponsible, showValue = false, onSaveValue, sort = "smart", onSort }) => {
+const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMore, employee, canAssign, onAssignResponsible, showValue = false, onSaveValue, onChangeStatus, sort = "smart", onSort }) => {
   const avatarMap = useAvatarMap(employee);
   const [assign, setAssign] = useState(null); // { anchor, job } | null
   const th = { fontWeight: FW.medium, fontSize: FS.sm, bgcolor: SURFACE, color: MUTED, whiteSpace: "nowrap", borderColor: LINE, py: 1.1 };
@@ -2552,8 +2382,8 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
           {wide && <TableCell>ผู้รับผิดชอบ</TableCell>}
           <TableCell>{wide ? "ผู้ปฏิบัติงาน" : "ผู้รับผิดชอบ / ผู้ปฏิบัติงาน"}</TableCell>
           <TableCell>เอกสารที่แนบ</TableCell>
-          {showValue && wide && <TableCell align="right">มูลค่าครั้งนี้</TableCell>}
-          <TableCell>{showValue && !wide ? "สถานะ / มูลค่าครั้งนี้" : "สถานะ"}</TableCell>
+          {showValue && wide && <TableCell align="right" title="มูลค่าครั้งนี้ของงาน (ก่อน VAT)">มูลค่า (ก่อน VAT)</TableCell>}
+          <TableCell>{showValue && !wide ? "สถานะ / มูลค่า (ก่อน VAT)" : "สถานะ"}</TableCell>
           <TableCell sx={{ width: 44 }} />
         </TableRow>
       </TableHead>
@@ -2577,9 +2407,9 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
           const total = showValue ? jobTotalNet(job.sessions) : null;
           const valueCell = showValue && (
             <>
-              <WorkValueField compact value={hit ? hit.workValue : null} vatIncluded={hit?.workValueVatIncluded} event={job.sessions[0]} source={hit?.workValueSource}
+              <WorkValueField compact quiet={wide ? "end" : "start"} emptyText="ใส่ยอด" value={hit ? hit.workValue : null} vatIncluded={hit?.workValueVatIncluded} event={job.sessions[0]} source={hit?.workValueSource}
+                note={total !== null ? `มูลค่างานรวม ${baht(total)}` : ""}
                 disabled={!onSaveValue} onSave={(v, meta) => onSaveValue?.(job, v, meta)} />
-              {total !== null && <Typography sx={{ fontSize: FS.micro, color: MUTED }}>จากมูลค่างานรวม {baht(total)}</Typography>}
             </>
           );
           return (
@@ -2619,7 +2449,7 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
                       <PersonChip key={n} name={n} avatar={avatarMap.get(n)} size={20} badge={i === 0 && teamNames.length > 1 ? "หัวหน้า" : undefined} />
                     ))}
                   </Stack>
-                ) : <Typography sx={{ fontSize: FS.sm, color: C.amberDark }}>ยังไม่มอบหมาย</Typography>}
+                ) : <Typography sx={{ fontSize: FS.sm, color: C.faint }}>ยังไม่มอบหมาย</Typography>}
               </TableCell>
               {/* เอกสารที่แนบ — ตรรกะเดียวกับการ์ดงาน (x/4 · ครบ/ต้องมี/ไม่มี) · ใบเสนอราคากดติดตามได้ทันที */}
               <TableCell sx={{ minWidth: 200 }}><JobDocsCell event={a} /></TableCell>
@@ -2628,19 +2458,20 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
               <TableCell sx={{ minWidth: 150 }}>
                 {(() => {
                   const status = jobStatusOf(job.sessions);
-                  const tone = OP_COLOR[status] || C.muted;
-                  return (
-                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, whiteSpace: "nowrap", color: INK, fontSize: FS.base, fontWeight: FW.medium }}>
-                      <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: tone }} />{status || "—"}
-                    </Box>
-                  );
+                  const color = OP_COLOR[status] || C.muted;
+                  // ✅ (23 ธ.ค. 2569 ผู้ใช้: "สถานะ ให้แอดมินสามารถ กด select เปลี่ยนสถานะได้เลย") — คนที่ไม่มีสิทธิ์เห็นเป็นป้ายเฉยๆ
+                  return onChangeStatus
+                    ? <StatusSelect value={status} color={color} options={OP_LIST.map((v) => ({ value: v, color: OP_COLOR[v] }))} onChange={(v) => onChangeStatus(job, v, closeReq)} />
+                    : <StatusPill label={status || "—"} color={color} />;
                 })()}
+                {/* คำขอปิดงาน — บรรทัดเล็กใต้สถานะ (เดิมเป็นป้ายทึบอีกอันซ้อนกัน ดูรก) · แถวไฮไลต์ส้มบอกอยู่แล้ว */}
                 {closeReq && (
                   <Box sx={{ mt: 0.6 }}>
-                    <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 26, px: 1, borderRadius: 99, whiteSpace: "nowrap", bgcolor: alpha(CLOSE_REQ, 0.1), color: CLOSE_REQ, fontSize: FS.sm, fontWeight: FW.semi }}>
-                      <AssignmentTurnedIn sx={{ fontSize: 15 }} />รออนุมัติปิด
-                    </Box>
-                    <Typography sx={{ fontSize: FS.xs, color: MUTED, mt: 0.25, lineHeight: 1.4 }}>
+                    <Stack direction="row" alignItems="center" gap={0.5} sx={{ color: CLOSE_REQ }}>
+                      <AssignmentTurnedIn sx={{ fontSize: 15 }} />
+                      <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>รออนุมัติปิด</Typography>
+                    </Stack>
+                    <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.4 }}>
                       {closeReq.closeRequestedBy || "ช่าง"}{closeReq.closeRequestedAt ? ` · ${formatThai(moment(closeReq.closeRequestedAt), "D MMM HH:mm")}` : ""}
                     </Typography>
                   </Box>
@@ -2887,11 +2718,6 @@ const Operation = () => {
   const [filterOP,      setFilterOP]      = useState("");
   const [filterTeam,    setFilterTeam]    = useState("");
 
-  // ✅ เดิมตัวกรอง "ประเภทงาน"/"ระบบ" ล็อกไว้ตายตัวแค่ 5/3 ชนิด ไม่ตรงกับข้อมูลจริง (ตาราง
-  // JobType/SystemType มีมากกว่านั้น และแก้ไขได้จากหน้า "ประเภทงาน/ระบบ") ดึงมาแบบไดนามิกแทน
-  // เทียบ pattern เดียวกับที่หน้า Event ใช้ (fetchLookupOptions)
-  const [typeOptions,   setTypeOptions]   = useState([]);
-  const [systemOptions, setSystemOptions] = useState([]);
 
   // ✅ รองรับ deep-link มาจาก Dashboard (การ์ด "สรุปสถานะงาน") และหน้า "ภาพรวมทีมช่าง"
   // (กดการ์ดช่างคนหนึ่ง) ให้เจาะจงสถานะ/ช่างที่กดมาได้ทันที ผ่าน query param ?status=...&team=...
@@ -3032,7 +2858,6 @@ const Operation = () => {
   useEffect(() => {
     fetchEventsFromDB();
     fetchEmployee();
-    fetchLookupOptions();
   }, [id]);
 
   // ── Auto-refresh ทุก 15 วินาที (ทุก role ที่ล็อกอินอยู่) ──────────────
@@ -3050,7 +2875,6 @@ const Operation = () => {
   // ✅ เรียลไทม์: งานเปลี่ยน (อนุมัติปิดงาน/แก้สถานะ/มอบหมาย) → บอร์ดอัปเดตทันที ไม่ต้องรอรอบ 15 วินาทีข้างบน
   useRealtime("events", () => refreshBoardQuietly());
   useRealtime("users", () => { fetchEmployee(); });
-  useRealtime("lookups", () => { fetchLookupOptions(); });
 
   /**
    * ✅ มอบหมาย/เปลี่ยนผู้รับผิดชอบจากหน้านี้
@@ -3088,15 +2912,6 @@ const Operation = () => {
       const res = await AuthService.getAllUserData();
       setEmployee(res.allUser || []);
     } catch (err) { console.error(err); }
-  };
-
-  const fetchLookupOptions = async () => {
-    const [jobTypes, systemTypes] = await Promise.all([
-      JobTypeService.getAll().catch(() => ({ items: [] })),
-      SystemTypeService.getAll().catch(() => ({ items: [] })),
-    ]);
-    setTypeOptions((jobTypes?.items || []).map((t) => t.name).sort());
-    setSystemOptions((systemTypes?.items || []).map((s) => s.name).sort());
   };
 
   const dateSearch = !showAll ? selectedDate : "";
@@ -3188,20 +3003,11 @@ const Operation = () => {
   //    ยังเปิดตรงกลุ่ม/งานนั้นเหมือนเดิม เพราะตั้ง statusGroup/filterOP/id มาให้ก่อนแล้ว
   const effectiveGroup = statusGroup || (filterOP || id ? "" : "all");
 
-  const filteredEvents = useMemo(() => {
-  // ✅ เดิม return แค่ [selectedEvent] ตัวเดียว — งานที่เข้าหลายวันไม่ติดกัน (ผูกด้วย jobGroupId
-  // เดียวกัน) พอกดจากลิงก์เจาะจงวันใดวันหนึ่ง (เช่นจาก ContractOverview.js ช่องครั้งที่) จะเห็น
-  // แค่วันนั้นวันเดียวโดดๆ ไม่ถูกจัดกลุ่มเป็นงานเดียวกันเหมือนตอนดูจากรายการหลัก ต้องดึงทุก session
-  // ที่มี jobGroupId เดียวกันมาด้วย ให้ jobGroups ด้านล่างจัดกลุ่มการ์ดได้ถูกต้องเหมือนกันทุกทาง
-  if (id && selectedEvent) {
-    return selectedEvent.jobGroupId
-      ? events.filter(e => e.jobGroupId === selectedEvent.jobGroupId)
-      : [selectedEvent];
-  }
-  return events.filter(event => {
-    const matchMonth  = dateSearch ? moment(event.start).format("YYYY-MM") === dateSearch : true;
-    const matchType   = filterType   ? event.title  === filterType   : true;
-    const matchSystem = filterSystem ? event.system === filterSystem  : true;
+  /** งานนี้ผ่านตัวกรองไหม · skip = ไม่คิดช่องนั้น ("type" | "system" | "month") — ใช้นับจำนวนของตัวเลือกในช่องตัวเอง */
+  const passFilters = useCallback((event, skip) => {
+    const matchMonth  = dateSearch && skip !== "month" ? moment(event.start).format("YYYY-MM") === dateSearch : true;
+    const matchType   = filterType && skip !== "type" ? event.title  === filterType   : true;
+    const matchSystem = filterSystem && skip !== "system" ? event.system === filterSystem  : true;
     const matchTeam   = filterTeam   ? event.team   === filterTeam   : true;
     const matchStatus = filterStatus ? [event.status_two, event.status_three].includes(filterStatus) : true;
     const matchOP     = filterOP     ? event.status === filterOP     : true;
@@ -3256,8 +3062,20 @@ const Operation = () => {
       : true;
 
     return matchMonth && matchType && matchSystem && matchStatus && matchOP && matchTeam && matchSearch && matchNotPending && matchGroup;
-  });
-}, [id, selectedEvent, events, dateSearch, filterType, filterSystem, filterStatus, filterOP, filterTeam, search, statusGroup, currentUser, daysPastDueMap, statusOfJob]);
+  }, [dateSearch, filterType, filterSystem, filterStatus, filterOP, filterTeam, search, statusGroup, currentUser, daysPastDueMap, statusOfJob]);
+
+  const filteredEvents = useMemo(() => {
+  // ✅ เดิม return แค่ [selectedEvent] ตัวเดียว — งานที่เข้าหลายวันไม่ติดกัน (ผูกด้วย jobGroupId
+  // เดียวกัน) พอกดจากลิงก์เจาะจงวันใดวันหนึ่ง (เช่นจาก ContractOverview.js ช่องครั้งที่) จะเห็น
+  // แค่วันนั้นวันเดียวโดดๆ ไม่ถูกจัดกลุ่มเป็นงานเดียวกันเหมือนตอนดูจากรายการหลัก ต้องดึงทุก session
+  // ที่มี jobGroupId เดียวกันมาด้วย ให้ jobGroups ด้านล่างจัดกลุ่มการ์ดได้ถูกต้องเหมือนกันทุกทาง
+  if (id && selectedEvent) {
+    return selectedEvent.jobGroupId
+      ? events.filter(e => e.jobGroupId === selectedEvent.jobGroupId)
+      : [selectedEvent];
+  }
+  return events.filter((e) => passFilters(e));
+  }, [id, selectedEvent, events, passFilters]);
 
   // ✅ แท็บ "ค้างงาน" เดิมเรียงตามวันที่เริ่มงานเหมือนแท็บอื่นๆ ทำให้ป้าย "เลยกำหนด X วัน" โผล่มาแบบ
   // สลับมั่วไม่มีลำดับ (เช่น 10, 14, 13, 20 วัน สลับกันไปมา) ดูยากว่างานไหนควรรีบทำก่อน — เรียง
@@ -3273,6 +3091,30 @@ const Operation = () => {
         : filteredEvents.filter((e) => e.responsiblePerson === filterResponsible)
     ).filter((e) => matchMember(e, filterMember))
   ), [filteredEvents, filterResponsible, filterMember]);
+
+  // ตัวเลือกของช่อง ประเภทงาน · ระบบ · เดือน — นับเป็น "งาน" (งานหลายวันนับครั้งเดียว) หลังตัวกรองอื่นทั้งหมด
+  const facets = useMemo(() => {
+    const matchOwner = (e) => (filterResponsible === "all" || (filterResponsible === "unassigned" ? !e.responsiblePerson : e.responsiblePerson === filterResponsible)) && matchMember(e, filterMember);
+    const jobsOf = (skip, keyOf) => {
+      const seen = new Set();
+      return events.filter((e) => {
+        if (!passFilters(e, skip) || !matchOwner(e)) return false;
+        const k = `${getOverdueGroupKey(e)}|${keyOf(e)}`;
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
+    };
+    const monthOf = (e) => (e.start ? moment(e.start).format("YYYY-MM") : "");
+    const thisMonth = moment().format("YYYY-MM");
+    const month = countOptions(jobsOf("month", monthOf), monthOf, { labelOf: monthLabel })
+      .sort((a, b) => b.value.localeCompare(a.value)).map((o) => (o.value === thisMonth ? { ...o, hint: "เดือนนี้" } : o));
+    return {
+      type: countOptions(jobsOf("type", (e) => e.title || ""), (e) => e.title || ""),
+      system: countOptions(jobsOf("system", (e) => e.system || ""), (e) => e.system || ""),
+      month: dateSearch && !month.some((o) => o.value === dateSearch) ? [{ value: dateSearch, label: monthLabel(dateSearch), count: 0 }, ...month] : month,
+    };
+  }, [events, passFilters, filterResponsible, filterMember, dateSearch]);
 
   const sortedEvents = useMemo(() => {
     if (effectiveGroup === "overdue") {
@@ -3540,7 +3382,7 @@ const Operation = () => {
     return events.filter(e => e.jobGroupId === target.jobGroupId).map(e => e._id);
   }, [events]);
 
-  const handleStatusUpdate = useCallback(async (id, updates) => {
+  const handleStatusUpdate = useCallback(async (id, updates, okMsg = "") => {
     // 🐛 (19 ธ.ค. 2569 ผู้ใช้: "บางทีช่างกดขอปิดงานไม่ได้ ขึ้นไม่สำเร็จ")
     //    • เดิมยิงทุกวันพร้อมกัน (Promise.all) — วันหนึ่งไม่ผ่าน = บางวันขอปิดแล้ว บางวันยังไม่ สถานะงานเดียวกันไม่ตรงกัน
     //    • เดิมโชว์แค่ "เปลี่ยนสถานะไม่สำเร็จ" — ช่างไม่รู้ว่าติดอะไร (เช่น ลูกทีมยังไม่บันทึกเข้างาน) · ตอนนี้โชว์เหตุผลจาก server
@@ -3565,6 +3407,7 @@ const Operation = () => {
     }
     if (done.length) setEvents((prev) => prev.map((e) => (done.includes(e._id) ? { ...e, ...updates } : e)));
     if (errMsg) setSnackbar({ open: true, msg: errMsg, severity: "error" });
+    else if (okMsg) setSnackbar({ open: true, msg: okMsg, severity: "success" });
     return done.includes(id);
   }, [getGroupEventIds]);
 
@@ -3619,6 +3462,30 @@ const Operation = () => {
       setSnackbar({ open: true, msg: "อนุมัติปิดงานไม่สำเร็จ", severity: "error" });
     }
   }, [events, getGroupEventIds]);
+
+  /**
+   * เปลี่ยนสถานะจากป้ายในตาราง (แอดมิน/ผู้จัดการ) — ทุกวันของงานเดียวกันเปลี่ยนพร้อมกัน (handleStatusUpdate)
+   * ปิดงาน / เปิดงานที่ปิดแล้วกลับมา = ถามยืนยันก่อน (มีผลกับรายงาน·การวางบิล) · มีคำขอปิดงานค้างอยู่ = บันทึกเป็น "อนุมัติปิดงาน"
+   */
+  const changeStatusFromRow = async (job, next, closeReq) => {
+    const head = job.sessions[0];
+    const DONE = "ดำเนินการเสร็จสิ้น";
+    const reopening = jobStatusOf(job.sessions) === DONE;
+    if (next === DONE || reopening) {
+      const missing = next === DONE ? JOB_DOC_TYPES.filter((t) => !job.sessions.some((s) => isDocComplete(s, t.key)) && isDocRequired(head, t.key)).map((t) => t.label) : [];
+      const r = await Swal.fire({
+        icon: missing.length ? "warning" : "question",
+        title: next === DONE ? "ปิดงานนี้?" : "เปิดงานนี้กลับมา?",
+        html: `<div style="font-size:.9rem;line-height:1.6">${escapeHtml([head.title, head.system, head.site || head.company].filter(Boolean).join(" · "))}${
+          missing.length ? `<br><span style="color:${C.amberDark}">เอกสารที่ยังไม่ครบ: ${escapeHtml(missing.join(", "))}</span>` : ""}${
+          reopening ? `<br><span style="color:${C.muted}">สถานะจะเปลี่ยนเป็น “${next}” ช่างแก้ไขงานได้อีกครั้ง</span>` : ""}</div>`,
+        showCancelButton: true, confirmButtonText: next === DONE ? "ปิดงาน" : "เปิดงานกลับ", cancelButtonText: "ยกเลิก", confirmButtonColor: next === DONE ? C.green : C.blue, reverseButtons: true,
+      });
+      if (!r.isConfirmed) return;
+      if (next === DONE && closeReq) { await handleApproveClose(closeReq._id || head._id); return; }
+    }
+    await handleStatusUpdate(head._id, { status: next }, `เปลี่ยนสถานะเป็น “${next}” แล้ว`);
+  };
 
   // ไม่อนุมัติคำขอปิดงานจากช่าง → เปิดให้ช่างแก้ไขแล้วขอปิดงานใหม่ได้ พร้อมเหตุผล/comment แจ้งช่าง
   // ✅ ตอนขอปิดงาน (handleRequestClose ใน TechnicianJobPanel.js) ตอนนี้ตั้ง closeRequested:true
@@ -3913,15 +3780,20 @@ const Operation = () => {
     return { list: [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th")), unassigned, total: responsibleRows.length };
   })();
   // ✅ ช่องเลือกผู้รับผิดชอบ (รูป/อักษรย่อ + จำนวนงาน) — ชุดเดียวทั้งจอคอม (แถบตัวกรอง) และมือถือ (บนหน้า ไม่ซ่อน)
-  const personSelect = (
-    <PersonSelectField dense={isMobile}
+  const personSelect = !isMobile ? (
+    <FilterSelect label="ผู้รับผิดชอบ" icon={Person} allLabel="ทุกคน" allCount={responsibleOptions.total} value={filterResponsible} onChange={(v) => { setFilterResponsible(v); setPage(1); }}
+      options={[
+        ...(responsibleOptions.unassigned > 0 ? [{ value: "unassigned", label: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
+        ...responsibleOptions.list.map(([name, n]) => ({ value: name, label: name, count: n, person: true, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
+      ]} />
+  ) : (
+    <PersonSelectField dense
       label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={filterResponsible} onChange={(v) => { setFilterResponsible(v); setPage(1); }}
       allLabel="ทุกคน" allCount={responsibleOptions.total} unit="งาน"
       options={[
         ...(responsibleOptions.unassigned > 0 ? [{ id: "unassigned", name: "ยังไม่มอบหมาย", count: responsibleOptions.unassigned, unassigned: true }] : []),
         ...responsibleOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
       ]}
-      sx={isMobile ? undefined : { width: "100%" }}
     />
   );
   // ✅ ช่องเลือกผู้เข้างาน — นับทุกคนที่อยู่ในทีม (หัวหน้า + ลูกทีม) แยกรายคน · งานเดียวมีหลายคนนับให้ทุกคน
@@ -3935,35 +3807,40 @@ const Operation = () => {
     });
     return { list: [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th")), noTeam, total: responsibleRows.length };
   })();
-  const memberSelect = (
-    <PersonSelectField dense={isMobile}
+  const memberSelect = !isMobile ? (
+    <FilterSelect label="ผู้ปฏิบัติงาน" icon={GroupsRounded} allLabel="ทุกคน" allCount={memberOptions.total} value={filterMember} onChange={(v) => { setFilterMember(v); setPage(1); }}
+      options={[
+        ...(memberOptions.noTeam > 0 ? [{ value: "noteam", label: "ยังไม่มีผู้ปฏิบัติงาน", count: memberOptions.noTeam, unassigned: true }] : []),
+        ...memberOptions.list.map(([name, n]) => ({ value: name, label: name, count: n, person: true, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
+      ]} />
+  ) : (
+    <PersonSelectField dense
       label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={filterMember} onChange={(v) => { setFilterMember(v); setPage(1); }}
       allLabel="ทุกคน" allCount={memberOptions.total} unit="งาน"
       options={[
         ...(memberOptions.noTeam > 0 ? [{ id: "noteam", name: "ยังไม่มีผู้ปฏิบัติงาน", count: memberOptions.noTeam, unassigned: true }] : []),
         ...memberOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
       ]}
-      sx={isMobile ? undefined : { width: "100%" }}
     />
   );
   const clearAllOpFilters = () => {
     setFilterType(""); setFilterSystem(""); setFilterStatus(""); setFilterOP(""); setFilterTeam(""); setSearch(""); setFilterResponsible("all"); setFilterMember("all");
   };
+  const setMonth = (m) => { setSelectedDate(m || ""); setShowAll(!m); setPage(1); };
   const filterPanelProps = {
     search, onSearch: setSearch,
     filterType, onFilterType: setFilterType,
     filterSystem, onFilterSystem: setFilterSystem,
-    filterStatus, onFilterStatus: setFilterStatus,
-    filterOP, onFilterOP: setFilterOP,
-    filterTeam, onFilterTeam: setFilterTeam,
-    typeOptions, systemOptions,
-    showAll, onToggleShowAll: (v) => { setShowAll(v); if (v) setSelectedDate(""); },
-    selectedDate, onDateChange: (d) => { setSelectedDate(d); setShowAll(false); },
-    onClearAll: clearAllOpFilters,
-    activeCount: activeFilterCount,
+    month: dateSearch, onMonth: setMonth, facets,
+    linked: [
+      filterOP && { label: "สถานะ", value: filterOP, clear: () => setFilterOP("") },
+      filterStatus && { label: "การเงิน", value: filterStatus, clear: () => setFilterStatus("") },
+      filterTeam && { label: "ทีม", value: filterTeam, clear: () => setFilterTeam("") },
+    ].filter(Boolean),
+    onClearAll: () => { clearAllOpFilters(); setMonth(""); },
+    canClear: activeFilterCount > 0 || Boolean(dateSearch) || filterResponsible !== "all" || filterMember !== "all",
     sortSelect: !id ? <JobSortSelect value={sort} onChange={setSort} /> : null,
-    peopleSelect: isAdminOrManager && activeTab !== 1 && !id && responsibleOptions.total > 0 ? personSelect : null,
-    memberSelect: isAdminOrManager && activeTab !== 1 && !id && memberOptions.total > 0 ? memberSelect : null,
+    people: isAdminOrManager && activeTab !== 1 && !id ? <>{responsibleOptions.total > 0 && personSelect}{memberOptions.total > 0 && memberSelect}</> : null,
   };
 
   // ✅ แถบแบ่งหน้าแบบเดียวกับทั้งแอป (สไตล์ปุ่มมาจากธีม — app/theme.js) — ซ้าย: แสดงกี่รายการ + ต่อหน้า · ขวา: เลขหน้า
@@ -4225,6 +4102,7 @@ const Operation = () => {
                 if (!(await handleStatusUpdate(job.sessions[0]._id, { workValue: v, ...meta }))) return;
                 setSnackbar({ open: true, msg: v === null ? "ล้างมูลค่าครั้งนี้แล้ว" : `บันทึกมูลค่าครั้งนี้ ${baht(v)} แล้ว`, severity: "success" });
               }}
+              onChangeStatus={isAdminOrManager ? changeStatusFromRow : undefined}
               employee={employee}
               canAssign={can(currentUser, "editContracts")}
               onAssignResponsible={assignResponsibleStable}

@@ -59,7 +59,7 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
             {invoiced ? (
               <>
                 <Box component="span" sx={{ fontWeight: FW.semi, color: tone }}>{st.label}</Box>
-                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs} · ยอดสุทธิ <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}
+                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs} · ก่อน VAT <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}
               </>
             ) : <Box component="span" sx={{ fontWeight: FW.semi, color: C.amberDark }}>ยังไม่ได้บันทึกการวางบิล</Box>}
           </Typography>
@@ -86,7 +86,7 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
                     วางบิลแล้ว{ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs} · <Box component="span" sx={{ color: tone }}>{st.label}</Box>
                   </Typography>
                   <Typography sx={{ fontSize: FS.sm, color: C.sub }}>
-                    ยอดสุทธิ {baht(st.net)} · รับแล้ว {baht(st.paid)}{st.outstanding > 0 ? ` · ค้างรับ ${baht(st.outstanding)}` : ""}
+                    ก่อน VAT {baht(st.net)} · รับแล้ว {baht(st.paid)}{st.outstanding > 0 ? ` · ค้างรับ ${baht(st.outstanding)}` : ""}
                   </Typography>
                 </>
               ) : (
@@ -128,7 +128,7 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
         </Stack>
         {invoiced ? (
           <Box sx={{ mt: 1.1, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 0.75 }}>
-            {[["ยอดสุทธิ", st.net, C.ink], ["รับแล้ว", st.paid, C.greenDark], ["ค้างรับ", st.outstanding, st.outstanding > 0 ? C.amberDark : C.muted]].map(([label, v, c]) => (
+            {[["ยอดก่อน VAT", st.net, C.ink], ["รับแล้ว", st.paid, C.greenDark], ["ค้างรับ", st.outstanding, st.outstanding > 0 ? C.amberDark : C.muted]].map(([label, v, c]) => (
               <Box key={label} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: "10px", px: 1, py: 0.75, minWidth: 0 }}>
                 <Typography sx={{ fontSize: FS.micro, color: C.muted, fontWeight: FW.semi }}>{label}</Typography>
                 <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: c, fontVariantNumeric: "tabular-nums" }}>{baht(v)}</Typography>

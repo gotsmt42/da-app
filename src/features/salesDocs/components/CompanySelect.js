@@ -3,11 +3,14 @@
  * ✅ (10 ธ.ค. 2569 ผู้ใช้: "ให้เลือกตั้งค่าหัวกระดาษบริษัทได้ด้วย · บางทีจะเปลี่ยนบริษัท")
  */
 import { C, FW, FS } from "@/shared/theme";
+import { useContext } from "react";
+import FilterSelect from "@/shared/ui/FilterSelect";
+import { FilterContext } from "@/shared/ui/filterContext";
 import { Box, MenuItem, TextField, Typography } from "@mui/material";
 import { BusinessRounded } from "@mui/icons-material";
 import useSellerCompanies, { companyShort } from "../useSellerCompanies";
 
-export default function CompanySelect({ value, onChange, disabled, allLabel, onManage, size = "small", sx, label }) {
+function BaseCompanySelect({ value, onChange, disabled, allLabel, onManage, size = "small", sx, label }) {
   const companies = useSellerCompanies();
   const v = value || (allLabel ? "" : companies.find((c) => c.isDefault)?._id || companies[0]?._id || "");
   return (
@@ -39,5 +42,16 @@ export default function CompanySelect({ value, onChange, disabled, allLabel, onM
       ))}
       {onManage && <MenuItem value="__manage" sx={{ fontSize: FS.base, color: C.blue, fontWeight: FW.semi, borderTop: `1px solid ${C.fill}` }}>ตั้งค่าหัวกระดาษบริษัท…</MenuItem>}
     </TextField>
+  );
+}
+
+/** ในแถบตัวกรอง (มีตัวเลือก "ทุกบริษัท") = ช่องตัวกรองแบบเดียวกับช่องอื่น · ในฟอร์ม = ช่องเลือกเดิม */
+export default function CompanySelect(props) {
+  const mode = useContext(FilterContext);
+  const companies = useSellerCompanies();
+  if (!mode || !props.allLabel) return <BaseCompanySelect {...props} />;
+  return (
+    <FilterSelect block={mode === "block"} label={props.label || "บริษัท"} icon={BusinessRounded} value={props.value} allValue="" allLabel={props.allLabel} disabled={props.disabled}
+      onChange={props.onChange} options={companies.map((c) => ({ value: c._id, label: c.nameTh || companyShort(c) }))} />
   );
 }

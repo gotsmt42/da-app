@@ -20,6 +20,7 @@ import usePermissions from "@/shared/hooks/usePermissions";
 import ExpenseService, { errorText } from "../services/ExpenseService";
 import KindBadge from "./KindBadge";
 import StatusBadge, { STATUS_ICON } from "./StatusBadge";
+import { FilterContext } from "@/shared/ui/filterContext";
 import SelectField from "@/shared/ui/SelectField";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
@@ -416,6 +417,7 @@ export default function ExpenseList({
   useCloseOnPick(mobileFiltersOpen, () => onMobileFiltersClose?.(), { status, person, period, claimType });
 
   const filterBar = (
+    <FilterContext.Provider value={isDesktop ? "bar" : "block"}>
     <Stack
       direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
       sx={isDesktop
@@ -473,6 +475,7 @@ export default function ExpenseList({
         )}
       </Stack>
     </Stack>
+    </FilterContext.Provider>
   );
 
   const peoplePanel = showPeople && isDesktop && (

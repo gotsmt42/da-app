@@ -22,6 +22,7 @@ import { CalendarMonthRounded as CalendarMonth, BarChartRounded as BarChart, Don
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import MobileSheet from "@/shared/ui/MobileSheet";
+import { FilterContext } from "@/shared/ui/filterContext";
 import SelectField from "@/shared/ui/SelectField";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
@@ -948,6 +949,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
 
   // ✅ แถบตัวกรองแถวเดียว (กล่องขาวชุดเดียวกับหน้าภาพรวมงาน) — จอใหญ่วางบนหน้า · มือถืออยู่ในแผ่นล่าง
   const filterBox = (
+    <FilterContext.Provider value={isDesktop ? "bar" : "block"}>
     <Stack
       direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
       sx={isDesktop
@@ -1020,6 +1022,7 @@ export default function ExpenseReport({ onOpen, reloadKey, mobileFiltersOpen = f
       {bulkButton}
       <ExportExcelButton onClick={doExport} loading={exporting} disabled={loading || !hasData} />
     </Stack>
+    </FilterContext.Provider>
   );
 
   return (

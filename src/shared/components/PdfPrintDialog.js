@@ -18,7 +18,7 @@ import {
 import { CloseRounded as Close, PrintRounded as Print, ShareRounded as Share, DownloadRounded as Download, OpenInNewRounded as OpenInNew, PictureAsPdfRounded as PictureAsPdf, MailOutlineRounded as MailOutline } from "@mui/icons-material";
 
 import EmailDocumentDialog from "@/shared/components/EmailDocumentDialog";
-import { renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, isInAppBrowser } from "@/shared/utils/pdfRaster";
+import { renderPdfToImages, revokePageImages, preparePagePrint, prefersImagePrint, needsScreenWeight, isInAppBrowser } from "@/shared/utils/pdfRaster";
 import PdfPagesView, { PDF_VIEW_BG } from "@/shared/components/PdfPagesView";
 import PdfActionBar from "@/shared/components/PdfActionBar";
 import { alpha } from "@mui/material/styles";
@@ -32,7 +32,9 @@ const BORDER_MAIN = C.line;
 export default function PdfPrintDialog({ open, onClose, generate, jobKey, title, subtitle, badge, color = C.text, dark, shareText, email }) {
   const [mailOpen, setMailOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width:600px)");
-  const imageMode = useMemo(() => prefersImagePrint(), []);
+  /* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "พวกเอกสารต่างๆ ให้เหมือนกันกับของสัญญา ให้สมบูรณ์") ทุกจอเห็นเป็นหน้ากระดาษแบบเดียวกัน ตัวหนังสือหนาเท่า Word
+     imagePrint = เครื่องที่ต้อง "พิมพ์" ด้วยภาพ (มือถือ/Safari) · จอคอมพิมพ์จากไฟล์ PDF จริง (คมที่สุด) */
+  const imagePrint = useMemo(() => prefersImagePrint(), []);
   const [pdf, setPdf] = useState(null);
   const [pages, setPages] = useState(null);
   // ✅ (25 ต.ค. 2569 "แก้อาการกระตุก หน่วงแลค เวลาเปิดไฟล์ pdf") หน้าที่วาดเสร็จแล้วแสดงทันทีทีละหน้า — ปุ่มพิมพ์ยังรอ pages (ครบ + เตรียมพิมพ์แล้ว)
@@ -61,13 +63,12 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
       if (!alive) { URL.revokeObjectURL(out.url); return; }
       owned.url = out.url;
       setPdf(out);
-      if (!imageMode) return;
       try {
-        const imgs = await renderPdfToImages(out.blob, { startDelay: 260, isCancelled: () => !alive, onLayout: setLayout, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
+        const imgs = await renderPdfToImages(out.blob, { thickenRegular: needsScreenWeight(), startDelay: 260, isCancelled: () => !alive, onLayout: setLayout, onPage: (soFar) => { owned.pages = soFar; setShown(soFar); } });
         owned.pages = imgs;
         if (!alive) { revokePageImages(imgs); return; }
-        const printer = await preparePagePrint(imgs, { title: out.safeName });
-        if (!alive) { printer.dispose(); return; }
+        const printer = imagePrint ? await preparePagePrint(imgs, { title: out.safeName }) : null;
+        if (!alive) { printer?.dispose(); return; }
         owned.printer = printer;
         printerRef.current = printer;
         setPages(imgs);
@@ -84,12 +85,12 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
       if (owned.url) URL.revokeObjectURL(owned.url);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- สร้างใหม่เมื่อเปิดหรือเนื้อหาเปลี่ยนเท่านั้น (jobKey)
-  }, [open, jobKey, imageMode]);
+  }, [open, jobKey, imagePrint]);
 
   const openTab = () => { if (pdf?.url) window.open(pdf.url, "_blank"); };
   const handlePrint = () => {
     if (!pdf?.url) return;
-    if (imageMode) {
+    if (imagePrint) {
       if (isInAppBrowser()) setNotice(IN_APP_NOTICE);
       if (printerRef.current) { printerRef.current.print(); return; }
       openTab();
@@ -113,8 +114,8 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
     sharePdf({ blob: pdf.blob, fileName: pdf.fileName, pages, text: shareText || title, download: handleDownload, notify: setNotice });
   };
 
-  const printReady = imageMode ? Boolean(pages) || rasterFailed : Boolean(pdf);
-  const preparing = Boolean(pdf) && imageMode && !pages && !rasterFailed;
+  const printReady = imagePrint ? Boolean(pages) || rasterFailed : Boolean(pdf);
+  const preparing = Boolean(pdf) && imagePrint && !pages && !rasterFailed;
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={isMobile} TransitionComponent={isMobile ? SlideUp : undefined}
@@ -137,17 +138,17 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
       <DialogContent sx={{ p: 0, bgcolor: PDF_VIEW_BG, display: "flex", flexDirection: "column" }}>
         {error && <Alert severity="error" sx={{ borderRadius: 0 }}>{error}</Alert>}
         {notice && <Alert severity="info" onClose={() => setNotice("")} sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{notice}</Alert>}
-        {rasterFailed && !notice && (
+        {rasterFailed && imagePrint && !notice && (
           <Alert severity="warning" sx={{ borderRadius: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>
             แสดงตัวอย่างในเครื่องนี้ไม่ได้ — ไฟล์พร้อมแล้ว กดดาวน์โหลด/แชร์ หรือพิมพ์ (จะเปิดในแท็บใหม่) ได้ตามปกติ
           </Alert>
         )}
-        <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: imageMode ? "auto" : "hidden" }}>
-          {imageMode && !error && !rasterFailed ? (
+        <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: rasterFailed ? "hidden" : "auto" }}>
+          {!error && !rasterFailed ? (
             // 🔁 (10 ธ.ค. 2569) ระหว่างรอ = โครงหน้ากระดาษ (PdfPagesView placeholder) แทนวงหมุนบนพื้นมืด
-            <PdfPagesView pages={pages || shown || []} layout={layout} placeholder footer={pages ? `${pages.length} หน้า · ถ่างนิ้ว/แตะสองครั้งเพื่อซูม` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
+            <PdfPagesView pages={pages || shown || []} layout={layout} placeholder footer={pages ? `${pages.length} หน้า · ${isMobile ? "ถ่างนิ้ว/แตะสองครั้งเพื่อซูม" : "ปุ่ม + / − หรือดับเบิลคลิกเพื่อซูม"}` : (shown?.length ? "กำลังเปิดหน้าถัดไป…" : "")}
               sx={{ position: "absolute", inset: 0, height: "auto" }} />
-          ) : !imageMode && pdf?.url ? (
+          ) : rasterFailed && !imagePrint && pdf?.url ? (
             <Box component="iframe" title="ตัวอย่างเอกสาร" src={pdf.url} sx={{ width: "100%", height: "100%", border: "none", display: "block" }} />
           ) : !error && !rasterFailed && (
             <Stack alignItems="center" justifyContent="center" sx={{ height: "100%", color: TEXT_SUB }} spacing={1.5}>
@@ -156,7 +157,7 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
             </Stack>
           )}
         </Box>
-        {!imageMode && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
+        {!imagePrint && <iframe ref={printFrameRef} title="พิมพ์เอกสาร" style={{ position: "fixed", right: 0, bottom: 0, width: 0, height: 0, border: 0 }} />}
       </DialogContent>
       {isMobile ? (
         <PdfActionBar actions={[

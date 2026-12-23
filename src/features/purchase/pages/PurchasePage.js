@@ -28,6 +28,7 @@ import { refreshAppBadges } from "@/shared/hooks/useAppBadges";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import ViewTiles from "@/shared/ui/ViewTiles";
 import ResponsibleSummary from "@/shared/ui/ResponsibleSummary";
+import { FilterContext } from "@/shared/ui/filterContext";
 import SelectField from "@/shared/ui/SelectField";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
@@ -273,6 +274,7 @@ export default function PurchasePage({ view = "mine" }) {
   const waitingAmount = rows.filter((r) => ["approved", "ordered", "partial"].includes(r.status)).reduce((s, r) => s + amountOf(r), 0);
 
   const filterBar = (
+    <FilterContext.Provider value={isDesktop ? "bar" : "block"}>
     <Stack direction={{ xs: "column", md: "row" }} spacing={1} alignItems={{ md: "center" }}
       sx={isDesktop ? { mb: 1.5, p: 1, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, boxShadow: "none" } : { "& > *": { width: "100%" } }}>
       <TextField size="small" placeholder="ค้นหาเลขที่ / เรื่อง / สินค้า / ร้านค้า / PO" value={q} onChange={(e) => setQ(e.target.value)}
@@ -283,7 +285,7 @@ export default function PurchasePage({ view = "mine" }) {
         }} />
       <Stack direction="row" spacing={1} useFlexGap alignItems="center" sx={{ minWidth: 0 }}>
         {showPeople && !isDesktop && (
-          <SelectField label="ผู้ขอซื้อ" value={person} onChange={(e) => setPerson(e.target.value)} sx={{ minWidth: 0, flex: "1 1 0" }}>
+          <SelectField people label="ผู้ขอซื้อ" value={person} onChange={(e) => setPerson(e.target.value)} sx={{ minWidth: 0, flex: "1 1 0" }}>
             <option value="all">ทุกคน ({personRows.length})</option>
             {personOptions.map((p) => <option key={p.id} value={p.id}>{p.name} ({p.count})</option>)}
           </SelectField>
@@ -295,6 +297,7 @@ export default function PurchasePage({ view = "mine" }) {
         )}
       </Stack>
     </Stack>
+    </FilterContext.Provider>
   );
 
   const statusTiles = view !== "inbox" && (() => {

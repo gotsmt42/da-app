@@ -65,13 +65,15 @@ export default function JobTypeChip({ job, title, size = "small", soft = false, 
   const t = String(title ?? job?.title ?? "").trim();
   if (!t) return null;
   const { bg, fg } = jobTypeColor(job?.title ? job : t);
+  // สีสว่าง (เหลือง/เขียวมะนาวที่ตั้งบนปฏิทิน) บนพื้นอ่อนอ่านไม่ออก → ผสมดำมากขึ้น
+  const inkMix = luminance(bg) > 0.45 ? 34 : 82;
   const sm = size === "small";
   return (
     <Box component="span" sx={{
       display: "inline-flex", alignItems: "center", flexShrink: 0, maxWidth: "100%",
       height: sm ? 20 : 24, px: sm ? 0.75 : 1, borderRadius: 1,
       ...(soft
-        ? { bgcolor: `color-mix(in srgb, ${bg} 12%, ${C.white})`, color: `color-mix(in srgb, ${bg} 82%, ${C.ink})`, fontWeight: FW.semi }
+        ? { bgcolor: `color-mix(in srgb, ${bg} 12%, ${C.white})`, color: `color-mix(in srgb, ${bg} ${inkMix}%, ${C.ink})`, fontWeight: FW.semi }
         : { bgcolor: bg, color: fg }),
       fontSize: sm ? FS.micro : FS.sm, fontWeight: FW.bold, letterSpacing: 0.2, lineHeight: 1,
       whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", ...sx,
