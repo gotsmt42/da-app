@@ -10,11 +10,14 @@
 import { thaiDateFull } from "@/shared/utils/thaiDate";
 import { ISSUER, preparePrintAssets, printAsset } from "@/features/documents/utils/deliveryNotePdf";
 import { buildDocx, para, run, table, image, field, mm } from "@/shared/utils/docxLite";
-import { buildContractBlocks, isDraftDoc, signPlaceOf } from "./contractDocPdf";
+import { buildContractBlocks, contractNoText, hasGap, isDraftDoc, signPlaceOf } from "./contractDocPdf";
+import { CONTRACT_TEMPLATES, isMultiContract, isServiceContract, officeOf, templateOf } from "./contractText";
+import { readExclusions, readSystems } from "./contractMulti";
+import { VAT_MODES, contractAmounts, installmentsOf, moneyShort, payWhenOf } from "./contractService";
 import { SIGN_SIDES, signSlots } from "./contractSigners";
 import { scopeTexts, planLegend, splitService, marksOf, visitsOf } from "./scopeOfWorkPdf";
-import { TERM_FIELDS } from "./termOptions";
-import { FIXED_ANNEXES, annexText, readAnnexes } from "./contractAnnexes";
+import { termFieldsOf } from "./termOptions";
+import { annexLabel, annexText, readAnnexes } from "./contractAnnexes";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 const str = (v) => String(v ?? "").trim();
@@ -104,10 +107,12 @@ const JUSTIFY = "thaiDistribute";
 const GAP_PT = 15.3; // = ช่องว่าง 5.4 มม. ระหว่างย่อหน้า/ข้อ เท่า PDF
 const LH_C = mm(6.6); // ระยะบรรทัดเท่า PDF
 const DOT_SIGN = "......................................";
-const signCell = (side, first) => {
+const partyLines = (side) => (/^\.+$/.test(str(side.party)) ? [DOT_SIGN] : str(side.party).split("\n"));
+/** @param lines จำนวนบรรทัดของชื่อคู่สัญญา (เท่ากันสองฝั่ง ให้แถวลงชื่อตรงกัน) */
+const signCell = (side, first, lines = 1) => {
   const out = [];
-  const party = str(side.party);
-  out.push(para(/^\.+$/.test(party) ? DOT_SIGN : party, { align: "center", keepNext: true, keepLines: true, r: { b: true } }));
+  const party = partyLines(side);
+  for (let i = 0; i < lines; i += 1) out.push(para(party[i] || "", { align: "center", keepNext: true, keepLines: true, r: { b: true } }));
   // ฝั่งที่มีคนน้อยกว่า = เว้นบรรทัดไว้เท่ากัน (สองฝั่งตรงแถวกัน) · เกิน 5 แถว = ให้ Word ขึ้นหน้าใหม่ระหว่างแถวได้
   const n = side.rows.length;
   side.rows.forEach((r, i) => {
@@ -132,10 +137,7 @@ export const contractToWord = async (f) => {
   let breakNext = false;
   blocks.forEach((b, idx) => {
     const prev = blocks[idx - 1];
-    const gap = !prev || breakNext || prev.type === "page" || prev.type === "title" ? 0
-      : b.type === "plain" && prev.type === "head" ? 0
-        : b.type === "item" && b.level ? 0
-          : ["para", "head", "item", "plain"].includes(b.type) ? GAP_PT : 0;
+    const gap = !breakNext && hasGap(prev, b) ? GAP_PT : 0;
     const pb = breakNext;
     if (b.type !== "page") breakNext = false;
     const base = { before: gap, pageBreakBefore: pb, lineExact: LH_C };
@@ -149,8 +151,8 @@ export const contractToWord = async (f) => {
       body.push(para(b.text, { ...base, keepNext: true, r: { b: true } }));
     } else if (b.type === "item") {
       const lv = b.level || 0;
-      const left = mm(lv ? 16.5 : 7);
-      const hanging = mm(lv ? 9.5 : 7);
+      const left = mm([7, 16.5, 23.5][lv]);
+      const hanging = mm([7, 9.5, 7][lv]);
       const [first, ...more] = String(b.text).split("\n");
       body.push(para(`${b.no}\t${first}`, { ...base, align: JUSTIFY, ind: { left, hanging }, keepNext: more.length > 0 }));
       more.forEach((p) => body.push(para(p, { align: JUSTIFY, ind: { left }, lineExact: LH_C })));
@@ -161,14 +163,15 @@ export const contractToWord = async (f) => {
     } else if (b.type === "closing") {
       body.push(para(b.text, { ...base, align: JUSTIFY, before: 18, keepNext: true, keepLines: true, r: { b: true } }));
     } else if (b.type === "sign") {
+      const lines = Math.max(partyLines(b.left).length, partyLines(b.right).length);
       body.push(para("", { before: 6, keepNext: true }));
-      body.push(table([{ cantSplit: b.left.rows.length <= 5, cells: [{ content: signCell(b.left, true) }, { content: signCell(b.right, true) }] }], { widths: [mm(C_W / 2), mm(C_W / 2)] }));
+      body.push(table([{ cantSplit: b.left.rows.length <= 5, cells: [{ content: signCell(b.left, true, lines) }, { content: signCell(b.right, true, lines) }] }], { widths: [mm(C_W / 2), mm(C_W / 2)] }));
     }
   });
   const header = para([
     draft ? run("ร่างสัญญา", { b: true, color: GRAY }) : "",
     run("\t"),
-    run(`เลขที่สัญญา ${f.contractNo}`, { b: true }),
+    run(contractNoText(f), { b: true }),
   ], { tabs: [{ pos: mm(C_W), val: "right" }] });
   const pageNo = { size: 11, color: [120, 120, 120] };
   const footer = para([run("หน้า ", pageNo), field("PAGE", pageNo), run(" / ", pageNo), field("NUMPAGES", pageNo)], { align: "center" });
@@ -325,7 +328,7 @@ const XFONT = "Tahoma";
 const argb = (rgb) => `FF${rgb.map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase()}`;
 /** จำนวนบรรทัดโดยประมาณ (สระบน/ล่าง วรรณยุกต์ไม่กินที่) — ใช้ตั้งความสูงแถวให้เห็นข้อความครบ */
 const linesFor = (text, width) => String(text ?? "").split("\n")
-  .reduce((n, ln) => n + Math.max(1, Math.ceil(ln.replace(/[ัิ-ฺ็-๎]/g, "").length / Math.max(4, width * 1.05))), 0);
+  .reduce((n, ln) => n + Math.max(1, Math.ceil(ln.replace(/[ัิ-ฺ็-๎]/g, "").length / Math.max(4, width * 0.95))), 0);
 
 const newBook = async () => {
   const ExcelJS = (await import("exceljs")).default;
@@ -377,7 +380,7 @@ const PAGE = { paperSize: 9, orientation: "portrait", fitToPage: true, fitToWidt
 export const contractToExcel = async (f) => {
   const wb = await newBook();
   const draft = isDraftDoc(f);
-  const head = `&L&9${draft ? "ร่างสัญญา" : ""}&R&9&Bเลขที่สัญญา ${String(f.contractNo || "").replace(/&/g, "&&")}`;
+  const head = `&L&9${draft ? "ร่างสัญญา" : ""}&R&9&B${contractNoText(f).replace(/&/g, "&&")}`;
   const ws = wb.addWorksheet("สัญญา", { pageSetup: PAGE, views: [{ showGridLines: false }], headerFooter: { oddHeader: head, oddFooter: "&C&9หน้า &P / &N" } });
   const W = [5, 6, 30, 41];
   ws.columns = W.map((width) => ({ width }));
@@ -385,8 +388,7 @@ export const contractToExcel = async (f) => {
   const blocks = buildContractBlocks(f);
   blocks.forEach((b, idx) => {
     const prev = blocks[idx - 1];
-    const tight = (b.type === "item" && b.level) || (b.type === "plain" && prev?.type === "head") || prev?.type === "page" || prev?.type === "title";
-    if (idx > 0 && !tight && b.type !== "page" && b.type !== "sign") x.gap(6);
+    if (hasGap(prev, b) || b.type === "closing") x.gap(6);
     if (b.type === "title") x.line(b.text, { size: 13, bold: true, align: "center" });
     else if (b.type === "para") x.line(`        ${b.text}`, {});
     else if (b.type === "plain") x.line(b.text, {});
@@ -395,8 +397,8 @@ export const contractToExcel = async (f) => {
       const lv = b.level || 0;
       const [first, ...more] = String(b.text).split("\n");
       x.next();
-      x.put(lv ? 2 : 1, lv ? 2 : 1, b.no, { bold: !lv });
-      x.put(lv ? 3 : 2, 4, first, {});
+      if (lv < 2) x.put(lv + 1, lv + 1, b.no, { bold: !lv });
+      x.put(lv ? 3 : 2, 4, lv < 2 ? first : `${b.no} ${first}`, { indent: lv < 2 ? 0 : 1 });
       more.forEach((p) => x.line(p, { from: lv ? 3 : 2 }));
     } else if (b.type === "stamp") {
       x.gap(18); x.line("สำหรับติดอากรแสตมป์", { size: 16, bold: true, color: [190, 190, 190], align: "center" }); x.gap(18);
@@ -405,7 +407,7 @@ export const contractToExcel = async (f) => {
     } else if (b.type === "sign") {
       x.gap(14);
       const sides = [[1, 3, b.left], [4, 4, b.right]];
-      x.next(); sides.forEach(([a, z, sd]) => x.put(a, z, /^\.+$/.test(str(sd.party)) ? DOT_SIGN : sd.party, { bold: true, align: "center" }));
+      x.next(); sides.forEach(([a, z, sd]) => x.put(a, z, partyLines(sd).join("\n"), { bold: true, align: "center" }));
       for (let i = 0; i < b.left.rows.length; i += 1) {
         const has = sides.filter(([, , sd]) => sd.rows[i]); // ฝั่งที่ไม่มีคนในแถวนี้ = เว้นว่าง
         x.gap(i ? 16 : 22);
@@ -424,19 +426,32 @@ export const contractToExcel = async (f) => {
   d.line(`ข้อมูลสัญญา ${f.contractNo}`, { size: 14, bold: true });
   d.line(draft ? "ร่างสัญญา (ยังไม่ใช่ฉบับลงนามจริง)" : "สัญญาฉบับจริง", { color: SUB });
   const date = (v) => (v ? thaiDateFull(v) : "");
+  const template = templateOf(f);
+  const amt = isServiceContract(f) ? contractAmounts(f) : null;
+  const baht = (n) => (n ? `${moneyShort(n)} บาท` : "");
   const groups = [
     ["สัญญา", [
-      ["เลขที่สัญญา", f.contractNo], ["ระบบ", f.systemName], ["วันที่ทำสัญญา", date(f.signDate)], ["สถานที่ทำสัญญา", signPlaceOf(f)],
+      ["เลขที่สัญญา", f.contractNo], ["แบบสัญญา", CONTRACT_TEMPLATES.find((x) => x.key === template).name], ["ระบบ", f.systemName], ["วันที่ทำสัญญา", date(f.signDate)], ["สถานที่ทำสัญญา", signPlaceOf(f)],
       ["อายุสัญญา", f.durationText], ["เริ่มสัญญา", date(f.startDate)], ["สิ้นสุดสัญญา", date(f.endDate)],
-      ["เข้าบำรุงรักษา (ครั้งต่อปี)", f.visitsPerYear], ["ใบเสนอราคาเลขที่", f.quotationNo], ["ใบเสนอราคาลงวันที่", date(f.quotationDate)],
-      ...readAnnexes(f.annexes).map((a, i) => [`ภาคผนวก ${FIXED_ANNEXES + 1 + i}`, annexText(a)]),
+      ...(template === "multi" ? [] : [["เข้าบำรุงรักษา (ครั้งต่อปี)", f.visitsPerYear]]), ["ใบเสนอราคาเลขที่", f.quotationNo], ["ใบเสนอราคาลงวันที่", date(f.quotationDate)],
+      ...readAnnexes(f.annexes).map((a, i) => [annexLabel(template, i), annexText(a)]),
     ]],
+    ...(isMultiContract(f) ? [
+      ["ระบบที่ดูแล", readSystems(f.systems).filter((s) => str(s.name)).map((s, i) => [`ระบบที่ ${i + 1}`, [s.name, num(s.freq) > 0 && `ปีละ ${num(s.freq)} ครั้ง`].filter(Boolean).join(" · ")])],
+      ["งานที่ไม่รวมในสัญญา", readExclusions(f.exclusions).filter((x) => str(x.text)).map((x, i) => [`รายการที่ ${i + 1}`, x.text])],
+    ].filter(([, list]) => list.length) : []),
+    ...(isServiceContract(f) ? [["ราคาและงวดชำระ", [
+      ["มูลค่าสัญญา (ก่อน VAT)", baht(amt?.net)], ["VAT 7%", baht(amt?.vat)], ["รวม VAT", baht(amt?.gross)],
+      ["ราคาที่พิมพ์ในสัญญา", VAT_MODES.find(([k]) => k === (f.vatMode === "excl" ? "excl" : "incl"))[1]],
+      ["กำหนดจ่าย", `ภายใน ${f.payDays} วัน · ${payWhenOf(f).label}`],
+      ...installmentsOf(f).map((x) => [`งวดที่ ${x.no}`, baht(x.amount)]),
+    ]]] : []),
     ["โครงการ / ผู้ว่าจ้าง", [
       ["โครงการ", f.projectName], ["ที่ตั้งโครงการ", f.projectAddress],
-      ["ผู้ว่าจ้าง", f.employerName], ["ผู้มีอำนาจกระทำการแทน", f.employerRep], ["ที่อยู่ผู้ว่าจ้าง", f.employerAddress],
+      ["ผู้ว่าจ้าง", f.employerName], ["ผู้มีอำนาจกระทำการแทน", f.employerRep], [`ที่อยู่ผู้ว่าจ้าง (${officeOf(f)})`, f.employerAddress],
     ]],
     ["ผู้รับจ้าง", [["ผู้รับจ้าง", f.contractorName], ["ผู้มีอำนาจกระทำการแทน", f.contractorRep], ["ที่อยู่ผู้รับจ้าง", f.contractorAddress]]],
-    ["เงื่อนไขในสัญญา", TERM_FIELDS.map(([k, label]) => [label, f[k]])],
+    ["เงื่อนไขในสัญญา", termFieldsOf(template).map(([k, label]) => [label, f[k]])],
     ["ผู้ลงนาม", Object.entries(SIGN_SIDES).flatMap(([side, sd]) => signSlots(f, side)
       .map((p) => [`${p.role === "signer" ? "ผู้ลงนาม" : "พยาน"}${sd.title}${p.role === "witness" || p.no > 1 ? ` ${p.no}` : ""}`, [p.name, p.pos].map(str).filter(Boolean).join(" · ")]))],
   ];

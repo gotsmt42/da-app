@@ -11,10 +11,11 @@ import { useCallback, useMemo, useRef, useState } from "react";
 
 export const OVERVIEW_COLUMNS = [
   // ✅ (8 ต.ค. 2569) รวมเหลือ 6 คอลัมน์ตามที่ผู้ใช้เลือก — ดู MERGED_COLUMNS ใน ContractOverview.js
+  // 🔁 (24 ธ.ค. 2569 ผู้ใช้: "แก้หัวตารางให้เรียงแบบนี้เป็น default") ผู้รับผิดชอบมาก่อน แล้วค่อยเลขที่สัญญา
+  { key: "responsiblePerson", label: "ผู้รับผิดชอบ" },
   // ตัวระบุงาน — ซ่อนไม่ได้ ไม่งั้นแถวในตารางจะไม่มีอะไรบอกเลยว่าเป็นงานไหน
   { key: "customer", label: "เลขที่สัญญา / โครงการ / ผู้ติดต่อ", locked: true },
   // 🔁 (29 พ.ย. 2569) คอลัมน์ "งาน" รวมเข้าคอลัมน์โครงการแล้ว (ประเภท · ระบบ ใต้ชื่อโครงการ)
-  { key: "responsiblePerson", label: "ผู้รับผิดชอบ" },
   { key: "contract", label: "สัญญา · สถานะ" },
   { key: "jobValue", label: "มูลค่างาน" },
   // 🧹 (22 ธ.ค. 2569 ผู้ใช้: "ช่องนี้ในตารางสัญญาอยากให้ตัดออกเลยไม่ได้ใช้") เอาคอลัมน์ "ค่าคอมลูกค้า" ออกจากตาราง
@@ -23,6 +24,9 @@ export const OVERVIEW_COLUMNS = [
 ];
 
 const DEFAULT_ORDER = OVERVIEW_COLUMNS.map((c) => c.key);
+/** ลำดับตั้งต้นก่อน 24 ธ.ค. 2569 — ใครไม่เคยย้ายคอลัมน์ (จำไว้แค่ซ่อน/แสดง) ให้ได้ลำดับใหม่ · ใครจัดเองแล้วไม่ถูกแตะ */
+const OLD_DEFAULT = ["customer", "responsiblePerson", "contract", "jobValue", "visits"];
+const VERSION = 2;
 const KNOWN = new Set(DEFAULT_ORDER);
 export const isLockedColumn = (key) => LOCKED.has(key);
 const LOCKED = new Set(OVERVIEW_COLUMNS.filter((c) => c.locked).map((c) => c.key));
@@ -41,11 +45,15 @@ const sanitize = (raw) => {
 };
 
 const read = (key) => {
-  try { return sanitize(JSON.parse(localStorage.getItem(key) || "null")); }
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || "null");
+    const saved = sanitize(raw);
+    return raw && !raw.v && saved.order.join() === OLD_DEFAULT.join() ? { ...saved, order: DEFAULT_ORDER } : saved;
+  }
   catch { return sanitize(null); }
 };
 const write = (key, value) => {
-  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* ไม่มี storage ก็ใช้ได้ แค่ไม่จำ */ }
+  try { localStorage.setItem(key, JSON.stringify({ ...value, v: VERSION })); } catch { /* ไม่มี storage ก็ใช้ได้ แค่ไม่จำ */ }
 };
 
 export default function useColumnLayout(storageKey) {

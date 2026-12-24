@@ -19,6 +19,7 @@ import {
   ISSUER, wrapParagraph, spaceThaiLatin, createDocument, outputDocument, drawLetterheadModern, LM, RM, CW, setBold,
 } from "@/features/documents/utils/deliveryNotePdf";
 import { systemThaiName, durationOf, TERM_DEFAULTS, justifyLine } from "./contractDocPdf";
+import { isServiceContract } from "./contractText";
 
 const sysKey = (s) => String(s || "").trim().toLowerCase();
 const ymd = (d) => (d && moment(d).isValid() ? moment(d).format("YYYY-MM-DD") : "");
@@ -213,7 +214,7 @@ export const checkScope = (f, { contract = null, contractDoc = null } = {}) => {
   if (!groups.length) errors.push("ยังไม่มีแผนการบำรุงรักษา (ข้อ 2)");
   if (!(f.services || []).some(str)) errors.push("ยังไม่มีรายการบริการ (ข้อ 1.2)");
   // ⚠️ ขัดกับสัญญา = เสี่ยงที่สุด → เตือนชัด
-  const resp = contractDoc ? contractRespHours(contractDoc, f.projectName) : 0;
+  const resp = contractDoc && !isServiceContract(contractDoc) ? contractRespHours(contractDoc, f.projectName) : 0; // แบบระบุงวดชำระไม่มีข้อนี้
   if (resp && num(f.emergencyHours) > resp) warnings.push(`เวลาเข้าบริการฉุกเฉิน ${num(f.emergencyHours)} ชม. นานกว่าในสัญญา (${resp} ชม.) — เอกสารสองฉบับจะขัดกัน`);
   if (contractDoc && str(contractDoc.visitsPerYear) && str(contractDoc.visitsPerYear) !== str(f.visitsPerYear)) warnings.push(`จำนวนครั้งต่อปี (${f.visitsPerYear}) ไม่ตรงกับสัญญา (${contractDoc.visitsPerYear})`);
   if (contractDoc && str(contractDoc.durationText) && str(contractDoc.durationText) !== str(f.durationText)) warnings.push(`ระยะเวลา (${f.durationText}) ไม่ตรงกับสัญญา (${contractDoc.durationText})`);

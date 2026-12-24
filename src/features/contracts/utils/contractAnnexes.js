@@ -10,6 +10,8 @@ import { thaiDateFull } from "@/shared/utils/thaiDate";
 
 /** ภาคผนวกที่มีในทุกฉบับ — ตัวที่เพิ่มเองเริ่มนับต่อจากนี้ */
 export const FIXED_ANNEXES = 3;
+/** ชื่อเรียกของเอกสารที่เพิ่มเอง ลำดับที่ i — แบบระบุงวดชำระ: ข้อ 3.1 ใบเสนอราคา · 3.2 ขอบเขตงาน แล้วต่อด้วย 3.3 */
+export const annexLabel = (template, i) => (template === "service" ? `เอกสารแนบ 3.${3 + i}` : `ภาคผนวก ${FIXED_ANNEXES + 1 + i}`);
 
 /** รายการที่เลือกเพิ่มได้ · needNo = ต้องมีเลขที่ (ร่าง: เว้นไว้พิมพ์เป็นเส้นจุด · ฉบับจริง: ต้องกรอก) · fileType = ประเภทไฟล์ในสัญญา */
 export const ANNEX_KINDS = [
@@ -47,8 +49,8 @@ export const annexText = (a, { draft = false } = {}) => {
 };
 
 /** สิ่งที่ยังขาด: ไม่มีชื่อ = ออกไม่ได้เสมอ · ไม่มีเลขที่ (PO/หนังสือสั่งจ้าง) = ออกฉบับจริงไม่ได้ */
-export const annexProblems = (list, { draft = false } = {}) => readAnnexes(list).flatMap((a, i) => {
-  const at = `ภาคผนวก ${FIXED_ANNEXES + 1 + i}`;
+export const annexProblems = (list, { draft = false, template = "pm" } = {}) => readAnnexes(list).flatMap((a, i) => {
+  const at = annexLabel(template, i);
   if (!str(a.name)) return [{ id: a.id, field: "name", text: `${at}: ยังไม่ได้พิมพ์ชื่อเอกสาร` }];
   if (!draft && annexKind(a).needNo && !str(a.no)) return [{ id: a.id, field: "no", text: `${at} ${str(a.name)}: ยังไม่ได้กรอกเลขที่` }];
   return [];

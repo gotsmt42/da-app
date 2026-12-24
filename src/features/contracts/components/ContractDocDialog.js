@@ -7,17 +7,19 @@
  * ลำดับ: เปิดกล่อง → (ออกแล้ว = สรุปฉบับเดิม · ดู/พิมพ์ · แก้ไขฉบับเดิม) / (ยังไม่ออก = ฟอร์มที่ระบบเติมให้)
  *        → ดูตัวอย่าง → ยืนยัน = บันทึกลงทะเบียนเอกสาร (docType "contract" · เลขที่ = เลขที่สัญญา)
  * ระบบเติมให้: ข้อมูลสัญญา · ทะเบียนลูกค้า (ที่อยู่) · ใบเสนอราคาต่อสัญญา · ฉบับก่อน (ต่อสัญญา) · ผู้ลงนามฝั่งเราครั้งล่าสุด
+ * แบบสัญญา 3 แบบ (24 ธ.ค. 2569 ผู้ใช้: "เพิ่มรูปแบบ แบบฟอร์มเอกสารสัญญา ให้เลือกได้อีก") — หัวข้อในฟอร์มเปลี่ยนตามแบบ ข้อมูลที่กรอกแล้วไม่หาย
  * ⚠️ ห้ามออกซ้ำ — server กันอีกชั้น (routes/issuedDocument.js): ฉบับเดียวต่อสัญญา · เลขที่ต้องไม่ซ้ำสัญญาอื่น
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useFormDraft, { DraftBanner } from "@/shared/hooks/useFormDraft";
 import { loadDraft } from "@/shared/utils/formDraft";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography, Button, TextField, Alert,
   CircularProgress, useMediaQuery, Autocomplete, ButtonBase, MenuItem,
 } from "@mui/material";
-import { DURATIONS, FREQS, TERM_CHOICES, TERM_GROUPS, optionsWith } from "../utils/termOptions";
+import { DURATIONS, FREQS, TERM_CHOICES, optionsWith, termGroupsOf } from "../utils/termOptions";
 import { SearchRounded as Search, BusinessRounded as Business, PlaceRounded as Place, EventRepeatRounded as EventRepeat, RequestQuoteRounded as RequestQuote, EngineeringRounded as Engineering, GavelRounded as Gavel, DrawRounded as Draw, CheckCircleRounded as CheckCircle, RadioButtonUncheckedRounded as RadioOff } from "@mui/icons-material";
+import { LayersRounded as Layers, PaymentsRounded as Payments } from "@mui/icons-material";
 import { EditNoteRounded as EditNote, TaskAltRounded as TaskAlt } from "@mui/icons-material";
 import { HistoryEduRounded as HistoryEdu, VisibilityRounded as Visibility } from "@mui/icons-material";
 import { jsPDF } from "jspdf";
@@ -30,13 +32,18 @@ import { DocDialogHeader, FoldSection, IssuedSummary, docFieldTopSx, FieldGroup,
 import { preparePrintAssets } from "@/features/documents/utils/deliveryNotePdf";
 import { INK_2, MUTED, LINE, SURFACE, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import { thaiDateFull } from "@/shared/utils/thaiDate";
-import { buildContractDocDefaults, checkContractDoc, generateContractPdf, durationOf, REQUIRED_FIELDS, FILL_LATER_FIELDS, isDraftDoc, SIGN_PLACE_MODES, signPlaceOf } from "../utils/contractDocPdf";
+import { buildContractDocDefaults, checkContractDoc, generateContractPdf, durationOf, contractFieldsOf, isDraftDoc, SIGN_PLACE_MODES, signPlaceOf, switchTemplate } from "../utils/contractDocPdf";
+import { CONTRACT_TEMPLATES, OFFICE_KINDS, officeOf, templateOf } from "../utils/contractText";
+import { readSystems, systemProblems } from "../utils/contractMulti";
+import { contractAmounts, defaultPayCount, installmentsOf, moneyShort, paymentProblems } from "../utils/contractService";
 import { docExportsFor } from "../utils/contractDocExport";
 import { QuotationLink } from "./QuotationPicker";
 import ContractAnnexes from "./ContractAnnexes";
+import ContractPayments from "./ContractPayments";
 import ContractSigners from "./ContractSigners";
+import ContractSystems from "./ContractSystems";
 import { signSlots, signerProblems } from "../utils/contractSigners";
-import { FIXED_ANNEXES, annexProblems } from "../utils/contractAnnexes";
+import { annexLabel, annexProblems } from "../utils/contractAnnexes";
 
 const ACCENT = C.blue;
 const fieldSx = { bgcolor: C.white };
@@ -48,18 +55,22 @@ const findCustomer = (list, c) => (list || []).find((x) => norm(x.cSite) === nor
   || (list || []).find((x) => (x.aliases || []).some((a) => norm(a.site) && norm(a.site) === norm(c.site)))
   || (list || []).find((x) => c.company && norm(x.cCompany) === norm(c.company)) || null;
 
-/** หัวข้อในฟอร์ม → ช่องบังคับของหัวข้อนั้น (ขาด = กางหัวข้อพร้อมขอบแดง) */
-const SECTION_KEYS = {
-  contract: ["contractNo", "systemName", "signDate"],
-  employer: ["employerName", "employerRep", "employerAddress"],
-  project: ["projectName", "projectAddress"],
-  term: ["startDate", "endDate", "durationText", "visitsPerYear"],
-  quote: ["quotationNo", "quotationDate"],
-  contractor: ["contractorName", "contractorRep", "contractorAddress"],
-  sign: ["employerSigner", "contractorSigner"],
-};
-
-const SECTION_TITLES = { contract: "1. สัญญา", employer: "2. ผู้ว่าจ้าง", project: "3. โครงการ", term: "4. อายุสัญญา", quote: "5. เอกสารแนบท้าย", contractor: "6. ผู้รับจ้าง", sign: "8. ผู้ลงนาม" };
+/** หัวข้อในฟอร์มตามลำดับ (เลขข้อนับจากหัวข้อที่แสดงในแบบนั้น) → ช่องบังคับของหัวข้อ (ขาด = กางหัวข้อพร้อมขอบแดง) */
+const SECTIONS = [
+  { key: "contract", title: "สัญญา", keys: ["contractNo", "signDate"] },
+  { key: "employer", title: "ผู้ว่าจ้าง", keys: ["employerName", "employerRep", "employerAddress"] },
+  { key: "project", title: "โครงการ", keys: ["projectName", "projectAddress"] },
+  { key: "systems", title: "ระบบที่ดูแล", keys: ["systemName"], only: "multi" },
+  { key: "term", title: "อายุสัญญา", keys: ["startDate", "endDate", "durationText", "visitsPerYear"] },
+  { key: "quote", title: "เอกสารแนบท้าย", keys: ["quotationNo", "quotationDate"] },
+  { key: "pay", title: "ราคาและงวดชำระ", keys: ["contractValue"], only: "service" },
+  { key: "contractor", title: "ผู้รับจ้าง", keys: ["contractorName", "contractorRep", "contractorAddress"] },
+  { key: "terms", title: "เงื่อนไข", keys: [] },
+  { key: "sign", title: "ผู้ลงนาม", keys: ["employerSigner", "contractorSigner"] },
+];
+/** หัวข้อของแบบสัญญานั้น พร้อมเลขลำดับ · ชื่อระบบอยู่หัวข้อแรก ยกเว้นแบบหลายระบบ */
+const sectionsOf = (template) => SECTIONS.filter((x) => !x.only || x.only === template)
+  .map((x, i) => ({ ...x, step: i + 1, keys: x.key === "contract" && template !== "multi" ? [...x.keys, "systemName"] : x.keys }));
 
 // 💾 จำสิ่งที่กรอกค้างไว้ (ใช้ระบบเดียวกับฟอร์มอื่น: formDraft) — เผลอปิด/รีเฟรช แล้วเปิดใหม่ได้ข้อมูลเดิม
 //    กุญแจผูกกับ "ฉบับที่กำลังแก้" (เลขครั้งที่แก้) — ฉบับในทะเบียนเปลี่ยนไปแล้ว (คนอื่นแก้/ออกก่อน) = ไม่เอาข้อมูลเก่ามาทับ
@@ -81,6 +92,8 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   const ctxRef = useRef({});
   const baseRef = useRef("");                      // ค่าตั้งต้นตอนเปิด — ตรงกัน = ยังไม่ได้กรอกอะไร ไม่ต้องจำ
 
+  const [quoteInfo, setQuoteInfo] = useState(null); // ใบเสนอราคาในระบบที่ผูกอยู่ (ยอดของใบ)
+
   const customer = useMemo(() => (c ? findCustomer(customers, c) : null), [customers, c]);
   const replacePreview = (p) => setPreview((old) => { if (old?.url) URL.revokeObjectURL(old.url); return p; });
   useEffect(() => () => { if (preview?.url) URL.revokeObjectURL(preview.url); }, [preview?.url]);
@@ -96,7 +109,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
       catch (err) { if (alive) setError(err?.response?.data?.message || "ตรวจเอกสารสัญญาไม่สำเร็จ — ลองใหม่อีกครั้ง"); }
       if (!alive) return;
       // ต่อสัญญา = ฉบับก่อน · ไม่มี = สัญญาอื่นของโครงการเดียวกัน (คนลงนาม/ที่อยู่เดิม ไม่เอาข้อเฉพาะระบบ)
-      const same = res.sameSite?.formSnapshot ? { ...res.sameSite.formSnapshot, systemClause: undefined } : null;
+      const same = res.sameSite?.formSnapshot ? { ...res.sameSite.formSnapshot, systemClause: undefined, template: undefined } : null;
       ctxRef.current = { prev: res.prev?.formSnapshot || same, lastOurs: res.latest?.formSnapshot || null };
       const cur = res.doc || null;
       const fresh = buildContractDocDefaults(c, { customer, quote, saved: cur?.formSnapshot || null, ...ctxRef.current });
@@ -115,27 +128,35 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   const draftBox = useFormDraft({
     key: c ? draftKeyOf(c.key, doc) : "", enabled: open && editable,
     data: form ? { ...form, __note: note } : null,
-    restore: ({ __note = "", ...f }) => { setForm(f); setNote(__note); },
+    // ฟอร์มค้างจากก่อนมีแบบสัญญาให้เลือก → เติมช่องใหม่ให้ครบ
+    restore: ({ __note = "", ...f }) => { setForm((cur) => ({ ...cur, ...f, template: templateOf(f) })); setNote(__note); },
   });
   const dirty = editable && (JSON.stringify(form) !== baseRef.current || Boolean(note.trim()));
 
   const check = useMemo(() => (form ? checkContractDoc(form, { system: c?.system, contract: c }) : { errors: [], warnings: [] }), [form, c]);
   const draft = form ? isDraftDoc(form) : true;
-  const missingKeys = useMemo(() => new Set(form ? [...REQUIRED_FIELDS, ...(isDraftDoc(form) ? [] : FILL_LATER_FIELDS)].filter(([k]) => !String(form[k] ?? "").trim()).map(([k]) => k) : []), [form]);
+  const template = templateOf(form);
+  const sections = useMemo(() => sectionsOf(template), [template]);
+  const fieldsNeed = useMemo(() => (form ? contractFieldsOf(form) : { required: [], later: [] }), [form]);
+  const missingKeys = useMemo(() => new Set(form ? [...fieldsNeed.required, ...(isDraftDoc(form) ? [] : fieldsNeed.later)].filter(([k]) => !String(form[k] ?? "").trim()).map(([k]) => k) : []), [form, fieldsNeed]);
   /** ช่องที่ยังขาด แยกตามหัวข้อ (ลำดับเดียวกับฟอร์ม) */
   const missingGroups = useMemo(() => {
-    const labels = new Map([...REQUIRED_FIELDS, ...FILL_LATER_FIELDS]);
-    return Object.entries(SECTION_KEYS)
-      .map(([sec, keys]) => ({ title: SECTION_TITLES[sec], fields: keys.filter((k) => missingKeys.has(k)).map((k) => [k, labels.get(k)]) }))
+    const labels = new Map([...fieldsNeed.required, ...fieldsNeed.later]);
+    return sections
+      .map(({ step, title, keys }) => ({ title: `${step}. ${title}`, fields: keys.filter((k) => missingKeys.has(k)).map((k) => [k, labels.get(k)]) }))
       .filter((g) => g.fields.length);
-  }, [missingKeys]);
+  }, [missingKeys, fieldsNeed, sections]);
   /** สถานะของหัวข้อ: ครบ ✓ · ยังขาด N ช่อง (ออกไม่ได้) · เว้นไว้ N ช่อง (ร่าง — พิมพ์เป็นเส้นจุด) */
   const sectionState = (sec) => {
-    const missing = SECTION_KEYS[sec].filter((k) => missingKeys.has(k)).length
-      + (sec === "quote" ? annexProblems(form?.annexes, { draft }).length : 0)
+    const { keys, step } = sections.find((x) => x.key === sec);
+    const inUse = new Set([...fieldsNeed.required, ...fieldsNeed.later].map(([k]) => k));
+    const missing = keys.filter((k) => missingKeys.has(k)).length
+      + (sec === "quote" ? annexProblems(form?.annexes, { draft, template }).length : 0)
+      + (sec === "systems" ? systemProblems(form || {}).length : 0)
+      + (sec === "pay" ? paymentProblems(form || {}, { draft }).errors.length : 0)
       + (sec === "sign" ? signerProblems(form, { draft }).length : 0);
-    const blank = SECTION_KEYS[sec].filter((k) => !missingKeys.has(k) && !String(form?.[k] ?? "").trim()).length;
-    return { alert: showCheck && missing > 0, status: missing ? { missing } : blank ? { blank } : { done: true } };
+    const blank = keys.filter((k) => inUse.has(k) && !missingKeys.has(k) && !String(form?.[k] ?? "").trim()).length;
+    return { step, alert: showCheck && missing > 0, status: missing ? { missing } : blank ? { blank } : { done: true } };
   };
   const locked = Boolean(doc) && !editing;
   const noLocked = Boolean(doc) || Boolean(String(c?.contractNo || "").trim());
@@ -144,7 +165,15 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v,
     ...(k === "employerRep" && (!f.employerSigner || f.employerSigner === f.employerRep) ? { employerSigner: v } : {}),
     // พิมพ์เลขที่ใบเสนอราคาเอง = เลิกผูกใบเดิมในระบบ (กันผูกผิดใบ)
-    ...(k === "quotationNo" && f.quotationDocId ? { quotationDocId: "" } : {}) }));
+    ...(k === "quotationNo" && f.quotationDocId ? { quotationDocId: "" } : {}),
+    // จำนวนงวดตามจำนวนครั้งที่เข้าบริการ (ถ้ายังไม่ได้เลือกเอง)
+    ...((k === "visitsPerYear" || k === "durationText") && f.payCount === defaultPayCount(f) ? { payCount: defaultPayCount({ ...f, [k]: v }) } : {}) }));
+  // ผูกใบเสนอราคาในระบบ → ยังไม่มีมูลค่าสัญญา = ใช้ยอดก่อน VAT ของใบ
+  const onQuoteInfo = useCallback((d) => {
+    const net = Number(d?.amounts?.beforeVat) || 0;
+    setQuoteInfo(d ? { docNumber: d.docNumber, net } : null);
+    if (net) setForm((f) => (f && !String(f.contractValue || "").trim() ? { ...f, contractValue: String(net) } : f));
+  }, []);
 
   const pickCustomer = (x) => {
     if (!x) return;
@@ -179,7 +208,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
   );
   const row = (...children) => (
     <Stack direction={{ xs: "column", sm: "row" }} spacing={1.75}>
-      {children.map((ch, i) => <Box key={i} sx={{ width: "100%", minWidth: 0 }}>{ch}</Box>)}
+      {children.filter(Boolean).map((ch, i) => <Box key={i} sx={{ width: "100%", minWidth: 0 }}>{ch}</Box>)}
     </Stack>
   );
 
@@ -298,17 +327,36 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
                 {draft ? "ส่งลูกค้าตรวจก่อน · ช่องที่เว้นไว้จะพิมพ์เป็นเส้นจุดให้กรอก" : "พร้อมลงนาม · ต้องกรอกครบทุกช่อง"}
               </Typography>
             </Stack>
+            {/* แบบสัญญา — เปลี่ยนแล้วหัวข้อด้านล่างเปลี่ยนตาม ข้อมูลที่กรอกไว้ยังอยู่ */}
+            <Box role="radiogroup" aria-label="แบบสัญญา" sx={{ mb: 1.5, display: "grid", gap: 1, gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" } }}>
+              {CONTRACT_TEMPLATES.map((x) => {
+                const on = x.key === template;
+                return (
+                  <ButtonBase key={x.key} role="radio" aria-checked={on} onClick={() => { if (!on) setForm((f) => switchTemplate(f, x.key, c)); }}
+                    sx={{ justifyContent: "flex-start", alignItems: "flex-start", textAlign: "left", gap: 1, px: 1.5, py: 1.1, borderRadius: 2.5, fontFamily: "inherit",
+                      bgcolor: on ? C.blueSoft : C.white, border: `1px solid ${on ? C.blue : LINE}`, "&:hover": { borderColor: on ? C.blue : C.lineStrong } }}>
+                    {on ? <CheckCircle sx={{ mt: 0.1, fontSize: 20, color: ACCENT }} /> : <RadioOff sx={{ mt: 0.1, fontSize: 20, color: C.lineStrong }} />}
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: on ? C.blueDark : C.text, lineHeight: 1.45 }}>{x.name}</Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>{x.hint}</Typography>
+                    </Box>
+                  </ButtonBase>
+                );
+              })}
+            </Box>
             <CheckNotes missing={showCheck ? missingGroups : []} errors={showCheck ? check.errors.filter((t) => !t.includes("ยังขาด:")) : []}
               hint={draft ? "" : "ยังไม่รู้ข้อมูลฝั่งลูกค้า เลือก “ร่างสัญญา” ด้านบน แล้วเว้นไว้ก่อนได้"} warnings={check.warnings.filter((w) => !w.startsWith("เว้นไว้ให้ลูกค้ากรอก"))} />
 
-            <FoldSection step={1} icon={<HistoryEdu />} tone="blue" title="สัญญา" defaultOpen {...sectionState("contract")}
+            <FoldSection icon={<HistoryEdu />} tone="blue" title="สัญญา" defaultOpen {...sectionState("contract")}
               summary={[form.contractNo, thaiDateFull(form.signDate, "")].filter(Boolean).join(" · ")}>
               <FieldGroup title="เลขที่และวันที่" hint={doc ? "เลขที่เดิม แก้ไม่ได้" : noLocked ? "เลขที่ตามข้อมูลสัญญา" : "ยังไม่มีเลขในระบบ"}>
                 {row(field("contractNo", "เลขที่สัญญา", { disabled: noLocked }), dateField("signDate", "วันที่ทำสัญญา"))}
               </FieldGroup>
-              <FieldGroup title="ระบบที่ดูแล" hint="ใช้ในชื่อสัญญาและทุกข้อ">
-                {field("systemName", "ชื่อระบบในสัญญา")}
-              </FieldGroup>
+              {template !== "multi" && (
+                <FieldGroup title="ระบบที่ดูแล" hint="ใช้ในชื่อสัญญาและทุกข้อ">
+                  {field("systemName", "ชื่อระบบในสัญญา")}
+                </FieldGroup>
+              )}
               {/* “สัญญาฉบับนี้ทำขึ้น ณ …” — เลือกแบบ ระบบเขียนให้จากข้อมูลโครงการ/บริษัท */}
               <FieldGroup title="สถานที่ทำสัญญา">
                 <Stack direction="row" gap={0.75} sx={{ flexWrap: "wrap" }}>
@@ -322,7 +370,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </FieldGroup>
             </FoldSection>
 
-            <FoldSection step={2} icon={<Business />} tone="green" title="ผู้ว่าจ้าง (ลูกค้า)" {...sectionState("employer")}
+            <FoldSection icon={<Business />} tone="green" title="ผู้ว่าจ้าง (ลูกค้า)" {...sectionState("employer")}
               summary={[form.employerName, form.employerRep && `โดย ${form.employerRep}`].filter(Boolean).join(" · ")}>
               <Stack spacing={2.25}>
                 {/* เลือกจากทะเบียนลูกค้า = เติมชื่อบริษัท + ที่อยู่ให้ (โครงการ/บริษัท/เลขภาษี) */}
@@ -345,24 +393,35 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
                       InputProps={{ ...params.InputProps, startAdornment: <Search sx={{ fontSize: 18, color: C.faint, ml: 0.5, mr: 0.5 }} /> }} />
                   )} />
                 {field("employerName", "ชื่อนิติบุคคล / บริษัท")}
-                {field("employerRep", "ผู้มีอำนาจกระทำการแทน", { placeholder: draft ? "ยังไม่รู้ = เว้นว่าง (พิมพ์เป็นเส้นจุด)" : "เช่น นายรณกร บุญนาจเสวี" })}
-                {field("employerAddress", "ที่อยู่สำนักงานใหญ่", { multiline: true, minRows: 2, placeholder: draft ? "ยังไม่รู้ = เว้นว่าง" : "" })}
+                {field("employerRep", template === "pm" ? "ผู้มีอำนาจกระทำการแทน" : "ผู้มีอำนาจกระทำการแทน (ถ้ามี)", { placeholder: template !== "pm" ? "ไม่ระบุ = ไม่พิมพ์ในสัญญา" : draft ? "ยังไม่รู้ = เว้นว่าง (พิมพ์เป็นเส้นจุด)" : "เช่น นายรณกร บุญนาจเสวี" })}
+                <Stack direction="row" gap={0.75} flexWrap="wrap">
+                  {OFFICE_KINDS.map((k) => choice(officeOf(form) === k, k, () => set("employerOffice")(k)))}
+                </Stack>
+                {field("employerAddress", `ที่อยู่${officeOf(form)}`, { multiline: true, minRows: 2, placeholder: draft ? "ยังไม่รู้ = เว้นว่าง" : "" })}
               </Stack>
             </FoldSection>
 
-            <FoldSection step={3} icon={<Place />} tone="cyan" title="โครงการ / สถานที่ดำเนินการ" {...sectionState("project")}
+            <FoldSection icon={<Place />} tone="cyan" title="โครงการ / สถานที่ดำเนินการ" {...sectionState("project")}
               summary={[form.projectName, form.projectAddress].filter(Boolean).join(" · ")}>
               <Stack spacing={2.25}>
                 {field("projectName", "ชื่อโครงการ")}
-                {field("projectAddress", "ที่ตั้งโครงการ", { multiline: true, minRows: 2, placeholder: draft ? "ยังไม่รู้ = เว้นว่าง" : "" })}
+                {field("projectAddress", "ที่ตั้งโครงการ", { multiline: true, minRows: 2, placeholder: draft ? "ยังไม่รู้ = เว้นว่าง" : "",
+                  helperText: template === "service" && (form.signPlaceMode || "project") !== "project" ? "แบบนี้พิมพ์ที่ตั้งโครงการเฉพาะเมื่อเลือกทำสัญญา “ที่โครงการ”" : undefined })}
                 {String(form.employerAddress || "").trim() && form.projectAddress !== form.employerAddress && (
                   <Box>{choice(false, "ใช้ที่อยู่เดียวกับผู้ว่าจ้าง", () => set("projectAddress")(form.employerAddress))}</Box>
                 )}
               </Stack>
             </FoldSection>
 
-            <FoldSection step={4} icon={<EventRepeat />} tone="purple" title="อายุสัญญา และจำนวนครั้งที่เข้าบริการ" {...sectionState("term")}
-              summary={[form.durationText, form.startDate && `${thaiDateFull(form.startDate)} – ${thaiDateFull(form.endDate, "?")}`, form.visitsPerYear && `ปีละ ${form.visitsPerYear} ครั้ง`].filter(Boolean).join(" · ")}>
+            {template === "multi" && (
+              <FoldSection icon={<Layers />} tone="blue" title="ระบบที่ดูแล และงานที่ไม่รวม" defaultOpen {...sectionState("systems")}
+                summary={[`${readSystems(form.systems).length} ระบบ`, ...readSystems(form.systems).map((x) => x.name.replace(/\s*\([^()]*\)\s*$/, ""))].join(" · ")}>
+                <ContractSystems form={form} setForm={setForm} showCheck={showCheck} nameField={field("systemName", "ชื่อรวมในหัวสัญญา")} />
+              </FoldSection>
+            )}
+
+            <FoldSection icon={<EventRepeat />} tone="purple" title={template === "multi" ? "อายุสัญญา" : "อายุสัญญา และจำนวนครั้งที่เข้าบริการ"} {...sectionState("term")}
+              summary={[form.durationText, form.startDate && `${thaiDateFull(form.startDate)} – ${thaiDateFull(form.endDate, "?")}`, template !== "multi" && form.visitsPerYear && `ปีละ ${form.visitsPerYear} ครั้ง`].filter(Boolean).join(" · ")}>
               <Stack spacing={2.25}>
                 {row(dateField("startDate", "เริ่มสัญญา"), dateField("endDate", "สิ้นสุดสัญญา"))}
                 {row(
@@ -371,7 +430,7 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
                       .map((d) => ({ value: d, label: d === calcDuration ? `${d}  (ตามวันที่สัญญา)` : d })),
                     { helperText: calcDuration && calcDuration !== form.durationText ? `ตามวันที่สัญญา = ${calcDuration}` : undefined,
                       FormHelperTextProps: { sx: { color: calcDuration && calcDuration !== form.durationText ? C.amberDark : undefined } } }),
-                  pick("visitsPerYear", "ความถี่เข้าบริการ", [
+                  template === "multi" ? null : pick("visitsPerYear", "ความถี่เข้าบริการ", [
                     ...FREQS.map((o) => ({ value: String(o.n), label: o.label })),
                     ...(form.visitsPerYear && !FREQS.some((o) => String(o.n) === String(form.visitsPerYear)) ? [{ value: String(form.visitsPerYear), label: `ปีละ ${form.visitsPerYear} ครั้ง (ค่าเดิม)` }] : []),
                   ]),
@@ -379,25 +438,32 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={5} icon={<RequestQuote />} tone="amber" title="เอกสารแนบท้ายสัญญา" {...sectionState("quote")}
+            <FoldSection icon={<RequestQuote />} tone="amber" title="เอกสารแนบท้ายสัญญา" {...sectionState("quote")}
               summary={[form.quotationNo ? `ใบเสนอราคา ${form.quotationNo}` : "ยังไม่ระบุใบเสนอราคา", ...(form.annexes || []).map((a) => [a.name, a.no].filter(Boolean).join(" "))].filter(Boolean).join(" · ")}>
-              <FieldGroup title="ใบเสนอราคา" hint="ภาคผนวก 2">
+              <FieldGroup title="ใบเสนอราคา" hint={template === "service" ? "พิมพ์ในข้อ 2 และ 3.1" : "ภาคผนวก 2"}>
                 <Box>
                   {row(field("quotationNo", "เลขที่ใบเสนอราคา"), dateField("quotationDate", "ลงวันที่"))}
-                  <QuotationLink form={form} setForm={setForm} editable={editable} />
+                  <QuotationLink form={form} setForm={setForm} editable={editable} onInfo={onQuoteInfo} />
                 </Box>
               </FieldGroup>
               {/* 📎 (23 ธ.ค. 2569 ผู้ใช้: "เอกสารท้ายสัญญาให้เพิ่มเอกสารอื่นๆ ได้ด้วย เช่น PO") */}
-              <FieldGroup title="เอกสารอื่นๆ" hint={`เช่น PO · ต่อเป็นภาคผนวก ${FIXED_ANNEXES + 1}`}>
+              <FieldGroup title="เอกสารอื่นๆ" hint={`เช่น PO · ต่อเป็น${annexLabel(template, 0)}`}>
                 <ContractAnnexes list={form.annexes || []} onChange={(fn) => setForm((f) => ({ ...f, annexes: fn(f.annexes || []) }))}
-                  contract={c} draft={draft} showCheck={showCheck} canUpload={canEdit} onFileAdded={onChanged} />
+                  contract={c} draft={draft} template={template} showCheck={showCheck} canUpload={canEdit} onFileAdded={onChanged} />
                 <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
-                  ภาคผนวก 1 (ข้อกำหนดทั่วไป) และ 3 (หนังสือมอบอำนาจ หากมี) อยู่ในสัญญาทุกฉบับแล้ว
+                  {template === "service" ? "ใบเสนอราคา (3.1) และขอบเขตการทำงาน PM (3.2) อยู่ในสัญญาแล้ว" : "ภาคผนวก 1 (ข้อกำหนดทั่วไป) และ 3 (หนังสือมอบอำนาจ หากมี) อยู่ในสัญญาทุกฉบับแล้ว"}
                 </Typography>
               </FieldGroup>
             </FoldSection>
 
-            <FoldSection step={6} icon={<Engineering />} tone="teal" title="ผู้รับจ้าง (บริษัทเรา)" {...sectionState("contractor")}
+            {template === "service" && (
+              <FoldSection icon={<Payments />} tone="green" title="ราคาและงวดชำระ" defaultOpen {...sectionState("pay")}
+                summary={[contractAmounts(form) ? `${moneyShort(contractAmounts(form).net)} บาท ก่อน VAT` : "ยังไม่ระบุมูลค่า", `${installmentsOf(form).length} งวด`, `จ่ายภายใน ${form.payDays} วัน`].join(" · ")}>
+                <ContractPayments form={form} setForm={setForm} field={field} pick={pick} choice={choice} set={set} quote={quoteInfo} showCheck={showCheck} />
+              </FoldSection>
+            )}
+
+            <FoldSection icon={<Engineering />} tone="teal" title="ผู้รับจ้าง (บริษัทเรา)" {...sectionState("contractor")}
               summary={[form.contractorName, form.contractorRep && `โดย ${form.contractorRep}`].filter(Boolean).join(" · ")}>
               <Stack spacing={2.25}>
                 {field("contractorName", "ชื่อบริษัท")}
@@ -406,11 +472,11 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
               </Stack>
             </FoldSection>
 
-            <FoldSection step={7} icon={<Gavel />} tone="gray" status={{ done: true }} title="ระยะเวลา ค่าปรับ และการรับประกัน"
-              summary={`เข้าแก้ไขภายใน ${form.respHoursBkk} ชม. (กทม.) / ${form.respHoursUp} ชม. (ต่างจังหวัด) · ปรับ ${Number(form.delayFine || 0).toLocaleString()} บาท/วัน · รับประกัน ${form.warrantyMonths} เดือน`}>
+            <FoldSection icon={<Gavel />} tone="gray" {...sectionState("terms")} title={template === "service" ? "ระยะเวลา และค่าปรับ" : "ระยะเวลา ค่าปรับ และการรับประกัน"}
+              summary={template === "service" ? `แจ้งเข้าบริการล่วงหน้า ${form.visitNoticeDays} วันทำการ · ปรับร้อยละ ${form.finePct} ต่อวัน` : `เข้าแก้ไขภายใน ${form.respHoursBkk} ชม. (กทม.) / ${form.respHoursUp} ชม. (ต่างจังหวัด) · ปรับ ${Number(form.delayFine || 0).toLocaleString()} บาท/วัน · รับประกัน ${form.warrantyMonths} เดือน`}>
               {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ทำให้ดูง่าย อ่านง่ายกว่านี้") แบ่งหมวด · แถวละรายการ: ชื่อ (+ ข้อที่อ้างถึง ตัวเล็ก) | ค่า + หน่วย */}
               <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 1.5 }}>
-                {TERM_GROUPS.map((g) => (
+                {termGroupsOf(template).map((g) => (
                   <Box key={g.title} sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white }}>
                     <Typography sx={{ px: 1.5, py: 0.9, fontSize: FS.md, fontWeight: FW.semi, color: INK_2, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>{g.title}</Typography>
                     {g.items.map((it, i) => (
@@ -434,14 +500,14 @@ export default function ContractDocDialog({ open, contract: c, prevContract = nu
                   </Box>
                 ))}
               </Box>
-              <Box sx={{ mt: 2 }}>
-                <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK_2 }}>งานเฉพาะของระบบนี้ (ข้อ 3.3)</Typography>
+              {template !== "service" && <Box sx={{ mt: 2 }}>
+                <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: INK_2 }}>{template === "multi" ? "การทดสอบอุปกรณ์ (ข้อ 3.3)" : "งานเฉพาะของระบบนี้ (ข้อ 3.3)"}</Typography>
                 <Typography sx={{ fontSize: FS.sm, color: MUTED, mb: 0.75 }}>เช่น งานทดสอบอุปกรณ์ที่ระบบนี้ต้องทำ · ไม่มี = เว้นว่างไว้ (ระบบเรียงเลขข้อให้เอง)</Typography>
                 {field("systemClause", "", { multiline: true, minRows: 2, hiddenLabel: true, inputProps: { "aria-label": "ข้อ 3.3 เฉพาะระบบ" } })}
-              </Box>
+              </Box>}
             </FoldSection>
 
-            <FoldSection step={8} icon={<Draw />} tone="pink" title="ผู้ลงนาม และพยาน" {...sectionState("sign")}
+            <FoldSection icon={<Draw />} tone="pink" title="ผู้ลงนาม และพยาน" {...sectionState("sign")}
               summary={[form.employerSigner || "ผู้ว่าจ้าง ?", form.contractorSigner, `${signSlots(form, "emp").length + signSlots(form, "con").length} ช่อง`].filter(Boolean).join(" · ")}>
               <ContractSigners form={form} field={field} draft={draft} showCheck={showCheck}
                 onChange={(k, fn) => setForm((f) => ({ ...f, [k]: fn(f[k] || []) }))} />

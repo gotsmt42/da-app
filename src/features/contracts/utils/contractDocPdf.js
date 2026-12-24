@@ -3,6 +3,8 @@
  * 📝 (22 ธ.ค. 2569 ผู้ใช้: "เพิ่มระบบออกสัญญาหน้านี้ด้วยทำให้สมบูรณ์ รูปแบบสัญญาตามไฟล์ที่ส่งไป
  *    ตรวจสอบว่าจุดไหนต้องกรอกหรือระบุเอง ให้สมบูรณ์ และอย่าให้ผิดพลาด")
  *    ต้นแบบ = FAPTY06-2570 ร่างสัญญางาน PM Fire alarm The Riviera Jomtien.pdf (20 ข้อ · 5 หน้า)
+ * 📝 (24 ธ.ค. 2569) เลือกแบบสัญญาได้ 3 แบบ (form.template · ดู CONTRACT_TEMPLATES ใน contractText.js)
+ *    pm = ไฟล์นี้ · multi = contractMulti.js (หัวถึงข้อ 5 · ข้อ 6–20 ใช้ของไฟล์นี้) · service = contractService.js (18 ข้อ)
  *
  * ส่วนที่เปลี่ยนตามสัญญา (ช่องในฟอร์ม): เลขที่สัญญา · ระบบ · วันที่/สถานที่ทำสัญญา · ผู้ว่าจ้าง (ชื่อ ผู้มีอำนาจ ที่อยู่)
  *   · ผู้รับจ้าง · โครงการ + ที่ตั้ง · อายุสัญญา เริ่ม–สิ้นสุด · ใบเสนอราคา เลขที่/ลงวันที่ · ปีละกี่ครั้ง
@@ -14,11 +16,16 @@
  */
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
-import { thaiDateFull } from "@/shared/utils/thaiDate";
-import { bahtText } from "@/features/expenses/expenseMeta";
+import { contractValueParts } from "@/shared/utils/contractBundle";
 import { ISSUER, wrapParagraph, drawJustified, spaceThaiLatin, createDocument, outputDocument } from "@/features/documents/utils/deliveryNotePdf";
+import { addrOrBlank, addrText, blank, dateOrBlank, DOTS, isDraftDoc, isMultiContract, isServiceContract, joinThai, num, officeOf, signPlaceOf, templateOf, thaiWords } from "./contractText";
+import { buildMultiOpening, defaultExclusions, groupNameOf, multiParty, readExclusions, readSystems, systemProblems, systemsFrom } from "./contractMulti";
+import { buildServiceBlocks, defaultPayCount, moneyShort, paymentProblems, readPayAmounts } from "./contractService";
+import { termGroupsOf } from "./termOptions";
 import { FIXED_ANNEXES, annexProblems, annexText, readAnnexes } from "./contractAnnexes";
 import { SIGN_EXTRA_KEYS, readSigners, signRows, signerProblems } from "./contractSigners";
+
+export { addrText, isDraftDoc, joinThai, SIGN_PLACE_MODES, signPlaceOf } from "./contractText";
 
 /** ชื่อระบบภาษาไทยตามที่ใช้ในสัญญา — ระบบที่ไม่อยู่ในตารางต้องให้คนตรวจชื่อเอง (เตือนในฟอร์ม) */
 export const SYSTEM_TH = {
@@ -28,6 +35,8 @@ export const SYSTEM_TH = {
 export const SYSTEM_CLAUSE = {
   "fire alarm": "ผู้รับจ้าง จะทำความสะอาดและทดสอบการทำงานของอุปกรณ์ตรวจจับควันและความร้อนทุกตัวภายใน 1 ปี โดยสามารถแบ่งจำนวนการดำเนินการให้สอดคล้องกับความถี่ในการเข้าบริการต่อปี",
 };
+/** ข้อ 3.3 ของแบบหลายระบบ */
+const MULTI_CLAUSE = "ผู้รับจ้าง จะทำความสะอาดและทดสอบการทำงานของอุปกรณ์ทุกตัวภายใน 1 ปี โดยสามารถแบ่งจำนวนการดำเนินการให้สอดคล้องกับความถี่ในการเข้าบริการต่อปี";
 const sysKey = (s) => String(s || "").trim().toLowerCase();
 export const systemThaiName = (system) => SYSTEM_TH[sysKey(system)] || spaceThaiLatin(`ระบบ ${String(system || "").trim()}`).trim();
 export const isKnownSystem = (system) => Boolean(SYSTEM_TH[sysKey(system)]);
@@ -42,26 +51,24 @@ export const OUR_SIDE_DEFAULTS = {
 export const OUR_SIDE_KEYS = Object.keys(OUR_SIDE_DEFAULTS);
 /** ต่อสัญญา — ค่าที่ยกมาจากฉบับก่อน (คนเดิม ที่อยู่เดิม เงื่อนไขเดิม) · เลขที่/วันที่/ใบเสนอราคา/จำนวนครั้ง ไม่ยกมา */
 export const PREV_CARRY_KEYS = [
-  "employerRep", "employerAddress", "projectAddress", "systemClause",
+  "employerRep", "employerAddress", "employerOffice", "projectAddress", "systemClause",
   "employerSigner", "employerSignerPos", "empWit1", "empWit1Pos", "empWit2", "empWit2Pos",
   ...OUR_SIDE_KEYS,
   "quoteDays", "respHoursBkk", "respHoursUp", "respFine", "partsDays", "warrantyMonths", "defectDays", "delayFine", "fineCapPct", "cureDays", "cancelNoticeDays",
+  "serviceReportDays", "pmReportDays", "vatMode", "payWhen", "payDays", "visitNoticeDays", "extraWorkDays", "finePct", "extendDays",
 ];
 
 /** ตัวเลขในเงื่อนไขตามต้นแบบ */
 export const TERM_DEFAULTS = {
   quoteDays: 3, respHoursBkk: 4, respHoursUp: 24, respFine: 1000, partsDays: 30, warrantyMonths: 12,
   defectDays: 7, delayFine: 1000, fineCapPct: 10, cureDays: 30, cancelNoticeDays: 30,
+  // แบบหลายระบบ (ข้อ 3.13) · แบบระบุงวดชำระ (ข้อ 2, 5.5, 13, 15, 18)
+  serviceReportDays: 3, pmReportDays: 7, payDays: 30, visitNoticeDays: 7, extraWorkDays: 30, finePct: 0.02, extendDays: 15,
 };
 
-
 const ymd = (d) => (d && moment(d).isValid() ? moment(d).format("YYYY-MM-DD") : "");
-const num = (v) => Number(String(v ?? "").replace(/,/g, ""));
-const thaiWords = (n) => bahtText(n).replace(/บาทถ้วน$/, "");
 const moneyText = (n) => num(n).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const stripHq = (a) => String(a || "").replace(/^\s*สำนักงานใหญ่\s*[:：]?\s*/, "").trim();
-/** "29/72 หมู่ที่ 12 …" → "เลขที่ 29/72 หมู่ที่ 12 …" (ขึ้นต้นด้วยตัวเลข = เติม "เลขที่") */
-export const addrText = (a) => { const s = String(a || "").trim(); return /^\d/.test(s) ? `เลขที่ ${s}` : s; };
 /** อายุสัญญาจากวันเริ่ม–สิ้นสุด (สิ้นสุด 31 ม.ค. ของปีถัดไป = 1 ปีเต็ม) */
 export const durationOf = (start, end) => {
   if (!start || !end) return "";
@@ -69,29 +76,29 @@ export const durationOf = (start, end) => {
   if (!(months > 0)) return "";
   return months % 12 === 0 ? `${months / 12} ปี` : `${months} เดือน`;
 };
-/** 📝 ร่างสัญญา (22 ธ.ค. 2569 ผู้ใช้: "บางทียังไม่รู้ว่าผู้รับบริการจะใส่ชื่อไหน เพียงแต่จะส่งร่างสัญญาไปให้ลูกค้าดูก่อน")
- *    ช่องที่ยังไม่รู้ = พิมพ์เป็นเส้นจุดให้กรอก (ไม่บังคับ) */
-const DOTS = "..............................";
-const blank = (v, dots = DOTS) => String(v ?? "").trim() || dots;
-const dateOrBlank = (d) => (d ? thaiDateFull(d) : "........ เดือน .................... พ.ศ. ..........");
-const addrOrBlank = (a) => (String(a || "").trim() ? addrText(a) : `เลขที่ ${DOTS}${DOTS}`);
-/**
- * สถานที่ทำสัญญา (“สัญญาฉบับนี้ทำขึ้น ณ …”) — เลือกแบบ ไม่ต้องพิมพ์เอง
- *   project = ที่โครงการ (ชื่อ + ที่ตั้งโครงการ) · office = ที่สำนักงานผู้รับจ้าง · custom = พิมพ์เอง (signPlace)
- */
-export const SIGN_PLACE_MODES = [["project", "ที่โครงการ"], ["office", "ที่สำนักงานบริษัท"], ["custom", "ระบุเอง"]];
-export const signPlaceOf = (f) => {
-  const mode = f.signPlaceMode || "project";
-  if (mode === "office") return [f.contractorName, f.contractorAddress && `สำนักงานใหญ่ ${addrText(f.contractorAddress)}`].filter(Boolean).join(" ");
-  if (mode === "custom") return String(f.signPlace || "").trim();
-  return [f.projectName, String(f.projectAddress || "").trim() && addrText(f.projectAddress)].filter(Boolean).join(" ");
-};
-/** ["ก","ข","ค"] → "ก ข และ ค" (ตัดชื่อซ้ำ) */
-export const joinThai = (list) => {
-  const xs = [...new Set(list.map((x) => String(x || "").trim()).filter(Boolean))];
-  return xs.length > 1 ? `${xs.slice(0, -1).join(" ")} และ${xs[xs.length - 1]}` : xs[0] || "";
-};
 const juristicWord = (name) => (/^(บริษัท|บจก|ห้างหุ้นส่วน|หจก)/.test(String(name || "").trim()) ? "บริษัท" : "นิติบุคคล");
+
+/** ค่าที่ต่างกันตามแบบสัญญา — เปลี่ยนแบบแล้วปรับตามให้ เฉพาะช่องที่ผู้ใช้ยังไม่ได้แก้เอง (switchTemplate) */
+const systemNames = (c) => (c?.bundleSystems?.length > 1 ? c.bundleSystems.map((s) => s.system) : [c?.system]);
+const templateDefaults = (template, c, systems) => {
+  const multi = template === "multi";
+  return {
+    // 🧩 สัญญาหลายระบบ — ชื่อทุกระบบในสัญญา ("ระบบ ก ระบบ ข และระบบ ค") · แบบหลายระบบใช้ชื่อรวม
+    systemName: multi ? groupNameOf(systems) : c?.bundleSystems?.length > 1 ? joinThai(c.bundleSystems.map((s) => systemThaiName(s.system))) : systemThaiName(c?.system),
+    systemClause: multi ? MULTI_CLAUSE : SYSTEM_CLAUSE[sysKey(c?.system)] || "",
+    signPlaceMode: template === "service" ? "office" : "project",
+    respHoursUp: String(multi ? 12 : TERM_DEFAULTS.respHoursUp),
+    cancelNoticeDays: String(multi ? 60 : TERM_DEFAULTS.cancelNoticeDays),
+  };
+};
+export const switchTemplate = (f, to, c) => {
+  const from = templateDefaults(templateOf(f), c, readSystems(f.systems));
+  const next = templateDefaults(to, c, readSystems(f.systems));
+  const same = (k) => !String(f[k] ?? "").trim() || String(f[k]) === from[k];
+  return { ...f, template: to, ...Object.fromEntries(Object.keys(next).filter(same).map((k) => [k, next[k]])) };
+};
+/** ช่องที่เป็นรายการ (ไม่ใช่ข้อความ) → ตัวอ่าน */
+const LIST_READERS = { annexes: readAnnexes, ...Object.fromEntries(SIGN_EXTRA_KEYS.map((k) => [k, readSigners])), systems: readSystems, exclusions: readExclusions, payAmounts: readPayAmounts };
 
 /**
  * ค่าเริ่มต้นของฟอร์ม — เรียงความสำคัญ: ที่บันทึกไว้ในสัญญานี้ > ข้อมูลสัญญา/ทะเบียนลูกค้า/ใบเสนอราคา > ฝั่งบริษัทครั้งล่าสุด > ต้นแบบ
@@ -110,19 +117,22 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
   const perYear = interval >= 1 && 12 % interval === 0 ? 12 / interval : num(c?.visitCount) ? Math.round(num(c.visitCount) / years) : "";
   const address = customer?.address || "";
   const projectName = c?.site || customer?.cSite || "";
+  // แบบสัญญา: ฉบับที่ออกแล้ว > ฉบับก่อน (ต่อสัญญา) > สัญญาหลายระบบ = แบบหลายระบบ > ระบบเดียว
+  const template = saved ? templateOf(saved) : prev?.template ? templateOf(prev) : c?.bundleSystems?.length > 1 ? "multi" : "pm";
+  const systems = systemsFrom(systemNames(c), systemThaiName);
   const base = {
     contractNo: c?.contractNo || "",
-    // 🧩 สัญญาหลายระบบ — ชื่อทุกระบบในสัญญา ("ระบบ ก ระบบ ข และระบบ ค")
-    systemName: c?.bundleSystems?.length > 1 ? joinThai(c.bundleSystems.map((s) => systemThaiName(s.system))) : systemThaiName(c?.system),
-    systemClause: SYSTEM_CLAUSE[sysKey(c?.system)] || "",
+    template,
+    systems,
+    exclusions: defaultExclusions(systems),
     signDate: ymd(today),
     projectName,
     projectAddress: address,
-    signPlaceMode: "project",
     signPlace: "",
     isDraft: "1",
     employerName: c?.company || customer?.cCompany || "",
     employerRep: "",
+    employerOffice: "",
     employerAddress: address,
     contractorName: ISSUER.nameTh,
     contractorAddress: stripHq(ISSUER.address),
@@ -140,18 +150,28 @@ export const buildContractDocDefaults = (c, { customer = null, quote = null, sav
     empWit1: "", empWit1Pos: "", empWit2: "", empWit2Pos: "",
     // ✍️ ช่องลงนามที่เพิ่มเอง (ดู contractSigners.js)
     empExtra: [], conExtra: [],
+    // 💰 ราคาและงวดชำระ (แบบ service) — มูลค่ากรอกก่อน VAT เสมอ
+    contractValue: contractValueParts(c)?.net ? String(contractValueParts(c).net) : "",
+    vatMode: "incl", payEqual: "1", payAmounts: [], payWhen: "before",
     ...OUR_SIDE_DEFAULTS,
     ...Object.fromEntries(Object.entries(TERM_DEFAULTS).map(([k, v]) => [k, String(v)])),
+    ...templateDefaults(template, c, systems),
   };
+  base.employerOffice = officeOf(base);
+  base.payCount = defaultPayCount(base);
   const has = (v) => v !== undefined && v !== null && String(v).trim() !== "";
   if (lastOurs) OUR_SIDE_KEYS.forEach((k) => { if (has(lastOurs[k])) base[k] = String(lastOurs[k]); });
   if (prev) {
     PREV_CARRY_KEYS.forEach((k) => { if (has(prev[k])) base[k] = String(prev[k]); });
     SIGN_EXTRA_KEYS.forEach((k) => { base[k] = readSigners(prev[k]); });
+    // ต่อสัญญาแบบหลายระบบ — รายชื่อระบบ ชื่อรวม และงานที่ไม่รวม ตามที่แก้ไว้ปีก่อน
+    if (template === "multi" && templateOf(prev) === "multi" && readSystems(prev.systems).length) {
+      base.systems = readSystems(prev.systems); base.exclusions = readExclusions(prev.exclusions); base.systemName = String(prev.systemName || base.systemName);
+    }
   }
   const merged = { ...base };
   // ฉบับที่ออกแล้ว = ค่าตามที่ออกไปทุกช่อง (ช่องที่เพิ่มทีหลังใช้ค่าเริ่มต้น)
-  if (saved) Object.keys(base).forEach((k) => { if (saved[k] !== undefined && saved[k] !== null) merged[k] = k === "annexes" ? readAnnexes(saved[k]) : SIGN_EXTRA_KEYS.includes(k) ? readSigners(saved[k]) : String(saved[k]); });
+  if (saved) Object.keys(base).forEach((k) => { if (saved[k] !== undefined && saved[k] !== null) merged[k] = LIST_READERS[k] ? LIST_READERS[k](saved[k]) : String(saved[k]); });
   if (!merged.employerSigner && merged.employerRep) merged.employerSigner = merged.employerRep;
   // ฉบับเก่าก่อนมีตัวเลือกสถานที่ — มีข้อความเดิม = ระบุเอง (ข้อความเดิมไม่หาย)
   if (saved && saved.signPlaceMode === undefined) merged.signPlaceMode = String(saved.signPlace || "").trim() ? "custom" : "project";
@@ -173,8 +193,23 @@ export const FILL_LATER_FIELDS = [
   ["signDate", "วันที่ทำสัญญา"], ["employerName", "ชื่อผู้ว่าจ้าง"], ["employerRep", "ผู้มีอำนาจฝั่งผู้ว่าจ้าง"], ["employerAddress", "ที่อยู่ผู้ว่าจ้าง"],
   ["projectAddress", "ที่ตั้งโครงการ"], ["quotationNo", "เลขที่ใบเสนอราคา"], ["quotationDate", "วันที่ใบเสนอราคา"], ["employerSigner", "ผู้ลงนามฝั่งผู้ว่าจ้าง"],
 ];
-export const isDraftDoc = (f) => String(f?.isDraft ?? "1") !== "0";
-const NUM_FIELDS = [["visitsPerYear", "จำนวนครั้งต่อปี"], ...Object.keys(TERM_DEFAULTS).map((k) => [k, "ตัวเลขในเงื่อนไข"])];
+/**
+ * ช่องที่ต้องมีตามแบบสัญญา → { required, later }
+ *   multi: ความถี่อยู่ในรายชื่อระบบ/ใบเสนอราคา ไม่บังคับ · ชื่อหัวสัญญา = ชื่อรวมของระบบ
+ *   multi/service: ผู้มีอำนาจฝั่งลูกค้าไม่บังคับ (ต้นแบบไม่มี) · service: ที่ตั้งโครงการพิมพ์เฉพาะตอนทำสัญญาที่โครงการ + ต้องมีมูลค่า
+ */
+export const contractFieldsOf = (f) => {
+  const tp = templateOf(f);
+  const skip = new Set(tp === "pm" ? [] : ["employerRep"]);
+  if (tp === "multi") skip.add("visitsPerYear");
+  if (tp === "service" && (f?.signPlaceMode || "project") !== "project") skip.add("projectAddress");
+  return {
+    required: REQUIRED_FIELDS.filter(([k]) => !skip.has(k)),
+    later: [...FILL_LATER_FIELDS.filter(([k]) => !skip.has(k)), ...(tp === "service" ? [["contractValue", "มูลค่าสัญญา"]] : [])],
+  };
+};
+/** ตัวเลขในเงื่อนไขที่พิมพ์ในแบบนั้น — ว่างไม่ได้ (จะพิมพ์เป็น 0) */
+const termKeysOf = (f) => [...termGroupsOf(templateOf(f)).flatMap((g) => g.items.map((it) => it.k)), ...(isServiceContract(f) ? ["payDays"] : [])];
 
 /**
  * ตรวจก่อนออก — errors = ออกไม่ได้ · warnings = ออกได้แต่ควรตรวจ (ข้อมูลขัดกัน)
@@ -182,20 +217,28 @@ const NUM_FIELDS = [["visitsPerYear", "จำนวนครั้งต่อ�
  */
 export const checkContractDoc = (f, { system = "", contract = null } = {}) => {
   const empty = (k) => !String(f[k] ?? "").trim();
-  const missing = REQUIRED_FIELDS.filter(([k]) => empty(k)).map(([, l]) => l);
-  const later = FILL_LATER_FIELDS.filter(([k]) => empty(k)).map(([, l]) => l);
+  const fields = contractFieldsOf(f);
+  const template = templateOf(f);
+  const missing = fields.required.filter(([k]) => empty(k)).map(([, l]) => l);
+  const later = fields.later.filter(([k]) => empty(k)).map(([, l]) => l);
   const errors = [];
   if (missing.length) errors.push(`ยังขาด: ${missing.join(" · ")}`);
   if (!isDraftDoc(f) && later.length) errors.push(`ฉบับจริงต้องครบ — ยังขาด: ${later.join(" · ")} (หรือเลือก “ร่างสัญญา”)`);
   if ((f.signPlaceMode || "project") === "custom" && empty("signPlace")) errors.push("ยังไม่ได้พิมพ์สถานที่ทำสัญญา");
-  const badNum = NUM_FIELDS.filter(([k]) => String(f[k] ?? "").trim() && !(num(f[k]) > 0));
-  if (badNum.length) errors.push(`${[...new Set(badNum.map(([, l]) => l))].join(" · ")} ต้องเป็นตัวเลขมากกว่า 0`);
-  annexProblems(f.annexes, { draft: isDraftDoc(f) }).forEach((p) => errors.push(p.text));
+  const badNum = [
+    !empty("visitsPerYear") && !(num(f.visitsPerYear) > 0) && "จำนวนครั้งต่อปี",
+    termKeysOf(f).some((k) => f[k] !== undefined && !(num(f[k]) > 0)) && "ตัวเลขในเงื่อนไข",
+  ].filter(Boolean);
+  if (badNum.length) errors.push(`${badNum.join(" · ")} ต้องเป็นตัวเลขมากกว่า 0`);
+  if (isMultiContract(f)) systemProblems(f).forEach((x) => errors.push(x));
+  const pay = isServiceContract(f) ? paymentProblems(f, { draft: isDraftDoc(f) }) : { errors: [], warnings: [] };
+  errors.push(...pay.errors);
+  annexProblems(f.annexes, { draft: isDraftDoc(f), template }).forEach((p) => errors.push(p.text));
   signerProblems(f, { draft: isDraftDoc(f) }).forEach((p) => errors.push(p.text));
   const s = f.startDate && moment(f.startDate);
   const e = f.endDate && moment(f.endDate);
   if (s && e && e.isBefore(s, "day")) errors.push("วันสิ้นสุดสัญญาอยู่ก่อนวันเริ่ม");
-  const warnings = [];
+  const warnings = [...pay.warnings];
   const calc = durationOf(f.startDate, f.endDate);
   if (calc && f.durationText && calc !== String(f.durationText).trim()) warnings.push(`อายุสัญญา “${f.durationText}” ไม่ตรงกับวันเริ่ม–สิ้นสุด (คำนวณได้ ${calc})`);
   if (s && f.signDate && moment(f.signDate).isAfter(s, "day")) warnings.push("วันที่ทำสัญญาอยู่หลังวันเริ่มสัญญา");
@@ -208,23 +251,40 @@ export const checkContractDoc = (f, { system = "", contract = null } = {}) => {
     if (contract.contractNo && f.contractNo && contract.contractNo !== f.contractNo.trim()) warnings.push(`เลขที่สัญญาต่างจากในระบบ (${contract.contractNo})`);
     if (ymd(contract.contractStart) && f.startDate && ymd(contract.contractStart) !== f.startDate) warnings.push("วันเริ่มสัญญาต่างจากในระบบ");
     if (ymd(contract.contractEnd) && f.endDate && ymd(contract.contractEnd) !== f.endDate) warnings.push("วันสิ้นสุดสัญญาต่างจากในระบบ");
+    const net = contractValueParts(contract)?.net;
+    if (isServiceContract(f) && net && num(f.contractValue) > 0 && num(f.contractValue) !== net) warnings.push(`มูลค่าสัญญาต่างจากในระบบ (${moneyShort(net)} บาท ก่อน VAT)`);
   }
-  if (system && !isKnownSystem(system)) warnings.push(`ระบบ ${system}: ตรวจชื่อระบบและข้อ 3.3 (ต้นแบบเป็นของ Fire Alarm)`);
+  if (isMultiContract(f) && readSystems(f.systems).length === 1) warnings.push("มีระบบเดียว — ใช้แบบ “ระบบเดียว” แทนได้");
+  if (system && template === "pm" && !isKnownSystem(system)) warnings.push(`ระบบ ${system}: ตรวจชื่อระบบและข้อ 3.3 (ต้นแบบเป็นของ Fire Alarm)`);
   if (isDraftDoc(f) && later.length) warnings.push(`เว้นไว้ให้ลูกค้ากรอก (พิมพ์เป็นเส้นจุด): ${later.join(" · ")}`);
   return { errors, warnings };
 };
 
 /**
  * เนื้อสัญญาเป็นชิ้นๆ (ทดสอบข้อความได้โดยไม่ต้องวาด PDF)
- * type: title · para (เยื้องบรรทัดแรก) · head (ตัวหนา) · item (เลขข้อ + เนื้อความ · level 0/1) · stamp · page · closing · sign
+ * type: title · para (เยื้องบรรทัดแรก) · head (ตัวหนา) · item (เลขข้อ + เนื้อความ · level 0/1/2) · stamp · page · closing · sign
+ *   tight = ชิดชิ้นก่อนหน้า · withClosing = หัวข้อสุดท้าย (อยู่หน้าเดียวกับย่อหน้าปิดท้ายถ้าพอ)
  */
 export const buildContractBlocks = (f) => {
+  const B = isServiceContract(f) ? buildServiceBlocks(f) : [...(isMultiContract(f) ? buildMultiOpening(f, moneyText) : buildPmOpening(f)), ...buildCommonClauses(f)];
+  const rows = signRows(f);
+  B.push({ type: "sign", left: { party: isMultiContract(f) ? multiParty(f) : blank(f.employerName), rows: rows.emp }, right: { party: f.contractorName, rows: rows.con } });
+  return B;
+};
+/** เว้นช่องไฟก่อนชิ้นนี้ไหม (PDF/Word/Excel ใช้เกณฑ์เดียวกัน) — เนื้อความใต้หัวข้อและข้อย่อย ติดกัน */
+export const hasGap = (prev, b) => Boolean(prev) && prev.type !== "page" && prev.type !== "title"
+  && ["para", "head", "item", "plain"].includes(b.type) && !b.level && !b.tight && !(b.type === "plain" && prev.type === "head");
+/** ป้ายเลขที่บนหัวกระดาษทุกหน้า (ตามต้นแบบของแต่ละแบบ) */
+export const contractNoText = (f) => `${templateOf(f) === "pm" ? "เลขที่สัญญา" : "สัญญาเลขที่"} ${f.contractNo}`;
+
+/** แบบระบบเดียว: หัวสัญญา ถึงข้อ 5 */
+const buildPmOpening = (f) => {
   const sys = String(f.systemName || "").trim();
   const t = (k) => num(f[k]);
   const B = [];
   B.push({ type: "title", text: `สัญญาบริการและดูแลบำรุงรักษาเชิงป้องกัน${sys}และอุปกรณ์` });
   B.push({ type: "para", text: `สัญญาฉบับนี้ทำขึ้น ณ ${blank(signPlaceOf(f), DOTS + DOTS)} เมื่อวันที่ ${dateOrBlank(f.signDate)} ระหว่าง` });
-  B.push({ type: "para", text: `${blank(f.employerName, DOTS + DOTS)} โดย ${blank(f.employerRep)} ผู้มีอำนาจกระทำการแทน${juristicWord(f.employerName)} สำนักงานใหญ่ตั้งอยู่${addrOrBlank(f.employerAddress)} ซึ่งต่อไปในสัญญานี้เรียกว่า “ผู้ว่าจ้าง” ฝ่ายหนึ่ง กับ${f.contractorName} โดย ${f.contractorRep} ผู้มีอำนาจกระทำการแทนบริษัท สำนักงานใหญ่ตั้งอยู่${addrText(f.contractorAddress)} ซึ่งต่อไปในสัญญานี้เรียกว่า “ผู้รับจ้าง” อีกฝ่ายหนึ่ง` });
+  B.push({ type: "para", text: `${blank(f.employerName, DOTS + DOTS)} โดย ${blank(f.employerRep)} ผู้มีอำนาจกระทำการแทน${juristicWord(f.employerName)} ${officeOf(f)}ตั้งอยู่${addrOrBlank(f.employerAddress)} ซึ่งต่อไปในสัญญานี้เรียกว่า “ผู้ว่าจ้าง” ฝ่ายหนึ่ง กับ${f.contractorName} โดย ${f.contractorRep} ผู้มีอำนาจกระทำการแทนบริษัท สำนักงานใหญ่ตั้งอยู่${addrText(f.contractorAddress)} ซึ่งต่อไปในสัญญานี้เรียกว่า “ผู้รับจ้าง” อีกฝ่ายหนึ่ง` });
   B.push({ type: "head", text: "คู่สัญญาทั้งสองฝ่ายจึงตกลงทำสัญญาฉบับนี้ โดยมีเงื่อนไขและรายละเอียดดังต่อไปนี้" });
   B.push({ type: "head", text: "วัตถุประสงค์ของสัญญา" });
   B.push({ type: "plain", text: `ผู้ว่าจ้างตกลงว่าจ้าง และผู้รับจ้างตกลงรับจ้าง ให้บริการและดูแลบำรุงรักษาเชิงป้องกัน${sys}และอุปกรณ์ของโครงการ ${f.projectName} ตามข้อกำหนดและขอบเขตการดำเนินงานที่ปรากฏในสัญญานี้ โดยมีรายละเอียดดังต่อไปนี้` });
@@ -258,14 +318,23 @@ export const buildContractBlocks = (f) => {
     "ผู้รับจ้างจะต้องทำรายงานการเข้าบริการดูแลบำรุงรักษาเชิงป้องกันเครื่องจักรและอุปกรณ์ เพื่อประเมินและวิเคราะห์การใช้งานของระบบให้ผู้ว่าจ้างรับทราบทุกครั้งที่เข้าบริการ",
   ].filter(Boolean);
   sub.forEach((text, i) => B.push({ type: "item", level: 1, no: `3.${i + 1}.`, text }));
-  const rest = [
+  [
     "การเข้าบริการ เป็นไปตาม ข้อ 3 ของสัญญาฉบับนี้ ซึ่งการกำหนดแผนงาน และกำหนดวันเข้าทำงานต้องได้รับความเห็นชอบจากทั้ง 2 ฝ่าย",
     "การดูแลบำรุงรักษาเชิงป้องกันเครื่องจักรและอุปกรณ์ และการซ่อมแซมให้เป็นไปตามมาตรฐานเจ้าของผลิตภัณฑ์ มาตรฐานวิศวกรรมสถานแห่งประเทศไทย ในพระบรมราชูปถัมภ์ และมาตรฐานสากลทั่วไป",
+  ].forEach((text, i) => B.push({ type: "item", no: `${4 + i}.`, text }));
+  return B;
+};
+
+/** ข้อ 6–20 และย่อหน้าปิดท้าย — ใช้ร่วมกันทั้งแบบระบบเดียวและหลายระบบ */
+const buildCommonClauses = (f) => {
+  const t = (k) => num(f[k]);
+  const B = [];
+  const rest = [
     "ผู้รับจ้างจะไม่คิดราคาค่าแรงสำหรับงานเปลี่ยนอะไหล่และอุปกรณ์นอกเหนือจากค่าบริการตามที่ระบุในสัญญานี้ ยกเว้นที่มีการระบุไว้ในข้อ 2 ของสัญญาฉบับนี้",
     `กรณีอุปกรณ์ที่ขัดข้องหรือชำรุด เสียหาย ซึ่งจำเป็นต้องเปลี่ยนอุปกรณ์ที่ชำรุด เสียหาย และหรือเป็นอุปกรณ์สำคัญตามขอบเขตของงานที่ระบุในสัญญา ซึ่งเป็นอุปกรณ์ที่จำเป็นต้องสั่งนำเข้าจากโรงงานผู้ผลิตทั้งในและต่างประเทศ ผู้รับจ้างจะดำเนินการให้แล้วเสร็จภายใน ${t("partsDays")} วัน หรือตามที่ระบุไว้ในใบเสนอราคาของผู้รับจ้างแต่ละกรณีไป โดยนับจากวันที่ได้รับการยืนยันการจัดซื้อจัดจ้าง หากอุปกรณ์ใดที่ผู้รับจ้างไม่สามารถจัดหามาเปลี่ยนหรือทดแทนได้เนื่องจากชิ้นส่วนหรืออะไหล่ของอุปกรณ์ที่จำเป็นต้องเปลี่ยนไม่มีขายในท้องตลาดทั่วไป หรือโรงงานผู้ผลิตได้ยกเลิกการผลิตไปแล้ว ผู้รับจ้างจะจัดหาอุปกรณ์อื่นที่มีคุณสมบัติที่ดีกว่าหรือเทียบเท่ามาทดแทน`,
     "ผู้รับจ้างจะรับผิดชอบต่ออุบัติเหตุ หรือภยันตราย หรือความเสียหายใดๆ ที่เกิดขึ้นจากการปฏิบัติงานของผู้รับจ้างเอง และรับผิดชอบในความเสียหายอันเกิดแก่ทรัพย์สินของผู้ว่าจ้าง และ/หรือบุคคลภายนอก รวมถึงการกระทำของพนักงานลูกจ้างของผู้รับจ้าง เนื่องจากการปฏิบัติการตามสัญญานี้ โดยรับผิดชอบเต็มจำนวนตามความเสียหายที่เกิดขึ้นจริง แต่ไม่เกินจำนวนเงินค่าจัดจ้างเต็มจำนวนตามสัญญาฉบับนี้",
   ];
-  rest.forEach((text, i) => B.push({ type: "item", no: `${4 + i}.`, text }));
+  rest.forEach((text, i) => B.push({ type: "item", no: `${6 + i}.`, text }));
   B.push({ type: "item", no: "9.", text: "การรับประกันผลงาน" });
   B.push({ type: "item", level: 1, no: "-", text: `ผู้รับจ้างจะรับผิดชอบต่ออุปกรณ์และการจัดหาอุปกรณ์ภายใต้ข้อตกลงฉบับนี้ หากเกิดข้อบกพร่องใดๆ ที่เกิดจากการออกแบบวัสดุหรือฝีมือการผลิตที่ผิดพลาด ผู้รับจ้างจะรับประกันผลิตภัณฑ์ อุปกรณ์ และผลงานเป็นระยะเวลา ${thaiWords(t("warrantyMonths"))}เดือน (${t("warrantyMonths")} เดือน) นับจากวันที่ออกใบแจ้งหนี้ ยกเว้น การรับประกันถูกระบุไว้ในเอกสารใบเสนอราคาแต่ละกรณีไป` });
   B.push({ type: "item", level: 1, no: "-", text: `ในกรณีที่เกิดความเสียหายจากการปฏิบัติตามข้อตกลงที่ได้ดำเนินการไปแล้ว ผู้รับจ้างจะให้การสนับสนุนการซ่อมแซมหรือบำรุงรักษาแก่ผู้ว่าจ้างหลังจากได้รับแจ้งเป็นลายลักษณ์อักษรจาก ผู้ว่าจ้างด้วยต้นทุนและค่าใช้จ่ายของผู้รับจ้างแต่เพียงผู้เดียว จะจัดหาวัสดุอุปกรณ์และวัสดุสิ้นเปลืองทั้งหมดที่จำเป็นในการให้บริการ หากผู้รับจ้างไม่สนับสนุนการดำเนินการดังกล่าวภายใน${thaiWords(t("defectDays"))}วัน (${t("defectDays")} วัน) หลังจากได้รับแจ้งเป็นลายลักษณ์อักษรจากผู้ว่าจ้าง ผู้ว่าจ้างมีสิทธิที่จะใช้บุคคลที่สามในการซ่อมแซมได้ โดยค่าใช้จ่ายจะเป็นของผู้รับจ้างแต่เพียงผู้เดียว` });
@@ -284,8 +353,6 @@ export const buildContractBlocks = (f) => {
   ];
   tail.forEach((text, i) => B.push({ type: "item", no: `${10 + i}.`, text }));
   B.push({ type: "closing", text: "สัญญานี้ทำขึ้นเป็น สองฉบับ มีความถูกต้องตรงกัน คู่สัญญาได้อ่านและเข้าใจรายละเอียดและเงื่อนไข เห็นว่าถูกต้องตรงกันทั้งสองฝ่าย เพื่อเป็นหลักฐานจึงได้ลงลายมือชื่อ และ ประทับตราสำคัญ (ถ้ามี) ไว้เป็นหลักฐาน ต่อหน้าพยานทั้งสองฝ่ายและคู่สัญญาได้เก็บไว้ฝ่ายละหนึ่งฉบับ" });
-  const rows = signRows(f);
-  B.push({ type: "sign", left: { party: blank(f.employerName), rows: rows.emp }, right: { party: f.contractorName, rows: rows.con } });
   return B;
 };
 
@@ -303,6 +370,7 @@ const INDENT = 12.7;        // เยื้องบรรทัดแรกข�
 const TXT0 = 7;             // ข้อหลัก "1." · เนื้อความเริ่มที่ +7 มม. (บรรทัดถัดไปแนวเดียวกัน)
 const NUM1 = 7;             // ข้อย่อย "3.1." เริ่มที่ +7 มม.
 const TXT1 = 16.5;          // เนื้อความข้อย่อย
+const TXT2 = 23.5;          // เนื้อความรายการใต้ข้อย่อย "(1)" "-" (เลขเริ่มแนวเดียวกับเนื้อความข้อย่อย)
 /**
  * จัดชิดขอบแบบ "กระจายแบบไทย" (Thai Distributed แบบ Word/หนังสือราชการ): เกลี่ยช่องไฟเล็กๆ เท่ากันระหว่าง "ตัวอักษร"
  * ทั้งบรรทัด (ช่องว่างจริงได้มากกว่า 4 เท่า) — ไม่ถ่างเป็นก้อนกลางคำ ("อา คิ เทค" · "ผู้รับ จ้าง") ซึ่งดูเบี้ยว
@@ -338,7 +406,7 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
   let y = M.top;
   const header = () => {
     doc.setFont("THSarabun", "bold"); doc.setFontSize(14); doc.setTextColor(0, 0, 0);
-    doc.text(`เลขที่สัญญา ${form.contractNo}`, 210 - M.right, 14, { align: "right" });
+    doc.text(contractNoText(form), 210 - M.right, 14, { align: "right" });
     if (isDraftDoc(form)) { doc.setTextColor(150, 150, 150); doc.text("ร่างสัญญา", M.left, 14); doc.setTextColor(0, 0, 0); }
     doc.setFont("THSarabun", "normal"); doc.setFontSize(FS_BODY);
   };
@@ -352,6 +420,7 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
     ensure(Math.min(lines.length, keepLines) * LH);
     lines.forEach((ln, i) => {
       if (i > 0) ensure(LH);
+      body(bold); // ขึ้นหน้าใหม่ = หัวกระดาษเปลี่ยนตัวหนา/ขนาดไว้
       const x = i === 0 ? x0 : x1;
       if (justify && i < lines.length - 1) justifyLine(doc, ln, x, y, 210 - M.right - x); else doc.text(ln, x, y);
       y += LH;
@@ -362,10 +431,7 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
     const prev = blocks[idx - 1];
     // เว้นก่อนชิ้นนี้: ย่อหน้า/หัวข้อ/ข้อหลัก เว้น 1 ช่วง · เนื้อความใต้หัวข้อ และข้อย่อย ติดกัน · ต้นหน้าไม่เว้น
     const atTop = y <= M.top + 0.01;
-    const gapBefore = !prev || atTop || prev.type === "page" || prev.type === "title" ? 0
-      : b.type === "plain" && prev.type === "head" ? 0
-        : b.type === "item" && b.level ? 0
-          : (b.type === "para" || b.type === "head" || b.type === "item" || b.type === "plain") ? GAP : 0;
+    const gapBefore = !atTop && hasGap(prev, b) ? GAP : 0;
     y += gapBefore;
     if (b.type === "title") {
       body(true); doc.setFontSize(15);
@@ -376,11 +442,20 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
     } else if (b.type === "plain") {
       paragraph(b.text, M.left, M.left);
     } else if (b.type === "head") {
-      paragraph(b.text, M.left, M.left, { bold: true, justify: false, keepLines: 3 });
+      // ข้อสุดท้าย (หัวข้อ + เนื้อความ): ถ้าย่อหน้าปิด + ลงนามต้องขึ้นหน้าใหม่อยู่แล้ว ยกข้อนี้ไปด้วย
+      if (b.withClosing && blocks[idx + 2]?.type === "closing") {
+        body(false);
+        const own = (1 + wrapParagraph(doc, blocks[idx + 1].text, W - INDENT, W).length) * LH;
+        body(true);
+        const tail = GAP * 1.5 + wrapParagraph(doc, blocks[idx + 2].text, W, W).length * LH + GAP * 2 + SIGN_H;
+        if (y + own + tail > 297 - M.bottom && y > M.top + 1 && M.top + own + tail <= 297 - M.bottom) newPage();
+      }
+      ensure(3 * LH); // หัวข้อต้องมีเนื้อความตามอย่างน้อย 2 บรรทัด (ไม่ค้างท้ายหน้าลำพัง)
+      paragraph(b.text, M.left, M.left, { bold: true, justify: false });
     } else if (b.type === "item") {
       const lv = b.level || 0;
-      const nx = M.left + (lv ? NUM1 : 0);
-      const tx = M.left + (lv ? TXT1 : TXT0);
+      const nx = M.left + [0, NUM1, TXT1][lv];
+      const tx = M.left + [TXT0, TXT1, TXT2][lv];
       const [first, ...more] = String(b.text).split("\n");
       body(false);
       const lines = wrapParagraph(doc, first, 210 - M.right - tx, 210 - M.right - tx);
@@ -396,7 +471,7 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
       }
       // ข้อที่มีหัวข้อแล้วตามด้วยเนื้อความ ("11. ค่าปรับ") — ไม่ทิ้งหัวข้อไว้ท้ายหน้าลำพัง
       ensure((Math.min(lines.length, 2) + (more.length ? 2 : 0)) * LH);
-      doc.text(b.no, nx, y);
+      if (b.no) doc.text(b.no, nx, y);
       lines.forEach((ln, i) => {
         if (i > 0) ensure(LH);
         if (i < lines.length - 1) justifyLine(doc, ln, tx, y, 210 - M.right - tx); else doc.text(ln, tx, y);
@@ -444,7 +519,7 @@ export const generateContractPdf = ({ jsPDF, thSarabunFont, form, mode = "blob" 
         const half = Math.min(g.mid - (M.left + ci * colW), M.left + (ci + 1) * colW - g.mid) - 1.5;
         // ร่างที่ยังไม่รู้ชื่อผู้ว่าจ้าง = เส้นจุดกว้างเท่าช่องชื่อ (ไม่ใช่จุดสั้นๆ ลอยอยู่)
         if (/^\.+$/.test(String(side.party).trim())) { dotted(g.mid - SPAN / 2, g.mid + SPAN / 2, y + 0.6); return; }
-        wrapParagraph(doc, side.party, half * 2, half * 2).slice(0, 2).forEach((t, i) => doc.text(t, g.mid, y + i * 6.4, { align: "center" }));
+        String(side.party).split("\n").flatMap((t) => wrapParagraph(doc, t, half * 2, half * 2)).slice(0, 3).forEach((t, i) => doc.text(t, g.mid, y + i * 6.4, { align: "center" }));
       }); };
       parties();
       let next = y + SIGN_TOP;

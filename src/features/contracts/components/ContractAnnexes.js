@@ -16,7 +16,7 @@ import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
 import { DOC_MENU_PROPS, OUTLINE_BTN_SX } from "@/features/documents/components/docFormKit";
 import { INK_2, LINE, MUTED } from "@/shared/ui/PageKit";
 import { fileHomeOf } from "@/shared/utils/contractBundle";
-import { ANNEX_KINDS, FIXED_ANNEXES, annexKind, annexProblems, newAnnex } from "../utils/contractAnnexes";
+import { ANNEX_KINDS, annexKind, annexLabel, annexProblems, newAnnex } from "../utils/contractAnnexes";
 
 const fieldSx = { bgcolor: C.white };
 const LINK_SX = { textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, minWidth: 0, px: 0.75 };
@@ -25,9 +25,10 @@ const LINK_SX = { textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, m
  * @param list      form.annexes
  * @param onChange  (updater: list => list) => void
  * @param contract  แถวสัญญา — ใช้ไฟล์แนบที่มีอยู่ และเป็นที่เก็บไฟล์ที่แนบเพิ่ม
+ * @param template  แบบสัญญา — ชื่อเรียกลำดับเอกสาร (ภาคผนวก 4 / เอกสารแนบ 3.3)
  * @param showCheck กดดูตัวอย่างแล้ว = ขึ้นขอบแดงช่องที่ขาด
  */
-export default function ContractAnnexes({ list, onChange, contract: c, draft, showCheck = false, canUpload = false, onFileAdded }) {
+export default function ContractAnnexes({ list, onChange, contract: c, draft, template = "pm", showCheck = false, canUpload = false, onFileAdded }) {
   const [menu, setMenu] = useState(null);
   const [upId, setUpId] = useState("");       // แถวที่กำลังอัปโหลด
   const [fail, setFail] = useState(null);     // { id, text }
@@ -35,7 +36,7 @@ export default function ContractAnnexes({ list, onChange, contract: c, draft, sh
   const pickFor = useRef("");
   const gal = useFileGallery();
 
-  const problems = annexProblems(list, { draft });
+  const problems = annexProblems(list, { draft, template });
   const bad = (a, field) => showCheck && problems.some((p) => p.id === a.id && p.field === field);
   const patch = (id, p) => onChange((l) => l.map((a) => (a.id === id ? { ...a, ...p } : a)));
   const add = (kind, extra) => { setMenu(null); onChange((l) => [...l, newAnnex(kind, extra)]); };
@@ -69,12 +70,12 @@ export default function ContractAnnexes({ list, onChange, contract: c, draft, sh
       <input ref={inputRef} type="file" hidden accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx" onChange={onPick} />
       <Stack spacing={1.25}>
         {list.map((a, i) => {
-          const no = FIXED_ANNEXES + 1 + i;
+          const label = annexLabel(template, i);
           return (
-            <Box key={a.id} data-annex={no} sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, bgcolor: C.white, px: 1.5, pt: 0.75, pb: 1.25 }}>
+            <Box key={a.id} data-annex={label} sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, bgcolor: C.white, px: 1.5, pt: 0.75, pb: 1.25 }}>
               <Stack direction="row" alignItems="center" sx={{ mb: 1 }}>
-                <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>ภาคผนวก {no}</Typography>
-                <IconButton size="small" aria-label={`เอาภาคผนวก ${no} ออก`} title="เอาออกจากสัญญา" disabled={upId === a.id}
+                <Typography sx={{ flex: 1, fontSize: FS.sm, fontWeight: FW.semi, color: INK_2 }}>{label}</Typography>
+                <IconButton size="small" aria-label={`เอา${label} ออก`} title="เอาออกจากสัญญา" disabled={upId === a.id}
                   onClick={() => onChange((l) => l.filter((x) => x.id !== a.id))}>
                   <DeleteOutlineRounded sx={{ fontSize: 19, color: MUTED }} />
                 </IconButton>

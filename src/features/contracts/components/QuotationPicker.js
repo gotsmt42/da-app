@@ -123,7 +123,8 @@ const norm = (v) => String(v || "").replace(/\s+/g, "").toLowerCase();
  *   ⚠️ หน้าที่ใช้ต้องล้าง quotationDocId เมื่อผู้ใช้พิมพ์เลขที่ใหม่เอง (กันผูกผิดใบ)
  * @param dateKey ช่องวันที่ใบเสนอราคา (ไม่มี = ไม่เติมวันที่)
  */
-export function QuotationLink({ form, setForm, editable, dateKey = "quotationDate" }) {
+/** @param onInfo (ใบที่ผูกอยู่ | null) => void — ผู้เรียกเอายอดของใบไปใช้ต่อ (ราคาในสัญญา) */
+export function QuotationLink({ form, setForm, editable, dateKey = "quotationDate", onInfo }) {
   const [open, setOpen] = useState(false);
   const [info, setInfo] = useState(null); // ใบที่ผูก (ลูกค้า/โครงการ/ยอด) — แสดงบนการ์ด
   const { peek, peekingId, dialog } = useSalesDocPeek({ zIndex: 1600 });
@@ -158,6 +159,9 @@ export function QuotationLink({ form, setForm, editable, dateKey = "quotationDat
     searchQuotations(form.quotationNo, 5).then((list) => { const d = list.find((x) => String(x._id) === String(docId)); if (alive && d) setInfo(d); }).catch(() => {});
     return () => { alive = false; };
   }, [docId, info, form?.quotationNo]);
+
+  const linked = info && String(info._id) === String(docId) ? info : null;
+  useEffect(() => { onInfo?.(linked); }, [linked, onInfo]);
 
   if (!editable) return null;
   const total = info && String(info._id) === String(docId) && info.amounts?.total != null

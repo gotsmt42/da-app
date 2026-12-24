@@ -31,6 +31,7 @@ import { DocDialogHeader, FoldSection, IssuedSummary, CheckNotes, EditingBanner,
 import { preparePrintAssets } from "@/features/documents/utils/deliveryNotePdf";
 import { INK_2, MUTED, LINE, SURFACE, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import { durationOf } from "../utils/contractDocPdf";
+import { isServiceContract } from "../utils/contractText";
 import ScopePlanEditor from "./ScopePlanEditor";
 import { DURATIONS, FREQS } from "../utils/termOptions";
 import {
@@ -193,7 +194,7 @@ export default function ScopeOfWorkDialog({ open, contract: c, prevContract = nu
 
   if (!open || !c) return null;
   const calcDuration = form ? durationOf(form.startDate, form.endDate) : "";
-  const respInContract = contractDoc ? contractRespHours(contractDoc, form?.projectName) : 0;
+  const respInContract = contractDoc && !isServiceContract(contractDoc) ? contractRespHours(contractDoc, form?.projectName) : 0;
 
   return (
     <Dialog open onClose={handleDialogClose} fullWidth maxWidth="md" fullScreen={isMobile}
