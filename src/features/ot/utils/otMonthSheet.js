@@ -34,8 +34,10 @@ const PINK = { argb: "FFE395C9" };
 const r2 = (n) => Math.round((Number(n) || 0) * 100) / 100;
 const baht = (n) => Number(n).toLocaleString("th-TH", { maximumFractionDigits: 2 });
 
-/** แผนกของพนักงาน (แถบด้านขวา) — ช่าง = แผนกช่าง · ที่เหลือตามตำแหน่ง */
-export const otDeptOf = (user) => (!user ? "พนักงาน" : isRole(user, ...TECHNICIAN_ROLES) ? "แผนกช่าง" : isRole(user, ROLES.ADMIN, ROLES.MANAGER, ROLES.DIRECTOR) ? "แอดมิน" : rankLabel(user));
+/** แผนกของพนักงาน (แถบด้านขวา) — ช่าง + ผู้จัดการแผนกช่าง = แผนกช่าง (ผู้ใช้สั่ง 24 ธ.ค. 2569) · ที่เหลือตามตำแหน่ง */
+export const otDeptOf = (user) => (!user ? "พนักงาน" : isRole(user, ...TECHNICIAN_ROLES, ROLES.MANAGER) ? "แผนกช่าง" : isRole(user, ROLES.ADMIN, ROLES.DIRECTOR) ? "แอดมิน" : rankLabel(user));
+/** ลำดับในแผนก: ผู้จัดการบนสุด (ผู้ใช้สั่ง) → หัวหน้าช่าง → คนอื่นตามชื่อ */
+const orderOf = (user) => (isRole(user, ROLES.MANAGER) ? 0 : isRole(user, ROLES.TECH_LEAD) ? 1 : 2);
 
 const toFrac = (hhmm) => { const [h, m] = String(hhmm).split(":").map(Number); return (h * 60 + m) / 1440; };
 const minOf = (hhmm) => { const [h, m] = String(hhmm).split(":").map(Number); return h * 60 + m; };
@@ -176,7 +178,7 @@ export const addMonthSheets = (wb, { requests, monthOf, isApproved, holidays, us
     const people = months.get(monthOf(r)) || new Map();
     months.set(monthOf(r), people);
     const id = String(l.person?.userId || l.person?.name || "-");
-    if (!people.has(id)) { const u = findUser(users, l.person?.userId, l.person?.name); people.set(id, { name: [u?.fname, u?.lname].filter(Boolean).join(" ") || l.person?.name || "-", dept: otDeptOf(u), entries: [] }); }
+    if (!people.has(id)) { const u = findUser(users, l.person?.userId, l.person?.name); people.set(id, { name: [u?.fname, u?.lname].filter(Boolean).join(" ") || l.person?.name || "-", dept: otDeptOf(u), order: u ? orderOf(u) : 2, entries: [] }); }
     people.get(id).entries.push({ line: l, waiting: !isApproved(r) });
   }));
   [...months.keys()].sort().forEach((key) => {
@@ -186,8 +188,8 @@ export const addMonthSheets = (wb, { requests, monthOf, isApproved, holidays, us
     });
     [4, 16, 18, 11, 11, 32, 32, 13, 13, 17, 13, 15].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
     let top = addRates(ws, multipliers);
-    // แผนกช่างก่อน แล้วแผนกอื่น — ในแผนกเรียงตามชื่อ
-    const people = [...months.get(key).values()].sort((a, b) => (b.dept === "แผนกช่าง") - (a.dept === "แผนกช่าง") || a.dept.localeCompare(b.dept, "th") || a.name.localeCompare(b.name, "th"));
+    // แผนกช่างก่อน แล้วแผนกอื่น — ในแผนก: ผู้จัดการ → หัวหน้าช่าง → ตามชื่อ
+    const people = [...months.get(key).values()].sort((a, b) => (b.dept === "แผนกช่าง") - (a.dept === "แผนกช่าง") || a.dept.localeCompare(b.dept, "th") || a.order - b.order || a.name.localeCompare(b.name, "th"));
     [...new Set(people.map((p) => p.dept))].forEach((dept, di) => {
       const from = top; let to = top;
       people.filter((p) => p.dept === dept).forEach((p) => { to = addPerson(ws, top, p.name, rowsOfPerson(p.entries, holidays)); top = to + 2; });

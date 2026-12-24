@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import ExcelJS from "exceljs";
-import { addMonthSheets, rowsOfPerson, sheetHours } from "./otMonthSheet";
+import { addMonthSheets, otDeptOf, rowsOfPerson, sheetHours } from "./otMonthSheet";
 
 const L = (o) => ({ person: { userId: "t1", name: "สันติสุข" }, multiplier: 2, breakMin: 0, jobs: [{ eventId: "e1", jobTitle: "PM · Fire Alarm · Avenue" }], itemRef: "", ...o });
 const LINES = [
@@ -24,6 +24,17 @@ describe("ชีต OT รายเดือน", () => {
       ["13", "08:30", "20:30", "วันหยุด", 11, 0, 0, false], // สูตรได้ 8+3 ไม่ตรงใบ → ใส่ตัวเลขตามใบ
       ["17", "17:30", "21:30", "วันทำงานปกติ", 0, 4, 0, true],
     ]);
+  });
+  it("ผู้จัดการแผนกช่างและหัวหน้าช่างอยู่แผนกช่าง · แอดมินแยก", () => {
+    expect(["technician", "manager", "admin"].map((rank) => otDeptOf({ rank }))).toEqual(["แผนกช่าง", "แผนกช่าง", "แอดมิน"]);
+  });
+  it("ผู้จัดการแผนกช่างอยู่บนสุดของชีต", () => {
+    const wb = new ExcelJS.Workbook();
+    const who = [["a", "กมล", "technician"], ["b", "แอนนา", "admin"], ["c", "วิชัย", "manager"]];
+    addMonthSheets(wb, { requests: [{ ...req, lines: who.map(([userId, name]) => ({ ...LINES[2], person: { userId, name } })) }], monthOf: (r) => r.period, isApproved: () => true, holidays, users: who.map(([_id, fname, rank]) => ({ _id, fname, rank })) });
+    const names = [];
+    wb.worksheets[0].eachRow((row) => { const c = row.getCell(2); if (c.fill?.fgColor?.argb === "FFFFFF00") names.push(c.value); });
+    expect(names).toEqual(["วิชัย", "กมล", "แอนนา"]);
   });
   it("กรอกเวลาทำงานทั้งวันแบบไฟล์เดิมก็ได้ผลถูก", () => {
     expect(sheetHours("วันทำงานปกติ", "08:30", "21:30")).toMatchObject({ work: 4 });
