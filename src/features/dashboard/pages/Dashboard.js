@@ -117,6 +117,7 @@ const Dashboard = () => {
   const canViewContracts = can(userData, "viewContracts");
   // ✅ เซล — สายงานคนละสายกับช่าง จึงต้องมีทางลัดของตัวเองแทนที่จะเห็นทางลัดของงานช่างที่กดไปก็ทำอะไรไม่ได้
   const isSale = isRole(role, ROLES.SALE);
+  const seesTeamTime = !isSale && (can(userData, "viewAllJobs") || can(userData, "approveJobs"));
   // ✅ (15 ต.ค. 2569) การ์ด "งานของฉัน" ทุกคนยกเว้นเซล — แอดมินก็มีงานที่ตัวเองเป็นผู้รับผิดชอบ/หัวหน้าทีม (หน้านั้นคัดเฉพาะชื่อตัวเองอยู่แล้ว)
   const showMyJobsHero = !isSale;
   // ⚠️ ทางลัดตามสิทธิ์ (การดำเนินงาน/คำขอลงงาน ฯลฯ) ย้ายไปตัดสินใน HomeMenu.js ที่เดียวแล้ว
@@ -534,9 +535,9 @@ const Dashboard = () => {
         const n = todayJobs.filter((j) => j.status === st).length;
         return n ? <Pill key={st} color={STATUS_META[st].color}>{STATUS_SHORT[st]} {n}</Pill> : null;
       }) : null}
-      // 🔁 (17 ต.ค. 2569) แอดมิน/ผู้จัดการ → แท็บ "งานวันนี้" หน้าการดำเนินงาน (เห็นว่าช่างคนไหนเข้างานแล้ว)
-      to={!isSale && seesOperationBoard(userData) ? "/operation?group=today" : todayJobs.length || isSale ? "/event" : undefined}
-      toLabel={!isSale && seesOperationBoard(userData) ? "ดูการเข้างาน" : "เปิดตารางงาน"}>
+      // 🔁 (24 ธ.ค. 2569) แท็บ "งานวันนี้" ตัดออกแล้ว → คนที่ดูเวลาทีมได้ไปหน้าเวลาเข้า–ออกงาน (เห็นว่าช่างคนไหนเข้างานแล้ว)
+      to={seesTeamTime ? "/attendance" : todayJobs.length || isSale ? "/event" : undefined}
+      toLabel={seesTeamTime ? "ดูการเข้างาน" : "เปิดตารางงาน"}>
       {loading ? <Loading rows={2} /> : todayJobs.length === 0 ? (
         <Empty text={isSale ? "วันนี้ยังไม่มีนัดหมาย" : "ไม่มีงานที่นัดหมายไว้วันนี้"} />
       ) : todayJobs.map((job) => {
@@ -616,7 +617,7 @@ const Dashboard = () => {
 
       {/* งานใหม่ที่ยังไม่ลงตาราง (ไม่รวมฉบับร่างของสัญญา)
           🔁 (17 ต.ค. 2569) เปลี่ยนชื่อจาก "งานวางแผนล่วงหน้า" ให้ตรงกับเมนู/หน้า "งานใหม่" (เดิมเรียกของชุดเดียวกันคนละชื่อ) */}
-      <Widget title="งานเข้า · รอส่งลงตาราง" icon={EditCalendarRounded} tone={C.sub} count={generalDrafts.length || undefined} hint="รับงานแล้ว ยังไม่ลงวันเข้างาน" to={generalDrafts.length ? "/jobs/intake" : undefined} toLabel="ไปหน้างานเข้า"
+      <Widget title="งานใหม่ · รอส่งลงตาราง" icon={EditCalendarRounded} tone={C.sub} count={generalDrafts.length || undefined} hint="รับงานแล้ว ยังไม่ลงวันเข้างาน" to={generalDrafts.length ? "/jobs/intake" : undefined} toLabel="ไปหน้างานเข้า"
         footer={<Pager page={draftsSafePage} pages={draftsTotalPages} onChange={setDraftsPage} />}>
         {loading ? <Loading rows={2} /> : draftsPreview.length === 0 ? <Empty text="ไม่มีงานใหม่ค้างส่งลงตาราง" /> : draftsPreview.map((d) => (
           <Row key={d._id} to="/jobs/intake" title={d.title || "งาน"}

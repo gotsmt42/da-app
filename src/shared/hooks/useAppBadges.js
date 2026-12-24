@@ -28,12 +28,12 @@ import AttendanceService from "@/shared/services/AttendanceService";
 import SalesDocService from "@/shared/services/SalesDocService";
 import { can, isRole, ROLES } from "@/shared/utils/roles";
 import { countDistinctJobs, getOverdueGroupKey } from "@/shared/utils/overdueJobs";
+import { countReportsToDo } from "@/shared/utils/reportInbox";
 import { countPendingJobs } from "@/shared/utils/approvalStatus";
 import { countOverdueContracts, countDueSoonContracts } from "@/shared/utils/contractOverdue";
 import { getFollowUpInfo } from "@/shared/utils/quotationTracking";
 import { subscribeRealtime } from "@/shared/realtime/realtimeClient";
 import { isParticipant, needsMyAction, isResponsibleOf } from "@/shared/utils/jobFlow";
-import { buildBacklog } from "@/features/operation/utils/jobBacklog";
 
 /**
  * คำอธิบายของแต่ละป้าย — ใช้เป็น aria-label ให้ผู้ใช้ screen reader รู้ว่าเลขนั้นคือเรื่องอะไร
@@ -43,12 +43,12 @@ export const BADGE_LABEL = {
   pendingApproval: "แผนงานรออนุมัติ",
   closeRequests: "คำขอปิดงานรอตรวจ / งานที่รอคุณรับทราบ-ยืนยันนัด-เข้างาน",
   jobIntake: "งานใหม่ที่รอส่งลงตาราง",
-  jobsInbox: "งานเข้า: งานรอส่งลงตาราง + คำขอลงงานรอตัดสินใจ",
-  opsInbox: "การดำเนินงาน: คำขอปิดงาน/งานที่รอคุณ + คำขอแก้เวลาเข้างาน",
+  jobsInbox: "งานใหม่รอลงตาราง + คำขอลงงานรอตัดสินใจ",
+  opsInbox: "ติดตามงาน: ใบงานรอตรวจ + คำขอปิดงาน/งานที่รอคุณ + คำขอแก้เวลาเข้างาน",
+  reportsToDo: "ใบงานรอตรวจ / เรื่องติดตามที่ถึงกำหนด",
   attendanceFixes: "คำขอแก้เวลาเข้างานรออนุมัติ",
   contracts: "สัญญาที่ถึง/เลยกำหนดรอบเข้างาน (ส้ม = ใกล้ถึงรอบเดือนหน้า)",
   myJobs: "งานที่ต้องทำ",
-  backlog: "งานค้าง",
   quotations: "ใบเสนอราคาที่ต้องติดตาม",
   dispatchQueue: "คำขอลงงานรอตัดสินใจ",
   dispatchMine: "ใบแจ้งงานที่ถูกตีกลับ",
@@ -103,17 +103,9 @@ export const badgeToneDetail = (badgeKey, badges) => {
 
 /**
  * ป้ายที่ไม่ขึ้นใน "ต้องดำเนินการ" ของหน้าแรก (เลขยังอยู่บนเมนูตามปกติ)
- * ✅ (18 ธ.ค. 2569 ผู้ใช้: "เรื่องเกี่ยวกับเอกสารหรือภาษี ไม่ต้องเอามาขึ้นต้องดำเนินการ") + งานค้าง มีส่วน "ต้องติดตาม"/การ์ดงานของฉันแล้ว
+ * ✅ (18 ธ.ค. 2569 ผู้ใช้: "เรื่องเกี่ยวกับเอกสารหรือภาษี ไม่ต้องเอามาขึ้นต้องดำเนินการ")
  */
-export const NOT_TODO_BADGES = ["quotations", "whtToIssue", "backlog"];
-
-// ✅ (18 ธ.ค. 2569 ผู้ใช้: "ให้แสดงเลขนับจริง ให้สอดคล้องกับเมนูต่างๆ") ป้าย "งานค้าง" = ช่อง "งานค้าง" ในหน้านั้น (กติกาเดียวกัน)
-//    งานทั้งก้อนคิดครั้งเดียวต่อการโหลด 1 รอบ — เมนูหลายจุดใช้ผลเดียวกัน
-const lateCache = new WeakMap();
-const lateCountOf = (events, userData) => {
-  if (!lateCache.has(events)) lateCache.set(events, buildBacklog(events, [], userData).filter((j) => j.flags.includes("late")).length);
-  return lateCache.get(events);
-};
+export const NOT_TODO_BADGES = ["quotations", "whtToIssue"];
 
 const POLL_MS = 30_000;
 
@@ -121,7 +113,7 @@ const POLL_MS = 30_000;
 const TASK_KEYS = ["jobsInbox", "opsInbox", "dispatchMine", "advance", "claim", "contractorPay", "expenseInbox", "ot", "leave", "purchase", "stock", "webLeads"];
 
 const EMPTY = {
-  pendingApproval: 0, closeRequests: 0, contracts: 0, myJobs: 0, backlog: 0, jobIntake: 0, attendanceFixes: 0,
+  pendingApproval: 0, closeRequests: 0, contracts: 0, myJobs: 0, jobIntake: 0, attendanceFixes: 0, reportsToDo: 0, intakeToBill: 0,
   quotations: 0, dispatchQueue: 0, dispatchMine: 0,
   advance: 0, claim: 0, contractorPay: 0, ot: 0, leave: 0, purchase: 0, otMine: 0, otInbox: 0, purchaseMine: 0, purchaseInbox: 0, leaveMine: 0, leaveInbox: 0, stock: 0, expenseInbox: 0, webLeads: 0,
 };
@@ -283,6 +275,10 @@ const computeBadges = (userData, data) => {
   }
 
   return {
+    // ✅ (24 ธ.ค. 2569) Service Report รอตรวจ + เรื่องติดตามที่ถึงกำหนด (หน้าตรวจใบงาน · เฉพาะคนจัดคิว) — ตรงกับจำนวนในหน้านั้น
+    // ส่งของแล้วรอแนบใบวางบิล — อยู่แท็บ "งานใหม่" ของหน้างานเข้า
+    intakeToBill: can(userData, "assignDispatch") ? countDistinctJobs(events, (e) => e.intakeAt && e.noVisit && !e.intakeNote && !e.unscheduled && !e.cancelledAt && !(e.invoiceFiles || []).length && !e.billing?.invoicedAt && e.invoiceApplicable !== false) : 0,
+    reportsToDo: can(userData, "assignDispatch") ? countReportsToDo(events) : 0,
     pendingApproval: countPendingJobs(events, drafts, { userId, isAdminOrManager }),
     // ✅ (11 ต.ค. 2569) การดำเนินงาน = คำขอปิดงานรอตรวจ + งานที่รอ "ฉัน" ทำขั้นถัดไป (รับทราบ/ยืนยันนัดหมาย/บันทึกเข้างาน)
     //    — แอดมิน/ผู้จัดการไม่มีเมนูงานของฉันแล้ว ต้องเห็นจำนวนงานที่รอตัวเองที่เมนูนี้
@@ -303,7 +299,6 @@ const computeBadges = (userData, data) => {
     //    นับงานที่ "ฉัน" ถูกมอบหมาย (ผู้รับผิดชอบ/หัวหน้าทีม/ลูกทีม) ทุกตำแหน่ง ไม่ใช่เฉพาะช่าง
     myJobs: !(can(userData, "receiveDispatch") || can(userData, "viewAllJobs")) ? 0 : countDistinctJobs(events, (e) => isParticipant(e, userId, userData.fname)
       && ["กำลังรอยืนยัน", "ยืนยันแล้ว", "กำลังดำเนินการ"].includes(e.status) && !e.closeRequested && !e.unscheduled),
-    backlog: lateCountOf(events, userData),
     quotations,
     /**
      * คิว "คำขอลงงาน" = คำขอจากฝ่ายขาย (Dispatch ที่ยังไม่ลงแผนงาน) + แผนงานที่ช่างสร้างเองแล้วรออนุมัติ
@@ -380,6 +375,9 @@ export default function useAppBadges(userData) {
   b.opsInbox = (Number(b.closeRequests) || 0) + (Number(b.attendanceFixes) || 0);
   // ✅ (10 ธ.ค. 2569) ศูนย์งาน — ผลรวมของที่ "รอฉัน" จากทุกฝ่าย (ไม่นับสัญญาใกล้รอบ/ใบเสนอราคาที่แค่ต้องติดตาม)
   b.tasks = TASK_KEYS.reduce((s, k) => s + (Number(b[k]) || 0), 0);
+  // บวกหลังคิดศูนย์งาน (ศูนย์งานยังไม่มีรายการสองเรื่องนี้)
+  b.jobsInbox += Number(b.intakeToBill) || 0;
+  b.opsInbox += Number(b.reportsToDo) || 0;
   // data = สรุปดิบของแต่ละระบบ — ศูนย์งานใช้แยกรายละเอียด (รอตรวจ/รออนุมัติ/รอคนอื่น) โดยไม่ต้องดึงซ้ำ
   return { badges: b, events: data.events, drafts: data.drafts, data, ready: store.at > 0 };
 }

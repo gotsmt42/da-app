@@ -498,7 +498,7 @@ export const getAddDraftEvent = async ({
   <div id="ade-header">
     <div id="ade-header-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div>
     <div id="ade-header-info">
-      <h3>${isIntakeForm ? (isEditMode ? "แก้ไขงานที่รับไว้" : "รับงานใหม่") : (isEditMode ? "แก้ไขงานวางแผนล่วงหน้า" : "เพิ่มงานวางแผนล่วงหน้า")}</h3>
+      <h3>${isIntakeForm ? (isEditMode ? "แก้ไขงานที่รับไว้" : "แจ้งงานใหม่") : (isEditMode ? "แก้ไขงานวางแผนล่วงหน้า" : "เพิ่มงานวางแผนล่วงหน้า")}</h3>
       <small>${isIntakeForm ? "กรอกรับงานไว้ก่อน — ยังไม่ต้องระบุวันที่ ส่งลงตารางได้ทีหลังจากเมนู “รับงาน”" : "ยังไม่ต้องระบุวันที่ — ลาก/กดลงตารางได้ทีหลัง"}</small>
     </div>
   </div>

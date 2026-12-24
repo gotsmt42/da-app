@@ -46,6 +46,7 @@ export const ACTIVITY_LOG_META = {
   job_declined:         { label: "ปฏิเสธงาน",               emoji: "🚫", color: C.red },
   job_confirmed:        { label: "ยืนยันนัดแล้ว",            emoji: "✅", color: C.green },
   responsible_assigned: { label: "มอบหมายผู้รับผิดชอบ",       emoji: "👤", color: C.purple },
+  report_review:        { label: "ตรวจ Service Report",       emoji: "📋", color: C.blue },
   follow_up:            { label: "แจ้งงานไม่เสร็จ",          emoji: "⚠️", color: C.amber },
 
   // มูลค่างาน — ของงาน (value_saved) · รายคน (worker_value_saved ✅ 17 พ.ย. 2569 แยกตามคน)

@@ -46,6 +46,7 @@ const About = lazyWithRetry(() => import("@/features/settings/pages/Settings.js"
 // ⚠️ ต้องเป็น /jobs/report ไม่ใช่ /operation/report — เส้นทาง "operation/:id?" จะกลืน
 //    คำว่า report ไปเป็น id แล้วเปิดหน้าการดำเนินงานที่กรองหางานชื่อ report แทน
 const JobBacklog = lazyWithRetry(() => import("@/features/operation/pages/JobBacklog.js"));
+const ServiceReports = lazyWithRetry(() => import("@/features/operation/pages/ServiceReports.js"));
 const JobReport = lazyWithRetry(() => import("@/features/operation/pages/JobReport.js"));
 const WorkerReport = lazyWithRetry(() => import("@/features/operation/pages/WorkerReport.js"));
 const JobIntake = lazyWithRetry(() => import("@/features/operation/pages/JobIntake.js"));
@@ -501,7 +502,7 @@ const ThemeRoutes = [
       <JobIntake />
     </Suspense>
   ),
-  title: "งานเข้า",
+  title: "แจ้งงานใหม่",
 },
 {
   // ✅ (10 ต.ค. 2569) เข้า-ออกงาน — แอดมินเห็นทุกคน · ช่างเห็นประวัติของตัวเอง (server กรองให้)
@@ -523,6 +524,11 @@ const ThemeRoutes = [
   path: "jobs/follow-up",
   element: <Navigate to="/jobs/intake" replace />,
   title: "งานที่ต้องติดตาม",
+},
+{
+  path: "service-reports",
+  element: <Suspense fallback={<PageLoader />}><ServiceReports /></Suspense>,
+  title: "ตรวจใบงาน",
 },
 {
   path: "jobs/backlog",

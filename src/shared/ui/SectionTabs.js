@@ -26,7 +26,9 @@ const GROUPS = {
       show: (u) => can(u, "assignDispatch") },
   ],
   operation: [
-    { label: "ติดตามงาน", href: "/operation", match: (p) => p.startsWith("/operation"), badge: "closeRequests",
+    { label: "ติดตามงาน", href: "/operation", match: (p) => p.startsWith("/operation") || p.startsWith("/jobs/backlog"), badge: "closeRequests",
+      show: (u) => seesOperationBoard(u) },
+    { label: "ตรวจใบงาน", href: "/service-reports", match: (p) => p.startsWith("/service-reports"), badge: "reportsToDo",
       show: (u) => seesOperationBoard(u) },
     { label: "เข้า–ออกงาน", href: "/attendance", match: (p) => p.startsWith("/attendance"), badge: "attendanceFixes",
       show: (u) => can(u, "viewAllJobs") || can(u, "approveJobs") },
@@ -42,7 +44,8 @@ const GROUPS = {
  * แถบแท็บกล่องขาว — ชุดเดียวทั้งแอป (SectionTabs ที่ลิงก์ข้ามหน้า + TabbedPage ที่สลับ ?tab= ในหน้าเดียว)
  * ✅ (19 ต.ค. 2569 ผู้ใช้: "ทำยังไงไม่ให้สับสน ทำไมมีหลายหน้า") เดิมแท็บมี 2 หน้าตา (เส้นใต้สีแดง vs กล่องปุ่มน้ำเงิน)
  *    ทำให้ดูเหมือนคนละระบบ → ใช้ตัวนี้ตัวเดียว
- * @param items [{ key, label, icon?, badge?, on, to? | onClick? }]
+ * @param items [{ key, label, icon?, badge?, count?, hot?, on, to? | onClick? }]
+ *    badge = เม็ดแดง (มีเรื่องรอ) · count = ตัวเลขธรรมดาบอกจำนวนรายการในแท็บ (hot = ตัวแดงเมื่อมากกว่า 0)
  */
 /**
  * 🎨 (1 พ.ย. 2569) แท็บแบบเส้นใต้ (หลักการจัดวางจาก Agoda) — แท็บที่เลือก = ตัวแดงแบรนด์ + เส้นใต้แดง
@@ -74,6 +77,10 @@ export function TabStrip({ items }) {
             {n > 0 && (
               <Box component="span" sx={{ minWidth: 20, height: 20, px: 0.6, borderRadius: 99, display: "inline-grid", placeItems: "center",
                 fontSize: FS.xs, fontWeight: FW.semi, bgcolor: C.red, color: C.white }}>{n > 99 ? "99+" : n}</Box>
+            )}
+            {t.count !== undefined && (
+              <Box component="span" sx={{ fontSize: FS.base, fontWeight: t.hot && t.count > 0 ? FW.semi : FW.medium, fontVariantNumeric: "tabular-nums",
+                color: t.hot && t.count > 0 ? C.red : on ? C.blue : C.muted }}>{Number(t.count || 0).toLocaleString()}</Box>
             )}
           </Box>
         );

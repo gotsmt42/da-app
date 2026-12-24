@@ -296,7 +296,7 @@ export default function OtDetailDialog({ open, id, reloadKey = 0, notice, onClos
                     ))}
                   </Stack>
                 </Stack>} flush>
-                {listMode === "calendar" ? <OtCalendarView doc={e} holidays={holidays} cfg={otCfg} isMobile={isMobile} findingsOf={findingsOf} />
+                {listMode === "calendar" ? <OtCalendarView doc={e} holidays={holidays} cfg={otCfg} isMobile={isMobile} findingsOf={findingsOf} attendance={attendance} />
                   : (() => {
                     const Lines = narrow ? OtLineList : OtLineTable;
                     return <Lines lines={e.lines} check={check} kindOf={kindOf} attendance={attendance} showPerson={byPerson.length > 1} onOpenJob={setPeekId} filesOf={(l) => <LineFiles files={filesOfLine(l)} />} />;

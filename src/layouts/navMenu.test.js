@@ -6,8 +6,9 @@ const tech = { userId: "t", role: "technician", rank: "technician", systemRole: 
 const at = (path, user = manager) => navigationFor(user, new URL(path, "http://localhost"));
 
 it("keeps the current page distinct from the operation board", () => {
-  expect(at("/jobs/backlog").item.key).toBe("backlog");
-  expect(at("/jobs/backlog", tech).item.key).toBe("backlog");
+  // งานค้างไม่มีเมนูของตัวเองแล้ว — เปิดอยู่ = เมนูติดตามงานติดสว่าง
+  expect(at("/jobs/backlog").item.key).toBe("operation");
+  expect(at("/service-reports").item.key).toBe("serviceReports");
   // ลงเวลาอยู่ในเมนูเฉพาะคนที่ถูกส่งไปหน้างาน (receiveDispatch) — ผู้จัดการดูเวลาทีมแทน
   expect(at("/dashboard").categories.flatMap(c => c.sections.flatMap(s => s.items.map(i => i.key)))).not.toContain("timeClock");
   expect(at("/time-clock", tech).item.key).toBe("timeClock");

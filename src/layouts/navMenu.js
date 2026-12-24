@@ -85,8 +85,9 @@ export function buildNav(userData) {
         sec("ติดตามและตรวจงาน", [
           // 🔁 (17 ธ.ค. 2569) ภาพรวม → ติดตามสถานะ → งานที่ต้องตาม → เวลาทีม → เอกสาร (ลำดับเดียวกับแถบหัวจอคอม)
           canViewContracts && dest("contracts"),
-          board && dest("operation", canViewAttendance ? { badgeKey: "closeRequests" } : undefined),
-          (board || canMyJobs || canViewOperation) && dest("backlog"),
+          board && dest("operation", { badgeKey: "closeRequests" }),
+          board && dest("serviceReports"),
+          // 🧹 (24 ธ.ค. 2569 ผู้ใช้: ตัดเมนู "งานค้าง" ไม่ให้ซ้ำกับหน้าติดตามงาน) → เปิดจากปุ่มในแท็บงานค้าง
           canViewAttendance && dest("attendance"),
           can(userData, "viewDocuments") && dest("documents"),
         ]),

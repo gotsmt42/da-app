@@ -12,8 +12,8 @@ import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 // 🔁 (10 พ.ย. 2569 ผู้ใช้: "อัพไฟล์รูปภาพแล้วชอบเด้งกระพริบ เหมือนโหลดรูปเบื้องหน้า · ให้โหลดเบื้องหลัง")
 //    ภาพย่อขนาดเล็กจาก Cloudinary (ไม่โหลดรูปเต็ม) · โหลดเบื้องหลังบนพื้นเทา แล้วค่อยจางเข้า (ไม่เห็นรูปค่อยๆ วาดทีละแถบ)
 //    localUrl = รูปในเครื่องระหว่างอัปโหลด (แสดงทันที) · busy = วงหมุนทับระหว่างอัปโหลด
-export default function FileKindThumb({ name, url, localUrl, busy = false, size = 40 }) {
-  const k = fileKindOf(name, url);
+export default function FileKindThumb({ name, url, type, localUrl, busy = false, size = 40 }) {
+  const k = fileKindOf(name, url, type);
   const [broken, setBroken] = useState(false);
   const [ready, setReady] = useState(false);
   const box = { width: size, height: size, borderRadius: 1.5, flexShrink: 0, overflow: "hidden", position: "relative" };
@@ -33,7 +33,7 @@ export default function FileKindThumb({ name, url, localUrl, busy = false, size 
   }
   return (
     <Box sx={{ ...box, display: "grid", placeItems: "center", bgcolor: alpha(k.color, 0.1), color: k.color,
-      fontSize: size >= 40 ? FS.micro : FS.micro, fontWeight: FW.bold, letterSpacing: ".02em" }}>
+      fontSize: size >= 72 ? FS.lg : size >= 48 ? FS.base : FS.micro, fontWeight: FW.bold, letterSpacing: ".02em" }}>
       {busy ? <Box sx={{ width: 18, height: 18, borderRadius: "50%", border: `2.5px solid ${alpha(k.color, 0.25)}`, borderTopColor: k.color, animation: "ttfk-spin .8s linear infinite", "@keyframes ttfk-spin": { to: { transform: "rotate(360deg)" } } }} /> : k.label}
     </Box>
   );

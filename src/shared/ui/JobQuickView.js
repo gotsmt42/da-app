@@ -33,6 +33,7 @@ import { fmtTime, fmtDuration, locationBadge, resultOf } from "@/features/attend
 import { hasValidAvatar } from "@/shared/utils/user";
 import { thaiDate, thaiDateTime } from "@/shared/utils/thaiDate";
 import { personValueOf, jobTotalNet } from "@/shared/utils/workValue";
+import { reportStateOf, reportStatusOf } from "@/shared/utils/reportInbox";
 import moment from "moment";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
@@ -272,6 +273,11 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
               ) : "", always: true, emptyText: "ยังไม่ระบุ" },
             ]} />
             <Group tone={C.green} icon={<TaskAltRounded />} title="การปิดงาน" rows={[
+              // ✅ (24 ธ.ค. 2569) ผลตรวจจากหน้าตรวจใบงาน
+              { label: "ผลตรวจใบงาน", value: (ev.reportFiles || []).length || ev.reportReview?.state ? (() => {
+                const rep = reportStateOf([ev]);
+                return [reportStatusOf(rep).label, rep.dueAt ? `นัดติดตาม ${shortDay(rep.dueAt)}` : "", rep.state === "new" ? "" : rep.review?.note, rep.state === "new" ? "" : rep.review?.by].filter(Boolean).join(" · ");
+              })() : "" },
               { label: "ขอปิดงาน", value: ev.closeRequested || ev.closeRequestedAt ? [ev.closeRequestedBy || "ช่าง", ev.closeRequestedAt && thaiDateTime(ev.closeRequestedAt)].filter(Boolean).join(" · ") : "" },
               { label: "อนุมัติปิด", value: ev.closeApprovedAt ? [ev.closeApprovedBy, thaiDateTime(ev.closeApprovedAt)].filter(Boolean).join(" · ") : "" },
               { label: "ไม่อนุมัติ", value: !ev.closeApprovedAt && ev.closeRejectReason ? [ev.closeRejectReason, ev.closeRejectedBy].filter(Boolean).join(" · ") : "" },

@@ -13,9 +13,20 @@ export const fileExtOf = (name = "", url = "") => {
   return pick(name) || pick(url);
 };
 
-/** @returns {{ key: "image"|"pdf"|"excel"|"word"|"other", label: string, color: string, isImage: boolean }} */
-export const fileKindOf = (name = "", url = "") => {
-  const ext = fileExtOf(name, url);
+/** ไฟล์ที่ชื่อ/ลิงก์ไม่มีนามสกุล (ไฟล์เก่า) → ดูจากชนิดที่เบราว์เซอร์แจ้งตอนอัปโหลด */
+const extOfMime = (mime) => {
+  const m = String(mime || "").toLowerCase();
+  if (m.startsWith("image/")) return "jpg";
+  if (m.includes("pdf")) return "pdf";
+  if (/excel|spreadsheet/.test(m)) return "xlsx";
+  if (/msword|wordprocessing/.test(m)) return "docx";
+  return "";
+};
+
+/** @param mime ชนิดไฟล์ที่บันทึกไว้ (ถ้ามี) — ใช้เมื่อไม่มีนามสกุล
+ * @returns {{ key: "image"|"pdf"|"excel"|"word"|"other", label: string, color: string, isImage: boolean }} */
+export const fileKindOf = (name = "", url = "", mime = "") => {
+  const ext = fileExtOf(name, url) || extOfMime(mime);
   if (IMG.includes(ext)) return { key: "image", label: "รูป", color: C.purple, isImage: true };
   if (ext === "pdf") return { key: "pdf", label: "PDF", color: C.red, isImage: false };
   if (["xls", "xlsx", "csv"].includes(ext)) return { key: "excel", label: "XLS", color: C.greenDark, isImage: false };

@@ -3,8 +3,8 @@
  * ✅ (19 ต.ค. 2569 ผู้ใช้: "เอกสารอ้างอิง และเอกสารที่แนบภายหลัง ต้องแยกให้ชัดเจน")
  *    ตารางการดำเนินงาน / งานของฉัน แยกเป็นคอลัมน์ "เอกสารอ้างอิง" กับ "เอกสารที่แนบ" (รายงาน · ใบเสนอราคา · ใบส่งมอบ · ใบวางบิล)
  */
-import { C, FS, FW } from "@/shared/theme";
-import { Box, Stack, Typography } from "@mui/material";
+import { C, FS } from "@/shared/theme";
+import { Stack, Typography } from "@mui/material";
 import { DescriptionRounded, RequestQuoteRounded, VerifiedRounded, AttachFileRounded } from "@mui/icons-material";
 
 const KIND = {
@@ -32,21 +32,15 @@ export default function RefDoc({ event, onOpenFile }) {
     if (onOpenFile) onOpenFile(f.fileUrl, f.fileName);
     else window.open(f.fileUrl, "_blank", "noopener");
   };
+  // 🔁 (24 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมก็ดูรก และงง") เหลือบรรทัดเดียว กดทั้งบรรทัดเปิดไฟล์ (เดิม 3 บรรทัด: ชื่อ · เลขที่ · เปิดไฟล์)
+  const text = [k.label, event.intakeDocNo].filter(Boolean).join(" ");
   return (
-    <Stack direction="row" spacing={0.75} alignItems="flex-start" sx={{ minWidth: 0 }}>
-      <Icon sx={{ fontSize: 16, color: k.color, mt: "2px", flexShrink: 0 }} />
-      <Box sx={{ minWidth: 0 }}>
-        {/* 🔁 (21 ต.ค. 2569 ผู้ใช้: "สีกลมกลืนไป") ชื่อเอกสารสีเข้ม · สีอยู่ที่ไอคอน · เปิดไฟล์เป็นลิงก์เทาเล็ก */}
-        <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{k.label}</Typography>
-        {event.intakeDocNo && <Typography noWrap title={event.intakeDocNo} sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.35 }}>เลขที่ {event.intakeDocNo}</Typography>}
-        {files.length > 0 && (
-          <Box component="button" type="button" onClick={open} title="เปิดไฟล์"
-            sx={{ mt: 0.25, p: 0, border: 0, bgcolor: "transparent", cursor: "pointer", font: "inherit", display: "inline-flex", alignItems: "center", gap: 0.3,
-              fontSize: FS.xs, fontWeight: FW.semi, color: C.muted, "&:hover": { color: C.blue, textDecoration: "underline" } }}>
-            <AttachFileRounded sx={{ fontSize: 13 }} />เปิดไฟล์{files.length > 1 ? ` (${files.length})` : ""}
-          </Box>
-        )}
-      </Box>
+    <Stack direction="row" spacing={0.6} alignItems="center" title={files.length ? `เปิดไฟล์ ${text}` : text}
+      {...(files.length ? { component: "button", type: "button", onClick: open } : {})}
+      sx={{ minWidth: 0, maxWidth: "100%", p: 0, border: 0, bgcolor: "transparent", font: "inherit", textAlign: "left", ...(files.length ? { cursor: "pointer", "&:hover p": { color: C.blue, textDecoration: "underline" } } : {}) }}>
+      <Icon sx={{ fontSize: 15, color: C.muted, flexShrink: 0 }} />
+      <Typography noWrap sx={{ minWidth: 0, fontSize: FS.sm, color: C.sub, lineHeight: 1.4 }}>{text}</Typography>
+      {files.length > 0 && <AttachFileRounded sx={{ fontSize: 14, color: C.blue, flexShrink: 0 }} />}
     </Stack>
   );
 }

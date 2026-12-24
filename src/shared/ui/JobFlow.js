@@ -11,12 +11,13 @@
  */
 import { C, FS, FW } from "@/shared/theme";
 import { useState } from "react";
+import { reportStateOf, reportStatusOf } from "@/shared/utils/reportInbox";
 import moment from "moment";
 import Swal from "@/shared/ui/swal";
 import { Link } from "react-router-dom";
 import { Box, Stack, Typography, Button } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { BoltRounded, EventBusyRounded, HourglassTopRounded, ReportProblemRounded, HandymanRounded, CheckCircleRounded, ThumbUpAltRounded, TagRounded, ArrowForwardRounded } from "@mui/icons-material";
+import { AssignmentLateRounded, BoltRounded, EventBusyRounded, HourglassTopRounded, ReportProblemRounded, HandymanRounded, CheckCircleRounded, ThumbUpAltRounded, TagRounded, ArrowForwardRounded } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
 import { formatThai } from "@/shared/utils/thaiDate";
 import {
@@ -92,7 +93,8 @@ export function JobFlowChips({ event, showAck = false, hideJobNo = false, sx }) 
  *    ดูเหมือนสถานะงานซ้อนกันหลายอัน → เป็นบรรทัดข้อความเต็มความหมาย (เลยกำหนดเสร็จวันไหน · รอข้อมูลอะไร)
  * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "สีมันดูรก ดูงง สับสน") ตัดเส้นประ หัวข้อ "ต้องระวัง" และลิงก์แยก — เหลือไอคอนสี + ข้อความเทา กดที่ข้อความไปแก้ได้เลย
  */
-export function JobFlowFlags({ event }) {
+/** @param hideReport หน้าที่มีช่องสถานะใบงานแล้ว (ตารางติดตามงาน) ไม่ต้องขึ้นซ้ำ */
+export function JobFlowFlags({ event, hideReport = false }) {
   if (!event || event.department === "sales" || isClosedJob(event)) return null;
   const due = dueInfo(event);
   const items = [];
@@ -101,6 +103,9 @@ export function JobFlowFlags({ event }) {
   if (isUrgent(event)) items.push({ k: "u", color: RED, icon: <BoltRounded />, text: "งานด่วน", fix: "ไม่ด่วนแล้ว: แก้ไขข้อมูลงาน › ความเร่งด่วน = ปกติ" });
   if (due?.overdue) items.push({ k: "d", color: RED, icon: <EventBusyRounded />, text: `เลยกำหนดเสร็จ${event.dueDate ? ` (${formatThai(moment(event.dueDate), "D MMM")})` : ""}`, fix: "ทำงานให้เสร็จแล้วขอปิดงาน · หรือเลื่อนกำหนด: แก้ไขข้อมูลงาน › เสร็จภายใน" });
   if (fu) items.push({ k: "f", color: AMBER, icon: <ReportProblemRounded />, text: `แจ้งงานไม่เสร็จ${fu.reason ? ` — ${fu.reason}` : ""}`, fix: "แอดมินลงวันนัดใหม่ แล้วกด “จัดการแล้ว” ในการ์ดงาน" });
+  // ผลตรวจจากหน้าตรวจใบงาน — ช่างเห็นว่าต้องทำอะไรต่อ (เช่น ให้ส่งใบใหม่)
+  const rep = hideReport || !event.reportReview ? null : reportStateOf([event]);
+  if (rep?.state === "follow") items.push({ k: "r", color: C.blue, icon: <AssignmentLateRounded />, text: `ใบงาน: ${reportStatusOf(rep).label}${rep.review.note ? ` — ${rep.review.note}` : ""}`, fix: "ส่งใบงานใหม่ หรือแอดมินเปลี่ยนสถานะที่หน้าติดตามงาน" });
   if (event.infoPending) items.push({ k: "i", color: AMBER, icon: <HourglassTopRounded />, text: `รอข้อมูลเพิ่ม${event.infoPendingNote ? `: ${event.infoPendingNote}` : ""}`, fix: "ได้ข้อมูลแล้ว: แก้ไขข้อมูลงาน › เอาติ๊ก “ยังรอข้อมูล” ออก" });
   if (event.ackDeclined?.userId) items.push({ k: "x", color: RED, icon: <ReportProblemRounded />, text: `${event.ackDeclined.name || "ช่าง"} ปฏิเสธงาน`, fix: "มอบหมายผู้รับผิดชอบ/หัวหน้าทีมคนใหม่ในการ์ดงาน" });
   else if (ackTracked(event) && !event.unscheduled && event.approvalStatus !== "pending" && !acksOf(event).length && moment(event.start).isAfter(moment().subtract(1, "day")))

@@ -40,6 +40,7 @@ import { shortRange } from "@/shared/ui/OwnerRow";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import { attendanceLink } from "@/features/calendar/components/jobMoreActions";
 import SegTabs from "@/shared/ui/SegTabs";
+import SectionTabs from "@/shared/ui/SectionTabs";
 import { MobileSearch, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import { FilterCard } from "../components/ReportKit";
 const JobQuickView = lazy(() => import("@/shared/ui/JobQuickView"));
@@ -604,9 +605,12 @@ export default function JobBacklog() {
 
   return (
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
+      {board && <SectionTabs group="operation" />}
       {!isPhone && <PageHeader title="งานค้างและยังไม่จบ" icon={<AppIcon.Backlog />}
         subtitle="เฉพาะงานที่ต้องตามต่อ · ค้างนานขึ้นก่อน"
         actions={<>
+          {/* เปิดจากแท็บงานค้างในหน้าติดตามงาน (ไม่มีเมนูของตัวเองแล้ว) */}
+          {board && <Button onClick={() => navigate("/operation?group=overdue")} sx={{ minHeight: 38, whiteSpace: "nowrap" }}>กลับหน้าติดตามงาน</Button>}
           <Button variant="outlined" startIcon={printing ? <CircularProgress size={16} /> : <PrintRounded />} disabled={!data || !list.length || printing} onClick={print}
             sx={{ minHeight: 38, borderRadius: 2, whiteSpace: "nowrap", "& .MuiButton-startIcon": { mr: { xs: 0, sm: 0.75 } } }}>
             <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>พิมพ์รายงาน</Box>

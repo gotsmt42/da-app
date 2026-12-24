@@ -92,6 +92,7 @@ export const AppIcon = {
   CalendarMine: asIcon(EventAvailableRounded),
   Sales: asIcon(WorkRounded),
   Operation: asIcon(ChecklistRounded),
+  ServiceReport: asIcon(FactCheckRounded), // ตรวจใบงาน
   Intake: asIcon(MoveToInboxRounded),
   // ⏱ (17 ธ.ค. 2569 ผู้ใช้: "icon ให้สอดคล้อง") ตระกูลนาฬิกาทั้งชุดเวลา — ลงเวลา = นาฬิกาตอกบัตร · ดูเวลาเข้า–ออกงาน = นาฬิกา
   //    งานค้าง = กระดานงานมีนาฬิกา (ไม่ใช่ลูกศรประวัติ ที่ดูคล้ายนาฬิกาจนแยกไม่ออก)

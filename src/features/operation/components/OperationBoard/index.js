@@ -75,6 +75,9 @@ import DateCell from "@/shared/ui/DateCell";
 import JobKindTag from "@/shared/ui/JobKindTag";
 import MobileJobSummary from "@/shared/ui/MobileJobSummary";
 import SegTabs from "@/shared/ui/SegTabs";
+import SwapVertRounded from "@mui/icons-material/SwapVertRounded";
+import { JOB_SORTS } from "@/shared/utils/jobSort";
+import { TabStrip } from "@/shared/ui/SectionTabs";
 import JobCardPhone from "../JobCardPhone";
 import ServiceReportAiBar from "@/features/documents/components/ServiceReportAiBar";
 import MobileSheet, { SHEET_DURATION, SHEET_EASING, useLinger, useStagedOpen, OpeningBar, LazyMount } from "@/shared/ui/MobileSheet";
@@ -88,7 +91,6 @@ import { JobFlowChips, JobFlowPanel, JobFlowFlags, nextStepOf } from "@/shared/u
 import SitePhotos from "@/shared/ui/SitePhotos";
 import { AttendanceDayLog } from "@/features/attendance/components/AttendanceList";
 import CheckInOutPanel, { MiniSteps, jobStepOf } from "@/features/attendance/components/CheckInOutPanel";
-import TodayBoard, { isTodayJob } from "@/features/operation/components/TodayBoard";
 import { docsUnlocked } from "@/shared/utils/jobFlow";
 import { BTN as MBTN, CARD } from "@/shared/ui/modernUi";
 import JobDocsSummaryCard from "@/shared/ui/JobDocsSummaryCard";
@@ -107,11 +109,9 @@ import IssueSalesDocLinks from "@/features/salesDocs/components/IssueSalesDocLin
 import { formatThai } from "@/shared/utils/thaiDate";
 import { ROLES, TECHNICIAN_ROLES, isRole, normalizeRole } from "@/shared/utils/roles";
 import { can } from "@/shared/utils/roles";
-import ViewTiles from "@/shared/ui/ViewTiles";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
-import AppsIcon from "@mui/icons-material/AppsRounded";
 import SelectField from "@/shared/ui/SelectField";
-import { MobileSearch, MobileStatusPills, MobileFilterPill, MOBILE_GUTTER, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
+import { FILTER_PILL_SX, MobileSearch, MOBILE_GUTTER, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import PersonSelectField from "@/shared/ui/PersonSelectField";
 import FilterSelect, { countOptions } from "@/shared/ui/FilterSelect";
 import { FilterBar } from "@/shared/ui/PageKit";
@@ -2257,11 +2257,6 @@ const EventRowCard = ({
   );
 };
 
-// ─── StatusStrip ─────────────────────────────────────────────────────
-/** แถบสถานะแถวเดียว: จุดสี + ชื่อ + ตัวเลข · แถบที่เลือกพื้นสีอ่อน · ตัวเลขแดงเมื่อเป็นเรื่องที่ต้องรีบจัดการ */
-// ✅ (17 ต.ค. 2569) เส้นคั่นกลุ่ม: ทั้งหมด | ลำดับงาน (รอยืนยัน → … → คำขอปิดงาน) | ค้างงาน (ข้อยกเว้น) | เสร็จสิ้น (คลัง)
-const StatusStrip = ({ items, value, onChange }) => <MobileStatusPills wrap items={items} value={value} onChange={onChange} />;
-
 /** วันแรกของงานที่ใส่มูลค่าไว้ (ทุกวันในกลุ่มเก็บค่าเดียวกัน) */
 
 /** 🔁 (10 พ.ย. 2569) มูลค่างานครั้งนี้ "ก่อน VAT" (ใช้รวมยอด — ไม่บวกยอดรวม VAT ปนกับยอด Net) · null = ยังไม่ใส่ */
@@ -2270,6 +2265,14 @@ const baht = (n) => `฿${Number(n || 0).toLocaleString("th-TH", { maximumFracti
 
 /** "2026-12" → "ธ.ค. 2569" */
 const monthLabel = (m) => { const d = moment(m, "YYYY-MM"); return `${d.locale("th").format("MMM")} ${d.year() + 543}`; };
+
+/** สถานะของงานที่ยังไม่ปิด — คำและสีเดียวกับป้ายในแถว · key = ค่าใน ?group= */
+const VIEW_BTN_SX = { height: 34, px: 1.25, borderRadius: 2, borderColor: C.line, fontSize: FS.base };
+const FLOW_STATUS = {
+  waiting: { status: "กำลังรอยืนยัน", label: "รอยืนยัน", color: C.amber },
+  confirmed: { status: "ยืนยันแล้ว", label: "ยืนยันแล้ว", color: C.blue },
+  working: { status: "กำลังดำเนินการ", label: "กำลังดำเนินการ", color: C.purple },
+};
 
 /** กรองผู้เข้างาน: "all" | "noteam" (ยังไม่มีทีม) | ชื่อคน (หัวหน้าทีมหรือลูกทีม) */
 const matchMember = (event, member) => {
@@ -2286,22 +2289,24 @@ const matchMember = (event, member) => {
  * @param facets  { type, system, month } ตัวเลือก + จำนวนงานที่จะเหลือ
  * @param linked  ตัวกรองที่มาจากลิงก์หน้าอื่น [{ label, value, clear }] — แสดงให้เห็นและล้างได้
  */
-const FilterPanel = ({ search, onSearch, filterType, onFilterType, filterSystem, onFilterSystem, month, onMonth, facets, linked = [], people = null, sortSelect = null, onClearAll, canClear, inSheet = false }) => {
+const FilterPanel = ({ search, onSearch, filterType, onFilterType, filterSystem, onFilterSystem, month, onMonth, facets, linked = [], people = null, member = null, moreCount = 0, status = null, onClearAll, canClear, inSheet = false }) => {
   const monthField = <FilterSelect block={inSheet} label="เดือน" icon={CalendarMonth} allValue="" allLabel="ทุกเดือน" value={month} onChange={onMonth} options={facets.month} valueLabel={month ? monthLabel(month) : undefined} />;
   // ใช้บ่อย (คน · เดือน) อยู่บนแถบ · ที่เหลืออยู่ในกล่อง "ตัวกรองอื่น" — แถบไม่แน่น ช่องค้นหากว้างพอพิมพ์
+  const statusField = status && <FilterSelect block={inSheet} label="สถานะ" icon={TaskAlt} allLabel="ทุกสถานะ" value={status.value} onChange={status.onChange} options={status.options} />;
   const rest = (
     <>
+      {member}
       <FilterSelect block label="ประเภทงาน" icon={CategoryRounded} allValue="" allLabel="ทุกประเภท" value={filterType} onChange={onFilterType} options={facets.type} />
       <FilterSelect block label="ระบบ" icon={DeviceHubRounded} allValue="" allLabel="ทุกระบบ" value={filterSystem} onChange={onFilterSystem} options={facets.system} />
     </>
   );
   // มาจากลิงก์หน้าอื่น (เช่น สถานะ/ทีม) — ขึ้นบนแถบเสมอ ให้เห็นว่ากำลังกรองอยู่
   const fromLink = linked.map((l) => <FilterSelect key={l.label} block={inSheet} label={l.label} allValue="" value={l.value} onChange={(v) => { if (!v) l.clear(); }} options={[{ value: l.value, label: l.value }]} />);
-  if (inSheet) return <Stack gap={1}>{monthField}{rest}{fromLink}</Stack>;
+  if (inSheet) return <Stack gap={1}>{statusField}{monthField}{rest}{fromLink}</Stack>;
   return (
     <FilterBar search={search} onSearch={onSearch} placeholder="ค้นหาบริษัท โครงการ เลขเอกสาร" onClear={onClearAll} canClear={canClear}
-      more={rest} moreCount={[filterType, filterSystem].filter(Boolean).length} after={sortSelect}>
-      {people}{monthField}{fromLink}
+      more={rest} moreCount={[filterType, filterSystem].filter(Boolean).length + moreCount}>
+      {statusField}{people}{monthField}{fromLink}
     </FilterBar>
   );
 };
@@ -2331,7 +2336,7 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
   /**
    * 🔁 (3 ธ.ค. 2569 ผู้ใช้: "แก้ให้การแสดงผลไม่ล้นขอบทุกขนาดหน้าจอ") เดิมตารางกว้างตายตัว 1500 — คอลัมน์สถานะถูกตัดขอบขวา
    *    ผู้ติดต่อ/เอกสารอ้างอิง (ส่วนใหญ่ว่าง) ย้ายไปใต้โครงการ แสดงเมื่อมีข้อมูล · พื้นที่แคบลงรวมคอลัมน์ให้เอง:
-   *    กว้าง = แยกครบ · กลาง = รวมผู้รับผิดชอบ+ผู้ปฏิบัติงาน และมูลค่า+สถานะ · แคบ = รวมงาน+โครงการด้วย (ยังเหลือล้นนิดหน่อย fitTable ย่อให้พอดี)
+   *    กว้าง = แยกครบ · กลาง = รวมผู้รับผิดชอบ+ผู้ปฏิบัติงาน · แคบ = รวมงาน+โครงการด้วย (ยังเหลือล้นนิดหน่อย fitTable ย่อให้พอดี)
    */
   const wrapRef = useRef(null);
   const [wrapW, setWrapW] = useState(0);
@@ -2373,7 +2378,7 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
   );
   return (
   <TableContainer ref={setWrap} sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-    <Table size="small" sx={{ minWidth: wide ? 1180 : slim ? 740 : 930, width: "100%", "& td": { borderColor: C.fill, verticalAlign: "top", py: 1.5, px: 1.25 }, "& th": { px: 1.25 } }}>
+    <Table size="small" sx={{ minWidth: wide ? 1180 : slim ? 820 : 960, width: "100%", "& td": { borderColor: C.fill, verticalAlign: "top", py: 1.5, px: 1.25 }, "& th": { px: 1.25 } }}>
       <TableHead>
         <TableRow sx={{ "& th": th }}>
           <TableCell>{head("date", "วันที่เข้างาน")}</TableCell>
@@ -2382,8 +2387,9 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
           {wide && <TableCell>ผู้รับผิดชอบ</TableCell>}
           <TableCell>{wide ? "ผู้ปฏิบัติงาน" : "ผู้รับผิดชอบ / ผู้ปฏิบัติงาน"}</TableCell>
           <TableCell>เอกสารที่แนบ</TableCell>
-          {showValue && wide && <TableCell align="right" title="มูลค่าครั้งนี้ของงาน (ก่อน VAT)">มูลค่า (ก่อน VAT)</TableCell>}
-          <TableCell>{showValue && !wide ? "สถานะ / มูลค่า (ก่อน VAT)" : "สถานะ"}</TableCell>
+          {/* 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ช่องสถานะกับมูลค่าให้แยกกันแบบเดิม") แยกคอลัมน์ทุกขนาดจอ */}
+          {showValue && <TableCell align="right" title="มูลค่าครั้งนี้ของงาน (ก่อน VAT)">มูลค่า{wide ? " (ก่อน VAT)" : ""}</TableCell>}
+          <TableCell>สถานะ</TableCell>
           <TableCell sx={{ width: 44 }} />
         </TableRow>
       </TableHead>
@@ -2407,7 +2413,7 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
           const total = showValue ? jobTotalNet(job.sessions) : null;
           const valueCell = showValue && (
             <>
-              <WorkValueField compact quiet={wide ? "end" : "start"} emptyText="ใส่ยอด" value={hit ? hit.workValue : null} vatIncluded={hit?.workValueVatIncluded} event={job.sessions[0]} source={hit?.workValueSource}
+              <WorkValueField compact quiet="end" emptyText="ใส่ยอด" value={hit ? hit.workValue : null} vatIncluded={hit?.workValueVatIncluded} event={job.sessions[0]} source={hit?.workValueSource}
                 note={total !== null ? `มูลค่างานรวม ${baht(total)}` : ""}
                 disabled={!onSaveValue} onSave={(v, meta) => onSaveValue?.(job, v, meta)} />
             </>
@@ -2453,7 +2459,7 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
               </TableCell>
               {/* เอกสารที่แนบ — ตรรกะเดียวกับการ์ดงาน (x/4 · ครบ/ต้องมี/ไม่มี) · ใบเสนอราคากดติดตามได้ทันที */}
               <TableCell sx={{ minWidth: 200 }}><JobDocsCell event={a} /></TableCell>
-              {showValue && wide && <TableCell align="right" sx={{ minWidth: 130, maxWidth: 170 }} onClick={(e) => e.stopPropagation()}>{valueCell}</TableCell>}
+              {showValue && <TableCell align="right" sx={{ minWidth: wide ? 130 : 100, maxWidth: 170 }} onClick={(e) => e.stopPropagation()}>{valueCell}</TableCell>}
               {/* ✅ (19 ต.ค. 2569 ผู้ใช้: "สถานะงานให้เอาไว้หลังสุด และทำให้ชัดเจน") — ป้ายทึบสีตามสถานะ ตัวหนา อ่านได้จากระยะไกล */}
               <TableCell sx={{ minWidth: 150 }}>
                 {(() => {
@@ -2464,20 +2470,15 @@ const OperationTable = React.memo(({ jobGroups, daysPastDueMap, onOpenJob, onMor
                     ? <StatusSelect value={status} color={color} options={OP_LIST.map((v) => ({ value: v, color: OP_COLOR[v] }))} onChange={(v) => onChangeStatus(job, v, closeReq)} />
                     : <StatusPill label={status || "—"} color={color} />;
                 })()}
-                {/* คำขอปิดงาน — บรรทัดเล็กใต้สถานะ (เดิมเป็นป้ายทึบอีกอันซ้อนกัน ดูรก) · แถวไฮไลต์ส้มบอกอยู่แล้ว */}
+                {/* คำขอปิดงาน — บรรทัดเดียวใต้สถานะ · ใครขอ/เมื่อไร = ชี้ค้าง หรือเปิดงานดู */}
                 {closeReq && (
-                  <Box sx={{ mt: 0.6 }}>
-                    <Stack direction="row" alignItems="center" gap={0.5} sx={{ color: CLOSE_REQ }}>
-                      <AssignmentTurnedIn sx={{ fontSize: 15 }} />
-                      <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>รออนุมัติปิด</Typography>
-                    </Stack>
-                    <Typography noWrap sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.4 }}>
-                      {closeReq.closeRequestedBy || "ช่าง"}{closeReq.closeRequestedAt ? ` · ${formatThai(moment(closeReq.closeRequestedAt), "D MMM HH:mm")}` : ""}
-                    </Typography>
-                  </Box>
+                  <Stack direction="row" alignItems="center" gap={0.5} sx={{ mt: 0.6, color: CLOSE_REQ }}
+                    title={`${closeReq.closeRequestedBy || "ช่าง"}ขอปิดงาน${closeReq.closeRequestedAt ? ` ${formatThai(moment(closeReq.closeRequestedAt), "D MMM HH:mm")}` : ""}`}>
+                    <AssignmentTurnedIn sx={{ fontSize: 15 }} />
+                    <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>รออนุมัติปิด</Typography>
+                  </Stack>
                 )}
-                <JobFlowFlags event={a} />
-                {showValue && !wide && <Box sx={{ mt: 0.75, display: "flex", flexDirection: "column", alignItems: "flex-start" }} onClick={(e) => e.stopPropagation()}>{valueCell}</Box>}
+                <JobFlowFlags event={a} hideReport />
               </TableCell>
               <TableCell align="center" sx={{ verticalAlign: "middle !important", px: "4px !important" }} onClick={(e) => e.stopPropagation()}>
                 <IconButton aria-label="เมนูของงานนี้" title="เมนูของงานนี้" onClick={(e) => onMore(e.currentTarget, job)} sx={{ width: 38, height: 38, color: C.muted, "&:hover": { bgcolor: C.fill, color: C.blue } }}>
@@ -2732,7 +2733,9 @@ const Operation = () => {
     const groupParam = searchParams.get("group");
     if (statusParam) setFilterOP(statusParam);
     if (teamParam) setFilterTeam(teamParam);
-    if (groupParam) setStatusGroup(groupParam);
+    // ลิงก์เก่า: ตรวจใบงานเป็นหน้าของตัวเองแล้ว · แท็บงานวันนี้ตัดออก = เปิดงานทั้งหมด (24 ธ.ค. 2569)
+    if (groupParam === "reports") { navigate("/service-reports", { replace: true }); return; }
+    if (groupParam && groupParam !== "today") setStatusGroup(groupParam);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -3003,7 +3006,7 @@ const Operation = () => {
   //    ยังเปิดตรงกลุ่ม/งานนั้นเหมือนเดิม เพราะตั้ง statusGroup/filterOP/id มาให้ก่อนแล้ว
   const effectiveGroup = statusGroup || (filterOP || id ? "" : "all");
 
-  /** งานนี้ผ่านตัวกรองไหม · skip = ไม่คิดช่องนั้น ("type" | "system" | "month") — ใช้นับจำนวนของตัวเลือกในช่องตัวเอง */
+  /** งานนี้ผ่านตัวกรองไหม · skip = ไม่คิดช่องนั้น ("type" | "system" | "month" | "flow" = สถานะงาน) — ใช้นับจำนวนของตัวเลือกในช่องตัวเอง */
   const passFilters = useCallback((event, skip) => {
     const matchMonth  = dateSearch && skip !== "month" ? moment(event.start).format("YYYY-MM") === dateSearch : true;
     const matchType   = filterType && skip !== "type" ? event.title  === filterType   : true;
@@ -3020,7 +3023,7 @@ const Operation = () => {
     // ✅ เดิม default ไปที่ "pending" (รอคุณอนุมัติ) เสมอสำหรับแอดมิน/manager แม้ไม่มีงานรออนุมัติเลย
     // ทำให้เปิดหน้ามาเจอ "ไม่พบรายการ" ว่างเปล่าโดยไม่มีอะไรผิดพลาดจริง — ถ้าไม่มีคำขอปิดงานรออยู่
     // ให้ default ไปโชว์ "กำลังดำเนินการ/ยืนยันแล้ว" แทน ซึ่งมักจะมีงานอยู่จริงให้เห็นทันที
-    const group = filterOP ? null : (statusGroup || "all");
+    const group = filterOP ? null : skip === "flow" ? "all" : (statusGroup || "all");
 
     // ✅ เดิมตัดงานสถานะ "กำลังรอยืนยัน" ออกทั้งหมดเสมอ (ยกเว้นกรองเจาะจงเอง) แต่งานที่ค้างมานาน
     // จนเลยกำหนดโดยไม่เคยถูกยืนยันเลยตั้งแต่แรกคืองานที่กลุ่ม "ค้างงาน" ต้องจับให้ได้มากที่สุด —
@@ -3030,14 +3033,14 @@ const Operation = () => {
     // สถานะเลย (status ยังเป็น "กำลังรอยืนยัน" อยู่ แต่ closeRequested:true แล้ว) ถูกตัดออกจากรายการ
     // ทั้งที่ pendingCount/ClosureRequestsPanel นับรวมงานนี้ไว้แล้ว ทำให้เห็น badge "2 งาน" แต่เปิด
     // แท็บมาแล้วเจอ "ไม่พบรายการ" ว่างเปล่า ต้องงดเว้นตัดออกในกลุ่มนี้ด้วยเช่นกัน
-    const matchNotPending = (filterOP === "กำลังรอยืนยัน" || group === "overdue" || group === "pending" || group === "all" || ["waiting", "confirmed", "working", "today"].includes(group))
+    const matchNotPending = (filterOP === "กำลังรอยืนยัน" || group === "overdue" || group === "pending" || group === "all" || ["waiting", "confirmed", "working"].includes(group))
       ? true
       : event.status !== "กำลังรอยืนยัน";
 
     let matchGroup;
     if (!group || group === "all") {
       matchGroup = true;
-    } else if (group === "today")        matchGroup = isTodayJob(event); // ✅ (17 ต.ค. 2569) แท็บงานวันนี้ — แสดงด้วย TodayBoard
+    }
     else if (group === "pending")      matchGroup = event.closeRequested === true && event.status !== "ดำเนินการเสร็จสิ้น";
     // ✅ ตัดงานที่ค้างเกินกำหนดออกจากกลุ่มนี้ ให้ไปอยู่แถบ "ค้างงาน" แถบเดียว (ดูเหตุผลเต็มที่ inProgressCount)
     else if (group === "active")  matchGroup = ["ยืนยันแล้ว", "กำลังดำเนินการ"].includes(event.status)
@@ -3047,10 +3050,7 @@ const Operation = () => {
     // ✅ (15 ต.ค. 2569 ผู้ใช้: "ต้องมีสถานะยืนยันด้วย") — แยกตามสายงาน: รอยืนยัน · ยืนยันแล้ว · กำลังดำเนินการ
     // 🔁 (3 ธ.ค. 2569 ผู้ใช้: "การแสดงสถานะทำให้สมบูรณ์ และแสดงจำนวนให้ตรง") เดิมงานที่ค้าง/ขอปิดแล้วถูกตัดออกจากแท็บสถานะ
     //    → ป้ายในตารางเขียน "กำลังดำเนินการ" แต่แท็บนับ 0 · ตอนนี้นับตามป้ายจริง (ค้างงาน/คำขอปิดงาน = มุมมองเพิ่มของงานชุดเดียวกัน)
-    else if (["waiting", "confirmed", "working"].includes(group)) {
-      const st = { waiting: "กำลังรอยืนยัน", confirmed: "ยืนยันแล้ว", working: "กำลังดำเนินการ" }[group];
-      matchGroup = statusOfJob(event) === st;
-    }
+    else if (FLOW_STATUS[group]) matchGroup = statusOfJob(event) === FLOW_STATUS[group].status;
     else                          matchGroup = statusOfJob(event) === "ดำเนินการเสร็จสิ้น"; // "closed"
 
     const keyword = search.toLowerCase();
@@ -3111,10 +3111,11 @@ const Operation = () => {
       .sort((a, b) => b.value.localeCompare(a.value)).map((o) => (o.value === thisMonth ? { ...o, hint: "เดือนนี้" } : o));
     return {
       type: countOptions(jobsOf("type", (e) => e.title || ""), (e) => e.title || ""),
+      flow: jobsOf("flow", statusOfJob).reduce((m, e) => { const k = statusOfJob(e); return { ...m, [k]: (m[k] || 0) + 1 }; }, {}),
       system: countOptions(jobsOf("system", (e) => e.system || ""), (e) => e.system || ""),
       month: dateSearch && !month.some((o) => o.value === dateSearch) ? [{ value: dateSearch, label: monthLabel(dateSearch), count: 0 }, ...month] : month,
     };
-  }, [events, passFilters, filterResponsible, filterMember, dateSearch]);
+  }, [events, passFilters, filterResponsible, filterMember, dateSearch, statusOfJob]);
 
   const sortedEvents = useMemo(() => {
     if (effectiveGroup === "overdue") {
@@ -3139,33 +3140,8 @@ const Operation = () => {
   // ✅ ใช้ countDistinctJobs จัดกลุ่มก่อนนับเหมือนกัน (เทียบเหตุผลเดียวกับ pendingCount ด้านบน)
   const closedCount   = useMemo(() => countDistinctJobs(countBase, e => statusOfJob(e) === "ดำเนินการเสร็จสิ้น"), [countBase, statusOfJob]);
   const allJobsCount  = useMemo(() => countDistinctJobs(countBase, () => true), [countBase]);
-  // 🐛 BUG ที่แก้ (งานค้างโผล่ซ้ำ 2 แถบ): เดิมนับงานสถานะ "ยืนยันแล้ว/กำลังดำเนินการ" ทั้งหมดเข้ากลุ่มนี้
-  // โดยไม่สนว่าเลยกำหนดไปแล้วหรือยัง — งานที่ค้างเกิน 1 สัปดาห์จึงถูกนับ/แสดงทั้งใน "กำลังดำเนินการ"
-  // และ "ค้างงาน" พร้อมกัน ตัวเลขบนการ์ดรวมกันแล้วเกินจำนวนงานจริง และไล่ดูทีละแถบก็เจองานเดิมซ้ำ
-  // ⚠️ อีก 2 กลุ่มไม่มีปัญหานี้อยู่แล้ว — buildDaysPastDueMap ยกเว้นงานที่ปิดแล้ว/ขอปิดแล้วออกจากการนับ
-  // "ค้างงาน" ตั้งแต่ต้นทาง (ดู shared/utils/overdueJobs.js) จึงทับซ้อนกันเฉพาะคู่นี้คู่เดียว
-  // ✅ "ค้างงาน" เป็นกลุ่มที่เร่งด่วนกว่า จึงให้ครองงานนั้นไว้แถบเดียว ส่วนกลุ่มนี้เหลือเฉพาะงานที่ยังอยู่
-  // ในกำหนดจริงๆ — แต่ละงานอยู่แถบเดียวเสมอ ผลรวมของทุกแถบ = จำนวนงานทั้งหมดพอดี
-  const inProgressCount  = useMemo(
-    () => countDistinctJobs(
-      countBase,
-      e => ["ยืนยันแล้ว", "กำลังดำเนินการ"].includes(e.status)
-        && !e.closeRequested
-        && !isFlaggedDays(daysPastDueMap.get(e._id)?.days),
-    ),
-    [countBase, daysPastDueMap]
-  );
   const overdueCount     = useMemo(() => countFlaggedJobs(countBase, daysPastDueMap, isFlaggedDays), [countBase, daysPastDueMap]);
-  const flowCount = useCallback((status) => countDistinctJobs(countBase, (e) => statusOfJob(e) === status), [countBase, statusOfJob]);
-  const waitingCount   = useMemo(() => flowCount("กำลังรอยืนยัน"), [flowCount]);
-  const confirmedCount = useMemo(() => flowCount("ยืนยันแล้ว"), [flowCount]);
-  const workingCount   = useMemo(() => flowCount("กำลังดำเนินการ"), [flowCount]);
-  // ในแต่ละสถานะมีงานค้างกี่งาน — บอกข้างตัวเลขของแท็บ
-  const lateIn = useCallback((status) => countDistinctJobs(countBase, (e) => statusOfJob(e) === status && isFlaggedDays(daysPastDueMap.get(e._id)?.days)), [countBase, statusOfJob, daysPastDueMap]);
-  const lateConfirmed = useMemo(() => lateIn("ยืนยันแล้ว"), [lateIn]);
-  const lateWorking = useMemo(() => lateIn("กำลังดำเนินการ"), [lateIn]);
-  const severeOverdueCount = useMemo(() => countFlaggedJobs(countBase, daysPastDueMap, isSevereDays), [countBase, daysPastDueMap]);
-  const todayCount = useMemo(() => countBase.filter((e) => isTodayJob(e)).length, [countBase]);
+
 
   // ✅ จัดกลุ่ม event ที่เป็น "งานเดียวกัน" เข้าด้วยกัน กันงานที่ต้องเข้าหลายวันแบบไม่ติดกัน
   // (เช่น PM ครั้งที่ 1 แบ่งเข้า 3 วันเว้นระยะ) ถูกนับ/แสดงเป็นคนละงานแยกกัน
@@ -3741,34 +3717,36 @@ const Operation = () => {
     statusGroup, filterResponsible, filterMember, filterOP, filterType, filterSystem, filterTeam, month: showAll ? "ALL" : selectedDate,
   }, (prev, next) => prev.month === "ALL" && next.month !== "ALL");
 
-  const statusTileGroups = [{
-    title: "",
-    items: [
-      { value: "all", label: "ทั้งหมด", count: Math.max(0, allJobsCount - closedCount), unit: "งาน", icon: <AppsIcon />, color: C.sub },
-      // ✅ (15 ต.ค. 2569 ผู้ใช้: "แถบสถานะงานของช่างแสดงให้ครบแบบแอดมิน แค่เห็นแค่งานของตัวเอง")
-      //    ทุกคนเห็นแถบครบเหมือนกัน — ช่างนับจากงานที่ตัวเองเกี่ยวข้อง (server กรองให้แล้ว) · ช่าง: "ขอปิดงานแล้ว" ไม่ใช่เรื่องเร่งด่วนของตัวเอง
-      // 🔁 (3 ธ.ค. 2569) ชุดสถานะ: รอยืนยัน + ยืนยันแล้ว + กำลังดำเนินการ = ทั้งหมด (เสมอ)
-      { value: "waiting", label: "รอยืนยัน", count: waitingCount, unit: "งาน", icon: <HourglassTop />, color: C.amber },
-      { value: "confirmed", label: "ยืนยันแล้ว", count: confirmedCount, unit: "งาน", icon: <EventAvailable />, color: C.blue, sub: lateConfirmed ? `ค้าง ${lateConfirmed}` : undefined },
-      { value: "working", label: "กำลังดำเนินการ", count: workingCount, unit: "งาน", icon: <PendingActions />, color: C.purple, sub: lateWorking ? `ค้าง ${lateWorking}` : undefined },
-      // ชุดที่ต้องจัดการ — งานชุดเดียวกับด้านบน มองอีกมุม (นับซ้ำกับสถานะได้)
-      // ✅ (17 ต.ค. 2569 ผู้ใช้: "ขอแทปงานวันนี้ ดูว่าช่างทำงานไหนบ้าง กดบันทึกเข้างานหรือยัง")
-      { value: "today", label: "งานวันนี้", count: todayCount, unit: "งาน", icon: <Today />, color: C.tealDark },
-      isAdminOrManager
-        ? { value: "pending", label: "คำขอปิดงาน", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ, alert: true }
-        : { value: "pending", label: "ขอปิดงานแล้ว", count: pendingCount, unit: "งาน", icon: <AssignmentTurnedIn />, color: CLOSE_REQ },
-      // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ให้เอาหน้าค้างงานกลับมาเถอะ") คืนแถบนี้ · ใช้คำ "งานค้าง" คำเดียวกับเมนู "งานค้างและยังไม่จบ"
-      { value: "overdue", label: "งานค้าง", count: overdueCount, unit: "งาน", icon: <Warning />, color: C.red, alert: true,
-        sub: severeOverdueCount > 0 ? `เกิน 2 สัปดาห์ ${severeOverdueCount}` : undefined },
-      { value: "closed", label: "เสร็จสิ้น", count: closedCount, unit: "งาน", icon: <CheckCircle />, color: C.green },
-    ],
-  }];
-  const statusItem = statusTileGroups[0].items.find((i) => i.value === effectiveGroup);
-  // ตัวกรองที่อยู่ในแผ่นเท่านั้น (สถานะ/คน/ค้นหา เห็นบนหน้าอยู่แล้ว)
-  const sheetFilterCount = Math.max(0, activeFilterCount - (search.trim() ? 1 : 0)) + (filterMember !== "all" ? 1 : 0);
-  // ช่องสถานะบนมือถือ: ชื่อสั้นให้พอดี 5 ช่อง
-  const phoneTabs = [["all", "ทั้งหมด"], ["overdue", "งานค้าง"], ["today", "วันนี้"], ["waiting", "รอยืนยัน"], ["pending", "ขอปิดงาน"]]
-    .map(([key, label]) => ({ key, label, count: statusTileGroups[0].items.find((i) => i.value === key)?.count || 0, danger: key === "overdue" }));
+  /**
+   * 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ทำเมนูและปุ่มต่างๆ ให้มันแยกดูง่าย และเข้าใจมากขึ้น ไม่ดูงง และรก")
+   *    เดิม 9 เม็ดปน 3 เรื่องในแถวเดียว (สถานะ · เรื่องที่ต้องจัดการ · งานที่ปิดแล้ว) + คำว่า "ค้าง" ซ้ำ 3 ที่
+   *    แท็บ = กำลังดูเรื่องอะไร · ช่อง "สถานะ" ในแถบตัวกรอง = รอยืนยัน/ยืนยันแล้ว/กำลังดำเนินการ · เรียงและมุมมอง = แถวเหนือรายการ
+   *    ค่าเดิมทุกค่ายังใช้ได้ (ลิงก์ ?group=waiting ฯลฯ) — แค่แสดงเป็นแท็บ "งานทั้งหมด" + เลือกสถานะไว้
+   */
+  const viewTabs = [
+    { key: "all", label: "งานทั้งหมด", short: "ทั้งหมด", count: Math.max(0, allJobsCount - closedCount) },
+    { key: "overdue", label: "งานค้าง", short: "งานค้าง", count: overdueCount, danger: true },
+    { key: "pending", label: isAdminOrManager ? "คำขอปิดงาน" : "ขอปิดงานแล้ว", short: "ขอปิดงาน", count: pendingCount, danger: isAdminOrManager },
+    { key: "closed", label: "เสร็จสิ้น", short: "เสร็จสิ้น", count: closedCount },
+  ];
+  // แท็บงานค้าง: ทางเข้าหน้ารายงานงานค้าง (แยกตามผู้รับผิดชอบ + พิมพ์) — แทนเมนู "งานค้าง" ที่ตัดออก
+  const backlogBtn = effectiveGroup === "overdue" && !id ? (
+    <Button variant="outlined" startIcon={<GroupsRounded />} onClick={() => navigate("/jobs/backlog?filter=late")}
+      sx={{ ...VIEW_BTN_SX, textTransform: "none", fontWeight: FW.medium, bgcolor: C.white, color: C.text, whiteSpace: "nowrap", "& .MuiButton-startIcon": { color: C.muted }, ...(isMobile ? { width: "100%", height: 42, mb: 1.25, borderRadius: 2.5 } : {}) }}>
+      ดูแยกตามคน / พิมพ์รายงาน
+    </Button>
+  ) : null;
+  const flowOn = Boolean(FLOW_STATUS[effectiveGroup]);
+  const tabValue = flowOn ? "all" : effectiveGroup;
+  const pickGroup = (v) => { setStatusGroup(v); setPage(1); };
+  // ช่องสถานะ: ใช้กับแท็บงานทั้งหมดเท่านั้น (แท็บอื่นคัดมาเฉพาะเรื่องแล้ว)
+  const statusFilter = tabValue === "all" && !id ? {
+    value: flowOn ? effectiveGroup : "all", onChange: pickGroup,
+    options: Object.entries(FLOW_STATUS).map(([value, st]) => ({ value, label: st.label, dot: st.color, count: facets.flow[st.status] || 0 })),
+  } : null;
+  // ตัวกรองที่อยู่ในแผ่นเท่านั้น (แท็บ/คน/ค้นหา เห็นบนหน้าอยู่แล้ว)
+  const sheetFilterCount = Math.max(0, activeFilterCount - (search.trim() ? 1 : 0)) + (filterMember !== "all" ? 1 : 0) + (flowOn ? 1 : 0);
+  const phoneTabs = viewTabs.map((t) => ({ ...t, label: t.short, danger: t.key === "overdue" }));
   const mobileActiveCount = activeFilterCount + (filterResponsible !== "all" ? 1 : 0) + (filterMember !== "all" ? 1 : 0) + (effectiveGroup && effectiveGroup !== "all" ? 1 : 0);
   const responsibleOptions = (() => {
     const m = new Map();
@@ -3807,26 +3785,18 @@ const Operation = () => {
     });
     return { list: [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "th")), noTeam, total: responsibleRows.length };
   })();
-  const memberSelect = !isMobile ? (
-    <FilterSelect label="ผู้ปฏิบัติงาน" icon={GroupsRounded} allLabel="ทุกคน" allCount={memberOptions.total} value={filterMember} onChange={(v) => { setFilterMember(v); setPage(1); }}
+  const memberSelect = (
+    <FilterSelect block label="ผู้ปฏิบัติงาน" icon={GroupsRounded} allLabel="ทุกคน" allCount={memberOptions.total} value={filterMember} onChange={(v) => { setFilterMember(v); setPage(1); }}
       options={[
         ...(memberOptions.noTeam > 0 ? [{ value: "noteam", label: "ยังไม่มีผู้ปฏิบัติงาน", count: memberOptions.noTeam, unassigned: true }] : []),
         ...memberOptions.list.map(([name, n]) => ({ value: name, label: name, count: n, person: true, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
       ]} />
-  ) : (
-    <PersonSelectField dense
-      label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={filterMember} onChange={(v) => { setFilterMember(v); setPage(1); }}
-      allLabel="ทุกคน" allCount={memberOptions.total} unit="งาน"
-      options={[
-        ...(memberOptions.noTeam > 0 ? [{ id: "noteam", name: "ยังไม่มีผู้ปฏิบัติงาน", count: memberOptions.noTeam, unassigned: true }] : []),
-        ...memberOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: (employee || []).find((e) => e.fname === name)?.imageUrl })),
-      ]}
-    />
   );
   const clearAllOpFilters = () => {
     setFilterType(""); setFilterSystem(""); setFilterStatus(""); setFilterOP(""); setFilterTeam(""); setSearch(""); setFilterResponsible("all"); setFilterMember("all");
   };
   const setMonth = (m) => { setSelectedDate(m || ""); setShowAll(!m); setPage(1); };
+  const showPeople = isAdminOrManager && activeTab !== 1 && !id;
   const filterPanelProps = {
     search, onSearch: setSearch,
     filterType, onFilterType: setFilterType,
@@ -3837,10 +3807,12 @@ const Operation = () => {
       filterStatus && { label: "การเงิน", value: filterStatus, clear: () => setFilterStatus("") },
       filterTeam && { label: "ทีม", value: filterTeam, clear: () => setFilterTeam("") },
     ].filter(Boolean),
-    onClearAll: () => { clearAllOpFilters(); setMonth(""); },
-    canClear: activeFilterCount > 0 || Boolean(dateSearch) || filterResponsible !== "all" || filterMember !== "all",
-    sortSelect: !id ? <JobSortSelect value={sort} onChange={setSort} /> : null,
-    people: isAdminOrManager && activeTab !== 1 && !id ? <>{responsibleOptions.total > 0 && personSelect}{memberOptions.total > 0 && memberSelect}</> : null,
+    status: statusFilter,
+    onClearAll: () => { clearAllOpFilters(); setMonth(""); if (flowOn) pickGroup("all"); },
+    canClear: flowOn || activeFilterCount > 0 || Boolean(dateSearch) || filterResponsible !== "all" || filterMember !== "all",
+    people: showPeople && responsibleOptions.total > 0 ? personSelect : null,
+    member: showPeople && memberOptions.total > 0 ? memberSelect : null,
+    moreCount: filterMember !== "all" ? 1 : 0,
   };
 
   // ✅ แถบแบ่งหน้าแบบเดียวกับทั้งแอป (สไตล์ปุ่มมาจากธีม — app/theme.js) — ซ้าย: แสดงกี่รายการ + ต่อหน้า · ขวา: เลขหน้า
@@ -3903,10 +3875,7 @@ const Operation = () => {
       <PageHeader
         icon={<AssignmentTurnedInRounded />}
         title="ติดตามงาน"
-        subtitle={loading
-                ? "กำลังโหลด..."
-                // 🔁 (17 ต.ค. 2569) เดิม "611 รายการ" (นับวันเข้างาน) ขัดกับแถบสถานะ "ทั้งหมด 61" (นับงาน) — ใช้หน่วย "งาน" ให้ตรงกัน
-                : `${Math.max(0, allJobsCount - closedCount)} งานที่ยังไม่ปิด · ปิดแล้ว ${closedCount}${activeFilterCount > 0 ? ` · กรอง ${activeFilterCount} เงื่อนไข` : ""}`}
+        subtitle={loading ? "กำลังโหลด..." : undefined}
         actions={
         <Stack direction="row" gap={1} flexShrink={0}>
           {/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ซ้ำซ้อน ดูงงไหม") ตัดปุ่ม "งานค้าง" — ซ้ำกับแถบ "ค้างงาน" ด้านล่าง · หน้างานค้างและยังไม่จบเข้าจากเมนูข้าง */}
@@ -3917,16 +3886,6 @@ const Operation = () => {
             </IconButton>
           </Tooltip>
           {/* 🧹 (17 ต.ค. 2569 ผู้ใช้: "การแจ้งเตือนตรงนี้เอาออก ไม่มีความหมาย") ตัดกระดิ่งบนหัวเพจ — ใช้กระดิ่งบนแถบหัวแอปที่เดียว */}
-          {/* ✅ สลับมุมมองการ์ด ↔ ตาราง — การ์ดอ่านรายละเอียดทีละงานได้ครบ (มีเอกสาร/คอมเมนต์/ปุ่มจัดการ
-              ในตัว) ส่วนตารางไว้กวาดดูหลายงานพร้อมกัน/เทียบกัน เทียบ pattern เดียวกับหน้าติดตามใบเสนอราคา */}
-          <ToggleButtonGroup
-            size="small" exclusive value={viewMode}
-            onChange={(_, v) => v && setViewMode(v)}
-            sx={{ "& .MuiToggleButton-root": { width: 40, height: 40, borderRadius: 2, borderColor: LINE } }}
-          >
-            <ToggleButton value="card" title="มุมมองการ์ด"><ViewList sx={{ fontSize: 18 }} /></ToggleButton>
-            <ToggleButton value="table" title="มุมมองตาราง"><TableChart sx={{ fontSize: 18 }} /></ToggleButton>
-          </ToggleButtonGroup>
           {isAdminOrManager && (
             <ExportExcelButton onClick={handleExportExcel} loading={exporting} disabled={jobGroups.length === 0} count={jobGroups.length} unit="งาน" />
           )}
@@ -3974,18 +3933,9 @@ const Operation = () => {
           ทุกครั้งที่เปิดหน้า — ชื่อหน้าด้านบนบอกอยู่แล้วว่านี่คือหน้าอะไร
           ⚠️ state activeTab ยังอยู่ (มีโค้ดอื่นตั้งค่าและอ่านค่าอยู่) เผื่อวันหน้ามีแท็บที่สองจริงๆ */}
 
-      {/* ✅ แอดมิน/manager: กลุ่มงาน 4 ตัวเลือก (รอคุณอนุมัติ / กำลังดำเนินการ / ค้างงาน / เสร็จสิ้น)
-          ฝั่งช่าง: เหลือแค่ "ค้างงาน" กับ "เสร็จสิ้น" (งานที่กำลังทำ/รออนุมัติ ย้ายไปหน้า "งานของฉัน" หมดแล้ว)
-          เดิมใช้ ToggleButtonGroup แบบชิปเล็กเรียงแนวนอน จอมือถือห่อบรรทัดมั่วๆ กดยาก เปลี่ยนเป็น
-          การ์ดใหญ่จัดกริด 2 คอลัมน์เสมอบนจอแคบ (แอดมินขยายเป็น 4 คอลัมน์แนวนอนตอนจอกว้างพอ) */}
-      {/* ⚠️ เหลือแท็บเดียวแล้ว (รายการงาน) — เงื่อนไขนี้จึงเป็นจริงเสมอ คงไว้เผื่อเพิ่มแท็บในอนาคต */}
-      {/* ✅ การ์ดตัวเลขชุดเดียวกับหน้าภาพรวมงาน (ViewTiles) — เดิมเป็นกล่องจัดกลาง ไอคอนเทา ตัวเลขเล็ก
-          ผู้ใช้แจ้งว่าดูยาก ไม่รู้ว่ากดสลับได้ · ช่างเห็นแค่ ค้างงาน/เสร็จสิ้น (งานรออนุมัติเป็นของแอดมิน) */}
-      {/* ✅ (15 ต.ค. 2569 ผู้ใช้: "ทำแถบใหม่ให้สอดคล้อง ต้องมีสถานะยืนยันด้วย · สวยงาม ไม่กินพื้นที่ ดูง่าย")
-          แถบสถานะแถวเดียวเรียงตามสายงาน: ทั้งหมด · รอยืนยัน · ยืนยันแล้ว · กำลังดำเนินการ · คำขอปิดงาน · ค้างงาน · เสร็จสิ้น
-          (เดิมการ์ดตัวเลขใหญ่ 5 ใบ สูงเกือบ 100px และไม่มีแถบยืนยันแล้ว) */}
-      {activeTab !== 1 && !isMobile && (
-        <StatusStrip items={statusTileGroups[0].items} value={effectiveGroup} onChange={(v) => { setStatusGroup(v); setPage(1); }} />
+      {/* แท็บของหน้า — แบบเส้นใต้ชุดเดียวกับทุกหน้า · มือถือใช้ SegTabs ด้านล่าง */}
+      {activeTab !== 1 && !isMobile && !id && (
+        <TabStrip items={viewTabs.map((t) => ({ key: t.key, label: t.label, on: t.key === tabValue, count: t.count, hot: t.danger, onClick: () => pickGroup(t.key) }))} />
       )}
 
       {loading && <LinearProgress sx={{ borderRadius: 1, mb: 2 }} />}
@@ -4015,17 +3965,17 @@ const Operation = () => {
                 <Box sx={MOBILE_GUTTER}>
                   {/* ⚠️ ค้างงานอยู่ถัดจาก "ทั้งหมด" เสมอ — เห็นได้โดยไม่ต้องเลื่อนแถบ */}
                   {/* 🎨 (18 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวจัดให้ไม่รก ใช้ง่าย") 5 ช่องที่ใช้ทุกวัน เห็นครบไม่ต้องปัด · สถานะอื่นอยู่ในแผ่นตัวกรอง */}
-                  <SegTabs onPage label="สถานะงาน" value={effectiveGroup} onChange={(v) => { setStatusGroup(v); setPage(1); }} sx={{ mb: 1.5 }} tabs={phoneTabs} />
+                  <SegTabs onPage label="มุมมองงาน" value={tabValue} onChange={pickGroup} sx={{ mb: 1.5 }} tabs={phoneTabs} />
                   {/* 2 เม็ดกว้างเท่ากัน เต็มแนวการ์ด — ปุ่มตัวกรองย้ายเข้าไปในช่องค้นหา */}
                   <Box sx={{ display: "flex", gap: 1, mb: 1, "& > .MuiButtonBase-root": { flex: "1 1 0", minWidth: 0, maxWidth: "none", justifyContent: "space-between", borderColor: C.line } }}>
                     {isAdminOrManager && activeTab !== 1 && responsibleOptions.total > 0 && personSelect}
-                    <MobileFilterPill label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} on={!showAll && !!selectedDate} onClick={() => setMobileSheetOpen(true)} />
+                    <FilterSelect label="เดือน" allValue="" allLabel="ทุกเดือน" value={dateSearch} onChange={setMonth} options={facets.month} valueLabel={dateSearch ? monthLabel(dateSearch) : undefined} sx={{ ...FILTER_PILL_SX, flexShrink: 1 }} />
                   </Box>
                 </Box>
               )}
               <Stack direction="row" gap={0.75} flexWrap="wrap" alignItems="center" sx={{ mb: 1.5, "&:empty": { display: "none" } }}>
                 {id && <Chip size="small" onClick={() => setMobileSheetOpen(true)} label={showAll ? "ทุกเดือน" : (selectedDate ? moment(selectedDate, "YYYY-MM").add(543, "year").format("MM/YYYY") : "เดือนนี้")} sx={{ fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${C.line}`, color: C.text }} />}
-                {!id && statusItem && !phoneTabs.some((t) => t.key === effectiveGroup) && <Chip size="small" label={`สถานะ: ${statusItem.label} ${statusItem.count}`} onDelete={() => { setStatusGroup("all"); setPage(1); }} sx={{ fontWeight: FW.semi }} />}
+                {!id && statusFilter && statusFilter.value !== "all" && <Chip size="small" label={`สถานะ: ${FLOW_STATUS[effectiveGroup].label}`} onDelete={() => pickGroup("all")} sx={{ fontWeight: FW.semi }} />}
                 {filterOP && <Chip size="small" label={`สถานะ: ${filterOP}`} onDelete={() => setFilterOP("")} sx={{ fontWeight: FW.semi }} />}
                 {filterType && <Chip size="small" label={`ประเภท: ${filterType}`} onDelete={() => setFilterType("")} sx={{ fontWeight: FW.semi }} />}
                 {filterSystem && <Chip size="small" label={`ระบบ: ${filterSystem}`} onDelete={() => setFilterSystem("")} sx={{ fontWeight: FW.semi }} />}
@@ -4037,7 +3987,7 @@ const Operation = () => {
               >
                 <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: C.lineStrong, mx: "auto", mb: 1.25, flexShrink: 0 }} />
                 <Stack direction="row" alignItems="center" sx={{ mb: 1.5, flexShrink: 0 }}>
-                  <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg }}>สถานะและตัวกรอง</Typography>
+                  <Typography sx={{ flex: 1, fontWeight: FW.bold, fontSize: FS.lg }}>ตัวกรอง</Typography>
                   {mobileActiveCount > 0 && (
                     <Button size="small" onClick={() => { clearAllOpFilters(); setStatusGroup("all"); }} sx={{ textTransform: "none", fontWeight: FW.semi, color: C.red }}>
                       ล้างทั้งหมด
@@ -4046,17 +3996,8 @@ const Operation = () => {
                   <IconButton size="small" aria-label="ปิด" onClick={() => setMobileSheetOpen(false)}><Close /></IconButton>
                 </Stack>
                 <Box sx={{ overflowY: "auto", mx: -2, px: 2, pb: 1 }}>
-                  <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: "text.secondary", mb: 0.75 }}>สถานะ</Typography>
-                  <Box sx={{ "& > div": { mb: 1.75 } }}>
-                    <ViewTiles value={effectiveGroup} onChange={setStatusGroup} isMobile groups={statusTileGroups} />
-                  </Box>
-                  {!id && (
-                    <Stack direction="row" gap={1} useFlexGap flexWrap="wrap" sx={{ mb: 1.75 }}>
-                      {isAdminOrManager && activeTab !== 1 && memberOptions.total > 0 && memberSelect}
-                      <JobSortSelect dense value={sort} onChange={setSort} />
-                    </Stack>
-                  )}
                   <FilterPanel {...filterPanelProps} inSheet />
+                  {!id && <Box sx={{ mt: 2 }}><FilterSelect block fixed label="เรียงตาม" icon={SwapVertRounded} value={sort} onChange={setSort} options={JOB_SORTS} /></Box>}
                   <Stack direction="row" gap={1} sx={{ mt: 2, "& > button": { flex: 1, height: 40, borderRadius: 2.5, textTransform: "none", fontWeight: FW.medium, fontSize: FS.base, color: C.text, borderColor: C.line } }}>
                     <Button variant="outlined" startIcon={<Refresh />} onClick={() => { setMobileSheetOpen(false); fetchEventsFromDB(); }}>รีเฟรชข้อมูล</Button>
                     {isAdminOrManager && <Button variant="outlined" startIcon={<ExcelIcon />} disabled={exporting || jobGroups.length === 0} onClick={() => { setMobileSheetOpen(false); handleExportExcel(); }}>ส่งออก Excel</Button>}
@@ -4066,7 +4007,7 @@ const Operation = () => {
                   fullWidth variant="contained" onClick={() => setMobileSheetOpen(false)}
                   sx={{ mt: 1.5, flexShrink: 0, py: 1.1, textTransform: "none", fontWeight: FW.bold, borderRadius: 2.5, boxShadow: "none", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
                 >
-                  ดูผลลัพธ์ {sortedEvents.length} รายการ
+                  ดูผลลัพธ์ {jobGroups.length} งาน
                 </Button>
               </SwipeableDrawer>
             </>
@@ -4074,7 +4015,7 @@ const Operation = () => {
 
           {/* ✅ (2 พ.ย. 2569) มูลค่าตามตัวกรองปัจจุบัน (รวมงานที่ปิดแล้ว) · แอดมิน/manager
               🔁 (18 พ.ย. 2569 ผู้ใช้: "แจกแจงให้ละเอียดกว่านี้ ดูง่าย สวยงาม") → WorkValueSummary (3 ช่อง + แผ่นแจกแจงที่มา) */}
-          {isAdminOrManager && !loading && !id && activeTab !== 1 && effectiveGroup !== "today" && valueSummary.jobs > 0 && (
+          {isAdminOrManager && !loading && !id && activeTab !== 1 && valueSummary.jobs > 0 && (
             <WorkValueSummaryCard s={valueSummary} member={valueMember} onOpenDetail={setValueSheet}
               periodText={valuePeriodText} />
           )}
@@ -4082,10 +4023,26 @@ const Operation = () => {
             periodText={valuePeriodText} member={valueMember}
             onOpenJob={(jid) => { setValueSheet(null); openJobById(jid); }} />
 
+          {/* เรียงและมุมมอง อยู่ติดกับรายการที่มันเปลี่ยน (เดิมอยู่คนละมุมของหัวหน้าจอ) */}
+          {isMobile && backlogBtn}
+          {!isMobile && !id && !loading && (
+            <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
+              <Typography sx={{ flex: 1, minWidth: 0, pl: 0.5, fontSize: FS.base, color: C.sub }}>
+                พบ <Box component="span" sx={{ fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{jobGroups.length}</Box> งาน
+              </Typography>
+              {backlogBtn}
+              <JobSortSelect dense value={sort} onChange={setSort} sx={VIEW_BTN_SX} />
+              <ToggleButtonGroup size="small" exclusive value={viewMode} onChange={(_, v) => v && setViewMode(v)} aria-label="มุมมองรายการ"
+                sx={{ "& .MuiToggleButton-root": { ...VIEW_BTN_SX, gap: 0.6, textTransform: "none", fontWeight: FW.medium, borderColor: C.line, bgcolor: C.white, color: C.sub,
+                  "&.Mui-selected, &.Mui-selected:hover": { bgcolor: C.blueSoft, color: C.blueDark, fontWeight: FW.semi } } }}>
+                <ToggleButton value="table"><TableChart sx={{ fontSize: 17 }} />ตาราง</ToggleButton>
+                <ToggleButton value="card"><ViewList sx={{ fontSize: 18 }} />การ์ด</ToggleButton>
+              </ToggleButtonGroup>
+            </Stack>
+          )}
+
           {loading ? (
             [1, 2, 3].map(i => <Skeleton key={i} variant="rounded" height={96} sx={{ mb: 1.5, borderRadius: 2 }} />)
-          ) : effectiveGroup === "today" ? (
-            <TodayBoard events={responsibleFiltered} employees={employee} view={tableView ? "table" : "card"} onOpenJob={openJobById} />
           ) : sortedEvents.length === 0 ? (
             <Box sx={{ textAlign: "center", py: 10, color: "text.secondary" }}>
               <FolderOpen sx={{ fontSize: 56, opacity: 0.25, mb: 1 }} />

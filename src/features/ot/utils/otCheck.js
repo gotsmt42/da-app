@@ -41,23 +41,38 @@ const dayText = (date, dk) => (dk?.kind === "public" ? `${dk.label} (วัน�
 /**
  * บันทึกเข้างานจริงของคนนี้ในวันนั้น (เฉพาะงานที่รายการนี้อิง)
  * @param attendance Map จาก useAttendanceByDay (มี .loaded / .failed)
+ * รายการที่เริ่มก่อนเวลางานเช้า (เช่น 00:00–05:00) = ทำต่อจากเมื่อคืน → ใช้บันทึกของคืนก่อนที่ยังไม่ออก/ออกหลังเวลาเริ่ม
  * @returns null = เทียบไม่ได้ (ไม่ได้ผูกงาน · ยังโหลด · โหลดไม่สำเร็จ) · { found:false, others } · { found:true, inAt, outAt }
  */
 export const actualOf = (line, attendance) => {
   const ids = lineJobs(line).map((j) => String(j.eventId || "")).filter(Boolean);
   if (!ids.length || !attendance?.loaded || ids.some((id) => attendance.failed?.has(id))) return null;
-  const all = (attendance.get(ymd(line.date)) || []).filter((e) => (e.eventIds || [String(e.eventId)]).some((x) => ids.includes(x)));
+  const day = ymd(line.date);
+  const allOn = (d) => (attendance.get(d) || []).filter((e) => (e.eventIds || [String(e.eventId)]).some((x) => ids.includes(x)));
   const uid = String(line.person?.userId || "");
   // บันทึกก่อนแยกรายคน (หัวหน้ากดแทนทีม): นับถ้ามีชื่อคนนี้อยู่ในทีมของบันทึกนั้น
   const first = (n) => String(n || "").trim().split(/\s+/)[0];
-  const mine = all.filter((e) => uid && String(e.userId || "") === uid);
-  const rows = mine.length || ymd(line.date) >= PER_PERSON_FROM ? mine : all.filter((e) => first(line.person?.name) && (e.teamNames || []).some((n) => first(n) === first(line.person.name)));
+  const mineOf = (all, d) => {
+    const mine = all.filter((e) => uid && String(e.userId || "") === uid);
+    return mine.length || d >= PER_PERSON_FROM ? mine : all.filter((e) => first(line.person?.name) && (e.teamNames || []).some((n) => first(n) === first(line.person.name)));
+  };
+  const all = allOn(day);
+  let rows = mineOf(all, day);
+  const start = toMin(line.start);
+  if (!rows.length && start !== null && start < WORK_START) {
+    const prev = moment(day).subtract(1, "day").format("YYYY-MM-DD");
+    const from = moment.utc(`${day}T00:00:00Z`).subtract(7, "hours").add(start, "minutes");
+    rows = mineOf(allOn(prev), prev).filter((e) => !e.outAt || moment(e.outAt).isAfter(from));
+  }
   if (!rows.length) return { found: false, others: [...new Set(all.map((e) => e.by).filter(Boolean))] };
   const inAt = rows.reduce((m, e) => (!m || new Date(e.at) < new Date(m) ? e.at : m), null);
   // ยังมีงานไหนไม่กดออก = ยังไม่รู้เวลาออกจริง
   const outAt = rows.some((e) => !e.outAt) ? null : rows.reduce((m, e) => (!m || new Date(e.outAt) > new Date(m) ? e.outAt : m), null);
   return { found: true, inAt, outAt };
 };
+
+/** เวลาเข้า–ออกแยกทีละงานในรายการเดียว → [{ job, act }] (act = ผลจาก actualOf ของงานนั้นงานเดียว) */
+export const actualByJob = (line, attendance) => lineJobs(line).map((job) => ({ job, act: actualOf({ ...line, jobs: [job] }, attendance) }));
 
 /**
  * ตรวจ 1 รายการ
@@ -111,10 +126,10 @@ export const checkOtLine = (line, ctx = {}) => {
     const at = (d) => moment(d).diff(base, "minutes");
     const hm = (d) => moment(d).utcOffset(7).format("HH:mm");
     const late = at(act.inAt) - a;
-    if (late > GRACE_MIN) add("lateIn", `กดเข้างาน ${hm(act.inAt)} หลังเวลาเริ่ม OT ${line.start} อยู่ ${hoursText(late / 60)}`, { short: `เข้างานช้ากว่าที่ขอ ${hoursText(late / 60)}` });
+    if (late > GRACE_MIN) add("lateIn", `กดเข้างาน ${hm(act.inAt)} หลังเวลาเริ่ม OT ${line.start} อยู่ ${hoursText(late / 60)}`, { short: `เข้างานช้ากว่าเวลาที่ขอ ${hoursText(late / 60)}` });
     if (act.outAt) {
       const early = b - at(act.outAt);
-      if (early > GRACE_MIN) add("earlyOut", `กดออกงาน ${hm(act.outAt)} ก่อนเวลาเลิก OT ${line.end} อยู่ ${hoursText(early / 60)}`, { short: `ออกงานก่อนที่ขอ ${hoursText(early / 60)}` });
+      if (early > GRACE_MIN) add("earlyOut", `กดออกงาน ${hm(act.outAt)} ก่อนเวลาเลิก OT ${line.end} อยู่ ${hoursText(early / 60)}`, { short: `ออกงานก่อนเวลาที่ขอ ${hoursText(early / 60)}` });
     }
   }
   return out;

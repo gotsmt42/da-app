@@ -47,13 +47,16 @@ export const DEST = {
   eventSales: { title: "ตารางงานฝ่ายขาย", href: "/event?dept=sales", icon: AppIcon.Sales },
 
   // also = หน้าที่เป็น "แท็บ" ของเมนูนี้ (SectionTabs) — เปิดหน้าเหล่านั้นแล้วเมนูนี้ยังติดสว่าง (ดู bestNavMatch)
-  operation: { title: "ติดตามงาน", sub: "ดูสถานะงานและคำขอปิดงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox", also: ["/attendance", "/jobs/report", "/jobs/workers"] },
+  operation: { title: "ติดตามงาน", sub: "สถานะงาน งานค้าง และคำขอปิดงาน", href: "/operation", icon: AppIcon.Operation, badgeKey: "opsInbox", also: ["/service-reports", "/jobs/backlog", "/attendance", "/jobs/report", "/jobs/workers"] },
   // ✅ (9 ต.ค. 2569) งานที่ต้องตามต่อ แยกตามขั้นตอน — รับงาน · รอลงแผน · ยังไม่รับงาน · งานไม่เสร็จ · รอปิดงาน
   // ✅ ขั้นที่ 1 "รับงาน" — รับงานจากลูกค้า/LINE/ฝ่ายขาย เก็บเป็นงานรอลงแผน (ผู้ใช้เลือก 9 ต.ค. 2569: เมนูแรกของหมวดงาน)
   // ✅ (9 ต.ค. 2569 ผู้ใช้) ชื่อเมนู "งานใหม่" + ไอคอนเอกสารมีเครื่องหมายบวก (งานที่เพิ่งรับเข้ามา) — ชุดเดียวกับหัวหน้าเพจ
-  jobIntake: { title: "งานเข้า", sub: "รับงาน · คำขอลงงาน", href: "/jobs/intake", icon: AppIcon.Intake, badgeKey: "jobsInbox", also: ["/dispatch"] },
+  // 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ชื่อเมนูให้มันดูเข้าใจง่าย และสอดคล้อง") งานใหม่ = ก่อนลงตาราง · ติดตามงาน = หลังลงตาราง (รวมตรวจใบงานจากช่าง)
+  // 🔁 (24 ธ.ค. 2569 ผู้ใช้: "เมนูงานใหม่ ให้เป็นแจ้งงานใหม่")
+  jobIntake: { title: "แจ้งงานใหม่", sub: "รับงานและส่งลงตาราง", href: "/jobs/intake", icon: AppIcon.Intake, badgeKey: "jobsInbox", also: ["/dispatch"] },
+  // ✅ (24 ธ.ค. 2569 ผู้ใช้: "ให้แยกเป็นหน้าใบงานเลย ไม่ต้องรวมหน้าเดียว")
+  serviceReports: { title: "ตรวจใบงาน", sub: "Service Report ที่ช่างส่งมา: รอตรวจ ต้องติดตาม จบแล้ว", href: "/service-reports", icon: AppIcon.ServiceReport, badgeKey: "reportsToDo", newIn: "3.4" },
   // ✅ (10 ต.ค. 2569) เช็คอิน/เช็คเอาต์ของช่าง — รายการเข้า-ออกงาน · ชั่วโมงทำงาน · คำขอแก้เวลา
-  backlog: { title: "งานค้าง", sub: "งานค้าง · ยังไม่จบ · ยังไม่ลงเวลาออก · รอตรวจ", href: "/jobs/backlog", icon: AppIcon.Backlog, badgeKey: "backlog" },
   timeClock: { title: "ลงเวลาเข้า–ออกงาน", bar: "ลงเวลา", href: "/time-clock", sub: "บันทึกเข้างาน ออกงาน และสรุปผลวันนี้", icon: AppIcon.TimeClock },
   attendance: { title: "เวลาเข้า–ออกงาน", sub: "ดูเวลาเข้า–ออก สรุปงาน และเหตุผลที่ยังไม่จบ", href: "/attendance", icon: AppIcon.Attendance, badgeKey: "attendanceFixes" },
   jobWorkers: { title: "ผลงานรายบุคคล", short: "ผลงานรายคน", sub: "ยอดแยกรายคน · KPI ช่าง · รายเดือน/ปี", href: "/jobs/workers", icon: AppIcon.Contractor },
@@ -154,7 +157,7 @@ export { NAV_CATS } from "./navCats";
  */
 export const CATEGORY_PATHS = [
   ["/sales-docs", "sales"], ["/sales", "sales"], ["/finance", "sales"], ["/customers", "sales"], ["/customer-overview", "sales"], ["/website/leads", "sales"],
-  ["/event", "service"], ["/jobs", "service"], ["/operation", "service"], ["/time-clock", "service"], ["/attendance", "service"], ["/dispatch", "service"], ["/technician", "service"], ["/documents", "service"], ["/issued-documents", "service"],
+  ["/event", "service"], ["/jobs", "service"], ["/operation", "service"], ["/service-reports", "service"], ["/time-clock", "service"], ["/attendance", "service"], ["/dispatch", "service"], ["/technician", "service"], ["/documents", "service"], ["/issued-documents", "service"],
   ["/expenses", "expense"], ["/tax", "money"], ["/money-log", "money"], ["/purchase", "supply"], ["/stock", "stock"],
   ["/leave", "people"], ["/ot", "people"], ["/staff", "people"], ["/team-workload", "people"],
   ["/website", "website"], ["/contracts", "service"], ["/tasks", "home"], ["/dashboard", "home"],

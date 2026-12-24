@@ -443,6 +443,16 @@ const EventService = {
 
   /** ✅ (15 ต.ค. 2569) งานไม่ต้องเข้างาน → ส่งมอบแล้ว { date: "YYYY-MM-DD", note } */
   /** ✅ (15 ต.ค. 2569) รายการงานใหม่ทั้งหมด (ดูอย่างเดียว — ช่าง) */
+  /** ✅ (24 ธ.ค. 2569) Service Report ที่ช่างส่งเข้ามา (1 งาน = 1 รายการ) + ผลตรวจ/ผลออกงาน/สรุป AI ที่มีอยู่ */
+  async GetReportInbox() {
+    const res = await API.get("/events/report-inbox");
+    return res.data;
+  },
+  /** ตัดสินใบ: { state: "follow", reason, note, nextAt: "YYYY-MM-DD" } | { state: "done", note } */
+  async SetReportReview(id, body) {
+    const res = await API.put(`/events/${id}/report-review`, body);
+    return res.data;
+  },
   async GetIntakeList() {
     const res = await API.get("/events/intake-list");
     return res.data?.jobs || [];

@@ -7,7 +7,7 @@ import { excelDate, fileStamp, XL_DATE } from "@/shared/utils/excelDate";
 import { formatThai } from "@/shared/utils/thaiDate";
 
 /**
- * intakeExcelExport.js — ส่งออกรายการหน้า "งานเข้า · รับงาน" เป็น Excel (.xlsx)
+ * intakeExcelExport.js — ส่งออกรายการหน้า "งานใหม่ · ประวัติ" เป็น Excel (.xlsx)
  *
  * ✅ (24 ต.ค. 2569 ผู้ใช้: "ต้องการปุ่ม Excel หน้ารับงาน")
  *    1 แถว = 1 งานตามที่เห็นบนหน้าจอ (แท็บ + คำค้นที่เลือกอยู่) · หัวตาราง/สีชุดเดียวกับ Excel หน้าการดำเนินงาน
@@ -42,7 +42,7 @@ export async function exportIntakeToExcel({ rows, meta, sourceText, scheduleText
   const wb = new ExcelJS.Workbook();
   wb.creator = "TidTam";
   wb.created = new Date();
-  const ws = wb.addWorksheet("งานเข้า", { pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+  const ws = wb.addWorksheet("งานใหม่", { pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
 
   const cols = [
     { key: "stage", header: "ขั้นตอนตอนนี้", width: 18, group: "สถานะ", align: "center" },
@@ -75,7 +75,7 @@ export async function exportIntakeToExcel({ rows, meta, sourceText, scheduleText
 
   ws.mergeCells(1, 1, 1, lastCol);
   const t = ws.getCell(1, 1);
-  t.value = "งานเข้า · รับงาน";
+  t.value = "แจ้งงานใหม่ · ประวัติ";
   t.font = { name: "Tahoma", size: 16, bold: true, color: { argb: C.titleText } };
   ws.getRow(1).height = 26;
   ws.mergeCells(2, 1, 2, lastCol);
@@ -170,5 +170,5 @@ export async function exportIntakeToExcel({ rows, meta, sourceText, scheduleText
 
   const buf = await wb.xlsx.writeBuffer();
   saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
-    `งานเข้า-${meta.tabLabel}-${fileStamp()}.xlsx`);
+    `งานใหม่-${meta.tabLabel}-${fileStamp()}.xlsx`);
 }

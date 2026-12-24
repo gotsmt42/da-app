@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { checkOtLine, checkOtLines, expectedType, actualOf } from "./otCheck";
+import { checkOtLine, checkOtLines, expectedType, actualOf, actualByJob } from "./otCheck";
 
 // 5 ธ.ค. 2569 = เสาร์ + วันพ่อ · 6 = อาทิตย์ · 7 = จันทร์ (ชดเชย) · 17–18 = พฤ/ศุกร์ · 22 = อังคาร
 const PUBLIC = { "2026-12-05": "วันพ่อแห่งชาติ", "2026-12-07": "วันหยุดชดเชย" };
@@ -79,6 +79,19 @@ describe("เทียบบันทึกเข้างานจริง", (
     expect(actualOf(L(), att({}, { failed: ["e1"] }))).toBe(null);
     expect(codes(L({ date: "2026-12-24T12:00:00.000Z" }), { attendance: att({}) })).toEqual([]);
     expect(actualOf(L(), att({ "2026-12-17": [row({ eventId: "e9" })] })).found).toBe(false);
+  });
+  it("ทำต่อหลังเที่ยงคืน = ใช้บันทึกของคืนก่อน", () => {
+    const l = L({ date: "2026-12-18T12:00:00.000Z", start: "00:00", end: "05:00", hours: 5 });
+    const night = (o) => att({ "2026-12-17": [row({ at: "2026-12-17T16:03:00Z", ...o })] });
+    expect(codes(l, { attendance: night({ outAt: null }) })).toEqual([]);
+    expect(codes(l, { attendance: night({ outAt: "2026-12-17T22:00:00Z" }) })).toEqual([]); // ออก 05:00
+    expect(codes(l, { attendance: night({ outAt: "2026-12-17T16:40:00Z" }) })).toEqual(["noAttendance"]); // ออกก่อนเที่ยงคืนแล้ว
+    expect(codes(L({ date: "2026-12-18T12:00:00.000Z" }), { attendance: night({ outAt: null }) })).toEqual(["noAttendance"]); // OT เย็นไม่ใช้ของเมื่อวาน
+  });
+  it("หลายงานในรายการเดียว = เวลาเข้า–ออกของแต่ละงาน", () => {
+    const l = L({ jobs: [{ eventId: "e1", jobTitle: "PM · A · X" }, { eventId: "e2", jobTitle: "PM · A · Y" }] });
+    const r = actualByJob(l, att({ "2026-12-17": [row()] }));
+    expect(r.map((x) => [x.job.eventId, x.act.found])).toEqual([["e1", true], ["e2", false]]);
   });
   it("ไม่ได้ผูกงาน", () => expect(codes(L({ jobs: [] }), { attendance: att({}) })).toEqual(["job"]));
 });
