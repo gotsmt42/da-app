@@ -132,7 +132,7 @@ export default function JobCalendarPicker({
   includeResponsible = true,
   /* ── mode "day" (OT) ──
      visitOf(job, วัน) → { inAt, outAt } บันทึกเข้างานจริงของวันนั้น · dayTag(วัน) → ป้ายชนิดวัน · dayExtra(วัน, งานที่เลือก) → ส่วนเวลา OT ของวันนั้น · daySummary(วัน) → ข้อความสรุปในแถบล่าง */
-  visitOf = null, dayTag = null, dayExtra = null, daySummary = null,
+  visitOf = null, dayTag = null, dayExtra = null, daySummary = null, emptyAction = null,
 }) {
   const OT_ACCENT = accent;
   const OT_DARK = accentDark;
@@ -494,6 +494,7 @@ export default function JobCalendarPicker({
             <EventBusyRounded sx={{ fontSize: 36, color: C.lineStrong }} />
             <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_SUB }}>{needle ? "ไม่พบงานที่ค้นหา" : "วันนี้ไม่มีงานของคุณ"}</Typography>
             <Typography sx={{ fontSize: FS.sm, color: C.faint }}>เลือกวันที่มีจุดในปฏิทิน หรือพิมพ์ชื่อโครงการเพื่อค้นหา</Typography>
+            {!needle && emptyAction?.(day)}
           </Stack>
         ) : dayMode ? (
           <Stack spacing={0.75}>

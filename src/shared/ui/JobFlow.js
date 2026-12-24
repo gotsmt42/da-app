@@ -105,7 +105,7 @@ export function JobFlowFlags({ event, hideReport = false }) {
   if (fu) items.push({ k: "f", color: AMBER, icon: <ReportProblemRounded />, text: `แจ้งงานไม่เสร็จ${fu.reason ? ` — ${fu.reason}` : ""}`, fix: "แอดมินลงวันนัดใหม่ แล้วกด “จัดการแล้ว” ในการ์ดงาน" });
   // ผลตรวจจากหน้าตรวจใบงาน — ช่างเห็นว่าต้องทำอะไรต่อ (เช่น ให้ส่งใบใหม่)
   const rep = hideReport || !event.reportReview ? null : reportStateOf([event]);
-  if (rep?.state === "follow") items.push({ k: "r", color: C.blue, icon: <AssignmentLateRounded />, text: `ใบงาน: ${reportStatusOf(rep).label}${rep.review.note ? ` — ${rep.review.note}` : ""}`, fix: "ส่งใบงานใหม่ หรือแอดมินเปลี่ยนสถานะที่หน้าติดตามงาน" });
+  if (rep?.state === "follow") items.push({ k: "r", color: C.blue, icon: <AssignmentLateRounded />, text: `ใบงาน: ${reportStatusOf(rep).reason}${rep.review.note ? ` — ${rep.review.note}` : ""}`, fix: "ส่งใบงานใหม่ หรือแอดมินเปลี่ยนสถานะที่หน้าติดตามงาน" });
   if (event.infoPending) items.push({ k: "i", color: AMBER, icon: <HourglassTopRounded />, text: `รอข้อมูลเพิ่ม${event.infoPendingNote ? `: ${event.infoPendingNote}` : ""}`, fix: "ได้ข้อมูลแล้ว: แก้ไขข้อมูลงาน › เอาติ๊ก “ยังรอข้อมูล” ออก" });
   if (event.ackDeclined?.userId) items.push({ k: "x", color: RED, icon: <ReportProblemRounded />, text: `${event.ackDeclined.name || "ช่าง"} ปฏิเสธงาน`, fix: "มอบหมายผู้รับผิดชอบ/หัวหน้าทีมคนใหม่ในการ์ดงาน" });
   else if (ackTracked(event) && !event.unscheduled && event.approvalStatus !== "pending" && !acksOf(event).length && moment(event.start).isAfter(moment().subtract(1, "day")))

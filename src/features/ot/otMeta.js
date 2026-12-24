@@ -3,6 +3,7 @@
  * ⚠️ ค่าดิบ (type/status) ต้องตรงกับ da-app-server/src/models/OtRequest.js
  * ⚠️ ชั่วโมง/เงินที่คำนวณในหน้าจอเป็นพรีวิวเท่านั้น — server คำนวณใหม่ทุกครั้ง (routes/ot.js)
  */
+import { typeAt } from "./utils/otSplit";
 import { C } from "@/shared/theme";
 import moment from "moment";
 
@@ -114,7 +115,7 @@ export const guessType = (date, start, cfg) => {
   const holiday = Boolean(cfg?.holidays?.[date]) || restDaysOf(cfg).includes(moment(date).day());
   if (!holiday) return "workdayOT";
   const a = toMin(start);
-  return a !== null && a >= 17 * 60 + 30 ? "holidayOT" : "holidayWork"; // 🔁 (27 ต.ค. 2569) เลิกงาน 17:30
+  return a === null ? "holidayWork" : typeAt(true, a); // 08:30–17:30 = ทำงานวันหยุด · นอกช่วงนั้น = OT วันหยุด (24 ธ.ค. 2569)
 };
 
 /** ชื่อวันหยุด (ถ้ามี) — "วันหยุด: วันจักรี" / "วันหยุดประจำสัปดาห์" */
@@ -148,5 +149,9 @@ export const lineJobs = (l) => {
   if (Array.isArray(l?.jobs) && l.jobs.length) return sortByType(l.jobs.filter((j) => j?.jobTitle || j?.eventId), (j) => String(j.jobTitle || "").split(" · ")[0]);
   return l?.jobTitle || l?.eventId ? [{ eventId: l.eventId || "", jobTitle: l.jobTitle || "" }] : [];
 };
-/** ชื่องานของบรรทัด (หลายงานคั่นด้วย " + ") */
-export const lineJobText = (l) => lineJobs(l).map((j) => j.jobTitle).filter(Boolean).join(" + ");
+/** รายการที่ระบุเอง (ไม่อิงงานในตาราง) — บอกงานที่ทำไว้ในช่อง task */
+export const isManualLine = (l) => !lineJobs(l).length && Boolean(String(l?.task || "").trim());
+/** ชื่องานของบรรทัด (หลายงานคั่นด้วย " + ") · ระบุเอง = งานที่ทำ */
+export const lineJobText = (l) => (isManualLine(l) ? String(l.task).trim() : lineJobs(l).map((j) => j.jobTitle).filter(Boolean).join(" + "));
+/** ชื่องานทุกงานของบรรทัด ใช้รวมเป็นรายการ (ใบ/รายงาน/Excel) */
+export const lineJobTitles = (l) => (isManualLine(l) ? [String(l.task).trim()] : lineJobs(l).map((j) => j.jobTitle).filter(Boolean));

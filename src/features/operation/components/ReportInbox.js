@@ -6,7 +6,7 @@
  *    และแก้ไขสถานะได้ เช่นงานนี้ยังต้องติดตามต่อ หรือไม่ต้อง เสร็จสิ้นแล้ว … ให้ทำงานง่าย และมืออาชีพ")
  *   • 1 แถว = 1 งาน (งานหลายวันรวมกัน): ใบ · สิ่งที่ช่างบอกตอนออกงาน · สถานะที่เกี่ยวข้อง (งาน ใบเสนอราคา วันนัด) · ปุ่มตัดสิน
  * 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ส่วนนี้ให้ทำเป็นแบบ Select เลือก และให้ละเอียดกว่านี้ ให้สอดคล้องและสมบูรณ์")
- *   • สถานะ = ป้ายกดเลือก (StatusSelect ตัวเดียวกับหน้าติดตามงาน): รอตรวจ · เรื่องที่ต้องติดตาม 7 แบบ · จบแล้ว / จบแล้วและปิดงาน
+ *   • สถานะ = ป้ายกดเลือก (StatusSelect ตัวเดียวกับหน้าติดตามงาน): รอตรวจ · ต้องติดตาม · จบแล้ว (เรื่อง/วันนัด/ปิดงานด้วยไหม เลือกในหน้าต่างถัดไป)
  *   • ระบบแนะนำจากข้อมูลที่มีอยู่แล้ว (shared/utils/reportInbox.js) กดคำแนะนำ = เลือกให้ทันที — คนกดยืนยันเสมอ
  *   • มีใบใหม่หลังตัดสิน = กลับมา "รอตรวจ" เอง · ปิดงานแล้ว = "เสร็จสิ้น" เอง
  *   • เปิดงาน/ใบเสนอราคา/ไฟล์ = ทับหน้านี้ ไม่พาออก
@@ -76,23 +76,23 @@ export function useReportInbox() {
  * ช่องสถานะ: ป้ายกดเลือก + วันนัด (กดแก้ได้) + คำแนะนำ (กด = เลือกให้)
  * @param onDecide (row, { mode: "follow"|"done"|"new", reason, close, hint }) => void
  */
-function StatusCell({ row, onDecide, canClose }) {
+function StatusCell({ row, onDecide }) {
   const { hint, progress, dueAt, late, state } = row;
   const cur = reportStatusOf(row);
-  const tag = (v) => (hint && (hint.state === "done" ? "done" : hint.reason) === v ? "แนะนำ" : undefined);
+  // 3 สถานะพอ — เรื่องที่ติดตาม/ปิดงานด้วยไหม เลือกในหน้าต่างถัดไป (เดิมเมนู 10 ข้อ 3 หมวด)
   const options = [
     ...(row.closed && !row.review ? [] : [{ value: "new", label: "รอตรวจ", color: C.amber }]),
-    ...REPORT_REASONS.map((x) => ({ value: x.key, label: x.label, color: C.blue, group: "ต้องติดตามต่อ", tag: tag(x.key) })),
-    { value: "done", label: "จบแล้ว ไม่ต้องติดตาม", color: C.green, group: "จบแล้ว", tag: tag("done") },
-    ...(canClose && !row.closed ? [{ value: "close", label: "จบแล้ว และปิดงาน", color: C.green, group: "จบแล้ว" }] : []),
+    { value: "follow", label: "ต้องติดตามต่อ", color: C.blue },
+    { value: "done", label: "จบแล้ว", color: C.green },
   ];
-  const pick = (v) => onDecide(row, v === "new" ? { mode: "new" } : v === "done" || v === "close" ? { mode: "done", close: v === "close" } : { mode: "follow", reason: v });
+  const pick = (v) => onDecide(row, v === "follow" ? { mode: "follow", reason: hint?.state === "follow" ? hint.reason : "" } : { mode: v });
   const over = late > 0;
   const link = { justifyContent: "flex-start", textAlign: "left", fontFamily: "inherit", fontSize: FS.sm, lineHeight: 1.5, borderRadius: 1, "&:hover": { textDecoration: "underline" } };
   return (
     <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0, display: "flex", flexDirection: { xs: "row", md: "column" }, flexWrap: { xs: "wrap", md: "nowrap" }, alignItems: { xs: "center", md: "flex-start" }, columnGap: 1.5, rowGap: 0.6 }}>
       {row.canDecide ? <StatusSelect value={cur.value} label={cur.label} color={cur.color} options={options} onChange={pick} ariaLabel={`สถานะใบ: ${cur.label} กดเพื่อเปลี่ยน`} />
         : <Dot color={cur.color}>{cur.label}</Dot>}
+      {state === "follow" && <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.text }}>{cur.reason}</Typography>}
       {state === "follow" && dueAt && (
         <ButtonBase disabled={!row.canDecide} onClick={() => onDecide(row, { mode: "follow", reason: row.review.reason })} title="แก้วันนัดหรือรายละเอียด" sx={{ ...link, color: over ? C.red : C.text, fontWeight: over || late === 0 ? FW.semi : FW.regular }}>
           {late === 0 ? "ถึงกำหนดติดตามวันนี้" : over ? `เลยกำหนดติดตาม ${late} วัน` : `ติดตาม ${day(dueAt)}`}
@@ -134,21 +134,32 @@ function PhoneAction({ row, onOpen }) {
   );
 }
 
-/** ปุ่มตัดสินท้ายแผ่นรายละเอียด — 2 ทางเลือกเห็นชัด · ปุ่มทึบ = ทางที่ระบบแนะนำ (ไม่มีคำแนะนำ = ไม่เน้นปุ่มไหน) */
+/**
+ * ปุ่มตัดสินท้ายแผ่นรายละเอียด — ปุ่มบอกเรื่องที่จะเกิดขึ้นเลย ("ติดตาม: เสนอราคา" · "จบแล้ว") ปุ่มทึบ = ทางที่ระบบแนะนำ
+ * 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ปุ่ม และการจัดวางข้างในด้วย ดูยาก สับสน งงๆ") จอคอม: คำถามซ้าย ปุ่มขนาดปกติขวา (เดิม 2 แท่งเต็มหน้าต่าง)
+ */
 function DecideBar({ row, onDecide }) {
-  const { state, hint } = row;
-  if (!row.canDecide) return <Dot color={reportStatusOf(row).color}>{reportStatusOf(row).label}</Dot>;
+  const { state, hint, closed } = row;
+  const cur = reportStatusOf(row);
+  if (!row.canDecide) return <Dot color={cur.color}>{[cur.label, cur.reason].filter(Boolean).join(": ")}</Dot>;
   const best = hint?.state || (state === "follow" ? "done" : "");
-  const big = { height: 46, flex: 1, minWidth: 0, borderRadius: 2.5, fontSize: FS.md };
-  const follow = state === "follow" ? { mode: "follow", reason: row.review.reason } : { mode: "follow", reason: hint?.state === "follow" ? hint.reason : "" };
+  const btn = { height: 44, flex: { xs: 1, sm: "none" }, minWidth: { xs: 0, sm: 120 }, px: 2.25, borderRadius: 2.5, fontSize: FS.md };
+  const toFollow = hint?.state === "follow";
+  const ask = state === "follow" ? "เรื่องที่ติดตามจบหรือยัง?" : state === "done" ? (closed ? "งานปิดแล้ว" : "ตรวจแล้ว: จบแล้ว") : "งานนี้ต้องทำอะไรต่อไหม?";
+  const why = hint ? `ระบบแนะนำให้${toFollow ? "ติดตามต่อ" : "จบ"} เพราะ${hint.why}` : state === "follow" ? [cur.reason, dueText(row)].filter(Boolean).join(" · ") : "";
   return (
-    <Box sx={{ width: "100%" }}>
-      {hint && <Typography sx={{ mb: 1, fontSize: FS.sm, color: MUTED }}>แนะนำ: <Box component="span" sx={{ fontWeight: FW.semi, color: C.text }}>{hint.state === "done" ? "จบแล้ว" : reasonOf(hint.reason).label}</Box> · {hint.why}</Typography>}
-      <Stack direction="row" gap={1}>
-        <Button onClick={() => onDecide(row, follow)} sx={{ ...(best === "follow" ? MAIN : GHOST), ...big }}>{state === "follow" ? "เปลี่ยนเรื่อง/วันนัด" : "ต้องติดตามต่อ"}</Button>
-        {state !== "done" && <Button onClick={() => onDecide(row, { mode: "done" })} sx={{ ...(best === "done" ? MAIN : GHOST), ...big }}>จบแล้ว</Button>}
+    <Stack direction={{ xs: "column", sm: "row" }} alignItems={{ sm: "center" }} gap={{ xs: 1, sm: 2 }} sx={{ width: "100%" }}>
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{ask}</Typography>
+        {why && <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{why}</Typography>}
+      </Box>
+      <Stack direction="row" gap={1} sx={{ flexShrink: 0 }}>
+        {state !== "done" && <Button onClick={() => onDecide(row, { mode: "done" })} sx={{ ...(best === "done" ? MAIN : GHOST), ...btn, order: best === "done" ? 2 : 1 }}>จบแล้ว</Button>}
+        <Button onClick={() => onDecide(row, { mode: "follow", reason: state === "follow" ? row.review.reason : toFollow ? hint.reason : "" })} sx={{ ...(best === "follow" ? MAIN : GHOST), ...btn, order: best === "done" ? 1 : 2 }}>
+          {state === "follow" ? "เลื่อน/เปลี่ยนเรื่อง" : "ติดตามต่อ"}
+        </Button>
       </Stack>
-    </Box>
+    </Stack>
   );
 }
 
@@ -175,7 +186,7 @@ const jobState = (row) => {
 
 const HEAD = ["งาน", "ช่างแจ้งมา", "สถานะงาน", "ผลตรวจใบงาน"];
 
-function Row({ row, onOpen, onFiles, onDecide, onAi, canClose, phone }) {
+function Row({ row, onOpen, onFiles, onDecide, onAi, phone }) {
   const { job: j, files, checkout } = row;
   const said = saidOf(row);
   const js = jobState(row);
@@ -206,7 +217,7 @@ function Row({ row, onOpen, onFiles, onDecide, onAi, canClose, phone }) {
           {row.next && !row.progress?.at && row.state !== "plan" && <Dot color={C.blue} strong={false}>เข้าครั้งต่อไป {day(row.next.start)}</Dot>}
         </InfoLine>
       )}
-      action={phone ? <PhoneAction row={row} onOpen={onOpen} /> : <StatusCell row={row} onDecide={onDecide} canClose={canClose} />} />
+      action={phone ? <PhoneAction row={row} onOpen={onOpen} /> : <StatusCell row={row} onDecide={onDecide} />} />
   );
 }
 
@@ -218,94 +229,122 @@ const Block = ({ title, right, children }) => (
     {children}
   </Box>
 );
-const Pair = ({ label, children }) => (children ? (
-  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "92px minmax(0, 1fr)", sm: "120px minmax(0, 1fr)" }, gap: 1, py: 0.5 }}>
-    <Typography sx={{ fontSize: FS.base, color: MUTED }}>{label}</Typography>
-    <Typography component="div" sx={{ fontSize: FS.base, color: C.text, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{children}</Typography>
-  </Box>
-) : null);
-const LinkRow = ({ label, status, color, onClick }) => {
+/** ข้อมูล 1 บรรทัด: ชื่อ · ค่า — onClick = เปิดดู/แก้ที่ต้นทาง (มีลูกศร) · ไม่มีค่า = ไม่แสดง */
+const Info = ({ label, children, dot, onClick }) => {
+  if (!children) return null;
   const inner = (
     <>
-      <Typography sx={{ width: { xs: 84, sm: 112 }, flexShrink: 0, fontSize: FS.base, color: MUTED }}>{label}</Typography>
-      <Box sx={{ flex: 1, minWidth: 0 }}><Dot color={color}>{status}</Dot></Box>
-      {onClick && <ChevronRightRounded sx={{ fontSize: 20, color: C.faint }} />}
+      <Typography sx={{ width: 82, flexShrink: 0, fontSize: FS.sm, lineHeight: "22px", color: MUTED }}>{label}</Typography>
+      <Typography component="div" sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, lineHeight: "22px", color: onClick ? INK : C.text, fontWeight: onClick ? FW.medium : FW.regular, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>
+        {dot && <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, mr: 0.75, mb: "1px", borderRadius: "50%", bgcolor: dot }} />}{children}
+      </Typography>
+      {onClick && <ChevronRightRounded sx={{ mt: "2px", fontSize: 18, color: C.faint, flexShrink: 0 }} />}
     </>
   );
-  const sx = { display: "flex", width: "100%", alignItems: "center", gap: 1, minHeight: 42, textAlign: "left", fontFamily: "inherit", "& + &": { borderTop: `1px solid ${LINE}` } };
-  return onClick ? <ButtonBase onClick={onClick} sx={sx}>{inner}</ButtonBase> : <Box sx={sx}>{inner}</Box>;
+  const sx = { display: "flex", width: "100%", alignItems: "flex-start", gap: 1, py: 0.5, textAlign: "left", fontFamily: "inherit", borderRadius: 1 };
+  return onClick ? <ButtonBase onClick={onClick} sx={{ ...sx, "&:hover": { bgcolor: SURFACE } }}>{inner}</ButtonBase> : <Box sx={sx}>{inner}</Box>;
 };
 
+/** เรื่องในใบ 1 เรื่อง: อะไร · ที่ไหน/เป็นอะไร · ต้องทำอะไร */
+const IssueRow = ({ x }) => (
+  <Stack direction="row" spacing={1.5} alignItems="flex-start" sx={{ py: 0.9, "& + &": { borderTop: `1px solid ${LINE}` } }}>
+    <Box sx={{ flex: 1, minWidth: 0 }}>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.medium, color: INK, overflowWrap: "anywhere" }}>{[x.part, x.qty].filter(Boolean).join(" · ") || x.problem}</Typography>
+      <Typography sx={{ fontSize: FS.sm, color: MUTED, overflowWrap: "anywhere" }}>{[x.part ? x.problem : "", x.location].filter(Boolean).join(" · ")}</Typography>
+    </Box>
+    <Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, lineHeight: "22px", color: x.status === "fixed" ? C.greenDark : x.status === "unknown" ? MUTED : C.orange }}>{ISSUE_STATUS[x.status]}</Typography>
+  </Stack>
+);
+
+/**
+ * แผ่นรายละเอียด
+ * 🔁 (24 ธ.ค. 2569 ผู้ใช้: "การจัดวางข้างในด้วย ดูยาก สับสน งงๆ") จอคอม 2 ช่อง — ซ้าย: สรุป → เรื่องที่ต้องทำต่อ → ไฟล์ · ขวา: ข้อมูลงาน
+ *    รวม "ช่างบันทึกตอนออกงาน" กับ "AI สรุปจากใบ" เป็นสรุปเดียว (เดิม 2 กล่องพูดเรื่องเดียวกัน) · เรื่องที่แก้แล้วพับไว้
+ */
 function Detail({ row, aiEnabled, onFiles, onJob, onQuote, onAi, onReset }) {
-  const { checkout: k, ai, files, review } = row;
+  const { checkout: k, ai, files, review, job: j } = row;
+  const [showFixed, setShowFixed] = useState(false);
   const js = jobState(row);
   const known = new Set(ai?.fileUrls || []);
   const unread = ai ? files.filter((f) => !known.has(f.fileUrl)).length : 0;
+  const issues = ai?.issues || [];
+  const todo = issues.filter((x) => x.status !== "fixed");
+  const fixed = issues.filter((x) => x.status === "fixed");
+  const said = [k?.summary, k?.issues && `เหตุผล: ${k.issues}`, k?.solution && `แนวทางแก้ไข: ${k.solution}`, k?.partsNeeded && `อะไหล่ที่ต้องใช้: ${k.partsNeeded}`].filter(Boolean);
+  const canAi = Boolean(ai) || (aiEnabled && row.canDecide);
+  const text = { fontSize: FS.base, color: C.text, lineHeight: 1.65, whiteSpace: "pre-line", overflowWrap: "anywhere" };
+  const aiBtn = canAi && <Button size="small" onClick={onAi} startIcon={<AutoAwesomeRounded sx={{ fontSize: 17 }} />} sx={{ textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, whiteSpace: "nowrap" }}>{ai ? "ดูสรุปเต็ม" : "ให้ AI อ่านใบ"}</Button>;
+  const col = { display: "grid", gap: 1.25, alignContent: "start", minWidth: 0 };
   return (
-    <Stack spacing={1.25} sx={{ p: { xs: 1.25, sm: 2 } }}>
-      {review && (
-        <Block title={row.fresh ? "ผลตรวจครั้งก่อน (มีใบใหม่เข้ามาหลังจากนี้)" : "ผลตรวจ"} right={onReset && !row.fresh ? <Button size="small" onClick={onReset} sx={{ textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, color: C.sub }}>กลับเป็นรอตรวจ</Button> : null}>
-          <Pair label="สถานะ">{review.state === "follow" ? `ต้องติดตาม: ${reasonOf(review.reason).label}` : "จบแล้ว ไม่ต้องติดตาม"}</Pair>
-          <Pair label="นัดติดตาม">{review.state === "follow" ? day(review.nextAt, "D MMM YYYY") : ""}</Pair>
-          <Pair label="รายละเอียด">{review.note}</Pair>
-          <Pair label="ตรวจโดย">{[review.by, day(review.at, "D MMM YY · HH:mm")].filter(Boolean).join(" · ")}</Pair>
-        </Block>
-      )}
-      <Block title={`ใบงาน (Service Report) ${files.length} ไฟล์`} right={<Typography sx={{ fontSize: FS.sm, color: MUTED }}>{kindsText(files)}</Typography>}>
-        {/* ไม่กี่ไฟล์ = แถวเต็ม อ่านชื่อได้ครบ กดง่าย · หลายไฟล์ (รูปเยอะ) = ตารางรูปย่อ */}
-        {files.length <= 4 ? files.map((f) => (
-          <ButtonBase key={f.fileUrl} onClick={() => onFiles(f)} title={f.fileName} sx={{ width: "100%", justifyContent: "flex-start", gap: 1.25, py: 0.75, textAlign: "left", fontFamily: "inherit", "& + &": { borderTop: `1px solid ${LINE}` } }}>
-            <Thumb file={f} size={52} />
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.text, overflowWrap: "anywhere", ...CLAMP(2) }}>{f.fileName || kindOf(f)}</Typography>
-              <Typography sx={{ fontSize: FS.sm, color: MUTED }}>ส่งเมื่อ {day(f.uploadedAt, "D MMM · HH:mm")}</Typography>
+    <Box sx={{ ...col, p: { xs: 1.25, sm: 2 }, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) 270px" } }}>
+      <Box sx={col}>
+        <Block title="สรุป" right={aiBtn}>
+          {k && (
+            <Box sx={{ mb: ai ? 1 : 0 }}>
+              <Stack direction="row" alignItems="center" gap={1} sx={{ mb: said.length ? 0.5 : 0 }}>
+                <Typography sx={{ fontSize: FS.sm, color: MUTED }}>ช่างแจ้งว่า</Typography><ResultChip result={k.result} />
+              </Stack>
+              {said.map((t) => <Typography key={t} sx={text}>{t}</Typography>)}
             </Box>
-            <ChevronRightRounded sx={{ fontSize: 20, color: C.faint }} />
-          </ButtonBase>
-        )) : (
-          <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: 1 }}>
-            {files.map((f) => <ButtonBase key={f.fileUrl} onClick={() => onFiles(f)} title={f.fileName} aria-label={f.fileName || kindOf(f)} sx={{ borderRadius: 2 }}><Thumb file={f} size={84} /></ButtonBase>)}
-          </Box>
+          )}
+          {ai && (
+            <Box sx={k ? { pt: 1, borderTop: `1px solid ${LINE}` } : {}}>
+              <Typography sx={{ mb: 0.25, fontSize: FS.sm, color: MUTED }}>AI อ่านจากใบ</Typography>
+              <Typography sx={text}>{ai.summary || "-"}</Typography>
+              {unread > 0 && <Typography sx={{ mt: 0.5, fontSize: FS.sm, color: C.orange }}>มีไฟล์ใหม่ {unread} ไฟล์ที่ AI ยังไม่ได้อ่าน</Typography>}
+            </Box>
+          )}
+          {!k && !ai && <Typography sx={{ ...text, color: MUTED }}>ช่างไม่ได้บันทึกตอนออกงาน — เปิดไฟล์ใบงานด้านล่างเพื่อดูรายละเอียด</Typography>}
+        </Block>
+        {issues.length > 0 && (
+          <Block title={todo.length ? `เรื่องที่ต้องทำต่อ (${todo.length})` : "ไม่มีเรื่องค้างในใบ"}>
+            {todo.map((x, i) => <IssueRow key={i} x={x} />)}
+            {fixed.length > 0 && (
+              <Box sx={todo.length ? { borderTop: `1px solid ${LINE}` } : {}}>
+                <ButtonBase onClick={() => setShowFixed((v) => !v)} aria-expanded={showFixed} sx={{ minHeight: 36, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.greenDark }}>แก้แล้ว {fixed.length} เรื่อง · {showFixed ? "ซ่อน" : "ดู"}</ButtonBase>
+                {showFixed && fixed.map((x, i) => <IssueRow key={i} x={x} />)}
+              </Box>
+            )}
+          </Block>
         )}
-      </Block>
-      {k && (
-        <Block title="ช่างบันทึกตอนออกงาน" right={<ResultChip result={k.result} />}>
-            <Pair label="สรุปงาน">{k.summary}</Pair>
-            <Pair label="เหตุผล">{k.issues}</Pair>
-            <Pair label="แนวทางแก้ไข">{k.solution}</Pair>
-            <Pair label="อะไหล่ที่ต้องใช้">{k.partsNeeded}</Pair>
-            <Pair label="โดย">{[k.by, day(k.at, "D MMM YY · HH:mm")].filter(Boolean).join(" · ")}</Pair>
+        <Block title={`ไฟล์ใบงาน (${files.length})`} right={<Typography sx={{ fontSize: FS.sm, color: MUTED }}>{kindsText(files)}</Typography>}>
+          {/* ไม่กี่ไฟล์ = แถวเต็ม อ่านชื่อได้ครบ กดง่าย · หลายไฟล์ (รูปเยอะ) = ตารางรูปย่อ */}
+          {files.length <= 3 ? files.map((f) => (
+            <ButtonBase key={f.fileUrl} onClick={() => onFiles(f)} title={f.fileName} sx={{ width: "100%", justifyContent: "flex-start", gap: 1.25, py: 0.75, textAlign: "left", fontFamily: "inherit", "& + &": { borderTop: `1px solid ${LINE}` } }}>
+              <Thumb file={f} size={52} />
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.text, overflowWrap: "anywhere", ...CLAMP(2) }}>{f.fileName || kindOf(f)}</Typography>
+                <Typography sx={{ fontSize: FS.sm, color: MUTED }}>ส่งเมื่อ {day(f.uploadedAt, "D MMM · HH:mm")}</Typography>
+              </Box>
+              <ChevronRightRounded sx={{ fontSize: 20, color: C.faint }} />
+            </ButtonBase>
+          )) : (
+            <Box sx={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(84px, 1fr))", gap: 1, justifyItems: "start" }}>
+              {files.map((f) => <ButtonBase key={f.fileUrl} onClick={() => onFiles(f)} title={f.fileName} aria-label={f.fileName || kindOf(f)} sx={{ borderRadius: 2 }}><Thumb file={f} size={84} /></ButtonBase>)}
+            </Box>
+          )}
         </Block>
-      )}
-      {(ai || (aiEnabled && row.canDecide)) && (
-        <Block title="AI สรุปจากใบ" right={<Button size="small" onClick={onAi} startIcon={<AutoAwesomeRounded sx={{ fontSize: 17 }} />} sx={{ textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi }}>{ai ? "ดูสรุปเต็ม" : "ให้ AI อ่านใบ"}</Button>}>
-          {ai ? (
-            <>
-              <Typography sx={{ fontSize: FS.base, color: C.text }}>{ai.summary || "-"}</Typography>
-              {unread > 0 && <Typography sx={{ mt: 0.5, fontSize: FS.sm, color: C.amberDark }}>มีไฟล์ใหม่ {unread} ไฟล์ที่ AI ยังไม่ได้อ่าน</Typography>}
-              {ai.issues.length > 0 && (
-                <Box sx={{ mt: 1, border: `1px solid ${LINE}`, borderRadius: 2, overflow: "hidden" }}>
-                  {ai.issues.map((x, i) => (
-                    <Stack key={i} direction="row" spacing={1.5} alignItems="flex-start" sx={{ px: 1.5, py: 1, borderTop: i ? `1px solid ${LINE}` : 0 }}>
-                      <Box sx={{ flex: 1, minWidth: 0 }}>
-                        <Typography sx={{ fontSize: FS.base, color: C.text }}>{[x.part, x.qty].filter(Boolean).join(" · ") || x.problem}</Typography>
-                        <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{[x.location, x.part ? x.problem : ""].filter(Boolean).join(" · ")}</Typography>
-                      </Box>
-                      <Typography sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: x.status === "fixed" ? C.greenDark : x.status === "unknown" ? MUTED : C.amberDark }}>{ISSUE_STATUS[x.status]}</Typography>
-                    </Stack>
-                  ))}
-                </Box>
-              )}
-            </>
-          ) : <Typography sx={{ fontSize: FS.base, color: MUTED }}>อ่านแล้วจะบอกว่ามีเรื่องค้างหรือต้องเสนอราคาไหม</Typography>}
+      </Box>
+      <Box sx={col}>
+        {review && (
+          <Block title={row.fresh ? "ผลตรวจครั้งก่อน" : "ผลตรวจ"} right={onReset && !row.fresh ? <Button size="small" onClick={onReset} sx={{ textTransform: "none", fontSize: FS.sm, fontWeight: FW.semi, color: C.sub }}>ตรวจใหม่</Button> : null}>
+            {row.fresh && <Typography sx={{ mb: 0.5, fontSize: FS.sm, color: C.orange }}>ช่างส่งใบใหม่หลังจากนี้</Typography>}
+            <Info label="สถานะ">{review.state === "follow" ? `ต้องติดตาม: ${reasonOf(review.reason).label}` : "จบแล้ว"}</Info>
+            <Info label="นัดติดตาม">{review.state === "follow" ? day(review.nextAt, "D MMM YYYY") : ""}</Info>
+            <Info label="รายละเอียด">{review.note}</Info>
+            <Info label="ตรวจโดย">{[review.by, day(review.at, "D MMM YY · HH:mm")].filter(Boolean).join(" · ")}</Info>
+          </Block>
+        )}
+        <Block title="ข้อมูลงาน">
+          <Info label="สถานะงาน" onClick={onJob} dot={js.color}>{js.text}</Info>
+          <Info label="ใบเสนอราคา" onClick={onQuote} dot={row.quote?.color}>{row.quote ? [row.quote.label, row.quote.no].filter(Boolean).join(" · ") : "ยังไม่มี"}</Info>
+          <Info label="นัดเข้าต่อ" onClick={onJob}>{row.next ? day(row.next.start) : "ยังไม่ได้นัด"}</Info>
+          <Info label="เข้างาน">{day(j.start)}</Info>
+          <Info label="ช่าง">{k?.by || j.team}</Info>
+          <Info label="ผู้รับผิดชอบ">{j.responsiblePerson || "ยังไม่มอบหมาย"}</Info>
         </Block>
-      )}
-      <Block title="สถานะที่เกี่ยวข้อง">
-        <LinkRow label="งาน" status={js.text} color={js.color} onClick={onJob} />
-        <LinkRow label="ใบเสนอราคา" status={row.quote ? [row.quote.label, row.quote.no].filter(Boolean).join(" · ") : "ยังไม่มี"} color={row.quote?.color || C.lineStrong} onClick={onQuote} />
-        <LinkRow label="นัดเข้าต่อ" status={row.next ? day(row.next.start) : "ยังไม่ได้นัด"} color={row.next ? C.green : C.lineStrong} onClick={onJob} />
-      </Block>
-    </Stack>
+      </Box>
+    </Box>
   );
 }
 
@@ -361,13 +400,13 @@ function DecideDialog({ row, mode, reason: picked = "", close: wantClose = false
             <Box>
               {picked ? (
                 <TextField select size="small" fullWidth label="ติดตามเรื่องอะไร" value={reason} onChange={(e) => pick(e.target.value)} InputLabelProps={{ shrink: true }}>
-                  {REPORT_REASONS.map((x) => <MenuItem key={x.key} value={x.key}>{x.label}</MenuItem>)}
+                  {REPORT_REASONS.filter((x) => !x.old || x.key === reason).map((x) => <MenuItem key={x.key} value={x.key}>{x.label}</MenuItem>)}
                 </TextField>
               ) : (
                 <>
                   <Typography sx={{ mb: 0.75, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>ติดตามเรื่องอะไร</Typography>
                   <Box role="radiogroup" aria-label="ติดตามเรื่องอะไร" sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75 }}>
-                    {REPORT_REASONS.map((x) => (
+                    {REPORT_REASONS.filter((x) => !x.old).map((x) => (
                       <ButtonBase key={x.key} role="radio" aria-checked={reason === x.key} onClick={() => pick(x.key)} sx={{ minHeight: 42, px: 1.25, justifyContent: "flex-start", textAlign: "left", borderRadius: 2.5, fontFamily: "inherit", fontSize: FS.base,
                         fontWeight: reason === x.key ? FW.semi : FW.medium, color: reason === x.key ? C.blueDark : C.text, bgcolor: reason === x.key ? C.blueSoft : C.white, border: `1px solid ${reason === x.key ? C.blue : LINE}` }}>{x.label}</ButtonBase>
                     ))}
@@ -427,7 +466,6 @@ export default function ReportInbox({ inbox, search = "", onSearch, userData, on
   const onQuote = can(userData, "viewFinance") ? setQuoteId : null;
   const { rows, reload, aiEnabled } = inbox;
   const [decide, setDecide] = useState(null); // { row, mode, reason, close }
-  const canClose = can(userData, "approveJobs");
   const phone = useMediaQuery("(max-width:899.95px)");
   const [jobId, setJobId] = useState("");
   const [aiFor, setAiFor] = useState(null);
@@ -506,7 +544,7 @@ export default function ReportInbox({ inbox, search = "", onSearch, userData, on
               return (
                 <Fragment key={g.key}>
                   <RowGroup label={g.label} count={g.rows.length} color={g.color} note={due ? `ถึงกำหนด ${due}` : ""} open={!closed} onToggle={g.fold && !kw ? () => setShowDone((v) => !v) : undefined} />
-                  {shown.map((r) => <Row key={r.key} row={r} onOpen={() => onOpenKey(r.key)} onFiles={files(r)} onDecide={onDecide} canClose={canClose} phone={phone} onAi={aiEnabled && r.canDecide ? () => setAiFor(r.job) : null} />)}
+                  {shown.map((r) => <Row key={r.key} row={r} onOpen={() => onOpenKey(r.key)} onFiles={files(r)} onDecide={onDecide} phone={phone} onAi={aiEnabled && r.canDecide ? () => setAiFor(r.job) : null} />)}
                 </Fragment>
               );
             })}
@@ -516,7 +554,7 @@ export default function ReportInbox({ inbox, search = "", onSearch, userData, on
       ) : <EmptyState icon={<TaskAltRounded />} title={kw || owner !== "all" ? "ไม่พบงานที่ค้นหา" : "ยังไม่มีใบงานจากช่าง"} hint={kw || owner !== "all" ? undefined : "ช่างส่งใบเมื่อไร จะขึ้นที่นี่เอง"} />}
 
       <MobileSheet open={Boolean(open)} onClose={() => onOpenKey("")} maxWidth="md"
-        title={open ? open.job.site || open.job.company || jobTitle(open.job) : ""} subtitle={open ? [jobTitle(open.job), open.job.jobNo, open.job.responsiblePerson && `ผู้รับผิดชอบ ${open.job.responsiblePerson}`].filter(Boolean).join(" · ") : ""}
+        title={open ? open.job.site || open.job.company || jobTitle(open.job) : ""} subtitle={open ? [jobTitle(open.job), open.job.jobNo].filter(Boolean).join(" · ") : ""}
         footer={open ? <DecideBar row={open} onDecide={onDecide} /> : null}>
         {open && <Detail row={open} aiEnabled={aiEnabled} onFiles={files(open)} onJob={() => setJobId(open.job._id)} onQuote={onQuote ? () => onQuote(open.quote?.id || open.job._id) : undefined} onAi={() => setAiFor(open.job)} onReset={open.canDecide && !open.closed ? () => onDecide(open, { mode: "new" }) : undefined} />}
       </MobileSheet>

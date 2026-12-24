@@ -17,6 +17,7 @@ const readSaved = async () => {
   const dates = [];
   const texts = [];
   wb.eachSheet((ws) => ws.eachRow((row) => row.eachCell((cell) => {
+    if (cell.value instanceof Date && cell.numFmt === "hh:mm") return; // ช่องเวลาอย่างเดียว (OT เริ่ม/สิ้นสุด) ไม่มีวันที่
     if (cell.value instanceof Date) dates.push({ at: `${ws.name}!${cell.address}`, day: cell.value.toISOString().slice(0, 10), fmt: cell.numFmt });
     else texts.push(String(cell.value ?? ""));
   })));
@@ -52,7 +53,7 @@ it.each(Object.entries(CASES))("%s: วันที่จริง แสดง 
   await run();
   const { name, dates, texts } = await readSaved();
   expect(dates.length).toBeGreaterThan(0);
-  expect(dates.filter((d) => !d.fmt?.startsWith("[$-107041E]dd/mm/yyyy"))).toEqual([]);
+  expect(dates.filter((d) => !/^\[\$-107041E\](dd\/mm\/|d mmm )yyyy/.test(d.fmt || ""))).toEqual([]);
   expect(dates.filter((d) => d.day !== DAY)).toEqual([]);
   expect(texts.filter((t) => /(^|[^\d])2026([^\d]|$)/.test(t))).toEqual([]);
   expect(name).not.toMatch(/2026/);

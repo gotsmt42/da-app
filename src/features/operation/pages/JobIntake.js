@@ -32,7 +32,7 @@ import {
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
 import { alpha } from "@mui/material/styles";
-import { PostAddRounded, AddRounded, EditRounded, ChevronRightRounded as ChevronRight, CloseRounded as Close, EventAvailableRounded, FlagRounded, NotesRounded, CalendarMonthRounded, GroupsRounded, PersonOutlineRounded, BuildRounded, CallReceivedRounded, DescriptionRounded, PhoneRounded, HourglassTopRounded, ReportProblemRounded, BlockRounded, RestoreRounded, PersonOffRounded, LocalShippingRounded, ReceiptLongRounded, TaskAltRounded, UploadFileRounded, AttachFileRounded, SearchRounded as Search, RequestQuoteRounded, ExpandMoreRounded, VerifiedRounded, SendRounded, NotificationsActiveRounded, EditNoteRounded, CheckCircleRounded, CancelRounded, DoNotDisturbOnRounded, LinkRounded, HistoryRounded, FlagCircleRounded, AccessTimeRounded, GroupAddRounded } from "@mui/icons-material";
+import { PostAddRounded, AddRounded, EditRounded, ChevronRightRounded as ChevronRight, CloseRounded as Close, EventAvailableRounded, FlagRounded, NotesRounded, CalendarMonthRounded, GroupsRounded, PersonOutlineRounded, BuildRounded, CallReceivedRounded, DescriptionRounded, PhoneRounded, HourglassTopRounded, ReportProblemRounded, BlockRounded, RestoreRounded, PersonOffRounded, LocalShippingRounded, ReceiptLongRounded, TaskAltRounded, UploadFileRounded, AttachFileRounded, SearchRounded as Search, RequestQuoteRounded, ExpandMoreRounded, VerifiedRounded, SendRounded, NotificationsActiveRounded, EditNoteRounded, CheckCircleRounded, CancelRounded, DoNotDisturbOnRounded, LinkRounded, AccessTimeRounded, GroupAddRounded } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
 import CustomerService from "@/shared/services/CustomerService";
 import JobTypeService from "@/shared/services/JobTypeService";
@@ -306,7 +306,7 @@ function JobSheet({ row, onClose, renderCard }) {
   const shown = row || last.current;
   const j = shown?.j;
   return (
-    <MobileSheet open={Boolean(row)} onClose={onClose} maxWidth="lg"
+    <MobileSheet open={Boolean(row)} onClose={onClose} maxWidth="md"
       footer={shown ? renderCard(j, shown.oc, onClose, { actionsOnly: true }) : null}
       title={shown ? (j.intakeNote ? "บันทึกงาน" : (j.site && j.site !== "-" ? j.site : j.company) || `${j.title || "งาน"}${j.system ? ` · ${j.system}` : ""}`) : ""}
       subtitle={shown ? [[j.title || "งาน", j.system].filter(Boolean).join(" · "), j.company && j.company !== j.site ? j.company : "", j.jobNo].filter(Boolean).join(" · ") : ""}>
@@ -902,19 +902,18 @@ const NOTE_FILE_TYPES = [["quotation", "ใบเสนอราคา", Request
 // 🔁 (10 พ.ย. 2569 ผู้ใช้: "ทำเป็น Module การจัดการไฟล์ และรูปภาพ ให้ใช้รูปแบบเดียวกันทั้งแอพ" · "อัพรูปแล้วเด้งกระพริบ ให้โหลดเบื้องหลัง")
 //    ใช้ AttachmentList (shared/ui) — แถวไฟล์ชุดเดียวทั้งแอป · อัปโหลดเบื้องหลังมีแถวชั่วคราว + % · เลื่อนดูรูปได้แม้ชื่อซ้ำ · ลบไฟล์ได้
 /**
- * ✅ (16 พ.ย. 2569 ผู้ใช้: "หน้าบันทึกงานเพิ่มการแสดงประวัติต่างๆ ทำหัวข้อ และ Icon ให้ชัดเจน ดูสวยงามมากขึ้น")
- *    หัวข้อการ์ดในแผ่นบันทึกงาน — ช่องไอคอนพื้นอ่อน + ชื่อหัวข้อ + ข้อมูลเสริมขวา (ชุดเดียวกันทุกการ์ด)
+ * การ์ดในแผ่นบันทึกงาน: หัวข้อ + ข้อมูลเสริมขวา
+ * 🔁 (24 ธ.ค. 2569 ผู้ใช้: "หน้านี้ดูยังไม่สวย ไม่ลงตัว จัดวางไม่ดี") เดิมหัวข้อมีกล่องไอคอนคนละสีทุกการ์ด (ฟ้า ส้ม เทา ส้ม) แย่งกันเด่น
  */
-const SecHead = ({ icon: Icon, title, extra, color = ACCENT }) => (
-  <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1 }}>
-    <Box sx={{ width: 30, height: 30, borderRadius: "9px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(color, 0.1), color }}>
-      <Icon sx={{ fontSize: 17 }} />
-    </Box>
-    <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.bold, color: INK }}>{title}</Typography>
-    {extra}
-  </Stack>
+const NoteCard = ({ title, extra, children }) => (
+  <Box sx={{ px: 2, py: 1.5, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` }}>
+    <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 0.75 }}>
+      <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{title}</Typography>
+      {extra && <Typography sx={{ fontSize: FS.sm, color: MUTED }}>{extra}</Typography>}
+    </Stack>
+    {children}
+  </Box>
 );
-const SHEET_CARD = { mt: 1, px: 1.5, py: 1.25, borderRadius: 3, bgcolor: C.white, border: `1px solid ${LINE}` };
 
 /**
  * ประวัติของบันทึกงาน — ดึง activityLog ของงานตอนเปิดแผ่น (รายการหน้านี้ไม่ได้โหลดประวัติมาเพื่อความเร็ว)
@@ -938,9 +937,7 @@ function NoteHistory({ job }) {
     return list.filter((r) => r.at).sort((a, b) => new Date(b.at) - new Date(a.at));
   }, [log, job.intakeAt, job.intakeBy, job.noteDoneAt, job.noteDoneBy]);
   return (
-    <Box sx={SHEET_CARD}>
-      <SecHead icon={HistoryRounded} title="ประวัติ" color={C.muted}
-        extra={rows.length ? <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: MUTED }}>{rows.length} รายการ</Typography> : null} />
+    <NoteCard title="ประวัติ">
       {log === null ? (
         <Stack spacing={0.75}>{[0, 1].map((i) => <Skeleton key={i} variant="rounded" height={34} sx={{ borderRadius: 2 }} />)}</Stack>
       ) : !rows.length ? (
@@ -953,9 +950,9 @@ function NoteHistory({ job }) {
             {rows.map((r, i) => (
               <Box key={i} sx={{ position: "relative" }}>
                 <Box sx={{ position: "absolute", left: -21, top: 4, width: 12, height: 12, borderRadius: "50%", bgcolor: C.white, border: `3px solid ${i === 0 ? r.color : alpha(r.color, 0.55)}` }} />
-                <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: i === 0 ? INK : C.text, lineHeight: 1.35 }}>{r.title}</Typography>
+                <Typography sx={{ fontSize: FS.base, fontWeight: FW.medium, color: i === 0 ? INK : C.text, lineHeight: 1.35 }}>{r.title}</Typography>
                 {r.detail && <Typography sx={{ fontSize: FS.sm, color: C.sub, lineHeight: 1.45, overflowWrap: "anywhere" }}>{r.detail}</Typography>}
-                <Typography sx={{ fontSize: FS.xs, color: MUTED, mt: 0.15 }}>
+                <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.15 }}>
                   {formatThai(moment(r.at), "D MMM YY · HH:mm")}{r.who ? ` · ${r.who}` : ""}
                 </Typography>
               </Box>
@@ -963,7 +960,7 @@ function NoteHistory({ job }) {
           </Stack>
         </Box>
       )}
-    </Box>
+    </NoteCard>
   );
 }
 
@@ -973,9 +970,7 @@ function NoteFiles({ job, outcome, readOnly, onChanged }) {
     ...(job.quotationFiles || []).map((f) => ({ ...f, _type: "quotation", tag: "ใบเสนอราคา", tagColor: ACCENT })),
   ];
   return (
-    <Box sx={SHEET_CARD}>
-      <SecHead icon={AttachFileRounded} title="ไฟล์แนบ" color={C.amber}
-        extra={items.length ? <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: MUTED }}>{items.length} ไฟล์</Typography> : null} />
+    <NoteCard title="ไฟล์แนบ" extra={items.length ? `${items.length} ไฟล์` : ""}>
       <AttachmentList files={items} readOnly={readOnly}
         actions={NOTE_FILE_TYPES.map(([key, label, icon]) => ({ key, label: `แนบ${label}`, icon }))}
         upload={(file, type, onProgress) => EventService.Upload(job._id, file, type, { onUploadProgress: (e) => e.total && onProgress(e.loaded / e.total) })}
@@ -987,7 +982,7 @@ function NoteFiles({ job, outcome, readOnly, onChanged }) {
           <QuoteCell oc={outcome} compact={false} />
         </Box>
       )}
-    </Box>
+    </NoteCard>
   );
 }
 
@@ -1133,7 +1128,7 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
         <Button variant="outlined" onClick={() => onCancel(job)} startIcon={<BlockRounded sx={{ fontSize: "17px !important" }} />}
           sx={{ ...BTN, flex: { xs: 1, sm: "0 0 auto" }, color: RED, borderColor: alpha(RED, 0.35), "&:hover": { borderColor: RED, bgcolor: alpha(RED, 0.04) } }}>ยกเลิก</Button>
         <Button variant="contained" onClick={() => onNoteDone(job)} startIcon={<TaskAltRounded sx={{ fontSize: "17px !important" }} />}
-          sx={{ ...PRIMARY, flex: { xs: 1.6, sm: "0 0 auto" } }}>บันทึกว่าทำเสร็จ</Button>
+          sx={{ ...PRIMARY, flex: { xs: 1.6, sm: "0 0 auto" } }}>ทำเสร็จแล้ว</Button>
       </>
     ) : (
       <Button variant="outlined" onClick={() => onNoteDone(job, true)} startIcon={<RestoreRounded sx={{ fontSize: "17px !important" }} />}
@@ -1185,7 +1180,7 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
   // ปุ่มหลักของการ์ดมือถือ (เม็ดยามุมขวาล่าง) — ตรงกับปุ่มเด่นของแต่ละขั้น · null = "รายละเอียด ›" (เช่น อัปโหลดใบวางบิลทำในแผ่นรายละเอียด)
   const primaryAct = readOnly ? null
     : st.i === -1 ? { label: "นำกลับมา", onClick: () => onRestore(job) }
-    : st.note ? (st.i === 0 ? { label: "บันทึกว่าทำเสร็จ", onClick: () => onNoteDone(job) } : { label: "นำกลับมาทำต่อ", onClick: () => onNoteDone(job, true) })
+    : st.note ? (st.i === 0 ? { label: "ทำเสร็จแล้ว", onClick: () => onNoteDone(job) } : { label: "นำกลับมาทำต่อ", onClick: () => onNoteDone(job, true) })
     : st.nv ? (st.i === 0 ? { label: "บันทึกการส่งของ", onClick: () => onDeliver(job) } : null)
     : st.i === 0 ? { label: requestMode ? "ขอลงตาราง" : "ส่งลงตาราง", onClick: () => onSchedule(job) }
     : viewOnly ? { label: "ดูงาน", to: `/operation/${job._id}` } : null;
@@ -1197,7 +1192,7 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
   // ✅ (15 ต.ค. 2569 ผู้ใช้: "หน้านี้ทำให้สวยงาม และดูข้อมูลง่ายด้วย")
   //    การ์ดแยกใบ: หัว (สถานะ · เลข Job · ป้าย) → ชื่องาน + โครงการ → ตารางข้อมูล "ป้าย : ค่า" → แถบขั้นตอนพื้นเทาด้านล่าง
   const nx = job.cancelledAt ? null : st.note
-    ? (st.i === 0 ? { title: "ทำงานนี้", desc: "ทำเสร็จแล้วกด “บันทึกว่าทำเสร็จ” (แนบไฟล์ เช่น ใบเสนอราคา ได้ตอนกด)" } : null)
+    ? (st.i === 0 ? { title: "ทำงานนี้", desc: "ทำเสร็จแล้วกด “ทำเสร็จแล้ว” (แนบไฟล์ เช่น ใบเสนอราคา ได้ตอนกด)" } : null)
     : st.nv
       ? (st.i === 0 ? { title: "ส่งของ", desc: "ส่งของให้ลูกค้าแล้ว กด “บันทึกการส่งของ” (แนบใบวางบิลได้เลย)" }
         : st.i === 2 ? { title: "วางบิล", desc: "กด “อัปโหลดใบวางบิล” แล้วตามรับเงินที่หน้าติดตามวางบิล" } : null)
@@ -1236,13 +1231,56 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
   //    (แดง = ค้าง/เลยกำหนด · ส้ม = ลงตารางแล้วแต่ยังไม่มีผู้รับผิดชอบ) · "ต้องทำ" เฉยๆ ปุ่มสีน้ำเงินบอกอยู่แล้ว
   const strip = attn && attn.kind !== "todo" ? attn.color : null;
 
+  /**
+   * แผ่นบันทึกงาน
+   * 🔁 (24 ธ.ค. 2569 ผู้ใช้: "หน้านี้ดูยังไม่สวย ไม่ลงตัว จัดวางไม่ดี")
+   *    จอคอม 2 ช่อง: ซ้าย = เนื้อหาที่ต้องอ่าน/ทำ (ข้อความ · ไฟล์) · ขวา = ข้อมูลประกอบ (สถานะ ใคร เมื่อไร · ประวัติ) · มือถือเรียงลง
+   *    ตัดแถบ "บันทึก → ทำ → เสร็จ" กับประโยค "ทำเสร็จแล้วกด…" ออก — ซ้ำกับสถานะและปุ่มด้านล่าง
+   */
+  if (inSheet && job.intakeNote) {
+    const info = [
+      ["สถานะ", <StageChip key="s" st={st} />],
+      job.intakeAt ? ["บันทึกเมื่อ", formatThai(moment(job.intakeAt), "D MMM YYYY · HH:mm")] : null,
+      job.intakeBy ? ["บันทึกโดย", job.intakeBy] : null,
+      place ? ["โครงการ", place] : null,
+      job.jobNo ? ["เลขที่งาน", job.jobNo] : null,
+      job.noteDoneAt ? ["ทำเสร็จเมื่อ", formatThai(moment(job.noteDoneAt), "D MMM YYYY · HH:mm")] : null,
+      job.noteDoneBy ? ["ทำเสร็จโดย", job.noteDoneBy] : null,
+      st.i === -1 ? ["ยกเลิกเมื่อ", `${formatThai(moment(job.cancelledAt), "D MMM YYYY · HH:mm")}${job.cancelledBy ? ` · ${job.cancelledBy}` : ""}`] : null,
+      st.i === -1 ? ["เหตุผล", job.cancelReason || "-"] : null,
+    ].filter(Boolean);
+    const gap = { display: "grid", gap: 1.25, alignContent: "start", minWidth: 0 };
+    return (
+      <Box sx={{ ...gap, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1fr) 280px" } }}>
+        <Box sx={gap}>
+          <NoteCard title="รายละเอียด">
+            <Typography sx={{ fontSize: FS.md, color: job.description ? INK : C.faint, lineHeight: 1.7, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{job.description || "ไม่ได้ใส่รายละเอียด"}</Typography>
+            <ApprovalNote job={job} hint sx={{ mt: 1 }} />
+          </NoteCard>
+          <NoteFiles job={job} outcome={outcome} readOnly={readOnly} onChanged={onNoteChanged} />
+        </Box>
+        <Box sx={gap}>
+          <NoteCard title="ข้อมูลบันทึก">
+            {info.map(([k, v]) => (
+              <Stack key={k} direction="row" gap={1} alignItems="flex-start" sx={{ py: 0.4 }}>
+                <Typography sx={{ width: 84, flexShrink: 0, fontSize: FS.sm, lineHeight: "22px", color: MUTED }}>{k}</Typography>
+                <Typography component="div" sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, lineHeight: "22px", color: C.text, overflowWrap: "anywhere" }}>{v}</Typography>
+              </Stack>
+            ))}
+          </NoteCard>
+          <NoteHistory job={job} />
+        </Box>
+      </Box>
+    );
+  }
+
   // ✅ (10 พ.ย. 2569 ผู้ใช้: "ข้อมูลการแสดงจัดการให้ดี ไม่แสดงมั่วๆ และให้สวยงามลงตัว")
   //    แผ่นรายละเอียดงาน (ไม่ใช่บันทึกงาน): เดิม 7 กล่องกระจาย (กำหนดการ · การรับงาน · ผู้รับผิดชอบ · รายละเอียด · เอกสารอ้างอิง · ใบเสนอราคา · ขั้นตอน)
   //    ใหม่ = 4 ส่วนเรียงตามความสำคัญแบบแอปมือถือ (Lineman/Agoda):
   //      ① สถานะ: กำหนดการ (เด่น) + ป้ายสถานะ/เตือน + "ขั้นถัดไป" + แถบขั้นตอน
   //      ② ข้อมูลงาน: ป้ายซ้าย · ค่าขวา บรรทัดละเรื่อง (ไม่มีค่า = ไม่แสดงแถว)
   //      ③ รายละเอียดงาน (ข้อความเต็ม) ④ เอกสาร (อ้างอิง · ใบเสนอราคาเพิ่มเติม · ใบวางบิล)
-  if (inSheet && !job.intakeNote) {
+  if (inSheet) {
     const t = scheduleTagOf(job, schedule);
     const late = due && st.i < 4 && moment(job.dueDate).isBefore(moment(), "day");
     const members = (job.teamMembers || []).map((m) => m?.name).filter((n) => n && n !== job.team);
@@ -1767,27 +1805,6 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
                 </Stack>
               );
             })()}
-            {/* บันทึกงานในแถวตาราง: แสดงข้อความบันทึกเต็ม + ทำเสร็จเมื่อไร/โดยใคร (หัวการ์ดถูกซ่อน) */}
-            {inRow && job.intakeNote && (
-              <Box sx={{ ...SHEET_CARD, mt: 0 }}>
-                <SecHead icon={NotesRounded} title="รายละเอียดบันทึก" />
-                <Typography sx={{ fontSize: FS.lg, color: INK, lineHeight: 1.6, whiteSpace: "pre-line", overflowWrap: "anywhere", px: 0.25 }}>{job.description || "—"}</Typography>
-                <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75, mt: 1.1, pt: 1, borderTop: `1px solid ${LINE}` }}>
-                  <Chip><CalendarMonthRounded sx={{ fontSize: 14, color: MUTED }} />บันทึก {formatThai(moment(job.intakeAt), "D MMM YYYY")}</Chip>
-                  {job.intakeBy && <Chip><PersonOutlineRounded sx={{ fontSize: 14, color: MUTED }} />{job.intakeBy}</Chip>}
-                  {job.noteDoneAt && (
-                    <Chip color={GREEN} bg={alpha(GREEN, 0.08)} border={alpha(GREEN, 0.3)}>
-                      <TaskAltRounded sx={{ fontSize: 14 }} />ทำเสร็จ {formatThai(moment(job.noteDoneAt), "D MMM YY HH:mm")}{job.noteDoneBy ? ` · ${job.noteDoneBy}` : ""}
-                    </Chip>
-                  )}
-                </Stack>
-                <ApprovalNote job={job} hint sx={{ mt: 1 }} />
-              </Box>
-            )}
-            {/* 🔁 (21 ต.ค. 2569 ผู้ใช้: "รายละเอียดแสดงให้ครบ แนบไฟล์ไปไม่ขึ้น") ไฟล์ของบันทึกงาน — ตอนบันทึก / ตอนทำเสร็จ / ใบเสนอราคา
-                + แนบเพิ่มได้ · ใบเสนอราคา = ติดตามผลต่อที่หน้าติดตามใบเสนอราคา */}
-            {inRow && job.intakeNote && <NoteFiles job={job} outcome={outcome} readOnly={readOnly} onChanged={onNoteChanged} />}
-            {inRow && inSheet && job.intakeNote && <NoteHistory job={job} />}
             {/* ✅ (15 ต.ค. 2569 ผู้ใช้: "แสดงรายละเอียดงานคร่าวๆด้วย") — กล่องรายละเอียด (ไม่เกิน 3 บรรทัด) + อุปกรณ์ที่ต้องเตรียม */}
             {!job.intakeNote && (
               <Box sx={{ mt: 1, px: inSheet ? 1.5 : 1.25, py: inSheet ? 1.1 : 0.9, borderRadius: inSheet ? 3 : 2, bgcolor: inSheet ? C.white : SURFACE, border: `1px solid ${LINE}` }}>
@@ -1892,7 +1909,6 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
           ? { mt: 1, px: 1.5, py: 1.25, bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 3 }
           : { display: { xs: actions || viewOnly || !nx ? "none" : "flex", sm: "flex" }, px: { xs: 1.75, sm: 2.25 }, py: { xs: 0.85, sm: 1.1 }, bgcolor: SURFACE, borderTop: `1px solid ${LINE}` }}>
         <Stack sx={{ flex: 1, minWidth: 0, flexDirection: { xs: "column", md: "row" }, alignItems: { xs: "flex-start", md: "center" }, gap: { xs: 0.25, md: 1 } }}>
-          {inSheet && job.intakeNote && <Box sx={{ width: "100%", mb: -0.25 }}><SecHead icon={FlagCircleRounded} title="สถานะ" color={st.color} /></Box>}
           {/* ในหน้าต่างรายละเอียด สถานะอยู่บนกล่องกำหนดการแล้ว — ไม่ซ้ำ */}
           <Box sx={{ display: inSheet && !job.intakeNote ? "none" : inRow ? "inline-flex" : { xs: "none", sm: "inline-flex" } }}><StageChip st={st} /></Box>
           {nx && !inRow && showMore && <Typography sx={{ display: { xs: "block", sm: "none" }, fontSize: FS.micro, fontWeight: FW.bold, color: C.faint, letterSpacing: 0.3 }}>ขั้นถัดไป</Typography>}
@@ -1908,7 +1924,7 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
       </Stack>
     </Box>
     {!inRow && (
-      <MobileSheet open={sheetOpen} maxWidth="lg" onClose={() => setSheetOpen(false)}
+      <MobileSheet open={sheetOpen} maxWidth="md" onClose={() => setSheetOpen(false)}
         // 🔁 (12 พ.ย. 2569) หัวแผ่น = ชื่อโครงการ (เด่น) · บรรทัดรอง = งาน · ระบบ · เลข Job
         title={job.intakeNote ? "บันทึกงาน" : projectName || `${job.title || "งาน"}${job.system ? ` · ${job.system}` : ""}`}
         subtitle={job.intakeNote ? [job.jobNo, place].filter(Boolean).join(" · ") : [[job.title || "งาน", job.system].filter(Boolean).join(" · "), companyName, job.jobNo].filter(Boolean).join(" · ")}
@@ -1939,6 +1955,14 @@ function JobCard({ job, outcome, readOnly, requestMode, onSchedule, onDeliver, o
 function SheetActionBar({ actions }) {
   const kids = Children.toArray(actions?.type === Fragment ? actions.props.children : actions).filter(Boolean);
   const hasPrimary = kids.some((k) => k?.props?.variant === "contained");
+  const phone = useMediaQuery("(max-width:599.95px)");
+  // 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ไม่ลงตัว จัดวางไม่ดี") จอคอม = ปุ่มขนาดปกติชิดขวา ปุ่มหลักอยู่ขวาสุด (เดิมปุ่มหลักยาวเต็มหน้าต่าง)
+  if (!phone) {
+    return (
+      <Box sx={{ display: "flex", justifyContent: "flex-end", gap: 1, "& > .MuiButton-contained, & > label.MuiButton-contained": { order: 1, minWidth: 150 },
+        "& .MuiButton-root": { height: 42, px: 2, fontSize: FS.md, borderRadius: 2.5 } }}>{kids}</Box>
+    );
+  }
   if (!hasPrimary) {
     return (
       <Box sx={{ display: "flex", gap: 1, "& > *": { flex: "1 1 0 !important", minWidth: "0 !important", m: "0 !important" },

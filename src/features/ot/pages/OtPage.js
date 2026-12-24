@@ -45,9 +45,10 @@ import OtReportView from "../components/OtReportView";
 import OtPersonAvatar from "../components/OtPersonAvatar";
 import { useHolidays, dayKind } from "../components/OtDayInfo";
 import { checkOtLines } from "../utils/otCheck";
+import { loadUsers } from "@/shared/utils/userDirectory";
 import { TypeDot, OtJobName } from "../components/OtCheck";
 import {
-  OT_ACCENT, OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, STATUS_ORDER, otStatus, hoursText, periodLabel, lineJobs, lineJobText, sortByType,
+  OT_ACCENT, OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, OT_TYPES, STATUS_ORDER, otStatus, hoursText, periodLabel, lineJobTitles, lineJobText, sortByType,
 } from "../otMeta";
 import { PAGE_SX, FilterBar } from "@/shared/ui/PageKit";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
@@ -134,7 +135,7 @@ const DaysCell = ({ r, compact = false, hideCount = false, hideRange = false }) 
   );
 };
 /** งานที่อิง (ไม่ซ้ำ) — ประเภทงานคือคำแรกของชื่องาน ("PM · Fire Alarm · …") ใช้ทำสีชิป */
-const jobsList = (r) => sortByType([...new Set((r.lines || []).flatMap((l) => lineJobs(l).map((j) => j.jobTitle)).filter(Boolean))], (t) => String(t).split(" · ")[0]);
+const jobsList = (r) => sortByType([...new Set((r.lines || []).flatMap(lineJobTitles))], (t) => String(t).split(" · ")[0]);
 // (23 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอม…ให้ดูง่าย ไม่รก") บรรทัดเดียวต่องานเสมอ ชื่อเต็มเมื่อชี้ — เดิมป้ายสี + ชื่อยาวตัดเป็น 5 บรรทัด แถวสูงไม่เท่ากัน
 const Jobs = ({ r, max = 2 }) => {
   const list = jobsList(r);
@@ -412,7 +413,7 @@ export default function OtPage({ view: viewProp = "mine" }) {
     setExporting(true);
     try {
       const { exportOtList } = await import("../utils/otExcelExport");
-      await exportOtList({ requests: visible, holidays, scopeLabel: [monthKey ? periodLabel(monthKey) : "", status === "all" ? "ทุกสถานะ" : otStatus(status).label, q.trim() ? `ค้นหา “${q.trim()}”` : ""].filter(Boolean).join(" · ") });
+      await exportOtList({ requests: visible, holidays, users: await loadUsers(), multipliers: otCfg?.multipliers || (await OtService.config().catch(() => null))?.multipliers, scopeLabel: [monthKey ? periodLabel(monthKey) : "", status === "all" ? "ทุกสถานะ" : otStatus(status).label, q.trim() ? `ค้นหา “${q.trim()}”` : ""].filter(Boolean).join(" · ") });
     } catch (err) {
       setError(errorText(err, "ส่งออก Excel ไม่สำเร็จ"));
     } finally {

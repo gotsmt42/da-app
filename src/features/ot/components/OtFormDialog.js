@@ -22,6 +22,8 @@
  * ✅ (25 พ.ย. 2569 ผู้ใช้: "ไม่ให้เบิก OT ซ้ำงานได้ งานไหนที่ลงรายการไปแล้ว จนกว่าจะกดลบรายการนั้นก่อน อธิบายให้ชัดเจน")
  *    1 งานเบิกได้วันละ 1 รายการ — ปฏิทินย่อล็อกงานที่อยู่ในรายการอื่น/ใบอื่นแล้ว พร้อมบอกว่าอยู่ที่ไหน · ฟอร์มเตือน+กันส่ง
  *    (server ตรวจซ้ำ: routes/ot.js buildLines + crossDocOverlap)
+ * ✅ (24 ธ.ค. 2569 ผู้ใช้: "ให้สามารถระบุวันเวลาเองได้ด้วย เนื่องจากแผนกอื่นๆ ที่ไม่มีลงงานในตารางจะลงไม่ได้")
+ *    รายการมี 2 แบบ: เลือกจากตารางงาน (jobs) · ระบุเอง (manual + task = งานที่ทำ, OtManualDialog) — อยู่ใบเดียวกันได้
  * 🐛 (25 พ.ย. 2569 ผู้ใช้: "ไม่มีฉบับร่างแต่มีให้กดล้าง") ฉบับร่าง = รายการที่เลือกงานแล้วเท่านั้น — รายการเปล่าไม่นับ/ไม่เก็บ
  */
 import { FS, FW, C } from "@/shared/theme";
@@ -29,7 +31,7 @@ import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, TextField, IconButton, Alert,
-  useMediaQuery, CircularProgress,
+  useMediaQuery, CircularProgress, Menu, MenuItem,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, SendRounded as Send, SaveRounded as Save, AccessTimeRounded as AccessTime, AddRounded as Add, SaveOutlined, EditNoteRounded as EditNote } from "@mui/icons-material";
@@ -39,18 +41,20 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { jobText } from "@/features/expenses/expenseMeta";
 import OtService, { errorText } from "../services/OtService";
 import {
-  OT_ACCENT, OT_ACTION, OT_ACTION_DARK, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, lineHours, hoursText, guessType, timeForType, crossesMidnight, lineJobs, sortByType,
+  OT_ACCENT, OT_ACTION, OT_ACTION_DARK, OT_TYPES, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, lineHours, hoursText, guessType, timeForType, crossesMidnight, lineJobs, sortByType,
 } from "../otMeta";
 import useFormDraft, { DraftBanner } from "@/shared/hooks/useFormDraft";
 import { useHolidays, dayKind } from "./OtDayInfo";
 import { OtFindings } from "./OtCheck";
 import { checkOtLines, checkOtLine } from "../utils/otCheck";
+import { splitOt, joinOt } from "../utils/otSplit";
 import { slotOfType } from "../utils/otSlots";
-import OtFormItem from "./OtFormItem";
+import OtFormItem, { OT_ADD_WAYS } from "./OtFormItem";
 import { EvidenceGallery } from "./OtEvidence";
 import { useAttendanceByDay } from "@/features/expenses/components/AttendanceRefs";
 import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
 import OtJobPicker from "./OtJobPicker";
+import OtManualDialog from "./OtManualDialog";
 import OtPersonAvatar from "./OtPersonAvatar";
 
 let seq = 0;
@@ -69,6 +73,9 @@ const defaultTime = (date, cfg) => timeForType(guessType(date, "08:30", cfg));
 const jobsOf = (it) => (Array.isArray(it?.jobs) ? it.jobs.filter(Boolean) : it?.job ? [it.job] : []);
 // ⚠️ files (หลักฐานที่ยังไม่อัปโหลด = File) เก็บลงเครื่องไม่ได้ — ตัดทิ้งทุกครั้งที่บันทึกร่าง/รายการรอส่ง
 const normItem = (it) => { const { job: _old, files: _files, ...rest } = it || {}; return { ...rest, jobs: jobsOf(it) }; };
+
+/** รายการที่กรอกแล้ว: เลือกงานแล้ว หรือระบุเองและบอกงานที่ทำ (แถวว่าง = ยังไม่ใช่รายการ) */
+const isFilled = (it) => jobsOf(it).length > 0 || Boolean(it?.manual && String(it.task || "").trim());
 
 /** รายการใหม่ — ต่อจากรายการก่อนหน้า (วัน/เวลา/งานเดิม) ให้กรอกเร็ว */
 const blankItem = (cfg, from) => {
@@ -150,9 +157,9 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   const draft = useFormDraft({
     key: editing ? `ot:edit:${request._id}` : "ot:new:v3",
     enabled: Boolean(open) && !basketMode,
-    data: { items: items.filter((it) => jobsOf(it).length).map(normItem), note }, // แถวที่ยังไม่เลือกงาน = ยังไม่ใช่ข้อมูลที่กรอก
+    data: { items: items.filter(isFilled).map(normItem), note }, // แถวที่ยังไม่เลือกงาน = ยังไม่ใช่ข้อมูลที่กรอก
     restore: (d) => {
-      const kept = (Array.isArray(d.items) ? d.items : []).map(normItem).filter((it) => it.jobs.length);
+      const kept = (Array.isArray(d.items) ? d.items : []).map(normItem).filter(isFilled);
       if (kept.length) setItems(kept);
       setNote(d.note || "");
     },
@@ -173,7 +180,14 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
       // แถวของคนเดียวกันที่วัน/เวลา/งานเดียวกัน → รายการเดียว
       const map = new Map();
       const persons = new Map();
-      (request.lines || []).forEach((l) => {
+      // บรรทัดที่ระบบแยกประเภทให้ (itemRef เดียวกัน) → รวมกลับเป็นรายการเดียวตามที่กรอก
+      const ymdOf = (l) => moment(l.date).format("YYYY-MM-DD");
+      const groups = new Map();
+      (request.lines || []).forEach((l) => { if (l.itemRef) { const g = `${l.itemRef}|${l.person.userId}`; groups.set(g, [...(groups.get(g) || []), l]); } });
+      const joined = new Map();
+      groups.forEach((ls) => { if (ls.length < 2) return; const j = joinOt(ls.map((l) => ({ ...l, date: ymdOf(l) }))); if (j) ls.forEach((l) => joined.set(l, j)); });
+      (request.lines || []).forEach((raw) => {
+        const l = joined.has(raw) ? { ...raw, ...joined.get(raw) } : raw;
         persons.set(l.person.userId, { userId: l.person.userId, name: l.person.name });
         const d = moment(l.date).format("YYYY-MM-DD");
         const lj = lineJobs(l);
@@ -182,7 +196,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
           map.set(k, {
             // ✅ รหัสรายการเดิม (itemRef) — หลักฐานที่แนบไว้กับรายการนี้ยังผูกอยู่หลังแก้ไข
             key: l.itemRef || key(), date: d, start: l.start, end: l.end, breakMin: 0, timeTouched: true, type: l.type, typeTouched: true,
-            jobs: lj.filter((j) => j.eventId).map((j) => ({ _id: j.eventId, title: "", __label: j.jobTitle })), task: l.task || "",
+            jobs: lj.filter((j) => j.eventId).map((j) => ({ _id: j.eventId, title: "", __label: j.jobTitle })), task: l.task || "", manual: !lj.some((j) => j.eventId),
           });
         }
       });
@@ -217,7 +231,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   // โหมดรายการรอส่ง → บันทึกรายการลงเครื่องทุกครั้งที่แก้ (ปิดกล่องแล้วยังอยู่)
   useEffect(() => {
     // เก็บเฉพาะรายการที่เลือกงานแล้ว (รายการเปล่า = ยังไม่ใช่ฉบับร่าง) — ว่างหมด = ลบฉบับร่างทิ้ง
-    if (open && basketMode) saveOtBasket(uid, items.filter((it) => jobsOf(it).length > 0));
+    if (open && basketMode) saveOtBasket(uid, items.filter(isFilled));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- บันทึกตามรายการ
   }, [items, basketMode, open]);
   // ✅ (25 พ.ย. 2569 ผู้ใช้: "ล้างฉบับร่างให้มีปุ่มคอนเฟิร์มด้วย กันกดผิด") — ถามก่อนทุกครั้ง
@@ -234,9 +248,18 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
    *    "ไม่มีบันทึกเข้างาน" ไม่ขึ้นที่ช่าง (29 พ.ย. 2569 "ดูรกไป") — แอดมินเห็นตอนตรวจ
    */
   const FORM_SKIP = ["job", "time", "noAttendance"];
+  const isOff = (d) => (dayKind(d, holidays, cfg)?.kind || "work") !== "work";
+  /** ช่วงเวลาที่ระบบแยกประเภทให้ (server แยกเหมือนกันตอนบันทึก) */
+  const partsOf = (it) => (lineHours(it.start, it.end, 0) === null ? [] : splitOt({ date: it.date, start: it.start, end: it.end, type: it.type }, isOff));
+  // ตรวจทีละช่วงที่แยกแล้ว แล้วรวมผลกลับเข้ารายการ (ข้อความซ้ำแสดงครั้งเดียว)
+  const flat = items.flatMap((it, i) => (!isFilled(it) ? [] : partsOf(it).map((p) => ({ i, line: { ...it, ...p, hours: undefined, person: who0, jobs: jobsOf(it).map((j) => ({ eventId: j._id, jobTitle: j.title })) } }))));
   const formCheck = holidays?.size
-    ? checkOtLines(items.map((it) => (!jobsOf(it).length ? { date: it.date, start: "", end: "" } : { ...it, person: who0, jobs: jobsOf(it).map((j) => ({ eventId: j._id, jobTitle: j.title })) })), { kindOf: (d) => dayKind(d, holidays, cfg), multipliers: cfg?.multipliers, attendance: attByDay })
-      .byLine.map((list) => list.filter((x) => !FORM_SKIP.includes(x.code)))
+    ? checkOtLines(flat.map((x) => x.line), { kindOf: (d) => dayKind(d, holidays, cfg), multipliers: cfg?.multipliers, attendance: attByDay })
+      .byLine.reduce((out, list, k) => {
+        const mine = out[flat[k].i];
+        list.forEach((x) => { if (!FORM_SKIP.includes(x.code) && !mine.some((y) => y.text === x.text)) mine.push(x); });
+        return out;
+      }, items.map(() => []))
     : items.map(() => []);
   /** "แก้ให้" — เปลี่ยนเป็นประเภทที่ตรงกับวัน · เวลาเดิมใช้ไม่ได้กับประเภทใหม่ (เช่น 08:30 ในวันทำงาน) = ใช้เวลาตั้งต้นของประเภทนั้น */
   const fixType = (it, type) => {
@@ -298,10 +321,28 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
     setNewItem(it);
     setPickerFor(it.key);
   };
+  /** ระบุเอง — รายการที่กำลังแก้ในหน้าต่างกรอก (null = ปิด) · ใช้แถวว่าง/รายการใหม่เป็นฐาน */
+  const [manualItem, setManualItem] = useState(null);
+  const [addEl, setAddEl] = useState(null); // เมนู "เพิ่มรายการ"
+  const addManual = (date) => {
+    const last = filled[filled.length - 1];
+    setPickerFor(null); setNewItem(null);
+    setManualItem({ ...blankItem(cfg), date: date || (last ? moment(last.date).add(1, "day").format("YYYY-MM-DD") : today()), isNew: true });
+  };
+  const saveManual = (patch, { more } = {}) => {
+    const { isNew, ...base } = manualItem;
+    const it = { ...base, ...patch, jobs: [], manual: true, timeTouched: true };
+    if (isNew) {
+      const added = more ? { ...it, key: key() } : it;
+      setItems((cur) => [...cur.filter(isFilled), added]);
+      if (filled.length > 2) setScrollToKey(added.key);
+    } else setItems((cur) => cur.map((x) => (x.key === it.key ? it : x)));
+    if (!more) setManualItem(null);
+  };
   const closePicker = () => { setPickerFor(null); setNewItem(null); };
   const applyPick = (picked) => {
     if (newItem && pickerFor === newItem.key) {
-      setItems((cur) => [...cur.filter((x) => jobsOf(x).length), { ...newItem, ...picked, timeTouched: true }]);
+      setItems((cur) => [...cur.filter(isFilled), { ...newItem, ...picked, timeTouched: true }]);
       if (filled.length > 2) setScrollToKey(newItem.key);
     } else if (pickerFor) setItem(pickerFor, picked);
     closePicker();
@@ -326,8 +367,10 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
 
   // ✅ ชั่วโมงรวมของใบ = ผลรวมทุกรายการ × จำนวนคนในใบ (ใบที่หัวหน้ายื่นให้หลายคน — server สร้างบรรทัดให้ทุกคน)
   // แถบ "เลือกวัน งาน และเวลา" ที่ยังว่าง = ยังไม่ใช่รายการ — ไม่นับชั่วโมง ไม่ส่งไปกับใบ
-  const filled = items.filter((it) => jobsOf(it).length > 0);
-  const itemHours = useMemo(() => items.filter((it) => jobsOf(it).length > 0).reduce((s, it) => s + (lineHours(it.start, it.end, it.breakMin) || 0), 0), [items]);
+  const filled = items.filter(isFilled);
+  const itemHours = useMemo(() => items.filter(isFilled).reduce((s, it) => s + (lineHours(it.start, it.end, it.breakMin) || 0), 0), [items]);
+  // ชั่วโมงแยกประเภทหลังระบบแยกช่วงให้แล้ว
+  const byType = OT_TYPES.map((t) => [t.label, filled.flatMap(partsOf).filter((p) => p.type === t.value).reduce((n, p) => n + (lineHours(p.start, p.end, 0) || 0), 0)]).filter(([, h]) => h > 0).map(([l, h]) => `${l} ${hoursText(h)}`);
   const totalHours = itemHours * Math.max(1, (owners.length || 1));
 
   /**
@@ -339,6 +382,8 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   const claimed = new Map();
   myDocs.filter((d) => d.status !== "cancelled" && d._id !== request?._id).forEach((d) => (d.lines || []).forEach((l) => {
     if (!whoIds.has(String(l.person?.userId))) return;
+    // ช่วงหลังเที่ยงคืนที่แยกจากรายการวันก่อน = ไม่นับเป็นการเบิกของวันนี้
+    if (l.itemRef && l.start === "00:00" && d.lines.some((x) => x.itemRef === l.itemRef && String(x.date) < String(l.date))) return;
     const day = moment(l.date).format("YYYY-MM-DD");
     lineJobs(l).forEach((j) => { if (j.eventId) claimed.set(`${j.eventId}|${day}`, `เบิกแล้วในใบ ${d.docNo}`); });
   }));
@@ -347,6 +392,16 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
     items.forEach((x, idx) => { if (x.key !== exceptKey) jobsOf(x).forEach((j) => { if (j._id) m.set(`${j._id}|${x.date}`, `อยู่ในรายการที่ ${idx + 1} แล้ว`); }); });
     return m;
   };
+  /** เวลาซ้อนกับใบอื่นที่ยื่นไว้แล้ว (server ไม่รับเหมือนกัน — บอกก่อนส่ง) → "OT-00003/2569 (17:30–20:30)" */
+  const spanOf = (date, start, end) => {
+    const h = lineHours(start, end, 0); if (h === null) return null;
+    const m = (t) => { const [x, y] = t.split(":").map(Number); return x * 60 + y; };
+    const from = moment.utc(date).valueOf() / 60000 + m(start);
+    return [from, from + (m(end) > m(start) ? m(end) - m(start) : m(end) + 1440 - m(start))];
+  };
+  const otherSpans = myDocs.filter((d) => d.status !== "cancelled" && d._id !== request?._id).flatMap((d) => (d.lines || [])
+    .filter((l) => whoIds.has(String(l.person?.userId))).map((l) => ({ span: spanOf(moment(l.date).format("YYYY-MM-DD"), l.start, l.end), text: `${d.docNo} (${l.start}–${l.end})` })));
+  const clashOf = (it) => { const s = spanOf(it.date, it.start, it.end); return s ? otherSpans.find((o) => o.span && s[0] < o.span[1] && o.span[0] < s[1])?.text || "" : ""; };
   /** ปัญหาซ้ำของรายการนี้ → [{ job, where }] */
   const dupOf = (it) => {
     const m = usedBy(it.key);
@@ -354,9 +409,11 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
   };
 
   const problems = [];
-  if (!filled.length) problems.push("เลือกวันและงานที่ทำ OT อย่างน้อย 1 รายการ");
+  if (!filled.length) problems.push("เพิ่มรายการ OT อย่างน้อย 1 รายการ");
   if (filled.some((it) => dupOf(it).length)) problems.push("แก้รายการที่เบิกงานซ้ำ (1 งานเบิกได้วันละ 1 รายการ)");
   if (filled.some((it) => lineHours(it.start, it.end, it.breakMin) === null)) problems.push("ตรวจสอบเวลาเริ่ม-เลิกให้ครบทุกรายการ");
+  if (formCheck.some((list) => list.some((x) => x.code === "overlap"))) problems.push("แก้รายการที่เวลาซ้อนกัน");
+  if (filled.some((it) => clashOf(it))) problems.push("แก้รายการที่เวลาซ้อนกับใบอื่น");
 
   const submit = async (confirmed = false) => {
     setTouched(true);
@@ -421,7 +478,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         <DraftBanner draft={draft} quiet />
         {/* 🎨 (29 พ.ย. 2569 ผู้ใช้: "ยังดูรก กินพื้นที่ไปในการอธิบาย" → บรรทัดเดียว "สังเกตได้ยาก จัดวางให้ดี")
             แถบฟ้าอ่อนขอบซ้ายน้ำเงิน · ไอคอนในวงกลม · "ฉบับร่าง n รายการ" ตัวหนาสีน้ำเงินเข้ม + คำอธิบายสั้นบรรทัดรอง · ปุ่ม "ล้างร่าง" มีกรอบ */}
-        {basketMode && items.some((it) => jobsOf(it).length > 0) && (
+        {basketMode && items.some(isFilled) && (
           <Stack direction="row" alignItems="center" spacing={1.25}
             title="ฉบับร่างเก็บไว้ในเครื่องนี้ — กด “บันทึกร่าง” แล้วไปกด “ขอ OT งานนี้” ที่งาน/วันอื่นต่อได้ ครบแล้วค่อยส่งขออนุมัติทีเดียว"
             sx={{ mb: 1.25, pl: 1.25, pr: 1, py: 0.9, borderRadius: 2.5, bgcolor: C.blueSoft, border: `1px solid ${C.blueLine}`, boxShadow: `inset 3px 0 0 ${OT_ACTION}` }}>
@@ -429,7 +486,7 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
               <EditNote sx={{ fontSize: 19, color: OT_ACTION }} />
             </Box>
             <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.blueDark, lineHeight: 1.3 }}>ฉบับร่าง · {items.filter((it) => jobsOf(it).length > 0).length} รายการ</Typography>
+              <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.bold, color: C.blueDark, lineHeight: 1.3 }}>ฉบับร่าง · {items.filter(isFilled).length} รายการ</Typography>
               <Typography noWrap sx={{ fontSize: FS.xs, color: C.blueDark, lineHeight: 1.35 }}>เพิ่มงานอื่นได้ ครบแล้วค่อยส่งทีเดียว</Typography>
             </Box>
             <Button size="small" variant="outlined" onClick={() => setConfirmClear(true)}
@@ -460,13 +517,15 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
             return (
               <Box key={it.key} id={`ot-item-${it.key}`} sx={{ scrollMarginTop: 8 }}>
                 <OtFormItem item={it} hours={h} note={note} multipliers={cfg?.multipliers} dayKind={dayKind(it.date, holidays, cfg)}
+                  manual={Boolean(it.manual) && !jobs.length && isFilled(it)}
                   jobs={sortByType(jobs, jobType).map((j) => ({ key: j._id || jobLabel(j), type: jobType(j), name: jobMain(j) }))}
                   missing={touched && !filled.length} removable={items.length > 1}
-                  problem={dups.length ? `เบิกงานซ้ำ: ${dups.map((x) => `${jobMain(x.job)} (${x.where})`).join(" · ")} — 1 งานเบิกได้วันละ 1 รายการ` : ""}
+                  problem={dups.length ? `เบิกงานซ้ำ: ${dups.map((x) => `${jobMain(x.job)} (${x.where})`).join(" · ")} — 1 งานเบิกได้วันละ 1 รายการ` : clashOf(it) ? `เวลาซ้อนกับใบ ${clashOf(it)}` : ""}
+                  parts={partsOf(it)}
                   warnings={[...list, ...(offJobs.length ? [{ code: "offday", text: `${offJobs.map((j) => jobMain(j)).join(", ")} ไม่มีงานในวันนี้` }] : [])]}
                   onFixType={fix ? () => fixType(it, fix.suggest) : undefined}
                   existingFiles={attachments.filter((a) => a.itemRef && a.itemRef === it.key)}
-                  onEdit={() => setPickerFor(it.key)} onCopy={() => copyNextDay(it)} onChange={(patch) => setItem(it.key, patch)}
+                  onEdit={() => (it.manual && !jobs.length && isFilled(it) ? setManualItem(it) : setPickerFor(it.key))} onManual={() => addManual()} onCopy={() => copyNextDay(it)} onChange={(patch) => setItem(it.key, patch)}
                   onRemove={() => setItems((cur) => (cur.length > 1 ? cur.filter((x) => x.key !== it.key) : [blankItem(cfg)]))} />
               </Box>
             );
@@ -532,16 +591,26 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
         ) : (
           <Box sx={{ flex: "1 0 auto", minWidth: 56 }}>
             <Typography noWrap sx={{ fontWeight: FW.bold, lineHeight: 1.2, fontSize: FS.lg, color: TEXT_MAIN }}>{hoursText(totalHours)}</Typography>
-            <Typography noWrap sx={{ color: TEXT_SUB, fontSize: FS.xs }}>{filled.length ? `${filled.length} รายการ` : "ยังไม่มีรายการ"}</Typography>
+            <Typography noWrap sx={{ color: TEXT_SUB, fontSize: FS.xs }}>{filled.length ? [`${filled.length} รายการ`, ...(isMobile || byType.length < 2 ? [] : byType)].join(" · ") : "ยังไม่มีรายการ"}</Typography>
           </Box>
         )}
         {/* เพิ่มรายการ — อยู่แถบล่างให้กดได้ตลอด ไม่ต้องเลื่อนลงไปหาปุ่มท้ายรายการ */}
-        <Button variant="outlined" onClick={addItem} disabled={saving} startIcon={<Add />} aria-label="เพิ่มรายการ OT"
+        {/* ยังไม่มีรายการ = เลือกวิธีเพิ่มจากการ์ดด้านบนอยู่แล้ว */}
+        {filled.length > 0 && <Button variant="outlined" onClick={(e) => setAddEl(e.currentTarget)} aria-haspopup="menu" disabled={saving} startIcon={<Add />} aria-label="เพิ่มรายการ OT"
           sx={{ height: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, whiteSpace: "nowrap", color: OT_ACTION, borderColor: C.lineStrong, bgcolor: C.white, minWidth: 0, px: { xs: 1.25, sm: 1.75 },
             "&:hover": { borderColor: alpha(OT_ACTION, 0.5), bgcolor: C.blueTint },
             "& .MuiButton-startIcon": { mr: 0.5 } }}>
           เพิ่มรายการ
-        </Button>
+        </Button>}
+        <Menu anchorEl={addEl} open={Boolean(addEl)} onClose={() => setAddEl(null)} anchorOrigin={{ vertical: "top", horizontal: "left" }} transformOrigin={{ vertical: "bottom", horizontal: "left" }}
+          slotProps={{ paper: { sx: { mb: 0.75, minWidth: 260, borderRadius: 2.5 } } }}>
+          {OT_ADD_WAYS.map((w) => (
+            <MenuItem key={w.key} onClick={() => { setAddEl(null); if (w.key === "manual") addManual(); else addItem(); }} sx={{ gap: 1.5, py: 1 }}>
+              <w.icon sx={{ fontSize: 21, color: C.blue }} />
+              <Box><Typography sx={{ fontSize: FS.md, fontWeight: FW.medium, color: TEXT_MAIN }}>{w.title}</Typography><Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{w.hint}</Typography></Box>
+            </MenuItem>
+          ))}
+        </Menu>
         {basketMode ? (
           <Button variant="outlined" onClick={() => onClose?.({ kept: true, count: items.length })} disabled={saving} startIcon={<SaveOutlined />}
             sx={{ height: 40, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, whiteSpace: "nowrap", color: C.text, borderColor: C.lineStrong, bgcolor: C.white, minWidth: 0, px: { xs: 1.25, sm: 1.75 },
@@ -568,10 +637,11 @@ export default function OtFormDialog({ open, request, presetJob = null, onClose,
           <OtJobPicker open={Boolean(cur)} date={cur?.date} start={cur && jobsOf(cur).length ? cur.start : undefined} end={cur?.end} type={cur?.type} personId={who0?.userId} jobs={cur ? jobsOf(cur) : []} cfg={cfg} holidays={holidays}
             markedDates={items.filter((x) => x.key !== pickerFor).map((x) => x.date)}
             blocked={usedBy(pickerFor)}
-            onClose={closePicker}
+            onClose={closePicker} onManual={newItem || !(cur && jobsOf(cur).length) ? addManual : undefined}
             onPick={applyPick} />
         );
       })()}
+      <OtManualDialog item={manualItem} isNew={Boolean(manualItem?.isNew)} cfg={cfg} holidays={holidays} onSave={saveManual} onClose={() => setManualItem(null)} />
     </Dialog>
   );
 }

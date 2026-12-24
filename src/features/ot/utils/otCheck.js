@@ -8,7 +8,8 @@
  * ⚠️ กติกาเวลา/ประเภทชุดเดียวกับ guessType (otMeta) และ server (routes/ot.js)
  */
 import moment from "moment";
-import { typeMeta, lineHours, hoursText, lineJobs } from "../otMeta";
+import { splitOt, typeAt } from "./otSplit";
+import { typeMeta, lineHours, hoursText, lineJobs, isManualLine } from "../otMeta";
 
 export const WORK_START = 8 * 60 + 30;
 export const WORK_END = 17 * 60 + 30;
@@ -33,7 +34,7 @@ const typeName = (type, multipliers) => `${typeMeta(type).label}${multipliers?.[
 /** ประเภทที่ถูกต้องตามชนิดวัน + เวลาเริ่ม */
 export const expectedType = (kind, start) => {
   if (!kind || kind === "work") return "workdayOT";
-  return (toMin(start) ?? 0) >= WORK_END ? "holidayOT" : "holidayWork";
+  return typeAt(true, toMin(start) ?? WORK_START);
 };
 
 const dayText = (date, dk) => (dk?.kind === "public" ? `${dk.label} (วันหยุดนักขัตฤกษ์)` : `วัน${DAY_TH[moment(date).day()]}เป็น${dk?.kind === "rest" ? "วันหยุด" : "วันทำงาน"}`);
@@ -97,7 +98,7 @@ export const checkOtLine = (line, ctx = {}) => {
     const want = expectedType(dk.kind, line.start);
     if (line.type !== want) {
       const sameDayKind = dk.kind !== "work" && line.type !== "workdayOT"; // วันถูกแล้ว ผิดที่ช่วงเวลา
-      const why = sameDayKind ? (want === "holidayOT" ? `เริ่ม ${line.start} หลังเลิกงาน` : `เริ่ม ${line.start} ก่อน 17:30`) : dayText(date, dk);
+      const why = sameDayKind ? (want === "holidayOT" ? `เริ่ม ${line.start} นอกเวลา 08:30–17:30` : `เริ่ม ${line.start} ในเวลา 08:30–17:30`) : dayText(date, dk);
       // ประเภทที่เลือกแสดงอยู่ข้างๆ เสมอ — ข้อความบอกแค่เหตุผลกับที่ควรเป็น
       add("type", `${why} — ควรเป็น “${typeName(want, ctx.multipliers)}”`, { suggest: want, short: `ประเภทควรเป็น “${typeName(want, ctx.multipliers)}”` });
     }
@@ -106,8 +107,14 @@ export const checkOtLine = (line, ctx = {}) => {
     if (dk.kind === "work" && line.type === "workdayOT") {
       const m = overlap(a, b, WORK_START, WORK_END) - overlap(a, b, LUNCH[0], LUNCH[1]);
       if (m > 0) add("worktime", `ทับเวลางานปกติ (08:30–17:30) อยู่ ${hoursText(m / 60)}`, { short: `ทับเวลางานปกติ ${hoursText(m / 60)}` });
-    } else if (line.type === "holidayWork" && a < WORK_END && b > WORK_END) {
-      add("split", `เลย 17:30 ไป ${hoursText((b - WORK_END) / 60)} — ช่วงนั้นเป็น “${typeName("holidayOT", ctx.multipliers)}” ควรแยกเป็นอีกรายการ`, { short: `หลัง 17:30 (${hoursText((b - WORK_END) / 60)}) ควรแยกเป็น “${typeName("holidayOT", ctx.multipliers)}”` });
+    }
+    // ช่วงเดียวแต่คิดคนละประเภท (ใบที่บันทึกก่อนระบบแยกให้เอง) — แก้ไขแล้วบันทึก ระบบแยกให้
+    if (line.type === want) {
+      const parts = splitOt({ date, start: line.start, end: line.end, type: line.type }, (d) => ctx.kindOf(d)?.kind !== "work");
+      if (parts.length > 1) {
+        const rest = parts.slice(1).map((p) => `${p.start}–${p.end} (${hoursText(lineHours(p.start, p.end, 0))}) เป็น “${typeName(p.type, ctx.multipliers)}”`).join(" · ");
+        add("split", `ช่วง ${rest} — กด “แก้ไข” แล้วบันทึก ระบบแยกให้เอง`, { short: `${rest} กดแก้ไขแล้วบันทึก ระบบแยกให้` });
+      }
     }
   }
 
@@ -117,7 +124,7 @@ export const checkOtLine = (line, ctx = {}) => {
   if (mult && line.multiplier != null && Number(line.multiplier) !== mult) add("multiplier", `ใบนี้คิด ×${line.multiplier} แต่ตอนนี้ตั้งค่าไว้ ×${mult}`);
 
   // 4) งานที่อิง + เวลาเข้า–ออกงานจริง
-  if (!lineJobs(line).length) add("job", "ไม่ได้ระบุงานที่ทำ OT");
+  if (!lineJobs(line).length && !isManualLine(line)) add("job", "ไม่ได้ระบุงานที่ทำ OT");
   const act = date <= (ctx.today || ymd(new Date())) ? actualOf(line, ctx.attendance) : null;
   if (act && !act.found) {
     add("noAttendance", `ไม่พบบันทึกเข้างานของ${line.person?.name ? ` ${line.person.name}` : "คนนี้"} ในวันนี้${act.others.length ? ` (มีของ ${act.others.join(", ")})` : ""}`, { short: `ไม่มีบันทึกเข้างาน${act.others.length ? ` · มีแต่ของ ${act.others.join(", ")}` : ""}` });

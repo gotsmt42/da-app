@@ -28,6 +28,8 @@ describe("ประเภทตรงกับวันและเวลา", (
   it("วันหยุดหลัง 17:30 ต้องเป็น OT วันหยุด", () => {
     expect(expectedType("rest", "17:30")).toBe("holidayOT");
     expect(expectedType("rest", "17:29")).toBe("holidayWork");
+    expect(expectedType("rest", "00:00")).toBe("holidayOT"); // ก่อน 08:30 = นอกเวลางานปกติ
+    expect(expectedType("rest", "08:30")).toBe("holidayWork");
     expect(expectedType("work", "20:00")).toBe("workdayOT");
   });
 });
@@ -94,6 +96,10 @@ describe("เทียบบันทึกเข้างานจริง", (
     expect(r.map((x) => [x.job.eventId, x.act.found])).toEqual([["e1", true], ["e2", false]]);
   });
   it("ไม่ได้ผูกงาน", () => expect(codes(L({ jobs: [] }), { attendance: att({}) })).toEqual(["job"]));
+  it("ระบุเอง (มีงานที่ทำ) = ไม่เตือนเรื่องงาน/บันทึกเข้างาน แต่ยังตรวจประเภทและเวลา", () => {
+    expect(codes(L({ jobs: [], task: "ปิดงบสิ้นเดือน" }), { attendance: att({}) })).toEqual([]);
+    expect(codes(L({ jobs: [], task: "ปิดงบสิ้นเดือน", type: "holidayWork", multiplier: 2 }), { attendance: att({}) })).toEqual(["type"]);
+  });
 });
 
 describe("ทั้งใบ", () => {
@@ -105,7 +111,8 @@ describe("ทั้งใบ", () => {
   it("เกิน 36 ชม.ต่อสัปดาห์ เตือนครั้งเดียวที่วันสุดท้าย", () => {
     const days = ["14", "15", "16", "17", "18"].map((d) => L({ date: `2026-12-${d}T12:00:00.000Z`, end: "01:30", hours: 8 }));
     const r = checkOtLines(days, { kindOf });
-    expect(r.total).toBe(1);
-    expect(r.byLine[4][0].code).toBe("week");
+    // วันที่ 18 เป็นศุกร์ ข้ามไปเช้าวันเสาร์ → บอกด้วยว่าช่วงหลังเที่ยงคืนเป็น OT วันหยุด
+    expect(r.byLine[4].map((x) => x.code)).toEqual(["split", "week"]);
+    expect(r.total).toBe(2);
   });
 });

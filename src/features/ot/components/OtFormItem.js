@@ -7,56 +7,69 @@
  *    🔁 ("ดูยาก และดูรก") ลองการ์ดแยกใบ + แถบปุ่ม 5 ปุ่มต่อรายการแล้วรก → ทุกคำสั่งรองอยู่ในเมนู ⋮ (แก้ · คัดลอก · ลบ)
  *    🔁 ("ไม่ดูกลมกลืนกันไปหมด" → ลองแยกสีทุกเรื่อง → "สีสันตัดกันแยกยาก · สีไม่ต้องเยอะ") แยกด้วยตำแหน่ง/ขนาด ไม่ใช่สี:
  *      วันที่ = แถบเทาซ้าย · เวลา = น้ำเงิน (สีเดียวในการ์ด) · ชั่วโมงตัวใหญ่ขวา · ป้ายประเภทงานสีอ่อนประจำประเภท · ที่เหลือดำ/เทา · แดงเฉพาะเลขวันหยุด
- *    ยังไม่เลือกงาน = แถบ "เลือกวัน งาน และเวลา" แถวเดียว
+ *    ยังไม่มีรายการ = เลือกวิธีเพิ่ม 2 ทาง (24 ธ.ค. 2569): จากตารางงาน · ระบุวันและเวลาเอง (แผนกที่ไม่มีงานในตาราง)
  */
 import { useRef, useState } from "react";
 import moment from "moment";
 import { Box, Button, ButtonBase, Divider, IconButton, ListItemIcon, Menu, MenuItem, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
 import {
-  AttachFileRounded, ContentCopyRounded, DeleteOutlineRounded, EditCalendarRounded, EditRounded, MoreVertRounded, NotesRounded,
+  AttachFileRounded, ContentCopyRounded, DeleteOutlineRounded, EditCalendarRounded, EditNoteRounded, EditRounded, MoreVertRounded, NotesRounded,
 } from "@mui/icons-material";
 import { C, FS, FW } from "@/shared/theme";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import { longPressProps, LONG_PRESS_SX } from "@/shared/utils/longPress";
-import { typeMeta, hoursText } from "../otMeta";
+import { typeMeta, hoursText, lineHours } from "../otMeta";
 import { OtFindings } from "./OtCheck";
 import { ItemEvidence } from "./OtEvidence";
 
 const DAY_SHORT = ["อา.", "จ.", "อ.", "พ.", "พฤ.", "ศ.", "ส."];
+/** วิธีเพิ่มรายการ OT — ใช้ทั้งแถวว่างและเมนู "เพิ่มรายการ" */
+export const OT_ADD_WAYS = [
+  { key: "job", title: "เลือกจากตารางงาน", hint: "งานที่คุณมีชื่อในปฏิทิน", icon: EditCalendarRounded },
+  { key: "manual", title: "ระบุวันและเวลาเอง", hint: "งานที่ไม่ได้ลงในตาราง", icon: EditNoteRounded },
+];
 const MENU_SX = { gap: 0, minHeight: 40, fontSize: FS.base, "& .MuiListItemIcon-root": { minWidth: 32, color: C.muted, "& svg": { fontSize: 19 } } };
 
 /**
  * @param jobs      [{ key, type, name }] งานของรายการ (ว่าง = ยังไม่เลือก)
+ * @param parts     ช่วงเวลาที่ระบบแยกประเภทให้ (otSplit) — มากกว่า 1 = แสดงบรรทัดละช่วง
+ * @param manual    ระบุเอง (ไม่อิงงานในตาราง) — ชื่อรายการ = item.task · onManual = เพิ่มแบบระบุเองจากแถวว่าง
  * @param note      ข้อความเสริมท้ายเวลา (หักพักเที่ยง · ข้ามเที่ยงคืน)
  * @param warnings  จุดที่ระบบตรวจเจอ · problem = ข้อผิดพลาดที่ต้องแก้ก่อนส่ง (งานซ้ำ/เวลาผิด)
  */
-export default function OtFormItem({ item, jobs, hours, dayKind, multipliers, note, warnings = [], problem = "", missing = false, removable, existingFiles = [], onEdit, onCopy, onRemove, onChange, onFixType }) {
+export default function OtFormItem({ item, jobs: pickedJobs, hours, dayKind, multipliers, note, warnings = [], problem = "", missing = false, removable, existingFiles = [], manual = false, parts = [], onEdit, onManual, onCopy, onRemove, onChange, onFixType }) {
   const phone = useMediaQuery("(max-width:600px)");
   const [menuEl, setMenuEl] = useState(null);
   const [showTask, setShowTask] = useState(false);
   const fileRef = useRef(null);
   const d = moment(item.date);
+  const jobs = manual ? [{ key: "manual", type: "", name: item.task }] : pickedJobs;
 
   if (!jobs.length) {
     return (
-      <Stack direction="row" alignItems="center" sx={{ borderRadius: 3, bgcolor: C.white, border: `1.5px dashed ${missing ? C.red : C.blueLine}`, overflow: "hidden" }}>
-        <ButtonBase onClick={onEdit} sx={{ flex: 1, minWidth: 0, justifyContent: "flex-start", gap: 1.5, px: 2, py: 1.75, fontFamily: "inherit", textAlign: "left", "&:hover": { bgcolor: C.blueSoft } }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: 2.5, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: C.blue, flexShrink: 0 }}><EditCalendarRounded sx={{ fontSize: 22 }} /></Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.blue }}>เลือกวัน งาน และเวลา OT</Typography>
-            <Typography sx={{ fontSize: FS.sm, color: missing ? C.red : C.muted }}>{missing ? "ยังไม่ได้เลือกงาน" : "เลือกจากปฏิทินงานของคุณ"}</Typography>
-          </Box>
-        </ButtonBase>
-        {removable && <IconButton onClick={onRemove} aria-label="ลบรายการนี้" sx={{ mr: 1, color: C.muted }}><DeleteOutlineRounded sx={{ fontSize: 20 }} /></IconButton>}
-      </Stack>
+      <Box>
+        <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0, 1fr)", sm: "repeat(2, minmax(0, 1fr))" }, gap: 1.25 }}>
+          {OT_ADD_WAYS.map((w) => (
+            <ButtonBase key={w.key} onClick={w.key === "manual" ? onManual : onEdit}
+              sx={{ justifyContent: "flex-start", gap: 1.5, px: 2, py: 1.75, borderRadius: 3, fontFamily: "inherit", textAlign: "left", bgcolor: C.white, border: `1px solid ${missing ? C.red : C.line}`, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } }}>
+              <Box sx={{ width: 40, height: 40, borderRadius: 2.5, display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: C.blue, flexShrink: 0 }}><w.icon sx={{ fontSize: 22 }} /></Box>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink }}>{w.title}</Typography>
+                <Typography sx={{ fontSize: FS.sm, color: C.muted }}>{w.hint}</Typography>
+              </Box>
+            </ButtonBase>
+          ))}
+        </Box>
+        {missing && <Typography sx={{ mt: 0.75, fontSize: FS.sm, color: C.red }}>ยังไม่มีรายการ OT</Typography>}
+      </Box>
     );
   }
 
   const off = dayKind && dayKind.kind !== "work";
   const offText = off ? (dayKind.kind === "public" ? dayKind.label : "วันหยุดประจำสัปดาห์") : "";
   const hoursNode = hours === null ? "เวลาไม่ถูก" : hoursText(hours);
-  const taskOpen = showTask || Boolean(item.task);
+  const taskOpen = !manual && (showTask || Boolean(item.task)); // ระบุเอง = ข้อความนี้เป็นชื่อรายการอยู่แล้ว
   const tm = typeMeta(item.type);
   const files = existingFiles.length + (item.files || []).length;
   const pick = (fn) => () => { setMenuEl(null); fn(); };
@@ -77,6 +90,10 @@ export default function OtFormItem({ item, jobs, hours, dayKind, multipliers, no
   );
   const typeText = `${tm.label}${multipliers?.[item.type] ? ` ×${multipliers[item.type]}` : ""}`;
 
+  const partType = (p) => `${typeMeta(p.type).label}${multipliers?.[p.type] ? ` ×${multipliers[p.type]}` : ""}`;
+  const partNote = (p) => [hoursText(lineHours(p.start, p.end, 0)), p.date !== item.date ? thaiDate(p.date).split(" ").slice(0, 2).join(" ") : ""].filter(Boolean).join(" · ");
+  const split = parts.length > 1;
+
   /**
    * 📱 มือถือ — 🔁 (23 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือให้ดูลงตัวกว่านี้ด้วย") เดิมแถบวันที่ซ้ายกินความกว้าง ชื่องานตัดขึ้นบรรทัดใหม่ใต้ป้าย ชั่วโมงแทรกกลาง
    *    → หัวการ์ด: วันที่ | ชั่วโมงรวม (ไม่มีปุ่ม ⋮ — "ให้กดค้างเปิดแทน" แบบเดียวกับการ์ดงาน) · เนื้อหา: ป้ายประเภท | ชื่องาน (ชื่อยาวขึ้นบรรทัดตรงแนวเดิม) · เวลา · ประเภท OT
@@ -93,17 +110,22 @@ export default function OtFormItem({ item, jobs, hours, dayKind, multipliers, no
         <Box sx={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", columnGap: 1, rowGap: 0.75, alignItems: "start" }}>
           {jobs.map((j) => (
             <Box key={j.key} sx={{ display: "contents" }}>
-              <Box sx={{ display: "flex", height: 22, alignItems: "center" }}>{j.type ? <JobTypeChip job={{ title: j.type }} soft /> : null}</Box>
+              <Box sx={{ display: "flex", height: 22, alignItems: "center" }}>{j.type ? <JobTypeChip job={{ title: j.type }} soft /> : manual ? <Typography component="span" sx={{ fontSize: FS.sm, color: C.muted, whiteSpace: "nowrap" }}>ระบุเอง</Typography> : null}</Box>
               <Typography sx={{ minWidth: 0, fontSize: FS.base, fontWeight: FW.semi, color: C.ink, lineHeight: "22px" }}>{j.name}</Typography>
             </Box>
           ))}
         </Box>
-        <Typography component="div" sx={{ mt: 1, fontSize: FS.base, color: C.text, lineHeight: "22px" }}>
+        {split ? parts.map((p, k) => (
+          <Typography key={p.date + p.start} component="div" sx={{ mt: k ? 0.25 : 1, fontSize: FS.base, color: C.text, lineHeight: "22px" }}>
+            <Box component="span" sx={{ mr: 1, fontWeight: FW.semi, color: C.blue, fontVariantNumeric: "tabular-nums" }}>{p.start} – {p.end}</Box>
+            {partType(p)}<Box component="span" sx={{ fontSize: FS.sm, color: C.muted }}> · {partNote(p)}</Box>
+          </Typography>
+        )) : <Typography component="div" sx={{ mt: 1, fontSize: FS.base, color: C.text, lineHeight: "22px" }}>
           <Box component="span" sx={{ mr: 1, fontSize: FS.md, fontWeight: FW.semi, color: C.blue, fontVariantNumeric: "tabular-nums" }}>{item.start} – {item.end}</Box>
           {typeText}{note && <Box component="span" sx={{ fontSize: FS.xs, color: C.muted }}> · {note}</Box>}
-        </Typography>
+        </Typography>}
         <Stack direction="row" gap={2.5} sx={{ mt: 0.75, "& button": { height: 32 } }}>
-          {!taskOpen && link(<NotesRounded />, "เพิ่มหมายเหตุ", () => setShowTask(true))}
+          {!taskOpen && !manual && link(<NotesRounded />, "เพิ่มหมายเหตุ", () => setShowTask(true))}
           {link(<AttachFileRounded />, files ? "แนบเพิ่ม" : "แนบหลักฐาน", () => fileRef.current?.click())}
         </Stack>
         {extras}
@@ -131,20 +153,25 @@ export default function OtFormItem({ item, jobs, hours, dayKind, multipliers, no
             {jobs.map((j) => (
               <Box key={j.key} sx={{ display: "contents" }}>
                 {/* สีประจำประเภทงาน (ชุดเดียวกับทั้งแอป พื้นอ่อน) — ผู้ใช้: "แยกสีประเภทงานให้ดูง่าย แต่ไม่รก" · ที่เหลือในการ์ดยังไม่มีสีเพิ่ม */}
-                <Box component="span" sx={{ display: "flex", minWidth: 0, maxWidth: "100%" }}>{j.type ? <JobTypeChip job={{ title: j.type }} soft /> : null}</Box>
+                <Box component="span" sx={{ display: "flex", minWidth: 0, maxWidth: "100%" }}>{j.type ? <JobTypeChip job={{ title: j.type }} soft /> : manual ? <Typography component="span" sx={{ fontSize: FS.sm, color: C.muted, whiteSpace: "nowrap" }}>ระบุเอง</Typography> : null}</Box>
                 <Typography component="span" title={j.name} noWrap sx={{ minWidth: 0, fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: "22px" }}>{j.name}</Typography>
               </Box>
             ))}
             {/* เวลา + ประเภท OT = สองอย่างที่ต้องตรวจ — น้ำเงินเป็นสีเดียวในการ์ด */}
-            <Box sx={{ display: "contents" }}>
+            {split ? parts.map((p) => (
+              <Box key={p.date + p.start} sx={{ display: "contents" }}>
+                <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.blue, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", lineHeight: "22px" }}>{p.start} – {p.end}</Typography>
+                <Typography component="div" sx={{ fontSize: FS.base, color: C.text, lineHeight: "22px" }}>{partType(p)}<Box component="span" sx={{ color: C.muted }}> · {partNote(p)}</Box></Typography>
+              </Box>
+            )) : <Box sx={{ display: "contents" }}>
               <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.blue, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", lineHeight: "22px" }}>{item.start} – {item.end}</Typography>
               <Typography component="div" sx={{ fontSize: FS.base, color: C.text, lineHeight: "22px" }}>
                 {typeText}{offText && <Box component="span" sx={{ color: C.muted }}> · {offText}</Box>}
               </Typography>
-            </Box>
+            </Box>}
             {/* หมายเหตุ/ไฟล์ของรายการนี้ อยู่ในการ์ดให้เห็นเลย (ผู้ใช้: "ทำไมหมายเหตุเพิ่มได้จุดเดียว") */}
             <Box sx={{ display: "contents" }}>
-              <Box>{taskOpen ? <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: "22px" }}>หมายเหตุ</Typography> : link(<NotesRounded />, "เพิ่มหมายเหตุ", () => setShowTask(true))}</Box>
+              <Box>{taskOpen ? <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: "22px" }}>หมายเหตุ</Typography> : manual ? null : link(<NotesRounded />, "เพิ่มหมายเหตุ", () => setShowTask(true))}</Box>
               <Box>{link(<AttachFileRounded />, files ? "แนบเพิ่ม" : "แนบหลักฐาน", () => fileRef.current?.click())}</Box>
             </Box>
           </Box>
@@ -167,7 +194,7 @@ export default function OtFormItem({ item, jobs, hours, dayKind, multipliers, no
 
       <Menu anchorEl={menuEl} open={Boolean(menuEl)} onClose={() => setMenuEl(null)} anchorOrigin={{ vertical: phone ? 44 : "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}
         slotProps={{ paper: { sx: { minWidth: 230, borderRadius: 2.5 } } }}>
-        <MenuItem sx={MENU_SX} onClick={pick(onEdit)}><ListItemIcon><EditRounded /></ListItemIcon>แก้วัน งาน ประเภท และเวลา</MenuItem>
+        <MenuItem sx={MENU_SX} onClick={pick(onEdit)}><ListItemIcon><EditRounded /></ListItemIcon>{manual ? "แก้วัน เวลา และงานที่ทำ" : "แก้วัน งาน ประเภท และเวลา"}</MenuItem>
         <MenuItem sx={MENU_SX} onClick={pick(onCopy)}><ListItemIcon><ContentCopyRounded /></ListItemIcon>คัดลอกไปวันถัดไป</MenuItem>
         <Divider />
         <MenuItem sx={{ ...MENU_SX, color: C.red, "& .MuiListItemIcon-root": { minWidth: 32, color: C.red, "& svg": { fontSize: 19 } } }} onClick={pick(onRemove)}><ListItemIcon><DeleteOutlineRounded /></ListItemIcon>ลบรายการนี้</MenuItem>

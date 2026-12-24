@@ -104,30 +104,7 @@ function injectAddDraftStyles() {
       border: 1.5px solid ${C.line}; background: ${C.white}; color: ${C.text}; font-size:${FS.base}; font-weight:${FW.semi};
       transition: border-color .15s, background .15s, color .15s;
     }
-    .ade-mode-toggle { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
-    /* แถบเลือกแบบ segmented — กรอบเดียว พื้นเทาอ่อน ช่องที่เลือกเป็นการ์ดขาวตัวหนังสือน้ำเงิน */
-    .ade-seg { display: grid; gap: 4px; padding: 4px; border-radius: 12px; background: ${C.fill}; border: 1px solid ${C.line}; }
-    .ade-seg-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .ade-seg-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .ade-seg-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-    .ade-gap { margin-top: 16px; }
     .ade-card .ts-wrapper .ts-control { min-height: 44px; border-radius: 10px !important; font-size: 15px !important; }
-    /* ⚠️ ต้องเจาะจงกว่า ".ade-field label" (display:flex/ขนาด 12px) ไม่งั้นช่องกว้างไม่เท่ากัน — ที่ผู้ใช้เห็นว่า "เยื้อง" */
-    .ade-field .ade-seg label { display: block; flex: none; min-width: 0; position: relative; margin: 0; cursor: pointer; font-size: inherit; font-weight: inherit; color: inherit; gap: 0; }
-    .ade-seg input { position: absolute; opacity: 0; width: 0; height: 0; }
-    .ade-seg span {
-      display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; padding: 6px 8px;
-      box-sizing: border-box; border-radius: 9px; text-align: center; color: ${C.sub};
-      transition: background .15s, color .15s, box-shadow .15s;
-    }
-    .ade-seg span b { font-size:${FS.base}; font-weight:${FW.semi}; line-height: 1.25; }
-    .ade-seg span i { font-style: normal; font-size: 16px; line-height: 1; }
-    .ade-seg label:hover span { color: ${C.ink}; }
-    .ade-seg input:checked + span { background: ${C.white}; color: ${C.blueDark}; box-shadow: 0 1px 3px rgba(15,23,42,.14); }
-    .ade-seg input:checked + span b { font-weight:${FW.semi}; }
-    #ade-modeDesc { display: block; margin-top: 6px; line-height: 1.45; }
-    .ade-seg input:focus-visible + span { box-shadow: 0 0 0 3px rgba(37,99,235,.2); }
-    @media(max-width:600px) { .ade-mode-toggle { grid-template-columns: 1fr; } }
     .ade-file {
       position: relative; display: flex; align-items: center; min-height: 40px; padding: 0 12px; cursor: pointer;
       border: 1.5px dashed ${C.lineStrong}; border-radius: 8px; background: ${C.surface}; color: ${C.sub}; font-size:${FS.base}; font-weight:${FW.semi};
@@ -169,15 +146,12 @@ function injectAddDraftStyles() {
       #ade-header-info small { font-size:${FS.xs}; display: block; line-height: 1.4; }
       .swal-add-draft #ade-body, .swal-add-draft-wide #ade-body { padding: 14px 14px 20px; }
       .ade-card { padding: 12px; border-radius: 12px; margin-bottom: 14px; }
-      .ade-seg-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .ade-seg-3 span { flex-direction: column; gap: 3px; min-height: 56px; padding: 6px 4px; }
-      .ade-seg span b { font-size:${FS.sm}; }
-      .ade-mode-toggle, .ade-jobtype-toggle { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
-      .ade-mode-toggle .ade-jobtype-card, .ade-jobtype-toggle .ade-jobtype-card {
+      .ade-jobtype-toggle { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+      .ade-jobtype-toggle .ade-jobtype-card {
         flex-direction: column; text-align: center; gap: 4px; padding: 10px 4px; height: 100%; box-sizing: border-box; justify-content: center;
       }
-      .ade-mode-toggle .ade-jobtype-desc, .ade-jobtype-toggle .ade-jobtype-desc { display: none; }
-      .ade-mode-toggle .ade-jobtype-title, .ade-jobtype-toggle .ade-jobtype-title { font-size:${FS.sm}; }
+      .ade-jobtype-toggle .ade-jobtype-desc { display: none; }
+      .ade-jobtype-toggle .ade-jobtype-title { font-size:${FS.sm}; }
       .ade-grid { gap: 10px; margin-bottom: 12px; }
       .ade-field select, .ade-field input, .ade-field textarea { font-size: 16px; } /* iOS ไม่ซูมเข้าเองตอนแตะช่อง */
       #ade-action-bar { padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); gap: 8px; flex-wrap: nowrap; }
@@ -243,62 +217,73 @@ function injectAddDraftStyles() {
        แปะที่ <body> จะกลายเป็น sibling กับ popup ของ Swal เอง ต้องดันให้สูงกว่าเสมอไม่งั้นโดนซ่อนอยู่หลัง modal */
     .ts-dropdown { z-index: 100000 !important; }
 
-    /* 🔁 (10 พ.ย. 2569 ผู้ใช้: "ฟอร์มรับงานใหม่ยังดูเทอะทะ รก ลงข้อมูลยาก สับสน · สีสันยังไม่สวย อันไหนควรเน้น")
-       • "งานนี้ต้องทำอะไร" (ตัดสินใจแรก · เปลี่ยนทั้งฟอร์ม) = แถบ 3 ช่องเท่ากัน ช่องที่เลือกพื้นน้ำเงินทึบ — เด่นที่สุด
-       • ตัวเลือกอื่น (รับงานจาก · เอกสาร) = เม็ดยาเรียงต่อกันตามความยาวคำ ไม่บังคับเป็นตาราง 2×2 · เลือกแล้วน้ำเงินทึบ
-       • ป้ายช่องตัวหนาเข้ม · ผู้ติดต่อ/เบอร์โทรคู่กันบนมือถือ · ตัดป้าย "แผนเข้างาน" ด้านบน (ซ้ำกับช่องเดือนท้ายฟอร์ม) */
-    .ade-intake .ade-month-badge { display: none; }
-    .ade-intake .ade-field > label:not(.ade-file) { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.ink}; }
-    .ade-intake .ade-seg { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; background: transparent; border: 0; border-radius: 0; }
-    .ade-intake .ade-field .ade-seg label { flex: 0 0 auto; }
-    .ade-intake .ade-seg span {
-      min-height: 38px; padding: 0 15px; border-radius: 999px; border: 1.5px solid ${C.line}; background: ${C.white}; color: ${C.text};
-      flex-direction: row; transition: background .15s, border-color .15s, color .15s;
-    }
-    .ade-intake .ade-seg span b { font-size:${FS.base}; font-weight:${FW.semi}; white-space: nowrap; }
-    .ade-intake .ade-seg label:hover span { border-color: ${C.blueMid}; color: ${C.blueDark}; }
-    .ade-intake .ade-seg input:checked + span { background: ${C.blue}; border-color: ${C.blue}; color: ${C.white}; box-shadow: 0 3px 8px -3px rgba(37,99,235,.55); }
-    .ade-intake .ade-seg input:checked + span b { font-weight:${FW.semi}; }
-    .ade-intake .ade-seg.ade-seg-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 4px; background: ${C.fill}; border-radius: 12px; }
-    .ade-intake .ade-seg.ade-seg-3 span { border: 0; border-radius: 9px; background: transparent; min-height: 44px; padding: 4px 6px; }
-    .ade-intake .ade-seg.ade-seg-3 span b { white-space: normal; font-size:${FS.base}; }
-    .ade-intake .ade-seg.ade-seg-3 input:checked + span { background: ${C.blue}; color: ${C.white}; }
+    /* 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ให้มันใช้ง่ายเข้าใจง่าย และดูมาตรฐานกว่านี้") ฟอร์มแจ้งงานใหม่ (.ade-intake)
+       • เลือกก่อนว่างานแบบไหน (การ์ด 3 ใบ มีคำอธิบายในตัว) แล้วฟอร์มเหลือเฉพาะช่องที่ต้องใช้
+       • ทุกช่องหน้าตาเดียวกัน 2 คอลัมน์ (เดิมปนกัน 4 แบบ: แถบทึบ · เม็ดยา · ช่องเต็มแถว · ช่องคู่) · ดอกจันต่อท้ายชื่อช่อง
+       • โครงการขึ้นก่อน เพราะเลือกแล้วระบบเติมช่องอื่นให้ · ข้อมูลเสริมพับไว้ · กรอกไม่ครบ = บอกใต้ช่องนั้น */
+    .swal-add-draft.swal-add-draft-wide.swal2-popup { width: min(96vw, 780px) !important; }
+    .swal-add-draft-wide #ade-body { padding: 18px 20px; }
+    .ade-intake .ade-month-badge, .ade-intake .ade-divider { display: none; }
+    .ade-intake .ade-card { padding: 16px 18px 18px; margin-bottom: 14px; }
+    .ade-intake .ade-card:last-child { margin-bottom: 0; }
+    .ade-intake .ade-section-label { margin: 0 0 14px; font-size:${FS.md}; font-weight:${FW.bold}; letter-spacing: 0; text-transform: none; color: ${C.ink}; }
+    .ade-intake .ade-grid { gap: 14px 16px; margin: 0; }
+    .ade-intake #ade-contactGrid { display: contents; }
+    .ade-intake .ade-field { gap: 6px; min-width: 0; }
+    .ade-intake .ade-field > label:not(.ade-file) { font-size:${FS.base}; font-weight:${FW.semi}; color: ${C.text}; flex-wrap: wrap; }
+    .ade-intake .ade-field > label .req { order: 1; }
+    .ade-intake .ade-field > label .ade-hint { order: 2; }
+    .ade-intake .ade-field select, .ade-intake .ade-field > input:not([type=radio]):not([type=checkbox]) { min-height: 44px; }
+    .ade-intake .ade-field > select { appearance: none; padding-right: 38px; cursor: pointer; background: ${C.white} url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center; border-radius: 10px; }
+    .ade-intake .ade-field > select:has(option[value=""]:checked), .ade-intake .ts-control .item[data-value=""] { color: ${C.muted} !important; }
+    .ade-intake .ade-field > input, .ade-intake .ade-field > textarea { border-radius: 10px; }
+    .ade-intake .ade-field .ts-wrapper .ts-control { display: flex; align-items: center; padding-top: 0 !important; padding-bottom: 0 !important; }
+    .ade-intake .ade-field .MuiInputBase-root { height: 44px; }
+    .ade-intake .ade-gap { margin-top: 14px; }
     .ade-intake #adeDescription { min-height: 104px; }
-    @media(max-width:600px) {
-      .ade-intake #ade-generalSection, .ade-intake #ade-intakeSection, .ade-intake #ade-monthBlock, .ade-intake .ade-card { padding: 12px 14px 4px; margin-bottom: 12px; }
-      .ade-intake .ade-card { padding-bottom: 14px; }
-      .ade-intake .ade-section-label { margin: 0 -14px 12px; padding: 0 14px 10px; }
-      .ade-intake .ade-seg.ade-seg-3 span { min-height: 46px; flex-direction: row; }
-      .ade-intake .ade-seg span b { font-size:${FS.base}; }
-      .ade-intake #ade-contactGrid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-      .ade-intake .ade-gap { margin-top: 14px; }
-    }
 
-    /* 🔁 (19 ต.ค. 2569 ผู้ใช้: "ตรงงานใหม่ด้วย ยังดูไม่สมบูรณ์") ฟอร์มรับงาน = การ์ดขาวมีหัวข้อเลขลำดับทุกส่วน
-       ① ข้อมูลงาน ② ลูกค้า/โครงการ ③ รายละเอียดงาน ④ แผนเข้างาน · ตัดอีโมจิออกจากป้ายทั้งหมด (ดูเป็นทางการ) */
-    #ade-modal-inner.ade-intake { counter-reset: adesec; }
-    .ade-intake #ade-generalSection, .ade-intake #ade-intakeSection, .ade-intake #ade-monthBlock {
-      background: ${C.white}; border: 1px solid ${C.line}; border-radius: 12px; padding: 14px 16px 4px; margin-bottom: 18px;
+    .ade-modes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .ade-modes label { position: relative; display: block; cursor: pointer; margin: 0; }
+    .ade-modes input { position: absolute; top: 0; left: 0; width: 1px; height: 1px; opacity: 0; }
+    .ade-modes span { display: block; height: 100%; box-sizing: border-box; padding: 12px 38px 12px 14px; border: 1.5px solid ${C.line}; border-radius: 12px; background: ${C.white}; transition: border-color .12s, background .12s; }
+    .ade-modes b { display: block; font-size:${FS.md}; font-weight:${FW.semi}; color: ${C.ink}; line-height: 1.4; }
+    .ade-modes small { display: block; margin-top: 2px; font-size:${FS.sm}; color: ${C.muted}; line-height: 1.45; }
+    .ade-modes span::after { content: ""; position: absolute; top: 14px; right: 14px; width: 16px; height: 16px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid ${C.lineStrong}; background: ${C.white}; }
+    .ade-modes label:hover span { border-color: ${C.blueMid}; }
+    .ade-modes input:checked + span { border-color: ${C.blue}; background: ${C.blueSoft}; }
+    .ade-modes input:checked + span::after { border: 5px solid ${C.blue}; }
+    .ade-modes input:focus-visible + span { box-shadow: 0 0 0 3px rgba(37,99,235,.2); }
+
+    .ade-more { padding: 0 !important; }
+    .ade-more > summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 18px; cursor: pointer; }
+    .ade-more > summary::-webkit-details-marker { display: none; }
+    .ade-more > summary b { font-size:${FS.md}; font-weight:${FW.bold}; color: ${C.ink}; white-space: nowrap; }
+    .ade-more > summary i { flex: 1; min-width: 0; font-style: normal; font-size:${FS.sm}; color: ${C.muted}; }
+    .ade-more > summary svg { width: 18px; height: 18px; color: ${C.muted}; flex-shrink: 0; transition: transform .15s; }
+    .ade-more[open] > summary svg { transform: rotate(180deg); }
+    .ade-more-body { padding: 2px 18px 18px; }
+    .ade-more-body .ade-section-label, .ade-more-body .ade-sec-sub { display: none; }
+
+    #ade-modal-inner .ade-field.ade-err > select, #ade-modal-inner .ade-field.ade-err > input, #ade-modal-inner .ade-field.ade-err > textarea, #ade-modal-inner .ade-field.ade-err .ts-wrapper .ts-control { border-color: ${C.red} !important; }
+    .ade-err-msg { font-size:${FS.sm}; color: ${C.red}; line-height: 1.4; }
+    .ade-intake #ade-header { padding: 16px 20px 14px; }
+    .ade-intake #ade-header-info small { font-size:${FS.sm}; }
+    .ade-intake #ade-action-bar { padding: 12px 20px; }
+    .ade-intake .ade-btn { height: 42px; padding: 0 20px; font-size:${FS.md}; border-radius: 10px; }
+    .ade-intake .ade-btn-ghost { background: ${C.white}; border: 1px solid ${C.lineStrong}; color: ${C.text}; }
+    .ade-intake .ade-btn-success { min-width: 150px; justify-content: center; }
+    @media(max-width:600px) {
+      .swal-add-draft-wide #ade-body { padding: 12px; }
+      .ade-intake .ade-card { padding: 14px; margin-bottom: 12px; }
+      .ade-intake .ade-grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .ade-modes { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      .ade-modes span { padding: 10px 40px 10px 14px; }
+      .ade-modes span::after { top: calc(50% - 8px); }
+      .ade-more > summary { padding: 14px; }
+      .ade-more > summary i { display: none; }
+      .ade-more > summary svg { margin-left: auto; }
+      .ade-more-body { padding: 0 14px 14px; }
     }
-    .ade-intake #ade-monthBlock { padding-bottom: 0; }
-    .ade-intake .ade-divider { display: none; }
-    .ade-intake .ade-section-label {
-      counter-increment: adesec; display: flex; align-items: center; gap: 8px;
-      font-size:${FS.md}; font-weight:${FW.bold}; letter-spacing: 0; text-transform: none; color: ${C.ink};
-      margin: 0 -16px 14px; padding: 0 16px 12px; border-bottom: 1px solid ${C.fill};
-    }
-    .ade-intake .ade-section-label::before {
-      content: counter(adesec); width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
-      display: inline-grid; place-items: center; background: ${C.blueSoft}; color: ${C.blue}; font-size:${FS.xs}; font-weight:${FW.bold};
-    }
-    .ade-intake .ade-section-label .ade-sec-hint { font-weight:${FW.semi}; font-size:${FS.xs}; color: ${C.faint}; }
-    /* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ฟอร์มรับงานด้วย ให้ปรับปรุงให้สอดคล้อง ทำได้ง่าย การจัดวาง · select เหมือนหน้า event")
-       หัวข้อไม่ถูกบีบจนตัดคำ ("ข้อมูล / Job") · ส่วน "ข้อมูล Job" แยกเป็นช่วงของตัวเอง (แถบเทาคั่น) ไม่ซ้อนกับไฟล์แนบ */
-    .ade-intake .ade-section-label .ade-sec-title { white-space: nowrap; flex-shrink: 0; }
-    .ade-sec-sub { margin: -8px 0 12px; font-size:${FS.xs}; color: ${C.muted}; }
-    .ade-intake #ade-jobInfoBlock { margin: 18px -16px 0; padding: 14px 16px 4px; border-top: 8px solid ${C.page}; }
-    @media(max-width:600px) { .ade-intake #ade-jobInfoBlock { margin: 16px -14px 0; padding: 12px 14px 4px; } }
-    .ade-intake .ade-seg span i { display: none; }
     #ade-header-icon svg { width: 22px; height: 22px; color: ${C.blue}; }
     /* 🐛 (19 ต.ค. 2569 ผู้ใช้: "ตรงประเภทงานมันดูกลมกลืน นึกว่าไม่มีช่องนี้") — ช่องเลือก/พิมพ์ (TomSelect) ขอบเข้มขึ้น + ลูกศรลง ให้รู้ว่าเป็นช่องกรอก */
     #ade-modal-inner .ade-field .ts-wrapper .ts-control {
@@ -353,6 +338,32 @@ function injectAddDraftStyles() {
   `;
   document.head.appendChild(style);
 }
+
+/** ข้อความเตือนใต้ช่องที่กรอกไม่ครบ (แบบฟอร์มมาตรฐาน) */
+const clearFieldError = (field) => {
+  if (!field) return;
+  field.classList.remove("ade-err");
+  field.querySelector(".ade-err-msg")?.remove();
+};
+/** @param errors [[id ของช่อง, ข้อความ]] — ขึ้นใต้ทุกช่องพร้อมกัน แล้วเลื่อนไปช่องแรก · คืน true = มีช่องที่ต้องแก้ */
+const showFieldErrors = (errors) => {
+  document.querySelectorAll("#ade-body .ade-err").forEach(clearFieldError);
+  errors.forEach(([id, text]) => {
+    const field = document.getElementById(id)?.closest(".ade-field");
+    if (!field) return;
+    field.classList.add("ade-err");
+    const msg = document.createElement("div");
+    msg.className = "ade-err-msg";
+    msg.setAttribute("role", "alert");
+    msg.textContent = text;
+    field.appendChild(msg);
+  });
+  const body = document.getElementById("ade-body");
+  const first = body?.querySelector(".ade-err");
+  // เลื่อนเฉพาะพื้นที่ฟอร์ม — scrollIntoView เลื่อนกล่อง Swal ทั้งใบจนเยื้อง
+  if (first) body.scrollTo({ top: body.scrollTop + first.getBoundingClientRect().top - body.getBoundingClientRect().top - 24, behavior: "smooth" });
+  return errors.length > 0;
+};
 
 // ✅ กันบันทึกซ้ำแบบเดียวกับ AddEvent.js (module-level ไม่ผูกกับ closure ของ didOpen แต่ละครั้ง)
 let isSavingDraft = false;
@@ -493,13 +504,106 @@ export const getAddDraftEvent = async ({
   const monthLabel = formatThai(moment(monthValue, "YYYY-MM").locale("th"), "MMMM YYYY");
 
   const attr = (v) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  const noDraft = isEditMode ? "data-no-draft" : "";
+  const visitMode = existingDraft?.intakeNote ? "note" : existingDraft?.noVisit ? "novisit" : "visit";
+  const jobInfoFilled = existingDraft?.priority === "urgent" || existingDraft?.dueDate || existingDraft?.equipment || existingDraft?.infoPending;
+  /**
+   * ฟอร์มแจ้งงานใหม่ / แก้ไขงานที่แจ้งไว้
+   * 🐛 (15 ต.ค. 2569 ผู้ใช้: "กดแก้ไขงานนี้ทำไมเด้งมามั่วๆ") — ตอนแก้ไข ห้ามกู้คืนรูปแบบงาน/ประเภท/ที่มา จากข้อมูลที่กรอกค้าง (noDraft)
+   */
+  const intakeBody = `
+    <div class="ade-card" ${noDraft}>
+      <p class="ade-section-label">งานนี้ต้องทำอะไร</p>
+      <div class="ade-modes">
+        ${[["visit", "ส่งช่างเข้างาน", "เลือกวันและช่างทีหลังได้"], ["novisit", "ส่งของ / ขายของ", "ไม่ต้องส่งช่างเข้าหน้างาน"], ["note", "จดบันทึก", "จดเรื่องที่ต้องทำไว้กันลืม"]]
+          .map(([v, l, d]) => `<label><input type="radio" name="adeVisitMode" value="${v}" ${visitMode === v ? "checked" : ""}><span><b>${l}</b><small>${d}</small></span></label>`).join("")}
+      </div>
+    </div>
+
+    <div class="ade-card" id="ade-generalSection">
+      <p class="ade-section-label">ลูกค้าและงาน</p>
+      ${isContractLinked ? `<p class="ade-lock-note">งานนี้อยู่ในสัญญา — แก้บริษัท โครงการ ประเภทงาน และระบบ ที่นี่ไม่ได้</p>` : ""}
+      <div class="ade-grid ade-grid-2">
+        <div class="ade-field">
+          <label><span class="req">*</span>ชื่อโครงการ</label>
+          <select id="adeSite" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${siteOpts}</select>
+        </div>
+        <div class="ade-field">
+          <label>ชื่อบริษัท</label>
+          <select id="adeCompany" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${companyOpts}</select>
+        </div>
+        <div class="ade-field" id="ade-jobTypeField" ${noDraft}>
+          <label><span class="req">*</span>ประเภทงาน</label>
+          <select id="adeTitle" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${titleOpts}</select>
+        </div>
+        <div class="ade-field">
+          <label><span class="req">*</span>ระบบงาน</label>
+          <select id="adeSystem" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${systemOpts}</select>
+        </div>
+        ${isContractLinked ? `<div class="ade-field"><label>ครั้งที่</label><select id="adeTime" disabled><option selected disabled value="">— เลือก —</option>${timeOpts}</select></div>` : ""}
+        <div id="ade-contactGrid">
+          <div class="ade-field">
+            <label id="ade-contactLabel">ผู้ติดต่อหน้างาน</label>
+            <input id="adeContactName" type="text" placeholder="ชื่อผู้ติดต่อ" value="${attr(existingDraft?.contactName)}">
+          </div>
+          <div class="ade-field">
+            <label>เบอร์โทร</label>
+            <input id="adeContactTel" type="tel" placeholder="เช่น 081-234-5678" value="${attr(existingDraft?.contactTel)}">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ade-card" id="ade-intakeSection">
+      <p class="ade-section-label">รายละเอียด</p>
+      <div class="ade-field">
+        <label><span id="ade-descLabel">อาการเสีย / ขอบเขตงาน</span><span class="req">*</span></label>
+        <textarea id="adeDescription" rows="4">${attr(existingDraft?.description)}</textarea>
+      </div>
+      <div class="ade-field ade-gap" id="ade-filesBlock" data-no-draft>
+        <label>ไฟล์แนบ <span class="ade-hint" id="ade-fileCount">รูป, PDF, Word, Excel</span></label>
+        <div class="ade-flist" id="ade-fileList"></div>
+        <label class="ade-file ade-file-add">
+          <input id="adeIntakeFiles" type="file" multiple accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx">
+          <span>+ เพิ่มไฟล์</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="ade-card" id="ade-originSection">
+      <p class="ade-section-label">ที่มาและกำหนดการ</p>
+      <div class="ade-grid ade-grid-2">
+        <div class="ade-field" ${noDraft}>
+          <label><span class="req">*</span>รับงานมาจาก</label>
+          <select id="adeIntakeSource"><option value="">เลือกที่มาของงาน</option>${INTAKE_SOURCE_OPTS.map(([v, l]) => `<option value="${v}" ${existingDraft?.intakeSource === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        </div>
+        <div class="ade-field" id="ade-monthBlock">
+          <label><span class="req">*</span>เดือนที่จะเข้างาน</label>
+          <input id="adeMonth" type="month" value="${monthValue}">
+        </div>
+        <div class="ade-field" ${noDraft}>
+          <label>เอกสารที่ได้รับมา</label>
+          <select id="adeIntakeDocType">${[["", "ไม่มีเอกสาร"], ["po", "ใบสั่งซื้อ (PO)"], ["quotation", "ใบเสนอราคา"], ["other", "เอกสารอื่น"]].map(([v, l]) => `<option value="${v}" ${(existingDraft?.intakeDocType || "") === v ? "selected" : ""}>${l}</option>`).join("")}</select>
+        </div>
+        <div class="ade-field" id="ade-docFields" ${noDraft} style="${existingDraft?.intakeDocType ? "" : "display:none;"}">
+          <label>เลขที่เอกสาร</label>
+          <input id="adeIntakeDocNo" type="text" placeholder="เช่น PO-2569-0123" value="${attr(existingDraft?.intakeDocNo)}">
+        </div>
+      </div>
+    </div>
+
+    <details class="ade-card ade-more" id="ade-jobInfoBlock" ${jobInfoFilled ? "open" : ""}>
+      <summary><b>ข้อมูลเพิ่มเติม</b><i>งานด่วน · วันครบกำหนด · อุปกรณ์ที่ต้องเตรียม</i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
+      <div class="ade-more-body">${jobInfoSectionHtml(existingDraft || {}, "ade")}</div>
+    </details>`;
+
   const html = `
 <div id="ade-modal-inner" class="${isIntakeForm ? "ade-intake" : ""}">
   <div id="ade-header">
     <div id="ade-header-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg></div>
     <div id="ade-header-info">
-      <h3>${isIntakeForm ? (isEditMode ? "แก้ไขงานที่รับไว้" : "แจ้งงานใหม่") : (isEditMode ? "แก้ไขงานวางแผนล่วงหน้า" : "เพิ่มงานวางแผนล่วงหน้า")}</h3>
-      <small>${isIntakeForm ? "กรอกรับงานไว้ก่อน — ยังไม่ต้องระบุวันที่ ส่งลงตารางได้ทีหลังจากเมนู “รับงาน”" : "ยังไม่ต้องระบุวันที่ — ลาก/กดลงตารางได้ทีหลัง"}</small>
+      <h3>${isIntakeForm ? (isEditMode ? "แก้ไขงาน" : "แจ้งงานใหม่") : (isEditMode ? "แก้ไขงานวางแผนล่วงหน้า" : "เพิ่มงานวางแผนล่วงหน้า")}</h3>
+      <small>${isIntakeForm ? (existingDraft?.jobNo || "ช่องที่มี * ต้องกรอก ที่เหลือเพิ่มทีหลังได้") : "ยังไม่ต้องระบุวันที่ — ลาก/กดลงตารางได้ทีหลัง"}</small>
     </div>
   </div>
 
@@ -508,54 +612,10 @@ export const getAddDraftEvent = async ({
 
     ${!isAdminOrManagerUser ? `<div class="ade-approval-note">⏳ แผนงานนี้จะขึ้นแสดงทันที แต่ต้องรอแอดมิน/manager อนุมัติก่อน จึงจะถือว่ายืนยันสมบูรณ์</div>` : ""}
 
-    ${isIntakeForm ? `
-    <!-- ✅ (15 ต.ค. 2569 ผู้ใช้: "ได้รับแจ้งงานมาเช่น PO หรือใบเสนอราคา ... ลงว่าจากแผนกอะไร ... ถ้าไม่มีเข้างาน เช่นส่งของ ขายของ")
-         การ์ดแรกของฟอร์มรับงาน: รับงานจาก · รูปแบบงาน · เอกสารที่ได้รับ (ใช้ได้ทั้งตอนเพิ่มและแก้ไข) -->
-    <!-- 🐛 (15 ต.ค. 2569 ผู้ใช้: "กดแก้ไขงานนี้ทำไมเด้งมามั่วๆ") — ตอนแก้ไข ห้ามกู้คืนตัวเลือกในการ์ดนี้จากข้อมูลที่กรอกค้าง
-         (เคยกู้ "ส่งช่างเข้างาน/PM" ที่ค้างจากรอบก่อนมาทับรูปแบบจริงของงาน → เปิดแก้ไขงานจดงานแล้วกลายเป็นฟอร์มงานเข้างาน) -->
-    <div class="ade-card" ${isEditMode ? "data-no-draft" : ""}>
-      <!-- 🔁 (15 ต.ค. 2569 ผู้ใช้: "ตัวเลือกดูสับสน รกเกินไป" · "ยังไม่สวย ดูเยื้องๆ" · "ใช้คำที่สื่อความหมายชัดเจน")
-           แถบเลือกแบบเดียวกันทั้งการ์ด ช่องกว้างเท่ากันทุกช่อง · เรียงตามลำดับที่ต้องตัดสินใจ -->
-      <p class="ade-section-label">ข้อมูลงาน</p>
-      <div class="ade-field">
-        <label><span class="req">*</span> งานนี้ต้องทำอะไร</label>
-        <div class="ade-seg ade-seg-3">
-          ${[["visit", "", "ส่งช่างเข้างาน"], ["novisit", "", "ส่งของ / ขายของ"], ["note", "", "จดบันทึก"]].map(([v, ic, l]) => `<label><input type="radio" name="adeVisitMode" value="${v}" ${(existingDraft?.intakeNote ? "note" : existingDraft?.noVisit ? "novisit" : "visit") === v ? "checked" : ""}><span><i>${ic}</i><b>${l}</b></span></label>`).join("")}
-        </div>
-        <span id="ade-modeDesc" class="ade-hint"></span>
-      </div>
-
-      <!-- 🔁 (15 ต.ค. 2569 ผู้ใช้: "ประเภทงาน ให้เป็นแบบ Select และพิมพ์เพิ่มได้แบบหน้า event · อิงข้อมูลประเภทงานใน Event ในระบบ")
-           ช่องเลือกประเภทงานตัวเดียวกับฟอร์มลงงาน (รายการจากตั้งค่าประเภทงาน · พิมพ์ชื่อใหม่ได้ ระบบเพิ่มเข้ารายการให้) -->
-      <div class="ade-field ade-gap" id="ade-jobTypeField">
-        <label><span class="req">*</span> ประเภทงาน</label>
-        <select id="adeTitle" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${titleOpts}</select>
-      </div>
-
-      <div class="ade-field ade-gap" id="ade-sourceField">
-        <label><span class="req">*</span> รับงานมาจาก</label>
-        <div class="ade-seg ade-seg-4">
-          ${[["sales", "ฝ่ายขาย"], ["service", "ฝ่ายบริการ"], ["project", "ฝ่ายโครงการ"], ["customer", "ลูกค้าโดยตรง"]].map(([v, l]) => `<label><input type="radio" name="adeIntakeSource" value="${v}" ${existingDraft?.intakeSource === v ? "checked" : ""}><span><b>${l}</b></span></label>`).join("")}
-        </div>
-      </div>
-
-      <div class="ade-field ade-gap" id="ade-docTypeField">
-        <label>เอกสารที่ได้รับมากับงาน <span class="ade-hint">· ไม่บังคับ</span></label>
-        <div class="ade-seg ade-seg-4">
-          ${[["", "ไม่มีเอกสาร"], ["po", "ใบสั่งซื้อ (PO)"], ["quotation", "ใบเสนอราคา"], ["other", "เอกสารอื่น"]].map(([v, l]) => `<label><input type="radio" name="adeIntakeDocType" value="${v}" ${(existingDraft?.intakeDocType || "") === v ? "checked" : ""}><span><b>${l}</b></span></label>`).join("")}
-        </div>
-      </div>
-      <div id="ade-docFields" class="ade-grid" style="margin:12px 0 0;${existingDraft?.intakeDocType ? "" : "display:none;"}">
-        <div class="ade-field">
-          <label>เลขที่เอกสาร <span class="ade-hint">· ถ้ามี · แนบไฟล์ได้ที่ "ไฟล์แนบ" ด้านล่าง</span></label>
-          <input id="adeIntakeDocNo" type="text" placeholder="เช่น PO-2569-0123" value="${attr(existingDraft?.intakeDocNo)}">
-        </div>
-      </div>
-    </div>` : ""}
-
-    ${isEditMode || isIntakeForm ? "" : `
+    ${isIntakeForm ? intakeBody : `
+    ${isEditMode ? "" : `
     <div id="ade-jobTypeBlock">
-    <p class="ade-section-label">${isIntakeForm ? "ประเภทงาน" : "ขั้นตอนที่ 1 — ประเภทงาน"}</p>
+    <p class="ade-section-label">ขั้นตอนที่ 1 — ประเภทงาน</p>
     <div class="ade-jobtype-toggle">
       <label class="ade-jobtype-option">
         <input type="radio" name="ade-jobType" id="ade-jobTypeGeneral" value="general" checked>
@@ -577,7 +637,7 @@ export const getAddDraftEvent = async ({
           </div>
         </div>
       </label>
-      <label class="ade-jobtype-option" ${isIntakeForm ? 'style="display:none"' : ""}>
+      <label class="ade-jobtype-option">
         <input type="radio" name="ade-jobType" id="ade-jobTypeContract" value="contract" ${selectableContracts.length === 0 ? "disabled" : ""}>
         <div class="ade-jobtype-card">
           <div class="ade-jobtype-icon">🔁</div>
@@ -588,7 +648,7 @@ export const getAddDraftEvent = async ({
         </div>
       </label>
     </div>
-    ${selectableContracts.length === 0 && !isIntakeForm
+    ${selectableContracts.length === 0
       ? `<p class="ade-jobtype-note" style="display:block;">${
           contractListForUser.length === 0
             ? (isAdminOrManagerUser
@@ -609,8 +669,8 @@ export const getAddDraftEvent = async ({
         กันข้อมูลไม่ตรงกับครั้งอื่นในสัญญาเดียวกัน
       </p>
       ` : ""}
-      <p class="ade-section-label">${isIntakeForm ? "ลูกค้า / โครงการ" : "ข้อมูลโครงการ"}</p>
-      <div class="ade-grid ${isIntakeForm ? "ade-grid-2" : "ade-grid-3"}">
+      <p class="ade-section-label">ข้อมูลโครงการ</p>
+      <div class="ade-grid ade-grid-3">
         <div class="ade-field">
           <label>ชื่อบริษัท</label>
           <select id="adeCompany" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${companyOpts}</select>
@@ -619,11 +679,10 @@ export const getAddDraftEvent = async ({
           <label><span class="req">*</span> ชื่อโครงการ</label>
           <select id="adeSite" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${siteOpts}</select>
         </div>
-        ${isIntakeForm ? "" : `
         <div class="ade-field">
           <label><span class="req">*</span> ประเภทงาน</label>
           <select id="adeTitle" ${isContractLinked ? "disabled" : ""}><option selected disabled value="">— เลือกหรือพิมพ์ —</option>${titleOpts}</select>
-        </div>`}
+        </div>
       </div>
 
       <!-- ✅ "ครั้งที่" มีความหมายเฉพาะงานตามสัญญาเท่านั้น (รอบที่ N ของสัญญา) — งานทั่วไป/งานโปรเจค
@@ -667,15 +726,6 @@ export const getAddDraftEvent = async ({
         <label><span style="color:${C.red}">*</span> รายละเอียดงานที่ทำ <span style="font-weight:${FW.medium};color:${C.faint}">อาการเสีย / ขอบเขตงาน · อย่างน้อย 10 ตัวอักษร</span></label>
         <textarea id="adeDescription" rows="5" placeholder="เช่น ตู้ควบคุมแจ้งเตือน Fault โซน 3 · ลูกค้าขอเข้าก่อน 10 โมง">${attr(existingDraft?.description)}</textarea>
       </div>
-      ${isIntakeForm ? `
-      <div class="ade-field" id="ade-filesBlock" data-no-draft style="margin-top:14px;">
-        <label>ไฟล์แนบ <span class="ade-hint" id="ade-fileCount">· รูป, PDF, Word, Excel · ไม่บังคับ</span></label>
-        <div class="ade-flist" id="ade-fileList"></div>
-        <label class="ade-file ade-file-add">
-          <input id="adeIntakeFiles" type="file" multiple accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx">
-          <span>＋ เพิ่มไฟล์</span>
-        </label>
-      </div>` : ""}
       <div id="ade-jobInfoBlock">${jobInfoSectionHtml(existingDraft || {}, "ade")}</div>
     </div>
 
@@ -691,7 +741,7 @@ export const getAddDraftEvent = async ({
     <div id="ade-monthBlock">
     <hr class="ade-divider">
 
-    <p class="ade-section-label">${isIntakeForm ? "แผนเข้างาน" : "เดือนที่ตั้งใจจะทำงานนี้"}</p>
+    <p class="ade-section-label">เดือนที่ตั้งใจจะทำงานนี้</p>
     <div class="ade-grid ade-grid-2">
       <div class="ade-field">
         <label><span class="req">*</span> เดือน/ปี ที่จะเข้างาน</label>
@@ -699,12 +749,13 @@ export const getAddDraftEvent = async ({
       </div>
     </div>
     </div>
+    `}
   </div>
 
   <div id="ade-action-bar">
     <div class="ade-btn-spacer"></div>
     <button class="ade-btn ade-btn-ghost" id="ade-btnCancel">ยกเลิก</button>
-    <button class="ade-btn ade-btn-success" id="ade-btnConfirm">${isEditMode ? "บันทึกการแก้ไข" : (isIntakeForm ? "บันทึกรับงาน" : "บันทึกงานล่วงหน้า")}</button>
+    <button class="ade-btn ade-btn-success" id="ade-btnConfirm">${isEditMode ? "บันทึกการแก้ไข" : (isIntakeForm ? "บันทึกงาน" : "บันทึกงานล่วงหน้า")}</button>
   </div>
 </div>
 `;
@@ -715,7 +766,7 @@ export const getAddDraftEvent = async ({
   return new Promise((resolve) => {
     Swal.fire({
       html,
-      width: isIntakeForm ? "980px" : "720px",
+      width: isIntakeForm ? "780px" : "720px",
       showConfirmButton: false,
       showCancelButton: false,
       showCloseButton: true,
@@ -734,13 +785,9 @@ export const getAddDraftEvent = async ({
         if (isIntakeForm) {
           const docFields = document.getElementById("ade-docFields");
           const syncDoc = () => {
-            const v = document.querySelector('input[name="adeIntakeDocType"]:checked')?.value || "";
-            const note = document.querySelector('input[name="adeVisitMode"]:checked')?.value === "note";
-            if (docFields) docFields.style.display = v && !note ? "" : "none";
+            if (docFields) docFields.style.display = document.getElementById("adeIntakeDocType")?.value ? "" : "none";
           };
-          document.querySelectorAll('input[name="adeIntakeDocType"]').forEach((r) => r.addEventListener("change", syncDoc));
-          // บันทึกงาน: บอกว่ากรอกแค่สิ่งที่ต้องทำก็พอ · เปลี่ยนหัวช่องรายละเอียดให้ตรงความหมาย
-          const descLabel = document.getElementById("adeDescription")?.closest(".ade-field")?.querySelector("label");
+          document.getElementById("adeIntakeDocType")?.addEventListener("change", syncDoc);
           // ✅ (15 ต.ค. 2569 ผู้ใช้: "ทำให้เป็นฟอร์มรูปแบบ auto และใช้งานง่ายมากขึ้น") — ฟอร์มปรับตัวตามรูปแบบงาน
           //    ต้องเข้างาน = ครบทุกช่อง · ไม่ต้องเข้างาน = ไม่ถามเดือนเข้างาน, ผู้ติดต่อ (ไม่ใช่หน้างาน), รายการที่ส่ง
           //    บันทึกงาน = เหลือแค่สิ่งที่ต้องทำ + ผู้รับผิดชอบ/ความเร่งด่วน (ซ่อนโครงการ/ประเภท/เดือน)
@@ -749,41 +796,27 @@ export const getAddDraftEvent = async ({
           const syncMode = () => {
             const mode = document.querySelector('input[name="adeVisitMode"]:checked')?.value || "visit";
             const note = mode === "note";
-            const md = document.getElementById("ade-modeDesc");
-            if (md) {
-              md.textContent = note ? "จดเรื่องที่ต้องทำไว้กันลืม — กรอกแค่ “สิ่งที่ต้องทำ” ด้านล่าง แล้วกดทำเสร็จเมื่อเรียบร้อย"
-                : mode === "novisit" ? "กรอกแค่ลูกค้า เอกสาร และรายการที่ต้องส่ง — ส่งของแล้วกด “ส่งของแล้ว” แล้วอัปโหลดใบวางบิล"
-                  : "รับงานไว้ก่อน แล้วกด “ส่งลงตาราง” เลือกวันและช่างที่จะเข้างาน";
-            }
-            show("ade-sourceField", !note);
-            // 🔁 (10 พ.ย. 2569 ผู้ใช้: "จัดการได้ง่าย ไม่สับสน") บันทึกงาน: ไม่ถามชนิดเอกสาร — แนบไฟล์ที่ "ไฟล์แนบ" ช่องเดียว
-            show("ade-docTypeField", !note);
+            // บันทึกงาน: ไม่ถามที่มา/เอกสาร — แนบไฟล์ที่ "ไฟล์แนบ" ช่องเดียว
+            show("ade-originSection", !note);
             syncDoc();
             // 🔁 (15 ต.ค. 2569 ผู้ใช้: "รูปแบบส่งของ ขายของ ไม่ควรมีรายละเอียดเยอะ ให้ง่ายๆ")
             //    ส่งของ/ขายของ: ไม่ถามประเภทงาน · ระบบงาน · ความเร่งด่วน/อุปกรณ์ · เดือนเข้างาน
             show("ade-jobTypeField", mode === "visit");
             // 🔁 (15 ต.ค. 2569 ผู้ใช้: "จดงาน ให้เหลือแค่รายละเอียดก็พอ ดูรกๆ") — ความเร่งด่วน/อุปกรณ์/รอข้อมูล เฉพาะงานเข้างาน
             show("ade-jobInfoBlock", mode === "visit");
-            const intakeHead = document.querySelector("#ade-intakeSection > .ade-section-label");
-            if (intakeHead) intakeHead.style.display = note ? "none" : "";
             const sysField = document.getElementById("adeSystem")?.closest(".ade-field");
             if (sysField) sysField.style.display = mode === "visit" ? "" : "none";
             const sectionLabel = document.querySelector("#ade-generalSection .ade-section-label");
-            if (sectionLabel) sectionLabel.textContent = mode === "novisit" ? "ลูกค้า (ผู้รับของ)" : "ลูกค้า / โครงการ";
+            if (sectionLabel) sectionLabel.textContent = mode === "novisit" ? "ลูกค้า (ผู้รับของ)" : "ลูกค้าและงาน";
             Swal.getPopup()?.dispatchEvent(new Event("ade-mode"));
-            show("ade-jobTypeBlock", !note);
             show("ade-generalSection", !note);
-            show("ade-contactGrid", !note);
             show("ade-monthBlock", mode === "visit");
-            show("ade-monthBadge", mode === "visit");
             const contactLabel = document.getElementById("ade-contactLabel");
             if (contactLabel) contactLabel.textContent = mode === "novisit" ? "ผู้ติดต่อ / ผู้รับของ" : "ผู้ติดต่อหน้างาน";
-            if (descLabel) {
-              descLabel.innerHTML = note ? '<span class="req">*</span> สิ่งที่ต้องทำ'
-                : mode === "novisit" ? "รายการสินค้า / สิ่งที่ต้องส่ง" : "อาการเสีย / ขอบเขตงาน";
-            }
+            const descLabel = document.getElementById("ade-descLabel");
+            if (descLabel) descLabel.textContent = note ? "สิ่งที่ต้องทำ" : mode === "novisit" ? "รายการที่ต้องส่ง" : "อาการเสีย / ขอบเขตงาน";
             if (descArea) {
-              descArea.rows = note ? 6 : 5; // จดงาน = ช่องเดียวในฟอร์ม ให้กว้างพอเขียนได้สบาย
+              descArea.rows = note ? 6 : 4; // จดงาน = ช่องเดียวในฟอร์ม ให้กว้างพอเขียนได้สบาย
               descArea.placeholder = note ? "เช่น โทรตามลูกค้าเรื่องใบเสนอราคา · เตรียมเอกสารส่งมอบงาน"
                 : mode === "novisit" ? "เช่น อุปกรณ์ Smoke Detector 10 ตัว · ส่งที่ห้องเครื่อง ชั้น B1"
                   : "เช่น ตู้ควบคุมแจ้งเตือน Fault โซน 3 · ลูกค้าขอเข้าก่อน 10 โมง";
@@ -795,7 +828,14 @@ export const getAddDraftEvent = async ({
           // 🐛 (15 ต.ค. 2569 ผู้ใช้: "กดแก้ไขงานจดงาน ไม่เข้าหน้าจดงานทันที ผ่านหน้าอื่นก่อน เด้งเพี้ยน")
           //    จัดฟอร์มตามรูปแบบงานทันทีตอนเปิด (เดิมรอ 350ms → เห็นฟอร์มเต็มก่อนแล้วค่อยหด) · รอบหลังสำหรับข้อมูลที่กู้คืน
           syncDoc(); syncMode();
-          setTimeout(() => { syncDoc(); syncMode(); }, 350); // หลังกู้คืนข้อมูลที่กรอกค้าง
+          setTimeout(() => {
+            syncDoc(); syncMode();
+            // กู้คืนข้อมูลเสริมที่กรอกค้างไว้ → กางให้เห็น
+            const more = document.getElementById("ade-jobInfoBlock");
+            if (more && (document.getElementById("ji-equipment")?.value || document.getElementById("ji-dueDate")?.value || document.getElementById("ji-infoPending")?.checked || document.getElementById("ji-prio-urgent")?.checked)) more.open = true;
+          }, 350); // หลังกู้คืนข้อมูลที่กรอกค้าง
+          // แก้ช่องที่ขึ้นแดงแล้ว = เอาข้อความเตือนออกทันที
+          ["input", "change"].forEach((t) => document.getElementById("ade-body")?.addEventListener(t, (e) => clearFieldError(e.target.closest?.(".ade-err"))));
           // ✅ (10 พ.ย. 2569 ผู้ใช้: "แก้ไขเวลากด + ไฟล์นอกปุ่มแก้ไข แต่ไฟล์ไม่ขึ้นแสดงให้ตรงตามจริง")
           //    เดิมแสดงแค่ "แนบไว้แล้ว N ไฟล์" นับเฉพาะไฟล์ตอนรับงาน — ไฟล์ที่แนบเพิ่มภายหลัง/ใบเสนอราคาไม่ขึ้น
           //    ตอนนี้: รายการไฟล์จริงทุกไฟล์ของงาน (ดึงล่าสุดจากเซิร์ฟเวอร์) กดเปิดดู/ลบได้ · ไฟล์ที่เลือกใหม่ขึ้นในรายการ เอาออกได้ก่อนบันทึก
@@ -804,7 +844,7 @@ export const getAddDraftEvent = async ({
           const countEl = document.getElementById("ade-fileCount");
           let saved = [];
           const fromJob = (j) => [
-            ...(j?.sitePhotoFiles || []).map((f) => ({ ...f, _type: "sitePhoto", _tag: f.source === "intake" ? "ตอนรับงาน" : "แนบเพิ่ม" })),
+            ...(j?.sitePhotoFiles || []).map((f) => ({ ...f, _type: "sitePhoto", _tag: f.source === "intake" ? "ตอนแจ้งงาน" : "แนบเพิ่ม" })),
             ...(j?.quotationFiles || []).map((f) => ({ ...f, _type: "quotation", _tag: "ใบเสนอราคา" })),
           ];
           const thumb = (name, url, objUrl) => {
@@ -838,7 +878,7 @@ export const getAddDraftEvent = async ({
               img.addEventListener("error", () => { const b = img.parentNode; if (b) b.textContent = "รูป"; }, { once: true });
             });
             const n = saved.length + pendingFiles.length;
-            if (countEl) countEl.textContent = n ? `· ${n} ไฟล์ · กดชื่อเพื่อเปิดดู` : "· รูป, PDF, Word, Excel · ไม่บังคับ";
+            if (countEl) countEl.textContent = n ? `${n} ไฟล์ · กดชื่อเพื่อเปิดดู` : "รูป, PDF, Word, Excel";
           };
           if (isEditMode) {
             saved = fromJob(existingDraft);
@@ -1137,26 +1177,26 @@ export const getAddDraftEvent = async ({
           const system = getVal("adeSystem");
           const plannedMonth = getVal("adeMonth");
 
-          // ✅ (15 ต.ค. 2569) บันทึกงาน (โน๊ต) — บังคับแค่สิ่งที่ต้องทำ
-          // ⛔ (4 พ.ย. 2569 ผู้ใช้: "ให้เหลือรายละเอียดงานที่ทำช่องเดียว และดูง่าย") — งานที่รับ/ขอมาจากฝ่ายอื่นก็ต้องมีรายละเอียดงานที่ทำ (ติดไปกับงานตอนลงตาราง)
-          if (getVal("adeDescription").replace(/\s+/g, "").length < 10) {
-            Swal.showValidationMessage("กรุณากรอกรายละเอียดงานที่ทำ (อย่างน้อย 10 ตัวอักษร) — อาการเสีย / ขอบเขตงาน");
-            document.getElementById("adeDescription")?.focus();
-            return;
-          }
-          const isNoteMode = isIntakeForm && radioVal("adeVisitMode") === "note";
-          const isDeliveryMode = isIntakeForm && radioVal("adeVisitMode") === "novisit";
-          if (isNoteMode) {
-            if (!getVal("adeDescription")) { Swal.showValidationMessage("กรุณาระบุสิ่งที่ต้องทำ"); return; }
-          } else if (isDeliveryMode) {
-            if (!site) { Swal.showValidationMessage("กรุณาระบุลูกค้า / โครงการ"); return; }
+          const mode = isIntakeForm ? radioVal("adeVisitMode") : "";
+          const isDeliveryMode = mode === "novisit";
+          const shortDesc = getVal("adeDescription").replace(/\s+/g, "").length < 10; // งานที่แจ้ง/ขอมาต้องบอกว่าทำอะไร
+          if (isIntakeForm) {
+            const errors = [
+              mode !== "note" && !site && ["adeSite", "เลือกหรือพิมพ์ชื่อโครงการ"],
+              mode === "visit" && !title && ["adeTitle", "เลือกหรือพิมพ์ประเภทงาน"],
+              mode === "visit" && !system && ["adeSystem", "เลือกหรือพิมพ์ระบบงาน"],
+              shortDesc && ["adeDescription", "พิมพ์รายละเอียดอย่างน้อย 10 ตัวอักษร"],
+              mode !== "note" && !getVal("adeIntakeSource") && ["adeIntakeSource", "เลือกว่ารับงานมาจากไหน"],
+              mode === "visit" && !plannedMonth && ["adeMonth", "เลือกเดือนที่จะเข้างาน"],
+            ].filter(Boolean);
+            if (showFieldErrors(errors)) return;
           } else {
+            if (shortDesc) { Swal.showValidationMessage("กรุณากรอกรายละเอียดงานที่ทำ (อย่างน้อย 10 ตัวอักษร) — อาการเสีย / ขอบเขตงาน"); document.getElementById("adeDescription")?.focus(); return; }
             if (!site)   { Swal.showValidationMessage("กรุณาระบุชื่อโครงการ");  return; }
             if (!title)  { Swal.showValidationMessage("กรุณาระบุประเภทงาน");    return; }
             if (!system) { Swal.showValidationMessage("กรุณาระบุระบบงาน");      return; }
+            if (!plannedMonth) { Swal.showValidationMessage("กรุณาระบุเดือนที่จะเข้างาน"); return; }
           }
-          if (!plannedMonth) { Swal.showValidationMessage("กรุณาระบุเดือนที่จะเข้างาน"); return; }
-          if (isIntakeForm && radioVal("adeVisitMode") !== "note" && !radioVal("adeIntakeSource")) { Swal.showValidationMessage("กรุณาเลือกว่ารับงานจากแผนกไหน"); return; }
           const intakeFiles = isIntakeForm ? pendingFiles.slice() : [];
 
           isSavingDraft = true;
@@ -1180,11 +1220,11 @@ export const getAddDraftEvent = async ({
               description: getVal("adeDescription"),
               ...readJobInfo(Swal.getPopup()),
               ...(isIntakeForm ? {
-                intakeSource: radioVal("adeIntakeSource"),
-                intakeDocType: radioVal("adeIntakeDocType"),
-                intakeDocNo: radioVal("adeIntakeDocType") ? getVal("adeIntakeDocNo") : "",
-                noVisit: radioVal("adeVisitMode") === "novisit",
-                intakeNote: radioVal("adeVisitMode") === "note",
+                intakeSource: getVal("adeIntakeSource"),
+                intakeDocType: getVal("adeIntakeDocType"),
+                intakeDocNo: getVal("adeIntakeDocType") ? getVal("adeIntakeDocNo") : "",
+                noVisit: isDeliveryMode,
+                intakeNote: mode === "note",
               } : {}),
             };
             // ✅ ตั้งหมวดหมู่ "งานทั่วไป"/"งานโปรเจค" ให้เลยตั้งแต่ตอนสร้าง (ตามที่เลือกไว้ในขั้นตอนที่ 1)
@@ -1258,7 +1298,7 @@ export const getAddDraftEvent = async ({
               text: `แต่แนบไฟล์ไม่สำเร็จ ${failedFiles} ไฟล์ — กด "แก้ไข" แล้วแนบใหม่ได้`,
               icon: "warning",
             } : {
-              title: isEditMode ? "บันทึกการแก้ไขสำเร็จ ✅" : isIntakeForm ? "รับงานแล้ว ✅" : "บันทึกงานล่วงหน้าสำเร็จ ✅",
+              title: isEditMode ? "บันทึกการแก้ไขสำเร็จ ✅" : isIntakeForm ? "บันทึกงานแล้ว ✅" : "บันทึกงานล่วงหน้าสำเร็จ ✅",
               icon: "success",
               timer: 1200,
               showConfirmButton: false,

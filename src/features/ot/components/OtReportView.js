@@ -25,6 +25,7 @@ import JobTypeChip from "@/shared/ui/JobTypeChip";
 import FilterSelect from "@/shared/ui/FilterSelect";
 import { FilterBar } from "@/shared/ui/PageKit";
 import { TypeDot } from "./OtCheck";
+import { loadUsers } from "@/shared/utils/userDirectory";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import OtService, { errorText } from "../services/OtService";
@@ -124,7 +125,7 @@ const TypePill = ({ type, mult }) => {
 
 const JobText = ({ l, noWrap = true }) => {
   const jobs = lineJobs(l);
-  if (!jobs.length) return <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>ไม่ระบุงาน</Typography>;
+  if (!jobs.length) return <Typography noWrap={noWrap} title={l.task || ""} sx={{ fontSize: l.task ? FS.base : FS.sm, color: l.task ? TEXT_MAIN : TEXT_SUB }}>{l.task || "ไม่ระบุงาน"}</Typography>;
   return (
     <Stack spacing={0.35} sx={{ minWidth: 0 }}>
       {jobs.map((j, i) => {
@@ -239,7 +240,8 @@ export default function OtReportView({ reloadKey, canClose, onOpen, isDesktop = 
       return ls.length ? { ...r, lines: ls, totalHours: r2(ls.reduce((s, l) => s + (Number(l.hours) || 0), 0)) } : null;
     }).filter(Boolean);
     const scope = [mode === "month" ? `รอบ ${periodLabel(period)}` : `ปี ${year + 543}`, personName, type ? typeMeta(type).label : "", needle ? `ค้นหา "${q.trim()}"` : ""].filter(Boolean).join(" · ");
-    exportOtList({ requests: reqs, holidays, scopeLabel: scope });
+    const [users, conf] = await Promise.all([loadUsers(), OtService.config().catch(() => null)]);
+    exportOtList({ requests: reqs, holidays, scopeLabel: scope, users, multipliers: conf?.multipliers });
   };
 
   const titleText = mode === "month" ? periodLabel(period) : `ปี ${year + 543}`;

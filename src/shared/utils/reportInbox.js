@@ -15,13 +15,14 @@ import moment from "moment";
 import { isClosedJob } from "./jobFlow";
 import { QUOTE_STATUS, resolveQuotationGroup } from "./quotationTracking";
 
+// 🔁 (24 ธ.ค. 2569 ผู้ใช้: "ให้มันดูเข้าใจง่ายกว่านี้ ไม่ต้องเยอะ") เลือกได้ 5 เรื่อง · old = ไม่ให้เลือกใหม่แล้ว แต่ใบที่บันทึกไว้ยังแสดงชื่อเดิม
 export const REPORT_REASONS = [
   { key: "quote", label: "ต้องเสนอราคา", days: 3 },
-  { key: "customer", label: "รอลูกค้าตอบ", days: 7 },
+  { key: "customer", label: "รอลูกค้า", days: 7 },
   { key: "parts", label: "รออะไหล่", days: 7 },
   { key: "revisit", label: "ต้องเข้าซ้ำ", days: 7 },
-  { key: "access", label: "รอลูกค้านัดวันเข้า", days: 7 },
-  { key: "docs", label: "ให้ช่างส่งใบใหม่", days: 2 },
+  { key: "access", label: "รอลูกค้านัดวันเข้า", days: 7, old: true },
+  { key: "docs", label: "ให้ช่างส่งใบใหม่", days: 2, old: true },
   { key: "other", label: "เรื่องอื่น", days: 7 },
 ];
 export const reasonOf = (key) => REPORT_REASONS.find((r) => r.key === key) || REPORT_REASONS.at(-1);
@@ -29,10 +30,11 @@ export const reasonOf = (key) => REPORT_REASONS.find((r) => r.key === key) || RE
 /**
  * สถานะใบงาน → ค่า/คำ/สี ชุดเดียวทุกหน้า (ติดตามงาน · รายละเอียดงาน · งานของฉัน)
  * ✅ (24 ธ.ค. 2569 ผู้ใช้: "service report สถานะคือให้สอดคล้องกับหน้าต่างๆที่ลิงก์ไปด้วยนะ")
+ * 🔁 (24 ธ.ค. 2569) เหลือ 3 สถานะ: รอตรวจ · ต้องติดตาม · จบแล้ว — เรื่องที่ติดตามอยู่ใน reason (แสดงเป็นข้อความรอง)
  * @param row ผลจาก reportStateOf()
  */
 export const reportStatusOf = (row) => {
-  if (row.state === "follow") return { value: row.review.reason, label: reasonOf(row.review.reason).label, color: C.blue };
+  if (row.state === "follow") return { value: "follow", label: "ต้องติดตาม", reason: reasonOf(row.review.reason).label, color: C.blue };
   if (row.state === "plan") return { value: "plan", label: "เข้าต่อตามแผน", color: C.blue };
   if (row.state === "done") return { value: "done", label: "จบแล้ว", color: C.green };
   return { value: "new", label: row.fresh ? "มีใบใหม่ รอตรวจ" : "รอตรวจ", color: C.amber };

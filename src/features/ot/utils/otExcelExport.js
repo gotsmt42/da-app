@@ -5,8 +5,9 @@
 import ExcelJS from "exceljs";
 import { saveAs } from "file-saver";
 import moment from "moment";
-import { OT_TYPES, periodLabel, otStatus, typeMeta, lineJobs, lineJobText } from "../otMeta";
+import { OT_TYPES, periodLabel, otStatus, typeMeta, lineJobTitles, lineJobText, isManualLine } from "../otMeta";
 import { thaiDateTime } from "@/shared/utils/thaiDate";
+import { addMonthSheets, monthTitle } from "./otMonthSheet";
 import { beMonth, excelDate, fileStamp, XL_DATE } from "@/shared/utils/excelDate";
 
 export async function exportOtReport(report) {
@@ -51,6 +52,7 @@ export async function exportOtReport(report) {
 }
 
 /* ══ ส่งออกใบ OT ทั้งหมดจากหน้ารายการ ════════════════════════════════════════
+ * ✅ (24 ธ.ค. 2569) ชีตแรกๆ = รายเดือนตามแบบไฟล์ OT ของบริษัท (utils/otMonthSheet.js) แล้วตามด้วยชีตข้อมูล
  * ✅ (27 ต.ค. 2569 ผู้ใช้: "หน้า OT ให้ Export Excel ได้ด้วยให้ครบถ้วน ดูง่าย สมบูรณ์") — 3 ชีต:
  *   1. สรุปรายคน   พนักงาน × เดือน — ชั่วโมงแยกประเภท · อนุมัติแล้ว · รออนุมัติ (ไม่นับใบยกเลิก/ตีกลับ)
  *   2. ใบ OT       หนึ่งแถวต่อใบ — ผู้ยื่น · ชั่วโมง · สถานะ · ผู้ตรวจสอบ/ผู้อนุมัติ
@@ -116,13 +118,17 @@ const sheet = (wb, name, title, sub, columns, rows, { totals = [] } = {}) => {
 /**
  * @param {Array}  requests    ใบ OT (OtService.list) — ส่งตามที่เห็นในหน้า (ค้นหา/กรองแล้ว)
  * @param {Map}    [holidays]  วันที่ → { name } (ชุดเดียวกับปฏิทิน) ใช้ระบุชื่อวันหยุดในชีตรายการ
+ * @param {Array}  [users]     รายชื่อผู้ใช้ (หาแผนก/ชื่อเต็มในชีตรายเดือน) · [multipliers] ตัวคูณที่ตั้งไว้
  * @param {string} [scopeLabel] ข้อความบอกขอบเขต เช่น "ทุกสถานะ"
  */
-export async function exportOtList({ requests = [], holidays = null, scopeLabel = "" }) {
+export async function exportOtList({ requests = [], holidays = null, scopeLabel = "", users = [], multipliers = {} }) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "TidTam";
   const sub = `ส่งออกเมื่อ ${thaiDateTime(new Date())} · ${requests.length} ใบ${scopeLabel ? ` · ${scopeLabel}` : ""} · ชั่วโมงรวมไม่นับใบที่ยกเลิก/ตีกลับ`;
   const monthOf = (r) => r.period || moment(r.docDate).format("YYYY-MM");
+
+  const live = requests.filter(LIVE);
+  addMonthSheets(wb, { requests: live, monthOf, isApproved: APPROVED, holidays, users, multipliers });
 
   // 1) สรุปรายคน × เดือน
   const people = new Map();
@@ -156,7 +162,7 @@ export async function exportOtList({ requests = [], holidays = null, scopeLabel 
     docNo: r.docNo, date: excelDate(r.docDate), month: periodLabel(monthOf(r)), requester: r.requester?.name,
     people: [...new Set((r.lines || []).map((l) => l.person?.name).filter(Boolean))].join(", "),
     lines: (r.lines || []).length, hours: LIVE(r) ? round2(r.totalHours) : 0, status: otStatus(r.status).label,
-    jobs: [...new Set((r.lines || []).flatMap((l) => lineJobs(l).map((j) => j.jobTitle)).filter(Boolean))].join(" / "),
+    jobs: [...new Set((r.lines || []).flatMap(lineJobTitles))].join(" / "),
     reviewedBy: r.reviewedBy?.name || "", reviewedAt: excelDate(r.reviewedAt),
     approvedBy: r.approvedBy?.name || "", approvedAt: excelDate(r.approvedAt),
     files: (r.attachments || []).length || "",
@@ -169,7 +175,7 @@ export async function exportOtList({ requests = [], holidays = null, scopeLabel 
     return {
       sort: `${d} ${l.start}`, docNo: r.docNo, month: periodLabel(monthOf(r)), person: l.person?.name, date: excelDate(l.date), day: DAY[moment(d).day()],
       holiday: holidays?.get?.(d)?.name || "", start: l.start, end: l.end, type: typeMeta(l.type).label, mult: `×${l.multiplier}`,
-      hours: LIVE(r) ? round2(l.hours) : 0, job: lineJobText(l), task: l.task || "", status: otStatus(r.status).label,
+      hours: LIVE(r) ? round2(l.hours) : 0, job: lineJobText(l), task: isManualLine(l) ? "ระบุเอง ไม่อิงตารางงาน" : l.task || "", status: otStatus(r.status).label,
     };
   })).sort((a, b) => b.sort.localeCompare(a.sort));
   sheet(wb, "รายการ OT", "รายการ OT ทุกวัน", sub, [
@@ -180,6 +186,9 @@ export async function exportOtList({ requests = [], holidays = null, scopeLabel 
     { k: "docNo", h: "เลขที่ใบ" }, { k: "month", h: "รอบ", center: true }, { k: "status", h: "สถานะใบ" },
   ], rows, { totals: ["hours"] });
 
+  // ชื่อไฟล์: เดือนเดียว = "OT ธันวาคม 2569" · หลายเดือน = ปี + วันที่ส่งออก
+  const keys = [...new Set(live.map(monthOf))];
+  const name = keys.length === 1 ? `OT ${monthTitle(keys[0])}` : `OT-${fileStamp("YYYYMMDD-HHmm")}`;
   const buf = await wb.xlsx.writeBuffer();
-  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `OT-${fileStamp("YYYYMMDD-HHmm")}.xlsx`);
+  saveAs(new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), `${name}.xlsx`);
 }

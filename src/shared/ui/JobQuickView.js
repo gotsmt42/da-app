@@ -276,7 +276,7 @@ export default function JobQuickView({ eventId, onClose, employees = [], showVal
               // ✅ (24 ธ.ค. 2569) ผลตรวจจากหน้าตรวจใบงาน
               { label: "ผลตรวจใบงาน", value: (ev.reportFiles || []).length || ev.reportReview?.state ? (() => {
                 const rep = reportStateOf([ev]);
-                return [reportStatusOf(rep).label, rep.dueAt ? `นัดติดตาม ${shortDay(rep.dueAt)}` : "", rep.state === "new" ? "" : rep.review?.note, rep.state === "new" ? "" : rep.review?.by].filter(Boolean).join(" · ");
+                return [reportStatusOf(rep).label, reportStatusOf(rep).reason, rep.dueAt ? `นัดติดตาม ${shortDay(rep.dueAt)}` : "", rep.state === "new" ? "" : rep.review?.note, rep.state === "new" ? "" : rep.review?.by].filter(Boolean).join(" · ");
               })() : "" },
               { label: "ขอปิดงาน", value: ev.closeRequested || ev.closeRequestedAt ? [ev.closeRequestedBy || "ช่าง", ev.closeRequestedAt && thaiDateTime(ev.closeRequestedAt)].filter(Boolean).join(" · ") : "" },
               { label: "อนุมัติปิด", value: ev.closeApprovedAt ? [ev.closeApprovedBy, thaiDateTime(ev.closeApprovedAt)].filter(Boolean).join(" · ") : "" },

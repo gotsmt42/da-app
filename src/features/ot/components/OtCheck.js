@@ -15,7 +15,7 @@ import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { CheckCircleRounded, ChevronRightRounded, ErrorOutlineRounded } from "@mui/icons-material";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import UserAvatar from "@/shared/ui/UserAvatar";
-import { OT_TYPES, typeMeta, hoursText, TEXT_MAIN, TEXT_SUB, BORDER_MAIN } from "../otMeta";
+import { OT_TYPES, typeMeta, hoursText, isManualLine, TEXT_MAIN, TEXT_SUB, BORDER_MAIN } from "../otMeta";
 import { actualByJob, actualOf } from "../utils/otCheck";
 import HoursFigure from "./HoursFigure";
 
@@ -185,12 +185,29 @@ function LineNotes({ items, sx }) {
   );
 }
 
+/** ช่วงถัดไปของรายการเดียวกัน (ระบบแยกประเภทให้) — งาน/เวลาเข้างานเดียวกับช่วงก่อนหน้า ไม่ต้องแสดงซ้ำ */
+const isSameItem = (l, prev) => Boolean(prev) && Boolean(l.itemRef) && prev.itemRef === l.itemRef && String(prev.person?.userId || "") === String(l.person?.userId || "");
+const SameJob = () => <Typography sx={{ fontSize: FS.sm, lineHeight: "22px", color: C.muted }}>งานเดียวกับช่วงก่อนหน้า</Typography>;
+
 /** รายการที่เริ่มเที่ยงคืนต่อจากรายการของคืนก่อน (17:30–00:00 → 00:00–05:00) */
 const isNextOfNight = (l, prev) => Boolean(prev) && l.start === "00:00" && prev.end === "00:00"
   && moment(ymd(l.date)).diff(moment(ymd(prev.date)), "days") === 1 && String(prev.person?.userId || "") === String(l.person?.userId || "");
 
 /** เรียงตามวัน → เวลาเริ่ม (i = ลำดับเดิมในใบ ใช้หาผลตรวจ) */
 const byDate = (lines) => lines.map((l, i) => ({ l, i })).sort((x, y) => (ymd(x.l.date) + x.l.start).localeCompare(ymd(y.l.date) + y.l.start));
+
+/** จัดเป็นกลุ่มรายวัน [{ d, rows: [{ l, i, prev }] }] — prev = รายการก่อนหน้า (ข้ามวันได้) */
+const daysOfLines = (lines) => {
+  const order = byDate(lines);
+  const days = [];
+  order.forEach((x, n) => {
+    const d = ymd(x.l.date);
+    if (days.at(-1)?.d !== d) days.push({ d, rows: [] });
+    days.at(-1).rows.push({ ...x, prev: order[n - 1]?.l });
+  });
+  return days;
+};
+const sumHours = (rows) => rows.reduce((t, x) => t + (Number(x.l.hours) || 0), 0);
 
 /** วันหยุดอะไร (ข้อความ) — วันทำงานปกติไม่ต้องบอก */
 const dayKindText = (dk) => (!dk || dk.kind === "work" ? "" : dk.kind === "public" ? dk.label : DAY_TAG[dk.kind].label);
@@ -219,13 +236,17 @@ const JobLink = ({ job: j, chevron = false, onOpenJob }) => (
     {j.eventId && chevron && <ChevronRightRounded sx={{ fontSize: 18, mt: "2px", color: C.faint, mr: -0.5 }} />}
   </ButtonBase>
 );
-const NoJob = () => <Box><Box component="span" sx={ALERT_SX}>ไม่ได้ระบุงาน</Box></Box>;
+/** ไม่อิงงานในตาราง: ระบุเอง = งานที่พิมพ์ไว้ · ไม่มีอะไรเลย = แจ้งเตือน */
+const NoJob = ({ line }) => (isManualLine(line)
+  ? <Typography sx={{ fontSize: FS.base, lineHeight: "22px", color: TEXT_MAIN, fontWeight: FW.medium, whiteSpace: "pre-line", overflowWrap: "anywhere" }}>{line.task}</Typography>
+  : <Box><Box component="span" sx={ALERT_SX}>ไม่ได้ระบุงาน</Box></Box>);
+const ManualNote = () => <Typography title="ผู้ขอระบุวันและเวลาเอง — ไม่มีบันทึกเข้างานให้เทียบ" sx={{ fontSize: FS.xs, lineHeight: "22px", color: C.muted }}>ระบุเอง ไม่อิงตารางงาน</Typography>;
 
 /**
  * เนื้อหารายการ OT 1 รายการ แบบเรียงลง — ใช้ทั้งรายการบนมือถือ และช่องวันที่เลือกในปฏิทิน (หน้าตาเดียวกัน)
  * @param hours แสดงชั่วโมงขวาบน (มือถือมีบนแถบวันแล้ว)
  */
-export function OtLineBody({ line: l, items = [], attendance, showPerson, onOpenJob, afterNight = false, hours = false, files = null }) {
+export function OtLineBody({ line: l, items = [], attendance, showPerson, onOpenJob, afterNight = false, hours = false, files = null, sameItem = false }) {
   const act = actualOf(l, attendance);
   const jobs = actualByJob(l, attendance);
   return (
@@ -242,18 +263,18 @@ export function OtLineBody({ line: l, items = [], attendance, showPerson, onOpen
         {hours && <HoursFigure hours={l.hours} size={FS.lg} sx={{ fontWeight: FW.bold, lineHeight: "20px" }} />}
       </Stack>
       {afterNight && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>ทำต่อจากคืนก่อน</Typography>}
-      <Box sx={{ mt: 0.75 }}>
-        {!jobs.length && <NoJob />}
+      {sameItem ? <SameJob /> : <Box sx={{ mt: 0.75 }}>
+        {!jobs.length && <Box sx={{ pt: 0.75, borderTop: `1px solid ${C.fill}` }}><NoJob line={l} />{isManualLine(l) && <ManualNote />}</Box>}
         {jobs.map(({ job, act: a }) => (
           <Box key={`${job.eventId}-${job.jobTitle}`} sx={{ py: 0.75, borderTop: `1px solid ${C.fill}` }}>
             <JobLink job={job} chevron onOpenJob={onOpenJob} />
             <JobTimes act={a} line={l} lineAct={act} label="เข้า–ออกงาน" />
           </Box>
         ))}
-      </Box>
-      {l.task && <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.6, whiteSpace: "pre-line" }}>หมายเหตุ: {l.task}</Typography>}
+      </Box>}
+      {!sameItem && l.task && !isManualLine(l) && <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.6, whiteSpace: "pre-line" }}>หมายเหตุ: {l.task}</Typography>}
       <LineNotes items={items} sx={{ mt: 0.25 }} />
-      {files}
+      {!sameItem && files}
     </>
   );
 }
@@ -269,25 +290,25 @@ export function OtLineBody({ line: l, items = [], attendance, showPerson, onOpen
  *      จุดที่ควรตรวจ (ถ้ามี)
  */
 export function OtLineList({ lines, check, kindOf, attendance, showPerson, onOpenJob, filesOf }) {
-  const order = byDate(lines);
   return (
     <Box>
-      {order.map(({ l, i }, n) => {
-        const d = ymd(l.date);
+      {daysOfLines(lines).map(({ d, rows }, di) => {
         const dk = kindOf(d);
         const off = dk && dk.kind !== "work";
         return (
-          <Box key={l._id || i}>
-            <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 38, px: 1.75, bgcolor: C.page, borderTop: n ? `1px solid ${C.line}` : 0, borderBottom: `1px solid ${C.line}` }}>
+          <Box key={d}>
+            <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 38, px: 1.75, bgcolor: C.page, borderTop: di ? `1px solid ${C.line}` : 0, borderBottom: `1px solid ${C.line}` }}>
               <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.semi, color: off ? C.red : TEXT_MAIN }}>
                 {DOW[moment(d).day()]} {thaiDate(d).split(" ").slice(0, 2).join(" ")}
-                {dk && <Box component="span" sx={{ ml: 0.75, fontSize: FS.sm, fontWeight: FW.regular, color: TEXT_SUB }}>{dayKindText(dk)}</Box>}
+                {off && <Box component="span" sx={{ ml: 0.75, fontSize: FS.sm, fontWeight: FW.regular, color: TEXT_SUB }}>{dayKindText(dk)}</Box>}
               </Typography>
-              <HoursFigure hours={l.hours} size="1.05rem" sx={{ fontWeight: FW.bold }} />
+              <HoursFigure hours={sumHours(rows)} size="1.05rem" sx={{ fontWeight: FW.bold }} />
             </Stack>
-            <Box sx={{ px: 1.75, py: 1.25 }}>
-              <OtLineBody line={l} items={check?.byLine[i]} attendance={attendance} showPerson={showPerson} onOpenJob={onOpenJob} afterNight={isNextOfNight(l, order[n - 1]?.l)} files={filesOf?.(l)} />
-            </Box>
+            {rows.map(({ l, i, prev }, n) => (
+              <Box key={l._id || i} sx={{ px: 1.75, py: 1.25, borderTop: n ? `1px solid ${C.line}` : 0 }}>
+                <OtLineBody line={l} items={check?.byLine[i]} attendance={attendance} showPerson={showPerson} onOpenJob={onOpenJob} afterNight={isNextOfNight(l, prev)} hours={rows.length > 1} sameItem={isSameItem(l, prev)} files={filesOf?.(l)} />
+              </Box>
+            ))}
           </Box>
         );
       })}
@@ -303,13 +324,7 @@ export function OtLineList({ lines, check, kindOf, attendance, showPerson, onOpe
  *    เวลาที่ขอ · ประเภท OT · งาน · เข้า–ออกงานจริง · ชั่วโมง
  */
 export function OtLineTable({ lines, check, kindOf, attendance, showPerson, onOpenJob, filesOf }) {
-  const order = byDate(lines);
-  const days = [];
-  order.forEach((x, n) => {
-    const d = ymd(x.l.date);
-    if (days.at(-1)?.d !== d) days.push({ d, rows: [] });
-    days.at(-1).rows.push({ ...x, prev: order[n - 1]?.l });
-  });
+  const days = daysOfLines(lines);
   const second = { fontSize: FS.sm, lineHeight: "20px", color: TEXT_SUB };
   const row = { display: "grid", gridTemplateColumns: COLS, columnGap: 2, px: 2 };
   return (
@@ -325,7 +340,7 @@ export function OtLineTable({ lines, check, kindOf, attendance, showPerson, onOp
             <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 34, px: 2, bgcolor: C.page, borderTop: di ? `1px solid ${BORDER_MAIN}` : 0, borderBottom: `1px solid ${BORDER_MAIN}` }}>
               <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: off ? C.red : TEXT_MAIN, whiteSpace: "nowrap" }}>{DOW[moment(d).day()]} {thaiDate(d).split(" ").slice(0, 2).join(" ")}</Typography>
               {off && <Typography noWrap sx={second}>{dayKindText(dk)}</Typography>}
-              {rows.length > 1 && <Typography sx={{ ...second, ml: "auto", whiteSpace: "nowrap" }}>รวม {hoursText(rows.reduce((t, x) => t + (Number(x.l.hours) || 0), 0))}</Typography>}
+              {rows.length > 1 && <Typography sx={{ ...second, ml: "auto", whiteSpace: "nowrap" }}>รวม {hoursText(sumHours(rows))}</Typography>}
             </Stack>
             {rows.map(({ l, i, prev }, n) => {
               const items = check?.byLine[i] || [];
@@ -345,16 +360,17 @@ export function OtLineTable({ lines, check, kindOf, attendance, showPerson, onOp
                         <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: TEXT_MAIN }}>{l.person?.name}</Typography>
                       </Stack>
                     )}
-                    {!jobs.length && <NoJob />}
+                    {isSameItem(l, prev) && <SameJob />}
+                    {!isSameItem(l, prev) && !jobs.length && <Box sx={{ display: "grid", gridTemplateColumns: JOB_COLS, columnGap: 2, alignItems: "start" }}><NoJob line={l} />{isManualLine(l) && <ManualNote />}</Box>}
                     {/* 1 งาน = 1 แถวย่อย: ชื่องาน · เวลาเข้า–ออกของงานนั้น */}
-                    {jobs.map(({ job, act: a }, k) => (
+                    {!isSameItem(l, prev) && jobs.map(({ job, act: a }, k) => (
                       <Box key={`${job.eventId}-${job.jobTitle}`} sx={{ display: "grid", gridTemplateColumns: JOB_COLS, columnGap: 2, alignItems: "start", mt: k ? 0.75 : 0 }}>
                         <JobLink job={job} onOpenJob={onOpenJob} />
                         <JobTimes act={a} line={l} lineAct={act} />
                       </Box>
                     ))}
-                    {l.task && <Typography sx={{ ...second, mt: 0.5, whiteSpace: "pre-line" }}>หมายเหตุ: {l.task}</Typography>}
-                    {filesOf?.(l)}
+                    {!isSameItem(l, prev) && l.task && !isManualLine(l) && <Typography sx={{ ...second, mt: 0.5, whiteSpace: "pre-line" }}>หมายเหตุ: {l.task}</Typography>}
+                    {!isSameItem(l, prev) && filesOf?.(l)}
                   </Box>
                   <Box sx={{ textAlign: "right" }}><HoursFigure hours={l.hours} size={FS.lg} sx={{ fontWeight: FW.bold, lineHeight: "22px" }} /></Box>
                   <LineNotes items={items} sx={{ gridColumn: "3 / -1", mt: 0.5 }} />
