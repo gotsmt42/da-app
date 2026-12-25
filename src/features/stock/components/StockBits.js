@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Box, Stack, Typography, FormControlLabel, Checkbox } from "@mui/material";
 import { HistoryEdu } from "@mui/icons-material";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import { CategoryRounded as Category, HandymanRounded as Handyman } from "@mui/icons-material";
 import { kindMeta, reqStatus, reqView, REQ_VIEW, outstanding, fmt, TEXT_MAIN, TEXT_SUB, BORDER_MAIN, STOCK_ACCENT } from "../stockMeta";
 
@@ -91,7 +92,7 @@ export function SignatureToggle({ checked, onChange, slotLabel }) {
       <FormControlLabel sx={{ mr: 0 }}
         control={<Checkbox size="small" checked={checked} onChange={(e) => onChange(e.target.checked)} />}
         label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: STOCK_ACCENT }} /><Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน{slotLabel ? ` (ช่อง${slotLabel})` : ""}</Typography></Stack>} />
-      <Box component="img" src={mine.image} alt="" sx={{ display: "block", ml: 3.75, height: 34, maxWidth: 160, objectFit: "contain", opacity: checked ? 1 : 0.28 }} />
+      <SignaturePicker value={mine} onChange={setMine} dim={!checked} sx={{ ml: 3.75 }} />
     </Box>
   );
 }

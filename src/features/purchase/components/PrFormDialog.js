@@ -16,6 +16,7 @@ import {
 import { alpha } from "@mui/material/styles";
 import { CloseRounded as Close, AddRounded as Add, DeleteOutlineRounded as DeleteOutline, AttachFileRounded as AttachFile, SendRounded as Send, SaveRounded as Save, ShoppingCartRounded as ShoppingCart, HistoryEduRounded as HistoryEdu } from "@mui/icons-material";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import { useAuth } from "@/features/auth/AuthContext";
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
@@ -320,7 +321,7 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
                 <FormControlLabel sx={{ mr: 0 }}
                   control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: PR_ACCENT } }} />}
                   label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในช่อง “ผู้ขอซื้อ”</Typography></Stack>} />
-                <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 32, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
+                <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useSignature} sx={{ ml: 3.75 }} />
               </Box>
             )}
             {editing && request.attachments?.length > 0 && <Typography variant="caption" sx={{ color: TEXT_SUB }}>มีไฟล์แนบเดิม {request.attachments.length} ไฟล์ (จัดการได้ในหน้ารายละเอียด)</Typography>}

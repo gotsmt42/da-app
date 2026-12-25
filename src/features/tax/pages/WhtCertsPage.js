@@ -23,6 +23,7 @@ import { can, titleOf } from "@/shared/utils/roles";
 import Swal from "@/shared/ui/swal";
 import TaxService from "@/shared/services/TaxService";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
 import CompanySelect from "@/features/salesDocs/components/CompanySelect";
 import useSellerCompanies from "@/features/salesDocs/useSellerCompanies";
@@ -274,6 +275,7 @@ export default function WhtCertsPage() {
             <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>ใส่ลายเซ็นอิเล็กทรอนิกส์ของฉัน</Typography>
             <Typography sx={{ fontSize: FS.xs, color: C.muted, whiteSpace: "normal" }}>{mySig?.image ? `ลงชื่อ ${myName} · วันที่ยื่น = วันนี้` : "ยังไม่ได้ตั้งลายเซ็น — ตั้งได้ที่ ตั้งค่า > ลายเซ็น"}</Typography>
           </MenuItem>,
+          mySig?.items?.length > 1 && <Box key="pick" sx={{ px: 2, pt: 0.5, pb: 1 }}><SignaturePicker value={mySig} onChange={setMySig} manage={false} /></Box>,
         ]}
       </Menu>
       {printForm && (

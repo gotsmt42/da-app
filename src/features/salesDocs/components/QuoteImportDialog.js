@@ -6,7 +6,10 @@
  *    1) เลือกไฟล์ (PDF · รูป · Excel — หลายหน้าเลือกพร้อมกันได้) → AI อ่านทุกบรรทัด + ตรวจยอดซ้ำ (เซิร์ฟเวอร์)
  *    2) ตรวจ/เลือกรายการ · ปรับราคา (+/− % หรือบาท ต่อหน่วย/ทั้งใบ · ปัดเศษ) · เลือกหัวบริษัท · ลูกค้า · VAT
  *    3) "สร้างใบเสนอราคา" → เปิดหน้าแก้ไขเป็นร่าง (ยังไม่บันทึกจนผู้ใช้กดบันทึก) แก้รายการต่อได้ตามปกติ
- * ⚠️ ไม่เก็บไฟล์ต้นฉบับ · บันทึกภายใน (ไม่แสดงบนเอกสาร) จดว่ามาจากไฟล์ไหน ปรับราคาเท่าไร
+ * 🔁 (25 ธ.ค. 2569 ผู้ใช้: "ให้อัพไฟล์เอกสารในโน๊ตได้ด้วย เผื่อเป็นหลักฐาน · ชื่อที่อยู่ของโครงการลูกค้าในใบต้น ให้กรอกลงเองให้สมบูรณ์")
+ *    • ไฟล์ต้นฉบับแนบไว้ในบันทึกภายในของใบที่สร้าง (เอาติ๊กออกได้) · ชื่อ/ที่อยู่/เลขผู้เสียภาษี/ผู้ติดต่อ/โครงการ เติมจากไฟล์ + ทะเบียนลูกค้า
+ *    • AI ใช้ไม่ได้/อ่านไม่ออก = "แนบไฟล์แล้วกรอกเอง" ไปต่อได้ ไม่ติดอยู่หน้านี้
+ * ⚠️ บันทึกภายใน (ไม่แสดงบนเอกสาร) จดว่ามาจากไฟล์ไหน ปรับราคาเท่าไร
  */
 import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +23,7 @@ import { CloseRounded, ExpandMoreRounded, EditRounded, AddRounded, OpenInNewRoun
 import moment from "moment";
 import { useAuth } from "@/features/auth/AuthContext";
 import SalesDocService from "@/shared/services/SalesDocService";
+import { storableFiles } from "./NoteFiles";
 import { PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import CompanySelect from "./CompanySelect";
 import CustomerPicker, { customerFromRegistry, loadCustomers } from "./CustomerPicker";
@@ -29,14 +33,13 @@ import SalesDocPdfDialog from "./SalesDocPdfDialog";
 import { computeSalesDoc, round2 } from "../salesDocCalc";
 import { money, vatRegistered } from "../salesDocMeta";
 import { setDupSeed } from "../salesDocCache";
-import { ADJUST_BLANK, adjustItems, adjustLabel, scaleBillDiscount, vatModeOf, ownCompanyOf, sameCompany } from "../quoteImport";
+import { ADJUST_BLANK, CUST_BLANK, adjustItems, adjustLabel, fillCustomer, projectText, scaleBillDiscount, vatModeOf, ownCompanyOf, sameCompany } from "../quoteImport";
 import { ACCEPT, prepareImportFiles } from "../quoteImportFiles";
 import { formatBytes } from "@/shared/utils/fileUpload"; // ไฟล์เล็ก (ไม่ถึง 0.1 MB) เดิมขึ้น "0.0 MB" → แสดงเป็น KB
 
 const QUICK = [5, 10, 15, 20];
 const ROUNDS = [{ v: 0, label: "ไม่ปัด" }, { v: 1, label: "เป็นบาท" }, { v: 10, label: "หลักสิบ" }, { v: 100, label: "หลักร้อย" }];
 const VAT_OPTS = [{ v: "exclusive", label: "ราคายังไม่รวม VAT (บวกเพิ่ม)", short: "บวกเพิ่ม 7%" }, { v: "inclusive", label: "ราคารวม VAT แล้ว", short: "รวมในราคา" }, { v: "none", label: "ไม่มี VAT", short: "ไม่มี" }];
-const CUST_BLANK = { customerId: "", name: "", branch: "สำนักงานใหญ่", taxId: "", address: "", contact: "", tel: "", email: "" };
 const fieldSx = { "& .MuiOutlinedInput-root": { borderRadius: 2, bgcolor: C.white } };
 
 function Section({ title, children, right }) {
@@ -111,17 +114,18 @@ export default function QuoteImportDialog({ open, onClose }) {
   const [project, setProject] = useState("");
   const [more, setMore] = useState(false);
   const [editIdx, setEditIdx] = useState(null); // บรรทัดที่กำลังแก้เอง (AI อ่านไม่ชัด/ไม่มั่นใจ)
-  const [ready, setReady] = useState(null); // null = กำลังตรวจ · true/false = เซิร์ฟเวอร์อ่านไฟล์ได้ไหม
+  const [keepFiles, setKeepFiles] = useState(true); // แนบไฟล์ต้นฉบับไว้ในบันทึกภายใน
+  const [ready, setReady] = useState(null); // null = กำลังตรวจ · "on" | "off" (ยังไม่เปิดใช้ AI) | "error" (เซิร์ฟเวอร์รุ่นเก่า/ต่อไม่ได้)
   useEffect(() => {
     if (!open) return undefined;
     let alive = true;
-    SalesDocService.importScanEnabled().then((on) => alive && setReady(on));
+    SalesDocService.importScanState().then((st) => alive && setReady(st));
     return () => { alive = false; };
   }, [open]);
 
   useEffect(() => {
     if (open) return;
-    setPicked([]); setBusy(false); setError(""); setSkipped([]); setScan(null); setSel([]); setAdj(ADJUST_BLANK); setCustState(CUST_BLANK); setToUs(""); setProject(""); setEditIdx(null);
+    setPicked([]); setBusy(false); setError(""); setSkipped([]); setScan(null); setSel([]); setAdj(ADJUST_BLANK); setCustState(CUST_BLANK); setToUs(""); setProject(""); setEditIdx(null); setKeepFiles(true);
   }, [open]);
 
   const company = companies.find((c) => String(c._id) === String(companyId)) || companies.find((c) => c.isDefault) || companies[0] || null;
@@ -144,12 +148,13 @@ export default function QuoteImportDialog({ open, onClose }) {
       //    ไม่ใช่บริษัทเรา → หาในทะเบียนลูกค้า เจอ = เติมที่อยู่/เลขผู้เสียภาษี/ผู้ติดต่อให้ครบ · ไม่เจอ = ชื่อตามไฟล์
       const own = r.customerName ? ownCompanyOf(r.customerName, companies) : null;
       setToUs(own ? r.customerName : "");
-      if (own || !r.customerName) setCustState(CUST_BLANK);
-      else {
-        const reg = (await loadCustomers()).find((o) => sameCompany(r.customerName, o.cCompany) || sameCompany(r.customerName, o.cSite));
-        setCustState(reg ? { ...CUST_BLANK, ...customerFromRegistry(reg) } : { ...CUST_BLANK, name: r.customerName });
-      }
-      setProject(r.projectName || "");
+      const list = await loadCustomers();
+      // ไฟล์ส่งถึงเราเอง/ไม่มีชื่อลูกค้า → หาเจ้าของโครงการจากชื่อโครงการในทะเบียนแทน
+      const reg = own || !r.customerName
+        ? r.projectName && list.find((o) => sameCompany(r.projectName, o.cSite))
+        : list.find((o) => sameCompany(r.customerName, o.cCompany) || sameCompany(r.customerName, o.cSite));
+      setCustState(fillCustomer({ registry: reg ? customerFromRegistry(reg) : null, scan: r, own: Boolean(own) }));
+      setProject(projectText(r, reg));
       setVatMode(vatModeOf(r));
     } catch (e) {
       setError(e?.response?.data?.message || "อ่านไฟล์ไม่สำเร็จ ลองใหม่อีกครั้ง");
@@ -191,10 +196,27 @@ export default function QuoteImportDialog({ open, onClose }) {
       vatMode: effVat, vatRate: scan.vatRate || 7, discount: billDisc || "", discountType: "amount",
       sellerCompanyId: company?._id || "",
       internalNote: internalNote(),
+      noteFiles: keepFiles ? storableFiles(picked) : [],
     });
     onClose?.();
     navigate("/sales-docs/quotation/new");
   };
+  /** ข้ามการอ่านด้วย AI — เปิดใบเสนอราคาเปล่าพร้อมไฟล์แนบ ให้กรอกเอง */
+  const createManual = () => {
+    setDupSeed("quotation", { fromJob: true, job: null, customer: {}, internalNote: `กรอกเองจากไฟล์ ${picked.map((f) => f.name).join(", ")}`, noteFiles: storableFiles(picked) });
+    onClose?.();
+    navigate("/sales-docs/quotation/new");
+  };
+  const keepable = storableFiles(picked);
+  const keepBox = keepable.length > 0 && (
+    <ButtonBase component="label" sx={{ mt: 1, py: 0.5, gap: 0.5, justifyContent: "flex-start", alignItems: "flex-start", width: "100%", textAlign: "left", cursor: "pointer", borderRadius: 1.5 }}>
+      <Checkbox size="small" checked={keepFiles} onChange={(e) => setKeepFiles(e.target.checked)} sx={{ p: 0.25 }} />
+      <Box sx={{ minWidth: 0 }}>
+        <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink, lineHeight: 1.6 }}>แนบไฟล์ต้นฉบับไว้เป็นหลักฐาน ({keepable.length} ไฟล์)</Typography>
+        <Typography sx={{ fontSize: FS.xs, color: C.muted, lineHeight: 1.45 }}>เก็บในบันทึกภายในของใบนี้ ไม่แสดงบนเอกสาร{keepable.length < picked.length ? " · ไฟล์ CSV แนบไม่ได้" : ""}</Typography>
+      </Box>
+    </ButtonBase>
+  );
 
   // 👁️ พรีวิว PDF ก่อนสร้าง — รูปแบบ/หัวบริษัท/สีเดียวกับตอนออกจริง (ร่าง · ยังไม่มีเลขที่)
   const { userData } = useAuth();
@@ -242,10 +264,10 @@ export default function QuoteImportDialog({ open, onClose }) {
       <Box sx={{ minWidth: 0, ...fieldSx }}>
         <Stack direction="row" alignItems="baseline" gap={1}>
           <Box sx={{ flex: 1 }}>{lbl("ชื่อลูกค้า / บริษัท", true)}</Box>
-          {cust.customerId && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.blueDark }}>✓ จากทะเบียนลูกค้า</Typography>}
+          {(cust.customerId || cust.fromFile) && <Typography sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: C.blueDark }}>✓ {cust.customerId ? "จากทะเบียนลูกค้า" : "เติมจากไฟล์"}</Typography>}
         </Stack>
         <CustomerPicker value={cust.name} label=""
-          onType={(v) => setCust({ name: v, customerId: "" })}
+          onType={(v) => setCust({ name: v, customerId: "", fromFile: false })}
           onPick={(c, raw) => { setCustState({ ...CUST_BLANK, ...c }); if (!project.trim() && raw.cCompany && raw.cSite) setProject(raw.cSite); }} />
       </Box>
       {custField("address", "ที่อยู่", { multiline: true, minRows: phone ? 1 : 2, placeholder: "เลขที่ · ถนน · แขวง/ตำบล · เขต/อำเภอ · จังหวัด · รหัสไปรษณีย์" })}
@@ -456,6 +478,7 @@ export default function QuoteImportDialog({ open, onClose }) {
         <ButtonBase onClick={addItem} sx={{ mt: 1, gap: 0.5, px: 0.5, py: 0.5, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>
           <AddRounded sx={{ fontSize: 18 }} />เพิ่มรายการที่ตกหล่น
         </ButtonBase>
+        {keepBox}
       </Section>
     </>
   );
@@ -642,6 +665,7 @@ export default function QuoteImportDialog({ open, onClose }) {
           <Box sx={{ mt: 2 }}>
             <Typography sx={{ ...LABEL_SX, mb: 0.5 }}>บันทึกภายใน (ไม่แสดงบนเอกสาร)</Typography>
             <Typography sx={{ fontSize: FS.sm, color: C.text, lineHeight: 1.5, wordBreak: "break-word" }}>{internalNote()}</Typography>
+            {keepBox}
           </Box>
           <Typography sx={{ mt: 1.5, fontSize: FS.sm, color: C.muted, lineHeight: 1.55 }}>
             กด <b>พรีวิวเอกสาร</b> เพื่อดู PDF ก่อน · กด <b>สร้างใบเสนอราคา</b> แล้วระบบเปิดหน้าใบเสนอราคาเป็น <b>ร่าง</b> — เพิ่มที่อยู่ลูกค้า เงื่อนไข แล้วบันทึกตามปกติ
@@ -679,9 +703,9 @@ export default function QuoteImportDialog({ open, onClose }) {
       </Stack>
       <DialogContent sx={desk ? { px: 3, py: 2.5 } : { px: { xs: 2, sm: 2.5 }, pt: 1 }}>
         {error && <Typography sx={{ mb: 1.5, px: 1.25, py: 1, borderRadius: 2, fontSize: FS.sm, color: C.redDark, bgcolor: C.redSoft }}>{error}</Typography>}
-        {ready === false && !scan && (
+        {(ready === "off" || ready === "error") && !scan && (
           <Typography sx={{ mb: 1.5, px: 1.25, py: 1, borderRadius: 2, fontSize: FS.sm, color: C.amberDark, bgcolor: C.amberSoft }}>
-            ยังใช้ไม่ได้ — ต้องอัปเดตเซิร์ฟเวอร์รุ่นใหม่ (deploy) และเปิดใช้ AI อ่านไฟล์ก่อน
+            {ready === "off" ? "ยังให้ AI อ่านไฟล์ไม่ได้ — เซิร์ฟเวอร์ยังไม่ได้เปิดใช้ AI" : "ยังให้ AI อ่านไฟล์ไม่ได้ — เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ หรือเซิร์ฟเวอร์ยังเป็นรุ่นเก่า"} · แนบไฟล์แล้วกรอกเองได้
           </Typography>
         )}
         {desk ? deskReview : scan ? reviewStep : pickStep}
@@ -714,7 +738,10 @@ export default function QuoteImportDialog({ open, onClose }) {
         ) : (
           <>
             <Button onClick={onClose} disabled={busy} sx={{ textTransform: "none", color: C.text, fontWeight: FW.semi }}>ยกเลิก</Button>
-            <Button variant="contained" disableElevation disabled={!picked.length || busy || ready === false} onClick={read} sx={{ ...PRIMARY_BTN_SX, height: 42, px: 2.25 }}>
+            {picked.length > 0 && (error || ready === "off" || ready === "error") && (
+              <Button variant="outlined" onClick={createManual} disabled={busy} sx={{ height: 42, px: 2, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, borderColor: C.blueLine, color: C.blue }}>แนบไฟล์แล้วกรอกเอง</Button>
+            )}
+            <Button variant="contained" disableElevation disabled={!picked.length || busy || ready === "off" || ready === "error"} onClick={read} sx={{ ...PRIMARY_BTN_SX, height: 42, px: 2.25 }}>
               {busy ? "กำลังอ่าน…" : "อ่านรายการ"}
             </Button>
           </>

@@ -17,6 +17,7 @@ import { alpha } from "@mui/material/styles";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import { ACCEPT_ALL } from "@/shared/utils/fileUpload";
@@ -598,7 +599,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   <FormControlLabel sx={{ mr: 0 }}
                     control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: PR_ACCENT } }} />}
                     label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน (ช่อง{SIGN_BOX[action]})</Typography></Stack>} />
-                  <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 32, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
+                  <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useSignature} sx={{ ml: 3.75 }} />
                 </Box>
               )}
             </DialogContent>
@@ -649,7 +650,7 @@ export default function PrDetailDialog({ open, id, reloadKey = 0, notice, onClos
                   <FormControlLabel sx={{ mr: 0 }}
                     control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: PR_ACCENT } }} />}
                     label={<Stack direction="row" alignItems="center" spacing={0.75}><HistoryEdu sx={{ fontSize: 17, color: PR_ACCENT }} /><Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉัน (ช่อง{SIGN_BOX[action]})</Typography></Stack>} />
-                  <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 32, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
+                  <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useSignature} sx={{ ml: 3.75 }} />
                 </Box>
               )}
               <input ref={actFileRef} type="file" hidden multiple accept={ACCEPT_ALL} onChange={(e) => { setActionFiles((f) => [...f, ...Array.from(e.target.files || [])].slice(0, 10)); e.target.value = ""; }} />

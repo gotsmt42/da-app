@@ -52,6 +52,7 @@ import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import ThaiMonthSelect from "@/shared/ui/ThaiMonthSelect";
 import { addMonthsKey, isMonthKey, monthDiff } from "@/shared/utils/contractPlan";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import StaffDirectoryService from "@/shared/services/StaffDirectoryService";
 import { useAuth } from "@/features/auth/AuthContext";
 import usePermissions from "@/shared/hooks/usePermissions";
@@ -943,6 +944,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                 placeholder="เช่น 097-085-7411" sx={fieldSx} />
               {/* ⚠️ ลายเซ็นของฉันใช้ได้เฉพาะเมื่อชื่อผู้ลงนามเป็นชื่อตัวเอง — แปะลงชื่อคนอื่น = ปลอมลายมือชื่อ */}
               {mySignature ? (
+                <Box>
                 <FormControlLabel
                   control={<Switch size="small" checked={useMySignature && signerIsMe} disabled={!signerIsMe} onChange={(e) => setUseMySignature(e.target.checked)} />}
                   label={(
@@ -952,6 +954,8 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                     </Typography>
                   )}
                 />
+                {signerIsMe && <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useMySignature} sx={{ mt: 0.5 }} />}
+                </Box>
               ) : (
                 <Typography sx={{ fontSize: FS.sm, color: FAINT }}>
                   ยังไม่ได้ตั้งลายเซ็นอิเล็กทรอนิกส์ — เอกสารจะเว้นช่องให้เซ็นมือ (ตั้งได้ที่ ตั้งค่า › ลายเซ็น)

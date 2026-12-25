@@ -28,6 +28,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import usePermissions from "@/shared/hooks/usePermissions";
 import ExpenseService, { errorText } from "../services/ExpenseService";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import StatusBadge from "./StatusBadge";
 import BankLogo from "./BankLogo";
 import { BANKS, bankMeta, bankLogoUrl, digitsOnly, validateAccount } from "../bankMeta";
@@ -860,7 +861,7 @@ export default function ContractorFormDialog({ open, expense, presetJob, onClose
             <FormControlLabel sx={{ mr: 0 }}
               control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} sx={{ "&.Mui-checked": { color: ACCENT } }} />}
               label={<Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในใบนี้</Typography>} />
-            <Box component="img" src={mySignature.image} alt="" sx={{ display: "block", ml: 3.75, height: 34, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28 }} />
+            <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useSignature} sx={{ ml: 3.75 }} />
           </Section>
         )}
 

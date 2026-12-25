@@ -3315,6 +3315,29 @@ export default function ContractOverview() {
   // ✅ สร้างไฟล์ Excel จริง (.xlsx) — ดูเหตุผลที่ต้องเลิกใช้ CSV และรายละเอียดการจัดรูปแบบทั้งหมดที่
   // src/features/contracts/utils/contractExcelExport.js — ส่งฟังก์ชันที่หน้าจอใช้อยู่ (contractStatusInfo/
   // formatEventDateRange/visitsPerYear) เข้าไปด้วย เพื่อให้ข้อมูลในไฟล์ตรงกับที่เห็นบนจอเป๊ะๆ เสมอ
+  /** ข้อความของแถวชุดเดียวกับที่ตารางบนจอแสดง — ไฟล์ Excel เอาไปวางช่องเดียวกัน (ดู contractExcelSheets.js) */
+  const excelViewOf = (c) => {
+    const life = lifeOf(c);
+    const sd = life ? null : statusDisplay(c);
+    const docs = contractDocSummary(c);
+    const all = columnLayout.order; // เตือนที่คอลัมน์ของข้อมูลนั้นเสมอ (ไฟล์มีครบทุกคอลัมน์)
+    return {
+      life: life?.k || "",
+      status: {
+        label: life ? (life.k === "expired" ? `หมดอายุมา ${expiredFor(c)} · ยังไม่ต่อ` : life.label) : sd.kind === "none" ? "" : sd.auto ? `${sd.label} (${sd.auto.label})` : sd.label,
+        color: life ? life.dark || life.color : sd.auto?.color || sd.color,
+        sub: life?.sub || "",
+        note: life ? String(c.statusNote || "").trim() : "",
+      },
+      progress: progressInfo(c, countUsedRounds),
+      due: nextVisitOverdueInfo(c),
+      notices: { customer: missingNotices(c, "customer", all), contract: missingNotices(c, "contract", all) },
+      unsigned: Boolean(c.isRealContract) && !docs.hasSigned,
+      attached: docs.attached,
+      isNew: isNewContract(c),
+      maxRound: rowMaxRound(c),
+    };
+  };
   const [exporting, setExporting] = useState(false);
   const handleExportExcel = async () => {
     if (exporting || filtered.length === 0) return;
@@ -3352,6 +3375,7 @@ export default function ContractOverview() {
         missingFields: (c) => contractCompleteness(c).missing.join(" · "),
         durationYears: contractDurationYears,
         columnOrder: columnLayout.order,
+        viewOf: excelViewOf,
       });
     } catch (err) {
       Swal.fire({

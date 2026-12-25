@@ -35,6 +35,7 @@ import { useAuth } from "@/features/auth/AuthContext";
 import usePermissions from "@/shared/hooks/usePermissions";
 import ExpenseService, { errorText } from "../services/ExpenseService";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import AdvancePanel from "./AdvancePanel";
 import ExpensePrintDialog from "./ExpensePrintDialog";
 import BankAccountPicker from "./BankAccountPicker";
@@ -920,9 +921,8 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                   )}
                   label={<Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในใบนี้</Typography>}
                 />
-                <Stack direction="row" alignItems="center" spacing={1.25} sx={{ pl: 3.75 }}>
-                  <Box component="img" src={mySignature.image} alt=""
-                    sx={{ height: 34, maxWidth: 150, objectFit: "contain", opacity: useSignature ? 1 : 0.28, transition: "opacity .15s" }} />
+                <Stack spacing={0.5} sx={{ pl: 3.75 }}>
+                  <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useSignature} />
                   <Typography variant="caption" sx={{ color: TEXT_SUB }}>
                     {useSignature ? "ลายเซ็นจะขึ้นในช่อง “ผู้เบิกค่าใช้จ่าย” ของใบ PDF" : "ไม่ติ๊ก = เว้นช่องไว้เซ็นด้วยมือ"}
                   </Typography>

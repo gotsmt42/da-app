@@ -58,6 +58,41 @@ const SignatureService = {
     return cache;
   },
 
+  /**
+   * ✅ (25 ธ.ค. 2569) ลายเซ็นหลายแบบ — ทุกคำสั่งคืนลายเซ็นที่ใช้อยู่ + items (ทุกแบบ)
+   *    เซิร์ฟเวอร์รุ่นเก่ายังไม่มี /me/items → เพิ่ม = เปลี่ยนลายเซ็นเดิม (PUT) เหมือนที่เคยเป็น
+   */
+  async add(fields) {
+    const uid = ensureOwner();
+    try {
+      const res = await API.post("/signatures/me/items", fields);
+      cache = accept(res.data.signature || null, uid);
+      return cache;
+    } catch (e) {
+      if (e?.response?.status === 404) return SignatureService.save(fields);
+      throw e;
+    }
+  },
+  /** ใช้แบบนี้กับเอกสารตั้งแต่ใบนี้ไป */
+  async select(hash) {
+    const uid = ensureOwner();
+    const res = await API.patch(`/signatures/me/items/${hash}`, { use: true });
+    cache = accept(res.data.signature || null, uid);
+    return cache;
+  },
+  async rename(hash, name) {
+    const uid = ensureOwner();
+    const res = await API.patch(`/signatures/me/items/${hash}`, { name });
+    cache = accept(res.data.signature || null, uid);
+    return cache;
+  },
+  async removeItem(hash) {
+    const uid = ensureOwner();
+    const res = await API.delete(`/signatures/me/items/${hash}`);
+    cache = accept(res.data.signature || null, uid);
+    return cache;
+  },
+
   async remove() {
     ensureOwner();
     await API.delete("/signatures/me");

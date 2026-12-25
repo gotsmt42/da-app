@@ -32,6 +32,8 @@ import { useAuth } from "@/features/auth/AuthContext";
 import { can } from "@/shared/utils/roles";
 import { formatThai, thaiDateFull } from "@/shared/utils/thaiDate";
 import SalesDocService from "@/shared/services/SalesDocService";
+import NoteFiles from "../components/NoteFiles";
+import SignatureAskDialog from "@/shared/components/SignatureAskDialog";
 import { linkContractQuote } from "@/features/contracts/utils/contractQuote";
 import CollectDialog from "../components/CollectDialog";
 import SplitDialog from "../components/SplitDialog";
@@ -449,6 +451,9 @@ export default function SalesDocEditor() {
   // ✅ (10 ธ.ค. 2569 ผู้ใช้: "เพิ่มระบบลายเซ็นอิเล็กทรอนิกส์") ลายเซ็นของฉัน (ตั้งที่ ตั้งค่า > ลายเซ็น) — ใช้ลงนามช่องผู้ออกเอกสาร
   const [mySig, setMySig] = useState(null);
   useEffect(() => { SignatureService.me().then(setMySig).catch(() => setMySig(null)); }, []);
+  // ✍️ (25 ธ.ค. 2569) ถามก่อนลงนาม + เลือกลายเซ็นที่จะใช้ — คืน null (ยกเลิก) หรือ { sign }
+  const [signAsk, setSignAsk] = useState(null);
+  const askSign = (opts) => new Promise((resolve) => setSignAsk({ ...opts, resolve }));
   // ⚡ ของทำ PDF (ไลบรารี + ฟอนต์ไทย) โหลดรอไว้ตอนว่าง → กด PDF/ดูตัวอย่างแล้วขึ้นเร็ว
   useEffect(() => whenIdle(() => { import("../utils/salesDocPdf").then((m) => m.warmSalesDocPdf()).catch(() => {}); }), []);
   // ✅ (10 ธ.ค. 2569 ผู้ใช้: "ปุ่มบันทึกแก้ไข ถ้าไม่มีอะไรที่แก้ไข ก็ไม่ต้องให้กดได้ ป้องกันการสับสน") — เทียบกับค่าตอนโหลด
@@ -470,6 +475,8 @@ export default function SalesDocEditor() {
   idRef.current = id;
   const formRef = useRef(null);
   const contractQuoteRef = useRef(""); // 🔁 สัญญาที่ใบนี้เสนอต่อ (มาจากหน้าภาพรวมงาน) — ผูกให้ตอนบันทึกครั้งแรก
+  // 📎 ไฟล์แนบของบันทึกภายในที่รออัปโหลด (ใบใหม่ยังไม่มีรหัส — แนบให้ทันทีหลังบันทึก)
+  const [notePending, setNotePending] = useState([]);
   const applyLoaded = useCallback((r, { force = false } = {}) => {
     const f0 = formFromDoc(r.doc);
     const s0 = JSON.stringify(f0);
@@ -489,6 +496,7 @@ export default function SalesDocEditor() {
       const blank = blankForm(urlType, userRef.current);
       setJob(seed?.job || null);
       contractQuoteRef.current = seed?.contractQuote || "";
+      setNotePending(seed?.noteFiles || []);
       // 🔗 "สร้างใบเสนอราคาจากงานนี้" — ลูกค้า/โครงการ/ชื่องานจากงาน ที่เหลือเป็นค่าเริ่มต้นของใบใหม่
       // ↩️ (14 ธ.ค. 2569) ค่าตั้งต้นของใบใหม่ (รวมที่เติมจากงาน) = จุดเทียบ "แก้แล้วหรือยัง" — เปิดมาแล้วกดย้อนกลับทันที ไม่ต้องถามบันทึก
       const start = (f0) => { baseRef.current = JSON.stringify(f0); setForm(f0); };
@@ -671,7 +679,7 @@ export default function SalesDocEditor() {
   //    ใบที่ล็อกแล้ว ยังแก้ "บันทึกภายใน" ได้ → มีปุ่มบันทึกเฉพาะตอนโน้ตเปลี่ยน (เซิร์ฟเวอร์: PUT /:id/internal-note)
   const noteDirty = locked && Boolean(doc) && (form.internalNote || "") !== (doc.internalNote || "");
   guardRef.current = (!locked && (isNew
-    ? Boolean(form.customer?.name?.trim() || form.items.some((it) => String(it.description || "").trim() || Number(it.unitPrice))) && JSON.stringify(form) !== baseRef.current
+    ? Boolean(notePending.length || form.customer?.name?.trim() || form.items.some((it) => String(it.description || "").trim() || Number(it.unitPrice))) && JSON.stringify(form) !== baseRef.current
     : dirty)) || noteDirty;
   const set = (patch) => setForm((f) => ({ ...f, ...patch }));
   const setCust = (patch) => setForm((f) => ({ ...f, customer: { ...f.customer, ...patch } }));
@@ -708,7 +716,16 @@ export default function SalesDocEditor() {
 
   /** สร้างใบใหม่ + ผูกกับสัญญาที่เสนอต่อ (ถ้ามาจากหน้าภาพรวมงาน) — ผูกไม่ได้ก็ไม่เสียใบที่บันทึกแล้ว */
   const createDoc = async (payload) => {
-    const res = await SalesDocService.create(payload);
+    let res = await SalesDocService.create(payload);
+    if (notePending.length) {
+      try {
+        const d = await SalesDocService.uploadNoteFiles(res._id, notePending);
+        res = { ...res, noteFiles: d.noteFiles, log: d.log };
+      } catch (e) {
+        Swal.fire({ icon: "warning", title: "บันทึกใบแล้ว แต่แนบไฟล์ไม่สำเร็จ", text: `${errText(e)} — แนบใหม่ได้ที่ "บันทึกภายใน" ของใบนี้` });
+      }
+      setNotePending([]);
+    }
     const gid = contractQuoteRef.current;
     if (!gid) return res;
     contractQuoteRef.current = "";
@@ -816,8 +833,8 @@ export default function SalesDocEditor() {
       Swal.fire({ icon: "info", title: "ยังไม่ได้ตั้งลายเซ็นอิเล็กทรอนิกส์", text: "ตั้งลายเซ็นของคุณได้ที่ ตั้งค่า > ลายเซ็น แล้วกลับมาลงนามเอกสารนี้" });
       return;
     }
-    const r = await Swal.fire({ icon: "question", title: `ลงนาม${meta.label} ${doc.docNumber}?`, text: `ใช้ลายเซ็นอิเล็กทรอนิกส์ของคุณในช่อง “${type === "quotation" ? "ผู้เสนอราคา" : "ผู้ออกเอกสาร"}”`, showCancelButton: true, confirmButtonText: "ลงนาม", cancelButtonText: "ยกเลิก" });
-    if (r.isConfirmed) act(() => SalesDocService.sign(doc._id, "sign"), "ลงนามแล้ว");
+    const r = await askSign({ title: `ลงนาม${meta.label} ${doc.docNumber}?`, text: `ลงลายเซ็นในช่อง “${type === "quotation" ? "ผู้เสนอราคา" : "ผู้ออกเอกสาร"}”`, confirmText: "ลงนาม" });
+    if (r) act(() => SalesDocService.sign(doc._id, "sign"), "ลงนามแล้ว");
   };
   const unsignDoc = async () => {
     const r = await Swal.fire({ icon: "warning", title: "ถอนลายเซ็นจากเอกสารนี้?", text: "เอกสารที่พิมพ์จะกลับเป็นช่องเซ็นว่าง", showCancelButton: true, confirmButtonText: "ถอนลายเซ็น", cancelButtonText: "ไม่", confirmButtonColor: C.red });
@@ -862,13 +879,9 @@ export default function SalesDocEditor() {
      */
     let signFirst = false;
     if (mySig && doc?._id && !external && !["draft", "cancelled"].includes(status) && !doc.signature?.hash) {
-      const ask = await Swal.fire({
-        icon: "question", title: "พรีวิวเอกสาร", text: `ลงนามช่อง “${type === "quotation" ? "ผู้เสนอราคา" : "ผู้ออกเอกสาร"}” ก่อนไหม?`,
-        input: "checkbox", inputValue: 1, inputPlaceholder: "ลงนามด้วยลายเซ็นอิเล็กทรอนิกส์ของฉัน",
-        showCancelButton: true, confirmButtonText: "ดูเอกสาร", cancelButtonText: "ยกเลิก",
-      });
-      if (!ask.isConfirmed) return;
-      signFirst = Boolean(ask.value);
+      const ask = await askSign({ title: "พรีวิวเอกสาร", text: `ลงนามช่อง “${type === "quotation" ? "ผู้เสนอราคา" : "ผู้ออกเอกสาร"}” ก่อนไหม?`, confirmText: "ดูเอกสาร", optional: true });
+      if (!ask) return;
+      signFirst = ask.sign;
     }
     setBusy(true);
     try {
@@ -1320,6 +1333,8 @@ export default function SalesDocEditor() {
         <L label="บันทึกภายใน (ไม่แสดงบนเอกสาร)">
           <TextField fullWidth size="small" hiddenLabel value={form.internalNote} onChange={(e) => set({ internalNote: e.target.value })} multiline minRows={1}
             sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2 } }} />
+          <NoteFiles doc={isNew ? null : doc} pending={notePending} onPending={setNotePending} sx={{ mt: 0.75 }}
+            onSaved={(d) => { setDoc((x) => (x && String(x._id) === String(d._id) ? { ...x, noteFiles: d.noteFiles, log: d.log } : x)); primeDoc(d._id, { doc: d, related, outstanding }); }} />
         </L>
         {/* 📦 (15 ธ.ค. 2569) ใบกำกับภาษี / ขายเงินสด ที่ตัดสต๊อกไปแล้ว — ให้เห็นว่าตัดอะไร เท่าไร (ยกเลิก = คืนยอด) */}
         {doc?.stockPosted?.length > 0 && (
@@ -1659,11 +1674,12 @@ export default function SalesDocEditor() {
   );
   const custSub = needAddress ? "ใบกำกับภาษีต้องมีที่อยู่ลูกค้า — แตะเพื่อกรอก"
     : [form.customer.taxId && `เลขผู้เสียภาษี ${form.customer.taxId}`, form.customer.branch, !form.customer.taxId && form.customer.address].filter(Boolean).join(" · ");
+  const noteFileCount = (doc?.noteFiles?.length || 0) + notePending.length;
   const noteRows = [
     { key: "notes", icon: <StickyNote2Rounded />, label: "หมายเหตุ (แสดงบนเอกสาร)", value: form.notes },
     !isPayType(type) && !isDelivery(type) && { key: "terms", icon: <GavelRounded />, label: type === "quotation" ? "เงื่อนไข (ยืนราคา / ชำระเงิน / ส่งมอบ)" : "เงื่อนไขการชำระเงิน", value: form.paymentTerms },
     !isNoteType(type) && !isDelivery(type) && { key: "pay", icon: <AccountBalanceRounded />, label: "ช่องทางการชำระเงิน", value: form.paymentInfo },
-    { key: "internal", icon: <LockRounded />, label: "บันทึกภายใน (ไม่แสดงบนเอกสาร)", value: form.internalNote },
+    { key: "internal", icon: <LockRounded />, label: "บันทึกภายใน (ไม่แสดงบนเอกสาร)", value: [form.internalNote, (noteFileCount) && `ไฟล์แนบ ${noteFileCount} ไฟล์`].filter(Boolean).join(" · ") },
   ].filter(Boolean);
   const mobileBody = (
     <>
@@ -1897,6 +1913,7 @@ export default function SalesDocEditor() {
         onDone={(d) => { setCollectOpen(false); applySaved(d); clearLists(); toastOk("บันทึกเก็บเงินแล้ว"); }} />
       {/* 🔒 (15 ธ.ค. 2569 ผู้ใช้: "ป้องกันกันพลาด การส่งออก และพิมพ์เอกสารโดยที่เอกสารยังไม่ได้บันทึก จะทำให้เอกสารหาย และเลขที่หาย")
           ร่าง (ยังไม่ออกเลขที่) = พรีวิวดูได้อย่างเดียว ไม่มีพิมพ์/ดาวน์โหลด/แชร์ · ปุ่ม "ออกเอกสาร" ในพรีวิว = บันทึก + ออกเลขที่ แล้วค่อยพิมพ์ */}
+      <SignatureAskDialog ask={signAsk} signature={mySig} onSignature={setMySig} onDone={(r) => { signAsk?.resolve(r); setSignAsk(null); }} />
       <SalesDocPdfDialog open={Boolean(preview)} preview={preview} src={preview?.src} title={meta.label} headerTitle={meta.label}
         canSetDefault={canAll} onClose={() => setPreview(null)}
         viewOnly={preview && isDraftDoc(preview.src) ? {

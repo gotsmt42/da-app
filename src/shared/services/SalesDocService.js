@@ -63,7 +63,15 @@ const SalesDocService = {
     return (await API.post(`/sales-docs/external`, fd, { headers: { "Content-Type": "multipart/form-data" } })).data.doc; // ⚠️ multipart — ค่าเริ่มต้นของ API เป็น JSON
   },
   /** 📥 อ่านรายการจากไฟล์ใบเสนอราคา (AI) — เปิดใช้ได้ไหม */
-  async importScanEnabled() { try { return Boolean((await API.get(`/sales-docs/import-scan`)).data?.enabled); } catch { return false; } },
+  //    "on" = ใช้ได้ · "off" = เซิร์ฟเวอร์ยังไม่ได้ตั้งค่า AI / ไม่มีสิทธิ์ · "error" = เชื่อมต่อไม่ได้หรือเซิร์ฟเวอร์รุ่นเก่า
+  async importScanState() { try { return (await API.get(`/sales-docs/import-scan`)).data?.enabled ? "on" : "off"; } catch { return "error"; } },
+  /** 📎 ไฟล์แนบของบันทึกภายใน (ไม่แสดงบนเอกสาร) */
+  async uploadNoteFiles(id, files = []) {
+    const fd = new FormData();
+    files.forEach((f) => fd.append("files", f, f.name || "file"));
+    return (await API.post(`/sales-docs/${id}/note-files`, fd, { headers: { "Content-Type": "multipart/form-data" }, timeout: 180000 })).data.doc;
+  },
+  async removeNoteFile(id, fileId) { return (await API.delete(`/sales-docs/${id}/note-files/${fileId}`)).data.doc; },
   /** 📥 อ่านรายการ — files (PDF/รูป) + text (ตารางจาก Excel) → { items, customerName, … issues } · ไม่บันทึกอะไร */
   async importScan(files = [], text = "") {
     const fd = new FormData();

@@ -76,3 +76,29 @@ export const sameCompany = (a, b) => {
 };
 /** ชื่อที่ตรงกับบริษัทเรา (หัวบริษัทผู้ออก) → คืนบริษัทนั้น · ไม่ตรง = null */
 export const ownCompanyOf = (name, companies = []) => companies.find((c) => sameCompany(name, c.nameTh) || sameCompany(name, c.nameEn) || sameCompany(name, c.shortName)) || null;
+
+export const CUST_BLANK = { customerId: "", name: "", branch: "สำนักงานใหญ่", taxId: "", address: "", contact: "", tel: "", email: "" };
+/**
+ * ลูกค้าของใบใหม่ = ทะเบียนลูกค้า (เชื่อถือกว่า) + เติมช่องที่ทะเบียนยังว่างจากไฟล์ · ไม่อยู่ในทะเบียน = จากไฟล์ทั้งหมด
+ * ✅ (25 ธ.ค. 2569 ผู้ใช้: "ชื่อที่อยู่ของโครงการลูกค้าที่อัพมาในใบเสนอราคาต้น ให้กรอกลงเองให้สมบูรณ์")
+ * ⚠️ own = ไฟล์ส่งถึงบริษัทเราเอง → ข้อมูลลูกค้าในไฟล์คือของเรา ห้ามเอามาเติม
+ */
+export const fillCustomer = ({ registry = null, scan = {}, own = false } = {}) => {
+  const file = own ? {} : { name: scan.customerName || "", ...(scan.customer || {}) };
+  if (!own && !file.address && scan.projectAddress) file.address = scan.projectAddress;
+  const out = { ...CUST_BLANK };
+  Object.keys(CUST_BLANK).forEach((k) => {
+    const v = (registry?.[k] || "") || file[k] || "";
+    if (v) out[k] = v;
+  });
+  // ทะเบียนใส่ "สำนักงานใหญ่" ให้เสมอ — ไฟล์ระบุสาขาชัดเจนให้ใช้ตามไฟล์
+  if (file.branch) out.branch = file.branch;
+  return { ...out, fromFile: !registry && Boolean(file.name) };
+};
+/** โครงการ / สถานที่ — ชื่อ + ที่อยู่โครงการ (ถ้าพิมพ์แยกจากที่อยู่ลูกค้า) · ไม่มีในไฟล์ = ชื่อโครงการในทะเบียน */
+export const projectText = (scan = {}, registry = null) => {
+  const name = String(scan.projectName || "").trim() || (registry?.cCompany && registry?.cSite) || "";
+  const addr = String(scan.projectAddress || "").trim();
+  const dup = !addr || name.includes(addr) || String(scan.customer?.address || "").includes(addr);
+  return [name, dup ? "" : addr].filter(Boolean).join(" · ").slice(0, 300);
+};

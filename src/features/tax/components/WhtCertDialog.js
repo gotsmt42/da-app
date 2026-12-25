@@ -19,6 +19,9 @@ import {
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
 import PdfPrintDialog from "@/shared/components/PdfPrintDialog";
 import Swal from "@/shared/ui/swal";
+import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
+import SignatureAskDialog from "@/shared/components/SignatureAskDialog";
 import TaxService from "@/shared/services/TaxService";
 import CompanySelect from "@/features/salesDocs/components/CompanySelect";
 import useSellerCompanies from "@/features/salesDocs/useSellerCompanies";
@@ -106,6 +109,8 @@ export default function WhtCertDialog({ open, certId, seed, external = false, on
   const [cert, setCert] = useState(null);
   const [f, setF] = useState(formOf(null));
   const [signNow, setSignNow] = useState(true);
+  const [mySig, setMySig] = useState(null);
+  useEffect(() => { SignatureService.me().then(setMySig).catch(() => setMySig(null)); }, []);
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -210,7 +215,10 @@ export default function WhtCertDialog({ open, certId, seed, external = false, on
     catch (e) { Swal.fire({ icon: "error", title: "ทำรายการไม่สำเร็จ", text: errText(e) }); }
     finally { setBusy(false); }
   };
-  const doSign = () => run(() => TaxService.whtSign(cert._id, cert.signature?.hash ? "unsign" : "sign"), cert.signature?.hash ? "ถอนลายเซ็นแล้ว" : "ลงนามแล้ว");
+  const [signAsk, setSignAsk] = useState(null);
+  const runSign = () => run(() => TaxService.whtSign(cert._id, cert.signature?.hash ? "unsign" : "sign"), cert.signature?.hash ? "ถอนลายเซ็นแล้ว" : "ลงนามแล้ว");
+  // ลงนาม = ให้เลือกลายเซ็นก่อน (มีหลายแบบได้) · ถอน = ทำเลย
+  const doSign = () => (!cert.signature?.hash && mySig ? setSignAsk({ title: "ลงนามหนังสือรับรอง?", text: "ลงลายเซ็นในช่องผู้จ่ายเงิน", confirmText: "ลงนาม" }) : runSign());
   const doCancel = async () => {
     const r = await Swal.fire({
       icon: "warning", title: `ยกเลิกหนังสือ ${cert.docNumber}?`, text: "ลำดับที่ในใบแนบ ภ.ง.ด. ของหนังสือใบอื่นในเดือนเดียวกันจะเลื่อนขึ้น — ถ้าส่งให้ผู้ถูกหักแล้ว ให้เรียกคืนฉบับเดิม",
@@ -419,11 +427,15 @@ export default function WhtCertDialog({ open, certId, seed, external = false, on
               </Box>
             )}
             {isNew && !isExternal && (
+              <Box>
               <FormControlLabel control={<Checkbox size="small" checked={signNow} onChange={(e) => setSignNow(e.target.checked)} />}
                 label={<Typography sx={{ fontSize: FS.sm }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในช่องผู้จ่ายเงินทันที</Typography>} />
+              <SignaturePicker value={mySig} onChange={setMySig} dim={!signNow} sx={{ ml: 3.75 }} />
+              </Box>
             )}
           </Stack>
           <input ref={fileRef} type="file" hidden accept="image/*,application/pdf" onChange={attach} />
+          <SignatureAskDialog ask={signAsk} signature={mySig} onSignature={setMySig} onDone={(r) => { setSignAsk(null); if (r) runSign(); }} />
           {cert?._id && <MoneyHistory refId={cert._id} sx={{ mt: 2.5 }} />}
           {cert?._id && <RecordComments refType="wht" refId={cert._id} url={`/tax/wht?id=${cert._id}`} maxHeight={260} sx={{ mt: 2.5 }} />}
         </DialogContent>

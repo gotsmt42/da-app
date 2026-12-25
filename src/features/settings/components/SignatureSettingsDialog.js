@@ -14,15 +14,15 @@ import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import {
   Dialog, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Alert, CircularProgress,
-  Checkbox, ButtonBase, useMediaQuery, Snackbar,
+  Checkbox, ButtonBase, TextField, useMediaQuery, Snackbar,
 } from "@mui/material";
-import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, UploadFileRounded as UploadFile, DrawRounded as Draw, CheckCircleRounded as CheckCircle, HistoryEduRounded as HistoryEdu, EditRounded as Edit, LockRounded, ArrowBackRounded as ArrowBack, ImageRounded } from "@mui/icons-material";
+import { CloseRounded as Close, DeleteOutlineRounded as DeleteOutline, UploadFileRounded as UploadFile, DrawRounded as Draw, CheckCircleRounded as CheckCircle, HistoryEduRounded as HistoryEdu, EditRounded as Edit, LockRounded, ArrowBackRounded as ArrowBack, ImageRounded, AddRounded as Add } from "@mui/icons-material";
 
 import SignaturePad from "@/shared/components/SignaturePad";
 import SignatureService from "@/shared/services/SignatureService";
+import Swal from "@/shared/ui/swal";
 import { dataUrlBytes, fileToSignaturePng } from "@/shared/utils/signatureImage";
 import { useAuth } from "@/features/auth/AuthContext";
-import { thaiDateTime } from "@/shared/utils/thaiDate";
 import { titleOf, rankLabel } from "@/shared/utils/roles";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, ACCENT_SOFT, ACCENT_LINE } from "@/shared/ui/PageKit";
 
@@ -71,19 +71,19 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
   const [draft, setDraft] = useState("");     // รูปจากการอัปโหลด
   const [drawn, setDrawn] = useState("");     // รูปจากกระดานเซ็น (อัปเดตทุกเส้น)
   const [consent, setConsent] = useState(false);
+  const [label, setLabel] = useState("");     // ชื่อเรียกของแบบนี้ (ลายเซ็นเต็ม / ย่อ)
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [askDelete, setAskDelete] = useState(false);
   const [toast, setToast] = useState("");
 
   const fullName = [userData?.fname, userData?.lname].filter(Boolean).join(" ") || userData?.username || "";
   const position = titleOf(userData) || rankLabel(userData) || "";
 
-  const reset = () => { setDraft(""); setDrawn(""); setConsent(false); setError(""); padRef.current?.clear?.(); };
+  const reset = () => { setLabel(""); setDraft(""); setDrawn(""); setConsent(false); setError(""); padRef.current?.clear?.(); };
 
   useEffect(() => {
     if (!open) return;
-    setMethod("draw"); setAskDelete(false); reset();
+    setMethod("draw"); reset();
     setLoading(true);
     SignatureService.me({ force: true })
       .then((sig) => { setCurrent(sig); setMode(sig ? "view" : "edit"); })
@@ -107,12 +107,12 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
     if (missing) { setError(`ยังไม่ครบ: ${missing}`); return; }
     setSaving(true); setError("");
     try {
-      const sig = await SignatureService.save({ image, method: method === "draw" ? "draw" : "upload", consent: true });
+      const sig = await SignatureService.add({ image, method: method === "draw" ? "draw" : "upload", consent: true, name: label.trim() });
       setCurrent(sig);
       onSaved?.(sig);
       reset();
       setMode("view");
-      setToast("บันทึกลายเซ็นแล้ว — ใช้กับเอกสารใบถัดไปที่คุณออกหรืออนุมัติ");
+      setToast("บันทึกลายเซ็นแล้ว — ใช้แบบนี้กับเอกสารใบถัดไป");
     } catch (err) {
       setError(err?.response?.data?.message || "บันทึกลายเซ็นไม่สำเร็จ");
     } finally {
@@ -120,18 +120,30 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
     }
   };
 
-  const remove = async () => {
-    setSaving(true);
+  // ✅ (25 ธ.ค. 2569 ผู้ใช้: "อัพลายเซ็นได้หลายลายเซ็น และให้เลือกได้ว่าจะเอาลายเซ็นไหนในเอกสาร")
+  //    เซิร์ฟเวอร์รุ่นเก่าส่งมาแบบเดียว (ไม่มี items) → ใช้หน้าจอเดิม: เปลี่ยน/ลบอันเดียว
+  const multi = Array.isArray(current?.items);
+  const items = multi ? current.items : current ? [{ ...current, name: "", current: true }] : [];
+  const full = multi && items.length >= (current.max || 6);
+  const run = async (fn, ok, fail) => {
+    setSaving(true); setError("");
     try {
-      await SignatureService.remove();
-      setCurrent(null); onSaved?.(null);
-      setAskDelete(false); setMode("edit");
-      setToast("ลบลายเซ็นแล้ว");
-    } catch (err) {
-      setError(err?.response?.data?.message || "ลบลายเซ็นไม่สำเร็จ");
-    } finally {
-      setSaving(false);
-    }
+      const sig = await fn();
+      setCurrent(sig || null); onSaved?.(sig || null);
+      if (!sig) setMode("edit");
+      setToast(ok);
+    } catch (err) { setError(err?.response?.data?.message || fail); }
+    finally { setSaving(false); }
+  };
+  const use = (it) => run(() => SignatureService.select(it.hash), "ใช้ลายเซ็นนี้กับเอกสารใบถัดไป", "เลือกลายเซ็นไม่สำเร็จ");
+  const rename = async (it) => {
+    const r = await Swal.fire({ title: "ชื่อเรียกลายเซ็น", input: "text", inputValue: it.name || "", inputPlaceholder: "เช่น ลายเซ็นเต็ม / ลายเซ็นย่อ", inputAttributes: { maxlength: 40 }, showCancelButton: true, confirmButtonText: "บันทึก", cancelButtonText: "ยกเลิก" });
+    if (r.isConfirmed) run(() => SignatureService.rename(it.hash, String(r.value || "").trim()), "ตั้งชื่อแล้ว", "ตั้งชื่อไม่สำเร็จ");
+  };
+  const remove = async (it) => {
+    const r = await Swal.fire({ icon: "warning", title: `ลบ${it.name ? ` “${it.name}”` : "ลายเซ็นนี้"}?`, text: `${items.length > 1 ? "" : "ใบใหม่จะเว้นช่องให้เซ็นมือ · "}เอกสารที่ลงนามไปแล้วยังคงลายเซ็นเดิม`,
+      showCancelButton: true, confirmButtonText: "ลบ", cancelButtonText: "ไม่ลบ", confirmButtonColor: C.red, reverseButtons: true });
+    if (r.isConfirmed) run(async () => { if (multi) return SignatureService.removeItem(it.hash); await SignatureService.remove(); return null; }, "ลบลายเซ็นแล้ว", "ลบลายเซ็นไม่สำเร็จ");
   };
 
   return (
@@ -147,7 +159,7 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
           </Box>
         )}
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>{mode === "edit" ? (current ? "เปลี่ยนลายเซ็น" : "ตั้งลายเซ็นอิเล็กทรอนิกส์") : "ลายเซ็นอิเล็กทรอนิกส์"}</Typography>
+          <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }}>{mode === "edit" ? (multi ? "เพิ่มลายเซ็น" : current ? "เปลี่ยนลายเซ็น" : "ตั้งลายเซ็นอิเล็กทรอนิกส์") : "ลายเซ็นอิเล็กทรอนิกส์"}</Typography>
           <Typography sx={{ fontSize: FS.sm, color: MUTED }}>ใช้แทนการเซ็นมือ ในเอกสาร PDF ที่คุณเป็นผู้ออกหรือผู้อนุมัติ</Typography>
         </Box>
         <IconButton onClick={onClose} disabled={saving} aria-label="ปิด"><Close /></IconButton>
@@ -159,21 +171,31 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
         ) : mode === "view" && current ? (
           /* ── ลายเซ็นปัจจุบัน ── */
           <Stack spacing={2}>
-            <Stack direction="row" alignItems="center" spacing={1} sx={{ px: 1.5, py: 1.1, borderRadius: 2.5, bgcolor: C.greenSoft, border: `1px solid ${C.greenLine}` }}>
-              <CheckCircle sx={{ color: C.green, fontSize: 20 }} />
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.greenDark }}>ตั้งลายเซ็นไว้แล้ว</Typography>
-                <Typography sx={{ fontSize: FS.xs, color: C.greenDark }}>
-                  {current.method === "upload" ? "อัปโหลดจากรูป" : "เซ็นบนหน้าจอ"} · อัปเดต {thaiDateTime(current.updatedAt)}
-                </Typography>
-              </Box>
-            </Stack>
+            {error && <Alert severity="error" onClose={() => setError("")} sx={{ borderRadius: 2.5 }}>{error}</Alert>}
+            <Box sx={{ bgcolor: C.white, border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden" }}>
+              {items.map((it, i) => (
+                <Stack key={it.hash} direction="row" alignItems="center" gap={1.25} sx={{ px: 1.5, py: 1.1, borderTop: i ? `1px solid ${LINE}` : 0, bgcolor: it.current ? ACCENT_SOFT : C.white }}>
+                  <Box sx={{ width: 112, height: 46, flexShrink: 0, display: "grid", placeItems: "center", borderRadius: 1.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
+                    <Box component="img" src={it.image} alt={it.name || `ลายเซ็น ${i + 1}`} sx={{ maxWidth: 100, maxHeight: 38, objectFit: "contain" }} />
+                  </Box>
+                  <Box sx={{ flex: 1, minWidth: 0 }}>
+                    <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK }}>{it.name || (items.length > 1 ? `แบบที่ ${i + 1}` : "ลายเซ็นของฉัน")}</Typography>
+                    {it.current
+                      ? <Typography sx={{ display: "flex", alignItems: "center", gap: 0.4, fontSize: FS.xs, fontWeight: FW.semi, color: C.blueDark }}><CheckCircle sx={{ fontSize: 14 }} />ใช้อยู่</Typography>
+                      : <ButtonBase onClick={() => use(it)} disabled={saving} sx={{ fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, borderRadius: 1 }}>ใช้แบบนี้</ButtonBase>}
+                  </Box>
+                  {multi && <IconButton size="small" aria-label={`ตั้งชื่อ ${it.name || `แบบที่ ${i + 1}`}`} onClick={() => rename(it)} disabled={saving} sx={{ color: MUTED }}><Edit sx={{ fontSize: 18 }} /></IconButton>}
+                  <IconButton size="small" aria-label={`ลบ ${it.name || `แบบที่ ${i + 1}`}`} onClick={() => remove(it)} disabled={saving} sx={{ color: MUTED, "&:hover": { color: RED } }}><DeleteOutline sx={{ fontSize: 19 }} /></IconButton>
+                </Stack>
+              ))}
+            </Box>
+            {items.length > 1 && <Typography sx={{ fontSize: FS.xs, color: MUTED, mt: "8px !important", px: 0.5 }}>เลือกเปลี่ยนแบบได้อีกครั้งในเอกสารแต่ละใบ ตรงช่องลงลายเซ็น</Typography>}
             <DocumentPreview image={current.image} name={fullName} position={position} big />
             <Box sx={{ px: 1.5, py: 1.25, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
-              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK_2, mb: 0.5 }}>ลายเซ็นนี้ถูกใช้ที่ไหน</Typography>
+              <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK_2, mb: 0.5 }}>ใช้กับเอกสารไหนได้บ้าง</Typography>
               <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.6 }}>
                 ใบเบิก Advance · ใบเคลม · ใบเบิกค่าจ้าง · ใบขอซื้อ (ช่องผู้ขอ/ผู้ตรวจสอบ/ผู้อนุมัติ ที่เป็นคุณ)
-                และใบแจ้งเข้างาน / ใบส่งมอบงานที่คุณเป็นผู้ลงนาม
+                ใบเบิกของ · ใบเสนอราคา/เอกสารขาย · 50 ทวิ และใบแจ้งเข้างาน / ใบส่งมอบงานที่คุณเป็นผู้ลงนาม
               </Typography>
             </Box>
             <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ px: 0.5 }}>
@@ -182,18 +204,6 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
                 เก็บแยกจากข้อมูลผู้ใช้ทั่วไป · ไม่มีใครดึงรูปลายเซ็นของคุณไปใช้ได้ · ระบบผนึกลงเอกสารเฉพาะตอนที่คุณกดออกใบหรืออนุมัติเอง
               </Typography>
             </Stack>
-            {askDelete && (
-              <Alert severity="warning" sx={{ borderRadius: 2.5 }}
-                action={(
-                  <Stack direction="row" spacing={0.5}>
-                    <Button size="small" onClick={() => setAskDelete(false)} disabled={saving} sx={{ textTransform: "none", color: INK_2 }}>ยกเลิก</Button>
-                    <Button size="small" variant="contained" onClick={remove} disabled={saving}
-                      sx={{ textTransform: "none", fontWeight: FW.bold, bgcolor: RED, boxShadow: "none", "&:hover": { bgcolor: C.redDark, boxShadow: "none" } }}>ลบ</Button>
-                  </Stack>
-                )}>
-                ลบลายเซ็น? ใบใหม่จะเว้นช่องให้เซ็นมือ · เอกสารที่ลงนามไปแล้วยังคงลายเซ็นเดิม
-              </Alert>
-            )}
           </Stack>
         ) : (
           /* ── ตั้ง/เปลี่ยนลายเซ็น ── */
@@ -248,6 +258,10 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
                 )}
               </Box>
               {image && <Box sx={{ mt: 1.25 }}><DocumentPreview image={image} name={fullName} position={position} /></Box>}
+              {(multi || !current) && (
+                <TextField size="small" fullWidth value={label} onChange={(e) => setLabel(e.target.value)} label="ชื่อเรียก (ไม่บังคับ)" placeholder="เช่น ลายเซ็นเต็ม / ลายเซ็นย่อ" inputProps={{ maxLength: 40 }}
+                  sx={{ mt: 1.5, "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2 } }} />
+              )}
             </Step>
 
             <Step n={3} title="ยืนยันการใช้ลายเซ็น" done={consent}>
@@ -275,14 +289,11 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
       <DialogActions sx={{ px: { xs: 2, sm: 2.5 }, py: 1.5, borderTop: `1px solid ${LINE}`, gap: 1, flexWrap: { xs: "wrap", sm: "nowrap" }, "& > :not(style) ~ :not(style)": { ml: 0 } }}>
         {mode === "view" && current ? (
           <>
-            <Button onClick={() => setAskDelete(true)} disabled={saving || askDelete} startIcon={<DeleteOutline />}
-              sx={{ textTransform: "none", fontWeight: FW.semi, color: RED, mr: "auto" }}>
-              ลบลายเซ็น
-            </Button>
+            {full && <Typography sx={{ mr: "auto", fontSize: FS.xs, color: MUTED }}>ครบ {items.length} แบบแล้ว ลบแบบที่ไม่ใช้ก่อนเพิ่ม</Typography>}
             <Button onClick={onClose} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>ปิด</Button>
-            <Button variant="contained" startIcon={<Edit />} onClick={() => { reset(); setMode("edit"); }}
+            <Button variant="contained" startIcon={multi ? <Add /> : <Edit />} disabled={saving || full} onClick={() => { reset(); setMode("edit"); }}
               sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
-              เปลี่ยนลายเซ็น
+              {multi ? "เพิ่มลายเซ็น" : "เปลี่ยนลายเซ็น"}
             </Button>
           </>
         ) : (
@@ -296,7 +307,7 @@ export default function SignatureSettingsDialog({ open, onClose, onSaved }) {
             <Button variant="contained" onClick={save} disabled={saving || loading || Boolean(missing)}
               startIcon={saving ? <CircularProgress size={15} color="inherit" /> : <CheckCircle />}
               sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", bgcolor: ACCENT, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}>
-              {current ? "บันทึกลายเซ็นใหม่" : "บันทึกลายเซ็น"}
+              {current && !multi ? "บันทึกลายเซ็นใหม่" : "บันทึกลายเซ็น"}
             </Button>
           </>
         )}

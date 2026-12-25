@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { adjustItems, scaleBillDiscount, adjustLabel, vatModeOf, ownCompanyOf, sameCompany } from "./quoteImport";
+import { adjustItems, scaleBillDiscount, adjustLabel, vatModeOf, ownCompanyOf, sameCompany, fillCustomer, projectText } from "./quoteImport";
 
 const items = [
   { description: "ตู้ควบคุม", qty: 2, unitPrice: 1500, discount: 0 },
@@ -57,5 +57,27 @@ describe("ownCompanyOf — ลูกค้าในไฟล์คือบร�
   it("ลูกค้าอื่นไม่ตรง", () => {
     expect(ownCompanyOf("นิติบุคคลอาคารชุด เดอะคลิฟ", cos)).toBe(null);
     expect(sameCompany("บริษัท เอ จำกัด", "บริษัท บี จำกัด")).toBe(false);
+  });
+});
+
+describe("ลูกค้า/โครงการจากไฟล์ต้นฉบับ", () => {
+  const scan = { customerName: "บริษัท เอ จำกัด", customer: { address: "1 ถ.สุขุมวิท", taxId: "0105512345678", branch: "สาขาที่ 00001", contact: "คุณบี", tel: "02-1", email: "" }, projectName: "อาคาร A", projectAddress: "พัทยา" };
+  it("ไม่อยู่ในทะเบียน = เติมจากไฟล์ครบทุกช่อง", () => {
+    expect(fillCustomer({ scan })).toMatchObject({ customerId: "", name: "บริษัท เอ จำกัด", address: "1 ถ.สุขุมวิท", taxId: "0105512345678", branch: "สาขาที่ 00001", contact: "คุณบี", tel: "02-1", fromFile: true });
+  });
+  it("อยู่ในทะเบียน = ใช้ทะเบียนก่อน ช่องที่ว่างเติมจากไฟล์", () => {
+    expect(fillCustomer({ registry: { customerId: "c1", name: "บจก. เอ", address: "", taxId: "999", branch: "สำนักงานใหญ่", contact: "", tel: "", email: "" }, scan }))
+      .toMatchObject({ customerId: "c1", name: "บจก. เอ", address: "1 ถ.สุขุมวิท", taxId: "999", contact: "คุณบี", fromFile: false });
+  });
+  it("ไฟล์ส่งถึงบริษัทเราเอง = ไม่เอาข้อมูลเรามาเป็นลูกค้า", () => {
+    expect(fillCustomer({ scan, own: true })).toMatchObject({ name: "", address: "", taxId: "", fromFile: false });
+  });
+  it("ไฟล์จากเซิร์ฟเวอร์รุ่นเก่า (ไม่มี customer) ไม่พัง", () => {
+    expect(fillCustomer({ scan: { customerName: "เอ" } })).toMatchObject({ name: "เอ", branch: "สำนักงานใหญ่" });
+  });
+  it("โครงการ: ต่อที่อยู่โครงการเมื่อไม่ซ้ำ", () => {
+    expect(projectText(scan)).toBe("อาคาร A · พัทยา");
+    expect(projectText({ ...scan, projectAddress: "สุขุมวิท" })).toBe("อาคาร A");
+    expect(projectText({}, { cCompany: "x", cSite: "ไซต์ 1" })).toBe("ไซต์ 1");
   });
 });

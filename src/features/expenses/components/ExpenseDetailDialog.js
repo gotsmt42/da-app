@@ -26,6 +26,7 @@ import usePermissions from "@/shared/hooks/usePermissions";
 import { isSuperAdmin } from "@/shared/utils/roles";
 import ExpenseService, { errorText } from "../services/ExpenseService";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import ExpensePrintDialog from "./ExpensePrintDialog";
 import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
 import { useAttendanceByDay, AttendanceDayStrip } from "./AttendanceRefs";
@@ -640,8 +641,7 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
                   </Stack>
                 )}
               />
-              <Box component="img" src={mySignature.image} alt=""
-                sx={{ display: "block", ml: 3.75, height: 32, maxWidth: 150, objectFit: "contain", opacity: form.useSignature !== false ? 1 : 0.28 }} />
+              <SignaturePicker value={mySignature} onChange={setMySignature} dim={form.useSignature === false} sx={{ ml: 3.75 }} />
             </Box>
           )}
         </Stack>

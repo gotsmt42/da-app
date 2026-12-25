@@ -1,14 +1,14 @@
 import ExcelJS from "exceljs";
-import { workValueNet, vatLabel } from "@/shared/utils/workValue";
+import { workValueNet } from "@/shared/utils/workValue";
 import { saveAs } from "file-saver";
 // ✅ ของกลางชุดเดียวกับหน้าจอ — ยอดในไฟล์ต้องตรงกับที่เห็นบนจอเสมอ
 import { sumContractValue, valueRowsOnce } from "@/shared/utils/contractBundle";
-import { contractBillingSummary, roundBillingStatus, baht as bahtText } from "@/shared/utils/billing";
-import { JOB_DOC_TYPES, roundDocs } from "@/shared/utils/jobDocTypes";
+import { contractBillingSummary } from "@/shared/utils/billing";
+import { JOB_DOC_TYPES } from "@/shared/utils/jobDocTypes";
 // ✅ ป้ายแผนกชุดเดียวกับหน้าจอ — ไฟล์ที่ส่งออกต้องเรียกชื่อแผนกเหมือนที่คนกรอกเห็นบนจอเป๊ะๆ
 import { DEPARTMENT, DEPARTMENT_LABEL } from "@/shared/utils/roles";
 import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
-import { roundNameOf, roundPartsOf } from "@/shared/utils/contractRounds";
+import { buildChecksSheet, buildOverviewSheet, buildRoundsSheet } from "./contractExcelSheets";
 
 // ✅ รูปแบบตัวเลขของช่องจำนวนเงินทุกช่องในไฟล์ที่ส่งออก — เก็บเป็น "ตัวเลขจริง" ใน cell (บวก/ลบ/SUM ต่อ
 // ในไฟล์ได้ตามปกติ) แต่ให้ Excel แสดงผลพร้อมสัญลักษณ์ ฿ นำหน้าเสมอ ตรงกับที่แสดงบนหน้าจอ — เดิมเป็น
@@ -27,14 +27,18 @@ const MONEY_FMT = '"฿"#,##0';
  * สไตล์ไม่ได้ เป็นฟีเจอร์เฉพาะรุ่น Pro)
  */
 
-// 🎨 โทนสีเดียวกับหน้าจอ (ACCENT #dc2626) — ExcelJS ใช้รหัสสีแบบ ARGB (มี alpha นำหน้า 2 หลัก)
+// 🎨 โทนสีเดียวกับหน้าจอ — ExcelJS ใช้รหัสสีแบบ ARGB (มี alpha นำหน้า 2 หลัก)
+// 🔁 (25 ธ.ค. 2569 ผู้ใช้: "ให้มันดูคล้ายกับหน้าในแอพ") หัวตารางเทาอ่อนตัวเข้ม · หัวกลุ่มน้ำเงิน — เลิกแถบแดงเข้มทั้งแผ่นที่ไม่มีในแอปแล้ว
 const C = {
-  headerBg: "FFB91C1C",     // แดงเข้ม — แถบหัวตาราง
-  headerText: "FFFFFFFF",
-  groupBg: "FFDC2626",      // แดงหลัก — แถวหัวข้อกลุ่มคอลัมน์
-  titleText: "FFB91C1C",
+  headerBg: "FFF1F5F9",     // เทาอ่อน — แถบหัวตาราง (เหมือนในแอป)
+  headerText: "FF475569",
+  groupBg: "FF2563EB",      // น้ำเงินหลัก — แถวหัวข้อกลุ่มคอลัมน์
+  groupText: "FFFFFFFF",
+  totalBg: "FFEFF6FF",      // ฟ้าอ่อน — แถวรวม
+  ink: "FF0F172A",
+  titleText: "FF0F172A",
   subtitleText: "FF64748B",
-  zebra: "FFFDF7F7",        // แถบสลับแถวโทนแดงจางมาก
+  zebra: "FFF8FAFC",        // แถบสลับแถวเทาจางมาก
   border: "FFE6E9EF",
   // สถานะสัญญา — ตรงกับ contractStatusInfo ในหน้าจอ
   expired: "FFDC2626",
@@ -64,7 +68,8 @@ const thinBorder = {
 /**
  * สร้างและดาวน์โหลดไฟล์ Excel
  * @param {Array}  rows          แถวข้อมูลที่ผ่านตัวกรองแล้ว (โครงสร้างเดียวกับที่ตารางบนจอใช้)
- * @param {Array}  visitColumns  เลขครั้งที่ที่ต้องมีคอลัมน์ [1,2,3,...]
+ * @param {Function} viewOf      (c) → ข้อความ/สถานะของแถวที่คำนวณบนจอ (ดู excelViewOf ใน ContractOverview.js)
+ * @param {Array}  visitColumns  เลขครั้งที่ที่ต้องมีคอลัมน์ในชีตภาพรวมงาน [1,2,3,...]
  * @param {Map}    roundHeads    n → { text, exact } หัวคอลัมน์ชุดเดียวกับบนจอ (ดู roundHeadOf)
  * @param {Object} meta          { fileName, viewLabel, yearLabel, filterSummary, exportedBy }
  * @param {Function} contractStatusInfo  ฟังก์ชันเดียวกับที่หน้าจอใช้ (กันข้อมูลไม่ตรงกัน)
@@ -99,20 +104,21 @@ export async function exportContractsToExcel({
   durationYears,
   columnOrder,
   lifeOf,
+  viewOf,
 }) {
   const wb = new ExcelJS.Workbook();
   wb.creator = "DA-APP";
   wb.created = new Date();
 
-  // ✅ ชีต "สรุปสำหรับผู้บริหาร" ถูกสร้างก่อนชีตข้อมูลดิบโดยตั้งใจ — Excel เรียงแท็บตามลำดับที่สร้าง
-  // และเปิดไฟล์มาที่แท็บแรกเสมอ คนที่เปิดไฟล์จึงเจอ "สรุป" ก่อน ไม่ใช่เจอตาราง 20+ คอลัมน์แล้วต้อง
-  // ไปหาเองว่าสรุปอยู่ไหน (ตามที่ผู้ใช้ขอให้ "ดูสรุปข้อมูลง่ายที่สุด")
+  // 🔁 (25 ธ.ค. 2569 ผู้ใช้: "ให้มันดูคล้ายกับหน้าในแอพ ให้ดูและตรวจสอบง่าย ให้สมบูรณ์") เปิดไฟล์มาเจอตารางหน้าตาเดียวกับในแอปก่อน
+  //    แล้วค่อยแยกดูรายครั้ง · เรื่องที่ต้องตาม · สรุปผู้บริหาร · ข้อมูลทุกช่องไว้กรอง/pivot
+  buildOverviewSheet(wb, { rows, visitColumns, roundHeads, meta, viewOf, formatEventDateRange, columnOrder });
+  buildRoundsSheet(wb, { rows, meta, viewOf, formatEventDateRange });
+  buildChecksSheet(wb, { rows, meta, viewOf, formatEventDateRange });
   buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, durationYears, lifeOf });
 
-  // ✅ ไม่ตรึง (freeze) แถว/คอลัมน์ใดๆ ตามที่ผู้ใช้ขอ — เดิมตรึงหัวตาราง 5 แถวแรก + 4 คอลัมน์แรกไว้เสมอ
-  // ซึ่งทำให้เลื่อนดูข้อมูลแล้วรู้สึกติดขัด/แบ่งจอเป็นสองส่วน ตอนนี้เลื่อนได้อิสระทั้งแผ่นเหมือนตารางปกติ
-  const ws = wb.addWorksheet("ภาพรวมงาน", {
-    pageSetup: { orientation: "landscape", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
+  const ws = wb.addWorksheet("ข้อมูลทั้งหมด", {
+    pageSetup: { orientation: "landscape", paperSize: 8, fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
 
   // ── นิยามคอลัมน์ (ลำดับ/ความกว้าง/การจัดวาง) ────────────────────────────
@@ -183,13 +189,7 @@ export async function exportContractsToExcel({
       group: "เอกสารแนบ (จำนวนไฟล์ · รวมทุกครั้ง)", align: "center",
     })),
   ];
-  // ✅ แต่ละครั้งแสดงครบในเซลล์เดียว: วันที่ → 👷 หัวหน้าทีมของครั้งนั้น → 👥 ลูกทีมของครั้งนั้น
-  // (เดิมมีแค่วันที่ + หัวหน้าทีม ลูกทีมถูกยุบไปรวมเป็นก้อนเดียวท้ายตาราง แยกไม่ออกว่าใครช่วยครั้งไหน)
-  // ⚠️ เปลี่ยนชื่อกลุ่มจาก "วันที่เข้างานแต่ละครั้ง" เป็น "รายละเอียดแต่ละครั้ง" ให้ตรงกับเนื้อหาจริง
-  // ที่ไม่ได้มีแค่วันที่อีกต่อไป + ขยายความกว้าง 24 → 30 รองรับรายชื่อลูกทีมที่ยาวขึ้น
-  const visitCols = visitColumns.map((n) => ({
-    key: `visit_${n}`, header: roundHeads.get(n)?.text || `ครั้งที่ ${n}`, width: 30, group: "รายละเอียดแต่ละครั้ง (วันที่ / ทีม / วางบิล / เอกสาร)", wrap: true,
-  }));
+  // 🔁 (25 ธ.ค. 2569) รายละเอียดแต่ละครั้งอยู่ชีต "ภาพรวมงาน" (หน้าตาเหมือนจอ) และ "การเข้างาน" (แถวละครั้ง กรองได้) แล้ว ไม่ยัดซ้ำที่นี่
   // ✅ ตัดคอลัมน์ "หัวหน้าทีมเข้างาน (ครั้งที่ 1)" ออกตามที่ผู้ใช้ขอ — ข้อมูลซ้ำซ้อนอยู่แล้ว เพราะหัวหน้า
   // ทีมของ "ทุกครั้ง" แสดงอยู่ในคอลัมน์ครั้งที่ 1..N ทีละครั้งอยู่แล้ว (บรรทัด 👷 ใต้วันที่) ซึ่งถูกต้อง
   // กว่าด้วย เพราะแต่ละครั้งเข้าโดยคนละทีมกันได้
@@ -212,37 +212,15 @@ export async function exportContractsToExcel({
     // กวาดสายตาเทียบกันทุกแถวให้เลื่อนหนีไปทางขวา (ตรงกับตำแหน่งคอลัมน์เดียวกันบนหน้าจอ)
     { key: "remark", header: "หมายเหตุ", width: 36, group: "หมายเหตุ", wrap: true },
   ];
-  // ✅ เรียงคอลัมน์ตามที่ผู้ใช้จัดไว้บนจอ (ลากหัวตาราง/เมนู "คอลัมน์") — คอลัมน์ในไฟล์ที่ละเอียดกว่าบนจอ
-  //    (เช่น บริษัท/โครงการแยกช่อง) ติดไปกับคอลัมน์บนจอที่มันอยู่ด้วย ส่วนคอลัมน์ที่มีแต่ในไฟล์
-  //    (วางบิล/เอกสารแนบ/ลูกทีม) ติดไปกับคอลัมน์บนจอที่ใกล้เคียงที่สุด
-  // ⚠️ ส่งออกครบทุกคอลัมน์เสมอแม้ซ่อนไว้บนจอ — ไฟล์มีไว้เก็บ/ส่งต่อ ข้อมูลต้องไม่หายตามการซ่อนชั่วคราว
-  const SCREEN_KEY = {
-    departmentTag: "departmentTag", contractNo: "doc", quotationNo: "doc", docNo: "doc", jobNo: "doc",
-    company: "customer", site: "customer", system: "work", title: "work",
-    contractStart: "period", contractEnd: "period", durationYears: "period", intervalMonths: "period", estimatedDaysPerVisit: "period", perYear: "period", visitCount: "period",
-    jobValue: "jobValue", jobValueVat: "jobValue", workValueSum: "jobValue", commission: "commission", commissionPct: "commission",
-    contractStatus: "statusProgress", renewedTo: "statusProgress", statusNote: "statusProgress", missingFields: "statusProgress", progress: "statusProgress",
-    billingStatus: "statusProgress", billingInvoiced: "statusProgress", billingPaid: "statusProgress", billingOutstanding: "statusProgress",
-    billingInvoicedVat: "statusProgress", billingPaidVat: "statusProgress", billingOutstandingVat: "statusProgress",
-    responsiblePerson: "responsiblePerson", contactName: "customer", contactTel: "customer",
-    teamMembers: "visits", remark: "remark",
-  };
-  const screenKeyOf = (key) => SCREEN_KEY[key] || (key.startsWith("visit_") ? "visits" : key.startsWith("doc_") ? "statusProgress" : null);
-  const rank = (key) => {
-    const i = Array.isArray(columnOrder) ? columnOrder.indexOf(screenKeyOf(key)) : -1;
-    return i < 0 ? Number.MAX_SAFE_INTEGER : i;
-  };
-  const cols = [...baseCols, ...visitCols, ...tailCols]
-    .map((c, i) => ({ c, i }))
-    .sort((a, b) => rank(a.c.key) - rank(b.c.key) || a.i - b.i)
-    .map((x) => x.c);
+  // 🔁 (25 ธ.ค. 2569) ชีตนี้เรียงตามกลุ่มข้อมูลตายตัว (ลำดับแบบบนจออยู่ชีต "ภาพรวมงาน") — เดิมเรียงตามจอแล้วกลุ่มเดียวกันถูกแยกเป็นหลายช่วง
+  const cols = [...baseCols, ...tailCols];
   ws.columns = cols.map((c) => ({ key: c.key, width: c.width }));
   const lastCol = cols.length;
 
   // ── แถว 1-3: หัวเรื่องรายงาน ─────────────────────────────────────────────
   ws.mergeCells(1, 1, 1, lastCol);
   const titleCell = ws.getCell(1, 1);
-  titleCell.value = "ภาพรวมงาน / สัญญาบริการ";
+  titleCell.value = "ข้อมูลทั้งหมด";
   titleCell.font = { name: "Tahoma", size: 16, bold: true, color: { argb: C.titleText } };
   titleCell.alignment = { vertical: "middle", horizontal: "left" };
   ws.getRow(1).height = 26;
@@ -267,7 +245,7 @@ export async function exportContractsToExcel({
       if (gEnd > gStart) ws.mergeCells(GROUP_ROW, gStart, GROUP_ROW, gEnd);
       const cell = ws.getCell(GROUP_ROW, gStart);
       cell.value = cols[i].group;
-      cell.font = { name: "Tahoma", size: 10, bold: true, color: { argb: C.headerText } };
+      cell.font = { name: "Tahoma", size: 10, bold: true, color: { argb: C.groupText } };
       cell.alignment = { vertical: "middle", horizontal: "center" };
       cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.groupBg } };
       cell.border = thinBorder;
@@ -292,7 +270,7 @@ export async function exportContractsToExcel({
     cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
     cell.border = thinBorder;
   });
-  headerRow.height = 30;
+  headerRow.height = 44;
 
   // ── แถวข้อมูล ────────────────────────────────────────────────────────────
   // สัญญาหลายระบบ = มูลค่าอยู่แถวแรกแถวเดียว (แถวรวมท้ายตารางไม่นับซ้ำ)
@@ -381,60 +359,6 @@ export async function exportContractsToExcel({
       contactName: c.contactName || "",
       contactTel: c.contactTel || "",
     };
-    // ✅ ตรรกะรายครั้งเดียวกับตารางบนจอเป๊ะๆ (นับเฉพาะครั้งที่ลงตารางจริง / "รอวางแผน" ถ้ายังเป็นฉบับร่าง)
-    const visitMeta = {};
-    visitColumns.forEach((n) => {
-      // ⚠️ เรียงตามวันที่จริงเหมือนบนจอ — เดิมไม่ได้เรียง ทำให้ลำดับวันในเซลล์เดียวกันของไฟล์กับของจอ
-      // ไม่ตรงกันเวลาครั้งนั้นมีหลายช่วง (ผู้ใช้เทียบไฟล์กับจอแล้วนึกว่าข้อมูลคนละชุด)
-      const visits = c.visits
-        .filter((v) => !v.unscheduled && (Number(v.time) || 1) === n)
-        .sort((x, y) => new Date(x.start || x.date) - new Date(y.start || y.date));
-      const pendingDraft = visits.length === 0 && c.visits.find((v) => v.unscheduled && (Number(v.time) || 1) === n);
-
-      // ✅ แยกลูกทีมของ "แต่ละครั้ง" ไว้ในเซลล์ของครั้งนั้นเอง — เห็นได้ทันทีว่าใครไปช่วยครั้งไหนบ้าง
-      // ⚠️ 1 ครั้งอาจมีหลาย document ได้ (เข้างานหลายวันไม่ติดกัน) จึงวนทีละ document แล้วต่อด้วย \n
-      const lines = visits.map((v) => {
-        const members = [...new Set(
-          (v.teamMembers || [])
-            .map((m) => m?.name)
-            .filter(Boolean)
-            .filter((name) => name !== v.team) // กันหัวหน้าทีมโผล่ซ้ำในบรรทัดลูกทีม
-        )];
-        // 🔁 (4 พ.ย. 2569 ผู้ใช้: "หน้าภาพรวมงานด้วยให้แก้ไขให้สอดคล้อง และข้อมูลครบถ้วน สมบูรณ์") ชื่อเรียกเดียวกับหน้า event: ผู้ปฏิบัติงาน (คนแรก = หัวหน้าทีม) · มูลค่างานครั้งนี้
-        return [
-          formatEventDateRange(v),
-          v.team ? `👷 ${v.team} (หัวหน้าทีม)` : "",
-          members.length > 0 ? `👥 ${members.join(", ")}` : "",
-          v.workValue !== null && v.workValue !== undefined && v.workValue !== "" ? `฿ ${Number(v.workValue).toLocaleString("th-TH")} (${vatLabel(v.workValueVatIncluded)})` : "",
-        ].filter(Boolean).join("\n");
-      });
-
-      // 🐛 BUG ที่แก้ (บรรทัดวางบิลซ้ำหลายรอบในครั้งเดียว): เดิมบรรทัดนี้อยู่ในลูปของแต่ละ document
-      // ครั้งที่เข้างานหลายช่วงจึงมีบรรทัด [บิล] โผล่ซ้ำตามจำนวนช่วง ทั้งที่วางบิลใบเดียวต่อครั้ง —
-      // และไม่ตรงกับหน้าจอที่แสดงป้ายเดียวต่อครั้ง ต้องคิดระดับ "ครั้ง" เหมือนกัน (roundBillingStatus)
-      // หัวคอลัมน์บอกปีไม่ได้ (ปนสัญญาหลายปีกับปีเดียว) → บอกในช่องว่าเป็นปีที่เท่าไร
-      if (visits.length > 0 && roundHeads.get(n)?.exact === false && c.isRealContract && roundPartsOf(n, c).multi) lines.unshift(roundNameOf(n, c, " · "));
-      if (visits.length > 0) {
-        const bst = roundBillingStatus(visits);
-        if (bst.state !== "not_invoiced") {
-          const num = bst.target?.billing?.invoiceNo ? " " + bst.target.billing.invoiceNo : "";
-          lines.push(bst.outstanding > 0
-            ? `[บิล]${num} ${bst.label} · ค้าง ${bahtText(bst.outstanding)} (ก่อน VAT)`
-            : `[บิล]${num} ${bst.label}`);
-        }
-
-        // ✅ เอกสารที่ช่างแนบไว้ของครั้งนี้ — ชุดเดียวกับที่หน้าภาพรวมงานแสดงเป็นไอคอน
-        // ⚠️ ครั้งที่ไม่มีเอกสารไม่ต้องขึ้นบรรทัดนี้ ไม่งั้นทุกเซลล์สูงขึ้นอีก 1 บรรทัดโดยไม่ได้ข้อมูลอะไร
-        const docs = roundDocs(visits);
-        if (docs.length > 0) {
-          lines.push(`[เอกสาร] ${docs.map((d) => `${d.label} ${d.files.length}`).join(" · ")}`);
-        }
-      }
-
-      values[`visit_${n}`] = visits.length > 0 ? lines.join("\n") : pendingDraft ? "รอวางแผน" : "";
-      visitMeta[n] = visits.length > 0 ? "done" : pendingDraft ? "pending" : "empty";
-    });
-
     const row = ws.addRow(values);
     const isZebra = rIdx % 2 === 1;
     // ⚠️ ต้องคำนวณความสูงแถวเองตามจำนวนบรรทัดจริง — ExcelJS ที่กำหนด row.height ตายตัวจะ "ล็อก" ความสูง
@@ -481,11 +405,6 @@ export async function exportContractsToExcel({
       if (colDef.key === "responsiblePerson" && !c.responsiblePerson) {
         cell.font = { name: "Tahoma", size: 10, italic: true, color: { argb: C.muted } };
       }
-      if (colDef.key.startsWith("visit_")) {
-        const state = visitMeta[Number(colDef.key.slice(6))];
-        if (state === "done") cell.font = { name: "Tahoma", size: 10, color: { argb: C.visitDone } };
-        else if (state === "pending") cell.font = { name: "Tahoma", size: 10, italic: true, color: { argb: C.visitPending } };
-      }
     });
   });
 
@@ -518,7 +437,7 @@ export async function exportContractsToExcel({
     labelCell.value = missingCount > 0
       ? `รวมทั้งหมด ${rows.length} รายการ (ระบุมูลค่างานแล้ว ${filledCount} · ยังไม่ได้กรอกอีก ${missingCount})`
       : `รวมทั้งหมด ${rows.length} รายการ`;
-    labelCell.font = { name: "Tahoma", size: 10, bold: true, color: { argb: C.headerText } };
+    labelCell.font = { name: "Tahoma", size: 10, bold: true, color: { argb: C.ink } };
     labelCell.alignment = { vertical: "middle", horizontal: "right" };
 
     SUM_KEYS.forEach((key) => {
@@ -528,14 +447,14 @@ export async function exportContractsToExcel({
       const cell = totalRow.getCell(idx);
       cell.value = { formula: `SUBTOTAL(109,${letter}${firstDataRow}:${letter}${lastDataRow})` };
       cell.numFmt = MONEY_FMT;
-      cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: C.headerText } };
+      cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: C.ink } };
       cell.alignment = { vertical: "middle", horizontal: "right" };
     });
 
     // พื้นหลัง/ขอบให้ครบทั้งแถว ไม่งั้นแถวสรุปจะดูขาดเป็นช่วงๆ
     for (let k = 1; k <= lastCol; k += 1) {
       const cell = totalRow.getCell(k);
-      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.headerBg } };
+      cell.fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.totalBg } };
       cell.border = thinBorder;
     }
     totalRow.height = 24;
@@ -563,7 +482,7 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     pageSetup: { orientation: "portrait", fitToPage: true, fitToWidth: 1, fitToHeight: 0 },
   });
   ws.columns = [
-    { width: 34 }, { width: 16 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
+    { width: 38 }, { width: 24 }, { width: 20 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 }, { width: 18 },
   ];
 
   // ── รวบรวมตัวเลขทั้งหมดในรอบเดียว ──────────────────────────────────────
@@ -637,12 +556,12 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     row += 1;
   };
   const sectionHead = (text) => {
-    ws.mergeCells(row, 1, row, 6);
+    ws.mergeCells(row, 1, row, 9);
     const cell = ws.getCell(row, 1);
     cell.value = text;
-    cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: C.headerText } };
+    cell.font = { name: "Tahoma", size: 11, bold: true, color: { argb: C.groupText } };
     cell.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-    for (let k = 1; k <= 6; k += 1) {
+    for (let k = 1; k <= 9; k += 1) {
       ws.getCell(row, k).fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.groupBg } };
       ws.getCell(row, k).border = thinBorder;
     }
@@ -772,7 +691,7 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
   spacer();
 
   // ── สิ่งที่ต้องจัดการ — ไม่ใช่ตัวเลขสวยๆ แต่เป็นของที่ค้างอยู่จริงและมีคนต้องไปตาม ────
-  // ⚠️ ตั้งใจวางไว้ท้ายสุดแต่ใช้สีเตือน — ถ้าเอาไว้บนสุดจะกลายเป็นว่ารายงานเปิดมาเจอแต่ปัญหาก่อน
+  // ⚠️ ตั้งใจวางไว้ท้ายสุดแต่ใช้สีเตือน (รายรายการอยู่ชีต "ต้องตรวจสอบ") — ถ้าเอาไว้บนสุดจะกลายเป็นว่ารายงานเปิดมาเจอแต่ปัญหาก่อน
   // ทั้งที่ส่วนใหญ่ปกติดี แต่ถ้าไม่ใส่เลยก็เท่ากับซ่อนของที่ต้องรีบทำ
   sectionHead("สิ่งที่ต้องติดตาม");
   const alerts = [
@@ -795,9 +714,9 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
     if (unit === "฿") v.numFmt = MONEY_FMT;
     v.font = { name: "Tahoma", size: 11, bold: true, color: { argb: color } };
     v.alignment = { vertical: "middle", horizontal: "left", indent: 1 };
-    for (let k = 2; k <= 6; k += 1) ws.getCell(row, k).border = thinBorder;
+    for (let k = 2; k <= 3; k += 1) ws.getCell(row, k).border = thinBorder;
     if (i % 2 === 1) {
-      for (let k = 1; k <= 6; k += 1) {
+      for (let k = 1; k <= 3; k += 1) {
         ws.getCell(row, k).fill = { type: "pattern", pattern: "solid", fgColor: { argb: C.zebra } };
       }
     }
@@ -807,7 +726,7 @@ function buildSummarySheet(wb, { rows, meta, contractStatusInfo, missingFields, 
   spacer();
   ws.mergeCells(row, 1, row, 6);
   const note = ws.getCell(row, 1);
-  note.value = "ตัวเลขทั้งหมดคำนวณจากรายการในชีต \"ภาพรวมงาน\" ชุดเดียวกัน (ผ่านตัวกรองเดียวกับที่เห็นบนหน้าจอ) — ดูรายละเอียดรายรายการได้ที่ชีตนั้น";
+  note.value = "ตัวเลขทั้งหมดคำนวณจากรายการชุดเดียวกับชีต \"ภาพรวมงาน\" (ผ่านตัวกรองเดียวกับที่เห็นบนหน้าจอ)";
   note.font = { name: "Tahoma", size: 9, italic: true, color: { argb: C.subtitleText } };
   note.alignment = { vertical: "middle", horizontal: "left", wrapText: true };
 }

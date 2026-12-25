@@ -24,6 +24,7 @@ import Swal from "@/shared/ui/swal";
 import TaxService from "@/shared/services/TaxService";
 import SalesDocService from "@/shared/services/SalesDocService";
 import SignatureService from "@/shared/services/SignatureService";
+import SignaturePicker from "@/shared/components/SignaturePicker";
 import CompanySelect from "@/features/salesDocs/components/CompanySelect";
 import useSellerCompanies from "@/features/salesDocs/useSellerCompanies";
 import WhtCertDialog from "../components/WhtCertDialog";
@@ -421,6 +422,7 @@ export default function TaxReportsPage() {
             {mySig?.image ? `ลงชื่อ ${[userData?.fname, userData?.lname].filter(Boolean).join(" ")} · วันที่ยื่น = วันนี้` : "ยังไม่ได้ตั้งลายเซ็น — ตั้งได้ที่ ตั้งค่า > ลายเซ็น"}
           </Typography>
         </MenuItem>
+        {mySig?.items?.length > 1 && <Box key="pick" sx={{ px: 2, pt: 0.5, pb: 1 }}><SignaturePicker value={mySig} onChange={setMySig} manage={false} /></Box>}
       </Menu>
       <Menu anchorEl={rdMenu} open={Boolean(rdMenu)} onClose={() => setRdMenu(null)} PaperProps={{ sx: { borderRadius: 2, maxWidth: 340 } }}>
         <MenuItem onClick={() => rdPrep("tis620")} sx={{ display: "block", py: 1 }}>
