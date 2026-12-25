@@ -49,8 +49,10 @@ import MailService from "@/shared/services/MailService";
 import IssuedDocumentService from "@/shared/services/IssuedDocumentService";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
-import ThaiMonthSelect from "@/shared/ui/ThaiMonthSelect";
-import { addMonthsKey, isMonthKey, monthDiff } from "@/shared/utils/contractPlan";
+import { isMonthKey } from "@/shared/utils/contractPlan";
+import { addMonthRow, followNoticeForm, markCustomRows, sharedDetailOf } from "../utils/noticeSchedule";
+import MonthPlanEditor from "./MonthPlanEditor";
+import Swal from "@/shared/ui/swal";
 import SignatureService from "@/shared/services/SignatureService";
 import SignaturePicker from "@/shared/components/SignaturePicker";
 import StaffDirectoryService from "@/shared/services/StaffDirectoryService";
@@ -88,7 +90,8 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
   const [form, setFormState] = useState(null);
   // ✅ แยก "ผู้ใช้แก้เอง" (setForm → นับเป็นร่าง) ออกจาก "ระบบเติมให้" (setFormState) — ดู useDocDraft
   const dirtyRef = useRef(false);
-  const setForm = (u) => { dirtyRef.current = true; setFormState(u); };
+  // 🐛 (25 ธ.ค. 2569) แก้ประจำปี/งาน/เดือนแล้ว "เรื่อง" ค้างค่าเดิม ขัดกับเนื้อความ → ค่าที่ระบบตั้งให้ตามข้อมูลล่าสุดเสมอ (followNoticeForm)
+  const setForm = (u) => { dirtyRef.current = true; setFormState((f) => followNoticeForm(f, typeof u === "function" ? u(f) : u)); };
   const [toolsAnchor, setToolsAnchor] = useState(null);
   const [viewingExisting, setViewingExisting] = useState(false);
   const [previewNumber, setPreviewNumber] = useState("");
@@ -184,11 +187,15 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
     const snap = existing.doc?.formSnapshot || {};
     const base = buildWorkNoticeDefaults(job, customer, issuer);
     dirtyRef.current = false;
+    // ใบรุ่นก่อนไม่ได้เก็บว่าข้อความถูกพิมพ์แก้เอง — ถ้าไม่ตรงกับที่ระบบเขียนให้ ถือว่าแก้เอง (ไม่เขียนทับข้อความที่ส่งลูกค้าไปแล้ว)
+    const bodyManual = snap.bodyManual ?? Boolean(snap.body && snap.body !== buildWorkNoticeBody({ ...base, ...snap }));
     setFormState({
       ...base,
       body: buildWorkNoticeBody(base),
       cooperationNote: buildWorkNoticeCooperation(snap.scheduleMode),
       ...snap,
+      bodyManual,
+      monthRows: markCustomRows(snap.monthRows),
       jobStartDate: base.jobStartDate, jobEndDate: base.jobEndDate, jobDateText: base.jobDateText,
       docNumber: next === "edit" ? existing.doc.docNumber : (canUseRunningNumber ? (previewNumber || snap.docNumber || base.docNumber) : (snap.docNumber || base.docNumber)),
       ...(next === "reissue" ? { issuedAt: moment().format("YYYY-MM-DD") } : {}),
@@ -308,7 +315,8 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
     if (cur === next) return f;
     const out = { ...f, scheduleMode: next };
     if (next === "months" && !(f.monthRows || []).some((r) => isMonthKey(r.month))) {
-      const built = buildMonthRows(job, { startDate: f.jobStartDate });
+      // ใบที่ไม่ผูกงานไม่มีวันในตารางงาน — ใช้วันแรกที่กรอกไว้ในใบ
+      const built = buildMonthRows(job, { startDate: (!eventId && f.dayRows?.[0]?.date) || f.jobStartDate });
       out.monthRows = built.rows.map((r) => ({ ...r, detail: r.detail || workVerbFor(f.workLabel) }));
       out.planYearLabel = f.planYearLabel || built.yearLabel;
     }
@@ -317,35 +325,22 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
     if (!f.cooperationNote?.trim() || f.cooperationNote === buildWorkNoticeCooperation(cur)) out.cooperationNote = buildWorkNoticeCooperation(next);
     return out;
   });
-  const updateMonth = (i, k, v) =>
-    setForm((f) => ({ ...f, monthRows: f.monthRows.map((r, idx) => (idx === i ? { ...r, [k]: v } : r)) }));
-  const removeMonth = (i) => setForm((f) => ({ ...f, monthRows: f.monthRows.filter((_, idx) => idx !== i) }));
-  /** เพิ่มแถวถัดไป — เดือนห่างเท่าระยะของ 2 แถวสุดท้าย (ไม่มี = เดือนถัดไป) · ครั้งที่ "2/4" → "3/4" */
-  const addMonth = () => setForm((f) => {
-    const rows = f.monthRows || [];
-    const last = rows[rows.length - 1];
-    const prev = rows[rows.length - 2];
-    const step = last?.month && prev?.month && isMonthKey(last.month) && isMonthKey(prev.month) ? Math.max(1, monthDiff(prev.month, last.month)) : 1;
-    const m = String(last?.round || "").match(/^(\d+)\/(\d+)$/);
-    return {
-      ...f,
-      monthRows: [...rows, {
-        ...(Number(last?.time) >= 1 ? { time: Number(last.time) + 1 } : {}),
-        month: isMonthKey(last?.month) ? addMonthsKey(last.month, step) : (f.jobStartDate || "").slice(0, 7),
-        monthTo: "",
-        round: m ? `${Number(m[1]) + 1}/${m[2]}` : "",
-        detail: last?.detail || workVerbFor(f.workLabel),
-      }],
-    };
-  });
-  /** เติมใหม่ทั้งชุดตามแผนงานทั้งปีของสัญญา (งานทั่วไป = เดือนของงานนี้) */
+  /** เพิ่มครั้ง — เติมครั้งที่ขาดก่อน ไม่สร้างเลขเกินจำนวนครั้ง ("5/4") · ดู utils/noticeSchedule */
+  const addMonth = () => setForm((f) => ({ ...f, monthRows: addMonthRow(f.monthRows, { month: (f.jobStartDate || "").slice(0, 7), detail: workVerbFor(f.workLabel) }) }));
+  /**
+   * เริ่มแผนใหม่ทั้งชุด — เปิดจากหน้าแผนงานทั้งปี = แผนชุดที่ส่งมา · งานสัญญา = ทุกครั้งของปีสัญญานั้น · งานทั่วไป = เดือนของงาน
+   * 🐛 (25 ธ.ค. 2569) เดิมใบที่ออกจากหน้าแผนงานทั้งปี/ใบที่ไม่ผูกงาน ไม่มีเลขครั้งให้คำนวณ → กดแล้วแผนทั้งปีหายเหลือแถวเดียว
+   *    ไม่มีข้อมูลให้เริ่มใหม่ = ไม่แสดงเมนูนี้
+   */
+  const planSource = planPreset?.monthRows?.length ? "preset" : (() => {
+    const p = resolveJobFields(job);
+    if (Number(p.time) >= 1 && (p.contractNo || p.contractStart || p.intervalMonths)) return "contract";
+    return eventId ? "job" : "";
+  })();
   const regenerateMonths = () => setForm((f) => {
-    const built = buildMonthRows(job, { startDate: f.jobStartDate });
-    return { ...f, monthRows: built.rows, planYearLabel: built.yearLabel || f.planYearLabel };
-  });
-  const applyFirstMonthDetail = () => setForm((f) => {
-    const first = f.monthRows?.[0]?.detail;
-    return first ? { ...f, monthRows: f.monthRows.map((r) => ({ ...r, detail: first })) } : f;
+    const built = planSource === "preset" ? { rows: planPreset.monthRows, yearLabel: planPreset.planYearLabel } : buildMonthRows(job, { startDate: f.jobStartDate });
+    const detail = sharedDetailOf(f.monthRows);
+    return { ...f, monthRows: built.rows.map((r) => ({ ...r, detail: detail || r.detail })), planYearLabel: built.yearLabel || f.planYearLabel };
   });
 
   const missing = useMemo(() => {
@@ -355,11 +350,20 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
     if (!form.site?.trim()) m.push("ชื่อโครงการ");
     // ⚠️ ต้องมีกำหนดการอย่างน้อย 1 บรรทัด ไม่งั้นใบแจ้งเข้างานจะไม่ได้แจ้งอะไรเลย
     if (form.scheduleMode === "months") {
-      if (!(form.monthRows || []).some((r) => monthRowText(r))) m.push("แผนรายเดือน (เลือกเดือนอย่างน้อย 1 แถว)");
-    } else if (!(form.dayRows || []).some((r) => dayRowText(r))) m.push("กำหนดการรายวัน");
+      const rows = form.monthRows || [];
+      if (!rows.length) m.push("เดือนเข้างานอย่างน้อย 1 ครั้ง");
+      // 🐛 (25 ธ.ค. 2569) เดิมแถวที่ยังไม่เลือกเดือนถูกตัดออกจากเอกสารเงียบๆ ลูกค้าได้แผนไม่ครบ
+      else if (rows.some((r) => !monthRowText(r))) m.push("เดือนของครั้งที่ยังว่าง");
+    } else {
+      const rows = (form.dayRows || []).filter((r) => dayRowText(r));
+      if (!rows.length) m.push("กำหนดการรายวัน");
+      else if (rows.some((r) => !r.date)) m.push("วันที่ของกำหนดการที่ยังว่าง");
+    }
+    // ไม่มีสิทธิ์ใช้เลขเดินหน้า = ต้องมีเลขอ้างอิงเอง (server ไม่รับใบที่ไม่มีเลข)
+    if (!canUseRunningNumber && !String(form.docNumber || "").trim()) m.push("เลขที่เอกสาร");
     if (!form.signerName?.trim()) m.push("ชื่อผู้ออกเอกสาร");
     return m;
-  }, [form]);
+  }, [form, canUseRunningNumber]);
 
   // ── ขั้นตอน "ดูตัวอย่าง → ยืนยันออก" ──────────────────────────────────────
   // ⚠️ blob url ต้อง revoke เองทุกครั้งที่สร้างใบใหม่ทับหรือปิดกล่อง — โหมด "blob" ของ outputDocument
@@ -526,6 +530,23 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
     }
   };
 
+  /** กำลังแก้ใบที่ออกแล้ว ไม่มีร่างอัตโนมัติ — ถามก่อนทิ้งสิ่งที่แก้ไว้ */
+  const confirmDiscard = async () => {
+    if (!mode || issued || !dirtyRef.current) return true;
+    const res = await Swal.fire({
+      icon: "question", title: "ทิ้งสิ่งที่แก้ไว้?", text: "ใบเดิมจะยังเหมือนก่อนแก้",
+      showCancelButton: true, confirmButtonText: "ทิ้งการแก้ไข", cancelButtonText: "แก้ต่อ", confirmButtonColor: C.muted, reverseButtons: true,
+    });
+    return res.isConfirmed;
+  };
+  const cancelChange = async () => {
+    if (!(await confirmDiscard())) return;
+    if (initialMode) { closeAll(); return; }
+    dirtyRef.current = false;
+    setMode(null); setError("");
+  };
+  const requestClose = async () => { if (await confirmDiscard()) closeAll(); };
+
   const closeAll = () => {
     replacePreview(null);
     setPreviewOpen(false);
@@ -556,7 +577,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
 
   const fieldSx = { bgcolor: C.white };
   const locked = Boolean(existing.doc) && !mode;
-  const modeLabel = mode === "edit" ? `แก้ไขใบเลขที่ ${existing.doc?.docNumber} (เลขเดิม)` : mode === "reissue" ? `ออกใบใหม่แทนเลขที่ ${existing.doc?.docNumber}` : "";
+  const modeLabel = mode === "edit" ? `เลขที่ ${existing.doc?.docNumber}` : mode === "reissue" ? `แทนเลขที่ ${existing.doc?.docNumber}` : "";
 
   return (
     <Dialog
@@ -565,14 +586,14 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
       onClose={(_, reason) => {
         if (busy) return;
         if (reason === "backdropClick" || reason === "escapeKeyDown") return;
-        closeAll();
+        requestClose();
       }}
       fullWidth maxWidth="md" fullScreen={isMobile}
       PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3 } }}
     >
       <DialogTitle sx={{ p: 0 }}>
         <DocDialogHeader
-          icon={<EventAvailable />} accent={ACCENT} title="ออกใบแจ้งเข้างาน"
+          icon={<EventAvailable />} accent={ACCENT} title={mode === "edit" ? "แก้ไขใบแจ้งเข้างาน" : mode === "reissue" ? "ออกใบแจ้งเข้างานใหม่แทนใบเดิม" : "ออกใบแจ้งเข้างาน"}
           subtitle={locked
             ? `ออกแล้ว · เลขที่ ${existing.doc.docNumber}`
             : modeLabel ? modeLabel
@@ -580,11 +601,11 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
               ? "ใช้เลขที่อ้างอิงของงาน"
               : loadingNumber ? "กำลังตรวจเลขที่..." : previewNumber ? `เลขที่ถัดไป ${previewNumber}` : "ออกเลขที่อัตโนมัติ"}
           savedLabel={locked ? "" : draft.savedLabel}
-          onClose={closeAll} busy={busy}
+          onClose={requestClose} busy={busy}
         />
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 1.75, sm: 2.5 }, bgcolor: SURFACE, overflowX: "hidden", ...docFormSx(ACCENT) }}>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 3 }, py: { xs: 1.75, sm: 2.5 }, pt: "14px !important", bgcolor: SURFACE, overflowX: "hidden", ...docFormSx(ACCENT) }}>
         {error && <Alert severity="error" onClose={() => setError("")} sx={{ mb: 1.75, borderRadius: 2 }}>{error}</Alert>}
         {locked && (
           <IssuedSummary doc={existing.doc} label="ใบแจ้งเข้างาน" onView={viewExisting} viewing={busy} onNavigate={closeAll}
@@ -592,23 +613,9 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
             onReissue={canChangeIssued ? () => startChange("reissue") : undefined}
             changeBlockedReason={existing.doc && !canChangeIssued ? "แก้ไข/ออกใหม่แทนได้เฉพาะผู้ออกใบนี้ หรือผู้มีสิทธิ์แก้เอกสาร" : ""} />
         )}
-        {mode && (
-          <Box sx={{ mb: 1.75, p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}`, borderLeft: `4px solid ${ACCENT}` }}>
-            <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }}>
-              <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: INK_2 }}>
-                  {mode === "edit" ? `กำลังแก้ไขใบเลขที่ ${existing.doc?.docNumber}` : `กำลังออกใบใหม่แทนเลขที่ ${existing.doc?.docNumber}`}
-                </Typography>
-                <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>
-                  {mode === "edit"
-                    ? "ใช้เลขที่เดิม · กดดูตัวอย่าง แล้ว “บันทึกการแก้ไข” — ระบบเก็บฉบับก่อนแก้ไว้ในประวัติ"
-                    : "ได้เลขที่ใหม่ตอนยืนยัน · ใบเดิมถูกยกเลิกในทะเบียนให้อัตโนมัติ (ยังเปิดดูย้อนหลังได้)"}
-                </Typography>
-              </Box>
-              <Button size="small" onClick={() => { setMode(null); setError(""); }} sx={{ ...OUTLINE_BTN_SX, flexShrink: 0 }}>ยกเลิกการแก้</Button>
-            </Stack>
-            {scheduleChanged && (
-              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ mt: 1.25, p: 1.1, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
+        {/* 🔁 (25 ธ.ค. 2569) เลขที่บอกที่หัวกล่องแล้ว · "ยกเลิกการแก้" อยู่ที่ปุ่มล่างที่เดียว → เหลือเฉพาะเรื่องที่ต้องตัดสินใจ */}
+        {scheduleChanged && (
+              <Stack direction={{ xs: "column", sm: "row" }} spacing={1} alignItems={{ sm: "center" }} sx={{ mb: 1.75, p: 1.1, borderRadius: 2, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
                 <Typography sx={{ flex: 1, fontSize: FS.sm, color: C.amberDark, lineHeight: 1.5 }}>
                   วันในตารางงานตอนนี้ <b>{form.jobDateText}</b> ไม่ตรงกับกำหนดการในใบ ({docDays.length} วัน)
                 </Typography>
@@ -617,8 +624,6 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                   ใช้วันตามตารางงานล่าสุด
                 </Button>
               </Stack>
-            )}
-          </Box>
         )}
         {!locked && draft.restoredLabel && <DraftBanner when={draft.restoredLabel} onDiscard={discardDraft} />}
 
@@ -627,7 +632,9 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
           {/* 🔁 (17 ต.ค. 2569 ผู้ใช้: "ควรลำดับจากหัวกระดาษมาล่าง ให้เข้าใจง่าย และใช้คำง่ายๆ ไม่กำกวม")
               เรียงตามเอกสารจริง บนลงล่าง: ① ถึงใคร → ② หัวเรื่อง → ③ เนื้อหาหลัก (เปิดไว้) → ④ ข้อความในจดหมาย → ⑤ ผู้ลงชื่อ */}
           <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.5, mb: 1.25, px: 0.5 }}>
-            ระบบกรอกให้ครบแล้ว เรียงตามเอกสารจากบนลงล่าง — ตรวจ แล้วกด “แก้ไข” เฉพาะส่วนที่ต้องเปลี่ยน
+            {mode === "edit" ? "ใช้เลขที่เดิม ฉบับก่อนแก้เก็บไว้ในประวัติ · แตะหัวข้อที่ต้องการแก้"
+              : mode === "reissue" ? "ได้เลขที่ใหม่ตอนยืนยัน ใบเดิมถูกยกเลิกให้อัตโนมัติ · แตะหัวข้อที่ต้องการแก้"
+              : "ระบบกรอกให้แล้ว แตะหัวข้อที่ต้องการแก้"}
           </Typography>
           <FoldSection step={1} title="ถึงลูกค้า"
             summary={[form.site, form.customerCompany, form.attention && `เรียน ${form.attention}`].filter(Boolean).join(" · ") || "ยังไม่ระบุโครงการ"}
@@ -717,15 +724,17 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
               ① ส่วนที่เปลี่ยนทุกใบ (กำหนดการเข้างาน) เปิดไว้บนสุด
               ② ส่วนที่ระบบเติมให้ครบแล้ว (แจ้งถึง · เรื่องและเนื้อความ · ผู้ออกเอกสาร) พับไว้ หัวพับโชว์ค่าที่จะพิมพ์จริง กดแก้เฉพาะที่ต้องเปลี่ยน */}
           <DocSection step={3} highlight={ACCENT}
-            title={byMonth ? `แผนเข้างานรายเดือน · ${printedMonths.length} ครั้ง` : `กำหนดการเข้างาน · ${printedDays.length} วัน`}
+            title={byMonth ? `เข้างานเดือนไหน · ${printedMonths.length} ครั้ง` : `กำหนดการเข้างาน · ${printedDays.length} วัน`}
             hint={byMonth
-              ? "ระบุแค่ช่วงเดือน — ในเอกสารจะแจ้งว่าวันและเวลาที่แน่นอนจะแจ้งให้ทราบล่วงหน้าอีกครั้ง"
+              ? "เอกสารจะบอกลูกค้าว่าจะแจ้งวันและเวลาที่แน่นอนอีกครั้ง"
               : `วันในตารางงาน: ${form.jobDateText} — แก้วัน เวลา และงานที่เข้าทำ ให้ตรงกับที่นัดลูกค้าไว้`}
             action={(
               <Stack direction="row" spacing={0.75}>
-                <Button size="small" onClick={(e) => setToolsAnchor(e.currentTarget)} startIcon={<AutoFixHigh sx={{ fontSize: 16 }} />} sx={OUTLINE_BTN_SX}>
-                  ตัวช่วย
-                </Button>
+                {(byMonth ? planSource : true) && (
+                  <Button size="small" onClick={(e) => setToolsAnchor(e.currentTarget)} startIcon={<AutoFixHigh sx={{ fontSize: 16 }} />} sx={OUTLINE_BTN_SX}>
+                    ตัวช่วย
+                  </Button>
+                )}
                 <Button size="small" onClick={byMonth ? addMonth : addDay} startIcon={<Add sx={{ fontSize: 16 }} />} sx={OUTLINE_BTN_SX}>
                   {byMonth ? "เพิ่มเดือน" : "เพิ่มวัน"}
                 </Button>
@@ -733,17 +742,17 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
             )}>
             {/* ✅ (26 พ.ย. 2569) เลือกแบบกำหนดการ — ระบุวันที่ (เดิม) / ระบุแค่เดือน (แจ้งแผนล่วงหน้า) */}
             <Box role="radiogroup" aria-label="แบบกำหนดการ"
-              sx={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 0.75, p: 0.5, mb: 1.5, borderRadius: 2.5, bgcolor: C.fill }}>
+              sx={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0,1fr))", gap: 0.5, p: 0.5, mb: 1.75, borderRadius: 2.5, bgcolor: C.fill }}>
               {SCHEDULE_MODES.map((o) => {
                 const on = (form.scheduleMode || "days") === o.value;
                 return (
                   <Box key={o.value} component="button" type="button" role="radio" aria-checked={on} onClick={() => switchScheduleMode(o.value)}
-                    sx={{ display: "flex", alignItems: "center", gap: 1, px: 1.25, py: 0.9, border: 0, borderRadius: 2, cursor: "pointer", font: "inherit", textAlign: "left",
+                    sx={{ display: "flex", alignItems: "center", gap: 1, minWidth: 0, minHeight: 44, px: 1.25, py: 0.75, border: 0, borderRadius: 2, cursor: "pointer", font: "inherit", textAlign: "left",
                       bgcolor: on ? C.white : "transparent", boxShadow: on ? "0 1px 3px rgba(15,23,42,.12)" : "none", color: on ? ACCENT : MUTED, transition: "background-color .15s" }}>
                     {o.value === "days" ? <Today sx={{ fontSize: 20 }} /> : <CalendarMonth sx={{ fontSize: 20 }} />}
                     <Box sx={{ minWidth: 0 }}>
                       <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: on ? INK_2 : MUTED, lineHeight: 1.3 }}>{o.label}</Typography>
-                      <Typography sx={{ fontSize: FS.micro, color: MUTED, lineHeight: 1.3 }} noWrap>{o.hint}</Typography>
+                      <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, color: MUTED, lineHeight: 1.3 }} noWrap>{o.hint}</Typography>
                     </Box>
                   </Box>
                 );
@@ -752,8 +761,7 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
             <Menu anchorEl={toolsAnchor} open={Boolean(toolsAnchor)} onClose={() => setToolsAnchor(null)}
               anchorOrigin={{ vertical: "bottom", horizontal: "right" }} transformOrigin={{ vertical: "top", horizontal: "right" }}>
               {(byMonth ? [
-                [regenerateMonths, <CalendarMonth key="i" fontSize="small" />, "เติมทุกครั้งตามแผนงานทั้งปีของสัญญา"],
-                [applyFirstMonthDetail, <ContentPaste key="i" fontSize="small" />, "ใช้รายละเอียดของแถวแรกกับทุกแถว"],
+                [regenerateMonths, <CalendarMonth key="i" fontSize="small" />, planSource === "job" ? "เริ่มใหม่จากเดือนของงานนี้" : "เติมทุกครั้งตามแผนของสัญญา"],
               ] : [
                 [regenerateDays, <Refresh key="i" fontSize="small" />, "สร้างรายการใหม่ตามตารางในระบบ"],
                 [() => applyFirstToAll("time"), <ContentPaste key="i" fontSize="small" />, "ใช้เวลาของวันแรกกับทุกวัน"],
@@ -764,74 +772,11 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
                 </MenuItem>
               ))}
             </Menu>
-            {/* 🔁 (26 พ.ย. 2569 ผู้ใช้: "ข้อมูลยังดูงงๆ ลายตา และติดชิดกันเกินไป") แผนรายเดือนแบบตาราง:
-                หัวคอลัมน์ครั้งเดียว (ไม่มีป้ายซ้ำทุกแถว) · งานที่เข้าทำกรอกครั้งเดียวใช้กับทุกครั้ง (แยกเฉพาะครั้งได้) · ระยะห่างโปร่งขึ้น */}
-            {byMonth && (() => {
-              const rows = form.monthRows || [];
-              const shared = rows[0]?.detail || "";
-              const setShared = (v) => setForm((f) => {
-                const old = f.monthRows?.[0]?.detail || "";
-                return { ...f, monthRows: (f.monthRows || []).map((r, idx) => (idx === 0 || (!r.customDetail && (r.detail || "") === old) ? { ...r, detail: v } : r)) };
-              });
-              // ครั้งที่แบบหลายปี ("1/4 - 2569-70") ยาว → คอลัมน์กว้างขึ้นให้อ่านครบ
-              const roundW = rows.some((r) => String(r.round || "").length > 5) ? 132 : 84;
-              const cols = { xs: `${roundW === 84 ? 64 : 110}px minmax(0,1fr) 34px`, sm: `${roundW}px minmax(0,1fr) minmax(0,1fr) 34px` };
-              return (
-                <>
-                  <Box sx={{ display: "grid", gridTemplateColumns: { xs: "minmax(0,1fr)", sm: "170px minmax(0,1fr)" }, gap: 2, mt: 0.75, mb: 2.25 }}>
-                    <TextField size="small" fullWidth label="ประจำปี (ไม่บังคับ)" placeholder="เช่น 2569-70" value={form.planYearLabel || ""} onChange={setField("planYearLabel")}
-                      helperText="ต่อท้ายเรื่องและเนื้อความ" sx={fieldSx} />
-                    <TextField size="small" fullWidth multiline label="งานที่เข้าทำ (ใช้กับทุกครั้ง)" value={shared} onChange={(e) => setShared(e.target.value)}
-                      placeholder="เช่น เข้าทำการตรวจเช็คและบำรุงรักษา ระบบ Fire Alarm" helperText="พิมพ์ครั้งเดียว ใช้กับทุกแถวในตาราง" sx={fieldSx} />
-                  </Box>
-                  <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2.5, overflow: "hidden", bgcolor: C.white }}>
-                    <Box sx={{ display: { xs: "none", sm: "grid" }, gridTemplateColumns: cols, columnGap: 1.5, px: 1.75, py: 0.9, bgcolor: SURFACE, borderBottom: `1px solid ${LINE}` }}>
-                      {["ครั้งที่", "เดือนที่จะเข้า", "ถึงเดือน (ถ้าเข้าหลายเดือน)", ""].map((h, k) => (
-                        <Typography key={k} sx={{ fontSize: FS.xs, fontWeight: FW.bold, color: MUTED }}>{h}</Typography>
-                      ))}
-                    </Box>
-                    {rows.map((r, i) => {
-                      const custom = i > 0 && (r.customDetail || (r.detail || "") !== shared);
-                      return (
-                        <Box key={i} sx={{ px: { xs: 1.25, sm: 1.75 }, py: 1.4, borderTop: i ? `1px solid ${LINE}` : "none" }}>
-                          <Box sx={{ display: "grid", gridTemplateColumns: cols, columnGap: 1.5, rowGap: 1.25, alignItems: "center" }}>
-                            <TextField size="small" placeholder="1/4" value={r.round || ""} onChange={(e) => updateMonth(i, "round", e.target.value)}
-                              inputProps={{ "aria-label": `ครั้งที่ แถว ${i + 1}`, style: { textAlign: "center", fontWeight: FW.bold } }} sx={fieldSx} />
-                            <ThaiMonthSelect value={r.month} onChange={(v) => updateMonth(i, "month", v)} around={r.month || form.jobStartDate?.slice(0, 7)}
-                              sx={{ ...fieldSx, "& .MuiSelect-select": { fontWeight: FW.semi } }} />
-                            <Box sx={{ gridColumn: { xs: "2 / 3", sm: "auto" }, gridRow: { xs: 2, sm: "auto" }, minWidth: 0 }}>
-                              <ThaiMonthSelect value={r.monthTo} emptyLabel={isMobile ? "ถึงเดือน (ถ้ามี)" : "— เดือนเดียว —"} around={r.month}
-                                min={isMonthKey(r.month) ? addMonthsKey(r.month, 1) : undefined} max={isMonthKey(r.month) ? addMonthsKey(r.month, 24) : undefined} disabled={!isMonthKey(r.month)}
-                                onChange={(v) => updateMonth(i, "monthTo", v && isMonthKey(r.month) && monthDiff(r.month, v) <= 0 ? "" : v)} sx={fieldSx} />
-                            </Box>
-                            <IconButton size="small" onClick={() => removeMonth(i)} aria-label={`ลบแถวที่ ${i + 1}`} sx={{ color: FAINT, justifySelf: "center", gridColumn: { xs: 3, sm: "auto" }, gridRow: { xs: 1, sm: "auto" } }}>
-                              <DeleteOutline sx={{ fontSize: 19 }} />
-                            </IconButton>
-                          </Box>
-                          {custom ? (
-                            <Stack direction="row" spacing={1} alignItems="flex-start" sx={{ mt: 1.5 }}>
-                              <TextField size="small" fullWidth multiline label="งานเฉพาะครั้งนี้" value={r.detail || ""} onChange={(e) => updateMonth(i, "detail", e.target.value)} sx={fieldSx} />
-                              <Button size="small" onClick={() => setForm((f) => ({ ...f, monthRows: f.monthRows.map((x, idx) => (idx === i ? { ...x, detail: shared, customDetail: false } : x)) }))}
-                                sx={{ ...OUTLINE_BTN_SX, flexShrink: 0, mt: 0.25 }}>ใช้แบบทุกครั้ง</Button>
-                            </Stack>
-                          ) : i > 0 && (
-                            <Button size="small" onClick={() => updateMonth(i, "customDetail", true)}
-                              sx={{ mt: 0.5, ml: { sm: `calc(${roundW}px + 12px)` }, p: 0, px: 0.5, minWidth: 0, textTransform: "none", fontSize: FS.xs, fontWeight: FW.semi, color: MUTED, "&:hover": { color: ACCENT, bgcolor: "transparent" } }}>
-                              + แยกงานเฉพาะครั้งนี้
-                            </Button>
-                          )}
-                        </Box>
-                      );
-                    })}
-                    {rows.length === 0 && (
-                      <Box sx={{ py: 3, textAlign: "center" }}>
-                        <Typography sx={{ fontSize: FS.base, color: MUTED }}>ยังไม่มีแผน — กด "เพิ่มเดือน" หรือ "ตัวช่วย"</Typography>
-                      </Box>
-                    )}
-                  </Box>
-                </>
-              );
-            })()}
+            {byMonth && (
+              <MonthPlanEditor rows={form.monthRows || []} onRows={(next) => setForm((f) => ({ ...f, monthRows: next }))}
+                yearLabel={form.planYearLabel} onYearLabel={set("planYearLabel")} around={form.jobStartDate?.slice(0, 7)}
+                detailHint="เช่น เข้าทำการตรวจเช็คและบำรุงรักษา ระบบ Fire Alarm" />
+            )}
             {/* ✅ รายการเดียวคั่นเส้น (ไม่ซ้อนกล่องในกล่อง) · วันที่/เวลาแถวเดียวกัน · ปุ่มลบอยู่ขวาของหัววัน */}
             {!byMonth && <Box sx={{ border: `1px solid ${LINE}`, borderRadius: 2, overflow: "hidden", bgcolor: C.white }}>
               {(form.dayRows || []).map((r, i) => (
@@ -868,12 +813,12 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
 
             {/* 🔁 (17 ต.ค. 2569 ผู้ใช้: "หมายเหตุให้ระบุว่าถ้าจำเป็นด้วย ดูว่าเอาไว้ไหนถึงจะเหมาะสม")
                 พิมพ์ใต้ตารางกำหนดการในเอกสาร (สิ่งที่ขอจากลูกค้าเผื่อจำเป็น) · เลือกข้อความสำเร็จรูปได้ · ไม่ต้องการ = ลบให้ว่าง */}
-            <SubHeader>หมายเหตุใต้ตารางกำหนดการ (ไม่บังคับ)</SubHeader>
+            <SubHeader>สิ่งที่ขอให้ลูกค้าเตรียม (ไม่บังคับ)</SubHeader>
             <TextField
               size="small" fullWidth multiline minRows={2} sx={fieldSx}
               value={form.supportNote} onChange={setField("supportNote")}
               placeholder="เช่น หากจำเป็น ขอความอนุเคราะห์อุปกรณ์/เจ้าหน้าที่จากลูกค้า — ไม่ต้องการให้เว้นว่าง"
-              helperText="สิ่งที่ขอจากลูกค้าเผื่อจำเป็น · ไม่ต้องการให้ลบข้อความทิ้ง (หัวข้อหมายเหตุจะไม่ถูกพิมพ์)"
+              helperText="พิมพ์เป็นหมายเหตุใต้ตาราง · เว้นว่าง = ไม่พิมพ์"
             />
             <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75, mt: 1 }}>
               {[
@@ -975,8 +920,8 @@ const WorkNoticeDialog = ({ open, onClose, job, customer, issuer, canUseRunningN
           </Typography>
         )}
         <Box sx={{ flex: { xs: 1, sm: "none" }, ml: { sm: missing.length > 0 && !locked ? 0 : "auto" } }} />
-        <Button onClick={closeAll} disabled={busy} sx={{ textTransform: "none", fontWeight: FW.semi, color: MUTED }}>
-          {locked ? "ปิด" : "ยกเลิก"}
+        <Button onClick={mode ? cancelChange : requestClose} disabled={busy} sx={{ minHeight: 44, textTransform: "none", fontWeight: FW.semi, color: MUTED }}>
+          {locked ? "ปิด" : mode ? "ยกเลิกการแก้" : "ยกเลิก"}
         </Button>
         {/* ✅ ปุ่มหลักปุ่มเดียว — ไปดูตัวอย่างก่อนเสมอ (ออกเอกสารจริงอยู่ในกล่องตัวอย่าง) · ออกแล้ว = ดูใบเดิม */}
         {!locked && <Button
