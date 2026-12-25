@@ -27,7 +27,7 @@ const load = (force = false) => {
   if (inflight) return inflight;
   inflight = EventService.GetDraftEvents({ quotes: "only" })
     .then((r) => {
-      cache = { list: (r?.drafts || []).filter((d) => !d.cancelledAt && d.quoteRef?.kind === "event"), at: Date.now() };
+      cache = { list: (r?.drafts || []).filter((d) => !d.cancelledAt && d.quotationStatus !== "cancelled" && d.quoteRef?.kind === "event"), at: Date.now() };
       subs.forEach((fn) => fn(cache.list));
       return cache.list;
     })

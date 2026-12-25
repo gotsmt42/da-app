@@ -1,6 +1,6 @@
 {
   "name": "da-app",
-  "version": "3.4.2-beta",
+  "version": "3.4.3-beta",
   "private": true,
   "dependencies": {
     "@capacitor-firebase/messaging": "^7.5.0",

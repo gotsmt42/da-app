@@ -1904,7 +1904,7 @@ export default function ContractOverview() {
         EventService.GetDraftEvents(scopeOpts).catch(() => ({ drafts: [] })),
       ]);
       setEvents([...(res?.userEvents || []), ...(draftsRes?.drafts || [])]);
-      EventService.GetDraftEvents({ quotes: "only" }).then((r) => setRefQuotes((r?.drafts || []).filter((d) => !d.cancelledAt && d.quoteRef?.kind === "contract"))).catch(() => {});
+      EventService.GetDraftEvents({ quotes: "only" }).then((r) => setRefQuotes((r?.drafts || []).filter((d) => !d.cancelledAt && d.quotationStatus !== "cancelled" && d.quoteRef?.kind === "contract"))).catch(() => {});
     } catch (err) {
       console.error("Error fetching contract overview:", err);
       if (!silent) setEvents([]);

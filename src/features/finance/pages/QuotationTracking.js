@@ -187,12 +187,15 @@ const quoteListOf = (a) => {
 /** ยอดที่ได้งานจริง — ได้บางใบ = ยอดที่อนุมัติ · ไม่ระบุ = ยอดเต็มใบเสนอราคา */
 const wonAmountOf = (a) => (a?.quotationApprovedAmount != null ? Number(a.quotationApprovedAmount) : Number(a?.quotationAmount) || 0);
 const REQ_COLOR = C.orangeDark;
-const reqLabel = (r) => (r?.action === "approve" ? "ได้งาน" : "ไม่ได้งาน");
+const reqLabel = (r) => (r?.action === "approve" ? "ได้งาน" : r?.action === "cancel" ? "ยกเลิกใบนี้" : "ไม่ได้งาน");
+// 🆕 (25 ธ.ค. 2569 ผู้ใช้: "มีปุ่มให้ช่าง ขอยกเลิกใบนี้พร้อมเหตุผล") คำขอยกเลิกใช้ช่องคำขอเดียวกับ ได้งาน/ไม่ได้งาน
+const reqTitle = (r) => (r?.action === "cancel" ? "ขอยกเลิกใบเสนอราคานี้" : `ขอบันทึกผล “${reqLabel(r)}”`);
+const reqWait = (r) => (r?.action === "cancel" ? "รออนุมัติยกเลิก" : `รออนุมัติผล: ${reqLabel(r)}`);
 const ReqPill = ({ r, sx }) => (
-  <Box component="span" title={`${r.by || "-"} ขอบันทึกผล “${reqLabel(r)}” — รอแอดมินอนุมัติ`}
+  <Box component="span" title={`${r.by || "-"} ${reqTitle(r)} — รอแอดมินอนุมัติ`}
     sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, height: 22, px: 0.9, borderRadius: 99, whiteSpace: "nowrap",
       bgcolor: C.orangeSoft, color: REQ_COLOR, border: `1px solid ${alpha(REQ_COLOR, 0.35)}`, fontSize: FS.micro, fontWeight: FW.bold, ...sx }}>
-    <HourglassTop sx={{ fontSize: 13 }} />รออนุมัติผล: {reqLabel(r)}
+    <HourglassTop sx={{ fontSize: 13 }} />{reqWait(r)}
   </Box>
 );
 
@@ -330,9 +333,29 @@ const rowMenuItems = ({ job, isFinance, navigate, onOpen, onPreview, onCancel, o
   add(1, "detail", <Visibility />, "ดูรายละเอียด", () => onOpen(job));
   if (files.length && onPreview) add(1, "file", <Description />, `เปิดไฟล์ใบเสนอราคา${files.length > 1 ? ` (${files.length})` : ""}`, () => onPreview(files[files.length - 1].fileUrl, files[files.length - 1].fileName));
   if (!a.quoteOnly) add(1, "job", <OpenInNew />, "เปิดงานในหน้าการดำเนินงาน", () => navigate(`/operation/${a._id}`));
-  if (isFinance && !a.quoteOnly && k === "cancelled" && onRestore) add(2, "restore", <Restore />, "กู้คืนการติดตาม", () => onRestore(job), C.blue);
-  if (isFinance && !a.quoteOnly && k !== "cancelled" && onCancel) add(2, "cancel", <Block />, "ยกเลิกการติดตาม", () => onCancel(job), C.red);
+  if (isFinance && k === "cancelled" && onRestore) add(2, "restore", <Restore />, "กู้คืนใบเสนอราคา", () => onRestore(job), C.blue);
+  // แอดมินยกเลิกได้เลย · ช่างส่งคำขอพร้อมเหตุผล (มีคำขอค้างอยู่ = ตรวจ/ถอนคำขอเดิมก่อน)
+  if (isFinance && k !== "cancelled" && req?.action !== "cancel" && onCancel) add(2, "cancel", <Block />, "ยกเลิกใบเสนอราคา", () => onCancel(job), C.red);
+  if (!isFinance && k !== "cancelled" && !req && onCancel) add(2, "cancel", <Block />, "ขอยกเลิกใบนี้", () => onCancel(job), C.red);
   return items;
+};
+/**
+ * ถามเหตุผลก่อนยกเลิก — ใช้ร่วมกันทั้งเมนู ⋯ · กดค้างบนมือถือ · กล่องรายละเอียด · คืน "" = ไม่ยกเลิก
+ * 🔁 (25 ธ.ค. 2569 ผู้ใช้: "เพิ่มให้ยกเลิกเอกสารได้" · "ทำไมบางตัวยกเลิกไม่ได้") ทุกใบยกเลิก/กู้คืนได้เหมือนกัน
+ *    เดิมใบเสนอราคาแยก (quoteOnly) ไม่มีในเมนู และปุ่มในกล่องรายละเอียดเอาออกถาวร กู้คืนไม่ได้
+ */
+const askCancelReason = async (a, asRequest = false) => {
+  const no = quoteNos(a).join(", ");
+  const keep = [a.quoteOnly ? "ไฟล์ยังอยู่ครบ" : "งานและไฟล์ยังอยู่ครบ", "กู้คืนได้ภายหลัง"].join(" · ");
+  const r = await Swal.fire({
+    title: asRequest ? "ขอยกเลิกใบเสนอราคานี้?" : "ยกเลิกใบเสนอราคานี้?",
+    text: `${[siteText(a), no].filter(Boolean).join(" · ")}\n${asRequest ? "ใบนี้จะยกเลิกเมื่อแอดมินอนุมัติ" : `หยุดติดตามและหยุดแจ้งเตือน · ${keep}`}${sysQuotes(a).length ? "\nใบในเมนูเอกสารขายไม่ถูกยกเลิกไปด้วย" : ""}`,
+    didOpen: (el) => { const t = el.querySelector(".swal2-html-container"); if (t) Object.assign(t.style, { whiteSpace: "pre-line", fontSize: ".86rem", lineHeight: "1.6", color: C.muted }); },
+    input: "textarea", inputPlaceholder: "เหตุผล เช่น ลูกค้ายกเลิกโครงการ / เพิ่มซ้ำ / ออกใบผิด",
+    inputValidator: (v) => (!String(v || "").trim() ? "กรุณาระบุเหตุผล" : undefined),
+    showCancelButton: true, confirmButtonText: asRequest ? "ส่งคำขอ" : "ยกเลิกใบเสนอราคา", cancelButtonText: asRequest ? "ปิด" : "ไม่ยกเลิก", confirmButtonColor: C.red, reverseButtons: true,
+  });
+  return r.isConfirmed ? String(r.value || "").trim() : "";
 };
 const RowMenu = ({ job, isFinance, onOpen, onPreview, onCancel, onRestore, sx }) => {
   const navigate = useNavigate();
@@ -440,7 +463,9 @@ const DesktopTable = ({ jobs, onOpen, onPreview, onPeek, isFinance, onCancel, on
                 <Box component="td" sx={{ ...td, width: 215, minWidth: 175 }}>
                   <StatusPill m={m} />
                   {req && <ReqPill r={req} sx={{ mt: 0.5, display: "flex", width: "fit-content" }} />}
-                  {info ? (
+                  {job.groupKey === "cancelled" ? (
+                    a.quotationCancel?.reason && <Typography sx={{ ...sub, mt: 0.5 }}>{a.quotationCancel.reason}</Typography>
+                  ) : info ? (
                     <Box sx={{ mt: 0.5 }} title={`เริ่มนับ ${thaiDate(a.quotationSentAt)}`}>
                       <DueChip info={info} />
                       <Typography sx={sub}>{info.followUpCount ? `ติดตามแล้ว ${info.followUpCount} ครั้ง` : "ยังไม่เคยติดตาม"} · เงียบ {info.daysSinceLastContact} วัน</Typography>
@@ -498,7 +523,7 @@ const MobileCard = ({ job, onOpen, onPreview, onPeek, onHold, showOwner }) => {
   const amount = a.quotationAmount ? bahtTidy(a.quotationAmount) : "";
   return (
     <MoneyCard onClick={() => onOpen(job)} onHold={() => onHold(job)}
-      status={{ label: req ? `รออนุมัติผล: ${reqLabel(req)}` : m.label, color: req ? REQ_COLOR : m.color, tail: req ? "" : statusTail(a, job.info) }}
+      status={{ label: req ? reqWait(req) : m.label, color: req ? REQ_COLOR : m.color, tail: req ? "" : statusTail(a, job.info) }}
       corner={showOwner && <CardOwner name={ownerOf(a)} />}
       title={clean(a.company) || clean(a.site) || "ไม่ระบุลูกค้า"} sub={siteSub(a) ? a.site : ""}
       amount={amount} amountHint="ยังไม่ใส่ยอด" amountNotes={amount ? [{ text: a.quotationVatIncluded ? "รวม VAT" : "ก่อน VAT" }] : []}
@@ -613,7 +638,7 @@ const DecisionDialog = ({ mode, onClose, onConfirm, busy, resetInfo, asRequest =
       title: `อนุมัติผล “${reqLabel(req)}” ตามคำขอ`, color: reqIsApprove ? C.greenDark : C.redDark, btn: `อนุมัติ · ${reqLabel(req)}`,
       dateLabel: reqIsApprove ? "วันที่ลูกค้าตอบรับ" : "วันที่ลูกค้าแจ้ง",
     },
-    rejectRequest: { title: "ไม่อนุมัติคำขอบันทึกผล", color: REQ_COLOR, btn: "ไม่อนุมัติ · ส่งกลับ", noDate: true },
+    rejectRequest: { title: req?.action === "cancel" ? "ไม่อนุมัติคำขอยกเลิก" : "ไม่อนุมัติคำขอบันทึกผล", color: REQ_COLOR, btn: "ไม่อนุมัติ · ส่งกลับ", noDate: true },
   }[mode];
   // ✅ คนที่ไม่ใช่แอดมิน: ได้งาน/ไม่ได้งาน = ส่งคำขอ (สถานะยังไม่เปลี่ยนจนกว่าแอดมินอนุมัติ)
   const requesting = asRequest && (mode === "approve" || mode === "reject");
@@ -680,7 +705,7 @@ const DecisionDialog = ({ mode, onClose, onConfirm, busy, resetInfo, asRequest =
           {(mode === "approveRequest" || mode === "rejectRequest") && req && (
             <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: C.orangeSoft, border: `1px solid ${alpha(REQ_COLOR, 0.3)}` }}>
               <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: REQ_COLOR }}>
-                {req.by || "-"} ขอบันทึกผล “{reqLabel(req)}”{req.at ? ` · ${formatThai(req.at, "D MMM HH:mm")}` : ""}
+                {req.by || "-"} {reqTitle(req)}{req.at ? ` · ${formatThai(req.at, "D MMM HH:mm")}` : ""}
               </Typography>
               <Typography sx={{ fontSize: FS.sm, color: C.sub, mt: 0.25 }}>
                 {[req.decidedAt ? `ลูกค้าตอบ ${thaiDate(req.decidedAt)}` : "", req.poNo ? `PO ${req.poNo}` : "", req.note].filter(Boolean).join(" · ") || "ไม่มีรายละเอียดเพิ่ม"}
@@ -802,7 +827,7 @@ const DecisionDialog = ({ mode, onClose, onConfirm, busy, resetInfo, asRequest =
           {noteMode && (
             <TextField size="small" multiline minRows={3} label={noteLabel} value={note}
               onChange={(e) => setNote(e.target.value)} error={invalid && note !== ""} inputProps={{ maxLength: 500 }}
-              placeholder={mode === "rejectRequest" ? "เช่น ยังไม่มี PO ยืนยัน / ลูกค้ายังไม่ได้ตอบจริง" : noteRequired ? "เช่น ราคาสูงกว่าเจ้าอื่น / เลื่อนโครงการ / ใช้ผู้รับเหมาเดิม" : ""} />
+              placeholder={mode === "rejectRequest" ? req?.action === "cancel" ? "เช่น ลูกค้ายังสนใจอยู่ ให้ติดตามต่อ" : "เช่น ยังไม่มี PO ยืนยัน / ลูกค้ายังไม่ได้ตอบจริง" : noteRequired ? "เช่น ราคาสูงกว่าเจ้าอื่น / เลื่อนโครงการ / ใช้ผู้รับเหมาเดิม" : ""} />
           )}
           {evidenceMode && !poMode && evidence}
         </Stack>
@@ -1369,7 +1394,7 @@ const MiniStat = ({ label, value, color }) => (
 );
 
 const DetailDialog = ({
-  job, currentUser, onClose, onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onPreview, upload, onRevise, onEditQuote, onCancelQuote, onRefresh, intent,
+  job, currentUser, onClose, onQuotation, onFollowUp, onComment, onFileUpload, onDeleteFile, onPreview, upload, onRevise, onEditQuote, onRefresh, intent,
 }) => {
   const fullScreen = useMediaQuery("(max-width:600px)");
   const navigate = useNavigate();
@@ -1423,16 +1448,10 @@ const DetailDialog = ({
   //    เฉพาะฝ่ายบริหาร (editFinance: แอดมิน · ผู้อำนวยการ · ผู้จัดการ) — server บังคับซ้ำ
   const canCancelTracking = isFinance;
   const cancelTracking = async () => {
-    const r = await Swal.fire({
-      title: "ยกเลิกการติดตามใบเสนอราคานี้?",
-      html: `<div style="font-size:.86rem;line-height:1.55;color:${C.muted}">เอาออกจากรายการที่ต้องติดตาม และหยุดแจ้งเตือน<br/>งานและไฟล์ยังอยู่ครบ · กู้คืนได้ภายหลัง</div>`,
-      input: "textarea", inputPlaceholder: "เหตุผล เช่น ลูกค้ายกเลิกโครงการ / อัปเดตไม่ทัน ปิดเรื่องไปแล้ว / บันทึกซ้ำ",
-      inputValidator: (v) => (!String(v || "").trim() ? "กรุณาระบุเหตุผล" : undefined),
-      showCancelButton: true, confirmButtonText: "ยกเลิกการติดตาม", cancelButtonText: "ไม่ยกเลิก", confirmButtonColor: C.red, reverseButtons: true,
-    });
-    if (!r.isConfirmed) return;
+    const reason = await askCancelReason(a, !isFinance);
+    if (!reason) return;
     setBusy(true);
-    await onQuotation(job, { action: "cancel", reason: String(r.value || "").trim() });
+    await onQuotation(job, { action: isFinance ? "cancel" : "requestCancel", reason });
     setBusy(false);
   };
   const restoreTracking = async () => {
@@ -1501,14 +1520,14 @@ const DetailDialog = ({
                 : [jobText(a), a.time ? `ครั้งที่ ${formatRoundLabel(a.time, a.visitCount, a)}` : "", formatEventDateRange(a), ownerOf(a) ? `ผู้รับผิดชอบ ${ownerOf(a)}` : ""].filter(Boolean).join(" · ")}
             </Typography>
             {/* 🆕 (19 ธ.ค. 2569 ผู้ใช้: "ให้มีปุ่มลบ หรือยกเลิกรายการได้ด้วย เนื่องจากบางทีการอัพเดตมันไม่ทัน")
-                รายการจากงาน → ยกเลิกการติดตาม (ไม่ลบงาน/ไฟล์ · กู้คืนได้) · ใบแยก (quoteOnly) ใช้ปุ่ม "ยกเลิกใบนี้" เดิม */}
-            {!a.quoteOnly && canCancelTracking && k === "cancelled" && (
+                ทุกใบ (จากงาน / ใบแยก) ยกเลิกแบบเดียวกัน — ไม่ลบงาน/ไฟล์ · กู้คืนได้ */}
+            {k === "cancelled" && (
               <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.5, flexWrap: "wrap" }}>
                 <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB }}>
-                  ยกเลิกการติดตามแล้ว{a.quotationCancel?.reason ? ` — ${a.quotationCancel.reason}` : ""}{a.quotationCancel?.by ? ` · โดย ${a.quotationCancel.by}` : ""}
+                  ยกเลิกแล้ว{a.quotationCancel?.reason ? ` — ${a.quotationCancel.reason}` : ""}{a.quotationCancel?.by ? ` · โดย ${a.quotationCancel.by}` : ""}
                 </Typography>
-                <Button size="small" startIcon={<Restore sx={{ fontSize: 15 }} />} onClick={restoreTracking} disabled={busy}
-                  sx={{ textTransform: "none", fontWeight: FW.bold, py: 0, minHeight: 0, fontSize: FS.xs, color: C.blue }}>กู้คืนการติดตาม</Button>
+                {canCancelTracking && <Button size="small" startIcon={<Restore sx={{ fontSize: 15 }} />} onClick={restoreTracking} disabled={busy}
+                  sx={{ textTransform: "none", fontWeight: FW.bold, py: 0, minHeight: 0, fontSize: FS.xs, color: C.blue }}>กู้คืนใบเสนอราคา</Button>}
               </Stack>
             )}
             {a.quoteOnly && (
@@ -1517,10 +1536,6 @@ const DetailDialog = ({
                 {onEditQuote && (
                   <Button size="small" startIcon={<Edit sx={{ fontSize: 15 }} />} onClick={() => onEditQuote(a)}
                     sx={{ textTransform: "none", fontWeight: FW.bold, py: 0, minHeight: 0, fontSize: FS.xs, color: C.blue }}>แก้ไข / เปลี่ยนการอ้างอิง</Button>
-                )}
-                {onCancelQuote && k !== "approved" && (
-                  <Button size="small" onClick={() => onCancelQuote(a)}
-                    sx={{ textTransform: "none", fontWeight: FW.semi, py: 0, minHeight: 0, fontSize: FS.xs, color: TEXT_SUB }}>ยกเลิกใบนี้</Button>
                 )}
               </Stack>
             )}
@@ -1607,23 +1622,28 @@ const DetailDialog = ({
               <Stack direction="row" spacing={1.25} alignItems="flex-start">
                 <HourglassTop sx={{ color: REQ_COLOR, fontSize: 26, mt: 0.25 }} />
                 <Box sx={{ flex: 1, minWidth: 0 }}>
-                  <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: TEXT_SUB, letterSpacing: 0.3 }}>รอแอดมินอนุมัติผล</Typography>
+                  <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: TEXT_SUB, letterSpacing: 0.3 }}>{req.action === "cancel" ? "รอแอดมินอนุมัติยกเลิก" : "รอแอดมินอนุมัติผล"}</Typography>
                   <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: REQ_COLOR }}>
-                    {req.by || "-"} ขอบันทึกผล “{reqLabel(req)}”
+                    {req.by || "-"} {reqTitle(req)}
                   </Typography>
                   <Box sx={{ display: "grid", gap: 0.75, mt: 1, gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, minmax(0, 1fr))" } }}>
                     <MiniStat label="ส่งคำขอเมื่อ" value={req.at ? formatThai(req.at, "D MMM YY HH:mm") : ""} />
-                    <MiniStat label="วันที่ลูกค้าตอบ" value={req.decidedAt ? thaiDate(req.decidedAt) : ""} />
+                    {req.action !== "cancel" && <MiniStat label="วันที่ลูกค้าตอบ" value={req.decidedAt ? thaiDate(req.decidedAt) : ""} />}
                     {req.action === "approve" && <MiniStat label="เลขที่ PO ลูกค้า" value={req.poNo} />}
                   </Box>
-                  {req.note && <Typography sx={{ fontSize: FS.base, color: C.text, mt: 1 }}>{req.action === "reject" ? "เหตุผล: " : "หมายเหตุ: "}{req.note}</Typography>}
+                  {req.note && <Typography sx={{ fontSize: FS.base, color: C.text, mt: 1 }}>{req.action !== "approve" ? "เหตุผล: " : "หมายเหตุ: "}{req.note}</Typography>}
                   {!isFinance && (
-                    <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, mt: 1 }}>ผลจะเปลี่ยนเมื่อแอดมิน (ฝ่ายบริหาร/การเงิน) อนุมัติ — ระหว่างนี้ยังติดตามลูกค้าต่อได้ตามปกติ</Typography>
+                    <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, mt: 1 }}>{req.action === "cancel" ? "ใบนี้จะยกเลิก" : "ผลจะเปลี่ยน"}เมื่อแอดมิน (ฝ่ายบริหาร/การเงิน) อนุมัติ — ระหว่างนี้ยังติดตามลูกค้าต่อได้ตามปกติ</Typography>
                   )}
                   <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" sx={{ mt: 1.5 }}>
                     {isFinance && (
                       <>
-                        <Button variant="contained" startIcon={<Check />} onClick={() => setDecision("approveRequest")} disabled={busy}
+                        <Button variant="contained" startIcon={<Check />} disabled={busy}
+                          onClick={async () => {
+                            if (req.action !== "cancel") { setDecision("approveRequest"); return; }
+                            // คำขอยกเลิก: ไม่มีข้อมูลต้องกรอก และกู้คืนได้ — อนุมัติได้เลย
+                            setBusy(true); await onQuotation(job, { action: "approveRequest" }, { cancel: true }); setBusy(false);
+                          }}
                           sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, boxShadow: "none", height: 40, px: 2,
                             bgcolor: req.action === "approve" ? C.greenDark : C.redDark, "&:hover": { bgcolor: req.action === "approve" ? C.greenDark : C.redDark, boxShadow: "none" } }}>
                           อนุมัติ · {reqLabel(req)}
@@ -1634,9 +1654,9 @@ const DetailDialog = ({
                         </Button>
                       </>
                     )}
-                    {(isRequester || isFinance) && (
+                    {(isRequester || (isFinance && req.action !== "cancel")) && (
                       <Button onClick={async () => { setBusy(true); await onQuotation(job, { action: "cancelRequest" }); setBusy(false); }} disabled={busy}
-                        sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB }}>ยกเลิกคำขอ</Button>
+                        sx={{ textTransform: "none", fontWeight: FW.semi, color: TEXT_SUB }}>{req.action === "cancel" ? "ถอนคำขอ" : "ยกเลิกคำขอ"}</Button>
                     )}
                   </Stack>
                 </Box>
@@ -1769,9 +1789,9 @@ const DetailDialog = ({
           <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ flexWrap: "wrap" }}>
             <Button startIcon={<OpenInNew sx={{ fontSize: 17 }} />} onClick={() => navigate(`/operation/${a._id}`)}
               sx={{ textTransform: "none", fontWeight: FW.semi, color: C.blue }}>เปิดหน้าการดำเนินงาน</Button>
-            {!a.quoteOnly && canCancelTracking && k !== "cancelled" && (
+            {k !== "cancelled" && (isFinance ? req?.action !== "cancel" : !req) && (
               <Button startIcon={<Block sx={{ fontSize: 17 }} />} onClick={cancelTracking} disabled={busy}
-                sx={{ textTransform: "none", fontWeight: FW.medium, color: TEXT_SUB, "&:hover": { color: C.red, bgcolor: C.redSoft } }}>ยกเลิกการติดตาม</Button>
+                sx={{ textTransform: "none", fontWeight: FW.medium, color: TEXT_SUB, "&:hover": { color: C.red, bgcolor: C.redSoft } }}>{isFinance ? "ยกเลิกใบเสนอราคา" : "ขอยกเลิกใบนี้"}</Button>
             )}
           </Stack>
         </Stack>
@@ -1796,16 +1816,17 @@ const errMsg = (err, fallback) => err?.response?.data?.message || err?.response?
 /** การบันทึกทั้งหมดของกล่องใบเสนอราคา — ใช้ร่วมกันระหว่างหน้านี้กับ QuotationDialogHost (หน้างานเข้า) */
 function useQuotationActions(fetchJobs, toast, userData) {
   const [upload, setUpload] = useState({ busy: false, eventId: null, progress: 0 });
-  const onQuotation = useCallback(async (job, body) => {
+  const onQuotation = useCallback(async (job, body, { cancel = false } = {}) => {
     try {
       await EventService.UpdateQuotation(job.anchor._id, body);
       await fetchJobs(true);
       const fin = can(userData, "editFinance");
       toast(body.action === "approve" ? (fin ? "บันทึกแล้ว: ได้งาน" : "ส่งคำขอ “ได้งาน” แล้ว — รอแอดมินอนุมัติ")
         : body.action === "reject" ? (fin ? "บันทึกแล้ว: ไม่ได้งาน" : "ส่งคำขอ “ไม่ได้งาน” แล้ว — รอแอดมินอนุมัติ")
-        : body.action === "approveRequest" ? "อนุมัติผลแล้ว" : body.action === "rejectRequest" ? "ไม่อนุมัติ — ส่งกลับผู้ขอแล้ว" : body.action === "cancelRequest" ? "ยกเลิกคำขอแล้ว"
+        : body.action === "requestCancel" ? "ส่งคำขอยกเลิกแล้ว — รอแอดมินอนุมัติ"
+        : body.action === "approveRequest" ? (cancel ? "ยกเลิกใบเสนอราคาแล้ว — กู้คืนได้ที่หมวด “ยกเลิกแล้ว”" : "อนุมัติผลแล้ว") : body.action === "rejectRequest" ? "ไม่อนุมัติ — ส่งกลับผู้ขอแล้ว" : body.action === "cancelRequest" ? "ถอนคำขอแล้ว"
         : body.action === "send" ? "เริ่มนับวันติดตามแล้ว" : body.action === "reset" ? "แก้ผลแล้ว — กลับไปรอลูกค้าตอบ"
-        : body.action === "cancel" ? "ยกเลิกการติดตามแล้ว — ไม่นับติดตาม/ไม่เตือนอีก (กู้คืนได้ที่หมวด “ยกเลิกการติดตาม”)" : body.action === "restore" ? "กู้คืนการติดตามแล้ว" : "บันทึกข้อมูลใบเสนอราคาแล้ว");
+        : body.action === "cancel" ? "ยกเลิกใบเสนอราคาแล้ว — กู้คืนได้ที่หมวด “ยกเลิกแล้ว”" : body.action === "restore" ? "กู้คืนใบเสนอราคาแล้ว" : "บันทึกข้อมูลใบเสนอราคาแล้ว");
       return true;
     } catch (err) {
       toast(errMsg(err, "บันทึกไม่สำเร็จ"), "error");
@@ -2047,25 +2068,11 @@ export default function QuotationTracking() {
   // 🆕 (19 ธ.ค. 2569) ยกเลิกการติดตามจากแถวตาราง — 🔒 เฉพาะฝ่ายบริหาร (admin ขึ้นไป) · server บังคับซ้ำ
   const isFinanceUser = can(userData, "editFinance");
   const cancelRow = async (job) => {
-    const r = await Swal.fire({
-      title: "ยกเลิกการติดตามใบเสนอราคานี้?",
-      html: `<div style="font-size:.86rem;line-height:1.55;color:${C.muted}">${siteText(job.anchor) || "รายการนี้"}<br/>เอาออกจากรายการที่ต้องติดตาม และหยุดแจ้งเตือน · งานและไฟล์ยังอยู่ครบ · กู้คืนได้ภายหลัง</div>`,
-      input: "textarea", inputPlaceholder: "เหตุผล เช่น ลูกค้ายกเลิกโครงการ / อัปเดตไม่ทัน ปิดเรื่องไปแล้ว / บันทึกซ้ำ",
-      inputValidator: (v) => (!String(v || "").trim() ? "กรุณาระบุเหตุผล" : undefined),
-      showCancelButton: true, confirmButtonText: "ยกเลิกการติดตาม", cancelButtonText: "ไม่ยกเลิก", confirmButtonColor: C.red, reverseButtons: true,
-    });
-    if (!r.isConfirmed) return;
-    await onQuotation(job, { action: "cancel", reason: String(r.value || "").trim() });
+    const reason = await askCancelReason(job.anchor, !isFinanceUser);
+    if (reason) await onQuotation(job, { action: isFinanceUser ? "cancel" : "requestCancel", reason });
   };
   const restoreRow = (job) => onQuotation(job, { action: "restore" });
   const openRow = (job, intent = null) => { setDetailIntent(intent); setDetailId(job.anchor._id); };
-  const cancelQuote = async (a) => {
-    const r = await Swal.fire({ title: "ยกเลิกใบเสนอราคานี้?", input: "text", inputLabel: "เหตุผล (ถ้ามี)", inputPlaceholder: "เช่น เพิ่มซ้ำ / ลูกค้าไม่ต้องการแล้ว",
-      showCancelButton: true, confirmButtonText: "ยกเลิกใบนี้", cancelButtonText: "ไม่ยกเลิก", confirmButtonColor: C.red, reverseButtons: true });
-    if (!r.isConfirmed) return;
-    try { await EventService.UpdateQuoteRef(a._id, { cancel: true, reason: r.value || "" }); toast("ยกเลิกใบเสนอราคาแล้ว"); setDetailId(""); fetchJobs(true); }
-    catch (err) { toast(err?.response?.data?.message || "ยกเลิกไม่สำเร็จ", "error"); }
-  };
 
   // deep-link ?jobId= (แจ้งเตือน/Dashboard) → เปิดใบนั้นเลย
   useEffect(() => {
@@ -2170,9 +2177,9 @@ export default function QuotationTracking() {
     // 🔁 (26 ต.ค. 2569 ผู้ใช้: "สถานะหน้าติดตามใบเสนอราคาให้สอดคล้องกับปัจจุบันด้วย") ชื่อบนแถบ = ชื่อป้ายสถานะในตาราง/การ์ดเป๊ะ
     //    (เดิมแถบใช้ชื่อย่อ "ตามด่วน/รอตอบ/รอไฟล์" แต่แถวใช้ "ถึงเวลาติดตาม/รอลูกค้าตอบ/..." อ่านแล้วไม่ตรงกัน)
     { value: "open", label: "กำลังดำเนินการ", count: counts.open, unit: "ใบ", icon: <Apps /> },
-    // ✅ คำขอ ได้งาน/ไม่ได้งาน ที่รอแอดมินอนุมัติ — แสดงเมื่อมี
+    // ✅ คำขอ ได้งาน/ไม่ได้งาน/ยกเลิก ที่รอแอดมินอนุมัติ — แสดงเมื่อมี
     ...(counts.decision_req > 0 || status === "decision_req" ? [{
-      value: "decision_req", label: "รออนุมัติผล", count: counts.decision_req, unit: "ใบ", icon: <HourglassTop />, color: REQ_COLOR, alert: counts.decision_req > 0,
+      value: "decision_req", label: "รออนุมัติ", count: counts.decision_req, unit: "ใบ", icon: <HourglassTop />, color: REQ_COLOR, alert: counts.decision_req > 0,
     }] : []),
     // ✅ โชว์เฉพาะสถานะที่มีใบอยู่จริง (หรือกำลังเลือกอยู่) — การ์ดเลข 0 เรียงเต็มแถวทำให้รกตา
     ...STATUS_ORDER.filter((s) => (counts[s] || 0) > 0 || status === s).map((s) => {
@@ -2294,7 +2301,7 @@ export default function QuotationTracking() {
           job={detailJob} currentUser={userData} intent={detailIntent} onClose={() => { setDetailId(""); setDetailIntent(null); }}
           onQuotation={onQuotation} onFollowUp={onFollowUp} onComment={onComment}
           onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onRevise={onRevise} onRefresh={onRefresh} onPreview={(url, name) => setPreview({ url, name })} upload={upload}
-          onEditQuote={(a) => setQuoteDlg({ open: true, initial: null, edit: a })} onCancelQuote={cancelQuote}
+          onEditQuote={(a) => setQuoteDlg({ open: true, initial: null, edit: a })}
         />
       )}
       {docPeek.dialog}

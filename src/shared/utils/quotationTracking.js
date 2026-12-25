@@ -111,7 +111,7 @@ export const QUOTE_STATUS = {
   approved: { label: "ได้งาน", short: "ได้งาน", color: C.green },
   rejected: { label: "ไม่ได้งาน", short: "ไม่ได้งาน", color: C.red }, // ผู้ใช้: ไม่ได้งาน = แดง · ได้งาน = เขียว
   // 🆕 (19 ธ.ค. 2569 ผู้ใช้: "ให้มีปุ่มลบหรือยกเลิกรายการ เพราะบางทีการอัพเดตไม่ทัน") — กู้คืนได้
-  cancelled: { label: "ยกเลิกการติดตาม", short: "ยกเลิก", color: C.muted },
+  cancelled: { label: "ยกเลิกแล้ว", short: "ยกเลิกแล้ว", color: C.muted },
 };
 
 /**
