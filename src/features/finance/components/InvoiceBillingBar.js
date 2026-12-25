@@ -59,7 +59,9 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
             {invoiced ? (
               <>
                 <Box component="span" sx={{ fontWeight: FW.semi, color: tone }}>{st.label}</Box>
-                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs} · ก่อน VAT <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}
+                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs}
+                {/* ยังไม่ได้รับเงินเลย = ยอดบิลกับค้างรับเป็นเลขเดียวกัน บอกครั้งเดียวพอ */}
+                {st.outstanding > 0 && st.outstanding === st.net ? <> · <b>{baht(st.net)}</b> ก่อน VAT</> : <> · ก่อน VAT <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}</>}
               </>
             ) : <Box component="span" sx={{ fontWeight: FW.semi, color: C.amberDark }}>ยังไม่ได้บันทึกการวางบิล</Box>}
           </Typography>

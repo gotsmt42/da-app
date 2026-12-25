@@ -55,7 +55,7 @@ export default function RoundDueBadge({ info, onAdd, compact = false }) {
   const urgent = info.state !== "due_soon";
   // 🔁 (23 ธ.ค. 2569 ผู้ใช้: "คำก็ใช้ดูงงๆ") พูดเป็นประโยค: เลยกำหนดเข้า … / ครั้งที่ 3 จาก 12 · ควรเข้า ก.ย. 68
   const head = HEAD[info.state] || `เลยกำหนดเข้า ${info.monthsOverdue} เดือน`;
-  const round = info.roundLabel.replace(/\s-\s.*$/, "").replace(/(\d+)\/(\d+)/, compact ? "$1 จาก $2" : "$1"); // "ครั้งที่ 3/12 - 2569" → ตัดปีสัญญา
+  const round = /^ปีที่/.test(info.roundName || "") ? info.roundName : info.roundLabel.replace(/\s-\s.*$/, "").replace(/(\d+)\/(\d+)/, compact ? "$1 จาก $2" : "$1"); // "ครั้งที่ 3/12 - 2569" → ตัดปีสัญญา
   return (
     <Stack direction="row" alignItems="center" gap={1} title={info.label}>
       <Box sx={{ flex: 1, minWidth: 0 }}>

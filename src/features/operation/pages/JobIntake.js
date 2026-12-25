@@ -145,6 +145,7 @@ const OUTCOME = {
   revising: { ...QUOTE_STATUS.revising, act: "แนบฉบับแก้ไข", to: "qt", group: "wait" },
   approved: { ...QUOTE_STATUS.approved, act: "ดูใบเสนอราคา", to: "qt", group: "won" },
   rejected: { ...QUOTE_STATUS.rejected, act: "ดูใบเสนอราคา", to: "qt", group: "lost" },
+  cancelled: { ...QUOTE_STATUS.cancelled, act: "ดูใบเสนอราคา", to: "qt", group: "lost" },
   // ✅ (19 ต.ค. 2569 ผู้ใช้: "จะรู้ได้ไงว่างานพวกนี้มีใบเสนอราคาแนบแล้ว โดยไม่ต้องเปิดหน้าอื่น") — สถานะที่รู้ได้จากตอนรับงาน
   na: { label: "ไม่ต้องเสนอราคา", color: MUTED, quiet: true, intake: true },
   none: { label: "ยังไม่มี", color: MUTED, act: "แนบใบเสนอราคา", quiet: true, intake: true },
@@ -183,7 +184,8 @@ const outcomeOf = (job, st, sessions) => {
     if (anchor.quotationDecisionAt) facts.push(`ตอบรับ ${formatThai(moment(anchor.quotationDecisionAt), "D MMM YY")}`);
   }
   if (key === "rejected" && anchor.quotationDecisionNote) facts.push(`เหตุผล: ${anchor.quotationDecisionNote}`);
-  const meta = OUTCOME[key];
+  // 🐛 (25 ธ.ค. 2569 ผู้ใช้: "หน้านี้เปิดไม่ขึ้น") สถานะใหม่ที่ยังไม่มีในตาราง OUTCOME ต้องไม่ทำให้หน้าล้มทั้งหน้า
+  const meta = OUTCOME[key] || { ...QUOTE_STATUS[key], act: "ดูใบเสนอราคา", to: "qt" };
   return { key, ...meta, facts, amount: Number(anchor.quotationAmount) || 0, files: anchor.quotationFiles || [], qid: anchor._id, href: meta.to === "qt" ? `/finance?tab=quotations&jobId=${anchor._id}` : `/operation/${anchor._id}` };
 };
 
@@ -195,7 +197,7 @@ const outcomeOf = (job, st, sessions) => {
 const QUOTE_ICON = {
   none: DescriptionRounded, na: DoNotDisturbOnRounded, po: VerifiedRounded,
   waiting_file: RequestQuoteRounded, not_sent: RequestQuoteRounded, sent: SendRounded, follow_up: NotificationsActiveRounded,
-  revising: EditNoteRounded, approved: CheckCircleRounded, rejected: CancelRounded,
+  revising: EditNoteRounded, approved: CheckCircleRounded, rejected: CancelRounded, cancelled: BlockRounded,
   ref_qt: RequestQuoteRounded, ref_doc: DescriptionRounded,
 };
 const QUOTE_STEP = { none: 0, waiting_file: 0, not_sent: 1, sent: 2, follow_up: 2, revising: 2, approved: 3, rejected: 3 };

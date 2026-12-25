@@ -1,15 +1,19 @@
 /**
  * TaskCenterList — รายการของศูนย์งาน "สิ่งที่ต้องทำ" (ชุดเดียวกันทั้งกล่องบนแถบบนและหน้า /tasks)
  *
- * ✅ หน้าตาแถวเดียวทั้งแอป: ไอคอนกล่องเทา · ชื่อเรื่อง · คำบอกว่าต้องทำอะไร/รอใคร · จำนวน · ลูกศร
- *    สีเหลือแค่ตัวเลข (แดง = รอคุณ · อำพัน = ติดตาม · เทา = รอคนอื่น) ตามกฎ "สีน้อย" ของแอป
+ * ✅ หน้าตาแถวเดียวทั้งแอป: ไอคอน · ชื่อเรื่อง · คำบอกว่าต้องทำอะไร/รอใคร · จำนวน · ลูกศร
+ * 🔁 (25 ธ.ค. 2569 ผู้ใช้: "แก้ไขให้ตรวจสอบง่าย ดูง่าย สีสัน icon ให้ดูสวยงาม")
+ *    ไอคอนใช้สีประจำหมวด (CAT_TONE ชุดเดียวกับหน้าแรกมือถือ) — กวาดตาแล้วรู้ฝ่ายทันที ไม่ต้องมีหัวฝ่ายคั่นทุกแถว
+ *    ตัวเลขใช้สีตามกลุ่ม: แดง = รอคุณ · อำพัน = ติดตาม · เข้มปกติ = รอคนอื่น
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useState } from "react";
 import { Box, Button, ButtonBase, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { ChevronRightRounded, ExpandMoreRounded, LoginRounded, ThumbUpAltRounded, EventAvailableRounded, WarningAmberRounded } from "@mui/icons-material";
+import { ChevronRightRounded, ExpandMoreRounded, LoginRounded, ThumbUpAltRounded, EventAvailableRounded, HistoryToggleOffRounded } from "@mui/icons-material";
 import { AppIcon } from "@/shared/ui/appIcons";
+import { CAT_TONE } from "@/shared/ui/catTone";
+import { NAV_CATS } from "@/layouts/navCats";
 import { ATTENTION_META, attentionDayText } from "@/shared/utils/myJobAttention";
 import { groupByDept, sinceText, whoText } from "../taskCenter";
 
@@ -18,49 +22,62 @@ export const FIELD_GROUPS = [
   { key: "checkin", label: "บันทึกเข้างานวันนี้", hint: "ถึงหน้างานแล้วกดบันทึกเข้างาน", icon: <LoginRounded /> },
   { key: "ack", label: "รอรับทราบงาน", hint: "กดรับทราบ หรือปฏิเสธพร้อมเหตุผล", icon: <ThumbUpAltRounded /> },
   { key: "confirm", label: "รอยืนยันนัดหมาย", hint: "ติดต่อลูกค้าแล้วกดยืนยันนัด", icon: <EventAvailableRounded /> },
-  { key: "overdue", label: "งานค้าง", hint: "เลยกำหนดเกิน 7 วัน · ส่งเอกสารแล้วขอปิดงาน", icon: <WarningAmberRounded /> },
+  { key: "overdue", label: "งานค้าง", hint: "เลยกำหนดเกิน 7 วัน · ส่งเอกสารแล้วขอปิดงาน", icon: <HistoryToggleOffRounded /> },
 ];
 
 export const TONE = {
   todo: { color: C.red, label: "รอคุณ" },
   watch: { color: C.amber, label: "ติดตาม" },
-  wait: { color: C.muted, label: "รอคนอื่น" },
+  wait: { color: C.ink, label: "รอคนอื่น" },
 };
 
 const ROW_SX = {
   width: "100%", display: "flex", alignItems: "center", gap: 1.5, px: 2, py: 1.1, textAlign: "left", fontFamily: "inherit",
   "&:hover": { bgcolor: C.surface }, "&:focus-visible": { outline: `2px solid ${C.blue}`, outlineOffset: -2 },
 };
-const ICON_BOX_SX = { width: 36, height: 36, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: C.fill, color: C.text, "& svg": { fontSize: 19 } };
+/** กล่องไอคอนสีจาง + ไอคอนสีเต็ม (แถว · หัวกลุ่ม · การ์ดสรุป ใช้ตัวเดียวกัน) */
+export function IconTile({ tone = C.muted, size = 38, children }) {
+  return (
+    <Box aria-hidden sx={{ width: size, height: size, borderRadius: size > 32 ? "11px" : "9px", flexShrink: 0, display: "grid", placeItems: "center",
+      bgcolor: alpha(tone, 0.1), color: tone, "& svg": { fontSize: Math.round(size * 0.55) } }}>
+      {children}
+    </Box>
+  );
+}
+/** จำนวนท้ายแถว — ตัวเลขอย่างเดียว ชิดขวาตรงกันทุกแถว */
+const Count = ({ n, color }) => (
+  <Typography component="span" sx={{ minWidth: 30, textAlign: "right", flexShrink: 0, fontSize: FS.lg, fontWeight: FW.bold, color, fontVariantNumeric: "tabular-nums" }}>{n > 99 ? "99+" : n}</Typography>
+);
+/** ชื่อฝ่ายท้ายแถว (เฉพาะจอกว้าง) — แทนหัวฝ่ายที่เคยคั่นทุกกลุ่ม */
+const DeptName = ({ dept }) => (
+  <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, flexShrink: 0, fontSize: FS.sm, color: C.muted }}>{NAV_CATS[dept]?.label}</Typography>
+);
 
 function SubHead({ label, hint, count, color }) {
   return (
-    <Box sx={{ px: 2, pt: 1.5, pb: 0.5 }}>
-      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.muted, letterSpacing: 0.2 }}>
+    <Stack direction="row" alignItems="baseline" gap={1} sx={{ px: 2, pt: 1.5, pb: 0.5 }}>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.text, flexShrink: 0 }}>
         {label}{count != null && <Box component="span" sx={{ color: color || C.muted, ml: 0.75 }}>{count}</Box>}
       </Typography>
-      {hint && <Typography sx={{ fontSize: FS.xs, color: C.faint }}>{hint}</Typography>}
-    </Box>
+      {hint && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted, minWidth: 0 }}>{hint}</Typography>}
+    </Stack>
   );
 }
 
 /** แถวของค้างหนึ่งเรื่อง (กดแล้วไปหน้าที่ทำเรื่องนั้นได้) */
-export function TaskRow({ item, tone = "todo", onGo }) {
+export function TaskRow({ item, tone = "todo", onGo, showDept = false }) {
   const Icon = AppIcon[item.icon] || AppIcon.Tasks;
-  const color = TONE[tone].color;
   return (
     <ButtonBase onClick={() => onGo(item.href)} sx={ROW_SX} aria-label={`${item.title} ${item.count} รายการ`}>
-      <Box sx={ICON_BOX_SX}><Icon /></Box>
+      <IconTile tone={CAT_TONE[item.dept]}><Icon /></IconTile>
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: 1.4 }}>{item.title}</Typography>
         <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>
           {item.hint}{item.since != null && <> · ค้างนานสุด <Box component="span" sx={{ color: item.since >= 3 ? C.amberDark : C.muted, fontWeight: item.since >= 3 ? FW.semi : FW.regular }}>{sinceText(item.since)}</Box></>}
         </Typography>
       </Box>
-      <Box sx={{ minWidth: 28, height: 24, px: 0.9, borderRadius: 99, display: "grid", placeItems: "center", flexShrink: 0,
-        bgcolor: tone === "wait" ? C.fill : alpha(color, 0.1), color: tone === "wait" ? C.text : color, fontSize: FS.sm, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>
-        {item.count > 99 ? "99+" : item.count}
-      </Box>
+      {showDept && <DeptName dept={item.dept} />}
+      <Count n={item.count} color={TONE[tone].color} />
       <ChevronRightRounded sx={{ fontSize: 20, color: C.faint, flexShrink: 0 }} />
     </ButtonBase>
   );
@@ -68,16 +85,16 @@ export function TaskRow({ item, tone = "todo", onGo }) {
 
 const DIVIDED = { "& > * + *": { borderTop: `1px solid ${C.fill}` } };
 
-/** รายการแยกตามฝ่าย — หัวฝ่ายแสดงเมื่อมีมากกว่าหนึ่งฝ่าย (ฝ่ายเดียวไม่ต้องมีหัวซ้ำกับหัวกลุ่ม) */
-export function DeptList({ items, tone, onGo }) {
-  const groups = groupByDept(items);
-  if (groups.length === 1) return <Box sx={DIVIDED}>{groups[0].items.map((i) => <TaskRow key={i.id} item={i} tone={tone} onGo={onGo} />)}</Box>;
-  return groups.map((g) => (
-    <Box key={g.key} sx={{ pb: 0.5 }}>
-      <SubHead label={g.label} />
-      <Box sx={DIVIDED}>{g.items.map((i) => <TaskRow key={i.id} item={i} tone={tone} onGo={onGo} />)}</Box>
+/** รายการเรียงตามฝ่าย — เส้นคั่นเฉพาะระหว่างฝ่าย · ชื่อฝ่ายขึ้นที่แถวแรกของฝ่ายนั้นครั้งเดียว */
+function DeptGroups({ items, showDept, row }) {
+  return groupByDept(items).map((g) => (
+    <Box key={g.key} sx={{ "& + &": { borderTop: `1px solid ${C.line}`, mt: 0.5, pt: 0.5 } }}>
+      {g.items.map((it, i) => row(it, Boolean(showDept) && i === 0))}
     </Box>
   ));
+}
+export function DeptList({ items, tone, onGo, showDept }) {
+  return <DeptGroups items={items} showDept={showDept} row={(it, first) => <TaskRow key={it.id} item={it} tone={tone} onGo={onGo} showDept={first} />} />;
 }
 
 /**
@@ -85,7 +102,7 @@ export function DeptList({ items, tone, onGo }) {
  * ✅ (15 ธ.ค. 2569 ผู้ใช้: "ตรงรอคนอื่นให้บอกด้วยรอใคร ให้สมบูรณ์ และใช้งานง่าย")
  * แถวที่ไม่มีรายใบ (ใบเบิกของ/ใบแจ้งงาน) กดแล้วไปหน้ารายการเหมือนแถวปกติ
  */
-export function WaitRow({ item, onGo, onOpen, onNudge, nudged = {} }) {
+export function WaitRow({ item, onGo, onOpen, onNudge, nudged = {}, showDept = false }) {
   const [open, setOpen] = useState(false);
   const Icon = AppIcon[item.icon] || AppIcon.Tasks;
   const docs = item.docs || [];
@@ -95,7 +112,7 @@ export function WaitRow({ item, onGo, onOpen, onNudge, nudged = {} }) {
     <Box>
       <ButtonBase onClick={() => (expandable ? setOpen((v) => !v) : onGo(item.href))} sx={ROW_SX} aria-expanded={expandable ? open : undefined}
         aria-label={`${item.title} ${item.count} รายการ ${item.hint}`}>
-        <Box sx={ICON_BOX_SX}><Icon /></Box>
+        <IconTile tone={CAT_TONE[item.dept]}><Icon /></IconTile>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: 1.4 }}>{item.title}</Typography>
           <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>
@@ -103,11 +120,10 @@ export function WaitRow({ item, onGo, onOpen, onNudge, nudged = {} }) {
             {item.since != null && <> · ค้างนานสุด <Box component="span" sx={{ color: late ? C.amberDark : C.muted, fontWeight: late ? FW.semi : FW.regular }}>{sinceText(item.since)}</Box></>}
           </Typography>
         </Box>
-        <Box sx={{ minWidth: 28, height: 24, px: 0.9, borderRadius: 99, display: "grid", placeItems: "center", flexShrink: 0, bgcolor: C.fill, color: C.text, fontSize: FS.sm, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>
-          {item.count > 99 ? "99+" : item.count}
-        </Box>
+        {showDept && <DeptName dept={item.dept} />}
+        <Count n={item.count} color={TONE.wait.color} />
         {expandable
-          ? <ExpandMoreRounded sx={{ fontSize: 22, color: C.faint, flexShrink: 0, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }} />
+          ? <ExpandMoreRounded sx={{ fontSize: 20, color: C.faint, flexShrink: 0, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }} />
           : <ChevronRightRounded sx={{ fontSize: 20, color: C.faint, flexShrink: 0 }} />}
       </ButtonBase>
       {open && (
@@ -157,12 +173,9 @@ export function WaitRow({ item, onGo, onOpen, onNudge, nudged = {} }) {
   );
 }
 
-/** รายการ "รอคนอื่น" แยกตามฝ่าย (หน้าตาเดียวกับ DeptList) */
-export function WaitList({ items, ...rest }) {
-  const groups = groupByDept(items);
-  const rows = (list) => <Box sx={DIVIDED}>{list.map((i) => <WaitRow key={i.id} item={i} {...rest} />)}</Box>;
-  if (groups.length === 1) return rows(groups[0].items);
-  return groups.map((g) => <Box key={g.key} sx={{ pb: 0.5 }}><SubHead label={g.label} />{rows(g.items)}</Box>);
+/** รายการ "รอคนอื่น" (หน้าตาเดียวกับ DeptList) */
+export function WaitList({ items, showDept, ...rest }) {
+  return <DeptGroups items={items} showDept={showDept} row={(it, first) => <WaitRow key={it.id} item={it} {...rest} showDept={first} />} />;
 }
 
 /** งานหน้างานของฉัน — รายงานทีละงาน (กดแล้วเปิดการ์ดงานในงานของฉัน) */
@@ -175,15 +188,16 @@ export function FieldList({ field, onGo, limit = 5 }) {
     return (
       <Box key={g.key} sx={{ pb: 0.5 }}>
         <SubHead label={g.label} hint={g.hint} count={rows.length} color={color} />
-        <Box sx={DIVIDED}>
+        <Box>
           {shown.map((e) => (
             <ButtonBase key={e._id} onClick={() => onGo(`/technician/jobs?job=${e._id}`)} sx={ROW_SX}>
-              <Box sx={{ ...ICON_BOX_SX, bgcolor: alpha(color, 0.1), color }}>{g.icon}</Box>
+              <IconTile tone={CAT_TONE.service}>{g.icon}</IconTile>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: 1.4 }}>{e.site || e.company || "ไม่ระบุโครงการ"}</Typography>
                 <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{[e.title, e.system, e.jobNo].filter(Boolean).join(" · ")}</Typography>
               </Box>
-              <Typography sx={{ flexShrink: 0, fontSize: FS.base, fontWeight: FW.semi, color, whiteSpace: "nowrap" }}>{g.key === "overdue" ? `${e.__overdueDays} วัน` : attentionDayText(e)}</Typography>
+              <Typography sx={{ flexShrink: 0, fontSize: FS.base, fontWeight: FW.semi, color, whiteSpace: "nowrap" }}>{g.key === "overdue" ? `ค้าง ${e.__overdueDays} วัน` : attentionDayText(e)}</Typography>
+              <ChevronRightRounded sx={{ fontSize: 20, color: C.faint, flexShrink: 0 }} />
             </ButtonBase>
           ))}
         </Box>

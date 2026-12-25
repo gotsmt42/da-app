@@ -194,3 +194,31 @@ describe("ownerFinder — งานของใคร (หน้าวางบ�
     expect(who(evs, evs[1])).toEqual(["ข", true]);
   });
 });
+
+describe("สัญญาหลายปี — นับครั้งใหม่ทุกปี", () => {
+  // ปีละ 2 ครั้ง 2 ปี (แบบ FAPTY07-2569): เข้าครบ 2 ครั้งของปีที่ 1 แล้ว
+  const twoYears = (startMonthsAgo, visitMonthsAgo) => {
+    const start = moment().startOf("month").subtract(startMonthsAgo, "months");
+    return {
+      isRealContract: true, visitCount: 4, intervalMonths: 6, contractYears: 2,
+      contractStart: start.toISOString(), contractEnd: start.clone().add(2, "years").subtract(1, "day").toISOString(),
+      visits: visitMonthsAgo.map((m, i) => ({ _id: `v${i}`, time: i + 1, start: moment().startOf("month").subtract(m, "months").date(15).toISOString() })),
+    };
+  };
+  it("ปีที่ 2 เริ่มแล้ว ยังไม่ลงงาน → เตือนเป็น ปีที่ 2 ครั้งที่ 1 (ไม่ใช่ครั้งที่ 3)", () => {
+    const info = nextVisitOverdueInfo(twoYears(14, [9, 7]));
+    expect(info.nextRound).toBe(3);
+    expect(info.roundName).toBe("ปีที่ 2 ครั้งที่ 1");
+    expect(info.state).toBe("overdue");
+    expect(info.monthsOverdue).toBe(1);
+  });
+  it("ปีที่ 1 เข้าครบแล้วและปีที่ 2 ยังไม่เริ่ม → ยังไม่เตือน แม้ครบ 6 เดือนจากครั้งล่าสุด", () => {
+    expect(nextVisitOverdueInfo(twoYears(9, [9, 7]))).toBeNull();
+  });
+  it("ปีที่ 2 เริ่มเดือนหน้า → ใกล้ถึงรอบ", () => {
+    expect(nextVisitOverdueInfo(twoYears(11, [10, 8])).state).toBe("due_soon");
+  });
+  it("สัญญาปีเดียวใช้ชื่อเดิม", () => {
+    expect(nextVisitOverdueInfo(contract(7)).roundName).toBe("ครั้งที่ 2");
+  });
+});

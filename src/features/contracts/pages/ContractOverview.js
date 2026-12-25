@@ -49,7 +49,7 @@ import JobTypeService from "@/shared/services/JobTypeService";
 import SystemTypeService from "@/shared/services/SystemTypeService";
 import { provinceOptionsFor, THAILAND_PROVINCES } from "@/features/contracts/utils/thailandProvinces";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
-import { countUsedRounds, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf, contractYearsOf, perYearOf, MAX_CONTRACT_YEARS, formatRoundLabel, contractYearLabel } from "@/shared/utils/contractRounds";
+import { countUsedRounds, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf, contractYearsOf, perYearOf, MAX_CONTRACT_YEARS, formatRoundLabel, contractYearLabel, roundPartsOf, roundNameOf, roundHeadOf } from "@/shared/utils/contractRounds";
 import { annotateBundles, keepBundlesTogether, bundleKeyOf, BUNDLE_SHARED_FIELDS, BUNDLE_SHARED_BASIC_FIELDS, validateSystemLines, contractValueOf, sumContractValue } from "@/shared/utils/contractBundle";
 import { groupEventsByContract, nextVisitOverdueInfo, isRoundOverdue, contractStatusInfo, isExpiredContract, contractCompleteness, renewalMap, contractLifecycle, likelyRenewalMap, isNewContract, contractAddedAt } from "@/shared/utils/contractOverdue";
 import ContractRowMenu, { rowMenuHeight } from "@/features/contracts/components/ContractRowMenu";
@@ -513,7 +513,7 @@ const progressInfo = (c, countUsedRoundsFn) => {
     return {
       label: `${doneInYear}/${per} · ${yl || `ปีที่ ${yearIdx}`}`,
       color: allDone ? STATUS_COLOR["ดำเนินการเสร็จสิ้น"] : doneInYear === 0 ? C.faint : C.amber,
-      done: doneInYear, total: per, booked, year: yl || `ปีที่ ${yearIdx}`,
+      done: doneInYear, total: per, booked, year: yl || `ปีที่ ${yearIdx}`, yearIdx,
     };
   }
   // ✅ (9 ต.ค. 2569 ผู้ใช้: "ตัวอื่นที่ไม่ใช่ 2 ปี ควรแสดงปีด้วย") สัญญาปีเดียวก็บอกปีของสัญญา เช่น "2/4 · 2569-70"
@@ -2995,6 +2995,10 @@ export default function ContractOverview() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [pagedRows]
   );
+  // ชื่อหัวคอลัมน์แต่ละครั้ง — สัญญาหลายปีบอก "ปีที่ 2 · ครั้งที่ 1" แทนเลขรวม (ดู roundHeadOf)
+  const headsOf = (cols, rows) => new Map(cols.map((n) => [n, roundHeadOf(n, rows.filter((c) => c.isRealContract && n <= rowMaxRound(c)))]));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const roundHeads = useMemo(() => headsOf(visitColumns, pagedRows), [visitColumns, pagedRows]);
   // ⚠️ ไฟล์ Excel ส่งออก "ทุกหน้ารวมกัน" (sortedFiltered) จึงต้องใช้จำนวนคอลัมน์ของทั้งชุดข้อมูล ไม่ใช่ของ
   // หน้าที่บังเอิญเปิดค้างไว้ตอนกดส่งออก ไม่งั้นข้อมูลครั้งที่ของแถวหน้าอื่นจะหายไปจากไฟล์แบบเงียบๆ
   const exportVisitColumns = useMemo(
@@ -3321,6 +3325,7 @@ export default function ContractOverview() {
       const { exportContractsToExcel } = await import("../utils/contractExcelExport");
       await exportContractsToExcel({
         rows: sortedFiltered, // ✅ ใช้ลำดับเดียวกับที่เรียงอยู่บนจอ ไม่ใช่ลำดับดิบ
+        roundHeads: headsOf(exportVisitColumns, sortedFiltered),
         visitColumns: exportVisitColumns, // ⚠️ ของทั้งชุด ไม่ใช่ของหน้าที่เปิดอยู่ (ดู exportVisitColumns)
         meta: {
           fileName: `ภาพรวมงาน-${exportLabels.viewLabel}-${exportLabels.yearLabel}-${fileStamp()}.xlsx`,
@@ -4231,7 +4236,7 @@ export default function ContractOverview() {
         await EventService.AddEvent(payload);
         setAddVisitSaving(false);
         setAddVisitTarget(null);
-        Swal.fire({ title: `เพิ่มวันที่ต่อเนื่องให้ครั้งที่ ${extendRound} สำเร็จ ✅`, icon: "success", timer: 1200, showConfirmButton: false });
+        Swal.fire({ title: `เพิ่มวันที่ต่อเนื่องให้${roundNameOf(extendRound, c)} สำเร็จ ✅`, icon: "success", timer: 1200, showConfirmButton: false });
         await fetchData(true);
         return;
       }
@@ -4285,7 +4290,7 @@ export default function ContractOverview() {
 
       setAddVisitSaving(false);
       setAddVisitTarget(null);
-      Swal.fire({ title: `เพิ่มครั้งที่ ${nextIndex} สำเร็จ ✅`, icon: "success", timer: 1200, showConfirmButton: false });
+      Swal.fire({ title: `เพิ่ม${roundNameOf(nextIndex, c)} สำเร็จ ✅`, icon: "success", timer: 1200, showConfirmButton: false });
       await fetchData(true);
     } catch (err) {
       setAddVisitSaving(false);
@@ -4935,7 +4940,7 @@ export default function ContractOverview() {
   const handleDetachRound = useCallback(async (c, n) => {
     const result = await Swal.fire({
       icon: "warning",
-      title: `แยกครั้งที่ ${n} ออกจากสัญญา?`,
+      title: `แยก${roundNameOf(n, c)} ออกจากสัญญา?`,
       html: `
         <div style="text-align:left;font-size:${FS.base};">
           <b>${escapeHtml(c.company) || "-"} · ${escapeHtml(c.site) || "-"}</b><br/>
@@ -5439,8 +5444,9 @@ export default function ContractOverview() {
                               {(() => {
                                 const info = progressInfo(c, countUsedRounds);
                                 return c.isRealContract && info.total > 0 ? (
-                                  <FactRow label="เข้าแล้ว">
-                                    <Box component="span" sx={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}><Box component="span" sx={{ fontWeight: FW.semi }}>{info.done}/{info.total}</Box> ครั้ง{info.booked > 0 && <Box component="span" title="ลงงานไว้แล้วแต่ยังไม่ปิดงาน" sx={{ color: C.muted }}> · ลงงานไว้อีก {info.booked}</Box>}</Box>
+                                  // สัญญาหลายปี: เลขนี้นับเฉพาะปีที่กำลังเดิน — บอกปีไว้ในช่องด้วย ไม่งั้น "0/2" ดูขัดกับ 2 ครั้งที่เข้าไปแล้ว
+                                  <FactRow label={info.yearIdx ? `ปีที่ ${info.yearIdx}` : "เข้าแล้ว"}>
+                                    <Box component="span" sx={{ whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{info.yearIdx ? "เข้าแล้ว " : ""}<Box component="span" sx={{ fontWeight: FW.semi }}>{info.done}/{info.total}</Box> ครั้ง{info.booked > 0 && <Box component="span" title="ลงงานไว้แล้วแต่ยังไม่ปิดงาน" sx={{ color: C.muted }}> · ลงงานไว้อีก {info.booked}</Box>}</Box>
                                   </FactRow>
                                 ) : info.label && <FactRow label="เข้างาน">{info.label}</FactRow>;
                               })()}
@@ -5491,7 +5497,7 @@ export default function ContractOverview() {
                                   <Box sx={{ pt: 0.5 }}>
                                     {due && (
                                       <NoticeRow color={overdueInfo.color} title={dueTip} onClick={isAdminOrManager ? () => openAddVisitDialog(c) : undefined}>
-                                        ครั้งที่ {overdueInfo.nextRound} {overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : overdueInfo.shortLabel}
+                                        {overdueInfo.roundName} {overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : overdueInfo.shortLabel}
                                       </NoticeRow>
                                     )}
                                     {missing.map((t) => <NoticeRow key={t} color={C.amberDark} title="กดเพื่อแก้ไขข้อมูล" onClick={isAdminOrManager ? () => setRowEditorKey(c.key) : undefined}>{t}</NoticeRow>)}
@@ -5658,6 +5664,10 @@ export default function ContractOverview() {
                           const hiddenVisitCount = roundVisits.length - shownVisits.length;
                           return (
                             <TableCell key={n} data-col-key={`visit_${n}`} align="center" sx={{ width: colVar(`visit_${n}`), overflow: "hidden", ...(roundUrgent && n === nextOpenRound && !roundVisits.length && !pendingDraft ? { bgcolor: alpha(C.red, 0.05) } : {}) }}>
+                              {/* หน้านี้ปนสัญญาหลายปีกับปีเดียว (หัวคอลัมน์บอกปีไม่ได้) → บอกปีของครั้งนี้ในช่องเอง */}
+                              {roundHeads.get(n)?.exact === false && roundPartsOf(n, c).multi && c.isRealContract && (roundVisits.length > 0 || pendingDraft || n === nextOpenRound) && (
+                                <Typography sx={{ fontSize: FS.micro, color: C.muted, lineHeight: 1.5, whiteSpace: "nowrap" }}>{roundNameOf(n, c, " · ")}</Typography>
+                              )}
                               {roundVisits.length > 0 ? (
                                 <Stack spacing={0.25} alignItems="center">
                                   {shownVisits.map((visit) => (
@@ -5806,17 +5816,17 @@ export default function ContractOverview() {
                                 // ถ้าถึง/เลยกำหนดรอบถัดไปแล้วด้วย (overdueInfo) ให้พื้นหลังปุ่มทึบแดงเห็นชัดแม้เป็น
                                 // ภาพนิ่ง (ของเดิมแค่เปลี่ยนสีไอคอน ซึ่งเป็นสีแดงเดียวกับปุ่มปกติอยู่แล้ว มองไม่ออก
                                 // ว่าต่างกันตรงไหน) + จุดแจ้งเตือนมุมขวาบนกะพริบเบาๆ เสริมอีกชั้น
-                                <Tooltip title={overdueInfo ? `${overdueInfo.label} — กดเพื่อเพิ่มครั้งที่ ${n}` : `เพิ่มครั้งที่ ${n}`}><Box sx={{ display: "inline-block", textAlign: "center" }}>
+                                <Tooltip title={overdueInfo ? `${overdueInfo.label} — กดเพื่อลง${roundNameOf(n, c)}` : `ลง${roundNameOf(n, c)}`}><Box sx={{ display: "inline-block", textAlign: "center" }}>
                                   {/* 🔁 (22 ธ.ค. 2569 ผู้ใช้: "ใช้งานง่าย ดูง่าย") ไอคอนล้วน → ปุ่มมีคำบอก หน้าตาเดียวกับ "+ ลงครั้งที่ 1" */}
                                   <Box
                                     component="button" type="button" onClick={() => openAddVisitDialog(c)}
                                     sx={visitAddSx(overdueInfo?.color, roundUrgent)}
                                   >
-                                    + ลงครั้งที่ {n}
+                                    + ลงครั้งที่ {roundPartsOf(n, c).no}
                                   </Box>
                                   {roundUrgent && (
                                     <Typography sx={{ mt: 0.5, fontSize: FS.micro, fontWeight: FW.semi, color: C.redDark, lineHeight: 1.3 }}>
-                                      {overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : "ถึงรอบเดือนนี้"}
+                                      ควรเข้า {overdueInfo.dueMonthLabel}
                                     </Typography>
                                   )}
                                 </Box></Tooltip>
@@ -5932,10 +5942,10 @@ export default function ContractOverview() {
     if (targetVisits.length > 0) {
       const result = await Swal.fire({
         icon: "question",
-        title: `สลับครั้งที่ ${fromRound} ↔ ${to}?`,
+        title: `สลับ${roundNameOf(fromRound, c)} ↔ ${roundNameOf(to, c)}?`,
         html: `
           <div style="text-align:left;font-size:${FS.base};">
-            ครั้งที่ ${to} มีข้อมูลอยู่แล้ว — ระบบจะ<b>สลับที่กัน</b> ไม่ได้เขียนทับ<br/>
+            ${roundNameOf(to, c)} มีข้อมูลอยู่แล้ว — ระบบจะ<b>สลับที่กัน</b> ไม่ได้เขียนทับ<br/>
             ข้อมูลวันที่/สถานะ/ทีม/ประวัติงานของทั้งสองครั้งยังอยู่ครบทุกอย่าง
           </div>
         `,
@@ -5955,7 +5965,7 @@ export default function ContractOverview() {
       // แก้ทีเดียวกระทบหลายแถว/หลายคอลัมน์พร้อมกัน อัปเดตเฉพาะจุดแบบ optimistic ไม่ครอบคลุมพอ
       await fetchData(true);
       Swal.fire({
-        title: res?.swapped ? `สลับครั้งที่ ${fromRound} ↔ ${to} สำเร็จ ✅` : `ย้ายไปครั้งที่ ${to} สำเร็จ ✅`,
+        title: res?.swapped ? `สลับ${roundNameOf(fromRound, c)} ↔ ${roundNameOf(to, c)} สำเร็จ ✅` : `ย้ายไป${roundNameOf(to, c)} สำเร็จ ✅`,
         icon: "success", timer: 1400, showConfirmButton: false,
       });
     } catch (err) {
@@ -6307,7 +6317,7 @@ export default function ContractOverview() {
             "& > :not(:first-of-type)": { textAlign: "center" }, "& > :last-of-type": { textAlign: "right" } }}>
             {stat(worthM > 0 ? formatBaht(worthM) : "ยังไม่ระบุ", !c.isRealContract ? "มูลค่างาน" : worthM > 0 && vatM === true ? "มูลค่ารวม VAT" : worthM > 0 && vatM === false ? "มูลค่าก่อน VAT" : "มูลค่าสัญญา", worthM > 0 ? undefined : C.amberDark)}
             {c.isRealContract && pm.total > 0
-              ? stat(<>{pm.done}/{pm.total}<Box component="span" sx={{ ml: 0.5, fontSize: FS.sm, fontWeight: FW.regular, color: C.muted }}>ครั้ง</Box></>, "เข้างานแล้ว")
+              ? stat(<>{pm.done}/{pm.total}<Box component="span" sx={{ ml: 0.5, fontSize: FS.sm, fontWeight: FW.regular, color: C.muted }}>ครั้ง</Box></>, pm.yearIdx ? `เข้าแล้ว · ปีที่ ${pm.yearIdx}` : "เข้างานแล้ว")
               : stat(progressLabel, "สถานะงาน", progressColor)}
             {c.isRealContract && stat(progRest.length ? progRest.join(" · ") : "—", "สัญญาปี")}
           </Box>
@@ -6387,7 +6397,7 @@ export default function ContractOverview() {
             ) : <Box sx={{ minWidth: 0 }}>{responsibleDisplay(c.responsiblePerson)}</Box>
           ))}
         </Box>
-        {overdueInfo && todoRow("due", overdueInfo.color, `ครั้งที่ ${overdueInfo.nextRound} ${overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : overdueInfo.shortLabel}`, `ต้องเข้า ${overdueInfo.dueMonthLabel}`,
+        {overdueInfo && todoRow("due", overdueInfo.color, `${overdueInfo.roundName} ${overdueInfo.state === "overdue" ? `เลยกำหนด ${overdueInfo.monthsOverdue} เดือน` : overdueInfo.shortLabel}`, `ต้องเข้า ${overdueInfo.dueMonthLabel}`,
           isAdminOrManager && (
             <Button variant={overdueInfo.state === "due_soon" ? "outlined" : "contained"} color={overdueInfo.state === "due_soon" ? "primary" : "error"} disableElevation startIcon={<Add sx={{ fontSize: "17px !important" }} />} onClick={() => openAddVisitDialog(c)}
               sx={{ borderRadius: 2, textTransform: "none", fontSize: FS.sm, fontWeight: FW.bold, whiteSpace: "nowrap" }}>ลงงาน</Button>
@@ -6826,7 +6836,7 @@ export default function ContractOverview() {
     const groups = [
       { key: "g-visit", label: "งานเข้า", items: [
         isAdminOrManager && used < total && !expired
-          && a("addvisit", PlaylistAdd, `ลงวันเข้างานครั้งที่ ${used + 1}${sysTag}`, `เข้าแล้ว ${used}/${total} ครั้ง`, () => openAddVisitDialog(c), { color: C.blue }),
+          && a("addvisit", PlaylistAdd, `ลงวันเข้างาน ${roundNameOf(used + 1, c)}${sysTag}`, `เข้าแล้ว ${used}/${total} ครั้ง`, () => openAddVisitDialog(c), { color: C.blue }),
         a("plan", EventNote, `แผนเข้างานทั้งปี${sysTag}`, undefined, () => openPlan(c), { color: C.blue }),
       ] },
       { key: "g-doc", label: "เอกสาร", items: [
@@ -7838,7 +7848,7 @@ export default function ContractOverview() {
                           ด้วย (ทั้งหมด/สัญญา/เลยกำหนด) ยังคงใช้ "ครั้งที่ N" เหมือนเดิม เพราะมีหลายครั้งจริง */}
                       {visitColumns.map((n) => (
                         <ResizableTh key={n} width={colWidth(`visit_${n}`)} align="center" columnKey={`visit_${n}`} tableRef={tableRef} resizable={!useMobileTable} onResize={handleColResize(`visit_${n}`)}>
-                          {hideContractOnlyColumns ? "วันที่เข้างาน" : `ครั้งที่ ${n}`}
+                          {hideContractOnlyColumns ? "วันที่เข้างาน" : roundHeads.get(n)?.text || `ครั้งที่ ${n}`}
                         </ResizableTh>
                       ))}
                     </>

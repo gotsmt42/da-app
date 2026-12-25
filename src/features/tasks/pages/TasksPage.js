@@ -7,16 +7,21 @@
  * ✅ (15 ธ.ค. 2569 ผู้ใช้: "ทำหน้านี้ให้มันทำอะไรได้มากขึ้น และชัดเจน … ตรงรอคนอื่นให้บอกด้วยรอใคร")
  *    • กรองตามฝ่ายได้ (ปุ่มเม็ดใต้ตัวเลข) — เห็นเฉพาะเรื่องของฝ่ายที่สนใจ
  *    • รอคนอื่น: บอกชื่อคนที่ต้องตาม · กางดูใบที่ค้างทีละใบ · เปิดใบในหน้านี้เลย (ไม่ย้ายหน้า) · กด "เตือน" ส่งแจ้งเตือนถึงคนนั้น
+ * 🔁 (25 ธ.ค. 2569 ผู้ใช้: "แก้ไขให้ตรวจสอบง่าย ดูง่าย สีสัน icon ให้ดูสวยงาม")
+ *    • 3 กลุ่มมีไอคอน+สีประจำ (แดง รอคุณ · อำพัน ติดตาม · น้ำเงิน รอคนอื่น) ใช้ซ้ำทั้งการ์ดสรุปและหัวกลุ่ม — จับคู่กันได้ทันที
+ *    • แถวใช้ไอคอนสีประจำฝ่าย (สีเดียวกับปุ่มกรอง) แทนหัวฝ่ายที่คั่นทุก 1–2 แถว · ตัดคำอธิบายซ้ำที่หัวกลุ่ม
  * ⚠️ ตัวเลขชุดเดียวกับป้ายเมนูและปุ่มบนแถบบน (useTaskCenter) — อัปเดตเรียลไทม์ตามป้ายเมนู
  */
 import { C, FW, FS } from "@/shared/theme";
 import { lazy, Suspense, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import { PageShell, PageHeader, Kpi, KpiRow } from "@/shared/ui/PageKit";
+import { AssignmentLateRounded, VisibilityRounded, HourglassTopRounded, AppsRounded } from "@mui/icons-material";
+import { CAT_TONE } from "@/shared/ui/catTone";
+import { PageShell, PageHeader } from "@/shared/ui/PageKit";
 import { AppIcon } from "@/shared/ui/appIcons";
 import useTaskCenter from "../useTaskCenter";
-import { DeptList, FieldList, TaskEmpty, WaitList } from "../components/TaskCenterList";
+import { DeptList, FieldList, IconTile, TaskEmpty, WaitList } from "../components/TaskCenterList";
 import { TASK_DEPTS } from "../taskCenter";
 import { pillSx, pillCountSx } from "@/shared/ui/MobileListKit";
 import TaskService from "@/shared/services/TaskService";
@@ -31,17 +36,41 @@ const FULL_PAGE = { expense: "/expenses", purchase: "/purchase", ot: "/ot", leav
 
 const sumOf = (l) => l.reduce((t, i) => t + (Number(i.count) || 0), 0);
 
-function Section({ id, title, hint, count, children }) {
+/** 3 กลุ่ม — ไอคอน/สีเดียวกันทั้งการ์ดสรุปและหัวกลุ่ม */
+const GROUP = {
+  todo: { label: "รอคุณดำเนินการ", tone: C.red, icon: <AssignmentLateRounded /> },
+  watch: { label: "ติดตาม", tone: C.amber, icon: <VisibilityRounded /> },
+  wait: { label: "รอคนอื่น", tone: C.blue, icon: <HourglassTopRounded /> },
+};
+const DEPT_ICON = { service: "Tools", expense: "Claim", sales: "Quotation", money: "Wallet", supply: "Purchase", stock: "Stock", people: "People" };
+const CARD_SX = { bgcolor: C.white, border: { xs: 0, sm: `1px solid ${C.line}` }, borderRadius: { xs: "16px", sm: 3 } };
+
+function Section({ id, title, icon, tone, count, children }) {
   return (
-    <Box id={id} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: { xs: "16px", sm: 3 }, overflow: "hidden", scrollMarginTop: 80 }}>
-      <Stack direction="row" alignItems="baseline" gap={1} sx={{ px: 2, pt: 1.5, pb: 0.75, borderBottom: `1px solid ${C.fill}` }}>
-        <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink }}>{title}</Typography>
-        {count > 0 && <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.muted }}>{count}</Typography>}
-        <Box sx={{ flex: 1 }} />
-        {hint && <Typography noWrap sx={{ fontSize: FS.xs, color: C.faint, display: { xs: "none", sm: "block" } }}>{hint}</Typography>}
+    <Box id={id} sx={{ ...CARD_SX, overflow: "hidden", scrollMarginTop: 80 }}>
+      <Stack direction="row" alignItems="center" gap={1.25} sx={{ px: 2, py: 1.25, borderBottom: `1px solid ${C.line}` }}>
+        <IconTile tone={tone} size={30}>{icon}</IconTile>
+        <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.lg, fontWeight: FW.bold, color: C.ink }}>{title}</Typography>
+        {count > 0 && <Typography sx={{ fontSize: FS.sm, color: C.muted, fontVariantNumeric: "tabular-nums" }}>{count} รายการ</Typography>}
       </Stack>
-      <Box sx={{ pb: 0.75 }}>{children}</Box>
+      <Box sx={{ py: 0.5 }}>{children}</Box>
     </Box>
+  );
+}
+
+/** การ์ดสรุป: ไอคอน · ตัวเลข · ชื่อกลุ่ม — กดแล้วเลื่อนไปกลุ่มนั้น */
+function Summary({ group, value, sub, onClick }) {
+  const g = GROUP[group];
+  return (
+    <ButtonBase onClick={onClick} sx={{ ...CARD_SX, fontFamily: "inherit", textAlign: "left", minWidth: 0, px: { xs: 1.25, sm: 2 }, py: { xs: 1.25, sm: 1.5 }, gap: { xs: 0.75, sm: 1.5 },
+      flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "flex-start", sm: "center" }, justifyContent: "flex-start", transition: "border-color .15s", "&:hover": { borderColor: C.lineStrong } }}>
+      <IconTile tone={g.tone} size={44}>{g.icon}</IconTile>
+      <Box sx={{ minWidth: 0, width: { xs: "100%", sm: "auto" } }}>
+        <Typography sx={{ fontSize: FS.display, fontWeight: FW.bold, lineHeight: 1.2, color: value > 0 && group === "todo" ? C.red : C.ink, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
+        <Typography noWrap sx={{ fontSize: { xs: FS.sm, sm: FS.base }, fontWeight: FW.semi, color: C.text }}>{group === "todo" ? "รอคุณ" : g.label}</Typography>
+      </Box>
+      <Typography noWrap sx={{ display: { xs: "none", md: "block" }, ml: "auto", fontSize: FS.sm, color: C.muted }}>{sub}</Typography>
+    </ButtonBase>
   );
 }
 
@@ -58,8 +87,8 @@ export default function TasksPage() {
 
   // ฝ่ายที่มีเรื่องค้าง (รอคุณ + ติดตาม + รอคนอื่น) — ปุ่มกรองแสดงเฉพาะฝ่ายที่มีของ
   const depts = useMemo(() => TASK_DEPTS
-    .map((d) => ({ ...d, count: sumOf([...tc.todo, ...tc.watch, ...tc.wait].filter((i) => i.dept === d.key)) }))
-    .filter((d) => d.count > 0), [tc.todo, tc.watch, tc.wait]);
+    .map((d) => ({ ...d, count: sumOf([...tc.todo, ...tc.watch, ...tc.wait].filter((i) => i.dept === d.key)) + (d.key === "service" ? tc.fieldTotal : 0) }))
+    .filter((d) => d.count > 0), [tc.todo, tc.watch, tc.wait, tc.fieldTotal]);
   const cur = depts.some((d) => d.key === dept) ? dept : "all";
   const pick = (l) => (cur === "all" ? l : l.filter((i) => i.dept === cur));
   const todo = pick(tc.todo);
@@ -85,43 +114,46 @@ export default function TasksPage() {
 
   return (
     <PageShell>
-      <PageHeader icon={<AppIcon.Tasks />} title="สิ่งที่ต้องทำ" subtitle="รวมของค้างทุกฝ่าย — ของที่รอคุณ · ที่ควรติดตาม · ใบที่คุณส่งไปแล้วรอคนอื่น" />
+      <PageHeader icon={<AppIcon.Tasks />} title="สิ่งที่ต้องทำ" subtitle="รวมงานค้างของทุกฝ่ายไว้ที่เดียว" />
 
-      <KpiRow columns={3}>
-        <Kpi label="รอคุณดำเนินการ" value={loading ? "…" : tc.total} alert={tc.total > 0} sub={tc.fieldTotal ? `งานหน้างาน ${tc.fieldTotal}` : "ทุกฝ่าย"} onClick={() => scrollTo("tasks-todo")} />
-        <Kpi label="ติดตาม" value={loading ? "…" : tc.watchTotal} sub="ยังไม่ถึงกำหนดต้องทำ" onClick={() => scrollTo("tasks-watch")} />
-        <Kpi label="รอคนอื่น" value={loading ? "…" : tc.waitTotal} sub="ใบที่คุณส่งไปแล้ว" onClick={() => scrollTo("tasks-wait")} />
-      </KpiRow>
+      <Box sx={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: { xs: 1, sm: 1.5 }, mb: 1.5 }}>
+        <Summary group="todo" value={loading ? "…" : tc.total} sub="ต้องลงมือทำ" onClick={() => scrollTo(showField ? "tasks-field" : "tasks-todo")} />
+        <Summary group="watch" value={loading ? "…" : tc.watchTotal} sub="ควรดูล่วงหน้า" onClick={() => scrollTo("tasks-watch")} />
+        <Summary group="wait" value={loading ? "…" : tc.waitTotal} sub="ใบที่คุณส่งไปแล้ว" onClick={() => scrollTo("tasks-wait")} />
+      </Box>
 
       {depts.length > 1 && (
         <Box role="group" aria-label="กรองตามฝ่าย" sx={{ display: "flex", gap: 0.75, overflowX: "auto", mb: 1.5, mx: { xs: -1.75, sm: 0 }, px: { xs: 1.75, sm: 0 }, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
-          {[{ key: "all", label: "ทุกฝ่าย", count: sumOf([...tc.todo, ...tc.watch, ...tc.wait]) }, ...depts].map((d) => (
-            <ButtonBase key={d.key} aria-pressed={cur === d.key} onClick={() => setDept(d.key)} sx={pillSx(cur === d.key)}>
-              {d.label}<Box component="span" sx={pillCountSx(cur === d.key)}>{d.count}</Box>
+          {[{ key: "all", label: "ทุกฝ่าย", count: sumOf(depts) }, ...depts].map((d) => {
+            const Icon = AppIcon[DEPT_ICON[d.key]] || AppsRounded;
+            return (
+            <ButtonBase key={d.key} aria-pressed={cur === d.key} onClick={() => setDept(d.key)} sx={{ ...pillSx(cur === d.key), height: 36, "& svg": { fontSize: 18, color: CAT_TONE[d.key] || C.blue } }}>
+              <Icon />{d.label}<Box component="span" sx={pillCountSx(cur === d.key)}>{d.count}</Box>
             </ButtonBase>
-          ))}
+            );
+          })}
         </Box>
       )}
 
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "minmax(0, 1fr)", md: "minmax(0, 1.25fr) minmax(0, 1fr)" }, alignItems: "start" }}>
         <Stack gap={1.5} sx={{ minWidth: 0 }}>
           {showField && (
-            <Section id="tasks-field" title="งานหน้างานของฉัน" count={tc.fieldTotal} hint="กดงานเพื่อเปิดการ์ดงาน">
+            <Section id="tasks-field" title="งานหน้างานของฉัน" icon={<AppIcon.MyJobs />} tone={GROUP.todo.tone} count={tc.fieldTotal}>
               <FieldList field={tc.field} onGo={go} limit={8} />
             </Section>
           )}
-          <Section id="tasks-todo" title="รอคุณดำเนินการ" count={sumOf(todo)} hint="กดแถวเพื่อไปหน้าที่ทำเรื่องนั้น">
-            {todo.length ? <DeptList items={todo} tone="todo" onGo={go} />
+          <Section id="tasks-todo" title={GROUP.todo.label} icon={GROUP.todo.icon} tone={GROUP.todo.tone} count={sumOf(todo)}>
+            {todo.length ? <DeptList items={todo} tone="todo" onGo={go} showDept={cur === "all"} />
               : <TaskEmpty sub={loading ? "กำลังโหลด…" : "ไม่มีใบรอตรวจ/อนุมัติ หรือใบที่ถูกตีกลับ"} />}
           </Section>
         </Stack>
         <Stack gap={1.5} sx={{ minWidth: 0 }}>
-          <Section id="tasks-watch" title="ติดตาม" count={sumOf(watch)} hint="วางแผนล่วงหน้า">
-            {watch.length ? <DeptList items={watch} tone="watch" onGo={go} />
+          <Section id="tasks-watch" title={GROUP.watch.label} icon={GROUP.watch.icon} tone={GROUP.watch.tone} count={sumOf(watch)}>
+            {watch.length ? <DeptList items={watch} tone="watch" onGo={go} showDept={cur === "all"} />
               : <Typography sx={{ px: 2, py: 2, fontSize: FS.sm, color: C.muted }}>ไม่มีเรื่องที่ต้องติดตาม</Typography>}
           </Section>
-          <Section id="tasks-wait" title="รอคนอื่น" count={sumOf(wait)} hint="กดแถวเพื่อดูใบ · เตือนคนที่ต้องทำ">
-            {wait.length ? <WaitList items={wait} onGo={go} onOpen={(kind, id) => setPeek({ kind, id })} onNudge={nudge} nudged={nudged} />
+          <Section id="tasks-wait" title={GROUP.wait.label} icon={GROUP.wait.icon} tone={GROUP.wait.tone} count={sumOf(wait)}>
+            {wait.length ? <WaitList items={wait} showDept={cur === "all"} onGo={go} onOpen={(kind, id) => setPeek({ kind, id })} onNudge={nudge} nudged={nudged} />
               : <Typography sx={{ px: 2, py: 2, fontSize: FS.sm, color: C.muted }}>ไม่มีใบของคุณที่ค้างรอคนอื่น</Typography>}
           </Section>
         </Stack>

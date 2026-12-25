@@ -8,6 +8,7 @@ import { JOB_DOC_TYPES, roundDocs } from "@/shared/utils/jobDocTypes";
 // ✅ ป้ายแผนกชุดเดียวกับหน้าจอ — ไฟล์ที่ส่งออกต้องเรียกชื่อแผนกเหมือนที่คนกรอกเห็นบนจอเป๊ะๆ
 import { DEPARTMENT, DEPARTMENT_LABEL } from "@/shared/utils/roles";
 import { excelDate, XL_DATE } from "@/shared/utils/excelDate";
+import { roundNameOf, roundPartsOf } from "@/shared/utils/contractRounds";
 
 // ✅ รูปแบบตัวเลขของช่องจำนวนเงินทุกช่องในไฟล์ที่ส่งออก — เก็บเป็น "ตัวเลขจริง" ใน cell (บวก/ลบ/SUM ต่อ
 // ในไฟล์ได้ตามปกติ) แต่ให้ Excel แสดงผลพร้อมสัญลักษณ์ ฿ นำหน้าเสมอ ตรงกับที่แสดงบนหน้าจอ — เดิมเป็น
@@ -64,6 +65,7 @@ const thinBorder = {
  * สร้างและดาวน์โหลดไฟล์ Excel
  * @param {Array}  rows          แถวข้อมูลที่ผ่านตัวกรองแล้ว (โครงสร้างเดียวกับที่ตารางบนจอใช้)
  * @param {Array}  visitColumns  เลขครั้งที่ที่ต้องมีคอลัมน์ [1,2,3,...]
+ * @param {Map}    roundHeads    n → { text, exact } หัวคอลัมน์ชุดเดียวกับบนจอ (ดู roundHeadOf)
  * @param {Object} meta          { fileName, viewLabel, yearLabel, filterSummary, exportedBy }
  * @param {Function} contractStatusInfo  ฟังก์ชันเดียวกับที่หน้าจอใช้ (กันข้อมูลไม่ตรงกัน)
  * @param {Function} formatEventDateRange
@@ -86,6 +88,7 @@ const lifeGroupOf = (life) => {
 export async function exportContractsToExcel({
   rows,
   visitColumns,
+  roundHeads = new Map(),
   meta,
   contractStatusInfo,
   formatEventDateRange,
@@ -185,7 +188,7 @@ export async function exportContractsToExcel({
   // ⚠️ เปลี่ยนชื่อกลุ่มจาก "วันที่เข้างานแต่ละครั้ง" เป็น "รายละเอียดแต่ละครั้ง" ให้ตรงกับเนื้อหาจริง
   // ที่ไม่ได้มีแค่วันที่อีกต่อไป + ขยายความกว้าง 24 → 30 รองรับรายชื่อลูกทีมที่ยาวขึ้น
   const visitCols = visitColumns.map((n) => ({
-    key: `visit_${n}`, header: `ครั้งที่ ${n}`, width: 30, group: "รายละเอียดแต่ละครั้ง (วันที่ / ทีม / วางบิล / เอกสาร)", wrap: true,
+    key: `visit_${n}`, header: roundHeads.get(n)?.text || `ครั้งที่ ${n}`, width: 30, group: "รายละเอียดแต่ละครั้ง (วันที่ / ทีม / วางบิล / เอกสาร)", wrap: true,
   }));
   // ✅ ตัดคอลัมน์ "หัวหน้าทีมเข้างาน (ครั้งที่ 1)" ออกตามที่ผู้ใช้ขอ — ข้อมูลซ้ำซ้อนอยู่แล้ว เพราะหัวหน้า
   // ทีมของ "ทุกครั้ง" แสดงอยู่ในคอลัมน์ครั้งที่ 1..N ทีละครั้งอยู่แล้ว (บรรทัด 👷 ใต้วันที่) ซึ่งถูกต้อง
@@ -409,6 +412,8 @@ export async function exportContractsToExcel({
       // 🐛 BUG ที่แก้ (บรรทัดวางบิลซ้ำหลายรอบในครั้งเดียว): เดิมบรรทัดนี้อยู่ในลูปของแต่ละ document
       // ครั้งที่เข้างานหลายช่วงจึงมีบรรทัด [บิล] โผล่ซ้ำตามจำนวนช่วง ทั้งที่วางบิลใบเดียวต่อครั้ง —
       // และไม่ตรงกับหน้าจอที่แสดงป้ายเดียวต่อครั้ง ต้องคิดระดับ "ครั้ง" เหมือนกัน (roundBillingStatus)
+      // หัวคอลัมน์บอกปีไม่ได้ (ปนสัญญาหลายปีกับปีเดียว) → บอกในช่องว่าเป็นปีที่เท่าไร
+      if (visits.length > 0 && roundHeads.get(n)?.exact === false && c.isRealContract && roundPartsOf(n, c).multi) lines.unshift(roundNameOf(n, c, " · "));
       if (visits.length > 0) {
         const bst = roundBillingStatus(visits);
         if (bst.state !== "not_invoiced") {

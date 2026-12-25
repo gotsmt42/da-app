@@ -112,6 +112,31 @@ export const formatRoundLabel = (time, visitCount, ctx) => {
   return contractYearsOf(ctx) > 1 ? `${inYear}/${per} (ปีที่ ${yearIdx})` : `${inYear}/${per}`;
 };
 
+/**
+ * ✅ (25 ธ.ค. 2569 ผู้ใช้: "ลงไว้เข้าปีละ 2 ครั้ง ทำไมมีการแจ้งเตือนต้องเข้า 3-4 ครั้ง … ดูงง สัญญา 2 ปี")
+ *    ครั้งที่ 3 ของสัญญาปีละ 2 ครั้ง = ครั้งแรกของปีที่ 2 — เรียกแบบนับรวมทำให้ดูเหมือนเข้าเกินจำนวน
+ *    → สัญญาหลายปีบอก "ปีที่ N ครั้งที่ M" ทุกจุด · สัญญาปีเดียวบอก "ครั้งที่ N" เหมือนเดิม
+ *    (เลขที่บันทึกในระบบยังเป็นเลขรวม 1..N — ฟังก์ชันนี้ใช้แสดงผลเท่านั้น)
+ */
+export const roundPartsOf = (time, ctx) => {
+  const n = Number(time);
+  const per = perYearOf(ctx);
+  const multi = Boolean(ctx) && contractYearsOf(ctx) > 1 && per > 0 && Number.isInteger(n) && n >= 1;
+  return multi ? { multi, year: Math.ceil(n / per), no: ((n - 1) % per) + 1, per } : { multi: false, year: 1, no: time, per };
+};
+export const roundNameOf = (time, ctx, sep = " ") => {
+  const r = roundPartsOf(time, ctx);
+  return r.multi ? `ปีที่ ${r.year}${sep}ครั้งที่ ${r.no}` : `ครั้งที่ ${r.no}`;
+};
+/**
+ * หัวคอลัมน์ "ครั้งที่ N" ของตารางที่มีหลายสัญญา — ทุกแถวหมายถึงครั้งเดียวกัน = บอกปีที่หัวได้เลย
+ * ไม่ตรงกัน (ปนสัญญาปีเดียว/ปีละไม่เท่ากัน) = เลขรวม แล้วให้แต่ละช่องบอกปีของตัวเอง (exact = false)
+ */
+export const roundHeadOf = (n, contracts) => {
+  const names = new Set((contracts || []).map((c) => roundNameOf(n, c, " · ")));
+  return names.size === 1 ? { text: [...names][0], exact: true } : { text: `ครั้งที่ ${n}`, exact: names.size === 0 };
+};
+
 export const DEFAULT_INTERVAL_MONTHS = 3;
 
 /**

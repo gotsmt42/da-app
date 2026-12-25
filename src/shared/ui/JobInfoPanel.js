@@ -13,7 +13,8 @@ import { ExpandMoreRounded as ExpandMore } from "@mui/icons-material";
 const KEY = "tt-job-info-open";
 const LINE = C.fill;
 
-export default function JobInfoPanel({ children, title = "ข้อมูลงาน", sx }) {
+/** @param bare  ไม่มีหัวกดย่อ — แถวข้อมูลเห็นเสมอ (หน้าต่างรายละเอียดงาน มีที่พอและเป็นข้อมูลหลัก) */
+export default function JobInfoPanel({ children, title = "ข้อมูลงาน", bare = false, sx }) {
   const [open, setOpen] = useState(() => { try { return localStorage.getItem(KEY) !== "0"; } catch { return true; } });
   const toggle = (e) => {
     e?.stopPropagation?.();
@@ -30,15 +31,15 @@ export default function JobInfoPanel({ children, title = "ข้อมูลง�
       "& .tt-info-line:has(input:not([type=hidden]):not([type=radio])) > div:last-of-type": { width: "100%", pt: 0, ml: "0 !important" },
       ...sx,
     }}>
-      <ButtonBase onClick={toggle} aria-expanded={open}
+      {!bare && <ButtonBase onClick={toggle} aria-expanded={open}
         sx={{ width: "100%", justifyContent: "space-between", py: 0.9, fontFamily: "inherit", borderBottom: open ? `1px solid ${LINE}` : "none" }}>
         <Typography component="span" sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.text }}>{title}</Typography>
         <Stack direction="row" alignItems="center" spacing={0.25} sx={{ color: C.muted }}>
           <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{open ? "ย่อ" : "แสดง"}</Typography>
           <ExpandMore sx={{ fontSize: 20, transition: "transform .2s", transform: open ? "rotate(180deg)" : "none" }} />
         </Stack>
-      </ButtonBase>
-      <Collapse in={open}>{children}</Collapse>
+      </ButtonBase>}
+      <Collapse in={bare || open}>{children}</Collapse>
     </Box>
   );
 }

@@ -1,6 +1,6 @@
 import { C } from "@/shared/theme";
 import moment from "moment";
-import { countUsedRounds, DEFAULT_INTERVAL_MONTHS, totalRoundsOf, formatRoundLabel } from "./contractRounds";
+import { countUsedRounds, DEFAULT_INTERVAL_MONTHS, totalRoundsOf, formatRoundLabel, roundPartsOf, roundNameOf } from "./contractRounds";
 
 /**
  * contractOverdue.js — จัดกลุ่ม event ด้วย contractGroupId ให้เป็น "สัญญา" (1 แถว/สัญญา) และเช็คว่า
@@ -237,7 +237,16 @@ export const nextVisitOverdueInfo = (c) => {
     return !latest || d.isAfter(latest) ? d : latest;
   }, null);
   const intervalMonths = Number(c.intervalMonths) || DEFAULT_INTERVAL_MONTHS;
-  const dueDate = lastVisitDate.clone().add(intervalMonths, "months");
+  const usedSet = new Set((c.visits || []).map((v) => String(v.time)));
+  let nextRound = 1;
+  while (usedSet.has(String(nextRound))) nextRound += 1;
+  // 🐛 (25 ธ.ค. 2569 ผู้ใช้: "เข้าปีละ 2 ครั้ง ทำไมแจ้งเตือนต้องเข้า 3-4 ครั้ง") สัญญาหลายปี: ครั้งแรกของปีถัดไป
+  //    ครบกำหนดก่อนปีสัญญานั้นเริ่มไม่ได้ — เดิมเข้าครบทั้งปีเร็ว (เช่น เดือน 1 กับ 3) แล้วถูกเตือนกลางปีทั้งที่ปีนั้นครบแล้ว
+  //    ⚠️ ฝั่ง server (OverdueReminder.checkAndNotifyOverdueContracts) ใช้กติกาเดียวกัน
+  const part = roundPartsOf(nextRound, c);
+  const yearStart = part.multi && part.year > 1 && c.contractStart ? moment(c.contractStart).add(part.year - 1, "years") : null;
+  const byInterval = lastVisitDate.clone().add(intervalMonths, "months");
+  const dueDate = yearStart?.isValid() && yearStart.isAfter(byInterval) ? yearStart : byInterval;
 
   // ⚠️ เทียบจาก "ต้นเดือน" ของทั้งสองฝั่งเสมอ — ถ้าเทียบวันต่อวัน วันที่ในเดือนจะทำให้ผลลัพธ์เพี้ยน
   // (เช่น ครบกำหนด 28/09 วันนี้ 01/09 → diff แบบวันได้ 0 เดือน ทั้งที่ยังไม่ถึงกำหนด แต่แบบต้นเดือน
@@ -253,9 +262,6 @@ export const nextVisitOverdueInfo = (c) => {
    *   overdue   ⛔ เลยกำหนด N เดือน — เลยเดือนรอบมาแล้ว (แดงเข้ม กะพริบ)
    */
   const state = monthsUntilDue === 1 ? "due_soon" : monthsUntilDue === 0 ? "due_now" : "overdue";
-  const usedSet = new Set((c.visits || []).map((v) => String(v.time)));
-  let nextRound = 1;
-  while (usedSet.has(String(nextRound))) nextRound += 1;
   const roundLabel = `ครั้งที่ ${formatRoundLabel(nextRound, c.visitCount, c)}`;
   const TH_MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
   const dueMonthLabel = `${TH_MONTHS[dueDate.month()]} ${String(dueDate.year() + 543).slice(-2)}`;
@@ -272,6 +278,7 @@ export const nextVisitOverdueInfo = (c) => {
     label: META[state].label,
     shortLabel: META[state].shortLabel,
     roundLabel,
+    roundName: roundNameOf(nextRound, c), // "ปีที่ 2 ครั้งที่ 1" (หลายปี) · "ครั้งที่ 3" (ปีเดียว)
     nextRound,
     dueMonthLabel,
     monthsUntilDue,

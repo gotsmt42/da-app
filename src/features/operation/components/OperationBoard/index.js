@@ -283,6 +283,9 @@ const ACTION_META = {
   quotation_approved: { label: "ลูกค้าอนุมัติใบเสนอราคา",  icon: <CheckCircle sx={{ fontSize: 13 }} />,  color: C.green },
   quotation_rejected: { label: "ลูกค้าปฏิเสธใบเสนอราคา",   icon: <Cancel sx={{ fontSize: 13 }} />,       color: C.red },
   quotation_revising: { label: "ออกใบเสนอราคาฉบับแก้ไข",   icon: <Edit sx={{ fontSize: 13 }} />,         color: C.purple },
+  quotation_cancel_requested: { label: "ขอยกเลิกใบเสนอราคา", icon: <Cancel sx={{ fontSize: 13 }} />, color: C.orange },
+  quotation_cancelled: { label: "ยกเลิกใบเสนอราคา",        icon: <Cancel sx={{ fontSize: 13 }} />, color: C.muted },
+  quotation_restored: { label: "กู้คืนใบเสนอราคา",         icon: <History sx={{ fontSize: 13 }} />, color: C.blue },
   quotation_followup: { label: "บันทึกการติดตามลูกค้า",    icon: <History sx={{ fontSize: 13 }} />,      color: C.blue },
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "ทุกๆ ขั้นตอนให้มีบันทึกประวัติของผู้ดำเนินการด้วย")
   intake_created:       { label: "รับงานใหม่",          icon: <NoteAdd sx={{ fontSize: 13 }} />,       color: C.blue },
@@ -846,12 +849,13 @@ const FileRow = React.memo(
  */
 /** แถวมูลค่าในรายละเอียดงาน — ชื่อ + หน้าที่ (ซ้าย) · ยอด/ปุ่มแก้ (ขวา) · แก้ในแผ่น/กล่องลอย การ์ดไม่ยืด
  *  🔁 (5 ธ.ค. 2569 ผู้ใช้: "ปรับรูปแบบ การแสดง การจัดวางให้มันดูง่ายๆ") แถวสูงเท่ากัน · ยอดชิดขวาแนวเดียวกันทุกแถว */
-const ValueRow = ({ label, hint, divider = false, children }) => (
-  <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: 48, py: 0.5, borderTop: divider ? `1px solid ${LINE}` : 0 }}>
+const ValueRow = ({ label, hint, divider = false, flat = false, children }) => (
+  // flat = หน้าต่างรายละเอียด: ชื่อ + คำอธิบายบรรทัดเดียว แถวเตี้ยเท่าแถวข้อมูลคน
+  <Box sx={{ display: "flex", alignItems: "center", gap: 1, minHeight: flat ? 40 : 48, py: flat ? 0.25 : 0.5, borderTop: divider ? `1px solid ${LINE}` : 0 }}>
     {/* ชื่อช่องไม่ถูกบีบ (ยอดยาว เช่น "฿89,500 ก่อน VAT · จากมูลค่างานรวม" ตัดบรรทัดฝั่งยอดแทน) */}
-    <Box sx={{ flex: "0 0 auto", minWidth: 104, maxWidth: "50%" }}>
-      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.35, whiteSpace: "nowrap" }}>{label}</Typography>
-      {hint && <Typography sx={{ fontSize: FS.xs, color: C.faint, lineHeight: 1.35 }}>{hint}</Typography>}
+    <Box sx={{ flex: "0 0 auto", minWidth: 104, maxWidth: flat ? "62%" : "50%" }}>
+      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.35, whiteSpace: "nowrap" }}>{label}{flat && hint && <Box component="span" sx={{ ml: 0.75, fontSize: FS.xs, fontWeight: FW.regular, color: MUTED }}>{hint}</Box>}</Typography>
+      {!flat && hint && <Typography sx={{ fontSize: FS.xs, color: C.faint, lineHeight: 1.35 }}>{hint}</Typography>}
     </Box>
     <Box sx={{ flex: "1 1 0", minWidth: 0, display: "flex", justifyContent: "flex-end" }}>{children}</Box>
   </Box>
@@ -976,7 +980,7 @@ export const FileUploadSection = ({
         ? { text: "ช่างยังไม่ยืนยัน", fg: C.amberDark, bg: C.amberSoft, dot: C.amber }
         : { text: [hasFiles && `แนบแล้ว ${fileList.length} ไฟล์`, sysIssued && `ในระบบ ${sysIssued} ใบ`].filter(Boolean).join(" · "), fg: C.greenDark, bg: C.greenSoft, icon: true })
     : applicable === false && !required
-      ? { text: "ไม่มี", fg: MUTED, bg: C.fill, dot: FAINT }
+      ? { text: flat && notApplicable ? "ช่างแจ้งว่าไม่มี" : "ไม่มี", fg: MUTED, bg: C.fill, dot: FAINT }
       : required || applicable === true
         ? { text: "ยังไม่แนบ", fg: C.amberDark, bg: C.amberSoft, dot: C.amber }
         : { text: "รอช่างตอบ", fg: MUTED, bg: C.fill, dot: FAINT };
@@ -1022,7 +1026,7 @@ export const FileUploadSection = ({
               ? <CheckCircle sx={{ fontSize: roomy ? 15 : 13, color: pill.fg }} />
               : <Box component="span" sx={{ width: roomy ? 8 : 6, height: roomy ? 8 : 6, borderRadius: "50%", bgcolor: pill.dot, flexShrink: 0 }} />}
             <Typography noWrap sx={{ fontSize: roomy ? FS.base : FS.xs, fontWeight: FW.semi, color: pill.fg }}>{pill.text}</Typography>
-            {card && (
+            {card && !(flat && (hasFiles || sysIssued || notApplicable)) && (
               <Typography noWrap sx={{ fontSize: roomy ? FS.base : FS.xs, color: FAINT }}>
                 · {required ? (type === "report" ? "บังคับ" : "บังคับงาน PM") : "ถ้ามี"}
               </Typography>
@@ -1032,7 +1036,7 @@ export const FileUploadSection = ({
         {/* ✍️ (14 ธ.ค. 2569 ผู้ใช้: "ให้มีการกดลิงก์ไปออกเอกสารต่างๆได้จากตรงนี้ได้เลย" · "จัดให้มันดูง่าย สวยงาม ไม่รก")
             จอคอม: ปุ่ม "ออกเอกสาร ▾" / "ออกใบเสนอราคา" ข้างปุ่มแนบ — เฉพาะผู้มีสิทธิ์เอกสารขาย (ช่างไม่เห็น) · หน้า Event (embedded) ไม่แสดง */}
         {issueSlot && <IssueSalesDocLinks place="header" event={event} slot={type} currentUser={currentUser} height={roomy ? 40 : 32} />}
-        {card && canEdit && !uploading && !notApplicable && (
+        {card && canEdit && !uploading && (flat || !notApplicable) && (
           <>
             <input ref={inputRef} type="file" hidden multiple
               onChange={e => { if (e.target.files?.length) onUpload(e.target.files, eventId, type); }} />
@@ -1129,7 +1133,8 @@ export const FileUploadSection = ({
           <LinearProgress variant="determinate" value={progress} sx={{ borderRadius: 2 }} />
           <Typography variant="caption" color="text.secondary">{progress}%</Typography>
         </Box>
-      ) : notApplicable ? (
+      /* flat: บอกว่า "ช่างแจ้งว่าไม่มี" ที่บรรทัดสถานะ + ปุ่มแนบที่หัวแถวเหมือนเอกสารอื่น ไม่ต้องมีแถวเพิ่ม */
+      ) : notApplicable && flat ? null : notApplicable ? (
         <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}
           sx={flat ? { pl: { md: "44px" }, mt: 0.25 } : { px: 1.25, py: 0.75, borderRadius: 2, bgcolor: SURFACE }}>
           <Typography sx={{ fontSize: FS.sm, color: INK_2, display: "inline-flex", alignItems: "center", gap: 0.6 }}>
@@ -1796,7 +1801,7 @@ const EventRowCard = ({
                 {/* ✅ ย่อช่วงวันที่ให้กระชับ (ดู formatEventDateRange) — ถ้าอยู่ปีเดียวกัน/เดือนเดียวกัน
                     ไม่ต้องพิมพ์เดือนปีซ้ำสองรอบ กันตัดขึ้นบรรทัดใหม่แบบขาดกลางวันที่บนจอแคบด้วย —
                     กดแก้ไขวันที่ได้ตรงนี้เลย (เทียบ pattern เดียวกับป้ายสถานะด้านซ้าย) */}
-                <Tooltip title={canEdit ? "แก้ไขวันที่เข้างาน" : ""}>
+                {!o && <Tooltip title={canEdit ? "แก้ไขวันที่เข้างาน" : ""}>
                   <Box
                     onClick={openDateEdit}
                     sx={{
@@ -1814,7 +1819,7 @@ const EventRowCard = ({
                     </Typography>
                     {canEdit && <Edit sx={{ fontSize: 12, color: "text.disabled" }} />}
                   </Box>
-                </Tooltip>
+                </Tooltip>}
               </Stack>
 
               <Popover
@@ -1865,19 +1870,29 @@ const EventRowCard = ({
               </Typography>}
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "โครงการก็ใส่คำว่าโครงการก่อน · เลข Job หาที่จัดวางให้ดูดีกว่านี้")
                   โครงการ/ครั้งที่ และเลข Job ย้ายเข้าแถวข้อมูลในกล่องด้านล่าง (มีป้ายกำกับ) · ชิปเหลือเฉพาะสถานะ (ด่วน/ครบกำหนด/รับทราบ) */}
-              <JobFlowChips event={event} showAck hideJobNo={o} />
+              {/* 🧹 (25 ธ.ค. 2569 ผู้ใช้: "ดูไม่เป็นระเบียบ") หน้าต่างรายละเอียด: "รับทราบแล้ว" อยู่ในแถบขั้นตอนด้านบนแล้ว — ขึ้นที่นี่เฉพาะตอนถูกปฏิเสธ */}
+              <JobFlowChips event={event} showAck={!o || Boolean(event.ackDeclined?.userId)} hideJobNo={o} />
               {/* ✅ (11 ต.ค. 2569 ผู้ใช้: "ข้อมูลงานควรอยู่ตรง header เลย จัดวางให้ดีๆ ไม่กินพื้นที่")
                   ผู้รับผิดชอบ · หัวหน้าทีมเข้างาน (+ลูกทีม) · ผู้ติดต่อ อยู่ในหัวการ์ด เห็นโดยไม่ต้องกาง
                   (เดิมอยู่ในส่วนกางใต้หัวข้อ "ข้อมูลงาน") · มอบหมายได้ตรงนี้เลย */}
               {/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ส่วนหัวการ์ด จัดรูปแบบให้ดูง่ายกว่านี้") ข้อมูลคน/มูลค่า/ผู้ติดต่อ อยู่ในกล่องเดียว
                   พื้นเทาอ่อน มีเส้นคั่นทุกแถว — อ่านไล่ลงเป็นตาราง ไม่ลอยปนกับชื่องาน */}
-              <JobInfoPanel title={o ? "ทีมงานและมูลค่า" : undefined} sx={{ mt: 1.25, ...(o ? { bgcolor: "transparent", border: 0, px: 0, py: 0, borderRadius: 0, borderTop: `1px solid ${LINE}` } : {}) }}>
+              <JobInfoPanel bare={o} sx={{ mt: 1.25, ...(o ? { bgcolor: "transparent", border: 0, px: 0, py: 0, borderRadius: 0, borderTop: `1px solid ${LINE}` } : {}) }}>
                 <Box sx={{ display: "grid", rowGap: 0, columnGap: 3, ...(o ? { gridTemplateColumns: "minmax(0,1fr)" } : {}) }}>
                   {!o && <InfoLine label="โครงการ">{companySite(event.company, event.site)}</InfoLine>}
                   {/* ✅ (17 ธ.ค. 2569) หน้าต่างรายละเอียด: สถานที่ + วันที่ไว้ด้านบนกล่อง · รายละเอียดอื่นที่ลงในตารางอยู่แถบ "รายละเอียดงาน" */}
                   {/* 🧹 (17 ธ.ค. 2569 ผู้ใช้: "ข้อมูลซ้ำซ้อน") ชื่อหน้างานอยู่หัวแผ่น · วันที่อยู่ป้ายบนสุด (กดแก้ได้) → แสดงเฉพาะที่อยู่/เวลาที่ยังไม่เห็นที่อื่น */}
                   {o && (event.city || event.province) && <InfoLine label="ที่อยู่">{[event.city, event.province].filter(Boolean).join(" · ")}</InfoLine>}
 
+                  {/* 🔁 (25 ธ.ค. 2569) วันที่เป็นแถวข้อมูลเหมือนแถวอื่น — เดิมเป็นป้ายข้างสถานะ ตกบรรทัดแล้วดูกระจัดกระจาย */}
+                  {o && (
+                    <InfoLine label="วันเข้างาน" center>
+                      <Box component={canEdit ? "button" : "span"} type={canEdit ? "button" : undefined} onClick={canEdit ? openDateEdit : undefined} title={canEdit ? "แก้ไขวันที่เข้างาน" : undefined}
+                        sx={{ display: "inline-flex", alignItems: "center", gap: 0.75, minHeight: 28, p: 0, border: 0, bgcolor: "transparent", font: "inherit", color: "inherit", textAlign: "left", cursor: canEdit ? "pointer" : "default", "&:hover svg": { color: ACCENT } }}>
+                        {formatEventDateRange(event)}{canEdit && <Edit sx={{ fontSize: 14, color: FAINT }} />}
+                      </Box>
+                    </InfoLine>
+                  )}
                   <InfoLine label="ผู้รับผิดชอบ" center>
                     <AssignableResponsible responsible={event.responsiblePerson} avatars={avatarMap} size={20} onAssign={canAssign ? setAssignAnchor : undefined} />
                   </InfoLine>
@@ -1921,11 +1936,12 @@ const EventRowCard = ({
                     return (
                       // 🔁 (18 พ.ย. 2569 ผู้ใช้: "มูลค่าตรงนี้ด้วย · จัดวางให้ดูง่าย สวยงาม") กล่องขาวเดียว · แถวละช่อง: ชื่อ + หน้าที่ (ซ้าย) · ยอด + ดินสอ (ขวา)
                       //    แก้ยอด = ช่องกรอกลงบรรทัดใหม่เต็มความกว้าง (ไม่บีบชื่อ) · ตัดหมายเหตุยาวท้ายกล่อง เหลือคำอธิบายสั้นใต้ชื่อแต่ละช่อง
-                      <Box className="tt-value-box" sx={{ mt: 1, mb: 0.5, px: 1.5, borderRadius: "12px", border: `1px solid ${LINE}`, bgcolor: C.white }}>
-                        <ValueRow label="มูลค่างานรวม" hint={event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน"}>
+                      // 🔁 (25 ธ.ค. 2569 ผู้ใช้: "แก้ตรงนี้ให้ดูง่ายขึ้น ดูไม่เป็นระเบียบ") หน้าต่างรายละเอียด: ไม่ซ้อนกล่องในกล่อง 3 ชั้น — แถวเรียงต่อกันคั่นด้วยเส้น
+                      <Box className="tt-value-box" sx={o ? { borderTop: `1px solid ${LINE}`, pt: 0.5, mt: 0.5 } : { mt: 1, mb: 0.5, px: 1.5, borderRadius: "12px", border: `1px solid ${LINE}`, bgcolor: C.white }}>
+                        <ValueRow flat={o} label="มูลค่างานรวม" hint={event.contractGroupId ? "ทั้งสัญญา" : "ทั้งงาน"}>
                           <JobValueEdit event={event} canEdit={can(currentUser, "editContracts") || responsible} />
                         </ValueRow>
-                        <ValueRow label="มูลค่าครั้งนี้" hint="ใช้สรุปงาน · วางบิล" divider>
+                        <ValueRow flat={o} label="มูลค่าครั้งนี้" hint="ใช้สรุปงาน · วางบิล" divider>
                           <WorkValueField compact value={event.workValue} vatIncluded={event.workValueVatIncluded} event={event} source={event.workValueSource}
                             label="มูลค่าครั้งนี้" disabled={!canVisit} onSave={(v, meta) => onStatusUpdate?.(event._id, { workValue: v, ...meta })} />
                         </ValueRow>
@@ -1933,13 +1949,13 @@ const EventRowCard = ({
                           const ws = workersOfRows([event]);
                           const filled = ws.filter((n) => personValueOf([event], n)).length;
                           return (
-                            <Box sx={{ borderTop: `1px solid ${LINE}`, pt: 1, pb: 0.75 }}>
+                            <Box sx={{ borderTop: `1px solid ${LINE}`, pt: o ? 1.25 : 1, pb: o ? 0 : 0.75 }}>
                               <Stack direction="row" alignItems="baseline" gap={1}>
-                                <Typography sx={{ flex: 1, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>ผลงานรายคน</Typography>
-                                <Typography sx={{ fontSize: FS.xs, fontWeight: FW.medium, color: C.faint }}>ลงแล้ว {filled}/{ws.length} คน</Typography>
+                                <Typography title="ช่างแต่ละคนลงเอง · ไม่รวมกัน" sx={{ flex: 1, ...(o ? { fontSize: FS.sm, fontWeight: FW.semi, color: MUTED } : { fontSize: FS.base, fontWeight: FW.semi, color: INK }) }}>ผลงานรายคน</Typography>
+                                <Typography sx={{ fontSize: FS.xs, fontWeight: FW.medium, color: o ? MUTED : C.faint }}>ลงแล้ว {filled}/{ws.length} คน</Typography>
                               </Stack>
-                              <Typography sx={{ fontSize: FS.xs, color: C.faint, lineHeight: 1.35 }}>ช่างแต่ละคนลงเอง · ไม่รวมกัน</Typography>
-                              <Box sx={{ mt: 0.5, px: 1.25, borderRadius: "10px", bgcolor: C.surface }}>
+                              {!o && <Typography sx={{ fontSize: FS.xs, color: C.faint, lineHeight: 1.35 }}>ช่างแต่ละคนลงเอง · ไม่รวมกัน</Typography>}
+                              <Box sx={o ? {} : { mt: 0.5, px: 1.25, borderRadius: "10px", bgcolor: C.surface }}>
                                 <WorkerValuesPanel variant="inline" event={event} me={currentUser} canManage={isAdminOrManager}
                                   disabled={!isAdminOrManager && event.status === "ดำเนินการเสร็จสิ้น"} onPatched={onPatched} />
                               </Box>

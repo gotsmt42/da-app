@@ -27,6 +27,9 @@ export const ACTIVITY_LOG_META = {
   quotation_rejected: { label: "ลูกค้าปฏิเสธใบเสนอราคา",  emoji: "❌", color: C.red },
   quotation_revising: { label: "ออกใบเสนอราคาฉบับแก้ไข",  emoji: "✏️", color: C.purple },
   intake_linked:      { label: "อิงงานรับเข้า",            emoji: "🔗", color: C.cyan },
+  quotation_cancel_requested: { label: "ขอยกเลิกใบเสนอราคา", emoji: "⏳", color: C.orange },
+  quotation_cancelled: { label: "ยกเลิกใบเสนอราคา",       emoji: "🚫", color: C.muted },
+  quotation_restored: { label: "กู้คืนใบเสนอราคา",        emoji: "↩️", color: C.blue },
   quotation_followup: { label: "บันทึกการติดตามลูกค้า",   emoji: "📞", color: C.blue },
 
   // ✅ เพิ่มสำหรับหน้า /event (EditEvent.js) — เดิมหน้านี้ไม่เคยบันทึกประวัติอะไรเลยแม้จะเป็นจุดที่

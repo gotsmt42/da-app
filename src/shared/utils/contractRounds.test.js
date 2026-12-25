@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { countUsedRounds, formatRoundLabel, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf } from "./contractRounds";
+import { countUsedRounds, formatRoundLabel, visitsPerYear, INTERVAL_MONTHS_PRESETS, totalRoundsOf, roundNameOf, roundHeadOf } from "./contractRounds";
 
 /**
  * เทสต์ชุดนี้มาแทน App.test.js เดิมที่ติดมากับ Create React App (มันหาข้อความ "learn react link"
@@ -109,5 +109,19 @@ describe("totalRoundsOf — จำนวนครั้งทั้งหมด�
     expect(totalRoundsOf({ intervalMonths: 5, visitCount: 3 })).toBe(3);
     expect(totalRoundsOf({ visitCount: 7 })).toBe(7);
     expect(totalRoundsOf({})).toBe(0);
+  });
+});
+
+describe("roundNameOf / roundHeadOf — ชื่อครั้งบนจอ", () => {
+  const one = { intervalMonths: 3, contractYears: 1 };
+  const two = { intervalMonths: 6, contractYears: 2 };
+  it("หลายปีบอกปี · ปีเดียวบอกแค่ครั้ง", () => {
+    expect([1, 2, 3, 4].map((n) => roundNameOf(n, two))).toEqual(["ปีที่ 1 ครั้งที่ 1", "ปีที่ 1 ครั้งที่ 2", "ปีที่ 2 ครั้งที่ 1", "ปีที่ 2 ครั้งที่ 2"]);
+    expect(roundNameOf(3, one)).toBe("ครั้งที่ 3");
+  });
+  it("หัวคอลัมน์: ทุกแถวตรงกัน = บอกปี · ปนกัน = เลขรวม", () => {
+    expect(roundHeadOf(3, [two, two])).toEqual({ text: "ปีที่ 2 · ครั้งที่ 1", exact: true });
+    expect(roundHeadOf(3, [one, two])).toEqual({ text: "ครั้งที่ 3", exact: false });
+    expect(roundHeadOf(1, [])).toEqual({ text: "ครั้งที่ 1", exact: true });
   });
 });

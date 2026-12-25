@@ -27,6 +27,7 @@ const ICON = {
   ระบบ: Category,
   เอกสาร: Description,
   วันที่: CalendarMonth,
+  วันเข้างาน: CalendarMonth,
   ผู้ส่ง: Send,
   ครั้งที่: Numbers,
   เวลา: AccessTime,
