@@ -228,8 +228,8 @@ export function AutoTextBar({ manual, onReset, sources = "ข้อ 1–3" }) {
         </Typography>
         <Typography sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.5 }}>
           {manual
-            ? `ถ้าแก้${sources}อีก ข้อความนี้จะไม่เปลี่ยนตาม — กดปุ่มด้านขวาเพื่อกลับไปใช้ข้อความอัตโนมัติ`
-            : `เปลี่ยนตาม${sources}ให้เองทันที · พิมพ์แก้ถ้อยคำได้ (หลังแก้ ระบบจะไม่เขียนทับ)`}
+            ? `ถ้าแก้ ${sources} อีก ข้อความนี้จะไม่เปลี่ยนตาม`
+            : `เปลี่ยนตาม ${sources} ให้เองทันที · พิมพ์แก้เองได้ ระบบจะไม่เขียนทับ`}
         </Typography>
       </Box>
       {manual && (

@@ -86,7 +86,7 @@ export const suggestFirstMonth = (c, { prev = null, today = new Date() } = {}) =
       const d = monthDiff(startMonth, v.month);
       return d >= -3 && d <= months + 3;
     });
-    if (fits) return { month: startMonth, source: "start", note: "ตามเดือนเริ่มสัญญา (เข้าช้า/เร็วกว่าแผน จะแสดงว่าคลาดจากแผน)" };
+    if (fits) return { month: startMonth, source: "start", note: "ตามเดือนเริ่มสัญญา" };
   }
   if (timed.length) {
     const first = timed[0];
@@ -256,6 +256,34 @@ export const planYearSpanLabel = (months) => {
   const a = Math.min(...ys);
   const b = Math.max(...ys);
   return a === b ? `${a}` : `${a}-${String(b).slice(-2)}`;
+};
+
+/**
+ * ช่วงเดือนจริงของปีสัญญาที่ N — "ก.พ. 70 – ม.ค. 71" (ไม่มีวันเริ่มสัญญา = "")
+ * ✅ (25 ธ.ค. 2569) ป้าย "2570-71" ของสัญญาเริ่ม ก.พ. ดูเหมือนแผนข้ามปี ทั้งที่ทุกครั้งอยู่ในปี 2570 → บอกช่วงเดือนตรงๆ
+ */
+export const contractYearRange = (c, yearIdx = 1) => {
+  const a = c?.contractStart ? moment(c.contractStart) : null;
+  if (!a?.isValid()) return "";
+  const from = a.clone().add(yearIdx - 1, "years");
+  const to = a.clone().add(yearIdx, "years").subtract(1, "day");
+  return `${thaiMonthLabel(monthKeyOf(from))} – ${thaiMonthLabel(monthKeyOf(to))}`;
+};
+
+/**
+ * ลำดับเดือนของแผน — reversed = ครั้งหลังอยู่ก่อนครั้งก่อนหน้า (บันทึก/ส่งลูกค้าไม่ได้) · same = เดือนเดียวกัน (เตือน)
+ * @returns {{ reversed: Set<number>, same: Set<number> }} เลขครั้ง (time)
+ */
+export const planOrderOf = (rounds) => {
+  const reversed = new Set();
+  const same = new Set();
+  const list = (rounds || []).filter((r) => !r.projected);
+  for (let i = 1; i < list.length; i += 1) {
+    const d = monthDiff(list[i - 1].month, list[i].month);
+    if (d < 0) reversed.add(list[i].time);
+    else if (d === 0) same.add(list[i].time);
+  }
+  return { reversed, same };
 };
 
 /** เดือนที่แก้เองรายครั้งสำหรับบันทึก — "" = ใช้ค่าคำนวณ · ตัด "" ท้ายทิ้ง */
