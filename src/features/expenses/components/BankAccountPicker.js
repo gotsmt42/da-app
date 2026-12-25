@@ -199,10 +199,9 @@ export default function BankAccountPicker({
                     </Typography>
                     {a.isDefault && <Chip size="small" label="บัญชีหลัก" sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(accent, 0.12), color: accent }} />}
                   </Stack>
-                  <Typography variant="caption" sx={{ color: bank.color, fontWeight: FW.bold, display: "block", lineHeight: 1.35 }} noWrap>
-                    {bank.name}
+                  <Typography noWrap sx={{ fontSize: FS.sm, lineHeight: 1.45, color: TEXT_SUB }}>
+                    <Box component="span" sx={{ color: bank.color, fontWeight: FW.semi }}>{bank.name}</Box> · {a.accountName}
                   </Typography>
-                  <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", lineHeight: 1.35 }} noWrap>ชื่อบัญชี {a.accountName}</Typography>
                 </Box>
                 {busyId === a._id ? <CircularProgress size={16} /> : (
                   <Stack direction="row" spacing={0.25} sx={{ flexShrink: 0 }}>

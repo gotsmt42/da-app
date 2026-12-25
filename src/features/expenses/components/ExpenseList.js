@@ -9,16 +9,15 @@ import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
-  Box, Stack, Typography, Chip, TextField, InputAdornment, Button, Table, TableHead, TableRow,
+  Box, Stack, Typography, TextField, InputAdornment, Button, Table, TableHead, TableRow,
   TableCell, TableBody, useMediaQuery, Skeleton, Alert, IconButton, Pagination, Avatar, Tooltip,
-  ToggleButtonGroup, ToggleButton, Drawer,
+  ToggleButtonGroup, ToggleButton, Drawer, Badge, Chip,
 } from "@mui/material";
-import { SearchRounded as Search, AddRounded as Add, WarningAmberRounded as WarningAmber, ChevronRightRounded as ChevronRight, InboxRounded as Inbox, CloseRounded as Close, AppsRounded as Apps } from "@mui/icons-material";
+import { SearchRounded as Search, AddRounded as Add, WarningAmberRounded as WarningAmber, InboxRounded as Inbox, CloseRounded as Close, AppsRounded as Apps, TuneRounded } from "@mui/icons-material";
 
 import { thaiDate } from "@/shared/utils/thaiDate";
 import usePermissions from "@/shared/hooks/usePermissions";
 import ExpenseService, { errorText } from "../services/ExpenseService";
-import KindBadge from "./KindBadge";
 import StatusBadge, { STATUS_ICON } from "./StatusBadge";
 import { FilterContext } from "@/shared/ui/filterContext";
 import SelectField from "@/shared/ui/SelectField";
@@ -27,14 +26,14 @@ import useCloseOnPick from "@/shared/hooks/useCloseOnPick";
 import ViewTiles from "@/shared/ui/ViewTiles";
 import ExpenseBulkPrint from "./ExpenseBulkPrint";
 import ExportPdfButton from "@/shared/ui/ExportPdfButton";
-import ResponsibleSummary from "@/shared/ui/ResponsibleSummary";
-import { MobileSearch, MobileStatusPills, MobileFilterRow, MobileFilterPill } from "@/shared/ui/MobileListKit";
+import { MobileSearch, MobileStatusPills, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
+import { Panel, TABLE_HEAD_SX } from "@/shared/ui/PageKit";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import { hasValidAvatar } from "@/shared/utils/user";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import {
   KIND_META, statusMeta, STATUS_FILTERS, CLAIM_TYPE_FILTERS, baht, differenceMeta, isOverdueClear, slipKind, TEXT_SUB, TEXT_MAIN, BORDER_MAIN, personFullName, installmentText, money,
-  jobsShortText,
+  jobsShortText, shortSubject,
 } from "../expenseMeta";
 
 const PERIODS = [
@@ -75,14 +74,14 @@ const periodRange = (p) => {
  *   แอดมินช่าง: รอตรวจสอบ · ผู้จัดการแผนกช่าง: ครบทุกขั้น · กรรมการผู้จัดการ: รออนุมัติเบิกจ่าย
  */
 const INBOX_GROUPS = [
-  { key: "review", cap: "reviewExpense", title: "รอตรวจสอบ", hint: "ขั้นที่ 2 จาก 3 — ตรวจรายการและหลักฐาน แล้วส่งต่อให้ผู้จัดการแผนกช่างอนุมัติ", match: (e) => e.status === "pending" },
-  { key: "approve", cap: "approveExpense", title: "รออนุมัติ", hint: "ขั้นที่ 2 จาก 3 — แอดมินตรวจสอบแล้ว รอผู้จัดการแผนกช่างอนุมัติ", match: (e) => e.status === "reviewed" },
-  { key: "pay", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · Advance", hint: "ขั้นที่ 3 จาก 3 — อนุมัติแล้ว รออนุมัติเบิกจ่ายและบันทึกการจ่ายเงิน", match: (e) => e.kind === "advance" && e.status === "approved" },
-  { key: "settle", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · ส่วนต่างใบเคลม", hint: "ขั้นที่ 3 จาก 3 — จ่ายส่วนต่างเพิ่ม / ยืนยันรับเงินคืน", match: (e) => slipKind(e) === "claim" && e.status === "approved" },
+  { key: "review", cap: "reviewExpense", title: "รอตรวจสอบ", match: (e) => e.status === "pending" },
+  { key: "approve", cap: "approveExpense", title: "รออนุมัติ", match: (e) => e.status === "reviewed" },
+  { key: "pay", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · Advance", match: (e) => e.kind === "advance" && e.status === "approved" },
+  { key: "settle", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · ส่วนต่างใบเคลม", match: (e) => slipKind(e) === "claim" && e.status === "approved" },
   // ⚠️ คนละงานกับข้างบน — ใบสำรองจ่ายคือพนักงานควักเงินตัวเองรออยู่ ไม่ใช่การปิดส่วนต่างของเงินที่จ่ายไปแล้ว
-  { key: "reimburse", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · คืนค่าสำรองจ่าย", hint: "ขั้นที่ 3 จาก 3 — อนุมัติแล้ว รอโอนคืนให้ผู้เบิก", match: (e) => slipKind(e) === "reimburse" && e.status === "approved" },
+  { key: "reimburse", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · คืนค่าสำรองจ่าย", match: (e) => slipKind(e) === "reimburse" && e.status === "approved" },
   // ✅ เงินออกไปหาคนนอก (ผู้รับเหมา) — แยกกลุ่มให้ผู้อนุมัติเบิกจ่ายเห็นชัดว่าเป็นค่าจ้าง ไม่ใช่เงินพนักงาน
-  { key: "contractor", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · ใบเบิกค่าจ้าง", hint: "ขั้นที่ 3 จาก 3 — อนุมัติแล้ว รอโอนยอดสุทธิให้ผู้รับเหมา", match: (e) => slipKind(e) === "contractor" && e.status === "approved" },
+  { key: "contractor", cap: "disburseExpense", title: "รออนุมัติเบิกจ่าย · ใบเบิกค่าจ้าง", match: (e) => slipKind(e) === "contractor" && e.status === "approved" },
   { key: "overdue", cap: "viewAllExpenses", title: "Advance เลยกำหนดเคลียร์", hint: "จ่ายเงินไปแล้วแต่ยังไม่ส่งใบเคลม", match: (e) => isOverdueClear(e) },
 ];
 
@@ -93,195 +92,162 @@ const INBOX_GROUPS = [
 const refLabel = (e) => {
   // ⚠️ ใบสำรองจ่ายมีป้ายชนิดใบบอกอยู่แล้ว — ไม่ต้องพูดซ้ำในบรรทัดรอง (ผู้ใช้แจ้งว่ารกตา)
   if (slipKind(e) === "reimburse") return "";
-  if (slipKind(e) === "contractor") return [e.contractor?.name, installmentText(e.installment)].filter(Boolean).join(" · ");
+  if (slipKind(e) === "contractor") return installmentText(e.installment);
   if (e.kind === "claim" && e.advance?.docNo) return `อ้าง ${e.advance.docNo}`;
   return "";
 };
 
-/**
- * สถานะแบบ "จุดสี + ข้อความ" — ✅ ผู้ใช้แจ้ง "สีสันรกตาเกินไป ทำให้มองง่าย ใช้ง่าย"
- * เดิมเป็นชิปพื้นสีทุกแถว บวกแถบซ้ายสี + ป้ายทึบ + เลขที่สี + ยอดส่วนต่างสี = 4–5 สีต่อการ์ดเดียว
- * ตอนนี้แต่ละแถวเหลือสีแค่ 2 จุดเล็ก (ป้ายชนิดใบแบบอ่อน + จุดสถานะ) ที่เหลือเป็นขาว-ดำ-เทา
- */
-const StatusText = ({ e }) => (
-  <Stack direction="row" spacing={0.75} alignItems="center" sx={{ minWidth: 0, flexWrap: "wrap", rowGap: 0.5 }}>
-    <StatusBadge status={e.status} kind={slipKind(e)} />
-    {isOverdueClear(e) && (
-      <Box component="span" sx={{
-        display: "inline-flex", alignItems: "center", gap: 0.4, height: 22, px: 0.8, borderRadius: 1.5,
-        bgcolor: C.red, color: C.white, fontSize: FS.micro, fontWeight: FW.bold,
-      }}>
-        <WarningAmber sx={{ fontSize: 14 }} />เลยกำหนด
-      </Box>
-    )}
-  </Stack>
-);
-
-/**
- * ผู้เบิก — ✅ ผู้ใช้: "เน้นดูชื่อผู้เบิก" — รูป/อักษรย่อสีประจำคน (ชุดเดียวกับหน้าภาพรวมงาน) + ชื่อตัวหนา + ตำแหน่ง
- */
-const Requester = ({ e, avatars, size = 34 }) => {
-  const name = personFullName(e.requester) || "-";
-  return (
-    <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
-      {/* 🔁 (7 ธ.ค. 2569 "ให้เอารูป user มาแสดงจริง") ไม่มีรูปในชุดที่หน้าส่งมา → หาเองจากรายชื่อกลาง (UserAvatar) */}
-      <UserAvatar name={name} userId={e.requester?.userId} src={avatars?.get(String(e.requester?.userId || "")) || undefined} size={size} />
-      <Box sx={{ minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.35 }}>{name}</Typography>
-        {e.requester?.position && (
-          <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.3 }}>{e.requester.position}</Typography>
-        )}
-      </Box>
-    </Stack>
-  );
+/** สถานะ — ป้ายเดียวต่อใบ · Advance ที่เลยกำหนดเคลียร์ขึ้น "เลยกำหนด n วัน" แทนสถานะเดิม (เดิมซ้อนสองป้าย) */
+const StatusText = ({ e }) => {
+  const late = isOverdueClear(e) ? Math.max(1, Math.floor((Date.now() - new Date(e.dueClearAt).getTime()) / 86_400_000)) : 0;
+  return <StatusBadge status={e.status} kind={slipKind(e)} overdue={late ? `เลยกำหนด ${late} วัน` : ""} />;
 };
 
 /** บรรทัดเล็กใต้ยอด — บอกเฉพาะเมื่อมีข้อมูลที่ยอดรวมไม่ได้บอก (ส่วนต่างใบเคลม / ยอดสุทธิผู้รับเหมา) */
 const amountNote = (e) => {
   const kind = slipKind(e);
-  if (kind === "contractor") return money(e.difference) !== money(e.total) ? `สุทธิ ${baht(e.difference)}` : "";
+  if (kind === "contractor") return money(e.difference) !== money(e.total) ? `ค่าจ้าง ${baht(e.total)}` : "";
   if (kind !== "claim") return "";
   const d = differenceMeta(e.difference, kind);
   return d.amount ? `${d.short} ${baht(d.amount)}` : "";
 };
 
+/** ยอดหลักของใบ — ใบค่าจ้าง = ยอดที่จ่ายจริง (สุทธิ) · ใบอื่น = ยอดรวมในใบ */
 const AmountCell = ({ e }) => (
   <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-    <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{baht(e.total)}</Typography>
-    {amountNote(e) && <Typography variant="caption" sx={{ color: TEXT_SUB, fontWeight: FW.medium, whiteSpace: "nowrap" }}>{amountNote(e)}</Typography>}
+    <Typography sx={{ fontWeight: FW.semi, fontSize: FS.md, color: e.status === "cancelled" ? C.faint : C.ink, lineHeight: 1.4, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+      {baht(slipKind(e) === "contractor" ? money(e.difference ?? e.total) : e.total)}
+    </Typography>
+    {amountNote(e) && <Typography sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.4, whiteSpace: "nowrap" }}>{amountNote(e)}</Typography>}
   </Box>
 );
 
 /**
- * การ์ดใบค่าจ้างผู้รับเหมา (มือถือ)
- * ✅ (24 ต.ค. 2569 ผู้ใช้: "หน้าแรกให้ดูข้อมูลง่ายๆ สวยงาม") — ผู้รับเหมา (ผู้รับเงิน) เด่นสุด · ยอดจ่ายสุทธิ · งาน/งวด ·
- *    สรุปวันทำงาน (วัน · แรง) · สถานะ — ข้อความเรื่องยาวๆ ไม่ต้องอ่านก็รู้ว่าใบนี้คืออะไร
+ * คนของใบ — ✅ ผู้ใช้: "เน้นดูชื่อผู้เบิก" รูปจริง + ชื่อ
+ * ใบค่าจ้าง = ผู้รับเหมา (ผู้รับเงิน) เด่นสุด · คนจัดทำเป็นบรรทัดรอง
  */
-const ContractorCard = ({ e, onOpen }) => {
-  const c = e.contractor || {};
-  const name = c.name || "ผู้รับเหมา";
-  const days = (e.items || []).filter((it) => it.workDate);
+const whoOf = (e) => (slipKind(e) === "contractor"
+  ? { name: e.contractor?.name || "-", contractor: true, sub: `จัดทำโดย ${personFullName(e.requester) || e.requester?.name || "-"}` }
+  : { name: personFullName(e.requester) || "-", sub: "" });
+const WhoAvatar = ({ e, avatars, size = 32 }) => {
+  const w = whoOf(e);
+  return w.contractor
+    ? <Avatar sx={{ width: size, height: size, fontSize: FS.md, fontWeight: FW.semi, bgcolor: personColor(w.name), flexShrink: 0 }}>{personInitial(w.name)}</Avatar>
+    : <UserAvatar name={w.name} userId={e.requester?.userId} src={avatars?.get(String(e.requester?.userId || "")) || undefined} size={size} />;
+};
+
+/** บรรทัดรองใต้เรื่อง — ใบที่อ้าง/งวด · งาน (เฉพาะเมื่อเรื่องไม่ได้บอกอยู่แล้ว) · จำนวนรายการ */
+const detailLine = (e) => {
+  const site = String(e.job?.site || "").trim();
+  const known = site && String(e.subject || "").includes(site);
+  return [refLabel(e), known ? "" : jobsShortText(e), workLine(e)].filter(Boolean).join(" · ");
+};
+/** ใบค่าจ้าง: "3 วัน · 9 แรง" (วันทำงาน = วันที่ไม่ซ้ำ กลางวัน + กลางคืนวันเดียวกัน = 1 วัน) · ใบอื่น: จำนวนรายการ */
+const workLine = (e) => {
+  const days = slipKind(e) === "contractor" ? (e.items || []).filter((it) => it.workDate) : [];
+  if (!days.length) return `${e.items?.length || 0} รายการ`;
   const manDays = days.reduce((n, it) => n + (Number(it.people) || 0), 0);
-  const net = money(e.difference ?? e.total);
-  const meta = [
-    // วันทำงาน = วันที่ไม่ซ้ำ (กลางวัน + กลางคืนของวันเดียวกัน = 1 วัน)
-    days.length ? `${new Set(days.map((it) => String(it.workDate).slice(0, 10))).size} วัน${days.some((it) => it.shift === "night") ? ` (เข้างานกลางคืน ${days.filter((it) => it.shift === "night").length})` : ""}${manDays ? ` · ${manDays} แรง` : ""}` : `${e.items?.length || 0} รายการ`,
-    installmentText(e.installment),
-  ].filter(Boolean).join(" · ");
+  const nights = days.filter((it) => it.shift === "night").length;
+  return `${new Set(days.map((it) => String(it.workDate).slice(0, 10))).size} วัน${nights ? ` (กลางคืน ${nights})` : ""}${manDays ? ` · ${manDays} แรง` : ""}`;
+};
+
+/**
+ * คำบอกชนิดใบ — เฉพาะรายการที่มีหลายชนิดปนกัน (หน้าใบเคลม "ทั้งหมด" · กล่องรออนุมัติ)
+ * 🔁 (25 ธ.ค. 2569) เดิมป้าย ADVANCE/CLAIM/ค่าจ้าง ซ้ำทุกแถวในหน้าที่มีชนิดเดียว
+ */
+const kindWord = (e, mixed) => {
+  const k = slipKind(e);
+  if (mixed === "claim") return k === "reimburse" ? "สำรองจ่าย" : "";
+  return mixed ? KIND_META[k]?.short || "" : "";
+};
+
+const KindWord = ({ e, word }) => (word ? <Box component="span" sx={{ fontWeight: FW.semi, color: KIND_META[slipKind(e)]?.dark }}>{word} · </Box> : null);
+
+/** วันที่บนการ์ดมือถือ — ปีนี้ไม่ต้องบอกปี (เลขที่ใบมีปีอยู่แล้ว · ไม่ถูกตัดท้าย) */
+const phoneDate = (d) => (d && new Date(d).getFullYear() === new Date().getFullYear() ? thaiDate(d).replace(/\s*\d{4}$/, "") : thaiDate(d));
+
+/**
+ * การ์ดมือถือ — โครงเดียวทุกชนิดใบ
+ * 🔁 (25 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือจัดวางให้มันดูโอเค ใช้ง่ายกว่านี้") 3 บรรทัดชิดแนวเดียวกัน:
+ *    ชื่อ │ ยอด → เรื่อง → เลขที่ · วันที่ │ สถานะ (ตัดจำนวนรายการ/ใบที่อ้างออก — เปิดใบแล้วเห็นครบ)
+ */
+const MobileCard = ({ e, onOpen, avatars, mixed }) => {
+  const w = whoOf(e);
+  const word = kindWord(e, mixed);
+  const inst = slipKind(e) === "contractor" ? refLabel(e) : "";
   return (
-    <Box onClick={() => onOpen(e._id)} role="button" sx={{
-      p: 1.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer",
-      boxShadow: "none", "&:active": { bgcolor: C.surface },
-    }}>
-      <Stack direction="row" spacing={1.25} alignItems="center">
-        <Avatar sx={{ width: 38, height: 38, fontSize: FS.lg, fontWeight: FW.semi, bgcolor: personColor(name), flexShrink: 0 }}>{personInitial(name)}</Avatar>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink }}>{name}</Typography>
-          <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB }}>{c.isCompany ? "นิติบุคคล" : "บุคคลธรรมดา"} · {e.docNo}</Typography>
-        </Box>
-        <StatusText e={e} />
-      </Stack>
-      {jobsShortText(e) && (
-        <Typography sx={{ mt: 1, fontSize: FS.base, fontWeight: FW.regular, color: C.sub, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
-          {jobsShortText(e)}
-        </Typography>
-      )}
-      <Stack direction="row" alignItems="flex-end" sx={{ mt: 1, pt: 1, borderTop: `1px solid ${BORDER_MAIN}` }}>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: C.sub }}>{meta}</Typography>
-          <Typography noWrap sx={{ fontSize: FS.micro, color: TEXT_SUB }}>{thaiDate(e.docDate)}{e.requester?.name ? ` · จัดทำโดย ${personFullName(e.requester) || e.requester.name}` : ""}</Typography>
-        </Box>
-        <Box sx={{ textAlign: "right", flexShrink: 0 }}>
-          <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, lineHeight: 1.2 }}>จ่ายสุทธิ</Typography>
-          <Typography sx={{ fontWeight: FW.semi, fontSize: FS.lg, color: C.ink, lineHeight: 1.25, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{baht(net)}</Typography>
-          {money(e.total) !== net && <Typography sx={{ fontSize: FS.micro, color: TEXT_SUB, whiteSpace: "nowrap" }}>ค่าจ้าง {baht(e.total)}</Typography>}
-        </Box>
-      </Stack>
-    </Box>
+    <Stack direction="row" spacing={1.25} onClick={() => onOpen(e._id)} role="button" tabIndex={0} onKeyDown={(ev) => { if (ev.key === "Enter") onOpen(e._id); }}
+      sx={{ ...SOFT_CARD_XS, px: 1.5, py: 1.5, cursor: "pointer", "&:active": { bgcolor: C.surface } }}>
+      <WhoAvatar e={e} avatars={avatars} size={38} />
+      <Box sx={{ flex: 1, minWidth: 0 }}>
+        <Stack direction="row" alignItems="flex-start" spacing={1}>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.md, color: C.ink, lineHeight: 1.4 }}>{w.name}</Typography>
+            <Typography sx={{ fontSize: FS.base, color: C.text, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{shortSubject(e)}</Typography>
+          </Box>
+          <AmountCell e={e} />
+        </Stack>
+        <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.5, minHeight: 22 }}>
+          <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.xs, color: TEXT_SUB }}><KindWord e={e} word={word} />{[e.docNo, phoneDate(e.docDate), inst].filter(Boolean).join(" · ")}</Typography>
+          <Box sx={{ flexShrink: 0 }}><StatusText e={e} /></Box>
+        </Stack>
+      </Box>
+    </Stack>
   );
 };
 
-const MobileCard = ({ e, onOpen, avatars }) => (slipKind(e) === "contractor" ? <ContractorCard e={e} onOpen={onOpen} /> : (
-  <Box onClick={() => onOpen(e._id)} role="button" sx={{
-    p: 1.5, bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, cursor: "pointer",
-    boxShadow: "none", "&:active": { bgcolor: C.surface },
-  }}>
-    <Stack direction="row" spacing={1} alignItems="center">
-      <Box sx={{ flex: 1, minWidth: 0 }}><Requester e={e} avatars={avatars} size={32} /></Box>
-      <AmountCell e={e} />
-    </Stack>
-    <Typography sx={{
-      mt: 1, fontWeight: FW.regular, fontSize: FS.base, color: C.text, lineHeight: 1.45,
-      display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden",
-    }}>
-      {e.subject}
-    </Typography>
-    <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 0.25 }} noWrap>
-      {[e.docNo, thaiDate(e.docDate), refLabel(e)].filter(Boolean).join(" · ")}
-    </Typography>
-    <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 1, pt: 1, borderTop: `1px solid ${BORDER_MAIN}` }}>
-      <KindBadge kind={slipKind(e)} variant="soft" />
-      <Box sx={{ flex: 1 }} />
-      <StatusText e={e} />
-    </Stack>
-  </Box>
-));
-
-const DesktopTable = ({ rows, onOpen, avatars }) => (
-  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: 3, overflowX: "auto", boxShadow: "none" }}>
-    <Table size="small" sx={{ minWidth: 820, "& th": { fontWeight: FW.semi, color: TEXT_SUB, fontSize: FS.sm, bgcolor: C.surface, whiteSpace: "nowrap" } }}>
+/** ตารางจอคอม — ความกว้างคอลัมน์คงที่ จึงไม่ล้นจอ (เดิมเปิดเมนูข้างแล้วช่องสถานะหลุดออกนอกจอ) */
+const colsOf = (mixed) => ["21%", mixed ? "17%" : "14%", "auto", "14%", "18.5%"]; // มีคำบอกชนิดใบหน้าวันที่ = ช่องเลขที่กว้างขึ้น
+const DesktopTable = ({ rows, onOpen, avatars, mixed, who = "ผู้เบิก", amount = "ยอดเงิน" }) => (
+  <Panel>
+    <Table size="small" sx={{ tableLayout: "fixed", ...TABLE_HEAD_SX, "& th": { ...TABLE_HEAD_SX["& th"], fontSize: FS.sm, fontWeight: FW.semi, py: 1.1 } }}>
+      <colgroup>{colsOf(mixed).map((w, i) => <col key={i} style={{ width: w }} />)}</colgroup>
       <TableHead>
         <TableRow>
-          <TableCell>ผู้เบิก</TableCell>
+          <TableCell>{who}</TableCell>
           <TableCell>เลขที่ / วันที่</TableCell>
-          <TableCell>เรื่อง · งาน</TableCell>
-          <TableCell align="right">ยอด</TableCell>
-          <TableCell>สถานะ</TableCell>
-          <TableCell width={36} />
+          <TableCell>เรื่อง</TableCell>
+          <TableCell align="right">{amount}</TableCell>
+          <TableCell sx={{ pl: "20px !important" }}>สถานะ</TableCell>
         </TableRow>
       </TableHead>
       <TableBody>
-        {rows.map((e) => (
-          <TableRow key={e._id} hover onClick={() => onOpen(e._id)} sx={{ cursor: "pointer", "& td": { py: 1.2, borderColor: BORDER_MAIN }, "&:last-child td": { borderBottom: 0 } }}>
-            <TableCell sx={{ maxWidth: 240 }}>
-              {/* ใบค่าจ้างผู้รับเหมา: ผู้รับเงิน = ผู้รับเหมา (เด่น) · ผู้จัดทำเป็นบรรทัดรอง */}
-              {slipKind(e) === "contractor" ? (
-                <Stack direction="row" spacing={1} alignItems="center" sx={{ minWidth: 0 }}>
-                  <Avatar sx={{ width: 34, height: 34, fontSize: FS.md, fontWeight: FW.semi, bgcolor: personColor(e.contractor?.name || "-"), flexShrink: 0 }}>{personInitial(e.contractor?.name || "-")}</Avatar>
+        {rows.map((e) => {
+          const w = whoOf(e);
+          const word = kindWord(e, mixed);
+          return (
+            <TableRow key={e._id} hover onClick={() => onOpen(e._id)} sx={{ cursor: "pointer", "& td": { py: 1.25, borderColor: C.fill }, "&:last-child td": { borderBottom: 0 } }}>
+              <TableCell>
+                <Stack direction="row" spacing={1.1} alignItems="center" sx={{ minWidth: 0 }}>
+                  <WhoAvatar e={e} avatars={avatars} />
                   <Box sx={{ minWidth: 0 }}>
-                    <Typography noWrap sx={{ fontWeight: FW.semi, fontSize: FS.base, color: C.ink }}>{e.contractor?.name || "-"}</Typography>
-                    <Typography noWrap variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>จัดทำโดย {personFullName(e.requester) || e.requester?.name || "-"}</Typography>
+                    <Typography noWrap title={w.name} sx={{ fontWeight: FW.medium, fontSize: FS.md, color: C.ink, lineHeight: 1.4 }}>{w.name}</Typography>
+                    {w.sub && <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.4 }}>{w.sub}</Typography>}
                   </Box>
                 </Stack>
-              ) : <Requester e={e} avatars={avatars} />}
-            </TableCell>
-            <TableCell sx={{ whiteSpace: "nowrap" }}>
-              <Stack direction="row" spacing={0.75} alignItems="center">
-                <KindBadge kind={slipKind(e)} variant="soft" />
-                <Typography sx={{ fontWeight: FW.semi, fontSize: FS.base, color: C.text }}>{e.docNo}</Typography>
-              </Stack>
-              <Typography variant="caption" sx={{ color: TEXT_SUB }}>{thaiDate(e.docDate)}</Typography>
-            </TableCell>
-            <TableCell sx={{ maxWidth: 380 }}>
-              <Typography sx={{ fontWeight: FW.regular, fontSize: FS.base, color: C.text }} noWrap>{e.subject}</Typography>
-              <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }} noWrap>
-                {[refLabel(e), jobsShortText(e), `${e.items?.length || 0} รายการ`].filter(Boolean).join(" · ")}
-              </Typography>
-            </TableCell>
-            <TableCell align="right"><AmountCell e={e} /></TableCell>
-            <TableCell><StatusText e={e} /></TableCell>
-            <TableCell><ChevronRight sx={{ color: C.lineStrong }} /></TableCell>
-          </TableRow>
-        ))}
+              </TableCell>
+              <TableCell>
+                <Typography noWrap sx={{ fontSize: FS.base, color: C.text, lineHeight: 1.45, fontVariantNumeric: "tabular-nums" }}>{e.docNo}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.45 }}><KindWord e={e} word={word} />{thaiDate(e.docDate)}</Typography>
+              </TableCell>
+              <TableCell>
+                <Typography title={e.subject} sx={{ fontSize: FS.base, color: C.ink, lineHeight: 1.45, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{shortSubject(e)}</Typography>
+                <Typography noWrap sx={{ fontSize: FS.xs, color: TEXT_SUB, lineHeight: 1.45 }}>{detailLine(e)}</Typography>
+              </TableCell>
+              <TableCell align="right"><AmountCell e={e} /></TableCell>
+              <TableCell sx={{ pl: "20px !important" }}><StatusText e={e} /></TableCell>
+            </TableRow>
+          );
+        })}
       </TableBody>
     </Table>
-  </Box>
+  </Panel>
 );
 
 export default function ExpenseList({
   mode, status: statusProp, claimType = "all", onClaimTypeChange, onStatusChange, onOpen, onCreate, reloadKey,
   // ✅ มือถือ: ปุ่มเปิดตัวกรองอยู่บนหัวเพจ (ExpensesPage) — แผงค้นหา/ตัวกรองเปิดเป็นแผ่นล่าง (bottom sheet)
-  mobileFiltersOpen = false, onMobileFiltersClose, onActiveFiltersChange, onMobileFiltersOpen,
+  mobileFiltersOpen = false, onMobileFiltersClose, onActiveFiltersChange, onMobileFiltersOpen, stat = null,
 }) {
   const isDesktop = useMediaQuery("(min-width:900px)");
   const { can } = usePermissions();
@@ -359,13 +325,6 @@ export default function ExpenseList({
       .map((e) => ({ responsiblePerson: personFullName(e.requester), userId: String(e.requester?.userId || ""), total: e.status === "cancelled" ? 0 : Number(e.total) || 0 }));
   }, [rows, q]);
   const selectedName = person === "all" ? "all" : (personRows.find((r) => r.userId === person)?.responsiblePerson || "all");
-  const pickPerson = (name) => setPerson(name === "all" ? "all" : (personRows.find((r) => r.responsiblePerson === name)?.userId || "all"));
-  const avatarPeople = useMemo(() => {
-    const seen = new Map();
-    rows.forEach((e) => { const id = String(e.requester?.userId || ""); if (avatars.get(id)) seen.set(personFullName(e.requester), avatars.get(id)); });
-    return [...seen].map(([fname, imageUrl]) => ({ fname, imageUrl }));
-  }, [rows, avatars]);
-
   const counts = useMemo(() => {
     const c = { all: base.length, overdue: 0 };
     base.forEach((e) => { c[e.status] = (c[e.status] || 0) + 1; if (isOverdueClear(e)) c.overdue += 1; });
@@ -415,6 +374,15 @@ export default function ExpenseList({
   useEffect(() => { onActiveFiltersChange?.(activeFilterCount); }, [activeFilterCount]); // eslint-disable-line react-hooks/exhaustive-deps
   // ✅ มือถือ: เลือกสถานะ/ผู้เบิก/ช่วงเวลา/ชนิดใบแล้วปิดแผ่นทันที (ช่องค้นหาไม่ปิด — ยังพิมพ์อยู่)
   useCloseOnPick(mobileFiltersOpen, () => onMobileFiltersClose?.(), { status, person, period, claimType });
+
+  /** มือถือ: ตัวกรองที่เลือกอยู่ (แตะ = เอาออก) — ไม่ได้กรองอะไร = ไม่มีแถวนี้ */
+  const chosen = [
+    kind === "claim" && claimType !== "all" && { key: "type", label: CLAIM_TYPE_FILTERS.find((x) => x.value === claimType)?.label, clear: () => onClaimTypeChange?.("all") },
+    person !== "all" && { key: "person", label: selectedName === "all" ? "ผู้เบิก" : selectedName, clear: () => setPerson("all") },
+    period !== "all" && { key: "period", label: PERIODS.find((x) => x.value === period)?.label, clear: () => setPeriod("all") },
+  ].filter(Boolean);
+  const livePdf = visible.filter((e) => e.status !== "cancelled").length;
+  const pdfButton = <ExportPdfButton onClick={() => setBulkOpen(true)} label="PDF" count={livePdf} disabled={loading || !livePdf} compact={false} />;
 
   const filterBar = (
     <FilterContext.Provider value={isDesktop ? "bar" : "block"}>
@@ -473,25 +441,10 @@ export default function ExpenseList({
             {PERIODS.map((x) => <option key={x.value} value={x.value}>{x.label}</option>)}
           </SelectField>
         )}
+        {isDesktop && kind && pdfButton}
       </Stack>
     </Stack>
     </FilterContext.Provider>
-  );
-
-  const peoplePanel = showPeople && isDesktop && (
-    <ResponsibleSummary
-      rows={personRows}
-      unit="ใบ"
-      value={selectedName}
-      onChange={pickPerson}
-      employees={avatarPeople}
-      isMobile={!isDesktop}
-      title="ใบเบิกตามผู้เบิก"
-      collapsible storageKey="tt-expense-people-folded"
-      hint="กดที่ชื่อเพื่อดูเฉพาะใบของคนนั้น · กดซ้ำเพื่อดูทุกคน · ยอดเงิน = ยอดรวมในใบ (ไม่รวมใบที่ยกเลิก)"
-      amountOf={(r) => r.total}
-      formatAmount={baht}
-    />
   );
 
   // สถานะ: ทั้งหมด + สถานะที่มีใบ (ตัวที่เลือกอยู่แสดงเสมอแม้เป็น 0)
@@ -515,9 +468,11 @@ export default function ExpenseList({
       : s === "overdue" ? { value: "overdue", label: "เลยกำหนด", count: counts.overdue || 0, alert: true }
         : { value: s, label: String(statusMeta(s, kind).label).split(" · ")[0], count: counts[s] || 0, alert: s === "rejected" }));
 
+  // มีหลายชนิดใบปนกันในรายการเดียวไหม — ถ้าไม่มี ไม่ต้องบอกชนิดซ้ำทุกแถว
+  const mixed = mode === "inbox" ? "all" : kind === "claim" && claimType === "all" ? "claim" : "";
   const renderRows = (list) => (isDesktop
-    ? <DesktopTable rows={list} onOpen={onOpen} avatars={avatars} />
-    : <Stack spacing={1}>{list.map((e) => <MobileCard key={e._id} e={e} onOpen={onOpen} avatars={avatars} />)}</Stack>);
+    ? <DesktopTable rows={list} onOpen={onOpen} avatars={avatars} mixed={mixed} {...(kind === "contractor" ? { who: "ผู้รับเหมา", amount: "จ่ายสุทธิ" } : {})} />
+    : <Stack spacing={1}>{list.map((e) => <MobileCard key={e._id} e={e} onOpen={onOpen} avatars={avatars} mixed={mixed} />)}</Stack>);
 
   const empty = (text, action) => (
     <Stack alignItems="center" spacing={1.25} sx={{ py: 6, px: 2, bgcolor: C.white, border: `1px dashed ${BORDER_MAIN}`, borderRadius: 2.5, textAlign: "center" }}>
@@ -528,26 +483,27 @@ export default function ExpenseList({
   );
 
   return (
-    <Box ref={topRef} sx={{ pt: 2, scrollMarginTop: 72 }}>
+    <Box ref={topRef} sx={{ scrollMarginTop: 72 }}>
       {isDesktop ? filterBar : (
         <>
           {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือด้วยให้ดูง่ายใช้งานง่าย และให้เอาช่องค้นหามาไว้หน้าแรก")
               แบบเดียวกับหน้าอื่นทั้งแอป: ช่องค้นหา → เม็ดสถานะ (เลื่อนซ้าย-ขวา) → เม็ดตัวกรอง (ชนิดใบ · ผู้เบิก · ช่วงเวลา)
               — เดิมต้องกดปุ่มตัวกรองบนหัวเพจก่อนถึงจะค้นหาได้ */}
-          <MobileSearch value={q} onChange={setQ} placeholder={mode === "inbox" ? "ค้นหาเลขที่ เรื่อง ผู้เบิก" : "ค้นหาเลขที่ เรื่อง ผู้เบิก งาน"} />
-          {mobileStatusItems && <MobileStatusPills value={status} onChange={setStatus} items={mobileStatusItems} />}
-          {(mode !== "inbox" || kind === "claim") && (
-            <MobileFilterRow count={(person !== "all" ? 1 : 0) + (period !== "all" ? 1 : 0) + (kind === "claim" && claimType !== "all" ? 1 : 0)} onOpen={() => onMobileFiltersOpen?.()}>
-              {kind === "claim" && onClaimTypeChange && (
-                <MobileFilterPill on={claimType !== "all"} label={claimType === "all" ? "ทุกชนิดใบ" : CLAIM_TYPE_FILTERS.find((x) => x.value === claimType)?.label} onClick={() => onMobileFiltersOpen?.()} />
-              )}
-              {showPeople && (
-                <MobileFilterPill on={person !== "all"} label={person !== "all" ? (selectedName === "all" ? "ผู้เบิก" : selectedName) : "ผู้เบิกทุกคน"} onClick={() => onMobileFiltersOpen?.()} />
-              )}
-              {mode !== "inbox" && (
-                <MobileFilterPill on={period !== "all"} label={PERIODS.find((x) => x.value === period)?.label || "ทุกช่วงเวลา"} onClick={() => onMobileFiltersOpen?.()} />
-              )}
-            </MobileFilterRow>
+          {/* 🔁 (25 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือจัดวางให้มันดูโอเค ใช้ง่ายกว่านี้") เดิม 4 แถวก่อนถึงรายการ → ค้นหา + ปุ่มตัวกรองในช่อง + PDF แถวเดียว
+              · เม็ดสถานะขึ้นเมื่อมีหลายสถานะ · ตัวกรองที่เลือกอยู่ขึ้นเป็นเม็ดให้แตะเอาออก */}
+          <MobileSearch value={q} onChange={setQ} placeholder={mode === "inbox" ? "ค้นหาเลขที่ เรื่อง ผู้เบิก" : "ค้นหาเลขที่ เรื่อง ผู้เบิก งาน"}
+            endSlot={mode !== "inbox" && (
+              <IconButton aria-label="ตัวกรอง" onClick={() => onMobileFiltersOpen?.()} sx={{ width: 40, height: 40, mr: -1, color: chosen.length ? C.blue : C.sub }}>
+                <Badge badgeContent={chosen.length} color="primary" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}><TuneRounded sx={{ fontSize: 22 }} /></Badge>
+              </IconButton>
+            )}>
+            {kind && <ExportPdfButton compact onClick={() => setBulkOpen(true)} label="PDF" count={livePdf} disabled={loading || !livePdf} />}
+          </MobileSearch>
+          {mobileStatusItems && (mobileStatusItems.length > 2 || status !== "all") && <MobileStatusPills value={status} onChange={setStatus} items={mobileStatusItems} />}
+          {chosen.length > 0 && (
+            <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.75} sx={{ mb: 1.25 }}>
+              {chosen.map((c) => <Chip key={c.key} label={c.label} onClick={() => onMobileFiltersOpen?.()} onDelete={c.clear} sx={{ height: 32, bgcolor: C.blueSoft, color: C.blueDark, fontSize: FS.sm, fontWeight: FW.semi, "& .MuiChip-deleteIcon": { color: C.blueMid } }} />)}
+            </Stack>
           )}
           <Drawer
             anchor="bottom" open={mobileFiltersOpen} onClose={() => onMobileFiltersClose?.()}
@@ -574,7 +530,6 @@ export default function ExpenseList({
           </Drawer>
         </>
       )}
-      {peoplePanel}
       {/* 🔁 (10 ธ.ค. 2569 ผู้ใช้: "ทำให้มันจัดการเมนูต่างๆได้ง่ายขึ้น ไม่ดูรก และใช้งานง่ายสวยงาม")
           จอคอม: สถานะ (ซ้าย) + จำนวนใบ·ยอดรวม·PDF (ขวา) รวมเป็นแถวเดียว — เดิม 2 แถวซ้อนกัน
           · "(ไม่รวมใบยกเลิก)" ย้ายไปเป็นคำอธิบายตอนชี้ ไม่กินที่บรรทัด */}
@@ -582,21 +537,20 @@ export default function ExpenseList({
         const showSummary = kind && !loading && visible.length > 0;
         const activeRows = visible.filter((e) => e.status !== "cancelled");
         const summary = showSummary && (
-          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ flexShrink: 0, ml: { md: "auto" }, flex: { xs: 1, md: "0 0 auto" } }}>
-            <Tooltip title="ยอดรวมไม่นับใบที่ยกเลิก">
+          <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ flexShrink: 0, minHeight: 32, ml: { md: "auto" }, flex: { xs: 1, md: "0 0 auto" } }}>
+            <Tooltip title={kind === "contractor" ? "ยอดจ่ายสุทธิรวม ไม่นับใบที่ยกเลิก" : "ยอดรวมไม่นับใบที่ยกเลิก"}>
               <Typography sx={{ fontSize: FS.base, color: TEXT_SUB, whiteSpace: "nowrap" }}>
                 <Box component="span" sx={{ fontWeight: FW.bold, color: TEXT_MAIN }}>{visible.length.toLocaleString()} ใบ</Box>
-                {" · "}<Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{baht(activeRows.reduce((sum, e) => sum + (Number(e.total) || 0), 0))}</Box>
+                {" · "}<Box component="span" sx={{ fontWeight: FW.semi, color: TEXT_MAIN, fontVariantNumeric: "tabular-nums" }}>{baht(activeRows.reduce((sum, e) => sum + (Number(kind === "contractor" ? e.difference ?? e.total : e.total) || 0), 0))}</Box>
               </Typography>
             </Tooltip>
-            <ExportPdfButton onClick={() => setBulkOpen(true)} label="PDF ทั้งหมด" count={activeRows.length} compact={false}
-              sx={{ height: 34, px: 1.25, fontSize: FS.sm, borderRadius: 99 }} />
+            {!isDesktop && stat && <Typography noWrap sx={{ minWidth: 0, fontSize: FS.sm, color: TEXT_SUB }}>{stat}</Typography>}
           </Stack>
         );
         if (isDesktop) {
           return (statusTiles || summary) ? (
-            <Stack direction="row" alignItems="center" gap={1.5} useFlexGap sx={{ mb: 1.25, flexWrap: "wrap" }}>
-              {statusTiles && <Box sx={{ flex: "1 1 auto", minWidth: 0, "& > *": { mb: "0 !important" } }}>{statusTiles}</Box>}
+            <Stack direction="row" alignItems="flex-start" gap={2} sx={{ mb: 1.25 }}>
+              {statusTiles && <Box sx={{ flex: "1 1 0", minWidth: 0, "& > *": { mb: "0 !important" } }}>{statusTiles}</Box>}
               {summary}
             </Stack>
           ) : null;
@@ -624,8 +578,8 @@ export default function ExpenseList({
                 <Box key={g.key}>
                   <Stack direction="row" alignItems="baseline" spacing={1} sx={{ mb: 1 }}>
                     <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg }}>{g.title}</Typography>
-                    <Chip size="small" label={g.rows.length} sx={{ height: 20, fontWeight: FW.bold }} />
-                    <Typography variant="caption" sx={{ color: TEXT_SUB, display: { xs: "none", sm: "inline" } }}>{g.hint}</Typography>
+                    <Typography sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: TEXT_SUB, fontVariantNumeric: "tabular-nums" }}>{g.rows.length}</Typography>
+                    {g.hint && <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, display: { xs: "none", sm: "inline" } }}>{g.hint}</Typography>}
                   </Stack>
                   {renderRows(g.rows)}
                 </Box>

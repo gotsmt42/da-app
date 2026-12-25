@@ -58,7 +58,8 @@ export function PageShell({ narrow, sx, children }) {
 /** หัวเพจ: ไอคอนกล่องฟ้าอ่อน · ชื่อ · คำอธิบาย · (ด้านขวา) ปุ่ม/ตัวเลข
  *  ✅ (1 พ.ย. 2569 ผู้ใช้: "icon ด้านในยังไม่เหมือนเลย") ไอคอนหัวเพจ = ไอคอนเมนูของหน้านั้น (navConfig) อัตโนมัติ
  *     — หน้าเดียวกันเห็นไอคอนเดียวกันทั้งในเมนูและบนหัวเพจ · หน้าที่ไม่อยู่ในเมนูใช้ icon ที่ส่งมา */
-export function PageHeader({ icon, title, subtitle, actions }) {
+/** @param tone {color, soft} สีไอคอนประจำหน้า (เฉพาะกลุ่มหน้าที่ต้องแยกจากกันด้วยสี เช่น ชนิดใบเบิก) — ไม่ส่ง = น้ำเงินหลัก */
+export function PageHeader({ icon, title, subtitle, actions, tone }) {
   const { pathname } = useLocation();
   const NavIcon = navIconForPath(pathname);
   return (
@@ -66,7 +67,7 @@ export function PageHeader({ icon, title, subtitle, actions }) {
     // 🎨 (1 พ.ย. 2569 "ธีมสะอาดตาแบบ Agoda ทุกหน้า") หัวเพจไม่มีกรอบ — ชื่อตัวหนาใหญ่วางบนพื้นหน้าตรงๆ
     <Box sx={{ px: { xs: 0.25, sm: 0.5 }, py: { xs: 0.5, sm: 0.75 }, mb: { xs: 1.25, sm: 1.5 } }}>
       <Stack direction="row" alignItems="center" spacing={{ xs: 1.1, sm: 1.5 }}>
-        <Box sx={{ width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: ACCENT_SOFT, color: ACCENT, "& svg": { fontSize: { xs: 18, sm: 22 } } }}>
+        <Box sx={{ width: { xs: 32, sm: 40 }, height: { xs: 32, sm: 40 }, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", bgcolor: tone?.soft || ACCENT_SOFT, color: tone?.color || ACCENT, "& svg": { fontSize: { xs: 18, sm: 22 } } }}>
           {NavIcon ? <NavIcon /> : icon}
         </Box>
         <Box sx={{ flex: 1, minWidth: 0 }}>

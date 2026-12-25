@@ -22,7 +22,7 @@ import { ReceiptLongRounded as ReceiptLong, EditRounded as Edit, AssignmentLateR
 
 import { thaiDate } from "@/shared/utils/thaiDate";
 import ExpenseService from "../services/ExpenseService";
-import { KIND_META, baht, isOverdueClear, TEXT_SUB, TEXT_MAIN, BORDER_MAIN } from "../expenseMeta";
+import { baht, isOverdueClear, TEXT_SUB, TEXT_MAIN, BORDER_MAIN } from "../expenseMeta";
 
 const isMine = (e, me, { includeCreator }) =>
   String(e?.requester?.userId || "") === me || (includeCreator && String(e?.createdBy?.userId || "") === me);
@@ -92,7 +92,6 @@ export default function MyExpenseTasks({ view, userId, reloadKey, onOpen, onCrea
 
   if (!tasks.length) return null;
 
-  const tone = view === "claim" ? KIND_META.claim : view === "contractor" ? KIND_META.contractor : KIND_META.advance;
 
   return (
     <Box sx={{
@@ -153,7 +152,7 @@ export default function MyExpenseTasks({ view, userId, reloadKey, onOpen, onCrea
                 <Button
                   variant="outlined" startIcon={<ReceiptLong sx={{ fontSize: 18 }} />}
                   onClick={() => onCreateClaim?.(e)}
-                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: tone.dark, borderColor: alpha(tone.color, 0.5), "&:hover": { borderColor: tone.color, bgcolor: alpha(tone.color, 0.04) } }}
+                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.blue, borderColor: C.blueMid, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } }}
                 >
                   ออกใบเคลม
                 </Button>
@@ -161,7 +160,7 @@ export default function MyExpenseTasks({ view, userId, reloadKey, onOpen, onCrea
                 <Button
                   variant="outlined" startIcon={<Edit sx={{ fontSize: 17 }} />} endIcon={<ChevronRight sx={{ fontSize: 17 }} />}
                   onClick={() => onEdit?.(e)}
-                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.red, borderColor: alpha(C.red, 0.5), "&:hover": { borderColor: C.red, bgcolor: alpha(C.red, 0.04) } }}
+                  sx={{ flexShrink: 0, textTransform: "none", fontWeight: FW.bold, borderRadius: 2, color: C.blue, borderColor: C.blueMid, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } }}
                 >
                   แก้ไขและส่งใหม่
                 </Button>

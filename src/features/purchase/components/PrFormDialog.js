@@ -210,7 +210,7 @@ export default function PrFormDialog({ open, request, onClose, onSaved }) {
             </TextField>
             {/* ✅ (25 พ.ย. 2569 ผู้ใช้: "การผูกกับงานทุกๆหน้า ... ให้ทำเป็นรูปแบบเลือกในปฏิทินให้เหมือนกับหน้า ขอ OT") */}
             <JobPickCard sx={{ gridColumn: { sm: "1 / -1" } }} jobs={job ? [job] : []} onClick={() => setJobSheet(true)}
-              accent={PR_ACCENT} accentDark={PR_DARK} label="ใช้กับงาน / โครงการ (ไม่บังคับ)" emptyText="ยังไม่ได้ผูกงาน — กดเพื่อเลือกจากปฏิทิน" />
+              accent={PR_ACCENT} accentDark={PR_DARK} label="ใช้กับงาน / โครงการ (ไม่บังคับ)" emptyText="เลือกงานจากปฏิทิน" />
             <JobCalendarPicker open={jobSheet} onClose={() => setJobSheet(false)} mode="jobs" max={1} onlyMine="auto" holidays={holidays}
               title="เลือกงานที่ใช้ของ" subtitle="แตะวันในปฏิทินเพื่อหางาน → แตะงาน → ตกลง" accent={PR_ACCENT} accentDark={PR_DARK}
               date={job?.start ? moment(job.start).format("YYYY-MM-DD") : undefined} jobs={job ? [job] : []}

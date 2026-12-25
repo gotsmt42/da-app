@@ -22,14 +22,13 @@ import { useNavigate } from "react-router-dom";
 import moment from "moment";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, TextField,
-  IconButton, Alert, useMediaQuery, MenuItem, InputAdornment, Chip, Tooltip, CircularProgress, Collapse,
+  Alert, useMediaQuery, MenuItem, Chip, Tooltip, CircularProgress, Collapse,
   Menu, ListItemIcon, ListItemText, Checkbox, FormControlLabel,
 } from "@mui/material";
-import { alpha } from "@mui/material/styles";
-import { CloseRounded as Close, AddRounded as Add, DeleteOutlineRounded as DeleteOutline, AttachFileRounded as AttachFile, SendRounded as Send, SaveRounded as Save, LinkRounded as LinkIcon, ReceiptLongRounded as ReceiptLong, PaymentsRounded as Payments, ExpandMoreRounded as ExpandMore, PrintRounded as Print, EditNoteRounded as EditNote, AccountBalanceWalletRounded as AccountBalanceWallet, GroupsRounded as Groups, PersonOutlineRounded as PersonOutline, AccountBalanceRounded as AccountBalance, HistoryEduRounded as HistoryEdu, DescriptionRounded as DescriptionIcon, NotesRounded as NotesIcon } from "@mui/icons-material";
+import { AddRounded as Add, SendRounded as Send, SaveRounded as Save, ReceiptLongRounded as ReceiptLong, ExpandMoreRounded as ExpandMore, PrintRounded as Print, EditNoteRounded as EditNote, GroupsRounded as Groups } from "@mui/icons-material";
 
 import ThaiDatePicker from "@/shared/components/ThaiDatePicker";
-import { ACCEPT_ALL, formatBytes, MAX_UPLOAD_MB } from "@/shared/utils/fileUpload";
+import { ACCEPT_ALL } from "@/shared/utils/fileUpload";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import { useAuth } from "@/features/auth/AuthContext";
 import usePermissions from "@/shared/hooks/usePermissions";
@@ -39,10 +38,12 @@ import SignaturePicker from "@/shared/components/SignaturePicker";
 import AdvancePanel from "./AdvancePanel";
 import ExpensePrintDialog from "./ExpensePrintDialog";
 import BankAccountPicker from "./BankAccountPicker";
+import ExpenseItemsEditor from "./ExpenseItemsEditor";
+import { AttachField, FootTotal, FormHead, FormSection, FORM_BODY_SX, FORM_PAPER_SX, FormPair } from "./FormKit";
 import SheetSelectField, { FORM_FIELD_SX } from "@/shared/ui/SheetSelectField";
 import {
-  KIND_META, EXPENSE_CATEGORIES, categoryMeta, FILE_KINDS, baht, fmtMoney, itemAmount, itemsTotal,
-  differenceMeta, money, jobText, jobSubject, jobsSubject, jobRangeText, itemPersonName, personFullName, slipKind, TEXT_SUB, TEXT_MAIN, BORDER_MAIN,
+  KIND_META, categoryMeta, baht, itemAmount, itemsTotal,
+  differenceMeta, money, jobText, jobSubject, jobsSubject, jobRangeText, itemPersonName, personFullName, slipKind, TEXT_SUB, BORDER_MAIN,
 } from "../expenseMeta";
 import JobTypeChip from "@/shared/ui/JobTypeChip";
 import JobCalendarPicker, { JobPickCard } from "@/shared/ui/JobCalendarPicker";
@@ -77,43 +78,14 @@ const fromDoc = (it) => ({
 
 const dayOf = (d) => (d ? moment(d).format("YYYY-MM-DD") : "");
 
+/** เม็ดทางลัดเพิ่มหมวด — เทาอ่อนทั้งหมด ไม่แข่งกับปุ่มเพิ่มรายการ */
+const QUICK_SX = { height: 34, borderRadius: 99, fontSize: FS.base, fontWeight: FW.medium, color: C.sub, bgcolor: C.fill, "& .MuiChip-icon": { color: C.muted }, "&:hover": { bgcolor: C.line } };
 const QUICK_ADD = ["allowance", "fuel", "toll", "travel", "lodging", "material"];
 
-const numberField = {
-  inputMode: "decimal",
-  onWheel: (e) => e.currentTarget.blur(), // ⚠️ ล้อเมาส์บนช่องตัวเลขเผลอเปลี่ยนยอดเงินได้โดยไม่รู้ตัว
-};
-
-/**
- * การ์ดหัวข้อในฟอร์ม
- * ⚠️ ต้องอยู่ module scope เท่านั้น — ถ้าประกาศไว้ในตัวฟอร์ม ทุกครั้งที่พิมพ์ 1 ตัวอักษรจะได้ component
- * ชนิดใหม่ React จะถอดช่องกรอกทั้งหมดแล้วสร้างใหม่ = เคอร์เซอร์หลุดจากช่องทุกตัวอักษรที่พิมพ์
- */
-// 🔁 (13 พ.ย. 2569 ผู้ใช้: "หน้าแอดวานซ์/ใบเคลม ให้รูปแบบการเลือกข้อมูลเหมือนหน้าอีเวนต์") การ์ดหัวข้อแบบเดียวกับฟอร์มลงงาน
-const Section = ({ accent, icon, title, hint, children, action }) => (
-  <Box sx={{ bgcolor: C.white, border: `1px solid ${BORDER_MAIN}`, borderRadius: "14px", mb: 1.5, overflow: "hidden" }}>
-    <Stack direction="row" alignItems="center" spacing={1.25} sx={{ px: { xs: 1.5, sm: 2 }, py: 1.25, borderBottom: `1px solid ${C.fill}` }}>
-      {icon && (
-        <Box sx={{ width: 34, height: 34, borderRadius: "10px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(accent, 0.1),
-          "& svg": { fontSize: "19px !important", color: `${accent} !important` } }}>{icon}</Box>
-      )}
-      <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: TEXT_MAIN, lineHeight: 1.35 }}>{title}</Typography>
-        {hint && <Typography sx={{ color: TEXT_SUB, fontSize: FS.xs, lineHeight: 1.4, mt: 0.15 }}>{hint}</Typography>}
-      </Box>
-      {action}
-    </Stack>
-    <Box sx={{ px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 1.75 } }}>{children}</Box>
-  </Box>
-);
-
-/**
- * @param {object} [presetJob]  งานที่เปิดฟอร์มมาจากหน้าตารางงาน (เมนู "เบิก Advance งานนี้") —
- *   { _id, title, company, site, docNo, start } · ผูกงานให้และล็อกช่องไว้ ไม่ให้เผลอเปลี่ยนเป็นงานอื่น
- */
 export default function ExpenseFormDialog({ open, kind: kindProp, claimType: claimTypeProp, expense, advance: advanceProp, presetJob, onClose, onSaved }) {
   const isMobile = useMediaQuery("(max-width:600px)");
   const isDesktop = useMediaQuery("(min-width:900px)");
+  const isWide = useMediaQuery("(min-width:1200px)"); // กว้างพอวางใบ Advance ไว้ข้างๆ + รายการเต็มแถว
   const navigate = useNavigate();
   const { userData } = useAuth();
   const { can } = usePermissions();
@@ -128,7 +100,6 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
   const slip = slipKind({ kind, claimType });
   const meta = KIND_META[slip];
   const canPickPerson = can("viewAllExpenses") && !isClearClaim;
-  const accent = meta.color;
 
   const [docDate, setDocDate] = useState(moment().format("YYYY-MM-DD"));
   const [to, setTo] = useState("");
@@ -399,8 +370,6 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
       .map((name) => ({ label: name, position: "", imageUrl: "", group: "ชื่อที่เคยใช้" }));
     return [...staff, ...history];
   }, [people, toOptions]);
-  /** คนที่เลือกอยู่ในช่อง "ถึง" (ถ้าเป็นคนในระบบ) — ใช้แสดงตำแหน่งใต้ช่อง */
-  const toPerson = toChoices.find((o) => o.label === String(to || "").trim() && o.position);
 
   /** ผู้เบิกของใบนี้คือคนที่กำลังกรอกเองไหม — เงื่อนไขเดียวที่ลงลายเซ็นอิเล็กทรอนิกส์ได้ */
   const canSignSelf = Boolean(payToUserId) && payToUserId === userData?.userId;
@@ -513,36 +482,20 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
     <Dialog
       open={open}
       onClose={(_, reason) => { if (saving || reason === "backdropClick") return; onClose?.(); }}
-      fullWidth maxWidth={isClearClaim ? "lg" : "md"} fullScreen={isMobile}
-      PaperProps={{ sx: { borderRadius: isMobile ? 0 : 3 } }}
+      fullWidth maxWidth={false} fullScreen={isMobile}
+      PaperProps={{ sx: isMobile ? { borderRadius: 0 } : { ...FORM_PAPER_SX, ...(showAdvancePanel ? { maxWidth: 1360 } : {}) } }}
     >
-      <DialogTitle sx={{ p: 0 }}>
-        {/* ✅ หัวกล่องเป็นสีประจำชนิดใบ (แถบบน + พื้นอ่อน + ป้าย ADVANCE/CLAIM) — เปิดขึ้นมาก็รู้ทันทีว่ากำลังกรอกใบไหน */}
-        <Stack direction="row" alignItems="center" spacing={1.25} sx={{
-          px: { xs: 1.75, sm: 2.5 }, py: 1.25, borderBottom: `1px solid ${BORDER_MAIN}`, bgcolor: C.white,
-        }}>
-          <Box sx={{ width: 40, height: 40, borderRadius: "12px", flexShrink: 0, display: "grid", placeItems: "center", bgcolor: alpha(accent, 0.1), color: accent }}>
-            {isReimburseForm ? <AccountBalanceWallet sx={{ fontSize: 22 }} /> : isClaim ? <ReceiptLong sx={{ fontSize: 22 }} /> : <Payments sx={{ fontSize: 22 }} />}
-          </Box>
-          <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, lineHeight: 1.3, color: TEXT_MAIN }}>
-              {editing ? `แก้ไข ${expense.docNo || ""}` : `ออก${meta.label}`}
-            </Typography>
-            <Typography sx={{ color: TEXT_SUB, fontSize: FS.xs, lineHeight: 1.35 }} component="div">
-              {isReimburseForm
-                ? "ค่าใช้จ่ายที่สำรองจ่ายไปก่อนแล้ว · แนบใบเสร็จให้ครบเพื่อขอเงินคืน"
-                : isClaim ? "สรุปค่าใช้จ่ายจริงพร้อมหลักฐาน เพื่อเคลียร์เงินเบิกล่วงหน้า" : "ขอเบิกเงินล่วงหน้าเพื่อใช้ในงาน · หัวหน้าจะได้รับแจ้งทันที"}
-            </Typography>
-          </Box>
-          <IconButton onClick={onClose} disabled={saving}><Close /></IconButton>
-        </Stack>
+      <DialogTitle sx={{ p: 0 }} component="div">
+        <FormHead kind={slip} onClose={onClose} disabled={saving}
+          title={editing ? `แก้ไข ${expense.docNo || ""}` : `ออก${meta.label}`}
+          sub={isReimburseForm ? "จ่ายเองไปก่อนแล้ว ขอให้บริษัทคืนเต็มยอด" : isClaim ? "แจ้งยอดใช้จริง เพื่อเคลียร์เงิน Advance" : "ขอเงินล่วงหน้าไปใช้ในงาน"} />
       </DialogTitle>
 
-      <DialogContent sx={{ bgcolor: C.page, px: { xs: 1, sm: 2.5 }, pt: "12px !important", pb: 1, ...FORM_FIELD_SX }}>
+      <DialogContent sx={{ ...FORM_BODY_SX, ...FORM_FIELD_SX }}>
         <DraftBanner draft={draft} />
         <Box sx={{
           display: "grid", gap: 2, alignItems: "start",
-          gridTemplateColumns: { xs: "1fr", md: showAdvancePanel ? "minmax(0, 1fr) 330px" : "1fr" },
+          gridTemplateColumns: { xs: "1fr", md: showAdvancePanel && isWide ? "minmax(0, 1fr) 290px" : "1fr" },
         }}>
         <Box sx={{ minWidth: 0 }}>
         {resubmit && expense.rejectReason && (
@@ -551,23 +504,9 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
           </Alert>
         )}
 
-        {/* ── ใบสำรองจ่าย: บอกให้ชัดว่าใบนี้ไม่มี Advance ─────────────── */}
-        {isReimburseForm && (
-          <Alert
-            severity="info" icon={<AccountBalanceWallet fontSize="inherit" />}
-            sx={{
-              mb: 1.75, borderRadius: 2, bgcolor: meta.soft, color: meta.dark,
-              border: "1px solid " + alpha(accent, 0.3), "& .MuiAlert-icon": { color: accent },
-            }}
-          >
-            <b>สำรองจ่ายเอง</b> — ใบนี้ไม่ผูกกับใบเบิก Advance ใดๆ อนุมัติแล้วบริษัทจะ<b>จ่ายคืนเต็มยอด</b>ให้ผู้เบิก
-            {" "}(ถ้าเคยเบิก Advance ไปแล้วสำหรับงานนี้ ให้ออก<b>ใบเคลม</b>เพื่อเคลียร์ใบนั้นแทน)
-          </Alert>
-        )}
-
         {/* ── ใบเคลม: เลือกใบ Advance ───────────────────────────────── */}
         {isClearClaim && (
-          <Section accent={accent} icon={<LinkIcon sx={{ fontSize: 18, color: accent }} />} title="อ้างอิงใบเบิก Advance" hint="เลือกได้เฉพาะใบที่จ่ายเงินแล้วและยังไม่ได้เคลียร์">
+          <FormSection title="ใบ Advance ที่เคลียร์">
             {editing ? (
               <Typography sx={{ fontWeight: FW.semi }}>{advance?.docNo} · {advance?.subject} · {baht(advance?.total)}</Typography>
             ) : (
@@ -576,32 +515,33 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                 options={advanceOptions.map((o) => ({ value: o._id, label: `${o.docNo} · ${o.subject}`, sub: [o.requester?.name, baht(o.total), o.payment?.at ? `รับเงิน ${thaiDate(o.payment.at)}` : ""].filter(Boolean).join(" · ") }))}
                 onChange={(v) => pickAdvance(advanceOptions.find((o) => o._id === v) || null)} />
             )}
-            {advance?._id && (
+            {advance?._id && !(showAdvancePanel && isWide) && (
               <Stack direction="row" flexWrap="wrap" useFlexGap spacing={1} sx={{ mt: 1.25 }} alignItems="center">
-                <Chip size="small" label={`ผู้เบิก ${advance.requester?.name || "-"}`} />
-                <Chip size="small" label={`ยอดเบิก ${baht(advance.total)}`} sx={{ fontWeight: FW.semi, bgcolor: alpha(KIND_META.advance.color, 0.12), color: KIND_META.advance.dark }} />
+                <Typography sx={{ fontSize: FS.base, color: C.sub }}>
+                  {advance.requester?.name || "-"} · ยอดเบิก <Box component="span" sx={{ fontWeight: FW.semi, color: C.ink }}>{baht(advance.total)}</Box>
+                </Typography>
                 {advance.job?.title && <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, minWidth: 0 }}><JobTypeChip job={advance.job} /><Typography component="span" noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>{(jobText(advance.job) || "").replace(advance.job.title, "").trim()}</Typography></Box>}
                 {/* จอแคบ: แผงใบ Advance พับเก็บไว้ใต้ช่องเลือก กดเปิดดูเทียบได้ */}
-                {showAdvancePanel && !isDesktop && (
+                {showAdvancePanel && !isWide && (
                   <Button size="small" onClick={() => setPanelOpen((v) => !v)}
                     endIcon={<ExpandMore sx={{ transform: panelOpen ? "rotate(180deg)" : "none", transition: "transform .2s" }} />}
-                    sx={{ textTransform: "none", fontWeight: FW.bold, color: KIND_META.advance.dark, ml: "auto" }}>
+                    sx={{ textTransform: "none", fontWeight: FW.bold, color: C.blue, ml: "auto" }}>
                     {panelOpen ? "ซ่อนรายละเอียด Advance" : "ดูรายละเอียด Advance"}
                   </Button>
                 )}
               </Stack>
             )}
-            {showAdvancePanel && !isDesktop && (
+            {showAdvancePanel && !isWide && (
               <Collapse in={panelOpen} unmountOnExit>
                 <Box sx={{ mt: 1.25 }}>{advancePanel}</Box>
               </Collapse>
             )}
-          </Section>
+          </FormSection>
         )}
 
         {/* ── ข้อมูลเอกสาร ─────────────────────────────────────────── */}
-        <Section accent={accent} icon={<DescriptionIcon />} title="ข้อมูลเอกสาร" hint="ตรงกับหัวแบบฟอร์มกระดาษ ใบเบิกค่าใช้จ่าย">
-          <Box sx={{ display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" } }}>
+        <FormSection title={isClearClaim ? "ข้อมูลใบเคลม" : "ข้อมูลใบเบิก"}>
+          <Box sx={{ display: "grid", gap: 1.5, alignItems: "start", gridAutoFlow: "dense", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(4, minmax(0, 1fr))" } }}>
             {/* 🎨 (25 พ.ย. 2569 ผู้ใช้: "จัดวางให้ดูดีใช้ง่าย") ผูกงานขึ้นก่อน — เลือกงานแล้วระบบเติม "เรื่อง" ให้ · ตามด้วยวันที่/ผู้อนุมัติ/ผู้เบิก */}
             {/* 🔁 (13 พ.ย. 2569 ผู้ใช้: "Select งานยังเป็นแบบเดิม") ผูกงานจากแผ่นรายการแบบหน้าลงงาน — ค้นหาบนสุด · ติ๊กได้หลายงาน */}
             {!isClearClaim && (() => {
@@ -622,20 +562,13 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                   {/* ✅ (25 พ.ย. 2569 ผู้ใช้: "การผูกกับงานทุกๆหน้า เช่นหน้าออกใบเบิก เคลม ให้ทำเป็นรูปแบบเลือกในปฏิทินให้เหมือนกับหน้า ขอ OT")
                       การ์ดผูกงาน + ปฏิทินเลือกงาน (ชิ้นกลาง JobCalendarPicker · mode "jobs" = เลือกหลายงานจากหลายวัน)
                       Advance: ช่วงงานที่มีใบแล้วล็อกในปฏิทินพร้อมบอกเลขที่ใบ (ข้อมูลจาก /expenses/jobs ของวันนั้น · server ตรวจซ้ำตอนบันทึก) */}
-                  <JobPickCard sx={{ gridColumn: { sm: "1 / -1" } }} jobs={jobs} onClick={() => setJobSheet(true)} error={Boolean(jobAdvance)}
-                    accent={accent} accentDark={meta.dark || accent}
-                    label={jobs.length > 1 ? "งานที่อ้างอิง" : presetJob && !editing ? "งานที่เบิก" : "ผูกกับงาน (ไม่บังคับ · เลือกได้หลายงาน)"}
+                  <JobPickCard sx={{ gridColumn: { sm: "span 2" } }} jobs={jobs} onClick={() => setJobSheet(true)} error={Boolean(jobAdvance)}
+                    label={jobs.length > 1 ? "งานที่อ้างอิง" : "งาน (ไม่บังคับ)"}
                     sideText={(o, i) => [i === 0 && jobs.length > 1 ? "งานหลัก" : "", o.start ? jobRangeText(o) : ""].filter(Boolean).join(" · ")}
                     badge={jobAdvanceChecking ? <CircularProgress size={12} /> : null}
-                    helperText={presetJob && !editing
-                      ? "เปิดจากตารางงาน — ผูกกับงานนี้แล้ว · เพิ่มงานอื่นที่ใช้ค่าใช้จ่ายร่วมกันได้"
-                      : jobs.length > 1
-                        ? "อ้างอิงหลายงานในใบเดียว — งานแรกเป็นงานหลักของใบ (ใช้ในรายงาน)"
-                        : kind === "advance"
-                          ? "1 ช่วงงานออกได้ 1 ใบ — งานที่เข้าหลายช่วง เบิกแยกได้ทุกช่วง · ผูกงานแล้วดูงบที่ใช้ได้ในหน้ารายงาน"
-                          : "ผูกงานแล้วจะดูได้ว่างานนี้ใช้งบไปเท่าไรในหน้ารายงาน · ค่าใช้จ่ายรวมหลายงาน เลือกเพิ่มได้"} />
+                    helperText={jobs.length > 1 ? "งานแรกเป็นงานหลักของใบ" : ""} />
                   <JobCalendarPicker open={jobSheet} onClose={() => setJobSheet(false)} mode="jobs" onlyMine="auto" holidays={holidays}
-                    title="เลือกงานที่เบิก" accent={accent} accentDark={meta.dark || accent} max={20}
+                    title="เลือกงานที่เบิก" max={20}
                     date={jobs[0]?.start ? moment(jobs[0].start).format("YYYY-MM-DD") : undefined}
                     jobs={jobs} lockedIds={presetJob && !editing ? [presetJob._id] : []}
                     loadDayLocks={kind === "advance" ? (d) => ExpenseService.jobs("", d).then((rows) => new Map(rows
@@ -662,13 +595,18 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                 {jobAdvance.status === "rejected" ? " (ใบเดิมถูกตีกลับ ให้แก้ไขใบนั้นแล้วส่งใหม่)" : ""}
               </Alert>
             )}
+            <TextField
+              size="small" label="เรื่อง *" value={subject} onChange={(e) => setSubject(e.target.value)}
+              placeholder={isReimburseForm ? "เช่น ค่าน้ำมัน/ทางด่วน งาน PM ที่สำรองจ่ายไปก่อน" : isClaim ? "เคลียร์ค่าใช้จ่าย ..." : "เช่น เบิกเบี้ยเลี้ยง น.ศ. ฝึกงาน / ค่าเดินทางงาน PM"}
+              error={touched && !String(subject).trim()}
+              sx={{ gridColumn: { sm: isClearClaim ? "1 / -1" : "span 2" } }} inputProps={{ maxLength: 300 }}
+            />
             <ThaiDatePicker label="วันที่" value={docDate} onChange={(v) => setDocDate(v || moment().format("YYYY-MM-DD"))} />
-            <SheetSelectField label="ถึง (ผู้มีอำนาจอนุมัติ)" value={to} allowCreate title="เลือกผู้มีอำนาจอนุมัติ" placeholder="แตะเพื่อเลือก หรือพิมพ์ชื่อ"
+            <SheetSelectField label="ผู้อนุมัติ (ถึง)" value={to} allowCreate title="เลือกผู้มีอำนาจอนุมัติ" placeholder="แตะเพื่อเลือก หรือพิมพ์ชื่อ"
               options={toChoices.map((o) => ({ value: o.label, label: o.label, sub: o.position || "ชื่อที่เคยใช้ในใบก่อนหน้า", person: true, avatar: o.imageUrl }))}
-              onChange={(v) => setTo(String(v || ""))}
-              helperText={toPerson ? `ตำแหน่ง: ${toPerson.position}` : String(to || "").trim() ? "ชื่อนอกระบบ (พิมพ์เอง)" : "เลือกผู้มีอำนาจอนุมัติ"} />
+              onChange={(v) => setTo(String(v || ""))} />
             {canPickPerson ? (
-              <SheetSelectField label="ชื่อผู้เบิกเงิน" value={requester?.userId || ""} title="เลือกผู้เบิกเงิน"
+              <SheetSelectField label="ผู้เบิก" value={requester?.userId || ""} title="เลือกผู้เบิกเงิน"
                 options={people.map((pp) => ({ value: pp.userId, label: pp.fullName || pp.name || "", sub: pp.position || "", person: true, avatar: pp.imageUrl }))}
                 renderValue={(o) => o?.label || personFullName(requester) || ""}
                 onChange={(v) => {
@@ -681,330 +619,127 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
                 }}
                 helperText={requester?.userId && requester.userId !== userData?.userId ? "เบิกแทน — ผู้เบิกจะได้รับแจ้งและต้องเป็นคนเคลียร์ใบ" : ""} />
             ) : (
-              <TextField size="small" label="ชื่อผู้เบิกเงิน"
+              <TextField size="small" label="ผู้เบิก"
                 // ✅ ชื่อ-นามสกุล (ผู้ใช้ขอ) — ใบใหม่ยังไม่มี fullName จาก server จึงหาจากรายชื่อพนักงานที่โหลดมาแทน
                 // ⚠️ ทะเบียนพนักงานมาก่อน — requester ของใบใหม่มีแค่ชื่อต้นจาก userData (ไม่มีนามสกุล)
                 value={isClearClaim
                   ? people.find((p) => p.userId === advance?.requester?.userId)?.fullName || personFullName(advance?.requester) || personFullName(requester)
                   : payToOwnerName}
-                InputProps={{ readOnly: true }}
-                helperText={isClearClaim ? "ผู้เบิกของใบเคลม = ผู้รับเงิน Advance" : isReimburseForm ? "ผู้เบิก = คนที่สำรองจ่ายและจะได้รับเงินคืน" : undefined} />
+                InputProps={{ readOnly: true }} />
             )}
             {/* ⚠️ ตำแหน่งของ "ผู้เบิก" ไม่ใช่ของคนในช่อง "ถึง" — ป้ายต้องบอกให้ชัด เพราะวางติดกัน */}
-            <TextField size="small" label="ตำแหน่งผู้เบิก" value={position} onChange={(e) => setPosition(e.target.value)} />
-            <TextField
-              size="small" label="เรื่อง *" value={subject} onChange={(e) => setSubject(e.target.value)}
-              placeholder={isReimburseForm ? "เช่น ค่าน้ำมัน/ทางด่วน งาน PM ที่สำรองจ่ายไปก่อน" : isClaim ? "เคลียร์ค่าใช้จ่าย ..." : "เช่น เบิกเบี้ยเลี้ยง น.ศ. ฝึกงาน / ค่าเดินทางงาน PM"}
-              error={touched && !String(subject).trim()}
-              sx={{ gridColumn: { sm: "1 / -1" } }} inputProps={{ maxLength: 300 }}
-            />
+            <TextField size="small" label="ตำแหน่ง" value={position} onChange={(e) => setPosition(e.target.value)} />
           </Box>
-        </Section>
+        </FormSection>
 
         {/* ── รายการ ───────────────────────────────────────────────── */}
-        <Section
-          title={isReimburseForm ? "รายการที่สำรองจ่ายไปแล้ว" : isClaim ? "รายการค่าใช้จ่ายจริง" : "รายการที่ขอเบิก"}
-          hint={isReimburseForm ? "กรอกตามใบเสร็จที่มีจริง · แนบไฟล์ใบเสร็จด้านล่างให้ครบ" : isClaim ? "แก้ยอดให้ตรงใบเสร็จ · เพิ่ม/ลบรายการได้" : "จำนวน × ราคาต่อหน่วย ระบบคำนวณยอดให้"}
-          action={<Typography sx={{ fontWeight: FW.bold, color: accent, whiteSpace: "nowrap" }}>{baht(total)}</Typography>}
-        >
-          {touched && !isClearClaim && !validItems.length && <Alert severity="error" sx={{ mb: 1 }}>เพิ่มรายการอย่างน้อย 1 รายการ</Alert>}
-          <Stack spacing={1.25}>
-            {items.map((row, idx) => {
-              const cat = categoryMeta(row.category);
-              const amount = itemAmount(row);
-              const planned = isClaim && Number.isInteger(row.advanceItemIndex) ? advance?.items?.[row.advanceItemIndex] : null;
-              const plannedDiff = planned ? money(amount - (planned.amount || 0)) : 0;
-              /**
-               * 🔁 (13 พ.ย. 2569 ผู้ใช้: "รูปแบบรายการจัดวางให้ดูง่าย สวยงาม ใช้งานง่าย") การ์ดรายการแบบเดียวกับการ์ดรายวันของใบค่าจ้าง:
-               *    หัว: เลขรายการ · หมวด (จุดสี) · ยอดเงิน · ลบ
-               *    ① หมวด ② รายการ ③ จำนวน · หน่วย ④ ราคา/หน่วย (เด่น) ⑤ เลขที่ใบเสร็จ (ใบเคลม) ⑥ พนักงาน · รายละเอียดเพิ่มเติม
-               */
-              return (
-                <Box key={row.key} sx={{ bgcolor: C.white, borderRadius: "14px", overflow: "hidden", border: `1.5px solid ${BORDER_MAIN}` }}>
-                  <Stack direction="row" alignItems="center" gap={1} sx={{ px: 1.25, py: 0.75, bgcolor: alpha(cat.color, 0.06), borderBottom: `1px solid ${BORDER_MAIN}` }}>
-                    <Box sx={{ minWidth: 24, height: 24, px: 0.6, borderRadius: 99, display: "grid", placeItems: "center", bgcolor: cat.color, color: C.white, fontSize: FS.xs, fontWeight: FW.bold }}>{idx + 1}</Box>
-                    <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>
-                      {String(row.description || "").trim() || cat.label}
-                      <Box component="span" sx={{ ml: 0.75, fontSize: FS.xs, fontWeight: FW.bold, color: cat.color }}>{cat.label}</Box>
-                    </Typography>
-                    <Box sx={{ textAlign: "right" }}>
-                      <Typography sx={{ fontWeight: FW.bold, fontSize: FS.md, color: C.ink, whiteSpace: "nowrap" }}>{baht(amount)}</Typography>
-                      {planned && (
-                        <Typography sx={{ fontSize: FS.micro, lineHeight: 1.1, color: plannedDiff === 0 ? TEXT_SUB : plannedDiff > 0 ? C.blue : C.amber, whiteSpace: "nowrap" }}>
-                          ตั้งเบิก {fmtMoney(planned.amount)}
-                        </Typography>
-                      )}
-                    </Box>
-                    <Tooltip title="ลบรายการ">
-                      <span>
-                        <IconButton size="small" aria-label="ลบรายการ" onClick={() => removeItem(row.key)} disabled={!isClearClaim && items.length === 1} sx={{ mr: -0.5 }}>
-                          <DeleteOutline fontSize="small" />
-                        </IconButton>
-                      </span>
-                    </Tooltip>
-                  </Stack>
-                  <Box sx={{ p: 1.25, display: "grid", gap: 1.25, alignItems: "end", gridTemplateColumns: { xs: "1fr 1fr", md: "repeat(4, minmax(0, 1fr))" } }}>
-                    {/* หมวดเลือกจากแผ่นรายการแบบหน้าลงงาน · จุดสีประจำหมวด */}
-                    <SheetSelectField label="หมวด" value={row.category} title="เลือกหมวดค่าใช้จ่าย" sort={false}
-                      sx={{ gridColumn: { xs: "1 / -1", md: "span 2" } }}
-                      options={EXPENSE_CATEGORIES.map((c) => ({ value: c.value, label: c.label, icon: `<span style="flex-shrink:0;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:${c.color}1f"><span style="width:10px;height:10px;border-radius:50%;background:${c.color}"></span></span>` }))}
-                      renderValue={(o) => <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}><Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: cat.color }} />{o?.label}</Box>}
-                      onChange={(v) => onCategory(row, v)} />
-                    <TextField
-                      size="small" label="รายการ *" value={row.description}
-                      onChange={(e) => setItem(row.key, { description: e.target.value })}
-                      error={touched && !String(row.description).trim()}
-                      sx={{ gridColumn: { xs: "1 / -1", md: "span 2" } }} inputProps={{ maxLength: 300 }}
-                    />
-                    <TextField
-                      size="small" label="จำนวน" type="number" value={row.qty}
-                      onChange={(e) => setItem(row.key, { qty: e.target.value })}
-                      inputProps={{ min: 0, step: "any", ...numberField }}
-                      error={Number(row.qty) <= 0}
-                    />
-                    <TextField size="small" label="หน่วย" value={row.unit} onChange={(e) => setItem(row.key, { unit: e.target.value })} inputProps={{ maxLength: 30 }} />
-                    {/* ราคา/หน่วย — ช่องเงินเด่นแบบเดียวกับ "ค่าแรงรวม" ในใบค่าจ้าง */}
-                    <TextField
-                      size="small" label="ราคา/หน่วย" type="number" value={row.unitPrice} placeholder="0"
-                      onChange={(e) => setItem(row.key, { unitPrice: e.target.value })}
-                      inputProps={{ min: 0, step: "any", ...numberField }}
-                      InputProps={{ startAdornment: <InputAdornment position="start"><Box component="span" sx={{ fontWeight: FW.bold, color: accent }}>฿</Box></InputAdornment>,
-                        endAdornment: <InputAdornment position="end">บาท</InputAdornment> }}
-                      sx={{
-                        gridColumn: { xs: "1 / -1", md: isClaim ? "span 1" : "span 2" },
-                        "& > .MuiInputLabel-root": { color: `${accent} !important` },
-                        "& .MuiOutlinedInput-root": { bgcolor: alpha(accent, 0.05), minHeight: 50 },
-                        "& .MuiOutlinedInput-notchedOutline": { borderColor: `${alpha(accent, 0.55)} !important`, borderWidth: "2px !important" },
-                        "& .MuiInputBase-input": { fontSize: FS.xxl, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" },
-                      }}
-                    />
-                    {isClaim && (
-                      <TextField size="small" label="เลขที่ใบเสร็จ" value={row.receiptNo} onChange={(e) => setItem(row.key, { receiptNo: e.target.value })} inputProps={{ maxLength: 60 }}
-                        sx={{ gridColumn: { xs: "1 / -1", md: "span 1" } }} />
-                    )}
-                    {/* ✅ พนักงานของรายการนี้ (ไม่บังคับ) — หัวหน้างานเบิกแทนลูกทีมได้ในใบเดียว แยกบรรทัดละคน
-                        พิมพ์ชื่อคนนอกระบบได้ (น.ศ. ฝึกงาน/แรงงานรายวัน) · เลือกจากรายชื่อ = ผูกกับทะเบียนพนักงาน */}
-                    <SheetSelectField label="พนักงาน (ไม่บังคับ)" value={row.person?.name || ""} allowCreate title="พนักงานของรายการนี้" placeholder="แตะเพื่อเลือก"
-                      sx={{ gridColumn: { xs: "1 / -1", md: "span 2" } }}
-                      startIcon={row.person?.name ? null : <PersonOutline sx={{ fontSize: 18, color: TEXT_SUB }} />}
-                      options={people.map((pp) => ({ value: pp.fullName || pp.name, label: pp.fullName || pp.name, sub: pp.position || "", person: true, avatar: pp.imageUrl }))}
-                      onChange={(v, isNew) => {
-                        const name = String(v || "").trim().slice(0, 80);
-                        const match = !isNew && people.find((pp) => (pp.fullName || pp.name) === name);
-                        setItem(row.key, { person: name ? { userId: match?.userId || "", name } : null });
-                      }} />
-                    <TextField
-                      size="small" label="รายละเอียดเพิ่มเติม (ไม่บังคับ)" placeholder="เช่น ช่วงวันที่ / ทะเบียนรถ"
-                      value={row.detail} onChange={(e) => setItem(row.key, { detail: e.target.value })}
-                      sx={{ gridColumn: { xs: "1 / -1", md: "span 2" } }} inputProps={{ maxLength: 300 }}
-                    />
-                  </Box>
-                </Box>
-              );
-            })}
-          </Stack>
-          {/* 🔁 (13 พ.ย. 2569) ปุ่มเพิ่มรายการเต็มแถว (กดง่ายบนมือถือ) · ทางลัดหมวดเป็นชิปเลื่อนข้างแถวเดียว */}
-          <Button fullWidth variant="outlined" startIcon={<Add />} onClick={() => addItem("other")} disabled={items.length >= MAX_ITEMS}
-            sx={{ mt: 1.25, height: 44, textTransform: "none", fontWeight: FW.bold, borderRadius: "12px", borderStyle: "dashed", borderWidth: 1.5, borderColor: alpha(accent, 0.55), color: accent, "&:hover": { borderWidth: 1.5, borderStyle: "dashed" } }}>
-            เพิ่มรายการ
-          </Button>
-          <Stack direction="row" useFlexGap spacing={0.75} sx={{ mt: 1, flexWrap: { xs: "nowrap", sm: "wrap" }, overflowX: "auto", pb: 0.5, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, "& > *": { flexShrink: 0 } }}>
+        <FormSection title={isReimburseForm ? "รายการที่จ่ายไปแล้ว" : isClaim ? "รายการที่ใช้จริง" : "รายการที่ขอเบิก"}
+          action={<Typography sx={{ fontSize: FS.sm, color: TEXT_SUB }}>{items.length} รายการ</Typography>}>
+          {touched && !isClearClaim && !validItems.length && <Alert severity="error" sx={{ mb: 1.5 }}>เพิ่มรายการอย่างน้อย 1 รายการ</Alert>}
+          <ExpenseItemsEditor items={items} wide={isDesktop && (isWide && !showAdvancePanel ? "full" : "narrow")} claim={isClaim} people={people} touched={touched} canRemoveLast={isClearClaim}
+            planOf={(row) => (isClaim && Number.isInteger(row.advanceItemIndex) ? advance?.items?.[row.advanceItemIndex] || null : null)}
+            setItem={setItem} onCategory={onCategory} removeItem={removeItem} />
+          {/* เพิ่มรายการ: ปุ่มน้ำเงิน + ทางลัดหมวดที่ใช้บ่อย (มือถือเลื่อนข้างแถวเดียว) */}
+          <Stack direction="row" alignItems="center" sx={{ mt: 1, gap: 0.75, flexWrap: { xs: "nowrap", sm: "wrap" }, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, "& > *": { flexShrink: 0 } }}>
+            <Button startIcon={<Add />} onClick={() => addItem("other")} disabled={items.length >= MAX_ITEMS}
+              sx={{ height: 34, px: 1.25, textTransform: "none", fontWeight: FW.semi, borderRadius: 99, color: C.blueDark, bgcolor: C.blueSoft, "&:hover": { bgcolor: C.blueTint } }}>
+              เพิ่มรายการ
+            </Button>
             {teamNames.length > 0 && !isClearClaim && (
               <Tooltip describeChild title={`เพิ่มรายการเบี้ยเลี้ยงให้ทุกคนในงานนี้ คนละบรรทัด: ${teamNames.join(", ")}`}>
-                <Chip size="small" icon={<Groups sx={{ fontSize: "16px !important" }} />} label={`เบี้ยเลี้ยงทีมงาน (${teamNames.length} คน)`}
-                  onClick={addTeamAllowance} disabled={items.length >= MAX_ITEMS}
-                  sx={{ fontWeight: FW.bold, bgcolor: alpha(accent, 0.1), color: meta.dark, "& .MuiChip-icon": { color: meta.dark } }} />
+                <Chip icon={<Groups sx={{ fontSize: "17px !important" }} />} label={`เบี้ยเลี้ยงทั้งทีม ${teamNames.length} คน`} onClick={addTeamAllowance} disabled={items.length >= MAX_ITEMS} sx={QUICK_SX} />
               </Tooltip>
             )}
             {QUICK_ADD.map((c) => (
-              <Chip key={c} size="small" variant="outlined" icon={<Add sx={{ fontSize: "15px !important" }} />} label={categoryMeta(c).label}
-                onClick={() => addItem(c)} disabled={items.length >= MAX_ITEMS} sx={{ fontWeight: FW.semi }} />
+              <Chip key={c} label={categoryMeta(c).label} onClick={() => addItem(c)} disabled={items.length >= MAX_ITEMS} sx={QUICK_SX} />
             ))}
           </Stack>
 
-          {/* ✅ สรุปยอดตามพนักงาน — โชว์เมื่อมีการระบุพนักงานในรายการ ให้หัวหน้างานเห็นว่าต้องแบ่งเงินให้ใครเท่าไร */}
+          {/* ✅ แยกยอดตามพนักงาน — โชว์เมื่อมีการระบุพนักงานในรายการ ให้หัวหน้างานเห็นว่าของใครเท่าไร */}
           {personTotals.length > 0 && (
-            <Box sx={{ mt: 1.25, p: 1.25, borderRadius: 2, border: `1px solid ${BORDER_MAIN}`, bgcolor: C.white }}>
-              <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.75 }}>
-                <Groups sx={{ fontSize: 17, color: TEXT_SUB }} />
-                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.base, color: TEXT_MAIN }}>แยกตามพนักงาน</Typography>
-              </Stack>
-              <Stack direction="row" flexWrap="wrap" useFlexGap spacing={0.75}>
-                {personTotals.map((p) => (
-                  <Chip key={p.name} size="small" variant="outlined"
-                    label={<><b>{p.name}</b>&nbsp;{baht(p.amount)}{p.lines > 1 ? ` · ${p.lines} รายการ` : ""}</>}
-                    sx={{ fontSize: FS.sm }} />
-                ))}
-              </Stack>
-            </Box>
+            <Typography sx={{ mt: 1.5, fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.7 }}>
+              แยกตามพนักงาน:{" "}
+              {personTotals.map((p, i) => (
+                <Box component="span" key={p.name}>{i > 0 && " · "}{p.name} <Box component="span" sx={{ fontWeight: FW.semi, color: C.ink }}>{baht(p.amount)}</Box></Box>
+              ))}
+            </Typography>
           )}
 
-          {/* ── สรุปยอด ─────────────────────────────────────────────── */}
-          <Box sx={{ mt: 1.75, p: 1.5, borderRadius: 2, bgcolor: alpha(accent, 0.06), border: `1px dashed ${alpha(accent, 0.35)}` }}>
-            {isReimburseForm ? (
-              <Stack direction="row" alignItems="baseline" justifyContent="space-between">
-                <Box>
-                  <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>รวมขอเบิกคืน</Typography>
-                  <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>บริษัทจ่ายคืนให้ผู้เบิกเต็มจำนวนหลังอนุมัติ</Typography>
+          {/* ใบเคลม: เทียบยอดเบิกกับใช้จริง (ใบอื่นยอดรวมอยู่ที่ท้ายฟอร์มแล้ว) */}
+          {isClearClaim && (
+            <Box sx={{ mt: 1.75, pt: 1.5, borderTop: `1px solid ${C.line}`, display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 1.5 }}>
+              {[
+                ["ยอดเบิก Advance", baht(advance?.total || 0), C.ink],
+                ["ใช้จริง", baht(total), C.ink],
+                [diffInfo.amount ? diffInfo.short : "ส่วนต่าง", diffInfo.amount ? baht(diffInfo.amount) : "พอดี", diffInfo.amount ? diffInfo.color : C.green],
+              ].map(([label, value, color]) => (
+                <Box key={label} sx={{ minWidth: 0 }}>
+                  <Typography sx={{ fontSize: FS.sm, color: TEXT_SUB, lineHeight: 1.4 }}>{label}</Typography>
+                  <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color, lineHeight: 1.4, fontVariantNumeric: "tabular-nums" }}>{value}</Typography>
                 </Box>
-                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: accent }}>{baht(total)}</Typography>
-              </Stack>
-            ) : isClaim ? (
-              <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr 1fr", sm: "repeat(3, 1fr)" }, gap: 1 }}>
-                <Box>
-                  <Typography variant="caption" sx={{ color: TEXT_SUB }}>ยอดเบิก Advance</Typography>
-                  <Typography sx={{ fontWeight: FW.bold }}>{baht(advance?.total || 0)}</Typography>
-                </Box>
-                <Box>
-                  <Typography variant="caption" sx={{ color: TEXT_SUB }}>ใช้จ่ายจริง</Typography>
-                  <Typography sx={{ fontWeight: FW.bold }}>{baht(total)}</Typography>
-                </Box>
-                <Box sx={{ gridColumn: { xs: "1 / -1", sm: "auto" } }}>
-                  <Typography variant="caption" sx={{ color: TEXT_SUB }}>{diffInfo.label}</Typography>
-                  <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xl, color: diffInfo.color }}>
-                    {diffInfo.amount ? `${diffInfo.short} ${baht(diffInfo.amount)}` : "ไม่มีส่วนต่าง"}
-                  </Typography>
-                </Box>
-              </Box>
-            ) : (
-              <Stack direction="row" alignItems="baseline" justifyContent="space-between">
-                <Typography sx={{ fontWeight: FW.semi, color: TEXT_SUB }}>รวมเบิกทั้งหมด</Typography>
-                <Typography sx={{ fontWeight: FW.bold, fontSize: FS.xxl, color: accent }}>{baht(total)}</Typography>
-              </Stack>
-            )}
+              ))}
+            </Box>
+          )}
+        </FormSection>
+
+        {/* ── หลักฐาน / หมายเหตุ ─────────────────────────────────────── */}
+        <FormPair>
+        <FormSection title={isClaim ? "ใบเสร็จและหมายเหตุ" : "ไฟล์แนบและหมายเหตุ"}>
+          <Box sx={{ display: "grid", gap: 1.5 }}>
+            <AttachField label={isClaim ? "รูปใบเสร็จ บิล สลิปโอน" : "ไฟล์ประกอบ (ไม่บังคับ)"} files={files} inputRef={fileInputRef} accept={ACCEPT_ALL}
+              existing={editing ? expense.attachments?.length || 0 : 0} onAdd={addFiles}
+              onKind={(key, v) => setFiles((cur) => cur.map((x) => (x.key === key ? { ...x, kind: v } : x)))}
+              onRemove={(key) => setFiles((cur) => cur.filter((x) => x.key !== key))} />
+            <Box sx={{ display: "grid", gap: 1.5, alignItems: "start", gridTemplateColumns: { xs: "1fr", sm: isClaim ? "1fr" : "minmax(0, 1fr) 240px" } }}>
+              <TextField size="small" label="หมายเหตุ" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={1} inputProps={{ maxLength: 1000 }}
+                placeholder={isReimburseForm ? "เช่น จ่ายสดหน้างาน" : isClaim ? "เช่น ไม่ได้ใช้เงิน คืนทั้งจำนวน" : ""} />
+              {!isClaim && (
+                <ThaiDatePicker label="กำหนดเคลียร์" value={dueClearAt} onChange={(v) => setDueClearAt(v || "")} helperText="ว่างไว้ = 7 วันหลังรับเงิน" />
+              )}
+            </Box>
           </Box>
-        </Section>
+        </FormSection>
 
         {/* ── บัญชีรับเงินของผู้เบิก ─────────────────────────────────── */}
         {/* ✅ ทุกชนิดใบ — ใบ Advance ก็โอนเงินให้ผู้เบิกเหมือนกัน (ผู้ใช้ขอ "ทำในใบ advance ด้วย") */}
-        <Section
-          accent={accent}
-          icon={<AccountBalance sx={{ fontSize: 18, color: accent }} />}
-          title="บัญชีรับเงินของผู้เบิก"
-          hint={!isClaim
-            ? "บัญชีที่บริษัทจะโอนเงินล่วงหน้าให้ · เพิ่มบัญชีใหม่ได้เลยไม่ต้องออกจากหน้านี้"
-            : isReimburseForm
-              ? "บริษัทจะโอนเงินคืนเต็มยอดเข้าบัญชีนี้ · เพิ่มบัญชีใหม่ได้เลยไม่ต้องออกจากหน้านี้"
-              : "ใช้ตอนที่บริษัทต้องจ่ายเพิ่ม (ใช้จริงมากกว่ายอด Advance) · เพิ่มบัญชีใหม่ได้เลยไม่ต้องออกจากหน้านี้"}
-        >
+        <FormSection title="บัญชีรับเงิน" hint={isClearClaim ? "ใช้เมื่อบริษัทต้องจ่ายเพิ่ม" : ""}>
           {payToUserId ? (
             <BankAccountPicker
               userId={payToUserId}
               ownerName={payToOwnerName}
               value={payToAccountId}
               onChange={(id) => setPayToAccountId(id)}
-              accent={accent}
+              accent={C.blue}
               canManage={canManageBank}
               autoSelectDefault={!editing}
               snapshot={expense?.payTo || null}
             />
           ) : (
-            <Typography variant="caption" sx={{ color: TEXT_SUB }}>
-              เลือกใบ Advance ก่อน แล้วจะเลือกบัญชีของผู้เบิกได้
-            </Typography>
+            <Typography sx={{ fontSize: FS.base, color: TEXT_SUB }}>เลือกใบ Advance ก่อน</Typography>
           )}
-        </Section>
+        </FormSection>
+        </FormPair>
 
         {/* ── ลายเซ็นอิเล็กทรอนิกส์ ───────────────────────────────────
-            ✅ ติ๊กเลือกได้ว่าจะลงลายเซ็นในใบนี้ไหม (ผู้ใช้ขอ) — บางใบต้องการเซ็นสดด้วยมือต่อหน้าผู้อนุมัติ
-            ⚠️ โชว์เฉพาะตอนผู้เบิกเป็นตัวเอง — ออกใบแทนคนอื่นต้องเว้นช่องให้เจ้าตัวเซ็นเสมอ */}
+            ✅ ติ๊กเลือกได้ว่าจะลงลายเซ็นในใบนี้ไหม (ผู้ใช้ขอ) — บางใบต้องการเซ็นสดด้วยมือ
+            ⚠️ โชว์เฉพาะตอนผู้เบิกเป็นตัวเอง — ออกใบแทนคนอื่นต้องเว้นช่องให้เจ้าตัวเซ็น */}
         {canSignSelf && (
-          <Section accent={accent} icon={<HistoryEdu sx={{ fontSize: 18, color: accent }} />} title="ลายเซ็นอิเล็กทรอนิกส์"
-            hint="ลายเซ็นที่ตั้งไว้ในหน้าตั้งค่า จะถูกพิมพ์ลงช่องผู้เบิกของใบ PDF">
+          <FormSection title="ลายเซ็น">
             {mySignature ? (
               <>
-                <FormControlLabel
-                  sx={{ mr: 0 }}
-                  control={(
-                    <Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)}
-                      sx={{ "&.Mui-checked": { color: accent } }} />
-                  )}
-                  label={<Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }}>ลงลายเซ็นอิเล็กทรอนิกส์ของฉันในใบนี้</Typography>}
-                />
-                <Stack spacing={0.5} sx={{ pl: 3.75 }}>
-                  <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useSignature} />
-                  <Typography variant="caption" sx={{ color: TEXT_SUB }}>
-                    {useSignature ? "ลายเซ็นจะขึ้นในช่อง “ผู้เบิกค่าใช้จ่าย” ของใบ PDF" : "ไม่ติ๊ก = เว้นช่องไว้เซ็นด้วยมือ"}
-                  </Typography>
-                </Stack>
+                <FormControlLabel sx={{ mr: 0 }}
+                  control={<Checkbox size="small" checked={useSignature} onChange={(e) => setUseSignature(e.target.checked)} />}
+                  label={<Typography sx={{ fontSize: FS.md }}>ลงลายเซ็นของฉันในช่องผู้เบิก</Typography>} />
+                <SignaturePicker value={mySignature} onChange={setMySignature} dim={!useSignature} sx={{ ml: 3.75 }} />
               </>
             ) : (
-              <Typography variant="caption" sx={{ color: TEXT_SUB }}>
-                ยังไม่ได้ตั้งลายเซ็นอิเล็กทรอนิกส์ — ใบนี้จะเว้นช่องไว้ให้เซ็นด้วยมือ (ตั้งได้ที่ ตั้งค่า › ลายเซ็นอิเล็กทรอนิกส์)
-              </Typography>
+              <Typography sx={{ fontSize: FS.base, color: TEXT_SUB }}>ยังไม่ได้ตั้งลายเซ็น ใบนี้จะเว้นช่องไว้ให้เซ็นด้วยมือ (ตั้งได้ที่ ตั้งค่า › ลายเซ็นอิเล็กทรอนิกส์)</Typography>
             )}
-          </Section>
+          </FormSection>
         )}
-
-        {/* ── เพิ่มเติม ───────────────────────────────────────────── */}
-        <Section accent={accent} icon={<NotesIcon />} title="หมายเหตุและหลักฐาน" hint={isClaim ? "แนบรูปใบเสร็จ/บิลให้ครบ ผู้อนุมัติจะตรวจจากไฟล์เหล่านี้" : "แนบใบเสนอราคา/รูปประกอบได้ (ไม่บังคับ)"}>
-          <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: isClaim ? "1fr" : "1fr 220px" } }}>
-            <TextField size="small" label="หมายเหตุ" value={note} onChange={(e) => setNote(e.target.value)} multiline minRows={2} inputProps={{ maxLength: 1000 }}
-              placeholder={isReimburseForm ? "เช่น จ่ายสดหน้างาน ใบเสร็จอยู่ในรูปที่แนบ" : isClaim ? "เช่น ไม่ได้ใช้เงินเพราะงานเลื่อน / ใบเสร็จบางใบสูญหาย" : ""} />
-            {!isClaim && (
-              <ThaiDatePicker label="กำหนดเคลียร์ (ไม่บังคับ)" value={dueClearAt} onChange={(v) => setDueClearAt(v || "")}
-                helperText="ว่างไว้ = 7 วันหลังรับเงิน" />
-            )}
-          </Box>
-          {/* ── ไฟล์แนบ ────────────────────────────────────────────────
-              🐛 ผู้ใช้แจ้ง: "ระยะตรงแนบไฟล์ จุดวางอาจจะสับสนว่าคืออะไร" — เดิมปุ่มแนบไฟล์เป็นปุ่มลอยๆ
-              อยู่ใต้ช่องหมายเหตุ ไม่มีหัวข้อกำกับ และมีบล็อกลายเซ็นมาคั่นกลาง เลยไม่รู้ว่าปุ่มนั้นของอะไร
-              ✅ รวมเป็นกล่องเดียวมีหัวข้อ "ไฟล์แนบ" + บอกชนิดไฟล์ที่ควรแนบ + กดที่กล่องเพื่อเลือกไฟล์ได้เลย */}
-          <Box sx={{ mt: 1.75 }}>
-            <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 0.75 }}>
-              <AttachFile sx={{ fontSize: 16, color: TEXT_SUB }} />
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN }}>ไฟล์แนบ</Typography>
-              {files.length > 0 && (
-                <Chip size="small" label={`${files.length} ไฟล์`} sx={{ height: 18, fontSize: FS.micro, fontWeight: FW.semi, bgcolor: alpha(accent, 0.12), color: accent }} />
-              )}
-            </Stack>
-            <input ref={fileInputRef} type="file" hidden multiple accept={ACCEPT_ALL}
-              onChange={(e) => { addFiles(e.target.files); e.target.value = ""; }} />
-            <Box
-              onClick={() => fileInputRef.current?.click()}
-              sx={{
-                p: 1.5, border: `1px dashed ${alpha(accent, 0.45)}`, borderRadius: 2, bgcolor: alpha(accent, 0.03),
-                textAlign: "center", cursor: "pointer", transition: "background-color .15s",
-                "&:hover": { bgcolor: alpha(accent, 0.07) },
-              }}
-            >
-              <AttachFile sx={{ fontSize: 20, color: accent }} />
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: accent }}>
-                {isClaim ? "แนบใบเสร็จ / รูปถ่าย" : "แนบไฟล์ประกอบ"}
-              </Typography>
-              <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block" }}>
-                {isClaim ? "รูปใบเสร็จ บิล สลิปโอน — ผู้อนุมัติจะตรวจจากไฟล์เหล่านี้" : "ใบเสนอราคา รูปหน้างาน หรือเอกสารประกอบ (ไม่บังคับ)"}
-              </Typography>
-              {/* ✅ บอกกฎขนาดไฟล์ตั้งแต่ก่อนเลือก — ผู้ใช้จะได้ไม่เสียเวลาอัปรูปใหญ่แล้วโดนปฏิเสธทีหลัง */}
-              <Typography variant="caption" sx={{ color: TEXT_SUB, display: "block", mt: 0.25 }}>
-                ระบบย่อรูปให้อัตโนมัติก่อนอัปโหลด · รองรับ JPG PNG HEIC PDF Word Excel · ไฟล์ละไม่เกิน {MAX_UPLOAD_MB} MB
-              </Typography>
-            </Box>
-            <Stack spacing={0.75} sx={{ mt: 1 }}>
-              {files.map((f) => (
-                <Stack key={f.key} direction="row" alignItems="center" spacing={1} sx={{ p: 0.75, pl: 1.25, border: `1px solid ${BORDER_MAIN}`, borderRadius: 2, bgcolor: C.white }}>
-                  <AttachFile sx={{ fontSize: 17, color: TEXT_SUB }} />
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi }} noWrap>{f.file.name}</Typography>
-                    <Typography variant="caption" sx={{ color: TEXT_SUB }}>{formatBytes(f.file.size)}</Typography>
-                  </Box>
-                  <SheetSelectField dense value={f.kind} title="ชนิดไฟล์" sort={false} sx={{ width: 140, flexShrink: 0 }}
-                    options={FILE_KINDS.map((k) => ({ value: k.value, label: k.label }))}
-                    onChange={(v) => setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, kind: v } : x)))} />
-                  <IconButton size="small" onClick={(e) => { e.stopPropagation(); setFiles((cur) => cur.filter((x) => x.key !== f.key)); }}><Close fontSize="small" /></IconButton>
-                </Stack>
-              ))}
-            </Stack>
-          </Box>
-          {editing && (expense.attachments?.length > 0) && (
-            <Typography variant="caption" sx={{ display: "block", color: TEXT_SUB }}>
-              มีไฟล์แนบเดิม {expense.attachments.length} ไฟล์ (จัดการได้ในหน้ารายละเอียด)
-            </Typography>
-          )}
-        </Section>
         </Box>
-        {showAdvancePanel && isDesktop && (
-          <Box sx={{ position: "sticky", top: 0, minWidth: 0 }}>{advancePanel}</Box>
+        {showAdvancePanel && isWide && (
+          <Box sx={{ position: "sticky", top: 0, minWidth: 0, pt: 2.25 }}>{advancePanel}</Box>
         )}
         </Box>
       </DialogContent>
@@ -1016,7 +751,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
               onClick={onPrintBlankClick} disabled={saving}
               startIcon={<Print sx={{ fontSize: 18 }} />}
               aria-haspopup={isReimburseForm ? undefined : "menu"} aria-expanded={isReimburseForm ? undefined : Boolean(blankMenuEl)}
-              sx={{ textTransform: "none", fontWeight: FW.semi, color: accent, whiteSpace: "nowrap", flexShrink: 0 }}
+              sx={{ textTransform: "none", fontWeight: FW.medium, color: C.sub, whiteSpace: "nowrap", flexShrink: 0, order: { xs: 0, sm: 1 } }}
             >
               <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>พิมพ์</Box>ฟอร์มเปล่า
             </Button>
@@ -1025,15 +760,13 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
         {error ? (
           <Alert severity="error" sx={{ flex: 1, py: 0, "& .MuiAlert-message": { fontSize: FS.sm } }}>{error}</Alert>
         ) : (
-          <Typography variant="caption" sx={{ flex: 1, color: TEXT_SUB, display: { xs: "none", sm: "block" } }}>
-            {editing ? "บันทึกแล้วยอดจะคำนวณใหม่ทั้งใบ" : "ส่งแล้วแก้ไขได้จนกว่าหัวหน้าจะอนุมัติ"}
-          </Typography>
+          <FootTotal kind={slip} label={isReimburseForm ? "ขอเบิกคืน" : isClaim ? "ใช้จริงรวม" : "ขอเบิกรวม"} value={baht(total)} />
         )}
-        <Button onClick={onClose} disabled={saving} sx={{ textTransform: "none", color: TEXT_SUB, display: { xs: error ? "none" : "inline-flex", sm: "inline-flex" } }}>ยกเลิก</Button>
+        <Button onClick={onClose} disabled={saving} sx={{ textTransform: "none", color: TEXT_SUB, order: 2, display: { xs: error ? "none" : "inline-flex", sm: "inline-flex" } }}>ยกเลิก</Button>
         <Button
           variant="contained" onClick={submit} disabled={saving || (jobLocked && kind === "advance" && Boolean(jobAdvance))}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : editing && !resubmit ? <Save sx={{ fontSize: 18 }} /> : <Send sx={{ fontSize: 17 }} />}
-          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.5, boxShadow: "none", whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
+          sx={{ textTransform: "none", fontWeight: FW.bold, borderRadius: 2, px: 2.5, minHeight: 44, order: 3, boxShadow: "none", whiteSpace: "nowrap", bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark, boxShadow: "none" } }}
         >
           {saving ? "กำลังบันทึก..." : resubmit ? "ส่งใหม่" : editing ? "บันทึก" : "ส่งขออนุมัติ"}
         </Button>
@@ -1047,7 +780,7 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
         >
           {/* แบบผูกใบ Advance ขึ้นก่อน — ปลอดภัยกว่า (รหัสฟอร์มตรวจกับระบบได้ + ยอดต้นทางพิมพ์จากระบบ) */}
           <MenuItem onClick={() => openBlank("advance")} disabled={!advance?._id} sx={{ alignItems: "flex-start", py: 1.25, whiteSpace: "normal" }}>
-            <ListItemIcon sx={{ mt: 0.25 }}><ReceiptLong sx={{ color: accent }} /></ListItemIcon>
+            <ListItemIcon sx={{ mt: 0.25 }}><ReceiptLong sx={{ color: C.blue }} /></ListItemIcon>
             <ListItemText
               primary={advance?._id ? `ฟอร์มพร้อมข้อมูล ${advance.docNo}` : "ฟอร์มพร้อมข้อมูลใบ Advance"}
               secondary={advance?._id

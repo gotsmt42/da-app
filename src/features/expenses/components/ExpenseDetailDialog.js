@@ -516,22 +516,22 @@ const ActionDialog = ({ action, expense, busy, error, onCancel, onSubmit }) => {
      * ⚠️ ข้อความใต้หัวข้อบอกแค่ "ผลที่จะเกิด" — ตัวยอดและทิศทางเงินอยู่ในการ์ด MoneyCallout ด้านล่าง
      */
     pay: {
-      title: "อนุมัติเบิกจ่าย · จ่ายเงิน Advance", color: KIND_META.advance.color, button: "อนุมัติเบิกจ่าย",
+      title: "อนุมัติเบิกจ่าย · จ่ายเงิน Advance", color: C_.blue, button: "อนุมัติเบิกจ่าย",
       body: "ขั้นที่ 3 จาก 3 — ลงนามผู้อนุมัติเบิกจ่ายและบันทึกการจ่ายเงิน ใบจะเปลี่ยนเป็น “จ่ายให้พนักงานแล้ว · รอเคลียร์”",
     },
     settle: ctr
       ? {
-        title: "อนุมัติเบิกจ่าย · จ่ายค่าจ้างผู้รับเหมา", color: KIND_META.contractor.color, button: "อนุมัติเบิกจ่าย",
+        title: "อนุมัติเบิกจ่าย · จ่ายค่าจ้างผู้รับเหมา", color: C_.blue, button: "อนุมัติเบิกจ่าย",
         body: "ขั้นที่ 3 จาก 3 — ลงนามผู้อนุมัติเบิกจ่ายและบันทึกการจ่ายเงินให้ผู้รับเหมา (อย่าลืมออกหนังสือรับรองการหักภาษี ณ ที่จ่ายถ้ามีการหัก)",
       }
       : reimburse
       ? {
-        title: "อนุมัติเบิกจ่าย · จ่ายคืนค่าสำรองจ่าย", color: KIND_META.reimburse.color, button: "อนุมัติเบิกจ่าย",
+        title: "อนุมัติเบิกจ่าย · จ่ายคืนค่าสำรองจ่าย", color: C_.blue, button: "อนุมัติเบิกจ่าย",
         body: "ขั้นที่ 3 จาก 3 — ลงนามผู้อนุมัติเบิกจ่ายและบันทึกการจ่ายคืน ใบนี้จะเสร็จสิ้น",
       }
       : money(expense?.difference) > 0
         ? {
-          title: "อนุมัติเบิกจ่าย · จ่ายส่วนต่างเพิ่ม", color: KIND_META.claim.color, button: "อนุมัติเบิกจ่าย",
+          title: "อนุมัติเบิกจ่าย · จ่ายส่วนต่างเพิ่ม", color: C_.blue, button: "อนุมัติเบิกจ่าย",
           body: "ขั้นที่ 3 จาก 3 — ลงนามผู้อนุมัติเบิกจ่ายและบันทึกการจ่ายเงิน ใบ Advance ที่อ้างถึงจะเคลียร์เรียบร้อย",
         }
         : {
@@ -972,7 +972,7 @@ export default function ExpenseDetailDialog({ open, expenseId, reloadKey = 0, no
           }}>
             <Box sx={{
               width: 38, height: 38, borderRadius: 2.5, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center",
-              bgcolor: C_.blueSoft, color: C_.blue,
+              bgcolor: meta.color, color: C_.white,
             }}>
               {isCtr ? <WagePage sx={{ fontSize: 21 }} /> : isReimburse ? <AccountBalanceWallet sx={{ fontSize: 21 }} /> : isClaimKind ? <ReceiptLong sx={{ fontSize: 21 }} /> : <Payments sx={{ fontSize: 21 }} />}
             </Box>

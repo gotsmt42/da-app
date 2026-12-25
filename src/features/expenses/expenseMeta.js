@@ -16,39 +16,34 @@ import { C } from "@/shared/theme";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
 import { thaiDate } from "@/shared/utils/thaiDate";
 
-export const EXPENSE_ACCENT = C.teal;
-export const EXPENSE_ACCENT_DARK = C.tealDark;
 // 🔁 (1 พ.ย. 2569 ผู้ใช้: "หน้าใบเคลมสีม่วงดูไม่ค่อยเข้า และเข้มเกินไป") ม่วงเข้ม #7c3aed → ฟ้าน้ำทะเล
 //    สว่างกว่า เข้าชุดสีหน้าแรก (แดง · กรมท่า · เขียวอมฟ้า · ส้ม) และยังแยกจาก Advance (เขียวอมฟ้า) / ผู้รับเหมา (กรมท่า) ชัด
-export const CLAIM_ACCENT = C.cyan;
-export const CLAIM_ACCENT_DARK = C.cyanDark;
 /**
  * ใบสำรองจ่าย (พนักงานออกเงินเองไปก่อน ไม่มี Advance) — ส้ม
  * ✅ ต้องแยกจากใบเคลมปกติให้เห็นตั้งแต่มองรายการ เพราะ "เงินยังไม่ออกจากบริษัท" กับ "เงินออกไปแล้ว
  * รอเคลียร์" คนละเรื่องกันโดยสิ้นเชิงสำหรับคนอนุมัติและฝ่ายบัญชี
  * ⚠️ ส้มอยู่คนละฝั่งวงล้อสีกับทั้งเขียวอมฟ้าและม่วง — สามใบวางเรียงกันแล้วยังแยกออกทุกใบ
  */
-export const REIMBURSE_ACCENT = C.orange;
-export const REIMBURSE_ACCENT_DARK = C.orangeDark;
 /**
  * ใบเบิกค่าจ้างผู้รับเหมา — น้ำเงินเข้ม (ผู้ใช้สั่ง 28 ก.ย. 2569 "เพิ่มระบบเบิกเงินผู้รับเหมา")
  * ⚠️ เงินออกไปหา "คนนอก" ไม่ใช่พนักงาน — ต้องแยกจากสามใบของพนักงานได้ตั้งแต่มองรายการ
  */
-export const CONTRACTOR_ACCENT = C.blueDark;
-export const CONTRACTOR_ACCENT_DARK = C.blueDark;
 
 export const TEXT_MAIN = C.ink;
 export const TEXT_SUB = C.muted;
 export const BORDER_MAIN = C.line;
 export const SURFACE_SUBTLE = C.surface;
 
+// 🎨 (25 ธ.ค. 2569 ผู้ใช้: "ทำไมสีเหมือนกัน แก้ไข") สีประจำชนิดใบต่างกันชัดทุกใบ และตรงกับสีในเอกสาร PDF ของใบนั้น:
+//    Advance เขียว · เคลมม่วง · สำรองจ่ายส้ม · ค่าจ้างน้ำเงิน (เดิมเคลมเป็นฟ้า ใกล้กับเขียวของ Advance จนแยกไม่ออก)
+//    ใช้เฉพาะจุดที่บอกว่า "ใบนี้คือใบอะไร" (ไอคอน/หัวฟอร์ม/คำชนิดใบ/ยอดรวม) — ปุ่มและสิ่งที่เลือก = น้ำเงินเสมอ
 export const KIND_META = {
   advance: {
     label: "ใบเบิก Advance",
     short: "Advance",
     docTitle: "ใบเบิกเงินล่วงหน้า (Advance)",
-    color: EXPENSE_ACCENT,
-    dark: EXPENSE_ACCENT_DARK,
+    color: C.teal,
+    dark: C.tealDark,
     soft: C.tealSoft,
     badge: "ADVANCE",
     /** RGB สำหรับ PDF: สีหลัก / พื้นหัวตาราง / พื้นแถวสรุป */
@@ -58,9 +53,9 @@ export const KIND_META = {
     label: "ใบเคลม",
     short: "Claim",
     docTitle: "ใบเคลียร์ค่าใช้จ่าย (Claim)",
-    color: CLAIM_ACCENT,
-    dark: CLAIM_ACCENT_DARK,
-    soft: C.blueSoft,
+    color: C.purple,
+    dark: C.purpleDark,
+    soft: C.purpleSoft,
     badge: "CLAIM",
     pdf: { main: [109, 40, 217], head: [237, 233, 254], fill: [245, 243, 255] },
   },
@@ -72,8 +67,8 @@ export const KIND_META = {
     label: "ใบเบิกค่าใช้จ่าย (สำรองจ่าย)",
     short: "สำรองจ่าย",
     docTitle: "ใบเบิกค่าใช้จ่าย (สำรองจ่ายเอง)",
-    color: REIMBURSE_ACCENT,
-    dark: REIMBURSE_ACCENT_DARK,
+    color: C.orange,
+    dark: C.orangeDark,
     soft: C.orangeSoft,
     badge: "สำรองจ่าย",
     pdf: { main: [194, 65, 12], head: [255, 237, 213], fill: [255, 247, 237] },
@@ -83,8 +78,8 @@ export const KIND_META = {
     label: "ใบเบิกค่าจ้าง",
     short: "ค่าจ้าง",
     docTitle: "ใบเบิกค่าจ้าง",
-    color: CONTRACTOR_ACCENT,
-    dark: CONTRACTOR_ACCENT_DARK,
+    color: C.blue,
+    dark: C.blueDark,
     soft: C.blueSoft,
     badge: "ค่าจ้าง",
     pdf: { main: [30, 58, 138], head: [219, 234, 254], fill: [239, 246, 255] },
@@ -221,7 +216,7 @@ export const FILE_STAGES = [
   { value: "review", label: "แนบตอนตรวจสอบ", color: C.amberDark },
   { value: "approve", label: "แนบตอนอนุมัติ", color: C.green },
   { value: "pay", label: "แนบตอนจ่ายเงินให้พนักงาน", color: C.blueDark },
-  { value: "settle", label: "แนบตอนเคลียร์ส่วนต่าง", color: CLAIM_ACCENT },
+  { value: "settle", label: "แนบตอนเคลียร์ส่วนต่าง", color: C.purple },
   { value: "added", label: "แนบเพิ่มภายหลัง", color: C.muted },
   { value: "", label: "ไฟล์แนบอื่นๆ", color: C.faint },
 ];
@@ -370,10 +365,10 @@ export const MONEY_TERMS = {
 export const differenceMeta = (diff, kind) => {
   const d = money(diff);
   if (kind === "reimburse") {
-    return { label: "บริษัทจ่ายคืนพนักงาน", short: "จ่ายคืนพนักงาน", color: REIMBURSE_ACCENT_DARK, amount: d };
+    return { label: "บริษัทจ่ายคืนพนักงาน", short: "จ่ายคืนพนักงาน", color: C.orangeDark, amount: d };
   }
   if (kind === "contractor") {
-    return { label: "จ่ายสุทธิให้ผู้รับเหมา", short: "จ่ายสุทธิ", color: CONTRACTOR_ACCENT_DARK, amount: d };
+    return { label: "จ่ายสุทธิให้ผู้รับเหมา", short: "จ่ายสุทธิ", color: C.blueDark, amount: d };
   }
   if (d > 0) return { label: "บริษัทจ่ายเพิ่มให้พนักงาน", short: "จ่ายเพิ่มให้พนักงาน", color: C.blueDark, amount: d };
   if (d < 0) return { label: "พนักงานคืนเงินให้บริษัท", short: "คืนเงินบริษัท", color: C.amber, amount: -d };
@@ -510,6 +505,13 @@ export const jobsShortText = (e) => {
   const list = jobsOf(e);
   if (!list.length) return "";
   return `${jobText(list[0])}${list.length > 1 ? ` +${list.length - 1} งาน` : ""}`;
+};
+
+/** เรื่องแบบสั้นสำหรับรายการ — ตัดคำขึ้นต้นที่ระบบเติมให้และซ้ำกันทุกแถว ("เบิกค่าใช้จ่ายงาน …") · ใบ PDF/กล่องรายละเอียดยังใช้เรื่องเต็ม */
+export const shortSubject = (e) => {
+  const full = String(e?.subject || "").trim();
+  const cut = full.replace(/^เคลียร์ค่าใช้จ่าย(?!งาน)\s*/, "").replace(/^เบิก(คืน)?ค่าใช้จ่ายงาน\s*/, "").trim();
+  return cut || full || "-";
 };
 
 /** ป้าย "ช่วงที่ n/N" — ว่างเมื่องานนั้นเข้าช่วงเดียว */

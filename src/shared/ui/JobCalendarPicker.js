@@ -656,31 +656,30 @@ export default function JobCalendarPicker({
 
 /**
  * JobPickCard — ช่อง "ผูกกับงาน" ในฟอร์ม (กดแล้วเปิดปฏิทิน) · หน้าตาเดียวกับการ์ดเลือกงานในฟอร์ม OT
- * ยังไม่เลือก = กรอบเส้นประ + ปุ่มทึบ "เลือกงาน" · เลือกแล้ว = ตารางงาน (ป้ายประเภท | ชื่องาน | ช่วงวัน) + ปุ่ม "เปลี่ยน / เพิ่มงาน"
+ * 🔁 (25 ธ.ค. 2569 ผู้ใช้: "จัดวางฟอร์มให้ดูง่ายไม่รก") หน้าตาเดียวกับช่องกรอกอื่น: ป้ายเหนือช่อง ขอบเทา (เดิมกรอบเส้นประ + ปุ่มทึบ เด่นกว่าช่องที่ต้องกรอกจริง)
+ * เลือกแล้ว = ตารางงาน (ป้ายประเภท | ชื่องาน | ช่วงวัน) + ปุ่ม "เปลี่ยน / เพิ่มงาน"
  */
 export function JobPickCard({ jobs = [], onClick, label = "ผูกกับงาน", required = false, error = false, helperText, accent = DEF_ACCENT, accentDark = DEF_DARK,
-  emptyText = "ยังไม่ได้ผูกงาน — กดเพื่อเลือกจากปฏิทิน", disabled = false, sideText, badge, sx }) {
+  emptyText = "เลือกงานจากปฏิทิน", disabled = false, sideText, badge, sx }) {
   const has = jobs.length > 0;
   return (
     <Box sx={sx}>
+      <Typography component="div" sx={{ mb: 0.5, fontSize: FS.sm, fontWeight: FW.semi, color: error ? C.red : C.text, lineHeight: 1.35 }}>
+        {label}{required ? " *" : ""}{jobs.length > 1 ? ` · ${jobs.length} งาน` : ""}{badge ? <Box component="span" sx={{ ml: 0.75 }}>{badge}</Box> : null}
+      </Typography>
       <ButtonBase onClick={onClick} disabled={disabled} aria-label={label}
         sx={{
-          display: "flex", alignItems: "stretch", textAlign: "left", width: "100%", borderRadius: 2.5, overflow: "hidden", fontFamily: "inherit",
-          border: `1.5px ${has ? "solid" : "dashed"} ${error ? C.red : has ? alpha(accent, 0.45) : accent}`,
-          bgcolor: has ? C.white : alpha(accent, 0.04), opacity: disabled ? 0.85 : 1,
-          transition: "border-color .12s, box-shadow .12s, background-color .12s",
-          ...(!disabled && { "&:hover": { borderColor: accent, bgcolor: has ? C.white : alpha(accent, 0.08), boxShadow: `0 4px 14px ${alpha(accent, 0.15)}` }, "&:hover .pick-cta": { bgcolor: accentDark, color: C.white } }),
+          display: "flex", alignItems: "center", textAlign: "left", width: "100%", minHeight: 44, borderRadius: "10px", overflow: "hidden", fontFamily: "inherit",
+          border: `1.5px solid ${error ? C.red : C.lineStrong}`, bgcolor: disabled ? C.surface : C.white, transition: "border-color .12s",
+          ...(!disabled && { "&:hover": { borderColor: accent } }),
         }}>
-        <Box sx={{ flex: 1, minWidth: 0, px: 1.5, py: 1.1 }}>
-          <Typography sx={{ fontSize: FS.micro, fontWeight: FW.bold, color: error ? C.red : TEXT_SUB, mb: 0.5 }}>
-            {label}{required ? " *" : ""}{jobs.length > 1 ? ` · ${jobs.length} งาน` : ""}{badge ? <Box component="span" sx={{ ml: 0.75 }}>{badge}</Box> : null}
-          </Typography>
+        <Box sx={{ flex: 1, minWidth: 0, px: 1.5, py: has ? 0.9 : 0 }}>
           {has ? (
             <Box sx={{ display: "grid", gridTemplateColumns: { xs: "auto minmax(0, 1fr)", sm: "auto minmax(0, 1fr) auto" }, columnGap: 1, rowGap: 0.6, alignItems: "center" }}>
               {jobs.slice(0, jobs.length > 5 ? 4 : 5).map((j, i) => (
                 <Box key={j._id || i} sx={{ display: "contents" }}>
                   <Box sx={{ display: "flex" }}>{j.title ? <JobTypeChip job={j} sx={{ minWidth: 72, justifyContent: "center" }} /> : <Box sx={{ width: 72 }} />}</Box>
-                  <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: TEXT_MAIN, minWidth: 0 }}>{withoutType(j)}</Typography>
+                  <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.semi, color: TEXT_MAIN, minWidth: 0 }}>{withoutType(j)}</Typography>
                   <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.xs, color: TEXT_SUB, textAlign: "right" }}>
                     {sideText ? sideText(j, i) : j.start ? jobRangeText(j) : ""}
                   </Typography>
@@ -689,20 +688,14 @@ export function JobPickCard({ jobs = [], onClick, label = "ผูกกับง
               {jobs.length > 5 && <Typography sx={{ gridColumn: "1 / -1", fontSize: FS.xs, color: TEXT_SUB, fontWeight: FW.semi }}>+ อีก {jobs.length - 4} งาน</Typography>}
             </Box>
           ) : (
-            <Typography sx={{ fontSize: FS.md, fontWeight: FW.bold, color: error ? C.red : accentDark }}>{emptyText}</Typography>
+            <Typography noWrap sx={{ fontSize: FS.md, color: error ? C.red : C.faint }}>{emptyText}</Typography>
           )}
         </Box>
         {!disabled && (
-          <Stack justifyContent="center" sx={{ pr: 1.25, pl: 0.5, flexShrink: 0 }}>
-            <Box className="pick-cta" component="span" sx={{
-              display: "inline-flex", alignItems: "center", gap: 0.6, px: { xs: 1, sm: 1.4 }, height: 36, borderRadius: 2, fontSize: FS.base, fontWeight: FW.bold, whiteSpace: "nowrap",
-              transition: "background-color .12s, color .12s",
-              ...(has ? { color: accentDark, border: `1.5px solid ${alpha(accent, 0.5)}`, bgcolor: C.white } : { color: C.white, bgcolor: accent, boxShadow: `0 2px 8px ${alpha(accent, 0.35)}` }),
-            }}>
-              <EditCalendarRounded sx={{ fontSize: 19 }} />
-              <Box component="span" sx={{ display: { xs: has ? "none" : "inline", sm: "inline" } }}>{has ? "เปลี่ยน / เพิ่มงาน" : "เลือกงาน"}</Box>
-            </Box>
-          </Stack>
+          <Box component="span" sx={{ display: "inline-flex", alignItems: "center", gap: 0.6, px: 1.5, flexShrink: 0, color: accentDark, fontSize: FS.base, fontWeight: FW.semi, whiteSpace: "nowrap" }}>
+            <EditCalendarRounded sx={{ fontSize: 19 }} />
+            <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>{has ? "เปลี่ยน" : "เลือกงาน"}</Box>
+          </Box>
         )}
       </ButtonBase>
       {helperText && <Typography sx={{ mt: 0.5, px: 0.5, fontSize: FS.xs, color: error ? C.red : TEXT_SUB, lineHeight: 1.45 }}>{helperText}</Typography>}

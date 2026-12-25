@@ -95,11 +95,11 @@ export const FORM_FIELD_SX = {
   },
   "& .MuiFormControl-root > .MuiInputLabel-root.Mui-error": { color: C.red },
   "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: "10px", minHeight: 44 },
-  "& .MuiOutlinedInput-notchedOutline": { top: 0, borderWidth: "1.5px !important", borderColor: C.lineStrong },
+  "& .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline": { top: 0, borderWidth: "1.5px !important", borderColor: C.lineStrong },
   "& .MuiOutlinedInput-notchedOutline legend": { display: "none" },
   "& .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline": { borderColor: C.faint },
   "& .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: C.blue },
   "& .MuiOutlinedInput-root.Mui-error .MuiOutlinedInput-notchedOutline": { borderColor: C.red },
-  "& .MuiOutlinedInput-root .MuiInputBase-input::placeholder": { opacity: "0.55 !important" },
+  "& .MuiFormControl-root .MuiOutlinedInput-root .MuiInputBase-input::placeholder": { opacity: "0.55 !important" },
   "& .MuiFormHelperText-root": { mx: 0.25, fontSize: FS.xs },
 };

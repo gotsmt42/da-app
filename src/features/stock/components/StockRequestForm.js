@@ -108,7 +108,7 @@ export default function StockRequestForm({ open, dept, deptLabel, items, preset,
             <>
               {/* ✅ (25 พ.ย. 2569 ผู้ใช้: "การผูกกับงานทุกๆหน้า ... ให้ทำเป็นรูปแบบเลือกในปฏิทินให้เหมือนกับหน้า ขอ OT") */}
               <JobPickCard jobs={job ? [job] : []} onClick={() => setJobSheet(true)} error={touched && !job}
-                label="งานที่ใช้ของ" required emptyText="ยังไม่ได้เลือกงาน — กดเพื่อเลือกจากปฏิทิน" />
+                label="งานที่ใช้ของ" required emptyText="เลือกงานจากปฏิทิน" />
               <JobCalendarPicker open={jobSheet} onClose={() => setJobSheet(false)} mode="jobs" max={1} onlyMine="auto" holidays={holidays}
                 title="เลือกงานที่เบิกของไปใช้" subtitle="แตะวันในปฏิทินเพื่อหางาน → แตะงาน → ตกลง"
                 date={job?.start ? moment(job.start).format("YYYY-MM-DD") : undefined} jobs={job ? [job] : []}

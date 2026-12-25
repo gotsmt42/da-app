@@ -14,14 +14,14 @@ import { flushSync } from "react-dom";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
-import { Box, Button, ButtonBase, Checkbox, CircularProgress, Chip, Collapse, FormControlLabel, Divider, Drawer, IconButton, InputBase, Menu, MenuItem, Skeleton, Stack, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material";
+import { Box, Button, ButtonBase, Checkbox, Chip, Collapse, FormControlLabel, Divider, Drawer, IconButton, InputBase, Menu, MenuItem, Skeleton, Stack, TextField, Tooltip, Typography, useMediaQuery } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import {
   AddRounded, DeleteOutlineRounded, SwapVertRounded, PreviewRounded, ArrowBackRounded,
   SendRounded, CheckCircleRounded, CancelRounded, BlockRounded, ContentCopyRounded, ExpandMoreRounded, AttachFileRounded, MoreHorizRounded, SaveRounded, ArrowForwardRounded, DrawRounded,
   ChevronRightRounded, PeopleAltRounded, StickyNote2Rounded, CheckRounded, PaymentsRounded,
   GavelRounded, AccountBalanceRounded, LockRounded, CallSplitRounded, LocalShippingRounded, UndoRounded, LinkRounded, EditRounded,
-  RequestQuoteRounded, ReceiptLongRounded, DescriptionRounded, ReceiptRounded, PointOfSaleRounded, RemoveCircleOutlineRounded, AddCircleOutlineRounded,
+  DescriptionRounded, AssignmentTurnedInRounded, TuneRounded,
   ListAltRounded, CalculateRounded, Inventory2Rounded,
 } from "@mui/icons-material";
 import { PageShell } from "@/shared/ui/PageKit";
@@ -57,6 +57,10 @@ import { computeSalesDoc, computeBillOf } from "../salesDocCalc";
 import BillOfTable from "../components/BillOfTable";
 import DepositDialog from "../components/DepositDialog";
 import WhtCertPanel from "../components/WhtCertPanel";
+import DocFlow from "../components/DocFlow";
+import useDocFlow from "../components/useDocFlow";
+import { TYPE_ICON } from "../components/typeIcon";
+import { buildFlow, otherRelated } from "../docFlow";
 import RecordComments from "@/shared/components/comments/RecordComments";
 import { peekDoc, fetchDoc, getDocFresh, primeDoc, prefetchDoc, dropDoc, clearLists, toastOk, whenIdle, setDupSeed, takeDupSeed } from "../salesDocCache";
 import { SALES_DOC_TYPES, STATUS_META, EDITABLE_ISSUED, PAYMENT_METHODS, typeFromSlug, listPath, docPath, statusLabel, statusColor as statusColorOf, statusBadgeSx, emptyItem, money, chainDone, canSplit, splitRemaining, SPLIT_TARGETS, hasVat, NO_VAT_TAX, NOT_VAT_REG, vatRegistered, vatRegBlocked } from "../salesDocMeta";
@@ -74,8 +78,13 @@ const FORM_SX = {
     "&.Mui-focused": { boxShadow: `0 0 0 3px ${alpha(C.blue, 0.12)}` },
     "&.Mui-focused .MuiOutlinedInput-notchedOutline": { borderColor: C.blue, borderWidth: 1 } },
   "& .MuiOutlinedInput-input": { py: "9.5px" },
+  // ช่องหลายบรรทัด: ระยะในอยู่ที่กรอบอยู่แล้ว ไม่บวกซ้ำที่ข้อความ (เดิมช่องว่าง 1 บรรทัดสูง 57px)
+  "& .MuiInputBase-multiline": { py: "9.5px", "& .MuiOutlinedInput-input": { py: 0 } },
   "& .MuiInputBase-input::placeholder": { color: C.faint, opacity: 1 },
 };
+/** 2 คอลัมน์ของแผ่นเอกสาร (บนและล่างใช้ชุดเดียวกัน เส้นคั่นขวาตรงแนวกันทั้งแผ่น) */
+const TWO_COL = { display: "grid", gap: { xs: 3, lg: 0 }, gridTemplateColumns: { xs: "minmax(0,1fr)", lg: "minmax(0,1fr) 380px" }, alignItems: "stretch", "& > :first-of-type": { pr: { lg: 3.5 } } };
+const SIDE_COL = { minWidth: 0, pl: { lg: 3.5 }, borderLeft: { lg: `1px solid ${C.line}` } };
 const BTN = { textTransform: "none", fontWeight: FW.semi, borderRadius: 2, whiteSpace: "nowrap" };
 const PAY_KEY = "salesDocs.paymentInfo";
 const readPayInfo = () => { try { return localStorage.getItem(PAY_KEY) || ""; } catch { return ""; } };
@@ -146,7 +155,6 @@ function L({ label, children, req, sx, hint }) {
  *    ทุกชนิดมีไอคอน + สีประจำชนิด (docColor) ที่หัวหน้า · แถบสีบนแผ่นเอกสาร · แผงข้อมูลเอกสารพื้นอ่อนสีเดียวกัน
  *    แผ่นเอกสารแบ่งส่วนมีหัวข้อ (ลูกค้า · ข้อมูลเอกสาร · รายการ · หมายเหตุ · สรุปยอด) → เปลี่ยนชนิด/เปิดใบอื่นแล้วรู้ทันทีว่าอยู่ใบไหน
  */
-const TYPE_ICON = { quotation: RequestQuoteRounded, invoice: ReceiptLongRounded, tax_invoice: DescriptionRounded, receipt: ReceiptRounded, cash_sale: PointOfSaleRounded, credit_note: RemoveCircleOutlineRounded, debit_note: AddCircleOutlineRounded, delivery_note: LocalShippingRounded };
 // 🎨 (14 ธ.ค. 2569 ผู้ใช้: "สียังดูแล้วรู้สึกรก ไม่ลงตัว") ไอคอนหัวข้อส่วน = โทนเทากลาง · สีประจำชนิดใช้แค่หัวหน้า (ไอคอน + เลขที่) และแถบบนการ์ด
 /** หัวข้อส่วน — ไอคอนสีประจำชนิดเอกสาร (--doc-accent ตั้งที่แผ่นเอกสาร) + ชื่อตัวใหญ่หนา = จุดสังเกตของแต่ละส่วน */
 function SecHead({ icon: Icon, title, sub, right, sx }) {
@@ -348,6 +356,7 @@ export default function SalesDocEditor() {
   const { type: slug, id } = useParams();
   const navigate = useNavigate();
   const isMobile = useMediaQuery("(max-width:900px)");
+  const isTight = useMediaQuery("(max-width:1199.95px)"); // แท็บเล็ตแนวนอน/จอเล็กที่เปิดเมนูข้าง — เรียงลงแทนวางข้างกัน
   const { userData } = useAuth();
   const isNew = id === "new";
   const [doc, setDoc] = useState(null);
@@ -649,6 +658,7 @@ export default function SalesDocEditor() {
     return computeSalesDoc({ items: form.items, discount: form.discount, discountType: form.discountType, vatMode: form.vatMode, vatRate: form.vatRate, whtRate: form.whtRate, deposit: form.deposit?.amount || 0 });
   }, [form]);
   const [depOpen, setDepOpen] = useState(false);
+  const flowData = useDocFlow(doc, related); // 🔗 ใบก่อนหน้า/ใบถัดไปทั้งสาย
 
   // โหลดครั้งแรก (ยังไม่มีในแคช): โครงการ์ดกะพริบเบาๆ แทนข้อความนิ่งๆ — รู้ว่ากำลังเปิด
   if (!isNew && !doc && !form) {
@@ -929,7 +939,6 @@ export default function SalesDocEditor() {
   // ใบที่แก้ไม่ได้: แสดงเป็นตัวหนังสือ (ไม่ใช่ช่องกรอกสีเทา) — แถวเตี้ย อ่านไว รายการขึ้นมาในจอแรก
   const ro = (v) => <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.medium, color: v ? C.ink : C.faint, minHeight: 30, display: "flex", alignItems: "center", minWidth: 0 }}>{v || "-"}</Typography>;
   const roDate = (d) => (d ? formatThai(moment(d), "D MMM YYYY") : "");
-  const VAT_LABEL = { exclusive: "ไม่รวมภาษี (แยก VAT 7%)", inclusive: "รวมภาษีแล้ว (VAT 7%)", none: "ไม่มี VAT" };
   // กล่องรวมหลายช่อง (ที่อยู่ · ผู้ติดต่อ) — ขอบ/ตัวอักษร/โฟกัส ชุดเดียวกับช่องเดี่ยวทุกช่อง (FORM_SX)
   const GROUP_SX = { border: `1px solid ${C.line}`, borderRadius: 2, overflow: "hidden", bgcolor: locked ? C.surface : C.white, transition: "border-color .12s, box-shadow .12s",
     "&:hover": locked ? {} : { borderColor: C.lineStrong },
@@ -973,7 +982,7 @@ export default function SalesDocEditor() {
   const showJobLink = Boolean(job) || status !== "cancelled";
   // 🔗 งานที่ผูก — ลิงก์แบบเดิม (ผู้ใช้ 14 ธ.ค. 2569: "ให้เป็นรูปแบบเดิม งานที่ผูก แค่ให้กดแล้วเป็นหน้าเลือกงานในรูปแบบปฏิทิน")
   const jobLink = (
-    <Stack direction="row" alignItems="center" gap={0.25} sx={{ minHeight: locked ? 26 : 40, minWidth: 0 }}>
+    <Stack direction="row" alignItems="center" gap={0.25} sx={{ minHeight: 32, minWidth: 0 }}>
       {job ? (
         <Tooltip title="ดูรายละเอียดงาน (ไม่ออกจากหน้านี้)">
           {/* 🔁 (14 ธ.ค. 2569 ผู้ใช้: "งานที่ผูกมันแสดงได้ไม่เต็ม … เอาเลข Job ออกเลย") โครงการ · งาน · ระบบ เต็มข้อความ (ยาวขึ้นบรรทัดใหม่) */}
@@ -992,15 +1001,6 @@ export default function SalesDocEditor() {
       )}
     </Stack>
   );
-  const refLink = doc?.refDoc?.docNumber ? (
-          <Tooltip title="ดูเอกสาร (ไม่ออกจากหน้านี้)">
-            <ButtonBase onClick={() => peekRef(doc.refDoc.docId, doc.refDoc.docType)} onMouseEnter={() => prefetchDoc(doc.refDoc.docId)} onTouchStart={() => prefetchDoc(doc.refDoc.docId)} sx={{ width: "100%", justifyContent: "flex-start", gap: 0.5, textAlign: "left", fontSize: FS.base, fontWeight: FW.semi, color: C.blue, fontFamily: "inherit", minHeight: locked ? 26 : 40 }}>
-              <PreviewRounded sx={{ fontSize: 17, flexShrink: 0 }} />
-              <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{SALES_DOC_TYPES[doc.refDoc.docType]?.label} {doc.refDoc.docNumber}</Box>
-              {peeking === String(doc.refDoc.docId) && <CircularProgress size={14} sx={{ ml: 0.5, flexShrink: 0 }} />}
-            </ButtonBase>
-          </Tooltip>
-  ) : null;
   const salesLabel = type === "quotation" ? "ผู้เสนอราคา" : "พนักงานขาย";
   const salesSelect = <SalespersonSelect value={form.salesperson} disabled={locked} onChange={(v) => set({ salesperson: v })} />;
   const infoMain = (
@@ -1039,7 +1039,6 @@ export default function SalesDocEditor() {
     <>
       {infoMain}
       {showJobLink && inline("งาน", jobLink)}
-      {refLink && inline("อ้างอิงเอกสาร", refLink)}
     </>
   );
   // 🧾 ใบวางบิล (ร่าง): ออกใบกำกับภาษีพร้อมกัน — ติ๊กแล้วกด "ออกเอกสาร" ครั้งเดียวได้ทั้ง 2 ใบ
@@ -1056,7 +1055,7 @@ export default function SalesDocEditor() {
     </TextField>
   );
   // ชื่องาน · โครงการ · เลขที่อ้างอิง — แถวเดียว 3 ช่อง (ประหยัดความสูง รายการขึ้นมาเร็ว)
-  const COLS3 = "minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr)";
+  const COLS3 = "minmax(0,1.2fr) minmax(0,1.2fr) minmax(0,0.7fr)";
   const jobFields = (
     <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: COLS3 } }}>
       <L label="ชื่องาน">{tf(form.jobTitle, (v) => set({ jobTitle: v }), { placeholder: "เช่น งาน PM ระบบแจ้งเหตุเพลิงไหม้ ครั้งที่ 2/4" })}</L>
@@ -1065,35 +1064,34 @@ export default function SalesDocEditor() {
     </Box>
   );
   const cu = form.customer || {};
+  // 🔁 (25 ธ.ค. 2569 ผู้ใช้: "ให้มันดูง่าย … ไม่สับสน") ไม่มีกรอบซ้อนในแผ่นเอกสาร — ชื่อลูกค้าตัวใหญ่ แล้วบรรทัดรายละเอียด
+  const custContact = [cu.contact, cu.tel, cu.email].filter(Boolean).join(" · ");
   const custSummary = (
-    <Box sx={{ display: "grid", gap: { xs: 1.25, sm: 2.5 }, gridTemplateColumns: { xs: "1fr", sm: hasContact ? "minmax(0,1.5fr) minmax(0,1fr)" : "1fr" }, px: 1.75, py: 1.5, borderRadius: 2.5, border: `1px solid ${C.line}`, bgcolor: C.white }}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{cu.name || "-"}</Typography>
-        {cu.address && <Typography sx={{ mt: 0.4, fontSize: FS.base, color: C.text, lineHeight: 1.5, whiteSpace: "pre-line" }}>{cu.address}</Typography>}
-        {(cu.taxId || cu.branch) && (
-          <Typography sx={{ mt: 0.5, fontSize: FS.sm, color: C.muted, fontVariantNumeric: "tabular-nums" }}>
-            {[cu.taxId && `เลขผู้เสียภาษี ${cu.taxId}`, cu.branch].filter(Boolean).join(" · ")}
-          </Typography>
-        )}
-      </Box>
-      {hasContact && <Box sx={{ minWidth: 0, display: "grid", gridTemplateColumns: "64px minmax(0,1fr)", alignContent: "start", columnGap: 1, rowGap: 0.5, fontSize: FS.sm }}>
-        {[["ผู้ติดต่อ", cu.contact], ["โทร", cu.tel], ["อีเมล", cu.email]].filter(([, v]) => v).map(([k, v]) => (
-          <Fragment key={k}><Typography sx={{ fontSize: FS.sm, color: C.muted }}>{k}</Typography><Typography noWrap sx={{ fontSize: FS.sm, color: C.ink }}>{v}</Typography></Fragment>
+    <Box sx={{ minWidth: 0 }}>
+      <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{cu.name || "-"}</Typography>
+      {cu.address && <Typography sx={{ mt: 0.4, fontSize: FS.base, color: C.text, lineHeight: 1.5, whiteSpace: "pre-line" }}>{cu.address}</Typography>}
+      {(cu.taxId || cu.branch) && (
+        <Typography sx={{ mt: 0.25, fontSize: FS.base, color: C.text, fontVariantNumeric: "tabular-nums" }}>
+          {[cu.taxId && `เลขผู้เสียภาษี ${cu.taxId}`, cu.branch].filter(Boolean).join(" · ")}
+        </Typography>
+      )}
+      {custContact && <Typography sx={{ mt: 0.25, fontSize: FS.base, color: C.text }}><Box component="span" sx={{ color: C.muted }}>ติดต่อ </Box>{custContact}</Typography>}
+    </Box>
+  );
+  /** ใบที่แก้ไม่ได้: ป้ายอยู่บน ค่าอยู่ล่าง — ตำแหน่งเดียวกับช่องกรอกของใบที่แก้ได้ (หน้าตาเดียวกันทุกใบ) · ค่าว่างไม่แสดง */
+  const readRow = (rows, cols) => {
+    const list = rows.filter(([, v]) => v);
+    return list.length ? (
+      <Box sx={{ display: "grid", columnGap: 3, rowGap: 1.5, gridTemplateColumns: { xs: "1fr", sm: cols || COLS3 } }}>
+        {list.map(([k, v]) => (
+          <Box key={k} sx={{ minWidth: 0 }}>
+            <Typography sx={{ ...LABEL_SX, mb: 0.25 }}>{k}</Typography>
+            <Typography component="div" sx={{ fontSize: FS.base, color: C.ink, lineHeight: 1.5, whiteSpace: "pre-line" }}>{v}</Typography>
+          </Box>
         ))}
-      </Box>}
-    </Box>
-  );
-  // ใบที่แก้ไม่ได้: รายละเอียดอยู่ในการ์ดเดียว ป้ายซ้าย-ค่าขวาแบบเดียวกับแผงขวา · 2 คอลัมน์ · ค่าว่างไม่แสดง
-  const kvCard = (rows) => (
-    <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" }, columnGap: 3, rowGap: 0.75, px: 1.75, py: 1.25, borderRadius: 2.5, border: `1px solid ${C.line}`, bgcolor: C.white }}>
-      {rows.map(([k, v]) => (
-        <Box key={k} sx={{ display: "grid", gridTemplateColumns: "96px minmax(0,1fr)", alignItems: "center", gap: 1, minHeight: 30 }}>
-          <Typography sx={{ fontSize: FS.sm, color: C.muted, whiteSpace: "nowrap" }}>{k}</Typography>
-          {typeof v === "string" ? <Typography sx={{ fontSize: FS.base, color: C.ink, lineHeight: 1.45, minWidth: 0 }}>{v}</Typography> : <Box sx={{ minWidth: 0 }}>{v}</Box>}
-        </Box>
-      ))}
-    </Box>
-  );
+      </Box>
+    ) : null;
+  };
   const custOpen = !locked && (custEditId === id || !doc?.customer?.name);
   /**
    * 🔁 (11 ธ.ค. 2569 ผู้ใช้: "ช่องฟอร์มกรอกให้มันดูง่ายและกระชับขึ้น ยังดูสะเปะสะปะนิดหน่อย จัดให้ลงตัว ใช้ง่าย และสวยงาม")
@@ -1102,39 +1100,29 @@ export default function SalesDocEditor() {
    */
   // ซ้าย = ลูกค้า → ชื่องาน/โครงการ/อ้างอิง → งานที่ผูก/เอกสารอ้างอิง/ราคาสินค้า · ขวา = ยอดรวม + วันที่/เครดิต/ผู้ขาย (ยืดสูงเท่าฝั่งซ้าย)
   // 🎨 (14 ธ.ค. 2569 ผู้ใช้: "สียังดูแล้วรู้สึกรก") แผงขวาพื้นเทาอ่อนโทนกลาง ยอดรวมสีน้ำเงินเข้ม — สีประจำชนิดอยู่แค่หัวหน้า + แถบบนการ์ด
+  // 🔁 (25 ธ.ค. 2569) ใบที่แก้ได้กับแก้ไม่ได้ใช้โครงเดียวกัน: ซ้าย ลูกค้า + งาน │ ขวา ข้อมูลเอกสาร (คั่นด้วยเส้น ไม่มีกล่องเทา)
+  //    ใบต้นทาง/ใบถัดไปอยู่ที่แถบเส้นทางเอกสารด้านบนที่เดียว
   const topSection = (
-    <Box sx={{ display: "grid", gap: { xs: 2.5, md: 3.5 }, gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) 380px" }, alignItems: "stretch" }}>
-      <Stack gap={2.5}>
+    <Box sx={TWO_COL}>
+      <Stack gap={2.25}>
         <Box>
-          <SecHead icon={PeopleAltRounded} title="ลูกค้า"
+          <SecHead icon={PeopleAltRounded} title="ลูกค้า" sx={{ mb: 1.25 }}
             right={!locked && !custOpen ? <Button size="small" startIcon={<EditRounded sx={{ fontSize: 16 }} />} onClick={() => setCustEditId(id)} sx={{ fontWeight: FW.semi, color: C.blue, borderRadius: 2 }}>แก้ไขลูกค้า</Button> : null} />
           {custOpen ? customerFields : custSummary}
         </Box>
-        {locked ? (
-          <Box>
-            <SecHead icon={DescriptionRounded} title="รายละเอียด" />
-            {kvCard([
-              ["ชื่องาน", form.jobTitle], ["โครงการ", form.projectName], ["เลขที่อ้างอิง", form.reference],
-              ["งานที่ผูก", showJobLink ? jobLink : null], ["อ้างอิงเอกสาร", refLink],
-            ].filter(([, v]) => v))}
-          </Box>
-        ) : (
-          <>
-            {jobFields}
-            {/* 🔁 (14 ธ.ค. 2569 ผู้ใช้: "ตัวนี้ให้ย้ายมาปรับตรงล่างแทน ให้ดูไม่เกะกะ") ราคาสินค้า (VAT) ย้ายไปกล่องสรุปยอดเงิน */}
-            <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: COLS3 }, alignItems: "start" }}>
-              {showJobLink ? <L label="งานที่ผูก" sx={{ gridColumn: { sm: refLink ? "span 2" : "1 / -1" } }}>{jobLink}</L> : <span />}
-              {refLink && <L label="อ้างอิงเอกสาร">{refLink}</L>}
-            </Box>
-            {pairBox && <Box sx={{ px: 1.5, py: 0.75, borderRadius: 2.5, border: `1px solid ${C.line}`, bgcolor: C.surface }}>{pairBox}</Box>}
-          </>
+        {locked ? readRow([["ชื่องาน", form.jobTitle], ["โครงการ", form.projectName], ["เลขที่อ้างอิง", form.reference]]) : jobFields}
+        {showJobLink && (
+          <Stack direction="row" alignItems={job ? "flex-start" : "center"} gap={1.5} sx={{ minWidth: 0 }}>
+            <Typography sx={{ ...LABEL_SX, flexShrink: 0, lineHeight: job ? "32px" : 1.4 }}>งานที่ผูก</Typography>
+            {jobLink}
+          </Stack>
         )}
+        {pairBox}
       </Stack>
-      <Box sx={{ p: 2, borderRadius: 3, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
+      <Box sx={SIDE_COL}>
+        <SecHead icon={TuneRounded} title="ข้อมูลเอกสาร" sx={{ mb: 1.25 }} />
         {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "เอกสารไม่ต้องแสดงยอด 2 ที่ ให้แสดงแค่ด้านล่าง สรุปทีเดียว") ยอดรวมอยู่ที่ "สรุปยอดเงิน" ที่เดียว */}
-        <Stack gap={locked ? 0.25 : 0.6}>
-          {infoMain}
-        </Stack>
+        <Stack gap={locked ? 0.25 : 0.75}>{infoMain}</Stack>
       </Box>
     </Box>
   );
@@ -1154,16 +1142,12 @@ export default function SalesDocEditor() {
   const diff = Math.abs((Number(form.adjust.correctAmount) || 0) - (Number(form.adjust.originalAmount) || 0));
   const setDelivery = (patch) => set({ delivery: { ...form.delivery, ...patch } });
   const dlv = form.delivery || DELIVERY_BLANK;
-  const deliverySection = isDelivery(type) ? (
-    <Box sx={{ p: { xs: 1.5, md: 2 }, borderRadius: 3, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
-      <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1} sx={{ mb: 1.25, flexWrap: "wrap" }}>
-        <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, display: "flex", alignItems: "center", gap: 0.75 }}><LocalShippingRounded sx={{ fontSize: 18, color: C.teal }} />การส่งของ</Typography>
-        {status === "sent" && doc?.delivery?.deliveredAt && (
-          <Typography sx={{ fontSize: FS.sm, color: C.greenDark, fontWeight: FW.semi }}>
-            ส่งแล้ว {formatThai(moment(doc.delivery.deliveredAt), "D MMM YY")}{doc.delivery.receivedBy ? ` · ผู้รับ ${doc.delivery.receivedBy}` : ""}
-          </Typography>
-        )}
-      </Stack>
+  const deliveredText = status === "sent" && doc?.delivery?.deliveredAt
+    ? `ส่งแล้ว ${formatThai(moment(doc.delivery.deliveredAt), "D MMM YY")}${doc.delivery.receivedBy ? ` · ผู้รับ ${doc.delivery.receivedBy}` : ""}` : "";
+  const extraTitle = isDelivery(type) ? "การส่งของ" : isPayType(type) ? "การรับชำระ" : type === "credit_note" ? "รายละเอียดการลดหนี้" : "รายละเอียดการเพิ่มหนี้";
+  const extraIcon = isDelivery(type) ? LocalShippingRounded : isPayType(type) ? PaymentsRounded : AssignmentTurnedInRounded;
+  const deliverySection = isDelivery(type) ? (locked ? readRow([["สถานที่ส่งของ", dlv.shipTo], ["หมายเหตุการส่ง", dlv.note], ["ราคาบนใบส่งของ", dlv.hidePrices ? "ไม่แสดง" : ""]]) : (
+    <Box>
       <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", md: "minmax(0,1.4fr) minmax(0,1fr)" } }}>
         <L label="สถานที่ส่งของ">{tf(dlv.shipTo, (v) => setDelivery({ shipTo: v }), { multiline: true, minRows: 2, placeholder: "ที่อยู่ / หน้างานที่ส่ง (ว่าง = ใช้ที่อยู่ลูกค้า)" })}</L>
         <L label="หมายเหตุการส่ง">{tf(dlv.note, (v) => setDelivery({ note: v }), { multiline: true, minRows: 2, placeholder: "เช่น ส่งช่วงเช้า · ติดต่อ รปภ. ก่อนเข้า" })}</L>
@@ -1172,10 +1156,13 @@ export default function SalesDocEditor() {
         control={<Checkbox size="small" checked={Boolean(dlv.hidePrices)} disabled={locked} onChange={(e) => setDelivery({ hidePrices: e.target.checked })} />}
         label="ไม่แสดงราคาบนใบส่งของ (แสดงเฉพาะรายการและจำนวน)" />
     </Box>
-  ) : null;
-  const extraSection = deliverySection || ((isNoteType(type) || isPayType(type)) ? (
-    <Box sx={{ p: { xs: 1.5, md: 2 }, borderRadius: 3, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
-      <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, mb: 1.25 }}>{isNoteType(type) ? (type === "credit_note" ? "รายละเอียดการลดหนี้" : "รายละเอียดการเพิ่มหนี้") : "การรับชำระ"}</Typography>
+  )) : null;
+  const COLS4 = "repeat(4, minmax(0,1fr))";
+  const extraRead = isNoteType(type)
+    ? readRow([["มูลค่าตามเอกสารเดิม", Number(form.adjust.originalAmount) ? money(form.adjust.originalAmount) : ""], ["มูลค่าที่ถูกต้อง", Number(form.adjust.correctAmount) ? money(form.adjust.correctAmount) : ""], ["เหตุผล", form.adjust.reason]], "1fr 1fr 2fr")
+    : readRow([["ชำระโดย", form.payment.method], ["วันที่รับเงิน", form.payment.paidAt ? roDate(form.payment.paidAt) : "ยังไม่ได้รับเงิน"], ["ธนาคาร", form.payment.bank], ["เลขที่เช็ค / อ้างอิงการโอน", form.payment.chequeNo]], COLS4);
+  const extraSection = deliverySection || ((isNoteType(type) || isPayType(type)) ? (locked ? extraRead : (
+    <Box>
       {isNoteType(type) ? (
         <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 2fr" }, alignItems: "end" }}>
           <L label="มูลค่าตามเอกสารเดิม">{tf(form.adjust.originalAmount, (v) => set({ adjust: { ...form.adjust, originalAmount: v } }), { type: "number" })}</L>
@@ -1206,7 +1193,7 @@ export default function SalesDocEditor() {
         </Box>
       )}
     </Box>
-  ) : null);
+  )) : null);
 
   /**
    * 🔁 (11 ธ.ค. 2569 ผู้ใช้: "การลากเลื่อนเปลี่ยนลำดับในมือถือ ให้กดแช่ค้างเพื่อจะเลื่อน ไม่ใช่เอานิ้วไปโดนส่วนเลื่อนเลย มันผิดพลาดง่าย")
@@ -1241,7 +1228,7 @@ export default function SalesDocEditor() {
   };
 
   // ── 3. ตารางรายการ ─────────────────────────────────────────────────────
-  const COLS = "36px minmax(0,1fr) 80px 84px 120px 128px 120px 36px";
+  const COLS = isTight ? "28px minmax(0,1fr) 56px 64px 92px 104px 92px 30px" : "36px minmax(0,1fr) 80px 84px 120px 128px 120px 36px";
   const combined = (form.billOf || []).length > 0;
   const itemsSection = combined ? (
     <Box>
@@ -1321,21 +1308,15 @@ export default function SalesDocEditor() {
     !isPayType(type) && !isDelivery(type) && [termsLabel, form.paymentTerms],
     !isNoteType(type) && !isDelivery(type) && ["ช่องทางการชำระเงิน", form.paymentInfo],
   ].filter((r) => r && String(r[1] || "").trim());
-  const noteFields = (
+  const docNotes = (
       <Stack gap={1.5}>
         {locked ? (noteRead.length ? noteRead.map(([k, v]) => (
           <Box key={k}><Typography sx={{ ...LABEL_SX, mb: 0.25 }}>{k}</Typography><Typography sx={{ fontSize: FS.base, color: C.ink, lineHeight: 1.55, whiteSpace: "pre-line" }}>{v}</Typography></Box>
-        )) : <Typography sx={{ fontSize: FS.sm, color: C.faint }}>ไม่มีหมายเหตุ / เงื่อนไข</Typography>) : <>
+        )) : <Typography sx={{ fontSize: FS.sm, color: C.faint }}>ไม่มีหมายเหตุ</Typography>) : <>
         <L label="หมายเหตุ (แสดงบนเอกสาร)">{tf(form.notes, (v) => set({ notes: v }), { multiline: true, minRows: 1 })}</L>
         {!isPayType(type) && !isDelivery(type) && <L label={termsLabel}>{tf(form.paymentTerms, (v) => set({ paymentTerms: v }), { multiline: true, minRows: 1 })}</L>}
         {!isNoteType(type) && !isDelivery(type) && <L label="ช่องทางการชำระเงิน">{tf(form.paymentInfo, (v) => set({ paymentInfo: v }), { multiline: true, minRows: 1, placeholder: "ธนาคาร · สาขา · เลขที่บัญชี · ชื่อบัญชี (จำไว้ใช้ครั้งถัดไป)" })}</L>}
         </>}
-        <L label="บันทึกภายใน (ไม่แสดงบนเอกสาร)">
-          <TextField fullWidth size="small" hiddenLabel value={form.internalNote} onChange={(e) => set({ internalNote: e.target.value })} multiline minRows={1}
-            sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2 } }} />
-          <NoteFiles doc={isNew ? null : doc} pending={notePending} onPending={setNotePending} sx={{ mt: 0.75 }}
-            onSaved={(d) => { setDoc((x) => (x && String(x._id) === String(d._id) ? { ...x, noteFiles: d.noteFiles, log: d.log } : x)); primeDoc(d._id, { doc: d, related, outstanding }); }} />
-        </L>
         {/* 📦 (15 ธ.ค. 2569) ใบกำกับภาษี / ขายเงินสด ที่ตัดสต๊อกไปแล้ว — ให้เห็นว่าตัดอะไร เท่าไร (ยกเลิก = คืนยอด) */}
         {doc?.stockPosted?.length > 0 && (
           <Box sx={{ p: 1.25, borderRadius: 2, bgcolor: C.white, border: `1px solid ${C.line}` }}>
@@ -1352,8 +1333,19 @@ export default function SalesDocEditor() {
         )}
       </Stack>
   );
+  // 🔒 (25 ธ.ค. 2569) บันทึกภายในไม่ใช่ส่วนหนึ่งของเอกสาร → แยกออกจากแผ่นเอกสาร ไปอยู่กับไฟล์/ประวัติด้านล่าง (มือถืออยู่ในแผ่นหมายเหตุเหมือนเดิม)
+  const internalField = (
+    <Box>
+      <TextField fullWidth size="small" hiddenLabel value={form.internalNote} onChange={(e) => set({ internalNote: e.target.value })} multiline minRows={1} placeholder="จดไว้ดูกันเอง"
+        inputProps={{ "aria-label": "บันทึกภายใน" }} sx={{ "& .MuiOutlinedInput-root": { bgcolor: C.white, borderRadius: 2 } }} />
+      {!isMobile && noteDirty && <Button variant="contained" disableElevation size="small" disabled={busy} onClick={saveNote} sx={{ ...BTN, mt: 1, height: 36, px: 2 }}>บันทึกโน้ต</Button>}
+      <NoteFiles doc={isNew ? null : doc} pending={notePending} onPending={setNotePending} sx={{ mt: 0.75 }}
+        onSaved={(d) => { setDoc((x) => (x && String(x._id) === String(d._id) ? { ...x, noteFiles: d.noteFiles, log: d.log } : x)); primeDoc(d._id, { doc: d, related, outstanding }); }} />
+    </Box>
+  );
+  const noteFields = <Stack gap={1.5}>{docNotes}<L label="บันทึกภายใน (ไม่แสดงบนเอกสาร)">{internalField}</L></Stack>;
   const summaryBox = (
-      <Box sx={{ p: { xs: 1.5, md: 2 }, borderRadius: 3, bgcolor: C.surface, border: `1px solid ${C.line}` }}>
+      <Box sx={isMobile ? { p: 1.75, borderRadius: "16px", bgcolor: C.white, border: `1px solid ${C.line}` } : {}}>
         <SumRow k="รวมเป็นเงิน" v={a.subtotal} />
         {/* 🔁 (11 ธ.ค. 2569 ผู้ใช้: "ไม่สับสน") ใบที่แก้ไม่ได้: ไม่โชว์ช่องกรอกที่กดไม่ได้ — เหลือตัวเลขล้วน */}
         {!locked && !combined && (
@@ -1366,15 +1358,13 @@ export default function SalesDocEditor() {
           </Stack>
         )}
         {/* มือถือเลือกราคาสินค้าในแผ่นข้อมูลเอกสารอยู่แล้ว — ไม่ซ้ำ */}
-        {!isMobile && !combined && <Stack direction="row" alignItems="center" gap={1} sx={{ py: 0.5 }}>
+        {!isMobile && !locked && !combined && <Stack direction="row" alignItems="center" gap={1} sx={{ py: 0.5 }}>
           <Typography sx={{ flex: 1, fontSize: FS.sm, color: C.text }}>ราคาสินค้า</Typography>
-          {locked ? <Typography sx={{ fontSize: FS.sm, color: C.ink, fontWeight: FW.medium }}>{VAT_LABEL[form.vatMode]}</Typography> : (
             <TextField select size="small" value={form.vatMode} onChange={(e) => set({ vatMode: e.target.value })} sx={{ ...selSx, width: 200 }}>
               <MenuItem value="exclusive" sx={{ fontSize: FS.sm }}>ไม่รวม VAT (แยก 7%)</MenuItem>
               <MenuItem value="inclusive" sx={{ fontSize: FS.sm }}>รวม VAT แล้ว</MenuItem>
               <MenuItem value="none" disabled={type === "tax_invoice"} sx={{ fontSize: FS.sm }}>ไม่มี VAT{type === "tax_invoice" ? " (ใบกำกับภาษีต้องมี VAT)" : ""}</MenuItem>
             </TextField>
-          )}
         </Stack>}
         {a.discount > 0 && (form.discountType === "percent" || locked) && <SumRow k={form.discountType === "percent" ? `ส่วนลด ${calc.discount}%` : "ส่วนลดท้ายบิล"} v={a.discount} neg sub />}
         {a.discount > 0 && <SumRow k="หลังหักส่วนลด" v={a.subtotal - a.discount} sub />}
@@ -1388,7 +1378,7 @@ export default function SalesDocEditor() {
           </Stack>
         )}
         {form.vatMode !== "none" && <SumRow k="มูลค่าก่อนภาษี" v={a.beforeVat} sub />}
-        {form.vatMode !== "none" && <SumRow k={`ภาษีมูลค่าเพิ่ม ${calc.vatRate}%`} v={a.vat} sub />}
+        {form.vatMode !== "none" && <SumRow k={`ภาษีมูลค่าเพิ่ม ${calc.vatRate}%${locked && form.vatMode === "inclusive" ? " (รวมในราคาแล้ว)" : ""}`} v={a.vat} sub />}
         <Divider sx={{ my: 1 }} />
         <SumRow k="จำนวนเงินรวมทั้งสิ้น" v={a.total} strong={!a.wht} />
         {!locked && !combined && !isDelivery(type) && (
@@ -1402,9 +1392,10 @@ export default function SalesDocEditor() {
         {a.wht > 0 && <SumRow k={calc.whtRate ? `หัก ณ ที่จ่าย ${calc.whtRate}%` : "หัก ณ ที่จ่าย"} v={a.wht} neg sub />}
         {a.wht > 0 && <SumRow k={isPayType(type) ? "ยอดรับชำระสุทธิ" : "ยอดชำระสุทธิ"} v={a.net} strong />}
         {outstanding != null && status !== "draft" && (
-          <Box sx={{ mt: 1, p: 1, borderRadius: 2, bgcolor: outstanding > 0 ? C.amberSoft : C.greenSoft }}>
-            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: outstanding > 0 ? C.amberDark : C.greenDark }}>{outstanding > 0 ? `ค้างรับ ฿${money(outstanding)}` : "รับชำระครบแล้ว"}</Typography>
-          </Box>
+          <Stack direction="row" alignItems="center" justifyContent={outstanding > 0 ? "space-between" : "flex-end"} gap={0.5} sx={{ mt: 0.5, color: outstanding > 0 ? C.amberDark : C.greenDark }}>
+            {outstanding > 0 ? <><Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>ค้างรับ</Typography><Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, fontVariantNumeric: "tabular-nums" }}>{money(outstanding)}</Typography></>
+              : <><CheckCircleRounded sx={{ fontSize: 17 }} /><Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi }}>รับชำระครบแล้ว</Typography></>}
+          </Stack>
         )}
         {/* 💵 ใบรับเงินมัดจำ — ติ๊กตอนร่าง แล้วไปหักในใบถัดไปของลูกค้ารายนี้ได้ */}
         {DEPOSIT_TYPES.includes(type) && !combined && !form.deposit?.docId && canAll && (status === "draft" ? !locked : form.isDeposit) && (
@@ -1416,9 +1407,9 @@ export default function SalesDocEditor() {
       </Box>
   );
   const bottomSection = (
-    <Box sx={{ display: "grid", gap: { xs: 2, md: 3 }, gridTemplateColumns: { xs: "1fr", md: "minmax(0,1fr) 380px" }, alignItems: "start" }}>
-      <Box sx={{ minWidth: 0 }}><SecHead icon={StickyNote2Rounded} title="หมายเหตุและเงื่อนไข" />{noteFields}</Box>
-      <Box sx={{ minWidth: 0 }}><SecHead icon={CalculateRounded} title="สรุปยอดเงิน" />{summaryBox}</Box>
+    <Box sx={TWO_COL}>
+      <Box sx={{ minWidth: 0 }}><SecHead icon={StickyNote2Rounded} title="หมายเหตุและเงื่อนไข" sx={{ mb: 1.25 }} />{docNotes}</Box>
+      <Box sx={SIDE_COL}><SecHead icon={CalculateRounded} title="สรุปยอดเงิน" sx={{ mb: 1.25 }} />{summaryBox}</Box>
     </Box>
   );
 
@@ -1429,8 +1420,7 @@ export default function SalesDocEditor() {
   const moreItems = [
     // 💰 ใบเสร็จรอเก็บเงิน — มือถือมีไอคอนบนแถวหัวแล้ว แต่ใส่ในเมนูด้วยให้หาเจอ
     canCollect && { key: "collect", icon: <PaymentsRounded fontSize="small" sx={{ color: C.blue }} />, label: "บันทึกเก็บเงิน", run: () => setCollectOpen(true) },
-    // มีเอกสารออกต่อแล้ว → เปิดใบถัดไปได้ · ไม่ให้เปลี่ยนสถานะ/ยกเลิกเอง (สถานะเดินตามใบถัดไป)
-    next && { key: "next", icon: <ArrowForwardRounded fontSize="small" sx={{ color: C.blue }} />, label: `เปิด${SALES_DOC_TYPES[next.docType]?.label || "เอกสาร"} ${next.docNumber || ""}`.trim(), run: () => navigate(docPath(next.docType, next.docId)) },
+    // มีเอกสารออกต่อแล้ว = ไม่ให้เปลี่ยนสถานะ/ยกเลิกเอง (สถานะเดินตามใบถัดไป · เปิดใบถัดไปได้จากแถบเส้นทางเอกสาร)
     doc && !next && !["draft", "cancelled"].includes(status) && !doc.sentAt && type === "invoice" && !["paid", "collecting", "partial"].includes(status) && { key: "sent", icon: <SendRounded fontSize="small" />, label: "บันทึกว่าวางบิลแล้ว", run: () => act(() => SalesDocService.setStatus(doc._id, "sent"), "บันทึกแล้ว") },
     // 🚚 ใบส่งของ: รอส่งของ → ส่งของแล้ว (วันที่ + ผู้รับ) · กดย้อนได้
     doc && isDelivery(type) && status === "issued" && { key: "deliver", icon: <LocalShippingRounded fontSize="small" sx={{ color: C.greenDark }} />, label: "บันทึกส่งของแล้ว", run: markDelivered },
@@ -1459,25 +1449,51 @@ export default function SalesDocEditor() {
   const splitTargets = doc && canAll && canSplit(doc) ? SPLIT_TARGETS.filter((t) => t !== "tax_invoice" || hasVat(doc)) : [];
   const splitLabel = (t) => `แบ่งจ่าย${t === "invoice" ? "ใบวางบิล" : SALES_DOC_TYPES[t].label}`;
   const splitItems = splitTargets.map((t) => ({ key: `sp-${t}`, icon: <CallSplitRounded fontSize="small" />, label: splitLabel(t), run: guarded(() => setSplitTo(t)) }));
-  const primaryBtn = locked ? (noteDirty ? <Button variant="contained" disableElevation disabled={busy} onClick={saveNote} sx={{ ...BTN, height: 40, px: 2.25 }}>บันทึกโน้ตภายใน</Button>
-    : canCollect ? <Button variant="contained" disableElevation disabled={busy} startIcon={<PaymentsRounded />} onClick={() => setCollectOpen(true)} sx={{ ...BTN, height: 40, px: 2.25 }}>บันทึกเก็บเงิน</Button> : null) : status === "draft"
-    ? <Button variant="contained" disableElevation disabled={busy} onClick={() => save(true)} sx={{ ...BTN, height: 40, px: 2.25 }}>ออกเอกสาร</Button>
-    : canDeliver && !dirty ? <Button variant="contained" disableElevation disabled={busy} startIcon={<LocalShippingRounded />} onClick={guarded(markDelivered)} sx={{ ...BTN, height: 40, px: 2.25 }}>บันทึกส่งของแล้ว</Button>
-    : (
-      <Tooltip title={dirty ? "" : "ยังไม่มีการแก้ไข"}>
-        <span><Button variant="contained" disableElevation disabled={busy || !dirty} onClick={() => save(false)} sx={{ ...BTN, height: 40, px: 2.25, width: "100%" }}>บันทึกการแก้ไข</Button></span>
-      </Tooltip>
-    );
+  /**
+   * 🎯 (25 ธ.ค. 2569 ผู้ใช้: "ดูแล้วไม่สับสน ใช้งานง่าย") ปุ่มทึบมีปุ่มเดียว = สิ่งที่ต้องทำต่อของใบนี้
+   *    แก้ค้างอยู่ → บันทึก · ร่าง → ออกเอกสาร · รออนุมัติ → บันทึกอนุมัติ · เปิดบิลแล้ว → บันทึกว่าวางบิลแล้ว
+   *    รอส่งของ/รอเก็บเงิน → บันทึก · นอกนั้น → สร้างใบถัดไป (ทางเลือกเดียว = บอกชื่อใบเลย ไม่ต้องกางเมนู)
+   *    ใบลดหนี้/เพิ่มหนี้ไม่ใช่ขั้นถัดไป → อยู่ใน ⋯ · ใบที่จบสายแล้วไม่มีปุ่ม "สร้างเอกสารต่อ" ค้างให้งง
+   */
+  const optItem = (o) => ({ key: o.key, icon: <o.icon fontSize="small" sx={{ color: C.muted }} />, label: o.label, run: () => convertGuarded(o.to, o.opts) });
+  const isAdj = (o) => ["credit_note", "debit_note"].includes(o.to);
+  const mainOpts = canConvert ? convertOpts.filter((o) => !isAdj(o) && o.to !== "delivery_note") : [];
+  const dlvOpts = canConvert ? convertOpts.filter((o) => o.to === "delivery_note") : [];
+  const hasMain = mainOpts.length > 0 || splitItems.length > 0;
+  const createItems = hasMain ? [...mainOpts.map(optItem), ...splitItems, ...dlvOpts.map(optItem)] : [];
+  const extraCreate = [...(hasMain ? [] : dlvOpts.map(optItem)), ...(canConvert ? convertOpts.filter(isAdj).map(optItem) : [])];
+  const editing = !locked && status !== "draft" && dirty;
+  const stepKey = editing ? "" : canCollect ? "collect" : canDeliver ? "deliver" : type === "quotation" && status === "issued" ? "ap" : type === "invoice" && status === "issued" ? "sent" : "";
+  const step = stepKey ? moreItems.find((m) => m.key === stepKey) : null;
+  const SOLID = { ...BTN, height: 40, px: 2.25 };
+  const OUTLINE = { ...BTN, height: 40, bgcolor: C.white, color: C.blue, borderColor: C.blueLine, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } };
+  const createBtn = (solid, sx) => (createItems.length > 0 && !editing ? (
+    <>
+      <Button variant={solid ? "contained" : "outlined"} disableElevation disabled={busy} endIcon={createItems.length > 1 ? <ExpandMoreRounded /> : <ArrowForwardRounded />}
+        onClick={(e) => (createItems.length > 1 ? setConvertMenu(e.currentTarget) : createItems[0].run())} sx={{ ...(solid ? SOLID : OUTLINE), ...sx }}>
+        {createItems.length === 1 ? createItems[0].label : mainOpts.length ? "สร้างเอกสารต่อ" : "แบ่งจ่ายงวดถัดไป"}
+      </Button>
+      <Menu anchorEl={convertMenu} open={Boolean(convertMenu)} onClose={() => setConvertMenu(null)}>
+        {createItems.map((m, i) => [
+          i > 0 && (i === mainOpts.length || i === mainOpts.length + splitItems.length) ? <Divider key={`d${m.key}`} sx={{ my: 0.5 }} /> : null,
+          <MenuItem key={m.key} onClick={() => { setConvertMenu(null); m.run(); }} sx={{ fontSize: FS.base, gap: 1.25, minHeight: 42 }}>{m.icon}{m.label}</MenuItem>,
+        ])}
+      </Menu>
+    </>
+  ) : null);
+  const primaryBtn = !locked && status === "draft" ? <Button variant="contained" disableElevation disabled={busy} onClick={() => save(true)} sx={SOLID}>ออกเอกสาร</Button>
+    : editing ? <Button variant="contained" disableElevation disabled={busy} onClick={() => save(false)} sx={SOLID}>บันทึกการแก้ไข</Button>
+    : step ? <Button variant="contained" disableElevation disabled={busy} onClick={step.run} sx={SOLID}>{step.label}</Button>
+    : createBtn(true);
   // จอเล็ก: ปุ่มรองทั้งหมด (PDF · บันทึกร่าง · สร้างเอกสารต่อ · คำสั่งอื่น) รวมไว้ในเมนู ⋯ — เหลือปุ่มหลักปุ่มเดียว
   // 🔁 (11 ธ.ค. 2569 ผู้ใช้: "เอาปุ่ม PDF ไปไว้ใน more เลย") PDF เป็นรายการแรกของ ⋯
   const menuItems = isMobile ? [
     ...(!external ? [{ key: "pdf", icon: <PreviewRounded fontSize="small" sx={{ color: C.blue }} />, label: "พรีวิวเอกสาร", run: showPdf }] : []),
-    ...moreItems.filter((m) => m.key === "next"),
     ...(!locked && status === "draft" && dirty ? [{ key: "draft", icon: <SaveRounded fontSize="small" />, label: "บันทึกร่าง", run: () => save(false) }] : []),
-    ...(canConvert ? convertOpts.map((o) => ({ key: o.key, icon: <o.icon fontSize="small" />, label: o.label, run: () => convertGuarded(o.to, o.opts) })) : []),
-    ...splitItems,
-    ...moreItems.filter((m) => m.key !== "next"),
-  ] : moreItems;
+    ...(editing ? createItems : []), // ปุ่มสร้างใบถัดไปอยู่ใต้เส้นทางเอกสาร — ระหว่างแก้ค้างอยู่ให้หาเจอในเมนู
+    ...extraCreate,
+    ...moreItems,
+  ].filter((m) => m.key !== stepKey) : [...extraCreate, ...moreItems.filter((m) => m.key !== stepKey)];
   const moreBtn = menuItems.length > 0 && (
     <>
       <Tooltip title="คำสั่งเพิ่มเติม"><IconButton aria-label="คำสั่งเพิ่มเติม" onClick={(e) => setMoreMenu(e.currentTarget)} sx={TOP_ICON_SX}><MoreHorizRounded /></IconButton></Tooltip>
@@ -1494,25 +1510,17 @@ export default function SalesDocEditor() {
   const topIconSx = { ...TOP_ICON_SX,
     "@keyframes ttBtnIn": { from: { opacity: 0, transform: "scale(.85)" }, to: { opacity: 1, transform: "none" } }, animation: "ttBtnIn .18s ease-out", "@media (prefers-reduced-motion: reduce)": { animation: "none" } };
   const topIcon = (label, icon, run) => <Tooltip title={label}><span><IconButton aria-label={label} disabled={busy} onClick={run} sx={topIconSx}>{icon}</IconButton></span></Tooltip>;
-  const mobilePrimary = locked ? (noteDirty ? topIcon("บันทึกโน้ตภายใน", <SaveRounded />, saveNote) : canCollect ? topIcon("บันทึกเก็บเงิน", <PaymentsRounded />, () => setCollectOpen(true)) : null) : status === "draft"
+  // บันทึกเก็บเงิน/ส่งของ/อนุมัติ = ปุ่มเต็มแถวใต้เส้นทางเอกสาร (อ่านออกว่าทำอะไร) — แถวบนเหลือแค่ ออกเอกสาร/บันทึก
+  const mobilePrimary = locked ? (noteDirty ? topIcon("บันทึกโน้ตภายใน", <SaveRounded />, saveNote) : null) : status === "draft"
     ? topIcon("ออกเอกสาร", <CheckRounded />, () => save(true))
-    : dirty ? topIcon("บันทึกการแก้ไข", <SaveRounded />, () => save(false)) : canDeliver ? topIcon("บันทึกส่งของแล้ว", <LocalShippingRounded />, guarded(markDelivered)) : null;
+    : dirty ? topIcon("บันทึกการแก้ไข", <SaveRounded />, () => save(false)) : null;
   const actions = isMobile ? null : (
     <Stack direction="row" gap={1} alignItems="center" justifyContent="flex-end">
       {moreBtn}
       {/* 🔁 (11 ธ.ค. 2569 ผู้ใช้: "แก้ไขปุ่ม PDF ให้เป็นสีแดง") ปุ่ม PDF สีแดงทุกที่ (สีสากลของไฟล์ PDF) */}
-      {!external && <Button variant="outlined" disabled={busy} startIcon={<PreviewRounded />} onClick={showPdf} sx={{ ...BTN, height: 40, bgcolor: C.white, color: C.blue, borderColor: C.blueLine, "&:hover": { borderColor: C.blue, bgcolor: C.blueSoft } }}>พรีวิวเอกสาร</Button>}
-      {(canConvert || splitItems.length > 0) && (
-        <>
-          <Button variant="outlined" endIcon={<ExpandMoreRounded />} disabled={busy} onClick={(e) => setConvertMenu(e.currentTarget)} sx={{ ...BTN, height: 40, bgcolor: C.white }}>{canConvert ? "สร้างเอกสารต่อ" : "แบ่งจ่ายงวดถัดไป"}</Button>
-          <Menu anchorEl={convertMenu} open={Boolean(convertMenu)} onClose={() => setConvertMenu(null)}>
-            {canConvert && convertOpts.map((o) => <MenuItem key={o.key} onClick={() => { setConvertMenu(null); convertGuarded(o.to, o.opts); }} sx={{ fontSize: FS.base, gap: 1.25, minHeight: 42 }}><o.icon fontSize="small" sx={{ color: o.to === "delivery_note" ? C.teal : C.muted }} />{o.label}</MenuItem>)}
-            {canConvert && splitItems.length > 0 && <Divider sx={{ my: 0.5 }} />}
-            {splitItems.map((m) => <MenuItem key={m.key} onClick={() => { setConvertMenu(null); m.run(); }} sx={{ fontSize: FS.base, gap: 1.25, minHeight: 42 }}><CallSplitRounded fontSize="small" sx={{ color: C.pinkDark }} />{m.label}</MenuItem>)}
-          </Menu>
-        </>
-      )}
-      {!locked && status === "draft" && <Button variant="outlined" disabled={busy || !dirty} onClick={() => save(false)} sx={{ ...BTN, height: 40, bgcolor: C.white }}>บันทึกร่าง</Button>}
+      {!external && <Button variant="outlined" disabled={busy} startIcon={<PreviewRounded />} onClick={showPdf} sx={OUTLINE}>พรีวิวเอกสาร</Button>}
+      {step && createBtn(false)}
+      {!locked && status === "draft" && <Button variant="outlined" disabled={busy || !dirty} onClick={() => save(false)} sx={OUTLINE}>บันทึกร่าง</Button>}
       {primaryBtn}
     </Stack>
   );
@@ -1531,41 +1539,33 @@ export default function SalesDocEditor() {
     const openable = splitTargets.length > 0;
     return (
       <ButtonBase component="div" disabled={!openable} onClick={guarded(() => setSplitTo(splitTargets[0]))}
-        sx={{ display: "block", mt: 1, py: 1, px: 1.25, borderRadius: 2, border: `1px solid ${C.line}`, maxWidth: 420, textAlign: "left", fontFamily: "inherit" }}>
+        sx={{ display: "block", width: "100%", mt: 0.75, pt: 1, pb: 0.5, px: { xs: 0, md: 1.25 }, borderTop: `1px solid ${C.fill}`, textAlign: "left", fontFamily: "inherit" }}>
         <Stack direction="row" justifyContent="space-between" alignItems="center" gap={1}>
           <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink }}>แบ่งจ่ายแล้ว {doc.split.count} งวด</Typography>
-          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.pinkDark, whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
+          <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.blueDark, whiteSpace: "nowrap", display: "flex", alignItems: "center" }}>
             {p.toLocaleString("th-TH", { maximumFractionDigits: 1 })}%{openable && <ChevronRightRounded sx={{ fontSize: 18, ml: 0.25, mr: -0.5, color: C.muted }} />}
           </Typography>
         </Stack>
         <Box sx={{ height: 4, borderRadius: 99, bgcolor: C.fill, overflow: "hidden", my: 0.75 }}>
-          <Box sx={{ height: "100%", width: `${p}%`, bgcolor: C.pinkDark, borderRadius: 99, transition: "width .3s" }} />
+          <Box sx={{ height: "100%", width: `${p}%`, bgcolor: C.blue, borderRadius: 99, transition: "width .3s" }} />
         </Box>
         <Typography sx={{ fontSize: FS.xs, color: C.muted }}>{rest > 0.05 ? `${money(doc.split.billed)} · คงเหลือ ${money(rest)}` : "แบ่งจ่ายครบยอดแล้ว"}</Typography>
       </ButtonBase>
     );
   })() : doc?.installment?.no > 0 ? (
-    <Typography sx={{ mt: 0.75, fontSize: FS.sm, fontWeight: FW.semi, color: C.pinkDark }}>
+    <Typography sx={{ mt: 0.75, pt: 1, pb: 0.5, px: { xs: 0, md: 1.25 }, borderTop: `1px solid ${C.fill}`, fontSize: FS.sm, fontWeight: FW.semi, color: C.sub }}>
       แบ่งจ่ายงวดที่ {doc.installment.no} · {Number(doc.installment.percent || 0).toLocaleString("th-TH", { maximumFractionDigits: 2 })}% ของ {money(doc.installment.of)}
     </Typography>
   ) : null;
-  // ลิงก์ไปใบที่ออกต่อจากใบนี้ — กันงงว่า "ใบนี้ไปถึงไหนแล้ว"
-  const nextLink = next && !(doc?.split?.count > 0) && (
-    <ButtonBase onClick={() => (next.count > 1 ? navigate(docPath(next.docType, next.docId)) : peekRef(next.docId, next.docType))} onMouseEnter={() => prefetchDoc(next.docId)} onTouchStart={() => prefetchDoc(next.docId)}
-      sx={{ alignSelf: "flex-start", display: "inline-flex", alignItems: "center", gap: 0.5, mt: 0.75, px: 1.25, height: 30, maxWidth: "100%", overflow: "hidden", whiteSpace: "nowrap", borderRadius: 99, bgcolor: C.blueSoft, color: C.blue, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi }}>
-      <ArrowForwardRounded sx={{ fontSize: 16 }} />ออกต่อแล้ว: {SALES_DOC_TYPES[next.docType]?.label} {next.docNumber || "(ร่าง)"}{next.count > 1 ? ` (+${next.count - 1})` : ""}<ChevronRightRounded sx={{ fontSize: 18, mr: -0.5 }} />
-    </ButtonBase>
+  // 🔗 เส้นทางเอกสาร — ตำแหน่งเดียวกันทุกใบ (แทนลิงก์ "ออกต่อเป็น…" + "อ้างอิงเอกสาร" + "เอกสารที่เกี่ยวข้อง" ที่เคยแยกกัน 3 จุด)
+  const flow = buildFlow({ doc, type, status, related, flow: flowData, vat: hasVat(form) && vatRegistered(company) });
+  const openFlow = (d) => (d.status === "draft" ? navigate(docPath(d.docType, d._id)) : peekRef(d._id, d.docType));
+  const flowBar = (
+    <DocFlow steps={flow.steps} side={flow.side} compact={isTight} boxed={!isMobile} companyId={company?._id} pairTax={status === "draft" && form.pairTax} peekingId={peeking} onOpen={openFlow} onHover={prefetchDoc}>
+      {splitInfo}
+    </DocFlow>
   );
-  // จอคอม: ลิงก์ตัวอักษรบรรทัดเดียวกับเลขที่ (ไม่เป็นป้ายแยกบรรทัด — หัวเอกสารไม่รก)
-  const nextInline = next && !(doc?.split?.count > 0) && (
-    <ButtonBase onClick={() => (next.count > 1 ? navigate(docPath(next.docType, next.docId)) : peekRef(next.docId, next.docType))} onMouseEnter={() => prefetchDoc(next.docId)}
-      sx={{ display: "inline-flex", alignItems: "center", gap: 0.5, minWidth: 0, borderRadius: 1, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, whiteSpace: "nowrap", "&:hover": { textDecoration: "underline" } }}>
-      <ArrowForwardRounded sx={{ fontSize: 15 }} />
-      <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-        ออกต่อเป็น{SALES_DOC_TYPES[next.docType]?.short || SALES_DOC_TYPES[next.docType]?.label} {next.docNumber || "(ร่าง)"}{next.count > 1 ? ` (+${next.count - 1})` : ""}
-      </Box>
-    </ButtonBase>
-  );
+  const others = otherRelated(related, flow);
 
   const LOG_ACTION = { created: "สร้าง", issued: "ออกเอกสาร", edited: "แก้ไข", status: "เปลี่ยนสถานะเป็น", cancelled: "ยกเลิก", external: "บันทึกจากภายนอก", signed: "ลงนามอิเล็กทรอนิกส์", unsigned: "ถอนลายเซ็น", converted: "สร้างต่อ", collected: "บันทึกเก็บเงิน" };
   const logText = (l) => {
@@ -1576,39 +1576,39 @@ export default function SalesDocEditor() {
     if (l.action === "unsigned") detail = detail && detail !== l.by ? `ของ ${detail}` : "";
     return `${act}${detail ? ` ${detail}` : ""}`;
   };
-  const relatedCard = doc && (related.length > 0 || doc.files?.length > 0 || doc.log?.length > 0) ? (
-    <Box sx={{ ...CARD, display: "grid", gap: 2, gridTemplateColumns: { xs: "1fr", md: "repeat(2, minmax(0,1fr))" } }}>
-      {(related.length > 0 || doc.files?.length > 0) && (
-        <Box>
-          {related.length > 0 && (
-            <>
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, mb: 0.75 }}>เอกสารที่เกี่ยวข้อง</Typography>
-              <Stack gap={0.25} sx={{ mb: 1.5 }}>
-                {related.map((r) => (
-                  <ButtonBase key={r._id} onClick={() => peekRef(r._id, r.docType)} onMouseEnter={() => prefetchDoc(r._id)} onTouchStart={() => prefetchDoc(r._id)} sx={{ justifyContent: "space-between", px: 1, py: 0.75, borderRadius: 1.5, fontFamily: "inherit", opacity: r.status === "cancelled" ? 0.5 : 1, "&:hover": { bgcolor: C.surface } }}>
-                    <Box sx={{ textAlign: "left" }}>
-                      <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink }}>{SALES_DOC_TYPES[r.docType]?.label} {r.docNumber || "(ร่าง)"}</Typography>
-                      <Typography sx={{ fontSize: FS.xs, color: C.muted }}>{formatThai(moment(r.issueDate), "D MMM YY")} · {STATUS_META[r.status]?.label}</Typography>
-                    </Box>
-                    <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink }}>฿{money(r.amounts?.net)}</Typography>
-                  </ButtonBase>
-                ))}
-              </Stack>
-            </>
-          )}
-          {doc.files?.length > 0 && (
-            <>
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, mb: 0.75 }}>ไฟล์แนบ</Typography>
-              <Stack direction="row" gap={0.75} flexWrap="wrap">
-                {doc.files.map((f) => <Chip key={f._id || f.fileUrl} icon={<AttachFileRounded sx={{ fontSize: 15 }} />} label={f.fileName || "ไฟล์"} component="a" href={f.fileUrl} target="_blank" rel="noreferrer" clickable size="small" />)}
-              </Stack>
-            </>
-          )}
-        </Box>
-      )}
+  const H3 = { fontSize: FS.base, fontWeight: FW.bold, color: C.ink, mb: 0.75 };
+  const hasFiles = doc?.files?.length > 0;
+  // 🔁 (25 ธ.ค. 2569) การ์ดล่าง = ของที่ไม่อยู่บนเอกสาร: บันทึกภายใน │ เอกสารอื่น · ไฟล์แนบ · ประวัติ
+  const relatedCard = !isMobile || others.length > 0 || hasFiles || doc?.log?.length > 0 ? (
+    <Box sx={{ ...CARD, ...FORM_SX, p: { xs: 1.5, md: 3 }, display: "grid", gap: { xs: 2, md: 5 }, alignItems: "start", gridTemplateColumns: { xs: "1fr", md: others.length || hasFiles || doc?.log?.length ? "repeat(2, minmax(0,1fr))" : "1fr" } }}>
+      {!isMobile && <Box><Typography sx={H3}>บันทึกภายใน <Box component="span" sx={{ color: C.muted, fontWeight: FW.regular, fontSize: FS.sm }}>ไม่แสดงบนเอกสาร</Box></Typography>{internalField}</Box>}
+      <Stack gap={2}>
+        {others.length > 0 && (
+          <Box>
+            <Typography sx={H3}>เอกสารอื่นที่เกี่ยวข้อง</Typography>
+            {others.map((r) => (
+              <ButtonBase key={r._id} onClick={() => peekRef(r._id, r.docType)} onMouseEnter={() => prefetchDoc(r._id)} onTouchStart={() => prefetchDoc(r._id)}
+                sx={{ width: "100%", justifyContent: "space-between", gap: 1, py: 0.75, borderRadius: 1.5, fontFamily: "inherit", opacity: r.status === "cancelled" ? 0.55 : 1, "&:hover": { bgcolor: C.surface } }}>
+                <Box sx={{ textAlign: "left", minWidth: 0 }}>
+                  <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>{SALES_DOC_TYPES[r.docType]?.label} {r.docNumber || "(ร่าง)"}</Typography>
+                  <Typography sx={{ fontSize: FS.xs, color: C.muted }}>{formatThai(moment(r.issueDate), "D MMM YY")} · {statusLabel(r)}</Typography>
+                </Box>
+                <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{money(r.amounts?.net)}</Typography>
+              </ButtonBase>
+            ))}
+          </Box>
+        )}
+        {hasFiles && (
+          <Box>
+            <Typography sx={H3}>ไฟล์แนบ</Typography>
+            <Stack direction="row" gap={0.75} flexWrap="wrap">
+              {doc.files.map((f) => <Chip key={f._id || f.fileUrl} icon={<AttachFileRounded sx={{ fontSize: 15 }} />} label={f.fileName || "ไฟล์"} component="a" href={f.fileUrl} target="_blank" rel="noreferrer" clickable size="small" />)}
+            </Stack>
+          </Box>
+        )}
       {/* 🔁 (11 ธ.ค. 2569 ผู้ใช้: "ประวัติให้พับเก็บไว้เวลาจะดูค่อยกดอีกที จะไม่ทำให้หน้าดูรก") แถวเดียว แตะเพื่อกาง/พับ
           + แปลคำในประวัติเป็นไทยทั้งหมด (เดิมขึ้น approved / signed / unsigned) */}
-      {doc.log?.length > 0 && (
+      {doc?.log?.length > 0 && (
         <Box>
           <ButtonBase onClick={() => setShowLog((v) => !v)} aria-expanded={showLog}
             sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, py: 0.5, borderRadius: 1.5, fontFamily: "inherit", textAlign: "left" }}>
@@ -1628,6 +1628,7 @@ export default function SalesDocEditor() {
           </Collapse>
         </Box>
       )}
+      </Stack>
     </Box>
   ) : null;
 
@@ -1733,20 +1734,21 @@ export default function SalesDocEditor() {
             <ChevronRightRounded sx={{ fontSize: 20 }} />
           </Stack>
         </ButtonBase>
-        {(nextLink || splitInfo) && <Box sx={{ px: 2, pb: 1.5, mt: -0.75, display: "flex", flexDirection: "column" }}>{nextLink}{splitInfo}</Box>}
+        {/* 🔗 เส้นทางเอกสาร + ขั้นถัดไป (แทนแถว "อ้างอิงเอกสาร" / "ออกต่อแล้ว") */}
+        {(flow.steps.length > 1 || flow.side.length > 0 || splitInfo || createItems.length > 0 || step) && (
+          <Box sx={{ borderTop: `1px solid ${C.line}`, px: 1.5, py: 1.25 }}>
+            {flowBar}
+            {step ? <Button fullWidth variant="outlined" disabled={busy} onClick={step.run} sx={{ ...OUTLINE, mt: 1, height: 44 }}>{step.label}</Button> : createBtn(false, { mt: 1, height: 44, width: "100%" })}
+          </Box>
+        )}
         {/* ลูกค้า (แตะเพื่อแก้) */}
         <Box sx={{ borderTop: `1px solid ${C.line}` }}>
           {mRow({ key: "cust", icon: <PeopleAltRounded />, label: "ลูกค้า", value: form.customer.name, placeholder: "แตะเพื่อเลือกลูกค้า", sub: custSub, subColor: needAddress ? C.red : undefined, onClick: () => setSheet("customer") })}
-          {doc?.refDoc?.docNumber && (
-            <Box sx={{ borderTop: `1px solid ${C.line}` }}>
-              {mRow({ key: "ref", icon: <ArrowForwardRounded />, label: "อ้างอิงเอกสาร", value: `${SALES_DOC_TYPES[doc.refDoc.docType]?.label || ""} ${doc.refDoc.docNumber}`, onClick: () => navigate(docPath(doc.refDoc.docType, doc.refDoc.docId)) })}
-            </Box>
-          )}
         </Box>
         {/* 🔁 (ผู้ใช้: "รวมทั้งสิ้นไม่ต้องใส่ซ้ำ 2 ที่ ใส่แค่ด้านล่าง") ยอดรวมอยู่ในกล่องสรุปยอดด้านล่างที่เดียว */}
       </Box>
 
-      {extraSection && <>{mHead(isDelivery(type) ? "การส่งของ" : isPayType(type) ? "การรับชำระ" : "รายละเอียดการปรับยอด")}<Box sx={{ ...M_CARD, p: 1.5, ...FORM_SX, ...staggerSx(1) }}>{extraSection}</Box></>}
+      {extraSection && <>{mHead(extraTitle)}<Box sx={{ ...M_CARD, p: 2, ...FORM_SX, ...staggerSx(1) }}>{extraSection}</Box></>}
 
       {/* รายการ — คั่นเส้นทุกแถว · แตะเพื่อแก้ในแผ่นล่าง */}
       <Box sx={{ ...M_CARD, px: 2, pt: 1.75, pb: locked ? 0.75 : 1.75, ...staggerSx(1) }}>{itemsSection}</Box>
@@ -1778,7 +1780,7 @@ export default function SalesDocEditor() {
       {/* หัว: ย้อนกลับ · ชื่อเอกสาร + สถานะ · ปุ่มทำงาน (จอคอม) */}
       {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวตรงนี้ยังดูไม่ลงตัว ดูรก ไม่เป็นระเบียบ") 2 บรรทัดตรงแนวเดียวกับไอคอน:
             ชื่อชนิด + สถานะ │ เลขที่ · ออกต่อเป็น… (ลิงก์ตัวอักษร ไม่ใช่ป้ายบรรทัดที่ 3) */}
-      <Stack direction={{ xs: "column", md: "row" }} alignItems={{ md: "center" }} gap={1.5} sx={{ mb: 2 }}>
+      <Stack direction={{ xs: "column", lg: "row" }} alignItems={{ lg: "center" }} gap={1.5} sx={{ mb: 2 }}>
         <Stack direction="row" alignItems="center" gap={1.25} sx={{ flex: 1, minWidth: 0 }}>
           <IconButton onClick={goBack} aria-label="ย้อนกลับ"><ArrowBackRounded /></IconButton>
           {/* ไอคอน + สีประจำชนิด = จุดสังเกตหลัก · ชื่อชนิดตัวใหญ่ · เลขที่สีประจำชนิดอยู่บรรทัดถัดไป */}
@@ -1793,6 +1795,7 @@ export default function SalesDocEditor() {
               <Box component="span" sx={{ ...statusBadgeSx(statusColor), flexShrink: 0, height: 24, px: 1, fontSize: FS.xs }}>
                 {doc ? statusLabel(doc) : "ร่าง"}
               </Box>
+              {lockNote && <Tooltip title={lockNote}><LockRounded aria-label={lockNote} sx={{ fontSize: 17, color: C.faint, flexShrink: 0 }} /></Tooltip>}
             </Stack>
             <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 0.4, minWidth: 0 }}>
               {doc?.docNumber ? (
@@ -1800,14 +1803,12 @@ export default function SalesDocEditor() {
               ) : (
                 <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.medium, color: C.muted }}>ยังไม่มีเลขที่ — ออกให้เมื่อกด "ออกเอกสาร"</Typography>
               )}
-              {nextInline && <Box component="span" aria-hidden sx={{ width: "1px", height: 14, bgcolor: C.lineStrong, flexShrink: 0 }} />}
-              {nextInline}
             </Stack>
-            {splitInfo}
           </Box>
         </Stack>
         {!isMobile && actions}
       </Stack>
+      {flowBar}
 
       {/* แผ่นเอกสารเดียว — ลูกค้า/ข้อมูลเอกสาร → รายการ → หมายเหตุ + สรุปยอด */}
       {/* 🔁 (14 ธ.ค. 2569 ผู้ใช้: "เส้นที่กั้นข้อมูลกับรายการมันดูจางเกินไป ดูยาก และแยกยาก") เดิมแผ่นเดียวคั่นด้วยเส้นบาง
@@ -1818,14 +1819,14 @@ export default function SalesDocEditor() {
         "& > .sheet-sec": { p: { xs: 1.5, sm: 2.5, md: 3 } }, "& > .sheet-sec + .sheet-sec": { borderTop: `1px solid ${C.lineStrong}` } }}>
         <Box className="sheet-sec" sx={{ pt: { md: "26px !important" } }}>
           {topSection}
-          {extraSection && <Box sx={{ mt: 3 }}>{extraSection}</Box>}
         </Box>
+        {extraSection && <Box className="sheet-sec"><SecHead icon={extraIcon} title={extraTitle} sub={deliveredText} sx={{ mb: 1.25 }} />{extraSection}</Box>}
         <Box className="sheet-sec">{itemsSection}</Box>
         <Box className="sheet-sec">{bottomSection}</Box>
       </Box>
         </>
       )}
-      {relatedCard && <Box sx={{ mt: 1.5 }}>{relatedCard}</Box>}
+      {relatedCard && <Box sx={{ mt: 2 }}>{relatedCard}</Box>}
       {/* 💬 ERP เฟส 5 (14 ธ.ค. 2569): คุยกันในเอกสาร + @ชื่อ แจ้งเตือน — เฉพาะใบที่บันทึกแล้ว */}
       {doc?._id && <RecordComments refType="salesDoc" refId={doc._id} url={docPath(doc.docType || type, doc._id)} sx={{ mt: 2, mb: isMobile ? 2 : 0 }} />}
       </PageEnter>
