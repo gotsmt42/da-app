@@ -121,18 +121,11 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
   const countOf = (it) => (it.badgeKey ? Number(counts[it.badgeKey]) || 0 : 0);
 
   // ⚠️ (1 พ.ย. 2569 ผู้ใช้: "เมนูจากเว็บให้ซ่อนไว้ก่อน ยังไม่ต้องแสดงหน้าแรก") — ยังเข้าได้จากเมนูข้าง
-  // 🔁 (28 พ.ย. 2569 ผู้ใช้: "หน้ามือถือให้สลับ 2 หมวดบน กับ 2 หมวดล่าง สลับที่กัน") บุคคล · เอกสาร ขึ้นก่อน จัดซื้อ · คลังแผนก
-  // 🔁 (10 ธ.ค. 2569) หมวดใหม่: บุคคล ขึ้นก่อน จัดซื้อ · คลัง (ลำดับเดิมที่ผู้ใช้เลือก)
-  const MOBILE_ORDER = { people: 1, supply: 2 };
-  const cats = buildHomeMenu(userData).filter((c) => !HOME_HIDDEN_CATS.includes(c.key))
-    .map((c, i) => ({ c, i }))
-    .sort((a, b) => {
-      const ka = MOBILE_ORDER[a.c.key]; const kb = MOBILE_ORDER[b.c.key];
-      // เรียงใหม่เฉพาะ 2 หมวดนี้ (สลับกันในช่องเดิม) — หมวดอื่นอยู่ที่เดิม
-      if (ka && kb) return ka - kb;
-      return a.i - b.i;
-    })
-    .map(({ c }) => c);
+  // 🔁 (27 ธ.ค. 2569 ผู้ใช้: "ย้าย บุคคลมาขึ้นก่อนการขาย") งาน · เบิกจ่าย · บุคคล · การขาย · การเงิน · จัดซื้อ · คลัง — เฉพาะหน้าหลักมือถือ
+  const all = buildHomeMenu(userData).filter((c) => !HOME_HIDDEN_CATS.includes(c.key));
+  const BEFORE_PEOPLE = ["service", "do", "expense"];
+  const people = all.filter((c) => c.key === "people");
+  const cats = [...all.filter((c) => BEFORE_PEOPLE.includes(c.key)), ...people, ...all.filter((c) => c.key !== "people" && !BEFORE_PEOPLE.includes(c.key))];
   const flat = cats.flatMap((c) => c.items.map((it) => ({ ...it, tone: toneOf(c.key), cat: c.key })));
 
   // 🔁 (1 พ.ย. 2569 ผู้ใช้: "ปรับให้เป็นปุ่มเล็กแบบเดิม แต่ icon โมเดิร์นที่ทำมา") — เลิกปุ่มใหญ่ 4 ใบ
