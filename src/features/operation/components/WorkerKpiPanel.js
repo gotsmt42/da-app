@@ -187,24 +187,17 @@ function KpiTable({ rows, total, team, sortBy, onSort, avatarOf, onPick }) {
           {rows.map((p, i) => (
             <ButtonBase key={p.name} component="div" onClick={onPick ? () => onPick(p.name) : undefined} disabled={!onPick}
               sx={{ display: "flex", alignItems: "flex-start", gap: 1.25, width: "100%", px: 1.5, py: 1.35, textAlign: "left", fontFamily: "inherit", borderTop: i ? `1px solid ${LINE}` : 0, ...ROW_HOVER }}>
-              <Box sx={{ position: "relative", flexShrink: 0 }}>
-                <PersonAvatar name={p.name} avatar={avatarOf?.(p.name)} size={40} />
-                {i < 3 && <Box sx={{ position: "absolute", right: -6, bottom: -6, transform: "scale(.8)", boxShadow: `0 0 0 2px ${C.white}`, borderRadius: "50%" }}><Rank n={i + 1} /></Box>}
-              </Box>
+              <PersonAvatar name={p.name} avatar={avatarOf?.(p.name)} size={40} />
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Stack direction="row" alignItems="center" gap={1}>
-                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.lg, fontWeight: FW.bold, color: INK }}>{p.name}</Typography>
+                  <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.md, fontWeight: FW.semi, color: INK }}>{p.name}</Typography>
                   <ValueText p={p} />
                 </Stack>
-                {p.valued > 0 && <Box sx={{ mt: 0.6 }}><ShareBar share={p.total / maxTotal} /></Box>}
-                <Typography sx={{ fontSize: FS.xs, color: C.sub, mt: 0.6 }}>
-                  เข้างาน <b>{p.visits}</b> ครั้ง · <b>{p.days}</b> วัน · ลงมูลค่าแล้ว <b style={{ color: p.visits && p.valued >= p.visits ? OK : INK }}>{p.valued}/{p.visits}</b>
-                  {p.perDay !== null ? ` · ต่อวัน ${formatKpi("perDay", p.perDay)}` : ""}
+                {/* 🔁 (27 ธ.ค. 2569 ผู้ใช้: "ยังดูรกไปหมด ไม่ลงตัว สำหรับมือถือ") ชื่อ + ยอด · ครั้ง/วัน · สิ่งที่ต้องแก้ (เมื่อมี) — ที่เหลือดูตอนกดเข้าไป */}
+                <Typography sx={{ mt: 0.25, fontSize: FS.sm, color: C.sub }}>
+                  เข้างาน {p.visits} ครั้ง · {p.days} วัน{p.valued > 0 && p.valued < p.visits ? ` · ลงมูลค่า ${p.valued}/${p.visits}` : ""}
                 </Typography>
-                <Stack direction="row" alignItems="center" gap={0.75} sx={{ mt: 0.6, flexWrap: "wrap" }}>
-                  <DataStatus p={p} />
-                  <IssueChips p={p} max={4} justify="flex-start" />
-                </Stack>
+                {p.issueCount > 0 && <Box sx={{ mt: 0.25 }}><DataStatus p={p} /></Box>}
               </Box>
             </ButtonBase>
           ))}

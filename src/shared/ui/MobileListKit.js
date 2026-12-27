@@ -70,6 +70,32 @@ export function MobileStatusPills({ items, value, onChange, wrap = false, sx }) 
   );
 }
 
+/** ปุ่มตัวกรองในช่องค้นหา + จำนวนที่กรองอยู่ */
+export function FilterInSearch({ count = 0, onClick }) {
+  return (
+    <IconButton aria-label={`ตัวกรอง${count ? ` (ใช้อยู่ ${count})` : ""}`} onClick={onClick} sx={{ flexShrink: 0, mr: -1, width: 40, height: 40, color: count ? C.blue : C.sub }}>
+      <Badge badgeContent={count} color="primary" sx={{ "& .MuiBadge-badge": { fontSize: FS.micro, height: 16, minWidth: 16 } }}><TuneRounded sx={{ fontSize: 21 }} /></Badge>
+    </IconButton>
+  );
+}
+
+/**
+ * บรรทัดเดียวเหนือรายการ: กำลังดูอะไรอยู่ (ช่วงเวลา · คน — แตะเพื่อเปลี่ยน) + ตัวเลขสรุปชิดขวา
+ * 🔁 (27 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือยังดูรก ไม่ลงตัว") แทนแถวเม็ดตัวกรอง 2–3 เม็ด — ทุกหน้ารายการใช้ลำดับเดียวกัน:
+ *    ค้นหา (มีปุ่มตัวกรองในช่อง) → แถบตัวเลข (SegTabs) → บรรทัดนี้ → รายการ
+ */
+export function ScopeLine({ label, onClick, meta }) {
+  return (
+    <Stack direction="row" alignItems="center" gap={1} sx={{ mb: 1, px: 0.5, minHeight: 36 }}>
+      <ButtonBase onClick={onClick} aria-label={`เปลี่ยนตัวกรอง: ${label}`} sx={{ flex: "0 1 auto", minWidth: 0, minHeight: 36, gap: 0.25, borderRadius: 1.5, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi, color: C.blue }}>
+        <Box component="span" sx={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{label}</Box>
+        <ExpandMoreRounded sx={{ fontSize: 19, flexShrink: 0 }} />
+      </ButtonBase>
+      {meta && <Box sx={{ ml: "auto", flexShrink: 0, fontSize: FS.sm, color: C.muted, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{meta}</Box>}
+    </Stack>
+  );
+}
+
 /** แถวเม็ดตัวกรอง: ปุ่มตัวกรอง (ไอคอน · ไม่ส่ง onOpen = ไม่มี) + เม็ดอื่นต่อท้าย */
 export function MobileFilterRow({ count = 0, onOpen, children }) {
   return (

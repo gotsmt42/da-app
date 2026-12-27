@@ -212,10 +212,36 @@ export const compressImage = async (file, { maxEdge = 1600, quality = 0.72 } = {
 };
 
 /**
+ * รูปชนิดที่เซิร์ฟเวอร์ไม่รับ (GIF · AVIF · BMP …) แต่เบราว์เซอร์เปิดได้ → แปลงเป็น JPG ให้เอง
+ * 🐛 (27 ธ.ค. 2569 ผู้ใช้: "อัพรูปไปหลายๆ รูปแต่ในบันทึกขึ้นไม่ตรง") ช่องเลือกรูปให้เลือกได้ทุกชนิด (image/*) แต่พวกนี้ถูกปฏิเสธทีหลัง → รูปหาย
+ * แปลงไม่ได้ = คืนไฟล์เดิม ให้ validateFile บอกเหตุผล
+ */
+const toKnownImage = async (file) => {
+  if (!file || !/^image\/(?!svg)/.test(file.type || "") || isImage(file) || file.size > MAX_UPLOAD_BYTES) return file;
+  if (typeof document === "undefined" || typeof createImageBitmap !== "function") return file;
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width;
+    canvas.height = bitmap.height;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "white"; // JPG ไม่มีพื้นใส
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0);
+    bitmap.close?.();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.92));
+    return blob ? new File([blob], `${file.name.replace(/\.[^.]+$/, "")}.jpg`, { type: "image/jpeg", lastModified: file.lastModified }) : file;
+  } catch {
+    return file;
+  }
+};
+
+/**
  * ตัวช่วยหลักที่ทุกจุดควรเรียก — ตรวจ + บีบอัด ในขั้นตอนเดียว
  * @returns {Promise<{ ok: boolean, file?: File, message?: string, saved?: number }>}
  */
-export const prepareUploadFile = async (file, opts = {}) => {
+export const prepareUploadFile = async (picked, opts = {}) => {
+  const file = await toKnownImage(picked);
   const check = validateFile(file, opts);
   if (!check.ok) return { ok: false, message: check.message };
 

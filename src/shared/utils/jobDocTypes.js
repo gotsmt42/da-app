@@ -68,7 +68,7 @@ export const isDocRequired = (event, type) => {
 };
 
 // เอกสารชนิดนี้ถือว่า "เสร็จ" แล้วหรือยัง
-//   • report: ต้องติ๊กยืนยัน "และ" มีไฟล์
+//   • report: มีไฟล์ = เสร็จ (27 ธ.ค. 2569 เลิกใช้ช่องติ๊กยืนยัน — เดิมงานเก่าที่แนบแล้วแต่ไม่ได้ติ๊กค้างเป็น "ไม่ครบ")
 //   • เอกสารที่บังคับตามประเภทงาน (เช่น ใบวางบิลของงาน PM): ต้องมีไฟล์เท่านั้น ไม่มีทางเลือก "ไม่มี"
 //   • เอกสารที่ไม่บังคับ: ตอบ "ไม่มี" ก็เสร็จ / ตอบ "มี" ต้องแนบไฟล์อย่างน้อย 1 ไฟล์
 /**
@@ -81,8 +81,7 @@ export const systemDocsOf = (event, type, { includeDraft = false } = {}) => (eve
 
 export const isDocComplete = (event, type) => {
   const hasFiles = (event[`${type}Files`] || []).length > 0 || systemDocsOf(event, type).length > 0;
-  // Service Report: บังคับต้องติ๊ก "และ" ต้องแนบไฟล์จริงอย่างน้อย 1 ไฟล์ ถึงจะถือว่าเสร็จ
-  if (type === "report") return Boolean(event.documentSentReport) && hasFiles;
+  if (type === "report") return hasFiles;
   // มีใบในระบบที่ออกแล้ว = มีเอกสารแน่นอน (ไม่ต้องรอตอบ มี/ไม่มี)
   if (systemDocsOf(event, type).length) return true;
   // ⚠️ ต้องเช็คก่อน applicable เสมอ — งาน PM ที่ช่างเคยกด "ไม่มี" ไว้ตอนที่ยังไม่บังคับ ต้องกลับมา

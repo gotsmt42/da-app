@@ -26,7 +26,7 @@ import Swal from "@/shared/ui/swal";
 import { Box, Stack, Typography, Button, ButtonBase, Collapse, Dialog, DialogContent, TextField } from "@mui/material";
 import { alpha, createTheme, ThemeProvider } from "@mui/material/styles";
 import appTheme from "@/app/theme";
-import { LoginRounded, InfoRounded, ThumbUpAltRounded, CheckRounded, HourglassTopRounded, ExpandMoreRounded, HistoryRounded, TaskAltRounded, BlockRounded } from "@mui/icons-material";
+import { LoginRounded, LogoutRounded, InfoRounded, ThumbUpAltRounded, CheckRounded, HourglassTopRounded, ExpandMoreRounded, HistoryRounded, TaskAltRounded, BlockRounded } from "@mui/icons-material";
 import { BTN as MBTN, CARD, EYEBROW } from "@/shared/ui/modernUi";
 import { PersonChip } from "@/shared/ui/PersonChip";
 import AttendanceService from "@/shared/services/AttendanceService";
@@ -80,6 +80,40 @@ const DONE_C = C.green;
  * การ์ดงานในหน้าการดำเนินงาน/งานของฉันยังใช้ขนาดเดิม (ไม่ได้ครอบ Provider)
  */
 const RoomyCtx = createContext(false);
+/** หน้าต่างงานของช่าง — ปุ่มเต็มแถวเท่ากับปุ่มเอกสารด้านล่าง */
+const FlatCtx = createContext(false);
+
+/**
+ * แถบขั้นตอนบางๆ ของหน้าต่างงาน — แถบสีบน ชื่อขั้นล่าง หน้าตาเดียวกับแถบบนการ์ดมือถือ (StepChips)
+ * 🎨 (27 ธ.ค. 2569 ผู้ใช้: "ให้ลดขนาดแถบสถานะด้วย") เดิมวงกลมตัวเลข 24px กินที่และเด่นกว่างานที่ต้องทำ
+ */
+function EdgeSteps({ current }) {
+  const last = STEPS.length - 1;
+  const all = current > last;
+  return (
+    <Box role="img" aria-label={all ? "เสร็จทุกขั้น" : `ขั้นที่ ${current + 1} จาก ${STEPS.length} ${STEPS[current]}`}>
+      <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${STEPS.length}, minmax(0, 1fr))`, columnGap: 0.5 }}>
+        {STEPS.map((s, i) => {
+          const done = i < current;
+          const on = i === current;
+          return (
+            <Box key={s} sx={{ minWidth: 0 }}>
+              <Box sx={{ height: 4, borderRadius: 99, bgcolor: done ? DONE_C : on ? ACCENT : C.line }} />
+              <Typography noWrap sx={{ display: { xs: "none", sm: "block" }, mt: 0.5, fontSize: on ? FS.sm : FS.xs, lineHeight: 1.4, fontWeight: on ? FW.semi : FW.regular, color: on ? ACCENT : done ? C.sub : C.muted }}>{s}</Typography>
+            </Box>
+          );
+        })}
+      </Box>
+      {/* มือถือ: บรรทัดเดียวใต้แถบ บอกขั้นที่อยู่และขั้นถัดไป — ชื่อครบ 6 ขั้นตัวเล็กเกินจะอ่าน (27 ธ.ค. 2569 ผู้ใช้: "ให้บอกให้รู้ด้วยว่าขั้นตอนไหน ให้ดูง่าย") */}
+      <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap={1} sx={{ display: { sm: "none" }, mt: 0.75, fontSize: FS.sm, lineHeight: 1.5, color: C.muted }}>
+        <Box component="span" sx={{ minWidth: 0, color: all ? C.greenDark : C.text }}>
+          {all ? "เสร็จครบทุกขั้นแล้ว" : <>ขั้นที่ {current + 1}/{STEPS.length} <Box component="span" sx={{ ml: 0.5, fontSize: FS.base, fontWeight: FW.semi, color: ACCENT }}>{STEPS[current]}</Box></>}
+        </Box>
+        {current < last && <span>ต่อไป {STEPS[current + 1]}</span>}
+      </Stack>
+    </Box>
+  );
+}
 
 export function MiniSteps({ current, labels = STEPS, dates }) {
   const big = useContext(RoomyCtx);
@@ -190,6 +224,7 @@ function recordedAttendanceDayKeys(rows) {
 /** แสดงความคืบหน้าการบันทึกแยกตามวัน เมื่องานเดียวมีหลายวันเข้างาน */
 function MultiDayAttendanceProgress({ event, rows }) {
   const big = useContext(RoomyCtx);
+  const flat = useContext(FlatCtx);
   if (!Array.isArray(rows)) return null;
   const days = scheduledAttendanceDays(event);
   if (days.length < 2) return null;
@@ -199,6 +234,28 @@ function MultiDayAttendanceProgress({ event, rows }) {
   const scheduledKeys = new Set(days.map((day) => day.format("YYYY-MM-DD")));
   const offPlanDays = [...checked].filter((day) => !scheduledKeys.has(day)).sort();
   const visibleDays = days.length > 10 ? days.slice(0, 9) : days;
+
+  // หน้าต่างงาน: บรรทัดเดียว ไม่มีกล่อง — เดือนเขียนเฉพาะวันแรกของเดือนนั้น
+  if (flat) {
+    return (
+      <Stack direction="row" alignItems="center" flexWrap="wrap" sx={{ mt: 1.5, columnGap: 1.5, rowGap: 0.5 }}>
+        <Typography sx={{ flex: "1 0 auto", fontSize: FS.sm, color: MUTED }}>บันทึกเข้างาน {completedByPlan} จาก {days.length} วัน{offPlanDays.length ? ` · นอกแผน ${offPlanDays.length} วัน` : ""}</Typography>
+        <Stack direction="row" flexWrap="wrap" sx={{ columnGap: 1.25, rowGap: 0.25 }}>
+          {visibleDays.map((day, i) => {
+            const done = checked.has(day.format("YYYY-MM-DD"));
+            return (
+              <Box key={day.format("YYYY-MM-DD")} component="span" title={`${formatThai(day, "D MMM YYYY")} ${done ? "บันทึกแล้ว" : "ยังไม่ได้บันทึก"}`}
+                sx={{ display: "inline-flex", alignItems: "center", gap: 0.4, fontSize: FS.sm, color: done ? C.greenDark : INK_2, whiteSpace: "nowrap" }}>
+                {done ? <CheckRounded sx={{ fontSize: 15 }} /> : <Box component="span" sx={{ width: 8, height: 8, borderRadius: "50%", border: `1.5px solid ${C.lineStrong}` }} />}
+                {formatThai(day, i && day.isSame(visibleDays[i - 1], "month") ? "D" : "D MMM")}
+              </Box>
+            );
+          })}
+          {days.length > visibleDays.length && <Typography sx={{ fontSize: FS.sm, color: MUTED }}>อีก {days.length - visibleDays.length} วัน</Typography>}
+        </Stack>
+      </Stack>
+    );
+  }
 
   return (
     <Box sx={{ mt: big ? 1.25 : 0.75, px: big ? 1.5 : 1, py: big ? 1.25 : 0.8, borderRadius: big ? "12px" : 1.5, bgcolor: C.surface, border: `1px solid ${LINE}` }}>
@@ -248,10 +305,24 @@ function MultiDayAttendanceProgress({ event, rows }) {
  * แถวปุ่มของขั้นงาน — ✅ (17 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมปุ่มรับทราบงาน ปฏิเสธดูมันยาวไป และดูไม่สวย")
  * กล่องแคบ (มือถือ/การ์ดย่อ) = ปุ่มเต็มแถวเหมือนเดิม · กล่องกว้าง ≥560px = ปุ่มขนาดพอดีชิดขวา + คำอธิบายสั้นด้านซ้าย
  * (วัดจากความกว้างกล่องเอง ไม่ใช่ขนาดจอ — การ์ดแคบบนจอคอมยังได้ปุ่มเต็มแถว)
+ * @param title     หน้าต่างงาน (จอคอม): บอกว่าปุ่มนี้คือเรื่องอะไร · note = คำอธิบายใต้ชื่อ (ไม่ส่ง = hint)
  * @param hint      คำอธิบาย · hintWide = แสดงเฉพาะตอนกว้าง (ตอนแคบไม่เพิ่มบรรทัด)
  */
 const WIDE = "@container (min-width: 560px)";
-function ActionRow({ hint, hintWide = false, children }) {
+function ActionRow({ hint, hintWide = false, title = "", note = hint, children }) {
+  const full = useContext(FlatCtx);
+  // หน้าต่างงาน: ข้อความซ้าย ปุ่มขวา บรรทัดเดียว แนวเดียวกับปุ่มแนบไฟล์ · มือถือปุ่มเต็มแถว (27 ธ.ค. 2569 "กินพื้นที่ไป ปรับให้สมดุล")
+  if (full) {
+    return (
+      <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { sm: "center" }, gap: { xs: 0.5, sm: 2 } }}>
+        <Box sx={{ order: { xs: 2, sm: 1 }, flex: 1, minWidth: 0, textAlign: { xs: "center", sm: "left" } }}>
+          {title && <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.base, fontWeight: FW.medium, color: INK, lineHeight: 1.45 }}>{title}</Typography>}
+          {note && <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>{note}</Typography>}
+        </Box>
+        <Box sx={{ order: { xs: 1, sm: 2 }, display: "flex", gap: 1, "& > .MuiButton-root": { width: { sm: "auto" }, flex: { sm: "0 0 auto" }, minHeight: { xs: 42, sm: 38 }, px: 2.25, fontSize: FS.base, fontWeight: FW.semi, "& .MuiButton-startIcon": { mr: 0.75 }, "& .MuiButton-startIcon > *:nth-of-type(1)": { fontSize: 19 } } }}>{children}</Box>
+      </Box>
+    );
+  }
   return (
     <Box sx={{ containerType: "inline-size" }}>
       <Box sx={{ display: "flex", flexDirection: "column", gap: 0.5, [WIDE]: { flexDirection: "row", alignItems: "center", justifyContent: "flex-end", gap: 1.5 } }}>
@@ -323,7 +394,7 @@ const Hint = ({ children }) => (
 /**
  * @param docsComplete  เอกสารประจำงานครบแล้วหรือยัง (ส่งมาจากการ์ดงาน) — ใช้เลื่อนแถบขั้นตอน "เอกสาร → ขอปิดงาน"
  */
-export default function CheckInOutPanel({ event, onPreview, onChanged, onPatched, user, embedded = false, compact = false, statusSteps = false, docsComplete, sx, lineOnly = false }) {
+export default function CheckInOutPanel({ event, onPreview, onChanged, onPatched, user, embedded = false, compact = false, statusSteps = false, docsComplete, sx, lineOnly = false, flat = false, finish = null, buttonOnly = false, fallback = null, onCheckedIn }) {
   const auth = useAuth() || {};
   const userData = user || auth.userData;
   const me = String(userData?.userId || "");
@@ -457,7 +528,7 @@ ${text}`);
   // ✅ (11 พ.ย. 2569 ผู้ใช้: "บังคับทุกคนในทีมบันทึกเข้างานเอง") บอกชื่อคนที่ยังไม่บันทึกวันนี้ — ขอปิดงานได้เมื่อทุกคนบันทึกแล้ว
   const notInToday = workers.filter((n) => !rowOfWorker(n));
   const teamText = workers.length > 1
-    ? `ทีมเข้างานแล้ว ${teamIn}/${workers.length} คน${notInToday.length && notInToday.length < workers.length ? ` · ยังไม่บันทึก: ${notInToday.join(", ")}` : ""}`
+    ? `ทีมเข้างานแล้ว ${teamIn} จาก ${workers.length} คน${!flat && notInToday.length <= 3 && notInToday.length && notInToday.length < workers.length ? ` · ยังไม่บันทึก: ${notInToday.join(", ")}` : ""}`
     : "";
   /** รายชื่อผู้ปฏิบัติงานวันนี้ — ใครเข้างานแล้ว (เวลา) · ใครยังไม่เข้า */
   const roster = workers.length > 0 && (
@@ -580,6 +651,7 @@ ${text}`);
     setDialog(false);
     load();
     onChanged?.();
+    onCheckedIn?.(data?.attendance);
     refreshAppBadges();
     // server เปลี่ยนสถานะงานเป็น "กำลังดำเนินการ" + บันทึกรับทราบให้ — ส่งงานทั้งกลุ่มกลับไปอัปเดตหน้าจอทันที
     if (data?.events?.length) onPatched?.(data.events);
@@ -676,8 +748,10 @@ ${text}`);
     );
   }
 
+  // หน้าต่างงาน: ปุ่มออกงานอยู่บรรทัดเดียวกับ "คุณเข้างานแล้ว"
+  const outHere = flat && Boolean(myCheckin) && !myCheckin.checkOut?.at;
   const checkout = myCheckin && (
-    <Box sx={{ mt: 1 }}>
+    <Box sx={{ mt: buttonOnly ? 0 : outHere ? { xs: 1, sm: 0 } : 1, flexShrink: 0 }}>
       {myCheckin.checkOut?.at ? (
         // ✅ (17 ธ.ค. 2569) ออกแล้ว: ผล + แก้สรุปได้ภายใน 24 ชม. (งานยังไม่ปิด)
         <Stack direction="row" alignItems="center" spacing={1}>
@@ -689,11 +763,11 @@ ${text}`);
           )}
         </Stack>
       ) : (
-        <Button fullWidth variant="outlined" sx={{ minHeight: 42, borderRadius: 2 }} onClick={() => setCheckingOut(true)}>
+        <Button fullWidth variant="outlined" startIcon={<LogoutRounded />} sx={{ minHeight: outHere ? { xs: 42, sm: 38 } : 42, borderRadius: 2, ...(outHere ? { px: 2.25, fontSize: FS.base, fontWeight: FW.semi, whiteSpace: "nowrap" } : {}) }} onClick={() => setCheckingOut(true)}>
           ออกงาน · สรุปงานวันนี้
         </Button>
       )}
-      {checkingOut && <CheckOutDialog row={myCheckin} onClose={() => setCheckingOut(false)}
+      {checkingOut && <CheckOutDialog row={myCheckin} onClose={() => setCheckingOut(false)} finish={finish}
         // 🆕 (19 ธ.ค. 2569) งานหลายวัน — "วันที่ X จาก Y" + วันเข้างานถัดไปตามแผน ("ทำต่อตามแผน") จากแผนเข้างานของงานนี้
         {...(() => {
           const day = myCheckin?.checkIn?.at ? moment(myCheckin.checkIn.at).utcOffset(7).format("YYYY-MM-DD") : todayKey;
@@ -701,11 +775,12 @@ ${text}`);
           const next = plannedDays.find((d) => d.format("YYYY-MM-DD") > day);
           return { dayLabel: plannedDays.length > 1 && i >= 0 ? `วันที่ ${i + 1} จาก ${plannedDays.length}` : "", nextDay: next ? next.toDate() : null };
         })()}
-        onDone={({ attendance, warning }) => {
+        onDone={({ attendance, warning, requestClose }) => {
           setCheckingOut(false);
           setRows(prev => prev.map(x => x._id === attendance._id ? attendance : x));
           refreshAppBadges();
           onChanged?.();
+          if (requestClose && !warning) { finish?.onRequestClose(); return; } // ไปตรวจเอกสาร + ส่งคำขอปิดงานต่อเลย
           notify({ title: warning || (attendance.checkOut?.editedAt ? "แก้สรุปออกงานแล้ว" : "บันทึกออกงานแล้ว"), text: RESULT_LABEL[attendance.checkOut.result], timer: warning ? 5000 : 2000 });
         }} />}
     </Box>
@@ -718,8 +793,8 @@ ${text}`);
   if (compact) {
     const logLink = (rows || []).length > 0 && (
       <ButtonBase onClick={() => setLogOpen((v) => !v)} aria-expanded={showLog}
-        sx={{ flexShrink: 0, gap: 0.25, px: 0.5, py: 0.25, borderRadius: "8px", fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: pendingFix ? C.amberDark : ACCENT }}>
-        {pendingFix ? "ขอแก้เวลา" : "บันทึก"}
+        sx={{ flexShrink: 0, gap: 0.25, px: 0.5, py: 0.25, borderRadius: "8px", fontFamily: "inherit", fontSize: flat ? FS.sm : FS.xs, fontWeight: flat ? FW.medium : FW.semi, color: pendingFix ? C.amberDark : ACCENT }}>
+        {pendingFix ? "ขอแก้เวลา" : flat ? (workers.length > 1 ? "เวลาของทีม" : "ดูเวลา") : "บันทึก"}
         <ExpandMoreRounded sx={{ fontSize: 17, transition: "transform .2s", transform: showLog ? "rotate(180deg)" : "none" }} />
       </ButtonBase>
     );
@@ -746,7 +821,7 @@ ${text}`);
     else if (canMeCheckIn && hasHead && acked && confirmed && !beforeDay && !declined && !viewOnly) {
       // ✅ แต่ละคนกดของตัวเอง — ปุ่มของฉัน + ความคืบหน้าของทีมวันนี้
       line = (
-        <ActionRow hint={teamText ? `${teamText} · ทุกคนกดของตัวเอง` : ""}>
+        <ActionRow hint={teamText}>
           <Button fullWidth variant="contained" disableElevation startIcon={<LoginRounded />} onClick={() => setDialog(true)} sx={{ ...MBTN.primary, minHeight: embedded ? 46 : 42, fontSize: embedded ? FS.lg : undefined }}>
             บันทึกเข้างานของฉัน{plannedDays.length > 1 ? ` · วันที่ ${todayDayNo || Math.min(myRecordedDays.size + 1, plannedDays.length)}/${plannedDays.length}` : ""}
           </Button>
@@ -756,8 +831,8 @@ ${text}`);
       const b = locationBadge(checkin.checkIn);
       line = (
         <Line icon={<TaskAltRounded />} tone={C.green} right={logLink}>
-          <b style={{ fontWeight: FW.semi, color: INK }}>{myCheckin ? `คุณเข้างานแล้ว · ${fmtTime(myCheckin.checkIn?.at)}` : `${checkin.userName} เข้างานแล้ว · ${fmtTime(checkin.checkIn?.at)}`}</b>
-          {teamText && <Box component="span" sx={{ color: teamIn >= workers.length ? C.greenDark : C.amberDark }}> · {teamText}</Box>}
+          <b style={{ fontWeight: flat ? FW.medium : FW.semi, color: INK }}>{myCheckin ? `คุณเข้างานแล้ว · ${fmtTime(myCheckin.checkIn?.at)}` : `${checkin.userName} เข้างานแล้ว · ${fmtTime(checkin.checkIn?.at)}`}</b>
+          {teamText && <Box component="span" sx={{ ...(flat ? { display: "block", fontSize: FS.sm } : {}), color: flat ? MUTED : teamIn >= workers.length ? C.greenDark : C.amberDark }}>{flat ? "" : " · "}{teamText}</Box>}
           {plannedDays.length > 1 && <Box component="span" sx={{ color: allPlannedDaysRecorded ? C.greenDark : MUTED }}> · {Math.min(recordedDays.size, plannedDays.length)}/{plannedDays.length} วัน{allPlannedDaysRecorded ? " ครบแล้ว" : ""}</Box>}
           {b?.tone === "warn" && <Box component="span" sx={{ color: C.amberDark }}> · {b.text}</Box>}
         </Line>
@@ -766,13 +841,15 @@ ${text}`);
       line = (
         <Box>
           <Line icon={<TaskAltRounded />} tone={C.green} right={logLink}>
-            {allPlannedDaysRecorded ? lineOnly ? `เข้างานครบแล้ว ${plannedDays.length}/${plannedDays.length} วัน` : `บันทึกเข้างานครบตามวันที่กำหนดแล้ว · ${plannedDays.length}/${plannedDays.length} วัน` : lineOnly ? `เข้างานแล้ว ${recordedDays.size} วัน · ต่อไปแนบเอกสาร` : `บันทึกเข้างานแล้ว ${recordedDays.size} วัน · ขั้นถัดไป: แนบเอกสารแล้วขอปิดงาน`}
+            {allPlannedDaysRecorded ? lineOnly ? `เข้างานครบแล้ว ${plannedDays.length}/${plannedDays.length} วัน` : flat ? `เข้างานครบแล้ว${plannedDays.length > 1 ? ` · ${plannedDays.length} วัน` : ""}` : `บันทึกเข้างานครบตามวันที่กำหนดแล้ว · ${plannedDays.length}/${plannedDays.length} วัน` : lineOnly ? `เข้างานแล้ว ${recordedDays.size} วัน · ต่อไปแนบเอกสาร` : `บันทึกเข้างานแล้ว ${recordedDays.size} วัน · ขั้นถัดไป: แนบเอกสารแล้วขอปิดงาน`}
           </Line>
           {isWorker && !myCheckin && (
             <ButtonBase onClick={() => setDialog(true)} sx={{ mt: 0.25, ml: 3, fontFamily: "inherit", fontSize: FS.xs, fontWeight: FW.semi, color: ACCENT }}>+ บันทึกเข้างานของฉันวันนี้ (ถ้ากลับไปทำต่อ)</ButtonBase>
           )}
         </Box>
       );
+    } else if (legacyStarted && flat && !(rows || []).length) {
+      line = null; // สถานะและรายการเอกสารอยู่ในหน้าต่างเดียวกันแล้ว ไม่ต้องบอกซ้ำ
     } else if (legacyStarted) {
       line = <Line icon={<TaskAltRounded />} tone={C.green} right={logLink}>{lineOnly ? "" : "กำลังดำเนินการ · "}{docsComplete ? "เอกสารครบ กดขอปิดงานได้" : lineOnly ? "แนบเอกสารให้ครบ แล้วขอปิดงาน" : "แนบเอกสารประจำงานให้ครบ แล้วขอปิดงาน"}</Line>;
     } else if (declined && !declinedByMe) {
@@ -791,7 +868,7 @@ ${text}`);
       const who = teamAcks.length ? `รับทราบแล้ว: ${teamAcks.map((x) => x.name).join(", ")}` : "";
       line = !hasHead ? <Line icon={<InfoRounded />} tone={C.amber}>ยังไม่มีหัวหน้าทีม — รอแอดมินมอบหมาย</Line>
         : !acked ? <Line icon={<InfoRounded />} tone={pastDay ? C.amber : MUTED}>{pastDay ? `เลยวันเข้างาน (${day}) · ยังไม่รับทราบ/บันทึกเข้างาน` : `รอผู้รับผิดชอบ${respName ? ` ${respName}` : ""} กดรับทราบงาน · เข้างาน ${day}`}</Line>
-        : pastDay ? <Line icon={<InfoRounded />} tone={C.amber}>{[who, `เลยวันเข้างาน (${day}) · ${confirmed ? "ยังไม่บันทึกเข้างาน" : "ยังไม่ยืนยันนัดหมาย"}`].filter(Boolean).join(" · ")}</Line>
+        : pastDay ? <Line icon={<InfoRounded />} tone={C.amber}>{[flat ? "" : who, flat ? `เลยวันเข้างานแล้ว (${day})` : `เลยวันเข้างาน (${day}) · ${confirmed ? "ยังไม่บันทึกเข้างาน" : "ยังไม่ยืนยันนัดหมาย"}` /* หน้าต่างงานมีแถบ "ยังไม่ได้ทำ" บอกแล้ว */].filter(Boolean).join(" · ")}</Line>
         : (
           <Line icon={<HourglassTopRounded />} tone={MUTED}>
             {[who, !confirmed ? "รอผู้รับผิดชอบยืนยันนัดหมาย" : beforeDay ? `ยืนยันนัดหมายแล้ว · เข้างาน ${day}`
@@ -806,7 +883,7 @@ ${text}`);
     } else if (!acked) {
       // ✅ รับทราบ (ปุ่มหลัก) + ปฏิเสธ (เส้นขอบแดง) คู่กัน — เฉพาะผู้รับผิดชอบ (ไม่มีผู้รับผิดชอบ → หัวหน้าทีม)
       line = (
-        <ActionRow hintWide hint={`งานใหม่ของคุณ · เข้างาน ${day} — กดรับทราบ หรือปฏิเสธพร้อมเหตุผล`}>
+        <ActionRow title="งานใหม่ของคุณ" note="กดรับทราบ หรือปฏิเสธพร้อมเหตุผล" hintWide hint={`งานใหม่ของคุณ · เข้างาน ${day} — กดรับทราบ หรือปฏิเสธพร้อมเหตุผล`}>
           <Button variant="contained" disableElevation startIcon={<ThumbUpAltRounded />} disabled={acking} onClick={ack} sx={{ ...MBTN.primary, minHeight: 40, flex: 2.2 }}>
             {acking ? "กำลังบันทึก…" : `รับทราบงาน · ${day}`}
           </Button>
@@ -819,7 +896,7 @@ ${text}`);
       // ✅ ขั้นถัดจากรับทราบ: ผู้รับผิดชอบยืนยันนัดหมาย (สถานะงาน → ยืนยันแล้ว)
       line = canAck && !groupPrimary ? <Line icon={<InfoRounded />} tone={MUTED}>รับทราบแล้ว · กดยืนยันนัดหมายที่ช่วงบนสุด (ครั้งเดียวทั้งงาน)</Line>
       : canAck ? (
-        <ActionRow hint="ยืนยันวันเข้างานกับลูกค้าแล้ว จึงกด · หัวหน้าทีมจะได้รับแจ้ง">
+        <ActionRow title="นัดวันกับลูกค้าแล้วหรือยัง" note="ยืนยันกับลูกค้าแล้วจึงกด หัวหน้าทีมจะได้รับแจ้ง" hint="ยืนยันวันเข้างานกับลูกค้าแล้ว จึงกด · หัวหน้าทีมจะได้รับแจ้ง">
           <Button fullWidth variant="contained" disableElevation startIcon={<TaskAltRounded />} disabled={acking} onClick={confirmJob} sx={{ ...MBTN.primary, minHeight: 40 }}>
             {acking ? "กำลังบันทึก…" : `ยืนยันนัดหมาย · เข้างาน ${day}`}
           </Button>
@@ -835,6 +912,11 @@ ${text}`);
     // ✅ (20 ต.ค. 2569 ผู้ใช้: "การ์ดย่อยังกินพื้นที่ ยาวไป") lineOnly = เฉพาะแถวปุ่ม/สถานะบรรทัดเดียว (ไม่มีแถบขั้นตอน/บันทึกรายวัน)
     //    ใช้บนการ์ดย่อมือถือ — รายละเอียดเต็มอยู่ในแผ่นรายละเอียด
     if (lineOnly) {
+      // การ์ดมือถือ "งานของฉัน" (27 ธ.ค. 2569): เอาเฉพาะปุ่มที่กดได้จริง — ข้อความอยู่ในการ์ดแล้ว · ไม่มีปุ่ม = fallback
+      if (buttonOnly) {
+        const btn = line?.type === ActionRow ? <ActionRow>{line.props.children}</ActionRow> : null;
+        line = btn || (myCheckin && !myCheckin.checkOut?.at ? null : fallback || null);
+      }
       const slim = (
         <Box sx={{ ...sx }} onClick={(e) => e.stopPropagation()}>
           {flash && (
@@ -851,13 +933,22 @@ ${text}`);
                 onChanged={(r) => { setRows((prev) => prev.map((x) => (x._id === r._id ? r : x))); refreshAppBadges(); onChanged?.(); }} />
             </Box>
           </Collapse>
-          {checkout}
+          {(!buttonOnly || !myCheckin?.checkOut?.at) && checkout}
           <CheckDialog open={dialog} event={event} onClose={() => setDialog(false)} onDone={onDone} />
           <DeclineDialog open={declineOpen} busy={acking} onClose={() => setDeclineOpen(false)} onSubmit={decline} />
         </Box>
       );
       return embedded ? <ThemeProvider theme={EMBEDDED_THEME}>{slim}</ThemeProvider> : slim;
     }
+    // หน้าต่างงาน: รายชื่อเวลาอยู่ใต้บรรทัดเข้างาน (ก่อนปุ่มออกงาน) รวมคนที่ยังไม่บันทึกวันนี้
+    const logList = (
+      <Collapse in={showLog} unmountOnExit>
+        <Box sx={{ pt: flat ? 0.5 : 1 }}>
+          <AttendanceList plain={flat} absent={flat && todayRows.length ? notInToday : []} rows={rows || []} me={me} isApprover={isApprover} onPreview={onPreview} embedded={embedded}
+            onChanged={(r) => { setRows((prev) => prev.map((x) => (x._id === r._id ? r : x))); refreshAppBadges(); onChanged?.(); }} />
+        </Box>
+      </Collapse>
+    );
     const out = (
       <Box sx={{ mt: 1.25, ...sx }} onClick={(e) => e.stopPropagation()}>
         {/* ในฟอร์ม SweetAlert (embedded) แจ้งผลในกล่องแทน Swal */}
@@ -868,28 +959,31 @@ ${text}`);
           </Box>
         )}
         {showSteps ? (
-          <Box sx={embedded
+          <Box sx={flat ? undefined : embedded
             ? { px: { xs: 1.5, sm: 2 }, py: { xs: 1.5, sm: 1.75 }, borderRadius: "14px", border: `1px solid ${C.line}`, bgcolor: C.white, boxShadow: "0 1px 2px rgba(15,23,42,.04)" }
             : { px: 1, py: 0.75, borderRadius: "12px", border: `1px solid ${LINE}` }}>
-            {statusSteps ? <MiniSteps {...statusStepsOf(event)} /> : <MiniSteps current={pendingApproval ? 0 : current} />}
+            {flat ? <EdgeSteps current={pendingApproval ? 0 : current} /> : statusSteps ? <MiniSteps {...statusStepsOf(event)} /> : <MiniSteps current={pendingApproval ? 0 : current} />}
             {/* งานปิดแล้วที่ไม่มีบันทึกเข้างาน (งานก่อนเริ่มใช้ระบบ) — ไม่แสดง "บันทึกแล้ว 0 วัน" ให้ดูเหมือนตกหล่น */}
-            {!(closed && !(rows || []).length) && <MultiDayAttendanceProgress event={event} rows={rows} />}
-            <Box sx={{ mt: embedded ? 1.5 : 0.75, pt: embedded ? 1.5 : 0.75, borderTop: `1px solid ${LINE}` }}>{line}</Box>
+            {!((closed || (flat && legacyStarted)) && !(rows || []).length) && <MultiDayAttendanceProgress event={event} rows={rows} />}
+            {flat ? line && (
+              // รายชื่อเต็มความกว้างใต้แถวนี้ — กาง/พับแล้วแถวบนต้องอยู่นิ่ง (27 ธ.ค. 2569 ผู้ใช้: "เวลากดเปิดมันดูเด้ง") · มือถือ: รายชื่ออยู่ก่อนปุ่มออกงาน
+              <Box sx={{ mt: 1.5, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 2 }}>
+                <Box sx={{ flex: { xs: "1 0 100%", sm: 1 }, minWidth: 0 }}>{line}</Box>
+                {outHere && <Box sx={{ order: { xs: 2, sm: 0 }, flex: { xs: "1 0 100%", sm: "none" } }}>{checkout}</Box>}
+                <Box sx={{ order: 1, flex: "1 0 100%", minWidth: 0 }}>{logList}</Box>
+              </Box>
+            ) : <Box sx={{ mt: embedded ? 1.5 : 0.75, pt: embedded ? 1.5 : 0.75, borderTop: `1px solid ${LINE}` }}>{line}</Box>}
           </Box>
         ) : (rows || []).length > 0 && (
           <Line icon={<HistoryRounded />} right={logLink}>บันทึกแล้ว {rows.length} วัน</Line>
         )}
-        <Collapse in={showLog} unmountOnExit>
-          <Box sx={{ pt: 1 }}>
-            <AttendanceList rows={rows || []} me={me} isApprover={isApprover} onPreview={onPreview} embedded={embedded}
-              onChanged={(r) => { setRows((prev) => prev.map((x) => (x._id === r._id ? r : x))); refreshAppBadges(); onChanged?.(); }} />
-          </Box>
-        </Collapse>
-        {checkout}
+        {!(flat && showSteps && line) && logList}
+        {!(outHere && showSteps && line) && checkout}
         <CheckDialog open={dialog} event={event} onClose={() => setDialog(false)} onDone={onDone} />
         <DeclineDialog open={declineOpen} busy={acking} onClose={() => setDeclineOpen(false)} onSubmit={decline} />
       </Box>
     );
+    if (flat) return <FlatCtx.Provider value><RoomyCtx.Provider value>{out}</RoomyCtx.Provider></FlatCtx.Provider>; // หน้าต่างงานของช่าง — ไม่มีกรอบ ตัวหนังสือใหญ่ขึ้น
     return embedded ? <ThemeProvider theme={EMBEDDED_THEME}><RoomyCtx.Provider value>{out}</RoomyCtx.Provider></ThemeProvider> : out;
   }
 

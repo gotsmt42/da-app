@@ -16,8 +16,8 @@ import {
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import {
-  CloseRounded, CheckCircleRounded, ScheduleRounded, BuildCircleRounded, AddAPhotoRounded, AttachFileRounded, PlaceRounded,
-  LocationOffRounded, InsertDriveFileRounded, HistoryRounded, EditNoteRounded, EventRepeatRounded,
+  CloseRounded, CheckCircleRounded, ScheduleRounded, BuildCircleRounded, AddAPhotoRounded, AddRounded, PlaceRounded,
+  LocationOffRounded, InsertDriveFileRounded, EventRepeatRounded,
 } from "@mui/icons-material";
 import moment from "moment";
 import AttendanceService from "@/shared/services/AttendanceService";
@@ -26,22 +26,30 @@ import { ACCEPT_ALL, ACCEPT_IMAGE, MAX_UPLOAD_MB, validateFile } from "@/shared/
 import { formatThai } from "@/shared/utils/thaiDate";
 import { RESULT_OPTIONS, distanceM, fmtDistance, fmtDuration, fmtTime, getPosition, ON_SITE_M } from "../attendanceMeta";
 import ThaiTimePicker from "./ThaiTimePicker";
+import IconRow from "@/shared/ui/IconRow";
 
+/** ส่วนย่อยของหน้า — พื้นขาวต่อกัน คั่นด้วยเส้นบาง แบบเดียวกับหน้าต่างงาน (27 ธ.ค. 2569 ผู้ใช้: "ปรับให้ดูง่าย ตามฉบับมือถือ") */
+const PART = { px: { xs: 2, sm: 2.5 }, py: 2 };
 const RESULT_ICON = { done: CheckCircleRounded, on_plan: EventRepeatRounded, continue: ScheduleRounded, waiting_parts: BuildCircleRounded };
-const SUMMARY_PRESETS = ["ตรวจเช็คระบบตามรายการครบ", "แก้ไขจุดเสียแล้ว ทดสอบใช้งานได้ปกติ", "เปลี่ยนอุปกรณ์ที่ชำรุด", "ทำความสะอาด/บำรุงรักษาอุปกรณ์"];
+// [คำบนปุ่ม, ข้อความที่เติมให้]
+const SUMMARY_PRESETS = [["ตรวจเช็คครบ", "ตรวจเช็คระบบตามรายการครบ"], ["แก้ไขจุดเสีย", "แก้ไขจุดเสียแล้ว ทดสอบใช้งานได้ปกติ"], ["เปลี่ยนอุปกรณ์", "เปลี่ยนอุปกรณ์ที่ชำรุด"], ["ทำความสะอาด", "ทำความสะอาด/บำรุงรักษาอุปกรณ์"]];
 const MAX_FILES = 10;
+const FILE_BTN = { flex: { xs: 1, sm: "0 0 auto" }, minHeight: { xs: 44, sm: 38 }, px: 2, borderRadius: 2, fontWeight: FW.medium, color: C.blue, borderColor: C.blueLine };
 const bkkDay = (d) => moment(d).utcOffset(7).format("YYYY-MM-DD");
 const isImage = (f) => /^image\//.test(f?.type || "");
 
 /** วันเข้างานคนละวันกับวันนี้ (เวลาไทย) = ลืมกดออก */
 export const isLateCheckout = (row, now = new Date()) => Boolean(row?.checkIn?.at) && bkkDay(row.checkIn.at) !== bkkDay(now);
 
-const SecTitle = ({ children, required, hint }) => (
-  <Box sx={{ mb: 0.75 }}>
-    <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink }}>
-      {children}{required && <Box component="span" sx={{ color: C.red, ml: 0.25 }}>*</Box>}
-    </Typography>
-    {hint && <Typography sx={{ fontSize: FS.xs, color: C.muted }}>{hint}</Typography>}
+const SecTitle = ({ children, required, hint, right }) => (
+  <Box sx={{ mb: 1 }}>
+    <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap={1}>
+      <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: 1.5 }}>
+        {children}{required && <Box component="span" sx={{ color: C.red, ml: 0.25 }}>*</Box>}
+      </Typography>
+      {right && <Typography sx={{ flexShrink: 0, fontSize: FS.sm, color: C.muted }}>{right}</Typography>}
+    </Stack>
+    {hint && <Typography sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.5 }}>{hint}</Typography>}
   </Box>
 );
 
@@ -52,7 +60,8 @@ const SecTitle = ({ children, required, hint }) => (
  *                 รายการลืมออกของงานเดียวกันหลายวัน → ใช้เวลาออก · ผล · สรุปเดียวกันทุกวัน (บันทึกทีละวันผ่าน endpoint เดิม)
  *                 ไม่มีแนบรูปในโหมดนี้ (รูปผูกกับงานของแต่ละวัน — แนบเพิ่มได้จาก "แก้ไขสรุป" ภายใน 24 ชม.)
  */
-export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel = "", bulkRows = null, nextDay = null }) {
+ /* finish = { docs, done, total } — งานนี้ขอปิดได้แล้ว: เลือก "งานจบ" จะมีช่องเอกสารให้แนบในหน้านี้เลย (27 ธ.ค. 2569) */
+export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel = "", bulkRows = null, nextDay = null, finish = null }) {
   const bulk = Array.isArray(bulkRows) && bulkRows.length > 1;
   const row = bulk ? bulkRows[0] : rowProp;
   const phone = useMediaQuery("(max-width:600px)");
@@ -100,8 +109,11 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
   const dist = pos?.gps === "ok" && site ? distanceM(site, pos) : null;
   // 📍 (19 ธ.ค. 2569) เทียบกับจุดที่กดเข้างานของวันนั้น — ให้เห็นก่อนกดยืนยัน (ค่าที่บันทึกจริงคำนวณที่ server)
   const fromIn = pos?.gps === "ok" && row?.checkIn?.gps === "ok" && row.checkIn.lat != null ? distanceM(row.checkIn, pos) : null;
+  const farOut = [dist, fromIn].some((m) => m != null && m > ON_SITE_M);
   const workedMin = inAt ? ((late ? (outAt && outAt > inAt ? outAt : null) : editing ? new Date(prev.at) : new Date(now)) - inAt) / 60000 : null;
 
+  const finishing = Boolean(finish) && !bulk && result === "done";
+  const finishNow = finishing && finish.done === finish.total;
   const needIssues = result === "continue";
   const needParts = result === "waiting_parts";
   const needSolution = needIssues || needParts;
@@ -178,7 +190,7 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
         setBusy("กำลังบันทึก…");
         data = await AttendanceService.checkOut(row._id, body);
       }
-      onDone(data);
+      onDone({ ...data, requestClose: finishNow });
     } catch (err) {
       const data = err.response?.data;
       if (err.response?.status === 409 && data?.attendance) {
@@ -195,22 +207,21 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
 
   return (
     <Dialog open fullWidth maxWidth="sm" fullScreen={phone} onClose={busy ? undefined : onClose}
-      aria-labelledby="checkout-title" sx={{ zIndex: 20100 }} PaperProps={{ sx: { borderRadius: phone ? 0 : 3, bgcolor: C.page } }}>
-      <DialogTitle id="checkout-title" sx={{ display: "flex", alignItems: "center", gap: 1, bgcolor: C.white, borderBottom: `1px solid ${C.line}`, py: 1.5 }}>
-        {editing ? <EditNoteRounded sx={{ color: C.blue }} /> : late ? <HistoryRounded sx={{ color: C.amber }} /> : <CheckCircleRounded sx={{ color: C.blue }} />}
+      aria-labelledby="checkout-title" sx={finish ? undefined : { zIndex: 20100 }} PaperProps={{ sx: { borderRadius: phone ? 0 : 3 } }}>
+      <DialogTitle id="checkout-title" sx={{ display: "flex", alignItems: "center", gap: 1, borderBottom: `1px solid ${C.line}`, px: { xs: 2, sm: 2.5 }, py: 1.5 }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography sx={{ fontSize: FS.lg, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>{title}</Typography>
-          <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{[dayLabel, row.jobNo, row.jobLabel].filter(Boolean).join(" · ")}</Typography>
+          <Typography sx={{ fontSize: FS.lg, fontWeight: FW.semi, color: C.ink, lineHeight: 1.4 }}>{title}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{[dayLabel, row.jobNo, row.jobLabel].filter(Boolean).join(" · ")}</Typography>
         </Box>
         <IconButton onClick={onClose} disabled={Boolean(busy)} aria-label="ปิด"><CloseRounded /></IconButton>
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2 }}>
-        <Stack spacing={1.5} sx={{ pt: 1.5 }}>
+      <DialogContent sx={{ p: 0 }}>
+        <Box sx={{ "& > * + *": { borderTop: `1px solid ${C.line}` }, "& > .MuiAlert-root": { borderTop: 0 } }}>
           {/* เวลา · ตำแหน่ง */}
           {bulk ? (
-            <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}` }}>
-              <Typography sx={{ fontSize: FS.xs, color: C.muted, mb: 0.5 }}>วันที่ลืมกดออก · เวลาเข้างาน</Typography>
+            <Box sx={PART}>
+              <Typography sx={{ fontSize: FS.sm, color: C.muted, mb: 0.5 }}>วันที่ลืมกดออก · เวลาเข้างาน</Typography>
               {bulkRows.map((r) => (
                 <Stack key={r._id} direction="row" justifyContent="space-between" sx={{ py: 0.4, "& + &": { borderTop: `1px dashed ${C.line}` } }}>
                   <Typography sx={{ fontSize: FS.base, color: C.ink }}>{formatThai(moment(r.checkIn.at), "ddd D MMM YY")}</Typography>
@@ -221,42 +232,28 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
               ))}
             </Box>
           ) : (
-          <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}` }}>
-            <Stack direction="row" spacing={2} alignItems="center">
-              <Box>
-                <Typography sx={{ fontSize: FS.xs, color: C.muted }}>เข้างาน</Typography>
-                <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: C.ink, fontVariantNumeric: "tabular-nums" }}>{fmtTime(inAt)} น.</Typography>
-                {(late || editing) && inAt && <Typography sx={{ fontSize: FS.xs, color: C.muted }}>{formatThai(moment(inAt), "ddd D MMM YY")}</Typography>}
-              </Box>
-              <Box sx={{ color: C.faint, fontSize: FS.xl }}>→</Box>
-              <Box sx={{ flex: 1 }}>
-                <Typography sx={{ fontSize: FS.xs, color: C.muted }}>ออกงาน</Typography>
-                <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: late && !outAt ? C.faint : C.ink, fontVariantNumeric: "tabular-nums" }}>
-                  {editing ? `${fmtTime(prev.at)} น.` : late ? (outAt && !lateErr ? `${outTime} น.` : "--:--") : "ตอนกดยืนยัน"}
-                </Typography>
-                {workedMin != null && workedMin > 0 && <Typography sx={{ fontSize: FS.xs, color: C.muted }}>ทำงาน {fmtDuration(workedMin)}</Typography>}
-              </Box>
-            </Stack>
-            {!late && !editing && (
-              <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mt: 1, pt: 1, borderTop: `1px dashed ${C.line}` }}>
-                {pos == null ? <CircularProgress size={14} /> : pos.gps === "ok" ? <PlaceRounded sx={{ fontSize: 18, color: (dist != null && dist > ON_SITE_M) || (fromIn != null && fromIn > ON_SITE_M) ? C.amber : C.green }} /> : <LocationOffRounded sx={{ fontSize: 18, color: C.faint }} />}
-                <Typography sx={{ fontSize: FS.sm, color: C.text }}>
-                  {pos == null ? "กำลังหาตำแหน่ง…" : pos.gps !== "ok" ? "ไม่ได้ตำแหน่ง — บันทึกได้ (ตำแหน่งตอนออกไม่บังคับ)"
+            <Box sx={{ ...PART, py: 0.75 }}>
+              <IconRow line={false} icon={<ScheduleRounded />} color={late ? C.amber : C.blue} strong
+                sub={[(late || editing) && inAt ? formatThai(moment(inAt), "ddd D MMM YY") : "", workedMin > 0 ? `${late || editing ? "ทำงาน" : "ทำงานมาแล้ว"} ${fmtDuration(workedMin)}` : ""].filter(Boolean).join(" · ")}>
+                เข้างาน {fmtTime(inAt)}{editing ? ` · ออก ${fmtTime(prev.at)}` : late && outAt && !lateErr ? ` · ออก ${outTime}` : ""} น.
+              </IconRow>
+              {!late && !editing && (
+                <IconRow line={false} off={pos != null && pos.gps !== "ok"} color={pos == null ? C.blue : farOut ? C.amber : C.green}
+                  icon={pos == null ? <CircularProgress size={16} color="inherit" /> : pos.gps === "ok" ? <PlaceRounded /> : <LocationOffRounded />}>
+                  {pos == null ? "กำลังหาตำแหน่ง…" : pos.gps !== "ok" ? "ไม่ได้ตำแหน่ง แต่บันทึกได้ตามปกติ"
                     : [dist == null ? "" : dist <= ON_SITE_M ? `อยู่ที่หน้างาน (${fmtDistance(dist)})` : `ห่างหน้างาน ${fmtDistance(dist)}`,
                       fromIn == null ? "" : fromIn <= ON_SITE_M ? `ตรงจุดเข้างาน (${fmtDistance(fromIn)})` : `ห่างจุดเข้างาน ${fmtDistance(fromIn)}`].filter(Boolean).join(" · ") || "ได้ตำแหน่งแล้ว"}
-                </Typography>
-              </Stack>
-            )}
-          </Box>
-
+                </IconRow>
+              )}
+            </Box>
           )}
 
           {late && (
-            <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.amberSoft, border: `1px solid ${C.amberLine}` }}>
-              <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.amberDark }}>
+            <Box sx={{ ...PART, bgcolor: C.amberSoft }}>
+              <Typography sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.amberDark }}>
                 {bulk ? `ออกงานกี่โมง? (ใช้เวลาเดียวกันทั้ง ${bulkRows.length} วัน)` : `ออกงานของวัน${inAt ? formatThai(moment(inAt), "ddddที่ D MMM YY") : ""} กี่โมง?`}
               </Typography>
-              <Typography sx={{ fontSize: FS.xs, color: C.text, mb: 1.25 }}>
+              <Typography sx={{ fontSize: FS.sm, color: C.text, mb: 1.25 }}>
                 {bulk ? "ถ้าแต่ละวันออกคนละเวลา ให้ลงทีละวันจากรายการแทน · " : ""}เลือกเวลาที่ออกจากหน้างานจริง (24 ชม.) — ระบบติดป้าย “ลงย้อนหลัง” ให้หัวหน้าเห็น
               </Typography>
               <ThaiTimePicker value={outTime} onChange={setOutTime} after={latestIn} disabled={Boolean(busy)} error={lateErr} />
@@ -264,7 +261,7 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
           )}
 
           {/* ผล */}
-          <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}` }}>
+          <Box sx={PART}>
             <SecTitle required>ผลการทำงานวันนี้</SecTitle>
             <Box role="radiogroup" aria-label="ผลการทำงาน" sx={{ display: "grid", gridTemplateColumns: { xs: `repeat(${options.length > 3 ? 2 : 3}, minmax(0,1fr))`, sm: `repeat(${options.length}, minmax(0,1fr))` }, gap: 1 }}>
               {options.map((o) => {
@@ -272,28 +269,28 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
                 const Icon = RESULT_ICON[o.key];
                 return (
                   <ButtonBase key={o.key} role="radio" aria-checked={on} disabled={Boolean(busy)} onClick={() => setResult(o.key)}
-                    sx={{ flexDirection: "column", gap: 0.4, p: 1.25, minHeight: 76, borderRadius: 2, fontFamily: "inherit", textAlign: "center",
-                      border: `1.5px solid ${on ? o.color : C.line}`, bgcolor: on ? alpha(o.color, 0.08) : C.white, color: on ? o.color : C.text }}>
-                    <Icon sx={{ fontSize: 24, color: on ? o.color : C.faint }} />
-                    <Typography sx={{ fontSize: FS.base, fontWeight: FW.bold, color: on ? o.color : C.ink, lineHeight: 1.25 }}>{o.label}</Typography>
+                    sx={{ flexDirection: "column", gap: 0.5, p: 1, minHeight: 76, borderRadius: "12px", fontFamily: "inherit", textAlign: "center",
+                      border: `1px solid ${on ? o.color : C.line}`, bgcolor: on ? alpha(o.color, 0.08) : C.white, color: on ? o.color : C.text }}>
+                    <Icon sx={{ fontSize: 24, color: o.color }} />
+                    <Typography sx={{ fontSize: FS.base, fontWeight: on ? FW.semi : FW.regular, color: C.ink, lineHeight: 1.4 }}>{o.label}</Typography>
                   </ButtonBase>
                 );
               })}
             </Box>
-            {result && <Typography sx={{ mt: 0.75, fontSize: FS.xs, color: C.muted }}>{hintOf(RESULT_OPTIONS.find((o) => o.key === result) || {})}</Typography>}
+            {result && !finishing && <Typography sx={{ mt: 1, fontSize: FS.sm, color: C.muted }}>{hintOf(RESULT_OPTIONS.find((o) => o.key === result) || {})}</Typography>}
           </Box>
 
           {/* สรุป + เหตุผล/อะไหล่ */}
-          <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}` }}>
-            <SecTitle required hint="สั้นๆ ให้คนที่ตามงานต่ออ่านแล้วเข้าใจ">วันนี้ทำอะไรไปบ้าง</SecTitle>
+          <Box sx={PART}>
+            <SecTitle required>วันนี้ทำอะไรไปบ้าง</SecTitle>
             <TextField fullWidth multiline minRows={3} placeholder="เช่น เปลี่ยนปั๊มน้ำและทดสอบแรงดัน" inputProps={{ maxLength: 2000, "aria-label": "วันนี้ทำอะไรไปบ้าง" }}
               value={summary} disabled={Boolean(busy)} onChange={(e) => setSummary(e.target.value)} sx={fieldSx}
-              helperText={`${summary.length}/2,000`} FormHelperTextProps={{ sx: { textAlign: "right", m: 0, mt: 0.25 } }} />
-            <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75, mt: 0.5 }}>
-              {SUMMARY_PRESETS.map((t) => (
-                <ButtonBase key={t} disabled={Boolean(busy)} onClick={() => addPreset(t)}
-                  sx={{ height: 30, px: 1.25, borderRadius: 99, border: `1px solid ${C.line}`, bgcolor: C.surface, fontFamily: "inherit", fontSize: FS.sm, color: C.text, "&:hover": { borderColor: C.blueLine, color: C.blue } }}>
-                  + {t}
+              helperText={summary.length > 1500 ? `${summary.length}/2,000` : ""} FormHelperTextProps={{ sx: { textAlign: "right", m: 0, mt: 0.25 } }} />
+            <Stack direction="row" role="group" aria-label="เติมข้อความสำเร็จรูป" sx={{ flexWrap: "wrap", gap: 0.75, mt: 1 }}>
+              {SUMMARY_PRESETS.map(([t, full]) => (
+                <ButtonBase key={t} title={full} disabled={Boolean(busy)} onClick={() => addPreset(full)}
+                  sx={{ height: 34, pl: 0.75, pr: 1.25, gap: 0.25, borderRadius: 99, bgcolor: C.blueSoft, fontFamily: "inherit", fontSize: FS.sm, color: C.blueDark, "&:hover": { bgcolor: C.blueTint } }}>
+                  <AddRounded sx={{ fontSize: 16 }} />{t}
                 </ButtonBase>
               ))}
             </Stack>
@@ -325,15 +322,13 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
           </Box>
 
           {/* รูป/ไฟล์ — หลายวันพร้อมกันไม่มีแนบรูป (รูปผูกกับงานของแต่ละวัน) */}
-          {!bulk && <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${C.line}` }}>
-            <SecTitle hint={`รูปหลังทำ / Service Report / เอกสาร · ไม่เกิน ${MAX_UPLOAD_MB} MB ต่อไฟล์ · ไม่บังคับ`}>
-              รูปและเอกสาร ({oldCount + files.length}/{MAX_FILES})
-            </SecTitle>
+          {!bulk && <Box sx={PART}>
+            <SecTitle right={oldCount + files.length ? `${oldCount + files.length} จาก ${MAX_FILES} ไฟล์` : "ไม่บังคับ"}>รูปหลังทำงาน</SecTitle>
             <Stack direction="row" spacing={1}>
-              <Button variant="outlined" startIcon={<AddAPhotoRounded />} disabled={Boolean(busy) || oldCount + files.length >= MAX_FILES} onClick={() => camRef.current?.click()}
-                sx={{ flex: 1, minHeight: 44, borderRadius: 2, fontWeight: FW.semi }}>ถ่ายรูป</Button>
-              <Button variant="outlined" startIcon={<AttachFileRounded />} disabled={Boolean(busy) || oldCount + files.length >= MAX_FILES} onClick={() => fileRef.current?.click()}
-                sx={{ flex: 1, minHeight: 44, borderRadius: 2, fontWeight: FW.semi }}>แนบไฟล์</Button>
+              <Button variant="outlined" startIcon={<AddAPhotoRounded />} title={`ไม่เกิน ${MAX_UPLOAD_MB} MB ต่อไฟล์`} disabled={Boolean(busy) || oldCount + files.length >= MAX_FILES} onClick={() => camRef.current?.click()}
+                sx={FILE_BTN}>ถ่ายรูป</Button>
+              <Button variant="outlined" startIcon={<AddRounded />} title={`ไม่เกิน ${MAX_UPLOAD_MB} MB ต่อไฟล์`} disabled={Boolean(busy) || oldCount + files.length >= MAX_FILES} onClick={() => fileRef.current?.click()}
+                sx={FILE_BTN}>เลือกไฟล์</Button>
               <input ref={camRef} hidden type="file" accept={ACCEPT_IMAGE} capture="environment" onChange={pick} />
               <input ref={fileRef} hidden type="file" multiple accept={ACCEPT_ALL} onChange={pick} aria-label="แนบรูปหรือเอกสาร" />
             </Stack>
@@ -361,22 +356,32 @@ export default function CheckOutDialog({ row: rowProp, onClose, onDone, dayLabel
             )}
           </Box>}
 
-          <Typography sx={{ fontSize: FS.xs, color: C.muted, px: 0.5 }}>
-            บันทึกผลของคุณคนเดียว — ถ้างานนี้จบทั้งงานแล้ว ผู้รับผิดชอบยังต้องส่งเอกสารและกด “ขอปิดงาน” ตามขั้นตอนเดิม
+          {finishing && (
+            <Box sx={PART}>
+              <SecTitle right={finishNow ? "ครบแล้ว" : `ครบ ${finish.done} จาก ${finish.total}`}
+                hint={finishNow ? "" : "แนบครบแล้วขอปิดงานได้เลย ยังไม่มีก็ออกงานก่อนได้"}>
+                เอกสารก่อนปิดงาน
+              </SecTitle>
+              {finish.docs}
+            </Box>
+          )}
+
+          {!finishNow && <Typography sx={{ ...PART, fontSize: FS.sm, color: C.muted, lineHeight: 1.6 }}>
+            บันทึกเฉพาะผลของคุณ ยังไม่ใช่การปิดงาน
             {editing ? " · แก้สรุปได้ภายใน 24 ชม. หลังออกงาน (เวลาออกแก้ผ่าน “ขอแก้เวลา”)" : ""}
-          </Typography>
-          {error && <Alert severity="error">{error}{files.some((f) => f.fileId) ? " · ไฟล์ที่อัปโหลดแล้วไม่ต้องแนบใหม่" : ""}</Alert>}
-        </Stack>
+          </Typography>}
+          {error && <Alert severity="error" sx={{ mx: { xs: 2, sm: 2.5 }, mb: 2 }}>{error}{files.some((f) => f.fileId) ? " · ไฟล์ที่อัปโหลดแล้วไม่ต้องแนบใหม่" : ""}</Alert>}
+        </Box>
       </DialogContent>
 
       <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.5, bgcolor: C.white, borderTop: `1px solid ${C.line}`, gap: 1, pb: phone ? "calc(12px + env(safe-area-inset-bottom))" : 1.5 }}>
-        {!ready && missing && <Typography sx={{ flex: 1, fontSize: FS.xs, color: C.muted }}>ยังขาด: {missing}</Typography>}
+        {!ready && missing && <Typography sx={{ flex: 1, fontSize: FS.sm, color: C.amberDark }}>ยังขาด: {missing}</Typography>}
         <Box sx={{ flex: ready ? 1 : 0 }} />
         <Button disabled={Boolean(busy)} onClick={onClose} sx={{ color: C.text, fontWeight: FW.semi }}>ยกเลิก</Button>
         <Button disabled={!ready || Boolean(busy)} onClick={submit} variant="contained" disableElevation
           startIcon={busy ? <CircularProgress size={16} color="inherit" /> : null}
-          sx={{ minHeight: 44, px: 2.5, borderRadius: 2, fontWeight: FW.bold, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
-          {busy || (editing ? "บันทึกการแก้ไข" : bulk ? `ยืนยัน ${bulkRows.length} วัน` : late ? "ยืนยันเวลาออกงาน" : "ยืนยันออกงาน")}
+          sx={{ minHeight: 44, px: 2.5, borderRadius: 2, fontWeight: FW.semi, bgcolor: C.blue, "&:hover": { bgcolor: C.blueDark } }}>
+          {busy || (finishNow ? "ออกงานและขอปิดงาน" : editing ? "บันทึกการแก้ไข" : bulk ? `ยืนยัน ${bulkRows.length} วัน` : late ? "ยืนยันเวลาออกงาน" : "ยืนยันออกงาน")}
         </Button>
       </DialogActions>
     </Dialog>

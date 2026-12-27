@@ -11,23 +11,20 @@
 import { C, FS, FW } from "@/shared/theme";
 import React, { useState, useRef, useMemo, useCallback } from "react";
 import {
-  Box, Typography, Stack, Button, Divider, Menu, MenuItem, ListItemIcon, ListItemText,
+  Box, Typography, Stack, Button, 
 } from "@mui/material";
-import { DescriptionRounded as Description, CloudUploadRounded as CloudUpload, CheckCircleRounded as CheckCircle, DeleteRounded as Delete, DownloadRounded as Download, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn, PrintRounded as Print, ShareRounded as Share, CheckBoxRounded as CheckBox, CheckBoxOutlineBlankRounded as CheckBoxOutlineBlank } from "@mui/icons-material";
+import { DescriptionRounded as Description, CloudUploadRounded as CloudUpload, CheckCircleRounded as CheckCircle, RequestQuoteRounded as RequestQuote, ReceiptLongRounded as ReceiptLong, AssignmentTurnedInRounded as AssignmentTurnedIn } from "@mui/icons-material";
 import { isDocRequired, isDocComplete, systemDocsOf } from "@/shared/utils/jobDocTypes";
 import { sortQuoteFiles, quoteFileTag, isOldQuoteFile } from "@/shared/utils/quotationTracking";
 import { INK, INK_2, MUTED, FAINT, LINE, ACCENT, ACCENT_SOFT, ACCENT_LINE } from "@/shared/ui/PageKit";
-import { printFile, shareFile, isMobileDevice } from "@/shared/utils/fileActions";
-import { confirmDelete } from "@/shared/ui/swal";
+import JobFileMenu from "@/shared/ui/JobFileMenu";
 import AttachmentList from "@/shared/ui/AttachmentList";
+import { withSteps } from "@/shared/utils/fileOrigin";
+import DocSection, { DOC_FILES_SX, DOC_SHEET_SX, useFirstFiles } from "@/shared/ui/DocSection";
 import ServiceReportAiBar from "@/features/documents/components/ServiceReportAiBar";
 import InvoiceBillingBar from "@/features/finance/components/InvoiceBillingBar";
 import LinkedSalesDocs from "@/features/salesDocs/components/LinkedSalesDocs";
 
-// ✅ ใช้ตัดสินใจลำดับปุ่มแชร์ในเมนู "⋮" ต่อไฟล์ (ดูเหตุผลใน fileActions.js)
-const IS_MOBILE = isMobileDevice();
-// เมนูเปิดเร็ว · ไม่ล็อกสกรอลหน้า
-const FAST_MENU_PROPS = { transitionDuration: { enter: 120, exit: 80 }, disableScrollLock: true };
 const capitalize = (str = "") => str.charAt(0).toUpperCase() + str.slice(1);
 
 // 🐛 ปรับตามที่ผู้ใช้แจ้ง (ช่างงงว่าแต่ละช่องคือเอกสารอะไร ต้องทำอะไรกับมัน): เดิมมีแค่ชื่อเอกสารลอยๆ
@@ -75,42 +72,25 @@ export const DOCUMENT_TYPES = [
 ];
 
 
-// ─── Helper ───────────────────────────────────────────────────────────
-// ไฟล์เก็บบน Cloudinary (คนละโดเมน) และบาง URL เก่าอาจไม่มีนามสกุลติดมาด้วย
-// จึงดึงไฟล์มาเป็น blob แล้วสั่งดาวน์โหลดเอง เพื่อบังคับชื่อไฟล์ + นามสกุลที่ถูกต้องเสมอ
-const downloadFile = async (url, fileName) => {
-  if (!url) return;
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Download failed");
-    const blob = await response.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = fileName || "download";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-  } catch (err) {
-    console.error("Download error:", err);
-    window.open(url, "_blank");
-  }
-};
-
-
-
 // ─── DocumentFileList ─────────────────────────────────────────────────
 // รายการไฟล์ที่แนบ (แนบได้หลายไฟล์) + ปุ่มเพิ่มไฟล์อีก (ใช้ร่วมกันทั้ง required เสมอ และ "มี")
 // embedded = อยู่บนฟอร์ม Swal (หน้า Event) — ห้ามเปิด Swal ซ้อน (จะปิดฟอร์มทิ้ง) → ยืนยันลบด้วย window.confirm · เมนูอยู่ชั้นบนแผ่นเอกสาร
-const DocumentFileList = ({ type, files, isUploading, uploadProgress, onFileUpload, onDeleteFile, onPreview, isLocked, embedded = false, inputRef }) => {
+const DocumentFileList = ({ type, event, files, isUploading, uploadProgress, onFileUpload, onDeleteFile, onEditFile, onPreview, isLocked, embedded = false, flat = false, sheet = false, inputRef }) => {
   const ownRef = useRef();
   const fileRef = inputRef || ownRef;
   const isQuote = type === "quotation";
   const fileList = useMemo(() => (isQuote ? sortQuoteFiles(files) : files || []), [isQuote, files]);
   // 🔁 (10 พ.ย. 2569 ผู้ใช้: "ต่อใน แผงงานของช่างและหน้างานของฉัน" — โมดูลไฟล์ชุดเดียวทั้งแอป)
   //    รายการไฟล์ = AttachmentList (ภาพย่อ/ป้ายชนิดไฟล์ · ผู้แนบ · เวลา · ⋮ เมนูเดิม · แถวกำลังอัปโหลด %) · เปิดดูส่งลำดับไปด้วย (ไฟล์ชื่อซ้ำก็เลื่อนได้)
-  const listFiles = useMemo(() => fileList.map((f) => ({ ...f, tag: isQuote ? quoteFileTag(f, fileList) : null })), [fileList, isQuote]);
+  const listFiles = useMemo(() => withSteps(fileList, event).map((f, i) => ({ ...f, tag: isQuote ? quoteFileTag(fileList[i], fileList) : null })), [fileList, isQuote, event]);
+
+  /**
+   * 🎨 (27 ธ.ค. 2569 ผู้ใช้: "ถ้ามีเอกสารหลายไฟล์ยาวๆ ให้ไม่เลื่อนลงหาย จนดูยาก") หน้าต่างงาน: เกิน 3 ไฟล์ = แสดง 3 ไฟล์ล่าสุด (ทุกช่องสูงพอกัน)
+   *    กด "ดูทั้งหมด N ไฟล์" กางในกรอบสูงจำกัด เลื่อนเฉพาะในกรอบ · เปิดดูแล้วยังปัดดูได้ครบทุกไฟล์
+   */
+  const recent = useMemo(() => (isQuote ? listFiles : listFiles.slice().sort((a, b) => new Date(b.uploadedAt || 0) - new Date(a.uploadedAt || 0))), [isQuote, listFiles]);
+  const first = useFirstFiles(recent, sheet);
+  const rows = flat ? first.rows : listFiles;
 
   // ✅ เมนู "⋮" ต่อไฟล์ — เดิมโชว์ปุ่มดู/ดาวน์โหลด/ลบ เรียงเป็นไอคอนแยกทุกแถว ดูรกเวลามีหลายไฟล์
   // รวมเป็นเมนูเดียว เหลือแค่ปุ่มดูไฟล์ (บ่อยสุด) + ปุ่ม "⋮" ที่มีดาวน์โหลด/พิมพ์/แชร์ LINE/ลบ
@@ -128,50 +108,19 @@ const DocumentFileList = ({ type, files, isUploading, uploadProgress, onFileUplo
   return (
     <Box>
       {(fileList.length > 0 || isUploading) && (
-        <AttachmentList files={listFiles} readOnly emptyText={null}
-          onOpen={(f, i, list) => onPreview?.(f.fileUrl, f.fileName, list, i)}
+        <AttachmentList files={rows} readOnly emptyText={null}
+          onOpen={(f, i, list) => (flat ? onPreview?.(f.fileUrl, f.fileName, recent, recent.indexOf(f)) : onPreview?.(f.fileUrl, f.fileName, list, i))}
           onRowMenu={(el, f) => handleOpenFileMenu(el, fileList.find((x) => (x._id && x._id === f._id) || x.fileUrl === f.fileUrl) || f)}
           uploading={isUploading ? { progress: uploadProgress || 0 } : null}
-          sx={{ mb: 1, maxHeight: 320, overflowY: "auto", px: 0.25 }} />
+          {...(flat ? { thumbSize: first.thumbSize } : {})}
+          sx={sheet ? DOC_SHEET_SX : flat ? DOC_FILES_SX : { mb: 1, maxHeight: 320, overflowY: "auto", px: 0.25 }} />
       )}
+      {flat && first.toggle}
 
-      {/* เมนู "⋮" ต่อไฟล์ — ดาวน์โหลด/พิมพ์/แชร์ LINE/แชร์อื่น/ลบ รวมไว้ที่เดียว */}
-      <Menu {...FAST_MENU_PROPS} anchorEl={fileMenu?.el} open={Boolean(fileMenu)} onClose={closeFileMenu} sx={embedded ? { zIndex: 20030 } : undefined}
-        PaperProps={{ sx: { borderRadius: 2, boxShadow: "0 8px 32px rgba(0,0,0,0.12)" } }}>
-        <MenuItem onClick={() => { downloadFile(fileMenu.file.fileUrl, fileMenu.file.fileName); closeFileMenu(); }} sx={{ gap: 1.5, minHeight: 44 }}>
-          <ListItemIcon><Download fontSize="small" /></ListItemIcon>
-          <ListItemText>ดาวน์โหลด</ListItemText>
-        </MenuItem>
-        <MenuItem onClick={() => { printFile(fileMenu.file.fileUrl, fileMenu.file.fileName); closeFileMenu(); }} sx={{ gap: 1.5, minHeight: 44 }}>
-          <ListItemIcon><Print fontSize="small" /></ListItemIcon>
-          <ListItemText>พิมพ์</ListItemText>
-        </MenuItem>
-        {/* ✅ LINE เดสก์ท็อปไม่ลงทะเบียนเป็น Share Target ของ OS จึงไม่มีทางโผล่ในแผง Share ของ
-            Windows/Mac ได้เลย (ที่ shareFile() เรียกผ่าน navigator.share) — สลับให้ปุ่มที่
-            การันตีว่าเข้าถึง LINE ได้จริงขึ้นก่อนตามชนิดอุปกรณ์ */}
-        {IS_MOBILE ? (
-          <>
-            <MenuItem onClick={() => { shareFile(fileMenu.file.fileUrl, fileMenu.file.fileName); closeFileMenu(); }} sx={{ gap: 1.5, minHeight: 44 }}>
-              <ListItemIcon><Share fontSize="small" /></ListItemIcon>
-              <ListItemText>แชร์ไฟล์ (รูป/PDF)</ListItemText>
-            </MenuItem>
-          </>
-        ) : (
-          <>
-            <MenuItem onClick={() => { shareFile(fileMenu.file.fileUrl, fileMenu.file.fileName); closeFileMenu(); }} sx={{ gap: 1.5, minHeight: 44 }}>
-              <ListItemIcon><Share fontSize="small" /></ListItemIcon>
-              <ListItemText>แชร์ไฟล์</ListItemText>
-            </MenuItem>
-          </>
-        )}
-        {!isLocked && !isOldQuoteFile(fileMenu?.file) && [
-          <Divider key="file-menu-divider" />,
-          <MenuItem key="file-menu-delete" onClick={async () => { const f = fileMenu.file; closeFileMenu(); if (await (embedded ? Promise.resolve(window.confirm(`ลบไฟล์ "${f.fileName}"?`)) : confirmDelete({ name: f.fileName }))) onDeleteFile(type, f._id); }} sx={{ gap: 1.5, minHeight: 44, color: "error.main" }}>
-            <ListItemIcon><Delete fontSize="small" color="error" /></ListItemIcon>
-            <ListItemText>ลบไฟล์</ListItemText>
-          </MenuItem>,
-        ]}
-      </Menu>
+      {/* เมนู "⋮" ต่อไฟล์ — ชุดเดียวกับหน้าติดตามงาน */}
+      <JobFileMenu menu={fileMenu} onClose={closeFileMenu} type={type} embedded={embedded} canEdit={!isLocked && !isOldQuoteFile(fileMenu?.file)}
+        onOpen={onPreview ? (f) => onPreview(f.fileUrl, f.fileName, recent, recent.findIndex((x) => (x._id && x._id === f._id) || x.fileUrl === f.fileUrl)) : undefined}
+        onEdit={onEditFile} onDelete={onDeleteFile} />
 
       {/* ช่องเลือกไฟล์ (ซ่อน) — ปุ่ม "+ แนบ" อยู่หัวการ์ด (inputRef) */}
       <input ref={fileRef} type="file" hidden multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx" onChange={handleFileChange} />
@@ -201,7 +150,8 @@ const DocumentFileList = ({ type, files, isUploading, uploadProgress, onFileUplo
 };
 
 // ─── DocumentChecklistItem ────────────────────────────────────────────
-// alwaysRequired (Service Report): แตะทั้งแถวเพื่อติ๊ก + แนบไฟล์
+// alwaysRequired (Service Report): แนบไฟล์แล้ว = ครบ
+// 🔁 (27 ธ.ค. 2569 ผู้ใช้: "จำเป็นต้องมีไหม") ตัดช่องติ๊ก "ยืนยันว่าครบ" — server ตั้งค่านี้ให้เองตอนแนบอยู่แล้ว และ "ขอปิดงาน" คือการยืนยัน
 // ไม่ใช่ alwaysRequired (ใบเสนอราคา/ใบวางบิล/ใบส่งมอบงาน): ต้องเลือก "มี/ไม่มี" ก่อน (ปุ่มใหญ่ กดง่ายบนมือถือ)
 // ถ้า "มี" ต้องแนบไฟล์ให้ครบถึงจะถือว่าเสร็จ, ถ้า "ไม่มี" ถือว่าเสร็จทันที
 const DocumentChecklistItem = ({
@@ -209,8 +159,8 @@ const DocumentChecklistItem = ({
   // ✅ ข้อความเฉพาะของเอกสารแต่ละชนิด (ดู DOCUMENT_TYPES) — มี fallback กลางๆ ไว้เผื่อชนิดใหม่ที่ยัง
   // ไม่ได้เขียนข้อความเฉพาะให้ จะได้ไม่ขึ้นช่องว่างเปล่า
   desc, question, yesLabel, noLabel, noneText, uploadHint,
-  onToggleCheck, onSetApplicable, onFileUpload, onDeleteFile, onPreview,
-  isUploading, uploadProgress, isLocked, embedded = false,
+  onSetApplicable, onFileUpload, onDeleteFile, onEditFile, onPreview,
+  isUploading, uploadProgress, isLocked, embedded = false, flat = false, compact = false,
 }) => {
   const files      = event[`${type}Files`] || [];
   const hasFiles   = files.length > 0;
@@ -219,9 +169,8 @@ const DocumentChecklistItem = ({
   const sysIssued  = sysDocs.filter((d) => d.status !== "draft").length;
   const applicable = event[`${type}Applicable`];
   const complete   = isDocComplete(event, type);
-  const checked    = Boolean(event[`documentSent${capitalize(type)}`]);
   // ✅ "บังคับตามประเภทงาน" — งาน PM ต้องมีใบวางบิล/ใบส่งมอบงานเสมอ (ดู isDocRequired)
-  // ต่างจาก alwaysRequired ของ Service Report ตรงที่ไม่ต้องติ๊กยืนยัน แค่แนบไฟล์ก็พอ จึงต้องแยกเป็น
+  // ต่างจาก alwaysRequired ของ Service Report ตรงที่บังคับเฉพาะบางประเภทงาน จึงต้องแยกเป็น
   // โหมดที่ 3: ไม่มีปุ่ม "มี/ไม่มี" ให้เลือก (เพราะไม่มีทางเลือก) แต่ก็ไม่มีเช็คบ็อกซ์ให้ติ๊กเหมือน report
   const requiredByJobType = !alwaysRequired && isDocRequired(event, type);
 
@@ -233,7 +182,6 @@ const DocumentChecklistItem = ({
   const required = alwaysRequired || requiredByJobType;
   const state = notApplicable ? { text: "ไม่มี", fg: MUTED }
     : complete ? { text: [files.length && `แนบ ${files.length} ไฟล์`, sysIssued && `ในระบบ ${sysIssued} ใบ`].filter(Boolean).join(" · ") || "ครบแล้ว", fg: C.greenDark }
-    : alwaysRequired && hasFiles ? { text: "รอยืนยัน", fg: C.amberDark }
     : required || applicable === true ? { text: "ต้องแนบไฟล์", fg: C.amberDark }
     : { text: "รอตอบ", fg: MUTED };
   const sub = requiredByJobType && !complete ? "งาน PM ต้องแนบทุกครั้ง" : !complete ? desc : "";
@@ -251,6 +199,39 @@ const DocumentChecklistItem = ({
   const pickRef = useRef(null);
   const tone = notApplicable ? MUTED : complete ? C.green : state.fg === C.amberDark ? C.amber : C.faint;
   const reqText = alwaysRequired ? "บังคับ" : requiredByJobType ? "บังคับงาน PM" : "ถ้ามี";
+
+  // 🎨 (27 ธ.ค. 2569) หน้าต่างงาน/มือถือ — โครงเดียวกับหน้าติดตามงาน (shared/ui/DocSection)
+  if (flat) {
+    const canAdd = !isLocked && !isUploading;
+    const hasAny = hasFiles || sysDocs.length > 0;
+    const optional = !required && !hasAny && applicable !== true && !notApplicable;
+    const count = [files.length && `แนบแล้ว ${files.length} ไฟล์`, sysDocs.length && `ในระบบ ${sysDocs.length} ใบ`].filter(Boolean).join(" · ");
+    const [note, todo] = isUploading ? [`กำลังแนบ ${uploadProgress || 0}%`, ""]
+      : hasAny ? [compact ? count : "", ""] // เห็นไฟล์อยู่ใต้ชื่อแล้ว ไม่ต้องบอกจำนวนซ้ำ
+      : notApplicable ? ["งานนี้ไม่มี", ""]
+      : isLocked ? ["ไม่ได้แนบ", ""]
+      : ["", optional ? "ยังไม่ได้ตอบ" : "ยังไม่แนบ"];
+    return (
+      <DocSection busy={Boolean(isUploading)} label={label} icon={icon} color={color} hint={desc} done={complete} na={notApplicable && !hasAny} hasAny={hasAny} note={note} todo={todo} summary={count} compact={compact}
+        sub={[event.site || event.company, event.title].filter(Boolean).join(" · ")} onAdd={canAdd ? () => pickRef.current?.click() : undefined} onNone={canAdd && optional ? () => onSetApplicable(type, false) : undefined}
+        onDropFiles={canAdd ? (list) => onFileUpload(list, type) : undefined}
+        links={(inline) => (
+          <>
+            {type === "report" && hasFiles && <ServiceReportAiBar slim inline={inline} event={event} label="สรุปด้วย AI" />}
+            {type === "invoice" && hasAny && <InvoiceBillingBar slim inline={inline} event={event} filesCount={files.length + sysDocs.length} />}
+          </>
+        )}>
+        {(sheet) => (
+          <>
+            <DocumentFileList event={event} flat sheet={sheet} type={type} files={files} isUploading={isUploading} uploadProgress={uploadProgress}
+              onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onEditFile={onEditFile} onPreview={onPreview} isLocked={isLocked} embedded={embedded} inputRef={pickRef} />
+            {sysDocs.length > 0 && <LinkedSalesDocs links={sysDocs} dense sx={{ mt: hasFiles ? 0.5 : 0 }} />}
+          </>
+        )}
+      </DocSection>
+    );
+  }
+
   return (
     <Box sx={{ borderRadius: "14px", bgcolor: C.white, border: "1px solid", borderColor: LINE, px: 1.5, py: 1.25,
       transition: "border-color .15s", ...(complete && !notApplicable ? { boxShadow: "0 1px 2px rgba(22,163,74,.06)" } : {}) }}>
@@ -293,24 +274,14 @@ const DocumentChecklistItem = ({
       {/* ── เนื้อหา: ไฟล์ · ยืนยัน · คำถาม มี/ไม่มี ── */}
       {alwaysRequired ? (
         <Box sx={{ mt: 1 }}>
-          <DocumentFileList type={type} files={files} isUploading={isUploading} uploadProgress={uploadProgress}
-            onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onPreview={onPreview} isLocked={isLocked} embedded={embedded} inputRef={pickRef} />
+          <DocumentFileList event={event} type={type} files={files} isUploading={isUploading} uploadProgress={uploadProgress}
+            onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onEditFile={onEditFile} onPreview={onPreview} isLocked={isLocked} embedded={embedded} inputRef={pickRef} />
           {type === "report" && hasFiles && !embedded && <ServiceReportAiBar event={event} sx={{ mt: 0.5 }} />}
-          <Stack direction="row" alignItems="center" gap={0.75} role="checkbox" aria-checked={checked}
-            onClick={!isLocked ? () => onToggleCheck(type, !checked) : undefined}
-            sx={{ mt: 0.75, px: 1, py: 0.6, borderRadius: "10px", cursor: isLocked ? "default" : "pointer", opacity: isLocked ? 0.7 : 1,
-              bgcolor: checked ? ACCENT_SOFT : C.surface, border: "1px solid", borderColor: checked ? ACCENT_LINE : LINE }}>
-            {checked ? <CheckBox sx={{ fontSize: 21, color: ACCENT }} /> : <CheckBoxOutlineBlank sx={{ fontSize: 21, color: FAINT }} />}
-            <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: checked ? ACCENT : INK_2 }}>ยืนยันว่า Service Report ครบถ้วนแล้ว</Typography>
-          </Stack>
-          {checked && !hasFiles && (
-            <Typography sx={{ mt: 0.5, fontSize: FS.xs, color: C.amberDark, fontWeight: FW.semi }}>ยังไม่มีไฟล์ — แนบไฟล์ก่อนจึงจะนับว่าครบ</Typography>
-          )}
         </Box>
       ) : requiredByJobType || applicable === true ? (
         <Box sx={{ mt: hasFiles || isUploading ? 1 : 0 }}>
-          <DocumentFileList type={type} files={files} isUploading={isUploading} uploadProgress={uploadProgress}
-            onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onPreview={onPreview} isLocked={isLocked} embedded={embedded} inputRef={pickRef} />
+          <DocumentFileList event={event} type={type} files={files} isUploading={isUploading} uploadProgress={uploadProgress}
+            onFileUpload={onFileUpload} onDeleteFile={onDeleteFile} onEditFile={onEditFile} onPreview={onPreview} isLocked={isLocked} embedded={embedded} inputRef={pickRef} />
           {type === "invoice" && (hasFiles || sysDocs.length > 0) && <InvoiceBillingBar event={event} filesCount={files.length + sysDocs.length} zIndex={embedded ? 20030 : undefined} sx={{ mt: 0.5 }} />}
           {!requiredByJobType && !hasFiles && !isLocked && (
             <Box sx={{ mt: 0.5, ml: -0.75 }}>{linkBtn(noLabel ? `เปลี่ยนเป็น “${noLabel}”` : "เปลี่ยนเป็นไม่มี", () => onSetApplicable(type, false))}</Box>
@@ -346,21 +317,15 @@ const DocumentChecklistItem = ({
  * JobDocChecklist — รายการเอกสารประจำงาน 4 ชนิด "ฝั่งช่าง" ชุดเดียวทั้งแอป
  * ✅ (10 พ.ย. 2569 ผู้ใช้: "หน้าของช่างต้องทำให้เหมือนกับหน้าดำเนินงานด้วยทุกอย่าง ต้องบอกว่ามีเอกสารหรือไม่มี
  *    บางอย่างก็บังคับ ให้เหมือนกัน ไม่ให้แตกต่าง") — ใช้ทั้งแผงงานช่าง (หน้าดำเนินงาน/งานของฉัน) และเอกสารในหน้า Event
- *    Service Report = บังคับ (แนบ + ติ๊กยืนยัน) · ใบเสนอราคา/เอกสารการเงิน/ใบส่งมอบงาน = ตอบ "มี/ไม่มี" (งาน PM บังคับบางชนิด)
+ *    Service Report = บังคับแนบ · ใบเสนอราคา/เอกสารการเงิน/ใบส่งมอบงาน = ตอบ "มี/ไม่มี" (งาน PM บังคับบางชนิด)
+ * @param flat     แถวเรียบแบบหน้าต่างงาน · compact = ไม่แสดงไฟล์ บอกแค่จำนวน กดชื่อ = เปิดหน้าต่างของเอกสารนั้น (มือถือเป็นแบบนี้เสมอ)
  * @param onInputUpdate (id, patch) => Promise — บันทึกสถานะเอกสาร + activityLog
+ * @param onEditFile    (type, fileId, { fileName } | { toType }) => Promise — แก้ชื่อ/ย้ายไฟล์ (ไม่ส่ง = ไม่มีคำสั่งนี้ในเมนู ⋮)
  * @param onFileUpload  (files, eventId, type) · onDeleteFile (eventId, type, fileId) · uploadOf (type) => { busy, progress }
  */
-export function JobDocChecklist({ event, userName, isLocked, onInputUpdate, onFileUpload, onDeleteFile, onPreview, uploadOf, embedded = false }) {
+export function JobDocChecklist({ event, userName, isLocked, onInputUpdate, onFileUpload, onDeleteFile, onEditFile, onPreview, uploadOf, embedded = false, flat = false, compact = false }) {
   const who = userName || (() => { try { const p = JSON.parse(localStorage.getItem("payload") || "{}"); return p?.name || p?.username || "ช่าง"; } catch { return "ช่าง"; } })();
   const logOf = (detail, action) => ({ action, detail, userName: who, timestamp: new Date().toISOString() });
-  // ติ๊ก/ยกเลิกติ๊ก — เฉพาะ Service Report
-  const toggle = async (type, checked) => {
-    const label = DOCUMENT_TYPES.find((d) => d.type === type)?.label || type;
-    await onInputUpdate(event._id, {
-      [`documentSent${capitalize(type)}`]: checked,
-      activityLog: [...(event.activityLog || []), logOf(`${label} ${checked ? "✓ ติ๊กแล้ว" : "ยกเลิกติ๊ก"}`, "document_checked")],
-    });
-  };
   // เลือก "มี/ไม่มี" — ไม่มี = จัดการแล้วทันที · มี = ยังไม่เสร็จจนกว่าจะแนบไฟล์
   const setApplicable = async (type, applicable) => {
     const label = DOCUMENT_TYPES.find((d) => d.type === type)?.label || type;
@@ -370,8 +335,9 @@ export function JobDocChecklist({ event, userName, isLocked, onInputUpdate, onFi
       activityLog: [...(event.activityLog || []), logOf(`${label}: ${applicable ? "มีเอกสารนี้" : "ไม่มีเอกสารนี้"}`, "document_applicable_set")],
     });
   };
+  const Wrap = flat ? Box : Stack;
   return (
-    <Stack spacing={1}>
+    <Wrap {...(flat ? (compact ? {} : { sx: { display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: { xs: 0, sm: 1.5 } } }) : { spacing: 1 })}>
       {DOCUMENT_TYPES.map((doc) => {
         const u = uploadOf?.(doc.type) || {};
         return (
@@ -380,16 +346,16 @@ export function JobDocChecklist({ event, userName, isLocked, onInputUpdate, onFi
             type={doc.type} label={doc.label} color={doc.color} icon={doc.icon} event={event}
             alwaysRequired={doc.alwaysRequired} desc={doc.desc} question={doc.question}
             yesLabel={doc.yesLabel} noLabel={doc.noLabel} noneText={doc.noneText} uploadHint={doc.uploadHint}
-            onToggleCheck={toggle} onSetApplicable={setApplicable}
+            onSetApplicable={setApplicable}
             onFileUpload={(files, type) => onFileUpload(files, event._id, type)}
-            onDeleteFile={(type, fileId) => onDeleteFile(event._id, type, fileId)}
+            onDeleteFile={(type, fileId) => onDeleteFile(event._id, type, fileId)} onEditFile={onEditFile}
             onPreview={onPreview}
             isUploading={Boolean(u.busy)} uploadProgress={u.progress || 0}
-            isLocked={isLocked} embedded={embedded}
+            isLocked={isLocked} embedded={embedded} flat={flat} compact={compact}
           />
         );
       })}
-    </Stack>
+    </Wrap>
   );
 }
 

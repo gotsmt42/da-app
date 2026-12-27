@@ -28,11 +28,10 @@ import { useEffect, useRef, useState } from "react";
 import { Box, Button, IconButton, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { ChevronRightRounded, CloseRounded, AttachFileRounded, MoreVertRounded } from "@mui/icons-material";
-import moment from "moment";
 import Swal from "@/shared/ui/swal";
 import FileKindThumb from "@/shared/ui/FileKindThumb";
 import { useFileGallery } from "@/shared/ui/FileGalleryDialog";
-import { formatThai } from "@/shared/utils/thaiDate";
+import { fileMeta, fileWhen } from "@/shared/utils/fileOrigin";
 import { fileKindOf, fileSizeText } from "@/shared/utils/fileKind";
 
 const INK = C.ink;
@@ -122,7 +121,7 @@ export default function AttachmentList({
           {items.map((f, i) => {
             const delKey = f.fileUrl + (f._id || "");
             const tag = f.tag && typeof f.tag === "object" ? f.tag : f.tag ? { text: f.tag, color: f.tagColor } : null;
-            const sub = [f.uploadedBy, f.uploadedAt ? formatThai(moment(f.uploadedAt), "D MMM HH:mm") : ""].filter(Boolean).join(" · ");
+            const sub = tag ? [fileWhen(f), f.uploadedBy].filter(Boolean).join(" · ") : fileMeta(f);
             return (
               <Stack key={`${f._id || f.fileUrl}-${i}`} direction="row" alignItems="center" gap={1.25}
                 onClick={() => (onOpen ? onOpen(f, i, items) : gal.open(f.fileUrl, f.fileName, items, i))}

@@ -62,19 +62,21 @@ export function UnassignedChip({ label = "ยังไม่มอบหมา�
  * ชิปผู้รับผิดชอบที่ "กดเพื่อเปลี่ยน" ได้ (ส่ง onAssign มาเมื่อผู้ใช้มีสิทธิ์มอบหมาย) — ไม่มีสิทธิ์ = แสดงเฉยๆ
  * @param onAssign (anchorEl) => void
  */
-export function AssignableResponsible({ responsible, avatars, onAssign, size }) {
+/** word = คำแทนดินสอ เช่น "เปลี่ยน" (หน้าต่างรายละเอียดงาน) */
+export function AssignableResponsible({ responsible, avatars, onAssign, size, word = "" }) {
   const chip = responsible
-    ? <PersonChip name={responsible} avatar={avatars?.get(responsible)} strong size={size} title={onAssign ? "กดเพื่อเปลี่ยนผู้รับผิดชอบ" : `ผู้รับผิดชอบงาน: ${responsible}`} />
+    ? <PersonChip name={responsible} avatar={avatars?.get(responsible)} strong={!word} size={size} title={onAssign ? "กดเพื่อเปลี่ยนผู้รับผิดชอบ" : `ผู้รับผิดชอบงาน: ${responsible}`} />
     : <UnassignedChip label={onAssign ? "+ มอบหมาย" : "ยังไม่มอบหมาย"} action={Boolean(onAssign)} />;
   if (!onAssign) return chip;
   return (
     <ButtonBase
       onClick={(e) => { e.stopPropagation(); onAssign(e.currentTarget); }}
       aria-label={responsible ? `ผู้รับผิดชอบ ${responsible} — กดเพื่อเปลี่ยน` : "มอบหมายผู้รับผิดชอบ"}
-      sx={{ borderRadius: 99, display: "inline-flex", alignItems: "center", gap: 0.4, "&:hover .co-assign-edit": { opacity: 1 }, "&:focus-visible": { outline: `2px solid ${C.red}`, outlineOffset: 2 } }}
+      sx={{ ...(word ? { width: "100%", justifyContent: "flex-start", borderRadius: 1 } : { borderRadius: 99 }), display: "inline-flex", alignItems: "center", gap: 0.4, "&:hover .co-assign-edit": { opacity: 1 }, "&:focus-visible": { outline: `2px solid ${C.red}`, outlineOffset: 2 } }}
     >
       {chip}
-      {responsible && <Box component="span" className="co-assign-edit" sx={{ fontSize: FS.micro, color: C.faint, opacity: 0.6, transition: "opacity .15s" }}>✎</Box>}
+      {responsible && word && <Box component="span" sx={{ ml: "auto", pl: 0.75, flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>{word}</Box>}
+      {responsible && !word && <Box component="span" className="co-assign-edit" sx={{ fontSize: FS.micro, color: C.faint, opacity: 0, transition: "opacity .15s" }}>✎</Box>}
     </ButtonBase>
   );
 }

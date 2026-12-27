@@ -9,13 +9,12 @@
  */
 import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
-import moment from "moment";
 import Swal from "@/shared/ui/swal";
 import { Box, Stack, Typography, Button, IconButton, CircularProgress } from "@mui/material";
 import { alpha } from "@mui/material/styles";
 import { AddAPhotoRounded, PhotoLibraryRounded, CloseRounded as Close, InsertDriveFileRounded, PictureAsPdfRounded } from "@mui/icons-material";
 import EventService from "@/shared/services/EventService";
-import { formatThai } from "@/shared/utils/thaiDate";
+import { fileBatches, fileMeta, fileStatusText, fileTime, shortPerson, withSteps } from "@/shared/utils/fileOrigin";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 
 const BLUE = C.blue;
@@ -23,6 +22,8 @@ const LINE = C.line;
 const MUTED = C.muted;
 const INK = C.ink;
 
+/** "7 รูป" · มีเอกสารปนอยู่ = "7 ไฟล์" · ไม่มี = "" */
+export const photoCountText = (files = []) => (files.length ? `${files.length} ${files.every(isImage) ? "รูป" : "ไฟล์"}` : "");
 const isImage = (f) => /^image\//.test(f?.fileType || "") || /\.(jpe?g|png|webp|gif|heic|heif)$/i.test(f?.fileName || "");
 
 /**
@@ -36,20 +37,39 @@ const isImage = (f) => /^image\//.test(f?.fileType || "") || /\.(jpe?g|png|webp|
  *   ⚠️ ส่ง event ที่คงที่ (useMemo) — object ใหม่ทุกรอบจะทำให้รายการที่เลือกไว้ถูกล้าง (ดู useEffect ด้านล่าง)
  * @param bare (ไม่บังคับ) ไม่แสดงหัวกล่อง — ใช้เมื่อหน้าแม่มีหัวข้อ "ไฟล์แนบ / หลักฐาน" ของตัวเองอยู่แล้ว (19 พ.ย. 2569)
  */
-export default function SitePhotos({ event, canEdit = false, onPreview, onChange, confirmFn, sx, onPendingChange, bare = false }) {
+/**
+ * 🆕 (27 ธ.ค. 2569 ผู้ใช้: "เวลามีรูปหน้างานเยอะๆ ทำยังไงให้ดูฟอร์มดูง่าย ไม่เพี้ยน")
+ * @param strip      แถวเดียวสูงคงที่ ไม่ว่ากี่รูป: รูปล่าสุด 5 ช่อง · ช่องสุดท้าย "+N" · onSeeAll = เปิดดูทั้งหมด (ลบได้ในนั้น)
+ * @param gallery    ดูทั้งหมด: ภาพเต็มความกว้าง
+ * @param onFiles    (files) หลังเพิ่ม/ลบ — ให้หน้าแม่อัปเดตจำนวน/แถวย่อให้ตรงกัน
+ */
+const STRIP = 5;
+export default function SitePhotos({ event, canEdit = false, onPreview, onChange, confirmFn, sx, onPendingChange, bare = false, pickRef = null, strip = false, gallery = false, onSeeAll, onFiles }) {
   const [files, setFiles] = useState(event?.sitePhotoFiles || []);
+  const latest = useRef(files);
+  latest.current = files;
   const [uploading, setUploading] = useState(0);
   const [err, setErr] = useState("");
   const inputRef = useRef(null);
+  // pickRef (27 ธ.ค. 2569) = ปุ่มเพิ่มอยู่ที่หัวข้อของหน้าแม่ → ไม่แสดงช่องว่าง/ปุ่มแนบเพิ่มซ้ำในนี้
+  if (pickRef) pickRef.current = () => inputRef.current?.click();
 
   // ข้อมูลงานถูกโหลดใหม่ (เรียลไทม์/รีเฟรช) → ตามค่าล่าสุด
   useEffect(() => { setFiles(event?.sitePhotoFiles || []); }, [event?._id, event?.sitePhotoFiles]);
 
+  // "แนบไว้แล้ว" เป็นแค่การแจ้ง ไม่ค้างไว้ในฟอร์ม · แจ้งว่าไม่สำเร็จยังค้างให้เห็น
+  useEffect(() => {
+    if (!err || /ไม่สำเร็จ/.test(err)) return undefined;
+    const t = setTimeout(() => setErr(""), 8000);
+    return () => clearTimeout(t);
+  }, [err]);
+
   if (!event) return null;
   if (!files.length && !canEdit) return null;
 
-  // 🔁 (21 ต.ค. 2569) ส่งไฟล์ทั้งช่อง (รูปก่อน แล้วเอกสาร) ให้กล่องดูไฟล์เลื่อนดูต่อได้
-  const open = (f) => (onPreview ? onPreview(f.fileUrl, f.fileName, [...files.filter(isImage), ...files.filter((x) => !isImage(x))]) : window.open(f.fileUrl, "_blank", "noopener"));
+  // 🔁 (21 ต.ค. 2569) ส่งไฟล์ทั้งช่อง (รูปก่อน แล้วเอกสาร · ลำดับเดียวกับที่เห็น) ให้กล่องดูไฟล์เลื่อนดูต่อได้
+  const viewer = () => withSteps([...fileBatches(files.filter(isImage), event).flatMap((g) => g.list), ...files.filter((x) => !isImage(x))], event);
+  const open = (f) => (onPreview ? onPreview(f.fileUrl, f.fileName, viewer()) : window.open(f.fileUrl, "_blank", "noopener"));
 
   const pendingMode = typeof onPendingChange === "function";
   const onPick = async (e) => {
@@ -67,19 +87,23 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
     setErr("");
     setUploading(picked.length);
     let failed = 0;
+    let list = latest.current;
     const dups = [];
     for (const f of picked) {
       try {
         const saved = await EventService.Upload(event._id, f, "sitePhoto");
         // 🔒 (26 พ.ย. 2569 ผู้ใช้: "บันทึกซ้ำๆไหม มีวิธีป้องกันไหม") server เจอไฟล์เดิมที่แนบไว้แล้ว = ไม่แนบซ้ำ
         if (saved?.duplicate) { dups.push(saved.fileName || f.name); setUploading((n) => n - 1); continue; }
-        setFiles((prev) => [...prev, { _id: saved.fileId, fileName: saved.fileName, fileUrl: saved.fileUrl, fileType: saved.fileType, uploadedAt: new Date().toISOString() }]);
+        const added = { _id: saved.fileId, fileName: saved.fileName, fileUrl: saved.fileUrl, fileType: saved.fileType, uploadedAt: new Date().toISOString() };
+        list = [...list, added];
+        setFiles((prev) => [...prev, added]);
         onChange?.();
       } catch {
         failed += 1;
       }
       setUploading((n) => n - 1);
     }
+    if (list !== latest.current) onFiles?.(list);
     setErr([
       failed ? `อัปโหลดไม่สำเร็จ ${failed} ไฟล์ — ลองใหม่อีกครั้ง` : "",
       dups.length ? `${dups.length === 1 ? "ไฟล์นี้" : `${dups.length} ไฟล์`}แนบไว้แล้ว ไม่ได้แนบซ้ำ${dups.length === 1 ? ` (${dups[0]})` : ""}` : "",
@@ -105,7 +129,9 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
     if (!ok) return;
     try {
       await EventService.DeleteFile(event._id, "sitePhoto", f._id);
-      setFiles((prev) => prev.filter((x) => String(x._id) !== String(f._id)));
+      const left = latest.current.filter((x) => String(x._id) !== String(f._id));
+      setFiles(left);
+      onFiles?.(left);
       onChange?.();
     } catch (e2) {
       setErr(e2?.response?.data?.message || e2?.response?.data || "ลบไม่สำเร็จ");
@@ -115,25 +141,51 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
   // ไฟล์ที่เลือกไว้ (ยังไม่อัปโหลด) เป็นรูปดูจากชนิดไฟล์จริง (ลิงก์ blob ไม่มีนามสกุลให้ isImage ดู)
   const isImg = (f) => (f._file ? /^image\//.test(f.fileType || "") && !/hei[cf]/i.test(f.fileType || "") : isImage(f));
   const images = files.filter(isImg);
-  // 🔁 (21 ต.ค. 2569 ผู้ใช้: "บอกด้วยว่าไฟล์แนบ แนบจากตอนไหน ให้ไม่งง") ที่มาของไฟล์ + วันเวลา ใต้ไฟล์ทุกไฟล์
-  const originOf = (f) => (f._file ? { t: "รออัปโหลดตอนลงงาน", c: C.blue } : f.source === "intake" ? { t: "ตอนรับงาน", c: C.cyan }
-    : f.source === "dispatch" ? { t: "จากใบแจ้งงาน", c: C.purple }
-      : f.stage === "before" ? { t: "ตอนเข้างาน", c: C.green }
-        : f.stage === "after" ? { t: "ตอนจบงาน", c: C.green }
-          : { t: "แนบเพิ่ม", c: MUTED });
-  const whenOf = (f) => (f.uploadedAt ? formatThai(moment(f.uploadedAt), "D MMM HH:mm") : "");
+  // 🔁 (27 ธ.ค. 2569 ผู้ใช้: "ให้มีบอกด้วยว่ารูปหรือไฟล์อัพมาตอนไหน" · "อัพจากขั้นตอน หรือสถานะไหน") ที่มา · วันเวลา · ผู้อัป — shared/utils/fileOrigin
   const others = files.filter((f) => !isImg(f));
-  // 👤 (22 ธ.ค. 2569 ผู้ใช้: "อยากให้ระบุด้วยว่าใครอัพไฟล์ ตอนนี้ไม่รู้เลย") ชื่อผู้แนบใต้รูปทุกรูป — ชื่อต้น + อักษรแรกนามสกุล (ชื่อเต็มอยู่ใน title)
-  const shortName = (n) => { const [a, b] = String(n || "").trim().split(/\s+/); return b ? `${a} ${b.charAt(0)}.` : a || ""; };
-  // 🗓 (22 ธ.ค. 2569 ผู้ใช้: "รูปภาพเข้างานของแต่ละวันละช่วง") รูปหลายวัน → แยกหัวข้อตามวัน (ใต้รูปเหลือแค่เวลา)
-  const dayKey = (f) => (f.uploadedAt ? moment(f.uploadedAt).utcOffset(7).format("YYYY-MM-DD") : "");
-  const imageDays = [...new Set(images.map(dayKey))].sort();
-  const byDay = imageDays.length > 1;
-  const imageGroups = byDay ? imageDays.map((k) => ({ k, list: images.filter((f) => dayKey(f) === k) })) : [{ k: "", list: images }];
-  const tileWhen = (f) => (byDay && f.uploadedAt ? `${moment(f.uploadedAt).utcOffset(7).format("HH:mm")} น.` : whenOf(f));
+  const batches = pendingMode ? [{ key: "pending", list: images }] : fileBatches(images, event);
 
-  // "แนบเพิ่ม" = ที่มาปกติ — เขียนเฉพาะเมื่อมีรูปที่มาจากที่อื่นปนอยู่ (รับงาน/ใบแจ้งงาน/ตอนเข้า–จบงาน)
-  const showOrigin = images.some((f) => originOf(f).t !== "แนบเพิ่ม");
+  if (strip) {
+    const recent = batches.flatMap((g) => g.list);
+    const more = recent.length > STRIP ? recent.length - (STRIP - 1) : 0;
+    const shown = recent.slice(0, STRIP);
+    const rows = fileBatches(files, event).slice(0, 3);
+    return (
+      <Box sx={sx} onClick={(e) => e.stopPropagation()}>
+        <input ref={inputRef} type="file" hidden multiple accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx" onChange={onPick} />
+        {uploading > 0 && <Typography sx={{ mb: files.length ? 0.75 : 0, fontSize: FS.sm, color: BLUE }}>กำลังอัปโหลด {uploading} ไฟล์</Typography>}
+        {!files.length ? !uploading && <Typography sx={{ fontSize: FS.base, color: MUTED }}>ยังไม่มีรูป</Typography> : (
+          <>
+            {shown.length > 0 && (
+              <Box sx={{ display: "grid", gridTemplateColumns: `repeat(${STRIP}, minmax(0, 1fr))`, gap: 0.75 }}>
+                {shown.map((f, i) => {
+                  const rest = more > 0 && i === STRIP - 1;
+                  return (
+                    <Box key={f._id} component="button" type="button" aria-label={rest ? `ดูรูปทั้งหมด ${images.length} รูป` : `ดูรูป ${f.fileName}`} onClick={() => (rest ? onSeeAll?.() : open(f))}
+                      sx={{ position: "relative", p: 0, border: `1px solid ${LINE}`, borderRadius: 2, overflow: "hidden", aspectRatio: "1", bgcolor: C.surface, cursor: "pointer" }}>
+                      <Box component="img" src={thumbUrl(f.fileUrl)} alt="" loading="lazy" decoding="async" sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover" }} />
+                      {rest && <Box component="span" sx={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", bgcolor: alpha(C.ink, 0.6), color: C.white, fontFamily: "inherit", fontSize: FS.lg, fontWeight: FW.semi }}>+{more}</Box>}
+                    </Box>
+                  );
+                })}
+              </Box>
+            )}
+            {/* อัปตอนไหน — ชุดละบรรทัด: ขั้นตอน จำนวน | วันเวลา ผู้อัป */}
+            <Box sx={{ mt: shown.length ? 1 : 0 }}>
+              {rows.map((g) => (
+                <Stack key={g.key} direction="row" alignItems="baseline" justifyContent="space-between" gap={1} title={g.status} sx={{ py: 0.25, fontSize: FS.sm, lineHeight: 1.6 }}>
+                  <Box component="span" sx={{ flexShrink: 0, color: C.text }}>{g.step || "แนบเพิ่ม"} <Box component="span" sx={{ color: MUTED }}>{photoCountText(g.list)}</Box></Box>
+                  <Typography component="span" noWrap sx={{ minWidth: 0, fontSize: FS.sm, color: MUTED }}>{[[g.dateShort, g.time].filter(Boolean).join(" "), shortPerson(g.by)].filter(Boolean).join(" · ")}</Typography>
+                </Stack>
+              ))}
+            </Box>
+            <Button onClick={onSeeAll} sx={{ minWidth: 0, minHeight: 32, px: 0.75, ml: -0.75, textTransform: "none", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.medium, color: BLUE }}>ดูทั้งหมด {photoCountText(files)}</Button>
+          </>
+        )}
+        {err && <Typography sx={{ mt: 0.25, fontSize: FS.sm, color: /ไม่สำเร็จ/.test(err) ? C.red : MUTED }}>{err}</Typography>}
+      </Box>
+    );
+  }
 
   return (
     <Box sx={{ mt: 1.5, p: 1.25, borderRadius: 2, border: `1px solid ${LINE}`, bgcolor: C.white, ...sx }} onClick={(e) => e.stopPropagation()}>
@@ -167,7 +219,9 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
         <input ref={inputRef} type="file" hidden multiple accept="image/*,.heic,.heif,.pdf,.doc,.docx,.xls,.xlsx" onChange={onPick} />
       </Stack>}
 
-      {!files.length ? (
+      {!files.length && pickRef ? (
+        <Typography sx={{ fontSize: FS.base, color: MUTED }}>{uploading ? `กำลังอัปโหลด ${uploading} ไฟล์` : "ยังไม่มีรูป"}</Typography>
+      ) : !files.length ? (
         <Box component="button" type="button" onClick={() => inputRef.current?.click()} sx={{
           // ✅ (10 ต.ค. 2569 ผู้ใช้: "สีสันยังดูรกๆ ตัดกัน") ช่องว่างเป็นโทนเทา · ข้อความสั้นบรรทัดเดียว
           mt: bare ? 0 : 1, width: "100%", py: 1.75, px: 1.5, borderRadius: 2, border: `1.5px dashed ${C.lineStrong}`, bgcolor: C.surface,
@@ -178,65 +232,57 @@ export default function SitePhotos({ event, canEdit = false, onPreview, onChange
         </Box>
       ) : (
         <>
-          {/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ก็ดูไม่สวย ดูยาก") เดิมแต่ละวันกินทั้งบรรทัด (วันละรูปเดียว = ไล่ลงยาว ที่ว่างด้านขวา)
-              → กลุ่มวันวางต่อกันตามแนวนอน เต็มแล้วค่อยขึ้นบรรทัดใหม่ · ที่มา/ชื่อผู้แนบที่เหมือนกันทั้งวันเขียนครั้งเดียวที่หัววัน */}
+          {/* 1 ชุด = อัปวันเดียวกัน ขั้นตอนเดียวกัน คนเดียวกัน: หัวชุดบอกครั้งเดียว ใต้รูปมีแค่เวลา */}
           {images.length > 0 && (
-            <Box sx={{ mt: 1, display: "flex", flexWrap: "wrap", columnGap: 2.5, rowGap: 1.5, alignItems: "flex-start" }}>
-              {imageGroups.map(({ k, list }) => {
-                const sameOrigin = byDay && list.every((f) => originOf(f).t === originOf(list[0]).t);
-                const sameBy = byDay && list.every((f) => (f.uploadedBy || "") === (list[0].uploadedBy || ""));
-                const sub = [`${list.length} รูป`, showOrigin && sameOrigin && originOf(list[0]).t, sameBy && list[0].uploadedBy && shortName(list[0].uploadedBy)].filter(Boolean).join(" · ");
-                return (
-                  <Box key={k || "all"} sx={{ minWidth: 0, maxWidth: "100%" }}>
-                    {byDay && (
-                      <Box sx={{ mb: 0.6 }}>
-                        <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: INK, lineHeight: 1.35 }}>{k ? formatThai(moment(k), "ddd D MMM YY") : "ไม่ระบุวัน"}</Typography>
-                        <Typography noWrap title={sub} sx={{ fontSize: FS.xs, color: MUTED, lineHeight: 1.35 }}>{sub}</Typography>
-                      </Box>
-                    )}
-                    <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1 }}>
-                      {list.map((f) => (
-                        <Box key={f._id} sx={{ width: { xs: 84, sm: 92 }, minWidth: 0 }}>
-                          <Box sx={{ position: "relative", pt: "100%", borderRadius: 2, overflow: "hidden", border: `1px solid ${LINE}`, bgcolor: C.surface }}>
-                            <Box component="img" src={thumbUrl(f.fileUrl)} decoding="async" alt={f.fileName} loading="lazy" onClick={() => open(f)} title={`${f.fileName}${f.uploadedBy ? ` · ${f.uploadedBy}` : ""}${f.uploadedAt ? ` · ${formatThai(moment(f.uploadedAt), "D MMM HH:mm")}` : ""}`}
-                              sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
-                            {canEdit && f.source !== "dispatch" && (
-                              <IconButton size="small" aria-label="ลบรูป" onClick={() => remove(f)}
-                                sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha(C.ink, 0.55), color: C.white, "&:hover": { bgcolor: C.red } }}>
-                                <Close sx={{ fontSize: 15 }} />
-                              </IconButton>
-                            )}
-                          </Box>
-                          {showOrigin && !sameOrigin && <Typography noWrap title={f.sourceLabel || originOf(f).t} sx={{ mt: 0.4, fontSize: FS.micro, fontWeight: FW.semi, color: originOf(f).c, lineHeight: 1.3 }}>{originOf(f).t}</Typography>}
-                          {whenOf(f) && <Typography noWrap sx={{ mt: showOrigin && !sameOrigin ? 0 : 0.4, fontSize: FS.micro, color: MUTED, lineHeight: 1.3 }}>{tileWhen(f)}</Typography>}
-                          {!sameBy && f.uploadedBy && <Typography noWrap title={`แนบโดย ${f.uploadedBy}`} sx={{ fontSize: FS.micro, fontWeight: FW.medium, color: C.sub, lineHeight: 1.3 }}>{shortName(f.uploadedBy)}</Typography>}
-                        </Box>
-                      ))}
+            <Box sx={{ mt: 1, display: "grid", gap: 2 }}>
+              {batches.map((g) => (
+                <Box key={g.key} sx={{ minWidth: 0 }}>
+                  {!pendingMode && (
+                    <Box sx={{ mb: 0.75 }}>
+                      <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: INK, lineHeight: 1.5 }}>{g.step || "แนบเพิ่ม"} <Box component="span" sx={{ fontWeight: FW.regular, color: MUTED }}>{g.list.length} รูป</Box></Typography>
+                      <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>{[g.date, g.time && `${g.time} น.`, g.by && `โดย ${g.by}`, g.status].filter(Boolean).join(" · ") || "ไม่ระบุวัน"}</Typography>
                     </Box>
+                  )}
+                  <Box sx={{ display: { xs: "grid", sm: "flex" }, gridTemplateColumns: { xs: "repeat(3, minmax(0, 1fr))", sm: "none" }, flexWrap: "wrap", gap: 1 }}>
+                    {g.list.map((f) => (
+                      <Box key={f._id} sx={{ width: { xs: "auto", sm: gallery ? 104 : 92 }, minWidth: 0 }}>
+                        <Box sx={{ position: "relative", pt: "100%", borderRadius: 2, overflow: "hidden", border: `1px solid ${LINE}`, bgcolor: C.surface }}>
+                          <Box component="img" src={thumbUrl(f.fileUrl)} decoding="async" alt={f.fileName} loading="lazy" onClick={() => open(f)} title={[f.fileName, fileMeta(f, event)].filter(Boolean).join("\n")}
+                            sx={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", cursor: "zoom-in" }} />
+                          {canEdit && f.source !== "dispatch" && (
+                            <IconButton size="small" aria-label="ลบรูป" onClick={() => remove(f)}
+                              sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha(C.ink, 0.55), color: C.white, "&:hover": { bgcolor: C.red } }}>
+                              <Close sx={{ fontSize: 15 }} />
+                            </IconButton>
+                          )}
+                        </Box>
+                        <Typography noWrap sx={{ mt: 0.4, fontSize: FS.xs, color: MUTED, lineHeight: 1.4 }}>{f._file ? "รออัปโหลด" : fileTime(f)}</Typography>
+                      </Box>
+                    ))}
                   </Box>
-                );
-              })}
-            </Box>
-          )}
-          {others.length > 0 && (
-            <Box sx={{ mt: 1.25, display: "grid", gap: 0.75, gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
-              {others.map((f) => (
-                <Stack key={f._id} direction="row" alignItems="center" spacing={1} sx={{ px: 1, py: 0.6, borderRadius: 1.5, border: `1px solid ${LINE}` }}>
-                  {/\.pdf$/i.test(f.fileName || "") ? <PictureAsPdfRounded sx={{ fontSize: 18, color: C.red }} /> : <InsertDriveFileRounded sx={{ fontSize: 18, color: MUTED }} />}
-                  <Box sx={{ flex: 1, minWidth: 0 }}>
-                    <Typography noWrap onClick={() => open(f)} sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: BLUE, cursor: "pointer" }}>{f.fileName}</Typography>
-                    <Typography noWrap sx={{ fontSize: FS.micro, color: MUTED }}>
-                      <Box component="span" sx={{ fontWeight: FW.bold, color: originOf(f).c }}>{originOf(f).t}</Box>
-                      {[whenOf(f), f.uploadedBy].filter(Boolean).map((x) => ` · ${x}`).join("")}
-                    </Typography>
-                  </Box>
-                  {canEdit && f.source !== "dispatch" && <IconButton size="small" aria-label="ลบไฟล์" onClick={() => remove(f)}><Close sx={{ fontSize: 16 }} /></IconButton>}
-                </Stack>
+                </Box>
               ))}
             </Box>
           )}
+          {others.length > 0 && (
+            <Box sx={{ mt: images.length ? 2 : 1 }}>
+              {images.length > 0 && <Typography sx={{ mb: 0.75, fontSize: FS.base, fontWeight: FW.semi, color: INK }}>เอกสาร <Box component="span" sx={{ fontWeight: FW.regular, color: MUTED }}>{others.length} ไฟล์</Box></Typography>}
+              <Box sx={{ display: "grid", gap: 0.75, gridTemplateColumns: "repeat(auto-fill, minmax(min(280px, 100%), 1fr))" }}>
+                {others.map((f) => (
+                  <Stack key={f._id} direction="row" alignItems="center" spacing={1} sx={{ px: 1, py: 0.6, borderRadius: 1.5, border: `1px solid ${LINE}` }}>
+                    {/\.pdf$/i.test(f.fileName || "") ? <PictureAsPdfRounded sx={{ fontSize: 18, color: C.red }} /> : <InsertDriveFileRounded sx={{ fontSize: 18, color: MUTED }} />}
+                    <Box sx={{ flex: 1, minWidth: 0 }}>
+                      <Typography noWrap onClick={() => open(f)} sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: BLUE, cursor: "pointer" }}>{f.fileName}</Typography>
+                      <Typography noWrap title={fileStatusText(f)} sx={{ fontSize: FS.xs, color: MUTED }}>{f._file ? "รออัปโหลดตอนลงงาน" : fileMeta(f, event)}</Typography>
+                    </Box>
+                    {canEdit && f.source !== "dispatch" && <IconButton size="small" aria-label="ลบไฟล์" onClick={() => remove(f)}><Close sx={{ fontSize: 16 }} /></IconButton>}
+                  </Stack>
+                ))}
+              </Box>
+            </Box>
+          )}
           {/* ไม่มีหัวกล่อง (ไม่มีปุ่ม "แนบ") → ปุ่มแนบเพิ่มใต้รายการ */}
-          {bare && canEdit && (
+          {bare && canEdit && !pickRef && (
             <Button size="small" fullWidth disabled={Boolean(uploading)} onClick={() => inputRef.current?.click()} startIcon={<AddAPhotoRounded sx={{ fontSize: 17 }} />}
               sx={{ mt: 1, textTransform: "none", fontWeight: FW.bold, color: BLUE, border: `1px dashed ${alpha(BLUE, 0.4)}`, borderRadius: 2, minHeight: 38, "&:hover": { bgcolor: C.blueSoft } }}>
               แนบเพิ่ม

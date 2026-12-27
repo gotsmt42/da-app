@@ -62,13 +62,13 @@ const InfoLine = ({ label, children, center = false }) => {
         direction="row" alignItems="center" spacing={0.6}
         sx={{ flexShrink: 0, whiteSpace: "nowrap", color: C.muted, width: 100, minHeight: 26 }}
       >
-        <Box component="span" sx={{ width: 18, display: "inline-flex", justifyContent: "center", flexShrink: 0 }}>
+        <Box component="span" className="tt-info-ico" sx={{ width: 18, display: "inline-flex", justifyContent: "center", flexShrink: 0 }}>
           {Icon && <Icon sx={{ fontSize: 16, color: C.faint }} />}
         </Box>
-        <Typography component="span" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.muted }}>{label}</Typography>
+        <Typography component="span" className="tt-info-label" sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.muted }}>{label}</Typography>
       </Stack>
       <Typography
-        component="div"
+        component="div" className="tt-info-val"
         sx={{ flex: 1, minWidth: 0, color: C.ink, fontSize: FS.base, fontWeight: FW.semi, lineHeight: 1.5, alignSelf: center ? "center" : "flex-start", pt: center ? 0 : "3px" }}
       >
         {children}

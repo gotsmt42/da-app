@@ -5,6 +5,7 @@
  * ⚠️ หน้าต่างสรุป (มี jsPDF + ฟอนต์ไทย ~0.5MB) โหลดเมื่อกดเปิดเท่านั้น — ไม่ถ่วงการเปิดหน้า/การ์ดงาน
  */
 import { C, FS, FW } from "@/shared/theme";
+import LineRow from "@/shared/ui/LineRow";
 import { Suspense, useState } from "react";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
 import { AutoAwesomeRounded as AutoAwesome, ChevronRightRounded as ChevronRight } from "@mui/icons-material";
@@ -20,7 +21,7 @@ const STATUS = {
 };
 
 /** @param slim  ปุ่มบรรทัดเดียว (หน้ารายละเอียดงาน) */
-export default function ServiceReportAiBar({ event, onChanged, sx, slim = false }) {
+export default function ServiceReportAiBar({ event, onChanged, sx, slim = false, inline = false, label = "" }) {
   const [open, setOpen] = useState(false);
   // สถานะล่าสุดจากหน้าต่างสรุป — หน้าจอของคนที่กดเองไม่ได้รับสัญญาณเรียลไทม์ของตัวเอง จึงจำไว้ที่นี่
   const [localStatus, setLocalStatus] = useState(null);
@@ -30,13 +31,10 @@ export default function ServiceReportAiBar({ event, onChanged, sx, slim = false 
   return (
     <>
       {slim ? (
-        <ButtonBase onClick={(e) => { e.stopPropagation(); setOpen(true); }}
-          sx={{ gap: 0.6, minHeight: 34, px: 1, ml: -1, borderRadius: 2, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi, color: ACCENT, "&:hover": { bgcolor: ACCENT_SOFT }, ...sx }}>
-          <AutoAwesome sx={{ fontSize: 17 }} />
-          {status ? "ดูสรุป Service Report" : "สรุป Service Report ด้วย AI"}
-          {status && <Box component="span" sx={{ fontWeight: FW.medium, color: st.tone }}>· {status === "confirmed" ? "ยืนยันแล้ว" : "ร่าง"}</Box>}
-          <ChevronRight sx={{ fontSize: 18 }} />
-        </ButtonBase>
+        <LineRow inline={inline} icon={<AutoAwesome />} onClick={(e) => { e.stopPropagation(); setOpen(true); }} sx={sx}>
+          {status ? (label ? "ดูสรุป AI" : "ดูสรุป Service Report") : label || "สรุป Service Report ด้วย AI"}
+          {status && <Box component="span" sx={{ color: C.muted }}> · {status === "confirmed" ? "ยืนยันแล้ว" : "ร่าง"}</Box>}
+        </LineRow>
       ) : (
       <ButtonBase onClick={(e) => { e.stopPropagation(); setOpen(true); }}
         sx={{ width: "100%", justifyContent: "flex-start", gap: 1, px: 1.25, py: 0.9, borderRadius: "12px", bgcolor: ACCENT_SOFT,

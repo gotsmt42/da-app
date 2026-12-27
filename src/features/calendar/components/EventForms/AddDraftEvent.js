@@ -723,7 +723,7 @@ export const getAddDraftEvent = async ({
         <div style="font-size:${FS.xs};color:${C.muted};margin-top:4px;">ผู้รับผิดชอบจะได้รับแจ้งเตือน และกดรับทราบ → ยืนยันนัดหมาย ในหน้า "งานของฉัน"</div>
       </div>` : ""}
       <div class="ade-field" style="margin-top:12px;">
-        <label><span style="color:${C.red}">*</span> รายละเอียดงานที่ทำ <span style="font-weight:${FW.medium};color:${C.faint}">อาการเสีย / ขอบเขตงาน · อย่างน้อย 10 ตัวอักษร</span></label>
+        <label><span style="color:${C.red}">*</span> รายละเอียดงาน <span style="font-weight:${FW.medium};color:${C.faint}">อาการเสีย / ขอบเขตงาน · อย่างน้อย 10 ตัวอักษร</span></label>
         <textarea id="adeDescription" rows="5" placeholder="เช่น ตู้ควบคุมแจ้งเตือน Fault โซน 3 · ลูกค้าขอเข้าก่อน 10 โมง">${attr(existingDraft?.description)}</textarea>
       </div>
       <div id="ade-jobInfoBlock">${jobInfoSectionHtml(existingDraft || {}, "ade")}</div>
@@ -1191,7 +1191,7 @@ export const getAddDraftEvent = async ({
             ].filter(Boolean);
             if (showFieldErrors(errors)) return;
           } else {
-            if (shortDesc) { Swal.showValidationMessage("กรุณากรอกรายละเอียดงานที่ทำ (อย่างน้อย 10 ตัวอักษร) — อาการเสีย / ขอบเขตงาน"); document.getElementById("adeDescription")?.focus(); return; }
+            if (shortDesc) { Swal.showValidationMessage("กรุณากรอกรายละเอียดงาน (อย่างน้อย 10 ตัวอักษร) — อาการเสีย / ขอบเขตงาน"); document.getElementById("adeDescription")?.focus(); return; }
             if (!site)   { Swal.showValidationMessage("กรุณาระบุชื่อโครงการ");  return; }
             if (!title)  { Swal.showValidationMessage("กรุณาระบุประเภทงาน");    return; }
             if (!system) { Swal.showValidationMessage("กรุณาระบุระบบงาน");      return; }

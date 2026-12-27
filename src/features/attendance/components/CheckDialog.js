@@ -6,6 +6,8 @@
  *
  * 🔒 ไม่มีช่องให้ใส่เวลาเลย — เวลาที่บันทึกคือเวลา server ตอนกด "ยืนยัน"
  *    นาฬิกาบนหน้าจอเทียบกับเวลา server (serverNow) ไม่ใช่นาฬิกาเครื่อง
+ * 🐛 (27 ธ.ค. 2569 ผู้ใช้: "ทำไมอัพรูปไปหลายๆ รูปแต่ในบันทึกขึ้นไม่ตรง") เดิมรูปที่อัปไม่ผ่านหายไปเงียบๆ แล้วยังกดยืนยันได้ ·
+ *    เลือกรูปเดิมซ้ำแล้วนับซ้ำ · ยกเลิกแล้วลบรูปที่แนบไว้ในงานก่อนหน้า → ตอนนี้รูปที่ไม่ผ่านค้างให้เห็น กดลองใหม่ได้ และต้องจัดการก่อนยืนยัน
  * 📷 รูปอัปโหลดเข้า "ไฟล์แนบ" ของงานทันทีที่เลือก (ชุดเดียวกับที่แอดมินเห็น) — กดยกเลิก = ลบรูปที่เพิ่งอัปทิ้ง
  * 📍 ไม่อนุญาตตำแหน่ง/หาไม่เจอ ยังเช็คอินได้ — บันทึกว่า "ไม่มีพิกัด" ให้แอดมินเห็น
  */
@@ -151,7 +153,7 @@ function GpsRequired({ kind, perm, secure, onRetry, onRequest, onSkip, skipped }
 }
 
 /** ตารางภาพย่อ/ไฟล์ที่อัปแล้ว + ช่องเพิ่ม (ถ้ามี onAdd) */
-function FileGrid({ items, uploading = 0, onRemove, onAdd, addLabel, highlight }) {
+function FileGrid({ items, failed = [], onRetry, onDrop, uploading = 0, onRemove, onAdd, addLabel, highlight }) {
   return (
     <Box sx={{ display: "grid", gap: 1, gridTemplateColumns: "repeat(auto-fill, minmax(88px, 1fr))" }}>
       {items.map((p) => (
@@ -167,6 +169,17 @@ function FileGrid({ items, uploading = 0, onRemove, onAdd, addLabel, highlight }
           )}
           <IconButton size="small" aria-label="ลบไฟล์" onClick={() => onRemove(p)}
             sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha(INK, 0.55), color: C.white, "&:hover": { bgcolor: C.red } }}>
+            <Close sx={{ fontSize: 15 }} />
+          </IconButton>
+        </Box>
+      ))}
+      {failed.map((x) => (
+        <Box key={x.id} sx={{ position: "relative", pt: "100%", borderRadius: 2, overflow: "hidden", border: `1.5px solid ${C.red}`, bgcolor: C.redSoft }}>
+          <ButtonBase onClick={() => onRetry(x)} aria-label={`ลองอัปโหลดใหม่ ${x.file.name}`} title={`${x.file.name}\n${x.message}`} sx={{ position: "absolute", inset: 0, flexDirection: "column", gap: 0.25, p: 0.5, fontFamily: "inherit", color: C.red }}>
+            <RefreshRounded sx={{ fontSize: 24 }} />
+            <Box component="span" sx={{ fontSize: FS.xs, fontWeight: FW.semi, lineHeight: 1.35 }}>ไม่สำเร็จ<br />ลองใหม่</Box>
+          </ButtonBase>
+          <IconButton size="small" aria-label={`ไม่ใช้รูปนี้ ${x.file.name}`} onClick={() => onDrop(x)} sx={{ position: "absolute", top: 3, right: 3, width: 24, height: 24, bgcolor: alpha(INK, 0.55), color: C.white, "&:hover": { bgcolor: C.red } }}>
             <Close sx={{ fontSize: 15 }} />
           </IconButton>
         </Box>
@@ -207,7 +220,10 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
   const [site, setSite] = useState(null);
   const [pos, setPos] = useState(null); // null = กำลังหา
   const [photos, setPhotos] = useState([]); // [{ fileId, fileUrl, fileName, fileType }]
+  const [failed, setFailed] = useState([]); // [{ id, file, message }] รูปที่อัปไม่ผ่าน — ค้างไว้ให้ลองใหม่หรือเอาออก
+  const [dupNote, setDupNote] = useState("");
   const [uploading, setUploading] = useState(0);
+  const session = useRef(0); // เปิดหน้าต่างรอบไหน — ปิดกลางคันแล้วรูปที่ยังอัปอยู่ต้องไม่ค้างในงาน
   const [notePreset, setNotePreset] = useState("");
   const [noteExtra, setNoteExtra] = useState("");
   const [noteOpen, setNoteOpen] = useState(false);
@@ -216,6 +232,7 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
   const [err, setErr] = useState("");
   const fileRef = useRef(null);
   const doneRef = useRef(false);
+  const photoIds = useRef(new Set());
 
   // ✅ (15 ต.ค. 2569) ติดตามตำแหน่งต่อเนื่องจนปิดหน้าต่าง — ใช้ค่าที่แม่นที่สุดล่าสุดตอนกดบันทึก (ดู watchBestPosition)
   const stopWatchRef = useRef(null);
@@ -254,7 +271,9 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
   useEffect(() => {
     if (!open || !event?._id) return undefined;
     doneRef.current = false;
-    setPhotos([]); setNotePreset(""); setNoteExtra(""); setNoteOpen(false); setErr(""); setSite(null);
+    photoIds.current = new Set();
+    session.current += 1;
+    setPhotos([]); setFailed([]); setDupNote(""); setUploading(0); setNotePreset(""); setNoteExtra(""); setNoteOpen(false); setErr(""); setSite(null);
     AttendanceService.ofEvent(event._id, { site: true })
       .then((r) => {
         if (r?.serverNow) setOffset(new Date(r.serverNow).getTime() - Date.now());
@@ -271,34 +290,54 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
   const dist = pos?.gps === "ok" && site ? distanceM(site, pos) : null;
 
   // ── รูปหน้างาน: อัปโหลดเข้า "ไฟล์แนบ" ของงานทันทีที่เลือก ──
-  const onPick = async (e) => {
-    const picked = [...(e.target.files || [])];
-    e.target.value = "";
-    if (!picked.length) return;
-    setErr("");
+  const upload = async (picked) => {
+    const run = session.current;
+    setErr(""); setDupNote("");
     setUploading((n) => n + picked.length);
+    let dups = 0;
     for (const [i, f] of picked.entries()) {
+      if (run !== session.current) return; // ปิดหน้าต่างไปแล้ว ไม่อัปต่อ
       try {
         // ⚠️ ตั้งชื่อใหม่ไม่ให้ซ้ำ — iPhone ส่งชื่อ image.jpg ทุกรูป (ที่เก็บไฟล์จะเขียนทับรูปเดิม)
         const ext = (f.name.split(".").pop() || "jpg").toLowerCase();
         const file = new File([f], `checkin_${Date.now()}_${i}.${ext}`, { type: f.type });
         const saved = await EventService.Upload(event._id, file, "sitePhoto");
-        setPhotos((prev) => [...prev, { fileId: String(saved.fileId), fileUrl: saved.fileUrl, fileName: saved.fileName, fileType: saved.fileType }]);
+        if (!saved?.fileId) throw new Error("อัปโหลดไม่สำเร็จ");
+        const fileId = String(saved.fileId);
+        if (run !== session.current) { if (!saved.duplicate) EventService.DeleteFile(event._id, "sitePhoto", fileId).catch(() => {}); return; }
+        // รูปเดียวกันเลือกซ้ำ เซิร์ฟเวอร์ตอบไฟล์เดิมกลับมา → นับครั้งเดียว · keep = แนบไว้ในงานก่อนแล้ว ห้ามลบตอนเอาออก/ยกเลิก
+        if (photoIds.current.has(fileId)) dups += 1;
+        else {
+          photoIds.current.add(fileId);
+          setPhotos((prev) => [...prev, { fileId, fileUrl: saved.fileUrl, fileName: saved.fileName, fileType: saved.fileType, keep: Boolean(saved.duplicate) }]);
+        }
       } catch (e2) {
-        setErr(e2?.response?.data?.message || "อัปโหลดไม่สำเร็จบางไฟล์ — ลองใหม่อีกครั้ง");
+        if (run !== session.current) return;
+        const message = e2?.response?.data?.message || (e2?.response || e2?.code ? "" : e2?.message) || "ส่งรูปไม่สำเร็จ เช็คอินเทอร์เน็ตแล้วลองใหม่";
+        setFailed((prev) => [...prev, { id: `${Date.now()}-${i}-${f.name}`, file: f, message }]);
       }
       setUploading((n) => n - 1);
     }
+    if (dups) setDupNote(`เลือกรูปซ้ำ ${dups} รูป — นับรูปละครั้งเดียว`);
   };
+  const onPick = (e) => {
+    const picked = [...(e.target.files || [])];
+    e.target.value = "";
+    if (picked.length) upload(picked);
+  };
+  const dropFailed = (x) => setFailed((prev) => prev.filter((y) => y.id !== x.id));
+  const retry = (list) => { const ids = new Set(list.map((x) => x.id)); setFailed((prev) => prev.filter((y) => !ids.has(y.id))); upload(list.map((x) => x.file)); };
   const removePhoto = (p) => {
     setPhotos((prev) => prev.filter((x) => x.fileId !== p.fileId));
-    EventService.DeleteFile(event._id, "sitePhoto", p.fileId).catch(() => {});
+    photoIds.current.delete(p.fileId);
+    if (!p.keep) EventService.DeleteFile(event._id, "sitePhoto", p.fileId).catch(() => {});
   };
 
   // ปิดโดยไม่ยืนยัน → ลบไฟล์ที่เพิ่งอัป (ไม่ให้ค้างในงานแบบไม่มีที่มา)
   const cancel = () => {
     if (saving) return;
-    if (!doneRef.current) photos.forEach((p) => EventService.DeleteFile(event._id, "sitePhoto", p.fileId).catch(() => {}));
+    session.current += 1;
+    if (!doneRef.current) photos.filter((p) => !p.keep).forEach((p) => EventService.DeleteFile(event._id, "sitePhoto", p.fileId).catch(() => {}));
     onClose();
   };
 
@@ -312,7 +351,7 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
   const gpsMissing = pos !== null && pos.gps !== "ok";
   // 🔒 ลิงก์จริง (https) ต้องมีพิกัดเสมอ · ข้ามได้เฉพาะลิงก์ทดสอบ http ที่ใช้ GPS ไม่ได้
   const gpsBlocked = gpsMissing && !(skipGps && !secure);
-  const canSubmit = !saving && !uploading && !gpsSettling && !gpsBlocked && !needPhoto;
+  const canSubmit = !saving && !uploading && !failed.length && !gpsSettling && !gpsBlocked && !needPhoto;
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -424,10 +463,21 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
         )}
 
         {/* รูปก่อนเริ่มงาน — บังคับอย่างน้อย 1 รูป */}
-        <Section n={2} title="รูปหน้างาน" required done={!needPhoto}
-          hint={needPhoto ? "ถ่ายรูปหน้างานอย่างน้อย 1 รูป จึงกดเข้างานได้" : `✓ ${photos.length} รูป · บันทึกเป็นหลักฐานของงานนี้`}>
-          <FileGrid items={photos} uploading={uploading} onRemove={removePhoto} onAdd={() => fileRef.current?.click()} addLabel="ถ่าย/เลือกรูป" highlight={needPhoto} />
+        <Section n={2} title="รูปหน้างาน" required done={!needPhoto && !failed.length && !uploading}
+          hint={uploading ? `กำลังอัปโหลด อีก ${uploading} รูป` : needPhoto && !failed.length ? "ถ่ายรูปหน้างานอย่างน้อย 1 รูป จึงกดเข้างานได้" : `จะบันทึก ${photos.length} รูป`}>
+          <FileGrid items={photos} failed={failed} onRetry={(x) => retry([x])} onDrop={dropFailed} uploading={uploading} onRemove={removePhoto} onAdd={() => fileRef.current?.click()} addLabel="ถ่าย/เลือกรูป" highlight={needPhoto} />
           <input ref={fileRef} type="file" hidden multiple accept="image/*,.heic,.heif" onChange={onPick} />
+          {failed.length > 0 && (
+            <Box role="alert" sx={{ mt: 1.25 }}>
+              <Stack direction="row" alignItems="center" justifyContent="space-between" gap={1}>
+                <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.red }}>อัปไม่สำเร็จ {failed.length} รูป</Typography>
+                {failed.length > 1 && <Button size="small" startIcon={<RefreshRounded />} onClick={() => retry(failed)} sx={{ textTransform: "none", fontWeight: FW.semi }}>ลองใหม่ทั้งหมด</Button>}
+              </Stack>
+              {[...new Set(failed.map((x) => x.message))].map((m) => <Typography key={m} sx={{ fontSize: FS.sm, color: MUTED }}>{m}</Typography>)}
+              <Typography sx={{ fontSize: FS.sm, color: MUTED }}>กดที่รูปเพื่อลองใหม่ หรือกด × ถ้าไม่ใช้รูปนั้น</Typography>
+            </Box>
+          )}
+          {dupNote && <Typography sx={{ mt: 1, fontSize: FS.sm, color: MUTED }}>{dupNote}</Typography>}
         </Section>
 
         <Box sx={{ ...CARD, mb: 1.5, overflow: "hidden" }}>
@@ -467,7 +517,7 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
       </DialogContent>
       {/* ✅ บอกชัดว่าเหลืออะไรก่อนกดยืนยันได้ */}
       <Stack direction="row" alignItems="center" justifyContent="center" gap={1.5} sx={{ px: 2, py: 0.9, bgcolor: canSubmit ? C.greenSoft : C.amberSoft, borderTop: `1px solid ${LINE}` }}>
-        {[["ตำแหน่ง", !gpsSettling && !gpsBlocked], ["รูปหน้างาน", !needPhoto]].map(([label, ok]) => (
+        {[["ตำแหน่ง", !gpsSettling && !gpsBlocked], ["รูปหน้างาน", !needPhoto && !failed.length && !uploading]].map(([label, ok]) => (
           <Stack key={label} direction="row" alignItems="center" gap={0.5}>
             {ok ? <CheckCircleRounded sx={{ fontSize: 17, color: GREEN }} /> : <Box sx={{ width: 15, height: 15, borderRadius: "50%", border: `2px solid ${AMBER}` }} />}
             <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: ok ? C.greenDark : C.amberDark }}>{label}</Typography>
@@ -483,7 +533,7 @@ export default function CheckDialog({ open, event, onClose, onDone, zIndex }) {
         <Button variant="contained" disableElevation onClick={submit} disabled={!canSubmit}
           startIcon={saving ? <CircularProgress size={16} color="inherit" /> : <LoginRounded />}
           sx={{ ...MBTN.primary, flex: { xs: 1, sm: "0 0 auto" }, px: 3.5 }}>
-          {saving ? "กำลังบันทึก…" : needPhoto ? "ถ่ายรูปก่อนกดเข้างาน" : gpsSettling ? "กำลังหาตำแหน่ง…" : gpsBlocked ? "เปิดตำแหน่งก่อน จึงบันทึกได้" : "ยืนยันเข้างาน"}
+          {saving ? "กำลังบันทึก…" : uploading ? "กำลังอัปโหลดรูป…" : failed.length ? `มีรูปไม่สำเร็จ ${failed.length} รูป` : needPhoto ? "ถ่ายรูปก่อนกดเข้างาน" : gpsSettling ? "กำลังหาตำแหน่ง…" : gpsBlocked ? "เปิดตำแหน่งก่อน จึงบันทึกได้" : "ยืนยันเข้างาน"}
         </Button>
       </DialogActions>
     </Dialog>

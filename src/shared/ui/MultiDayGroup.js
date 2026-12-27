@@ -42,7 +42,7 @@ const dayEnd = (s) => {
   return b.isBefore(a) ? a : b;
 };
 const plannedDaysOf = (s) => dayEnd(s).diff(dayStart(s), "days") + 1;
-const rangeLabel = (s) => {
+export const rangeLabel = (s) => {
   const a = dayStart(s); const b = dayEnd(s);
   if (a.isSame(b, "day")) return formatThai(a, "D MMM");
   return a.isSame(b, "month") ? `${a.format("D")}–${formatThai(b, "D MMM")}` : `${formatThai(a, "D MMM")} – ${formatThai(b, "D MMM")}`;

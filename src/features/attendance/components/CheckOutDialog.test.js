@@ -107,3 +107,26 @@ it("editing an existing check-out uses PUT with the stored values", async () => 
     summary: "ตรวจปั๊ม", result: "done", issues: "", solution: "", partsNeeded: "", photoIds: [],
   });
 });
+
+// 27 ธ.ค. 2569 — ช่างจบงานในหน้าจอเดียว
+it("finished work with complete documents checks out and asks to close in one press", async () => {
+  AttendanceService.checkOut.mockResolvedValue({});
+  const onDone = vi.fn();
+  render(<CheckOutDialog row={row} onDone={onDone} finish={{ docs: <p>รายการเอกสาร</p>, done: 4, total: 4 }} />);
+  expect(screen.queryByText("รายการเอกสาร")).toBeNull(); // ยังไม่เลือกว่างานจบ
+  fireEvent.click(screen.getByText("งานจบ"));
+  expect(screen.getByText("รายการเอกสาร")).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/วันนี้ทำอะไร/), { target: { value: "เสร็จ" } });
+  fireEvent.click(confirm("ออกงานและขอปิดงาน"));
+  await waitFor(() => expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ requestClose: true })));
+});
+
+it("missing documents still allow check-out but do not ask to close", async () => {
+  AttendanceService.checkOut.mockResolvedValue({});
+  const onDone = vi.fn();
+  render(<CheckOutDialog row={row} onDone={onDone} finish={{ docs: <p>รายการเอกสาร</p>, done: 3, total: 4 }} />);
+  fireEvent.click(screen.getByText("งานจบ"));
+  fireEvent.change(screen.getByLabelText(/วันนี้ทำอะไร/), { target: { value: "เสร็จ" } });
+  fireEvent.click(confirm());
+  await waitFor(() => expect(onDone).toHaveBeenCalledWith(expect.objectContaining({ requestClose: false })));
+});

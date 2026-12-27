@@ -10,14 +10,16 @@
  * variant
  *   "mine"   — ช่าง: ช่องเดียว "มูลค่างานของฉันครั้งนี้"
  *   "list"   — ผู้รับผิดชอบ/ผู้อนุมัติ: การ์ดรายชื่อทุกคนในทีม ลง/แก้แทนได้
+ *   "rows"   — แถวเรียบ ชื่อซ้าย ยอดขวา (หน้าต่างงานของช่าง)
  *   "inline" — รายชื่อแบบย่อ (ใส่ใน InfoLine ของการ์ดงาน)
  */
 import { C, FS, FW } from "@/shared/theme";
 import React, { useEffect, useMemo, useState } from "react";
-import { Box, Stack, Typography } from "@mui/material";
+import { Avatar, Box, Stack, Typography } from "@mui/material";
 import { GroupsRounded } from "@mui/icons-material";
 import WorkValueField from "./WorkValueField";
 import Swal from "./swal";
+import { personColor, personInitial } from "@/shared/utils/personAvatar";
 import EventService from "@/shared/services/EventService";
 import { workersOfRows, personValueOf, myWorkerName } from "@/shared/utils/workValue";
 
@@ -31,7 +33,7 @@ const LINE = C.line;
  * @param disabled   ล็อกทั้งหมด (เช่น งานปิดแล้วสำหรับคนที่ไม่ใช่ผู้อนุมัติ)
  * @param onPatched  (docs[]) → อัปเดตรายการในหน้าแม่ (ทุกวันของงาน)
  */
-export default function WorkerValuesPanel({ event, sessions, me, canManage = false, disabled = false, onPatched, variant = "list" }) {
+export default function WorkerValuesPanel({ event, sessions, me, canManage = false, disabled = false, onPatched, variant = "list", showAll = false }) {
   const baseRows = useMemo(() => (sessions?.length ? sessions : [event]), [sessions, event]);
   // ค่าที่เพิ่งบันทึก — แสดงทันทีแม้หน้าแม่ยังไม่ได้อัปเดต (ล้างเมื่อข้อมูลจากหน้าแม่เปลี่ยน)
   const [override, setOverride] = useState(null);
@@ -54,6 +56,18 @@ export default function WorkerValuesPanel({ event, sessions, me, canManage = fal
       throw err;
     }
   };
+
+  // "rows" = แถวเรียบในหน้าต่างงานของช่าง: ลงแทนได้ = ทุกคน · ไม่ได้ = เฉพาะของตัวเอง (27 ธ.ค. 2569)
+  if (variant === "rows") {
+    // showAll = หน้าติดตามงาน: เห็นของทุกคน แก้ได้เฉพาะที่มีสิทธิ์
+    return (canManage || showAll ? workers : workers.filter((n) => n === myName)).map((name) => {
+      const v = personValueOf(rows, name);
+      return (
+        <WorkValueField key={name} row={{ name: name === myName ? "ผลงานของฉัน" : `ผลงานของ ${name}`, lead: <Avatar sx={{ width: 32, height: 32, fontSize: FS.base, fontWeight: FW.semi, bgcolor: personColor(name) }}>{personInitial(name)}</Avatar> }} label={`ผลงานของ ${name}`} value={v ? v.amount : null} vatIncluded={v?.vatIncluded} event={event}
+          noSuggest disabled={disabled || !(canManage || name === myName)} onSave={(amount, meta) => save(name, amount, meta)} />
+      );
+    });
+  }
 
   if (variant === "mine") {
     if (!myName) return null;

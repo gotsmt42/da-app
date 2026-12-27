@@ -2929,13 +2929,13 @@ export const getEditEvent = async ({
     <section class="ee-card ee-key-card">
       <div class="ee-card-head">
         <span class="ee-card-ico" aria-hidden="true">📝</span>
-        <div class="ee-card-titles"><h4>รายละเอียดงานที่ทำ <span style="color:${C.red}">*</span></h4><p>ทำอะไร ที่ไหน อุปกรณ์/จุดไหน — ช่องเดียวใช้ทั้งตอนลงงานและหลังเข้างาน (อย่างน้อย 10 ตัวอักษร)</p></div>
+        <div class="ee-card-titles"><h4>รายละเอียดงาน <span style="color:${C.red}">*</span></h4><p>ทำอะไร ที่ไหน อุปกรณ์/จุดไหน — ช่องเดียวใช้ทั้งตอนลงงานและหลังเข้างาน (อย่างน้อย 10 ตัวอักษร)</p></div>
         ${!isAdminOrManagerUser && canEditDocFields ? `<span class="ee-card-badge">✏️ แก้ไขได้</span>` : ""}
       </div>
       <div class="ee-card-body">
         <input id="editdocNo" type="hidden" value="${attrHtml(evendocNo)}">
         <div class="ee-field">
-          <textarea id="editDescription" class="ee-desc-input" rows="5" aria-label="รายละเอียดงานที่ทำ" placeholder="เช่น ตรวจเช็คระบบ Fire Alarm ประจำไตรมาส ชั้น 1–5 · เปลี่ยน Smoke Detector 2 จุด" ${canEditDocFields ? "" : "disabled"}></textarea>
+          <textarea id="editDescription" class="ee-desc-input" rows="5" aria-label="รายละเอียดงาน" placeholder="เช่น ตรวจเช็คระบบ Fire Alarm ประจำไตรมาส ชั้น 1–5 · เปลี่ยน Smoke Detector 2 จุด" ${canEditDocFields ? "" : "disabled"}></textarea>
           <div class="ee-char-count" id="charCount">0 ตัวอักษร</div>
         </div>
         ${/* ✅ (20 พ.ย. 2569 ผู้ใช้: "สิ่งที่ต้องเตรียมเพิ่มรายละเอียดไป ทำไมไม่มีจุดที่แสดง")
@@ -4907,7 +4907,7 @@ export const getEditEvent = async ({
           {
             const descEl = document.getElementById("editDescription");
             if (descEl && !descEl.disabled && descEl.value.replace(/\s+/g, "").length < 10) {
-              Swal.showValidationMessage("กรุณากรอกรายละเอียดงานที่ทำ อย่างน้อย 10 ตัวอักษร");
+              Swal.showValidationMessage("กรุณากรอกรายละเอียดงาน อย่างน้อย 10 ตัวอักษร");
               descEl.focus();
               return;
             }

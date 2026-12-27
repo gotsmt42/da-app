@@ -85,6 +85,13 @@ const saveBlob = (blob, fileName) => {
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 };
 
+/** ดาวน์โหลด — ดึงเป็น blob เองเพื่อบังคับชื่อ/นามสกุลให้ถูก (ไฟล์อยู่คนละโดเมน ลิงก์เก่าบางอันไม่มีนามสกุล) · ดึงไม่ได้ = เปิดไฟล์ให้บันทึกเอง */
+export const downloadFile = async (url, fileName) => {
+  if (!url) return;
+  try { saveBlob((await fetchAsFile(url, fileName)).blob, fileName); }
+  catch (err) { console.error("Download error:", err); window.open(url, "_blank"); }
+};
+
 export const shareFile = async (url, fileName) => {
   if (!url) return;
   const title = fileName || "ไฟล์เอกสาร";

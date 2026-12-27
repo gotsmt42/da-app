@@ -20,18 +20,18 @@ const MUTED = C.muted;
 const ACCENT = C.blue;
 
 /** ไอคอนปฏิทินขนาดเท่ากันทุกใบ: แถบบน = เดือน · กลาง = วัน (ตัวใหญ่) · ล่าง = วัน/ระยะ */
-export const DateTile = ({ head, big, foot, color = C.sub, footColor = null, dashed = false, small = false }) => (
+export const DateTile = ({ head, big, foot, color = C.sub, footColor = null, dashed = false, small = false, light = false }) => (
   // 🔁 (4 ธ.ค. 2569 ผู้ใช้: "ให้มองดูคลีนแบบแอพมืออาชีพ") แผ่นวันที่พื้นเทาอ่อนมุมมน ไม่มีกรอบ/เส้นคั่น
   <Box sx={{ width: 54, py: 0.75, flexShrink: 0, borderRadius: "14px", textAlign: "center", bgcolor: dashed ? C.white : C.page, border: dashed ? `1px dashed ${C.lineStrong}` : 0 }}>
-    <Typography sx={{ fontSize: FS.micro, fontWeight: FW.medium, lineHeight: 1.3, color: MUTED, whiteSpace: "nowrap" }}>{head}</Typography>
-    <Typography sx={{ fontSize: small ? FS.lg : FS.xxl, fontWeight: FW.semi, lineHeight: 1.2, color: dashed ? color : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{big}</Typography>
-    <Typography sx={{ fontSize: FS.micro, fontWeight: footColor ? FW.semi : FW.medium, lineHeight: 1.3, color: footColor || (dashed ? color : MUTED), whiteSpace: "nowrap" }}>{foot}</Typography>
+    <Typography sx={{ fontSize: light ? FS.xs : FS.micro, fontWeight: light ? FW.regular : FW.medium, lineHeight: light ? 1.45 : 1.3, color: MUTED, whiteSpace: "nowrap" }}>{head}</Typography>
+    <Typography sx={{ fontSize: small ? FS.lg : light ? FS.xl : FS.xxl, fontWeight: light ? FW.medium : FW.semi, lineHeight: light ? 1.4 : 1.2, color: dashed ? color : INK, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>{big}</Typography>
+    <Typography sx={{ fontSize: light ? FS.xs : FS.micro, fontWeight: light ? FW.regular : footColor ? FW.semi : FW.medium, lineHeight: light ? 1.45 : 1.3, color: footColor || (dashed ? color : MUTED), whiteSpace: "nowrap" }}>{foot}</Typography>
   </Box>
 );
 
 /** ไอคอนปฏิทินจากวันเข้างาน (หลายวัน = วันแรก + "ถึง 22") — สีเดียวกันทุกใบ วันนี้บอกด้วยคำว่า "วันนี้" */
-export const EventDateTile = ({ event }) => {
-  if (!event?.start) return <DateTile dashed head="วันเข้างาน" big="—" foot="ยังไม่กำหนด" color={C.faint} />;
+export const EventDateTile = ({ event, light = false }) => {
+  if (!event?.start) return <DateTile dashed light={light} head="วันเข้างาน" big="—" foot="ยังไม่กำหนด" color={C.faint} />;
   const s = moment(event.start);
   let e = event.end ? moment(event.end) : s.clone();
   if (event.allDay && event.end && e.isAfter(s)) e = e.subtract(1, "day"); // กติกาเดียวกับทั้งแอป (allDay = end เป็นวันถัดไป)
@@ -40,7 +40,7 @@ export const EventDateTile = ({ event }) => {
   const isToday = !today.isBefore(s, "day") && !today.isAfter(e, "day");
   return (
     // 🔁 (20 ต.ค. 2569 ผู้ใช้: "ตรงวันที่ยังล้น") หลายวัน: ตัวใหญ่ = วันแรก · ล่าง = "ถึง 16" (ไม่ยัด 15–16 ในกล่องแคบ)
-    <DateTile head={formatThai(s, "MMM YY")} big={s.format("D")}
+    <DateTile light={light} head={formatThai(s, "MMM YY")} big={s.format("D")}
       foot={isToday ? "วันนี้" : multi ? `ถึง ${e.isSame(s, "month") ? e.format("D") : formatThai(e, "D MMM")}` : formatThai(s, "ddd")} footColor={isToday ? ACCENT : null} />
   );
 };
@@ -89,7 +89,7 @@ export function StepChips({ step }) {
         ))}
       </Box>
       <Typography noWrap sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.medium, color: closed ? C.greenDark : doneAll ? C.amberDark : C.text }}>
-        {closed ? "ปิดงานแล้ว" : doneAll ? "รออนุมัติปิดงาน" : `${STEP_LABELS[step] || ""} · ${step + 1}/${total}`}
+        {closed ? "ปิดงานแล้ว" : doneAll ? "รออนุมัติปิดงาน" : `ขั้นที่ ${step + 1} ${STEP_LABELS[step] || ""}`}
       </Typography>
     </Stack>
   );

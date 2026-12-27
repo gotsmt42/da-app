@@ -1,7 +1,7 @@
 /**
  * JobDocsCell — ช่อง "เอกสารที่แนบ" ในตาราง (การดำเนินงาน · งานของฉัน)
  * ✅ (19 ต.ค. 2569 ผู้ใช้: "ทำให้ตรงข้อมูลจริง · ใบเสนอราคาต้องติดตาม ให้มีปุ่มเปิดฟอร์มติดตามตรงนี้ ดำเนินการได้เลย")
- *    🐛 เดิมนับแค่จำนวนไฟล์ (เช่น "รายงาน 9") ขณะที่การ์ดงานบอก "Service Report ยังไม่แนบ" (ต้องติ๊กยืนยันด้วย)
+ *    🐛 เดิมนับแค่จำนวนไฟล์ (เช่น "รายงาน 9") ขณะที่การ์ดงานบอก "Service Report ยังไม่แนบ" (คนละตรรกะกัน)
  *       → ใช้ตรรกะเดียวกับการ์ด (isDocComplete / isDocRequired) แสดงครบ 4 ชนิด + "x/4 รายการ"
  *    • ใบเสนอราคาที่อยู่ในระบบติดตาม: สถานะ + ปุ่ม "ติดตาม" เปิดกล่องใบเสนอราคา (ตัวเดียวกับหน้าติดตาม) ทับหน้าเลย
  */
@@ -23,7 +23,8 @@ const QuotationDialogHost = lazyWithRetry(() => import("@/features/finance/pages
 const BTN_LABEL = { waiting_file: "แนบ", not_sent: "เปิด", sent: "ติดตาม", follow_up: "ติดตาม", revising: "แนบ", approved: "เปิด", rejected: "เปิด" };
 const QUOTE = Object.fromEntries(Object.entries(QUOTE_STATUS).map(([k, v]) => [k, [v.short, v.color, BTN_LABEL[k]]]));
 
-export default function JobDocsCell({ event }) {
+/** @param todo  ขั้นที่ช่างยังไม่ได้ทำ (jobTodo) — แสดงก่อนเอกสารที่ขาด (ตารางติดตามงาน) */
+export default function JobDocsCell({ event, todo = [] }) {
   const { userData } = useAuth() || {};
   const [quoteOpen, setQuoteOpen] = useState(false);
   if (!event) return null;
@@ -58,59 +59,53 @@ export default function JobDocsCell({ event }) {
     );
   }
   /**
-   * 🔁 (23 ธ.ค. 2569 ผู้ใช้: "สีมันดูรก ดูงง สับสน" → "ให้เป็นช่องแบบเดิม แค่ปรับไม่ให้มันดูรก และให้ดูง่าย แยกสีให้ดูง่าย")
-   *    ช่องแบบเดิม (x/4 + แถบ 4 ช่อง + รายการ) แต่ 1 สี = 1 ความหมาย: เขียว = มีแล้ว · ส้ม = ต้องแนบ ยังขาด · เทา = ยังไม่แนบ (ไม่บังคับ)
-   *    • แถบเรียงตามสี (เขียว → ส้ม → เทา) อ่านเป็นแถบความคืบหน้า — เดิมสลับสีตามชนิดเอกสาร · เอกสารที่ระบุว่า "ไม่มี" นับเป็นเขียว (เดิมเทา ทั้งที่ขึ้น 4/4)
-   *    • สีอยู่ที่ไอคอน ชื่อเอกสารเป็นเทาเข้มเหมือนกันทุกบรรทัด (เดิมส้มทั้งบรรทัด + ดอกจัน)
+   * 🔁 (27 ธ.ค. 2569 ผู้ใช้: "ลองปรับแก้ให้มันดูง่าย และดูไม่รก") เหลือเฉพาะสิ่งที่ยังไม่ได้ทำ บรรทัดละเรื่อง
+   *    เดิมบอกเรื่องเอกสาร 3 แบบในช่องเดียว (x/4 · แถบสี · รายชื่อ) แถวจึงสูงไม่เท่ากัน · รายชื่อครบ 4 ชนิดชี้ค้างดูได้ หรือเปิดงาน
    */
   const rows = JOB_DOC_TYPES.map((t) => {
     const n = (event[t.field] || []).length;
     const ok = isDocComplete(event, t.key);
-    const required = isDocRequired(event, t.key);
-    return { t, n, ok, required, notNeeded: ok && !n && event[`${t.key}Applicable`] === false, rank: ok ? 0 : required ? 1 : 2 };
+    return { t, n, ok, required: isDocRequired(event, t.key), notNeeded: ok && !n && event[`${t.key}Applicable`] === false };
   });
   const done = rows.filter((r) => r.ok).length;
   const all = done === rows.length;
   const qKey = resolveQuotationGroup(event);
-  const q = QUOTE[qKey];
+  const q = ["not_sent", "sent", "follow_up", "revising"].includes(qKey) ? QUOTE[qKey] : null; // เฉพาะที่ยังต้องทำต่อ
+  const quoteText = qKey === "not_sent" ? "ยังไม่ส่งลูกค้า" : q?.[0];
   const canQuote = can(userData, "viewFinance");
-  const stateText = (r) => (r.notNeeded ? "ไม่มี" : r.ok ? `แนบแล้ว${r.n ? ` ${r.n} ไฟล์` : ""}` : r.required ? "ต้องแนบ ยังขาด" : "ยังไม่แนบ (ไม่บังคับ)");
-  const detail = rows.map((r) => `${r.t.label}: ${stateText(r)}`).join("\n"); // ชี้ค้าง = ครบทั้ง 4 ชนิด
-  // บรรทัดรายการ: เฉพาะที่ยังขาด + ใบเสนอราคาที่ต้องติดตาม
-  const shown = rows.filter((r) => r.rank === 1 || (r.t.key === "quotation" && q));
+  const stateText = (r) => (r.notNeeded ? "ไม่มี" : r.ok ? `แนบแล้ว${r.n ? ` ${r.n} ไฟล์` : ""}` : "ยังไม่แนบ");
+  const detail = `เอกสาร ${done}/${rows.length}\n${rows.map((r) => `${r.t.label}: ${stateText(r)}`).join("\n")}`;
+  const steps = todo.filter((x) => !x.count); // นอกจากเอกสาร (รับทราบ · เข้างาน · ขอปิดงาน)
+  const missing = event.department === "sales" ? rows.filter((r) => !r.ok && r.required) : todo.some((x) => x.count) ? rows.filter((r) => !r.ok) : [];
+  const Line = ({ children, title }) => (
+    <Stack direction="row" gap={0.75} alignItems="center" title={title} sx={{ minWidth: 0, width: "fit-content", maxWidth: "100%" }}>
+      <Box component="span" sx={{ width: 10, height: 10, flexShrink: 0, borderRadius: "50%", border: `1.5px solid ${C.amber}` }} />
+      <Typography noWrap component="div" sx={{ minWidth: 0, fontSize: FS.sm, color: C.text, lineHeight: 1.65 }}>{children}</Typography>
+    </Stack>
+  );
+  if (!steps.length && !missing.length && !q) {
+    return all
+      ? <Stack direction="row" gap={0.5} alignItems="center" title={detail}><CheckCircleRounded sx={{ fontSize: 16, color: C.green }} /><Typography sx={{ fontSize: FS.sm, color: C.greenDark }}>ครบแล้ว</Typography></Stack>
+      : <Typography title={detail} sx={{ fontSize: FS.sm, color: C.muted }}>เอกสาร {done}/{rows.length}</Typography>;
+  }
   return (
-    <Box onClick={(e) => e.stopPropagation()} sx={{ cursor: "default", minWidth: 0 }}>
-      <Stack direction="row" alignItems="center" gap={1} title={detail} sx={{ width: "fit-content", mb: shown.length ? 0.5 : 0 }}>
-        <Typography sx={{ fontSize: FS.base, fontWeight: FW.semi, color: all ? C.greenDark : C.ink, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" }}>
-          {done}/{rows.length}
-        </Typography>
-        <Stack direction="row" gap="3px" aria-hidden>
-          {[...rows].sort((a, b) => a.rank - b.rank).map((r) => (
-            <Box key={r.t.key} sx={{ width: 18, height: 6, borderRadius: 99, bgcolor: [C.green, C.amber, C.line][r.rank] }} />
-          ))}
-        </Stack>
-        {all && <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.greenDark }}>ครบแล้ว</Typography>}
-      </Stack>
-      <Stack gap={0.25}>
-        {shown.map((r) => {
-          const Icon = r.ok ? CheckCircleRounded : RadioButtonUncheckedRounded;
-          return (
-            <Stack key={r.t.key} direction="row" gap={0.6} alignItems="center" title={stateText(r)} sx={{ minWidth: 0 }}>
-              <Icon sx={{ fontSize: 15, color: [C.green, C.amber, C.faint][r.rank], flexShrink: 0 }} />
-              <Typography noWrap sx={{ fontSize: FS.sm, color: C.sub }}>{r.t.label}</Typography>
-              {r.t.key === "quotation" && q && (canQuote ? (
-                <Box component="button" type="button" onClick={() => setQuoteOpen(true)} title={`${q[2]}ใบเสนอราคา`}
-                  sx={{ p: 0, border: 0, bgcolor: "transparent", color: q[1], font: "inherit", fontSize: FS.sm, fontWeight: FW.semi, cursor: "pointer", whiteSpace: "nowrap", flexShrink: 0, "&:hover": { textDecoration: "underline" } }}>
-                  {q[0]} ›
-                </Box>
-              ) : <Typography noWrap sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: q[1] }}>{q[0]}</Typography>)}
-            </Stack>
-          );
-        })}
-      </Stack>
+    <Box sx={{ minWidth: 0 }}>
+      {steps.map((x) => <Line key={x.key}>{x.text}</Line>)}
+      {missing.length > 0 && <Line title={detail}>{missing.length === 1 ? `แนบ${/^[A-Za-z]/.test(missing[0].t.label) ? " " : ""}${missing[0].t.label}` : `แนบเอกสาร ${missing.length} อย่าง`}</Line>}
+      {q && (
+        <Line title={detail}>
+          ใบเสนอราคา{" "}
+          {canQuote ? (
+            <Box component="button" type="button" onClick={(e) => { e.stopPropagation(); setQuoteOpen(true); }} title={`${q[2]}ใบเสนอราคา`}
+              sx={{ p: 0, border: 0, bgcolor: "transparent", color: C.blue, font: "inherit", fontWeight: FW.medium, cursor: "pointer", "&:hover": { textDecoration: "underline" } }}>
+              {quoteText} ›
+            </Box>
+          ) : quoteText}
+        </Line>
+      )}
       {quoteOpen && (
         <Suspense fallback={null}>
-          <QuotationDialogHost eventId={event._id} onClose={() => setQuoteOpen(false)} />
+          <Box onClick={(e) => e.stopPropagation()}><QuotationDialogHost eventId={event._id} onClose={() => setQuoteOpen(false)} /></Box>
         </Suspense>
       )}
     </Box>

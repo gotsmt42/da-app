@@ -13,7 +13,7 @@ import { C, FS, FW } from "@/shared/theme";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Box, ButtonBase, Stack, Typography } from "@mui/material";
-import { ChevronRightRounded as ChevronRight, NotificationsActiveRounded, CheckCircleRounded } from "@mui/icons-material";
+import { ChevronRightRounded as ChevronRight, DescriptionRounded, NotificationsActiveRounded, CheckCircleRounded } from "@mui/icons-material";
 import { alpha } from "@mui/material/styles";
 import { contractStatusInfo, renewalMap } from "@/shared/utils/contractOverdue";
 import { buildContractPlan, suggestFirstMonth, monthKeyOf, monthDiff, sentPlanOf, adherenceOf, thaiMonthLabel, isMonthKey } from "@/shared/utils/contractPlan";
@@ -217,7 +217,7 @@ export default function ContractSummaryWidget({ contracts = [], overdue = [], lo
       }),
     }));
     return (
-      <PhoneSection title="งานสัญญา" tabs={phoneTabs} loading={loading} to="/contracts" empty="ไม่มีสัญญาที่ต้องจัดการตอนนี้"
+      <PhoneSection title="งานสัญญา" icon={DescriptionRounded} tone={C.blue} tabs={phoneTabs} loading={loading} to="/contracts" empty="ไม่มีสัญญาที่ต้องจัดการตอนนี้"
         hint={loading ? undefined : data.thisMonth ? `ต้องเข้าเดือนนี้ ${data.thisMonth} งาน · ${notBooked ? `ยังไม่ลงตาราง ${notBooked}` : "ลงตารางครบแล้ว"}` : "เดือนนี้ไม่มีรอบเข้างาน"}
         footer={data.planProblems > 0 && (
           <Box component={Link} to="/contracts?plan=year" sx={{ display: "flex", alignItems: "center", px: 1.75, pb: 1.5, pt: 0.25, textDecoration: "none", fontSize: FS.sm, color: INK_2 }}>

@@ -15,6 +15,7 @@
 import { useState } from "react";
 import { Box } from "@mui/material";
 import moment from "moment";
+import FlagRounded from "@mui/icons-material/FlagRounded";
 import { C } from "@/shared/theme";
 import { formatThai } from "@/shared/utils/thaiDate";
 import UserAvatar from "@/shared/ui/UserAvatar";
@@ -27,14 +28,14 @@ const ROWS = 3;        // แถวต่อเรื่อง — ที่เ�
  * ส่วนข้อมูล 1 ส่วนบนมือถือ
  * @param tabs [{ key, label, count, danger, to, render }] — to = ปลายทางของ "ทั้งหมด" ตามช่องที่เลือก
  */
-export function PhoneSection({ title, hint, tabs, loading, empty, to, footer }) {
+export function PhoneSection({ title, icon, tone, hint, tabs, loading, empty, to, footer }) {
   const [pick, setPick] = useState(null);
   const cur = tabs.find((t) => t.key === pick) || tabs.find((t) => t.count > 0) || tabs[0];
   return (
-    <Widget title={title} hint={hint} to={cur?.to || to} toLabel="ทั้งหมด" footer={footer}>
+    <Widget title={title} icon={icon} tone={tone} hint={hint} to={cur?.to || to} toLabel="ทั้งหมด" footer={footer}>
       {loading ? <Loading rows={3} /> : !cur ? <Empty text={empty} /> : (
         <>
-          {tabs.length > 1 && <SegTabs tabs={tabs} value={cur.key} onChange={setPick} label={title} sx={{ px: 1.75, pt: 0.75, pb: 0.75 }} />}
+          {tabs.length > 1 && <SegTabs tabs={tabs} value={cur.key} onChange={setPick} label={title} sx={{ px: 1.75, pt: 0.5, pb: 0.5 }} />}
           <Box sx={{ pb: 0.75 }}>{cur.count > 0 ? cur.render() : <Empty text={cur.empty || empty} />}</Box>
         </>
       )}
@@ -57,7 +58,7 @@ export function PhoneFollowUps({ loading, lateCount, people, quotes, drafts }) {
     {
       key: "overdue", label: "งานค้าง", danger: true, count: lateCount, to: backlogUrl(),
       render: () => people.slice(0, ROWS).map((p) => (
-        <Row key={p.id} chevron={false} to={backlogUrl(p.id)} leading={<UserAvatar name={p.name} src={p.avatar} size={34} />}
+        <Row key={p.id} chevron={false} to={backlogUrl(p.id)} leading={<UserAvatar name={p.name} src={p.avatar} size={28} />}
           title={p.name} sub={`ค้างนานสุด ${p.days} วัน`} trailing={<Pill color={p.days >= 14 ? C.red : C.amberDark}>{p.count} งาน</Pill>} />
       )),
     },
@@ -78,5 +79,5 @@ export function PhoneFollowUps({ loading, lateCount, people, quotes, drafts }) {
     },
   ].filter((t) => t.count > 0);
   if (!loading && !tabs.length) return null;
-  return <PhoneSection title="ต้องติดตาม" tabs={tabs} loading={loading} />;
+  return <PhoneSection title="ต้องติดตาม" icon={FlagRounded} tone={C.red} tabs={tabs} loading={loading} />;
 }

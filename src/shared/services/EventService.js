@@ -383,6 +383,11 @@ const EventService = {
     return (await API.put(`/events/${id}/sales-doc/${fileId}`, body)).data;
   },
 
+  /** ✅ (27 ธ.ค. 2569) แก้ชื่อ { fileName } หรือย้ายไปเอกสารอื่น { toType } → { _id, ช่องเอกสารล่าสุด } */
+  async EditJobFile(id, type, fileId, body) {
+    return (await API.put(`/events/${id}/job-file/${fileId}`, { type, ...body })).data;
+  },
+
   async DeleteFile(id, type, fileId) {
     try {
       const response = await API.put(`/events/delete-file/${id}`, { type, fileId });
@@ -581,6 +586,12 @@ const EventService = {
 
   // ✅ แก้ไขบริษัท/โครงการ/ระบบ/ประเภทงาน พร้อมกันทุก document ของ "แถว" เดียวกัน (ทั้งสัญญาจริงและ
   // งานทั่วไป/โปรเจค/ยังไม่จัดกลุ่ม) — ใช้กับการแก้ไข inline ในตาราง "ภาพรวมงาน"
+  /** เคลียร์งานค้างทีละหลายงาน — action: close · postpone (date) · cancel (note) → { done, skipped } */
+  async ResolveBacklog(body) {
+    const response = await API.put("/events/backlog/resolve", body);
+    return response.data;
+  },
+
   async UpdateBasicInfo(eventIds, payload) {
     try {
       const response = await API.put(`/events/basic-info`, { eventIds, ...payload });

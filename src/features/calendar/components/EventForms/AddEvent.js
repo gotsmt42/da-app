@@ -1166,7 +1166,7 @@ export const getAddEvent = async ({
     <section class="ae-card">
       <div class="ae-card-head">
         <span class="ae-card-ico" aria-hidden="true">📄</span>
-        <div class="ae-card-titles"><h4>รายละเอียดงานที่ทำ <span class="req">*</span></h4><p>จะไปทำอะไร ที่ไหน อุปกรณ์/จุดที่ต้องดู — แอดมินและช่างใช้ตรวจสอบงานนี้</p></div>
+        <div class="ae-card-titles"><h4>รายละเอียดงาน <span class="req">*</span></h4><p>จะไปทำอะไร ที่ไหน อุปกรณ์/จุดที่ต้องดู — แอดมินและช่างใช้ตรวจสอบงานนี้</p></div>
       </div>
       <div class="ae-card-body">
     ${/* 🧹 (12 พ.ย. 2569 ผู้ใช้: "เลขที่อ้างอิงตัดออกไป") — ตัดช่อง Doc No. · ป้ายชื่อซ้ำกับหัวการ์ด เหลือคำแนะนำสั้นๆ */""}
@@ -1890,7 +1890,7 @@ export const getAddEvent = async ({
         // ตรวจตามลำดับช่องในฟอร์ม (บน → ล่าง) — รายละเอียดงานอยู่ล่างสุด จึงตรวจหลังช่องอื่น
         const descMissing = () => {
           if (getVal("description").replace(/\s+/g, "").length >= 10) return false;
-          showErr("กรุณากรอกรายละเอียดงานที่ทำ อย่างน้อย 10 ตัวอักษร (ทำอะไร จุดไหน อุปกรณ์อะไร)", "description");
+          showErr("กรุณากรอกรายละเอียดงาน อย่างน้อย 10 ตัวอักษร (ทำอะไร จุดไหน อุปกรณ์อะไร)", "description");
           return true;
         };
 

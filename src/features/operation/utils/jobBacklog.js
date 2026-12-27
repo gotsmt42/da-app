@@ -83,6 +83,7 @@ export function buildBacklog(events, visits, user, now = new Date()) {
       sessionDays: sessions.filter(e => e.start).map(e => ({ id: String(e._id), ...jobSpanOf(e), startTime: e.startTime, endTime: e.endTime }))
         .sort((a, b) => a.first - b.first),
       severe: !close && isSevereDays(days),
+      hasReport: sessions.some(e => (e.reportFiles || []).length > 0),
     });
   }
   return jobs.sort((a, b) => b.days - a.days || a.key.localeCompare(b.key));

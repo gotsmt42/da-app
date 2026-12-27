@@ -3,7 +3,8 @@
  *
  * ✅ (19 ต.ค. 2569 ผู้ใช้: "การเปิดไฟล์ยังเป็นรูปแบบเก่า มันช้า") รูปย่อเบลอขึ้นทันที → รูปคมซ้อนเมื่อโหลดเสร็จ
  * 🔁 (19 ต.ค. 2569 ผู้ใช้: "แก้ไขการซูมเอกสาร มันซูมยาก และเอกสารเล็กไป ทำให้ดี")
- *    • เปิดมา "พอดีความกว้าง" เมื่อรูปเป็นแนวตั้งยาว (เอกสาร/ภาพหน้าจอมือถือ) — ไม่ย่อจนตัวหนังสืออ่านไม่ออก
+ *    • เปิดมา "พอดีจอ" 100% เสมอ เห็นเต็มรูป — อยากอ่านเอกสารใกล้ๆ กดพอดีความกว้างหรือซูมเอง
+ *      🔁 (27 ธ.ค. 2569 ผู้ใช้: "ทำไมต้องซูม 250 ตลอด แก้ให้เปิดให้ 100% พอ") เดิมรูปแนวตั้งถูกนับเป็นเอกสาร เปิดมาขยายเต็มความกว้าง
  *    • แถบควบคุมล่าง: − / % / + · พอดีความกว้าง · พอดีจอ
  *    • ล้อเมาส์ = ซูมตรงตำแหน่งเมาส์ · ลาก = เลื่อน · ดับเบิลคลิก/แตะสองครั้ง = ซูม 2 เท่าตรงจุดนั้น / กลับพอดี
  *    • มือถือ: ถ่างสองนิ้วซูม · นิ้วเดียวเลื่อน
@@ -62,23 +63,20 @@ export default function ImagePreview({ url, name, reserve = 0, onSwipe }) {
     return { s, x: (box.w - w) / 2, y: h > box.h ? 12 : (box.h - h) / 2 };
   }, [nat, box]);
 
-  const fitScreen = useCallback(() => setView(placeAt(scales().contain)), [placeAt, scales]);
-  const fitWidth = useCallback(() => setView(placeAt(scales().width)), [placeAt, scales]);
+  const touched = useRef(false); // ผู้ใช้ซูม/เลื่อนเองแล้ว
+  const fitScreen = useCallback(() => { touched.current = false; setView(placeAt(scales().contain)); }, [placeAt, scales]);
+  const fitWidth = useCallback(() => { touched.current = true; setView(placeAt(scales().width)); }, [placeAt, scales]);
 
-  // มุมมองเริ่มต้น: รูปแนวตั้งยาว (เอกสาร) = พอดีความกว้าง แต่ไม่เกิน 2.5 เท่าของพอดีจอ · อื่นๆ = พอดีจอ
-  const initialized = useRef(false);
+  // พอดีจอเสมอจนกว่าจะซูมหรือเลื่อนเอง — กล่องเปลี่ยนขนาด (เปิดหน้าต่าง/หมุนจอ) ก็จัดให้พอดีใหม่
   useEffect(() => {
-    if (!nat || !box.w || initialized.current) return;
-    initialized.current = true;
-    const { contain, width } = scales();
-    const tall = nat.h / nat.w > 1.25;
-    setView(placeAt(tall ? Math.min(width, contain * 2.5, 2) : contain));
-  }, [nat, box, scales, placeAt]);
+    if (nat && box.w && !touched.current) fitScreen();
+  }, [nat, box, fitScreen]);
 
   useEffect(() => { if (view.s > 1.5 * (fitW / (nat?.w || fitW))) setHiRes(true); }, [view.s, fitW, nat]);
 
   /** ซูมรอบจุด (cx, cy) ในพื้นที่แสดง */
   const zoomAt = useCallback((factor, cx, cy) => {
+    touched.current = true;
     setView((v) => {
       const { contain } = scales();
       const s = clamp(v.s * factor, contain * MIN, Math.max(MAX, contain * 4));
@@ -131,6 +129,7 @@ export default function ImagePreview({ url, name, reserve = 0, onSwipe }) {
       pinch.current.d = d;
       return;
     }
+    if (cur.x !== prev.x || cur.y !== prev.y) touched.current = true;
     setView((v) => ({ ...v, x: v.x + (cur.x - prev.x), y: v.y + (cur.y - prev.y) }));
   };
   const onPointerUp = (e) => {

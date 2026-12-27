@@ -12,7 +12,8 @@
 import { C, FS, FW } from "@/shared/theme";
 import React, { forwardRef } from "react";
 import { Box, Button, ButtonBase, Drawer, InputAdornment, Popover, Stack, TextField, Typography, useMediaQuery } from "@mui/material";
-import { EditRounded, PaymentsRounded } from "@mui/icons-material";
+import { AddRounded, ChevronRightRounded, EditRounded, PaymentsRounded } from "@mui/icons-material";
+import { IconTile } from "./IconRow";
 
 /** ยอด + ดินสอ เป็นปุ่มเดียว · disabled = แสดงยอดอย่างเดียว */
 export const ValueTrigger = forwardRef(function ValueTrigger({ children, emptyText = "ยังไม่ใส่", disabled = false, active = false, onClick, label, quiet = false }, ref) {
@@ -30,6 +31,42 @@ export const ValueTrigger = forwardRef(function ValueTrigger({ children, emptyTe
       {text}
       <EditRounded className="vt-pen" sx={{ fontSize: 16, color: active ? C.blue : C.muted }} />
     </ButtonBase>
+  );
+});
+
+/**
+ * แถวยอดในหน้าต่างงาน: ชื่อ | ยอด | "ใส่ยอด/แก้ไข" เป็นคำ ไม่ใช่ดินสอ (27 ธ.ค. 2569)
+ * มือถือ: โครงเดียวกับแถวเอกสาร (ไอคอนเงิน/รูปคนขนาด 32 · ชื่อ + ก่อน/รวม VAT ใต้ชื่อ · ยอดตัวใหญ่สีเขียวชิดขวา) แตะได้ทั้งแถว
+ *   ลองเป็นแถวตัวหนังสือล้วน 40px แล้ว → ผู้ใช้: "อยากได้แบบก่อนจะแก้ หมายถึงฟอร์ม และสีสัน"
+ * @param lead ไอคอน/รูปคนหน้าแถวบนมือถือ (ไม่ส่ง = ไอคอนเงิน)
+ */
+export const ValueLine = forwardRef(function ValueLine({ name, sub, text, unit, emptyText = "ยังไม่ใส่", onEdit, label = name, lead }, ref) {
+  const phone = useMediaQuery("(max-width:599.95px)");
+  const press = (e) => { e.stopPropagation(); onEdit(e); };
+  const say = `${text ? "แก้" : "ใส่"}${label}`;
+  if (phone) {
+    return (
+      <Box ref={ref} {...(onEdit ? { component: ButtonBase, onClick: press, "aria-label": say } : {})}
+        sx={{ width: "100%", minHeight: 54, display: "flex", alignItems: "center", justifyContent: "flex-start", gap: 1.25, textAlign: "left", fontFamily: "inherit" }}>
+        {lead || <IconTile color={C.cyan} size={32}><PaymentsRounded /></IconTile>}
+        <Box component="span" sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="span" noWrap sx={{ display: "block", fontSize: FS.base, fontWeight: FW.medium, color: C.ink, lineHeight: 1.5 }}>{name}{sub && <Box component="span" sx={{ ml: 0.75, fontSize: FS.sm, fontWeight: FW.regular, color: C.muted }}>{sub}</Box>}</Typography>
+          <Typography component="span" noWrap sx={{ display: "block", fontSize: FS.xs, color: C.muted, lineHeight: 1.5 }}>{text ? unit : emptyText}</Typography>
+        </Box>
+        {text && <Typography component="span" sx={{ flexShrink: 0, fontSize: FS.lg, fontWeight: FW.bold, color: C.greenDark, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{text}</Typography>}
+        {onEdit && (text ? <ChevronRightRounded sx={{ fontSize: 20, color: C.faint, mx: "-4px", flexShrink: 0 }} />
+          : <Box component="span" sx={{ width: 28, height: 28, flexShrink: 0, display: "inline-grid", placeItems: "center", borderRadius: "50%", color: C.blue, bgcolor: C.blueSoft }}><AddRounded sx={{ fontSize: 18 }} /></Box>)}
+      </Box>
+    );
+  }
+  return (
+    <Stack direction="row" alignItems="center" gap={1} sx={{ minHeight: 38 }}>
+      <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.text }}>{name}{sub && <Box component="span" sx={{ ml: 0.75, fontSize: FS.sm, color: C.muted }}>{sub}</Box>}</Typography>
+      <Typography sx={{ fontSize: FS.base, fontWeight: text ? FW.semi : FW.regular, color: text ? C.ink : C.faint, whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>
+        {text || emptyText}{text && unit && <Box component="span" sx={{ ml: 0.5, fontSize: FS.xs, fontWeight: FW.regular, color: C.muted }}>{unit}</Box>}
+      </Typography>
+      {onEdit && <Button ref={ref} onClick={press} aria-label={say} sx={{ minWidth: 0, minHeight: 34, px: 0.75, mr: -0.75, textTransform: "none", fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>{text ? "แก้ไข" : "ใส่ยอด"}</Button>}
+    </Stack>
   );
 });
 

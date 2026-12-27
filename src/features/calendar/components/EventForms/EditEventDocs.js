@@ -9,7 +9,7 @@
  *    → เปิดเป็นหน้าต่างเด้งขึ้น (MobileSheet: มือถือ = แผ่นเลื่อนขึ้น · คอม = กล่องกลางจอ) ซ้อนบนฟอร์มแก้ไขงาน
  * 🔁 (10 พ.ย. 2569 ผู้ใช้: "หน้าของช่างต้องทำให้เหมือนกับหน้าดำเนินงานด้วยทุกอย่าง ต้องบอกว่ามีเอกสารหรือไม่มี บางอย่างก็บังคับ")
  *    ช่าง/หัวหน้าช่าง = โมดูลเอกสารฝั่งช่างตัวเดียวกับหน้าดำเนินงาน/งานของฉัน (JobDocChecklist):
- *    Service Report บังคับ (แนบ + ติ๊กยืนยัน) · เอกสารอื่นตอบ "มี/ไม่มี" · ความคืบหน้า x/4 · ไม่ได้อยู่ในงาน/งานปิด = ดูอย่างเดียว
+ *    Service Report บังคับแนบ · เอกสารอื่นตอบ "มี/ไม่มี" · ความคืบหน้า x/4 · ไม่ได้อยู่ในงาน/งานปิด = ดูอย่างเดียว
  *    แอดมิน/เจ้าหน้าที่ = ช่องเอกสารแบบตรวจ (FileUploadSection) เหมือนเดิม
  * 🔁 (25 พ.ย. 2569 ผู้ใช้: "...แบบเดียวกันกับหน้าการดำเนินงาน ให้อัพเดตตรงกันทั้งหมด")
  *    เนื้อหาย้ายไปตัวกลาง JobDocsBody (ใช้ร่วมกับกล่องเอกสารหน้าภาพรวมงาน) · แนบ/ลบบันทึกประวัติแบบเดียวกับหน้าการดำเนินงาน (jobDocActions)
@@ -57,7 +57,8 @@ export default function EditEventDocs({ event: initial, currentUser, onChanged, 
     await refresh();
     setUp(IDLE);
   };
-  // บันทึกสถานะเอกสาร (ติ๊กยืนยัน · มี/ไม่มี) + activityLog — แสดงผลทันที แล้วดึงข้อมูลจริงตาม
+  const onEditFile = async (type, fileId, body) => { await EventService.EditJobFile(event._id, type, fileId, body); await refresh(); };
+  // บันทึกสถานะเอกสาร (มี/ไม่มี) + activityLog — แสดงผลทันที แล้วดึงข้อมูลจริงตาม
   const onInputUpdate = async (id, patch) => {
     setErr("");
     setEvent((p) => ({ ...p, ...patch }));
@@ -93,7 +94,7 @@ export default function EditEventDocs({ event: initial, currentUser, onChanged, 
           {/* 🔁 (11 พ.ย. 2569 ผู้ใช้: "กดเปิดเอกสารประจำงานทำให้ดูดีกว่านี้ จัดการง่าย ดูง่าย ยังดูเล็กๆไปหน้าจอคอม")
               ฝั่งแอดมิน: แถบความคืบหน้า x/4 บนสุด · การ์ดเอกสารขนาดใหญ่ (roomy) · จอคอมวาง 2 คอลัมน์ เห็นครบ 4 ชนิดในจอเดียว */}
           <JobDocsBody embedded layout="roomy" event={event} currentUser={currentUser}
-            onUpload={onUpload} onDelete={onDelete} onInputUpdate={onInputUpdate}
+            onUpload={onUpload} onDelete={onDelete} onEditFile={onEditFile} onInputUpdate={onInputUpdate}
             onPreview={(url, name, gallery, index) => setPreview({ url, name, gallery, index: Number.isInteger(index) ? index : null })}
             uploadOf={(t) => ({ uploading: up.type === t, progress: up.progress, size: up.size })} />
         </Stack>

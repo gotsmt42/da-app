@@ -129,7 +129,7 @@ export const FadeIn = ({ children }) => (
 );
 
 /**
- * @param title / subtitle  หัวแผ่น · actions = ปุ่มข้างหัว (เช่น "ดูในปฏิทิน")
+ * @param title / subtitle  หัวแผ่น · icon = ไอคอนหน้าชื่อ · actions = ปุ่มข้างหัว (เช่น "ดูในปฏิทิน")
  * @param footer            แถบปุ่มดำเนินการติดล่างแผ่น (ไม่เลื่อนตามเนื้อหา · เว้นขอบล่าง iPhone) — แนว Lineman/Agoda
  * @param maxWidth          ความกว้าง Dialog บนจอใหญ่
  * @param zIndex            เปิดซ้อนบนกล่อง SweetAlert (ฟอร์มแก้ไขงาน z 20000) — ส่ง 20010 ขึ้นไป · ปิดการล็อกโฟกัสของ MUI ให้ด้วย
@@ -137,7 +137,10 @@ export const FadeIn = ({ children }) => (
  * @param fit               (มือถือ) true = สูงเท่าเนื้อหา ไม่เกิน 85% ของจอ · ข้อความ CSS (เช่น "70dvh"/"520px") = สูงคงที่เท่านั้น — เห็นหน้าด้านหลังอยู่ ใช้กับข้อมูลสั้นๆ ที่เปิดซ้อนหน้าเดิม
  *                          (29 พ.ย. 2569 ผู้ใช้: "เวลากดเปิดงานที่ซ้อนหน้ากันไม่ต้องขึ้นสุด ให้ขึ้นให้พอเห็นตัวด้านหลัง")
  */
-export default function MobileSheet({ open, onClose, title, subtitle, actions, footer, children, maxWidth = "md", bodySx, zIndex, fit = false }) {
+/** หน้าต่างบนคอมที่ยึดขอบบน (ใช้กับ PaperProps.sx ของ Dialog) */
+export const STEADY_PAPER = { alignSelf: "flex-start", mt: "4vh", mb: 0 };
+
+export default function MobileSheet({ open, onClose, title, subtitle, icon, actions, footer, children, maxWidth = "md", bodySx, zIndex, fit = false, steady = false }) {
   const layer = zIndex ? { sx: { zIndex }, disableEnforceFocus: true, disableAutoFocus: true } : {};
   const isMobile = useMediaQuery("(max-width:599.95px)");
   const stage = useStagedOpen(open && isMobile);
@@ -145,6 +148,7 @@ export default function MobileSheet({ open, onClose, title, subtitle, actions, f
     <Box sx={{ position: "sticky", top: 0, zIndex: 2, bgcolor: C.white, borderBottom: `1px solid ${C.line}`, pt: isMobile && !fit ? "env(safe-area-inset-top)" : 0 }}>
       {isMobile && <Box sx={{ width: 40, height: 5, borderRadius: 99, bgcolor: C.lineStrong, mx: "auto", mt: 1 }} />}
       <Stack direction="row" alignItems="center" gap={1} sx={{ px: 2, py: isMobile ? 1 : 1.5 }}>
+        {icon}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           {title && <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: C.ink, lineHeight: 1.3 }}>{title}</Typography>}
           {subtitle && <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{subtitle}</Typography>}
@@ -186,8 +190,9 @@ export default function MobileSheet({ open, onClose, title, subtitle, actions, f
     );
   }
   return (
+    // steady = หน้าต่างที่เนื้อหากาง/พับได้ ยึดขอบบนไว้ ความสูงเปลี่ยนแล้วไม่ขยับทั้งบาน (เดิมจัดกลางจอ = เด้งขึ้นลง)
     <Dialog open={open} onClose={onClose} fullWidth maxWidth={maxWidth} {...layer}
-      PaperProps={{ sx: { borderRadius: 3, overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: "90vh" } }}>
+      PaperProps={{ sx: { ...(steady ? STEADY_PAPER : {}), borderRadius: 3, overflow: "hidden", display: "flex", flexDirection: "column", maxHeight: "90vh" } }}>
       {head}
       {body}
       {foot}

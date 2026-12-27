@@ -9,7 +9,6 @@
  * ⚠️ อ่านจาก /events/event-op (slim) ตัวเดียวกับหน้าการดำเนินงาน — ช่างที่ไม่มีสิทธิ์ดูทุกงาน = เห็นเฉพาะของตัวเอง
  * ⚠️ หน่วยนับ/มูลค่า: ดูหัวไฟล์ utils/workerLog.js
  */
-import { MobileSearch } from "@/shared/ui/MobileListKit";
 import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
@@ -23,6 +22,7 @@ import PersonSelectField from "@/shared/ui/PersonSelectField";
 import usePermissions from "@/shared/hooks/usePermissions";
 import { useAuth } from "@/features/auth/AuthContext";
 import EventService from "@/shared/services/EventService";
+import useRealtime from "@/shared/realtime/useRealtime";
 import AuthService from "@/shared/services/authService";
 import AttendanceService from "@/shared/services/AttendanceService";
 import JobQuickView from "@/shared/ui/JobQuickView";
@@ -34,6 +34,7 @@ import { periodRange, periodText, monthLabel } from "../utils/reportPeriod";
 import { buildWorkerEntries, filterEntries, summarizeEntries } from "../utils/workerLog";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import ReportScopeBar from "../components/ReportScopeBar";
+import SegTabs from "@/shared/ui/SegTabs";
 import { myDisplayName } from "@/shared/utils/personDirectory";
 
 
@@ -85,6 +86,11 @@ export default function WorkerReport() {
     return () => { alive = false; };
   }, [rFrom0, rTo0]);
 
+  // แก้งานในหน้าต่างงาน (เปิดจากรายการ) หรือคนอื่นแก้ → ยอดในรายงานตามทันที
+  useRealtime("events", () => {
+    EventService.getEventOp({ slim: true }).then((res) => setEvents(res?.userEvents || [])).catch(() => {});
+  });
+
   const avatarOf = useMemo(() => {
     const m = new Map(employees.map((e) => [e.fname, e.imageUrl]));
     return (n) => m.get(n);
@@ -109,6 +115,9 @@ export default function WorkerReport() {
   );
   const summary = useMemo(() => summarizeEntries(entries), [entries]);
   const t = summary.totals;
+  // แถบตัวเลขบนมือถือ: นับทั้งหมดเสมอ ไม่ว่าเลือกช่องไหนอยู่
+  const tAll = useMemo(() => (valueMode === "all" ? t : summarizeEntries(filterEntries(allEntries, { from: rFrom, to: rTo, person: effPerson, q, status, valueMode: "all" })).totals),
+    [valueMode, t, allEntries, rFrom, rTo, effPerson, q, status]);
 
   const years = useMemo(() => [...new Set(allEntries.map((r) => r.date.slice(0, 4)))], [allEntries]);
 
@@ -147,30 +156,29 @@ export default function WorkerReport() {
   return (
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
       <SectionTabs group="operation" />
-      {/* มือถือ: ชื่อหน้าซ้ำกับแท็บ → ช่องค้นหา + ปุ่ม แถวเดียว */}
-      {isPhone ? (
-        <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ บริษัท เลขที่งาน">{exportBtn}</MobileSearch>
-      ) : (
+      {/* มือถือ: ชื่อหน้าซ้ำกับแท็บ → เริ่มที่ช่องค้นหา (อยู่ใน FilterCard) */}
+      {!isPhone && (
       <PageHeader icon={<EngineeringRounded />} title="ผลงานรายบุคคล"
         subtitle="งานและมูลค่างานที่แต่ละคนทำ · KPI ช่าง"
         actions={exportBtn} />
       )}
       {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "2 แท็บนี้ข้อมูลเหมือนกันไหม") หน้านี้นับอะไร + เทียบกับสรุปผลการดำเนินงาน */}
-      <ReportScopeBar scope="workers" />
+      {!isPhone && <ReportScopeBar scope="workers" />}
 
       {/* ── ตัวกรอง ── */}
-      <FilterCard label={periodLabel} count={(status !== "all" ? 1 : 0) + (valueMode !== "all" ? 1 : 0)} onClear={() => { setStatus("all"); setValueMode("all"); }}
-        quick={viewAll ? (
-          <PersonSelectField dense label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={person} onChange={setPerson} allLabel="ทุกคน" allCount={personOptions.total} unit="ครั้ง"
-            options={personOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: avatarOf(name) }))} />
-        ) : null}
+      <FilterCard label={[periodLabel, effPerson === "all" ? "ทุกคน" : viewAll ? effPerson : "ของฉัน"].join(" · ")}
+        count={[viewAll ? person : "all", status, valueMode].filter((v) => v !== "all").length} onClear={() => { setPerson("all"); setStatus("all"); setValueMode("all"); }}
+        search={{ value: q, onChange: setQ, placeholder: "ค้นหาโครงการ บริษัท เลขที่งาน" }} actions={exportBtn}
+        tabs={<SegTabs onPage label="มูลค่างานที่ทำ" value={valueMode} onChange={setValueMode} sx={{ mb: 1 }} tabs={[
+          { key: "all", label: "เข้างาน (ครั้ง)", count: tAll.visits }, { key: "has", label: "ลงมูลค่าแล้ว", count: tAll.valued }, { key: "missing", label: "ยังไม่ลง", count: tAll.missing, danger: true }]} />}
+        meta={`${t.people} คน · ${t.jobs} งาน`}
         footer={filterLabel !== "ทุกคน" ? `${periodLabel} · ${filterLabel}` : undefined}>
         <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} years={years} />
         {viewAll ? (
           <PersonSelectField label="ผู้ปฏิบัติงาน" title="เลือกผู้ปฏิบัติงาน" value={person} onChange={setPerson}
             allLabel="ทุกคน" allCount={personOptions.total} unit="ครั้ง"
             options={personOptions.list.map(([name, n]) => ({ id: name, name, count: n, avatar: avatarOf(name) }))}
-            sx={{ display: { xs: "none", sm: "inline-flex" }, minWidth: { md: 230 } }} />
+            sx={{ minWidth: { md: 230 } }} />
         ) : (
           <Chip avatar={<PersonAvatar name={myName} avatar={avatarOf(myName)} size={24} />} label={`ของฉัน: ${myName || "-"}`}
             sx={{ height: 40, borderRadius: 2, fontWeight: FW.semi, bgcolor: C.white, border: `1px solid ${LINE}` }} />
@@ -198,7 +206,7 @@ export default function WorkerReport() {
           1) ภาพรวมการเข้างาน (จำนวน — แสดงเมื่อดูหลายคน · ดูคนเดียว = แผงของคนนั้นเป็นตัวหลักแทน ไม่ซ้ำ)
           🔁 (17 พ.ย. 2569 ผู้ใช้: "ยอดที่ลงไม่นำมารวมกัน แยกเป็นผลงานของแต่ละคน") ไม่มียอดเงินรวมทุกคน — ยอดเงินดูรายคนเท่านั้น
           2) ยอดแยกรายคน (ตาราง/แผงรายละเอียด)  3) แนวโน้มรายเดือน  4) วิธีเช็ค KPI (อ้างอิง ท้ายหน้า) */}
-      {entries.length > 0 && t.people > 1 && (
+      {!isPhone && entries.length > 0 && t.people > 1 && (
         <TotalHero
           label="ภาพรวมการเข้างาน"
           value={`${t.people} คน`}
@@ -249,6 +257,7 @@ export default function WorkerReport() {
           <KpiGuide />
         </>
       )}
+      {isPhone && <Box sx={{ mt: 2 }}><ReportScopeBar scope="workers" /></Box>}
       <JobQuickView eventId={quickId} onClose={() => setQuickId(null)} employees={employees} showValue />
     </Box>
   );

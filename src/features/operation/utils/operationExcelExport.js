@@ -104,7 +104,7 @@ export async function exportOperationToExcel({ jobs, meta, daysPastDueMap, isFla
     ...workerCols,
     { key: "checkIn", header: "เวลาเข้างานจริง", width: 17, group: "การปฏิบัติงาน", align: "center" },
     { key: "checkOut", header: "เวลาเสร็จงานจริง", width: 17, group: "การปฏิบัติงาน", align: "center" },
-    { key: "workNote", header: "รายละเอียดงานที่ทำ", width: 36, group: "การปฏิบัติงาน", wrap: true },
+    { key: "workNote", header: "รายละเอียดงาน", width: 36, group: "การปฏิบัติงาน", wrap: true },
     { key: "closeState", header: "สถานะการปิดงาน", width: 18, group: "การปฏิบัติงาน", align: "center" },
     ...(showValue ? [{ key: "workValue", header: "มูลค่าครั้งนี้ของงาน ก่อน VAT (บาท)", width: 18, group: "การปฏิบัติงาน", align: "right" }] : []),
     { key: "docReport", header: "Service Report", width: 14, group: "เอกสารแนบ (ไฟล์)", align: "center" },

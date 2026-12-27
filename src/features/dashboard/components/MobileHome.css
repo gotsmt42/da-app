@@ -1,846 +1,137 @@
-/* MobileHome — หน้าแรกจอมือถือ (ดูเหตุผลใน MobileHome.js)
- * 🎨 (1 พ.ย. 2569 ผู้ใช้: "อยากได้ UX UI สะอาดตาแบบ Agoda")
- *   • พื้นขาวเต็มจอ (ทะลุ padding ของหน้า) · ไม่มีเงา ใช้เส้นขอบบาง #e6e9ef
- *   • หัวข้อส่วนตัวหนาใหญ่ · แบ่งส่วนด้วยแถบเทา 8px เต็มจอ
- *   • ไอคอน Material Rounded ไล่สี ขนาดเท่ากันทุกจุดในกรอบเมนู (24px)
+/* MobileHome — หน้าหลักจอมือถือ (เหตุผลของการจัดวางอยู่ใน MobileHome.js)
+ * 🔁 (27 ธ.ค. 2569 ผู้ใช้: "ลองปรับหน้ามือถือให้มันดูใช้งานง่าย และลงตัวกว่านี้") เขียนใหม่ทั้งไฟล์ (เดิมกฎทับกันหลายชั้น)
+ *   • ทุกส่วน = การ์ดขาวแบบเดียวกัน · ขอบใน 14px · หัวข้อ = ไอคอนสี + ชื่อ + ลิงก์ขวา สูงเท่ากัน
+ *   • ตัวเลขสรุปทุกส่วนใช้ช่องแบบเดียวกัน (SegTabs) · ไม่มีอะไรถูกตัดครึ่งที่ขอบจอ
+ *   • แดง = เลขค้างเท่านั้น · ฟ้าอ่อน = สิ่งที่เลือกอยู่ · ไอคอนเมนูสีประจำหมวด
  * ⚠️ font-weight ห้ามเกิน 700 — IBM Plex Sans Thai โหลดไว้แค่ 400–700
  * ⚠️ selector ไอคอนต้องมี 2 ชั้น (.mh .mh-icon) — ชนะ .MuiSvgIcon-root
  */
 .mh {
-  --mh-red: var(--c-red);
-  --mh-ink: var(--c-ink);
-  --mh-ink-2: var(--c-text);
-  --mh-muted: var(--c-muted);
   --mh-line: var(--c-line);
-  --mh-band: var(--c-fill);
-  --mh-radius: 16px;
-
-  /* หน้าแรกมือถือพื้นขาวทั้งหน้า (Dashboard ตั้ง .dash-phone) — ขอบซ้ายขวา 16px */
-  /* 🔁 (1 พ.ย. 2569 ผู้ใช้: "ระยะขอบให้เท่ากันกับด้านล่าง") ขอบซ้ายขวา 12px ทั้งหน้า — กล่องข้อมูลด้านล่างใช้ค่าเดียวกัน */
-  /* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "การจัดวางยังดูขาดๆ เกินๆ") ส่วนบนเยื้องจากกล่องข้อมูลด้านล่าง 4px (12 กับ 16)
-     → 16px ทั้งหน้า ขอบซ้ายของทุกส่วนตรงแนวเดียวกัน */
-  --mh-pad: 16px;
+  --mh-card: 14px;
   margin: -12px -14px 0;
-  padding: 14px var(--mh-pad) 0;
-  background: var(--c-white);
+  padding: 14px 16px 0;
   display: flex;
   flex-direction: column;
-  /* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ยังดูรก ไม่สบายตา") ระยะระหว่างส่วน 16 → 20px ให้หายใจได้ */
-  gap: 20px;
-}
-
-/* ── 1. ทักทาย ── */
-.mh-greet-hi {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  font-size: 0.76rem;
-  color: var(--mh-muted);
-}
-.mh .mh-greet-icon { font-size: 15px; }
-.mh-greet-row { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 2px; }
-.mh-greet-name {
-  margin: 0;
-  font-size: 1.45rem;
-  font-weight: 600;
-  color: var(--mh-ink);
-  line-height: 1.25;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  min-width: 0;
-}
-/* ป้ายตำแหน่ง — แคปซูลสองโทนแบบป้าย VIP */
-.mh-rank {
-  flex-shrink: 0;
-  max-width: 55%;
-  padding: 3px 10px;
-  border-radius: 6px;
-  background: var(--c-ink);
-  color: var(--c-white);
-  font-size: 0.7rem;
-  font-weight: 600;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* งานของฉัน — แบบเดียวกับปุ่ม 4 ช่อง (ไอคอนวงกลมสีอ่อน · ชื่อตัวหนา · สรุปใต้ชื่อ · ลูกศร) */
-.mh-myjobs {
-  display: flex;
-  align-items: center;
   gap: 10px;
-  margin-top: -6px;
-  padding: 9px 10px;
-  border: 1px solid var(--c-red-line);
-  border-radius: 14px;
-  background: linear-gradient(90deg, var(--c-red-soft) 0%, var(--c-white) 70%);
-  text-decoration: none;
-  color: var(--mh-ink);
-  min-width: 0;
-}
-.mh-myjobs:active { transform: scale(0.99); }
-.mh-myjobs--plain { border: 0; padding: 0; background: none; font-size: 0.78rem; color: var(--mh-ink-2); }
-.mh-myjobs-art {
-  flex-shrink: 0;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: var(--c-red-tint);
-  display: grid;
-  place-items: center;
-}
-.mh .mh-myjobs-icon { font-size: var(--fs-xxl); filter: drop-shadow(0 2px 3px rgba(15,23,42, 0.15)); }
-.mh-myjobs-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-.mh-myjobs-title { font-size: 0.86rem; font-weight: 600; line-height: 1.3; }
-.mh-myjobs-sum {
-  display: flex;
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  font-size: 0.72rem;
-  color: var(--mh-muted);
-  line-height: 1.35;
-}
-.mh-myjobs-sum i { font-style: normal; color: var(--c-line-strong); margin: 0 6px; }
-.mh .mh-myjobs-go { margin-left: auto; flex-shrink: 0; font-size: var(--fs-xxl); color: var(--c-faint); }
-
-/* ── 2. ปุ่มหลัก 4 ช่อง (หมวด "งาน") — แบบหน้าแรก Agoda ──
- * 🔁 (1 พ.ย. 2569 ผู้ใช้ส่งภาพ Agoda เทียบ) พื้นพาสเทลเต็มช่อง · ชื่อตัวหนาด้านบน
- *    เนินสีสดครึ่งวงกลมที่ก้นช่อง · ไอคอนขาววางบนเนิน · ตัวเลขค้างติดมุมไอคอน */
-.mh-hubs {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  padding: 14px 6px 12px;
-  border: 1px solid var(--c-line);
-  border-radius: 16px;
-  background: var(--c-white);
-}
-/* 🔁 (3 ธ.ค. 2569 ผู้ใช้: "สีมองเมนูยาก ให้ดูคลีน" · "กรอบและไอคอนไม่สมดุล") เดิมช่องละกรอบ ชื่อ 1–2 บรรทัดทำให้ที่ว่างล่างไม่เท่ากัน
-   → กรอบเดียวทั้งแถวเหมือนหมวดอื่นด้านล่าง · ไอคอนเท่ากันแนวเดียวกัน ชื่ออยู่ใต้ไอคอน */
-.mh-hub {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 7px;
-  padding: 2px;
-  border-radius: 12px;
-  text-decoration: none;
-  color: var(--mh-ink);
-  -webkit-tap-highlight-color: transparent;
-}
-.mh-hub:active { background: var(--c-surface); }
-.mh-hub-title {
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-align: center;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.mh-hub-art {
-  position: relative;
-  width: 50px;
-  height: 50px;
-  flex-shrink: 0;
-  border-radius: 15px;
-  background: color-mix(in srgb, var(--hub-ink) 10%, var(--c-white));
-  display: grid;
-  place-items: center;
-}
-.mh .mh-hub-icon { font-size: 27px; }
-.mh-hub-badge {
-  position: absolute;
-  top: -6px;
-  right: -9px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--mh-red);
-  color: var(--c-white);
-  font-size: 0.62rem;
-  font-weight: 600;
-  line-height: 18px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--c-white);
 }
 
-/* ── 3. เมนูอื่นทั้งหมด — กรอบเดียวขอบบาง แบ่งหมวดด้วยชื่อเล็ก + เส้นคั่น ──
- * 🔁 (1 พ.ย. 2569 ผู้ใช้: "เมนูอยากแยกหมวดหมู่ให้ใช้งานง่าย") หมวดใหญ่ 4 ช่องต่อแถว · หมวดเล็กวางคู่ครึ่งกรอบ */
-.mh-quick {
-  border: 1px solid var(--mh-line);
-  border-radius: var(--mh-radius);
-  overflow: hidden;
-}
-.mh-qgroup { padding: 12px 4px 14px; min-width: 0; }
-.mh-quick > * + * { border-top: 1px solid var(--mh-line); }
-.mh-qpair { display: grid; grid-template-columns: 1fr 1fr; }
-.mh-qpair > .mh-qgroup + .mh-qgroup { border-left: 1px solid var(--mh-line); }
-.mh-qpair > .mh-qgroup:only-child { grid-column: 1 / -1; }
-.mh-qlabel {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 12px;
-  padding: 0 10px;
-  font-size: 0.74rem;
-  font-weight: 600;
-  color: var(--mh-muted);
-  line-height: 1.3;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* 🔁 (11 ธ.ค. 2569) เลิกจุดสีหน้าชื่อหมวด — ชื่อหมวดสีเทาอย่างเดียว ไม่แข่งกับตัวเลขค้าง */
-.mh-qgrid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  row-gap: 14px;
-}
-.mh-qgroup--half .mh-qgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.mh-qpair > .mh-qgroup--half:only-child .mh-qgrid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.mh-icon-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  padding: 0 3px;
-  min-width: 0;
-  text-decoration: none;
-  color: var(--mh-ink-2);
-  -webkit-tap-highlight-color: transparent;
-}
-.mh-icon-btn:active { opacity: 0.7; }
-.mh-icon-wrap { position: relative; display: inline-flex; }
-.mh .mh-icon {
-  font-size: 24px;
-  color: var(--mh-tone, var(--mh-red));
-}
-.mh-icon-label {
-  max-width: 100%;
-  font-size: 0.7rem;
-  line-height: 1.3;
-  text-align: center;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  word-break: break-word;
-}
-.mh-badge {
-  position: absolute;
-  top: -5px;
-  right: -11px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--mh-red);
-  color: var(--c-white);
-  font-size: 0.6rem;
-  font-weight: 600;
-  line-height: 17px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--c-white);
-}
-
-/* ── 4. ต้องดำเนินการ ── */
-.mh-sec-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; min-width: 0; }
-/* 🐛 (15 ธ.ค. 2569) ลิงก์ "ดูทั้งหมด" ไม่มีสไตล์ → ขีดเส้นใต้ ชิดป้ายจำนวน · ให้ชิดขวา สีน้ำเงิน ไม่ขีดเส้น */
-.mh-sec-link {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  flex-shrink: 0;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--c-blue);
-  text-decoration: none;
-  white-space: nowrap;
-}
-.mh-sec-link .nav-new { margin: 0 2px 0 4px; }
-/* 🎨 (15 ธ.ค. 2569 "รวมทั้งหน้าให้สอดคล้อง") หัวข้อทุกส่วนขนาด/น้ำหนักเดียวกัน (= .dw-title ด้านล่าง) */
-.mh-sec-head h2 { margin: 0; font-size: 1.1rem; font-weight: 700; color: var(--mh-ink); }
-/* 🔁 (15 ธ.ค. 2569 "ยังดูรก") ป้ายจำนวนเรื่องเป็นข้อมูล ไม่ใช่สัญญาณเตือน → เทาอ่อน (แดงเหลือที่ตัวเลขค้างในการ์ด) */
-.mh-sec-pill {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: var(--c-fill);
-  color: var(--c-text);
-  font-size: 0.7rem;
-  font-weight: 600;
-}
-/* การ์ดขอบบาง เลื่อนข้าง — ใบถัดไปโผล่ให้เห็นว่ายังมีอีก */
-.mh-todo {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  margin: 0 calc(-1 * var(--mh-pad));
-  padding: 0 var(--mh-pad) 2px;
-  scroll-padding: 0 var(--mh-pad);
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-.mh-todo::-webkit-scrollbar { display: none; }
-.mh-todo-item {
-  flex: 0 0 min(150px, 42%);
-  min-width: 0;
-  scroll-snap-align: start;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 12px;
-  border: 1px solid var(--mh-line);
-  border-radius: var(--mh-radius);
-  text-decoration: none;
-  color: var(--mh-ink);
-  -webkit-tap-highlight-color: transparent;
-}
-.mh-todo-item:active { background: var(--c-surface); }
-.mh-todo-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.mh-todo-ic {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--mh-tone) 5%, var(--c-white)) 0%, color-mix(in srgb, var(--mh-tone) 11%, var(--c-white)) 100%);
-}
-.mh .mh-todo-icon { font-size: 22px; color: var(--mh-tone); }
-.mh-todo-count { font-size: 1.2rem; font-weight: 600; color: var(--mh-red); line-height: 1; }
-.mh-todo-name {
-  font-size: 0.8rem;
-  font-weight: 600;
-  line-height: 1.3;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.mh-todo-sub {
-  font-size: 0.68rem;
-  color: var(--mh-muted);
-  line-height: 1.35;
-  display: -webkit-box;
-  -webkit-line-clamp: 1;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* ปุ่ม "ทั้งหมด" ในกรอบเมนู */
-.mh-more { border: 0; background: none; font: inherit; cursor: pointer; }
-.mh .mh-more .mh-icon { color: var(--c-muted); }
-
-/* ── 5. กล่องข้อมูลด้านล่าง (งานวันนี้ · งานค้าง ฯลฯ) แบบรายการบนพื้นขาว ──
- * 🎨 (1 พ.ย. 2569 ผู้ใช้: ภาพตัวอย่าง Agoda ส่วน "จุดหมายปลายทางยอดนิยม") ไม่มีกรอบการ์ด หัวข้อตัวหนาใหญ่
- *    แบ่งแต่ละกล่องด้วยแถบเทาเต็มจอ — ใช้เฉพาะจอมือถือ (.dash-phone) จอคอมยังเป็นการ์ดเดิม */
-/* 🔁 (12 พ.ย. 2569 ผู้ใช้: "ระยะขอบให้พอดี") เดิมบังคับ padding 12px ให้ลูกตรงทุกตัว — กล่องที่ห่อแถวไว้อีกชั้น
-   (งานค้างของช่าง ฯลฯ) ได้ 12 + 16 ของแถวซ้อนกัน แถวเยื้องเข้าไปไม่ตรงแนว
-   → หัว/แถบสรุป 16px · แถวรายการใช้ระยะของตัวเอง (16px) ทุกกล่องตรงแนวเดียวกัน */
-.dash-phone .dw-icon { display: none !important; }
-.dash-phone .dw-title { font-size: 1.1rem !important; font-weight: 700 !important; }
-/* ไอคอนหัวกล่องซ่อนอยู่ แต่ Stack spacing ยังเว้นระยะให้ตัวถัดไป → ชื่อเยื้อง 10px · ตัดออกให้ตรงแนวส่วนบน */
-.dash-phone .dw-head > .dw-icon + * { margin-left: 0 !important; }
-
-/* 🎨 (1 พ.ย. 2569 ผู้ใช้: "แถบต่างๆ ให้แก้ให้เข้าธีมด้วย") ป้าย/แถบในกล่องข้อมูลชุดเดียวกันทั้งหน้า
- *   • แถบสรุปใต้หัวข้อ: พื้นขาว ไม่มีเส้น (เดิมแถบเทา)
- *   • ป้ายทึบสีเข้ม (เช่น "เลยกำหนด 14 ด.") → ป้ายพื้นอ่อนแบบเดียวกับป้ายอื่น
- *   • ตัวเลขข้างหัวข้อ: แคปซูลเทากลาง (ข้อมูล ไม่ใช่สัญญาณเตือน) */
-.dash-phone .dw-summary { background: var(--c-white) !important; border-bottom: 0 !important; padding-top: 2px !important; }
-.dash-phone .dw-pill--solid {
-  background: color-mix(in srgb, var(--pill-c) 12%, var(--c-white)) !important;
-  color: var(--pill-c) !important;
-}
-.dash-phone .dw-count {
-  background: var(--c-fill) !important;
-  color: var(--c-text) !important;
-  font-weight: 600 !important;
-}
-
-
-/* 🎨 (1 พ.ย. 2569 ผู้ใช้เลือกแบบ C "infographic") ไอคอนในกรอบเมนูอยู่ในวงกลมสีอ่อนตามสีหมวด
-   🔁 ลองปุ่มแบบการ์ด (ชื่อบน·ไอคอนบนเนิน) แล้ว ผู้ใช้: "ใหญ่ กินพื้นที่ ใช้ยาก" → กลับมาแบบนี้
-   ("สีดูแข็ง") พื้นวงกลมอ่อน ไล่เฉดเบาๆ ไม่มีเงาใต้ไอคอน */
-.mh-quick .mh-icon-wrap {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: linear-gradient(145deg, color-mix(in srgb, var(--mh-tone, var(--c-red)) 5%, var(--c-white)) 0%, color-mix(in srgb, var(--mh-tone, var(--c-red)) 11%, var(--c-white)) 100%);
-  display: grid;
-  place-items: center;
-}
-.mh .mh-quick .mh-icon { font-size: var(--fs-display); opacity: 0.92; filter: none; }
-.mh-quick .mh-icon-wrap .mh-badge { top: -4px; right: -6px; }
-
-/* 🔁 (4 พ.ย. 2569 ผู้ใช้: "ปุ่มงานของฉันทำให้ชัดเจน สังเกตง่าย" → "สีเข้มไป ไม่มืออาชีพ")
-   🔁 (18 พ.ย. 2569 ผู้ใช้: "ยังดูแปลกๆ ไม่เข้าธีม" → ลองน้ำเงิน → "งานของฉันโทนสีแดง" เลือกแดงแบรนด์แบบใหม่)
-   แดงแบรนด์ TidTam แบบสะอาดตา: พื้นขาวอมแดงจางมาก ขอบแดงอ่อน · ไอคอนแดงบนพื้นแดงอ่อน (เลิกวงกลมแดงทึบ)
-   ปุ่ม "เปิด" แดงทึบ = จุดเด่นเดียวของการ์ด */
-.mh .mh-myjobs:not(.mh-myjobs--plain) {
-  margin-top: 0;
-  padding: 12px;
-  gap: 12px;
-  border: 1px solid var(--c-blue-line);
-  border-radius: 16px;
-  background: var(--c-blue-soft);
-  box-shadow: none;
-  color: var(--mh-ink);
-}
-.mh .mh-myjobs:not(.mh-myjobs--plain) .mh-myjobs-art { width: 46px; height: 46px; border-radius: 14px; background: var(--c-blue); }
-.mh .mh-myjobs:not(.mh-myjobs--plain) .mh-myjobs-icon { font-size: 25px; filter: none; }
-.mh .mh-myjobs:not(.mh-myjobs--plain) .mh-myjobs-title { font-size: 1.08rem; font-weight: 700; color: var(--c-ink); }
-.mh .mh-myjobs:not(.mh-myjobs--plain) .mh-myjobs-sum { font-size: 0.82rem; color: var(--c-sub); margin-top: 2px; }
-.mh .mh-myjobs:not(.mh-myjobs--plain) .mh-myjobs-sum b { font-weight: 600; }
-.mh .mh-myjobs:not(.mh-myjobs--plain) .mh-myjobs-sum i { color: var(--c-line-strong); }
-.mh .mh-myjobs-flag { font-weight: 700; }
-.mh .mh-myjobs-cta {
-  margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px;
-  padding: 6px 6px 6px 12px; border-radius: 999px; background: var(--c-blue); color: var(--c-white);
-  font-size: 0.82rem; font-weight: 600;
-}
-.mh .mh-myjobs-cta .mh-myjobs-go { margin-left: 0; font-size: var(--fs-xxl); color: var(--c-white); }
-
-/* ✅ (11 พ.ย. 2569) การ์ดบันทึกเข้างานวันนี้ — ใต้การ์ดงานของฉัน ระยะขอบเดียวกัน
-   🔧 (18 พ.ย. 2569) เดิม margin ซ้าย-ขวา 16px ซ้อนกับ padding ของหน้า → การ์ดแคบกว่าตัวอื่น · ให้กว้างเท่าการ์ดงานของฉัน/ต้องดำเนินการ
-   มุมโค้ง 14px เท่าการ์ด "ต้องดำเนินการ" · ระยะบน-ล่างใช้ gap 16px ของหน้า (เดิมบวก margin 12px อีก → ห่างเกิน) */
-.mh-today { margin: 0; }
-.mh .mh-today > div { border-radius: 14px; }
-
-/* ── ป้าย New ของฟีเจอร์ใหม่ — 🔁 (15 ธ.ค. 2569 ผู้ใช้: "เมนูมันดูเยอะ และรก") เหลือจุดน้ำเงินเล็กมุมซ้ายบน (เดิมเม็ด "New" ทุกปุ่ม) ── */
-/* 🔁 (15 ธ.ค. 2569 "แสดงคำว่า New แต่ไม่รก") ลองป้ายน้ำเงินทึบคาดขอบล่างไอคอน → "ดูรกและเข้มไป บังเมนูหมด"
-   → ป้ายสีอ่อน (พื้นฟ้าอ่อน ตัวน้ำเงิน) เล็ก ลอยมุมซ้ายบนนอกวงกลม ไม่ทับรูปไอคอน · เลขค้างอยู่มุมขวาบน ไม่ชนกัน */
-.mh .mh-new {
-  position: absolute;
-  left: -16px;
-  top: -5px;
-  height: 13px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--c-blue-soft);
-  color: var(--c-blue);
-  font-size: 8.5px;
-  font-weight: 600;
-  line-height: 13px;
-  letter-spacing: 0.2px;
-  white-space: nowrap;
-  box-shadow: 0 0 0 2px var(--c-white);
-  pointer-events: none;
-}
-
-/* ── แถบหมวดเมนู (15 ธ.ค. 2569) — ผู้ใช้เลือกแบบนี้ ("ให้มันเป็นแบบนี้")
-   ไอคอนหมวดในวงกลมสีอ่อนของหมวด + ชื่อสั้น · ที่เลือก = วงกลมทึบสีหมวด ไอคอนขาว ชื่อตัวหนาสีเข้ม + ขีดล่างสีหมวด ── */
-.mh-cats {
-  display: grid;
-  gap: 2px;
-  padding: 12px 4px 0;
-  border-bottom: 1px solid var(--mh-line);
-}
-.mh-cat {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  padding: 0 2px 10px;
-  border: 0;
-  background: transparent;
-  color: var(--mh-muted);
-  font: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.mh-cat::after {
-  content: "";
-  position: absolute;
-  left: 22%;
-  right: 22%;
-  bottom: -1px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: transparent;
-}
-.mh-cat.is-on { color: var(--mh-ink); }
-.mh-cat.is-on::after { background: var(--mh-tone); }
-.mh-cat:active .mh-cat-ic { transform: scale(0.94); }
-.mh-cat-ic {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: color-mix(in srgb, var(--mh-tone) 12%, var(--c-white));
-  color: var(--mh-tone);
-  transition: background 0.15s, color 0.15s, transform 0.1s;
-}
-.mh-cat.is-on .mh-cat-ic { background: var(--mh-tone); color: var(--c-white); box-shadow: 0 4px 10px color-mix(in srgb, var(--mh-tone) 30%, transparent); }
-.mh .mh-cat-ic svg { font-size: 24px; width: 24px; height: 24px; color: inherit; fill: currentColor; }
-.mh-cat-label {
-  max-width: 100%;
-  font-size: 0.76rem;
-  font-weight: 500;
-  line-height: 1.2;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.mh-cat.is-on .mh-cat-label { font-weight: 700; }
-.mh-cat-n {
-  position: absolute;
-  top: -4px;
-  right: -8px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--c-red);
-  color: var(--c-white);
-  font-size: 0.66rem;
-  font-weight: 700;
-  line-height: 18px;
-  text-align: center;
-  box-shadow: 0 0 0 2px var(--c-white);
-}
-.mh-cat-new { position: absolute; top: 0; right: 0; width: 10px; height: 10px; border-radius: 50%; background: var(--c-blue); box-shadow: 0 0 0 2px var(--c-white); }
-.mh-quick .mh-qgroup { padding: 14px 4px 16px; }
-.mh-quick > .mh-cats + .mh-qgroup { border-top: 0; }
-
-/* ── งานของฉัน (15 ธ.ค. 2569 "กะทัดรัดกว่าเดิมและดูง่าย") — แถวเดียวเตี้ย
-   ไอคอน 34px · ชื่อ · ตัวเลข 3 ค่าใต้ชื่อ (เลขหนา + ชื่อเล็ก) · ลูกศรเทา ── */
-/* สีพื้น (ผู้ใช้: "สีพื้นปุ่มให้ดูดีและคลีนกว่านี้ · สวยงามและสอดคล้อง") → พื้นขาว ขอบเทาบาง มุม 16px
-   เหมือนการ์ด "ต้องดำเนินการ" และกรอบเมนู — สีน้ำเงินเหลือที่ไอคอนกับลูกศรเท่านั้น */
-.mh .mh-myjobs.mh-myjobs--card {
-  padding: 10px 10px 10px 12px;
-  gap: 10px;
-  border: 1px solid var(--mh-line);
-  border-radius: var(--mh-radius);
-  background: var(--c-white);
-}
-.mh .mh-myjobs.mh-myjobs--card:active { background: var(--c-surface); transform: none; }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-art { width: 34px; height: 34px; border-radius: 10px; }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-icon { font-size: 20px; }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-title { font-size: 0.92rem; line-height: 1.25; }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-go { margin-left: auto; flex-shrink: 0; font-size: 22px; color: var(--c-blue); }
-.mh-myjobs-stats { display: flex; align-items: baseline; gap: 12px; min-width: 0; margin-top: 1px; white-space: nowrap; overflow: hidden; }
-.mh-stat { display: inline-flex; align-items: baseline; gap: 3px; min-width: 0; }
-.mh-stat b { font-size: 0.9rem; font-weight: 700; color: var(--mh-ink); font-variant-numeric: tabular-nums; }
-.mh-stat > span { font-size: 0.72rem; color: var(--mh-muted); }
-.mh-stat.is-zero b { color: var(--c-faint); }
-.mh-stat.is-red b, .mh-stat.is-red > span { color: var(--c-red); }
-/* การ์ดเข้างานวันนี้คืนค่าว่างในวันที่ไม่มีงาน → กล่องเปล่ายังกิน gap ของหน้าเพิ่มอีกช่อง (ระยะห่างไม่เท่ากัน) */
-.mh-today:empty, .mh-today:has(> div:empty) { display: none; }
-
-/* ── ต้องดำเนินการ แบบแถวเตี้ย (15 ธ.ค. 2569 "ใหญ่กว่าเพื่อน กินที่เยอะไป") — สูงเท่าการ์ดงานของฉัน ── */
-.mh .mh-todo-item {
-  flex: 0 0 min(230px, 66%);
-  flex-direction: row;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px 10px 10px;
-}
-.mh .mh-todo-ic { width: 34px; height: 34px; flex-shrink: 0; }
-.mh .mh-todo-icon { font-size: 20px; }
-.mh-todo-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.mh .mh-todo-name { font-size: 0.86rem; -webkit-line-clamp: 1; line-height: 1.3; }
-.mh .mh-todo-sub { font-size: 0.7rem; }
-.mh .mh-todo-count { flex-shrink: 0; font-size: 1.1rem; font-weight: 700; }
-
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ปุ่มต้องติดตามให้ขยายคืนอีกเล็กน้อย ไม่ใช่เล็กแบบนี้") ใหญ่ขึ้นนิดหนึ่ง ยังเป็นแถวเดียว */
-.mh .mh-todo-item { flex-basis: min(250px, 72%); gap: 12px; padding: 14px 14px 14px 12px; }
-.mh .mh-todo-ic { width: 42px; height: 42px; }
-.mh .mh-todo-icon { font-size: 24px; }
-.mh .mh-todo-name { font-size: 0.92rem; }
-.mh .mh-todo-sub { font-size: 0.74rem; margin-top: 1px; }
-.mh .mh-todo-count { font-size: 1.3rem; }
-
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ปรับงานของฉันให้ดูเด่น ไม่ดูจืด สังเกตง่าย ชัดเจน สวยงาม")
-   พื้นขาวกลืนกับการ์ดอื่น → กลับเป็นพื้นฟ้าอ่อนขอบฟ้า (การ์ดเดียวที่มีสีพื้น = จุดเด่นของหน้า) ยังแถวเดียวกะทัดรัด
-   ไอคอนใหญ่ขึ้น · ตัวเลขใหญ่ขึ้น · ลูกศรในวงกลมขาว */
-.mh .mh-myjobs.mh-myjobs--card {
-  padding: 12px 12px 12px 12px;
-  gap: 12px;
-  border: 1px solid var(--c-blue-line);
-  background: var(--c-blue-soft);
-}
-.mh .mh-myjobs.mh-myjobs--card:active { background: var(--c-blue-tint); }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-art { width: 42px; height: 42px; border-radius: 12px; box-shadow: 0 4px 10px color-mix(in srgb, var(--c-blue) 28%, transparent); }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-icon { font-size: 24px; }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-title { font-size: 1.02rem; color: var(--c-ink); }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-go {
-  width: 30px; height: 30px; padding: 4px; border-radius: 50%;
-  background: var(--c-white); color: var(--c-blue); font-size: 30px;
-}
-.mh .mh-myjobs--card .mh-myjobs-stats { gap: 14px; margin-top: 2px; }
-.mh .mh-myjobs--card .mh-stat b { font-size: 1.05rem; }
-.mh .mh-myjobs--card .mh-stat > span { font-size: 0.74rem; color: var(--c-text); }
-.mh .mh-myjobs--card .mh-stat.is-zero b { color: var(--c-muted); }
-.mh .mh-myjobs--card .mh-stat.is-red b, .mh .mh-myjobs--card .mh-stat.is-red > span { color: var(--c-red); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ลองทำให้มันเหลือแค่สีกรอบก็พอ") พื้นขาว · เด่นด้วยขอบน้ำเงิน (หนาขึ้นเล็กน้อย) · ลูกศรวงกลมฟ้าอ่อน */
-.mh .mh-myjobs.mh-myjobs--card { background: var(--c-white); border: 1.5px solid var(--c-blue); }
-.mh .mh-myjobs.mh-myjobs--card:active { background: var(--c-blue-soft); }
-.mh .mh-myjobs.mh-myjobs--card .mh-myjobs-go { background: var(--c-blue-soft); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ลดสีกรอบลงอีกนิดหน่อย") น้ำเงินเข้ม → น้ำเงินกลาง (ผสมขาวครึ่งหนึ่ง) */
-.mh .mh-myjobs.mh-myjobs--card { border-color: color-mix(in srgb, var(--c-blue) 50%, var(--c-white)); }
-
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "สีหัวข้อเมนู (แถบหมวด) ปรับให้ดูเบาลงและสวยงาม")
-   เดิมหมวดที่เลือก = วงกลมทึบ + เงา ดูหนัก → วงกลมสีอ่อนเข้มขึ้นกว่าหมวดอื่นนิดหนึ่ง + วงขอบบางสีหมวด ไม่มีเงา
-   หมวดที่ไม่ได้เลือก = พื้นจางลงอีก ไอคอนสีหมวด */
-.mh .mh-cat-ic { background: color-mix(in srgb, var(--mh-tone) 8%, var(--c-white)); }
-.mh .mh-cat.is-on .mh-cat-ic {
-  background: color-mix(in srgb, var(--mh-tone) 16%, var(--c-white));
-  color: var(--mh-tone);
-  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mh-tone) 45%, var(--c-white));
-}
-.mh .mh-cat.is-on::after { height: 2.5px; background: color-mix(in srgb, var(--mh-tone) 80%, var(--c-white)); }
-
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "หัวข้อเมนูให้มีอะไรเด่น บ่งชี้ชัดว่าเป็นหัวข้อ ไม่ให้กำกวมกับเมนูอื่น")
-   เดิมหมวดเป็นวงกลมสีอ่อน หน้าตาเหมือนปุ่มเมนูด้านล่าง → แยกเป็น "แถบเลือกหมวด" ชัดเจน:
-   รางพื้นเทาอ่อนมุมโค้ง · ช่องละหมวด (ไอคอนสีหมวดไม่มีวงกลม + ชื่อ) · หมวดที่เลือก = การ์ดขาวยกขึ้นในราง ชื่อตัวหนา
-   ปุ่มเมนูด้านล่างยังเป็นวงกลมบนพื้นขาว — รูปทรงต่างกันชัด ไม่สับสน */
-.mh .mh-cats {
-  margin: 10px 10px 0;
-  padding: 4px;
-  gap: 4px;
-  border: 0;
-  border-radius: 14px;
-  background: var(--c-fill);
-}
-.mh .mh-cat { padding: 8px 2px 7px; gap: 3px; border-radius: 11px; transition: background-color 0.15s, box-shadow 0.15s; }
-.mh .mh-cat::after { display: none; }
-.mh .mh-cat .mh-cat-ic,
-.mh .mh-cat.is-on .mh-cat-ic {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  background: transparent;
-  box-shadow: none;
-  color: var(--mh-tone);
-}
-.mh .mh-cat .mh-cat-ic svg { width: 23px; height: 23px; font-size: 23px; }
-.mh .mh-cat:not(.is-on) .mh-cat-ic svg { opacity: 0.75; }
-.mh .mh-cat.is-on { background: var(--c-white); box-shadow: 0 1px 3px color-mix(in srgb, var(--c-ink) 12%, transparent); }
-.mh .mh-cat.is-on .mh-cat-label { color: var(--mh-ink); }
-.mh .mh-cat:active .mh-cat-ic { transform: none; }
-.mh .mh-cat-n { top: -6px; right: -10px; min-width: 16px; height: 16px; line-height: 16px; padding: 0 4px; font-size: 10px; box-shadow: 0 0 0 2px var(--c-fill); }
-.mh .mh-cat.is-on .mh-cat-n { box-shadow: 0 0 0 2px var(--c-white); }
-.mh .mh-cat-new { box-shadow: 0 0 0 2px var(--c-fill); }
-/* 🔁 (15 ธ.ค. 2569) ลองโทนแดงแบรนด์ทั้งการ์ดแล้ว → ผู้ใช้: "ให้เป็นสีน้ำเงินแบบเดิม แต่ปรับสีให้จางลงนิดหน่อย ให้เข้ากัน"
-   พื้นขาว · ขอบน้ำเงินจาง (35%) · ไอคอนน้ำเงินทึบ · ลูกศรในวงกลมฟ้าอ่อน */
-.mh .mh-myjobs.mh-myjobs--card { border-color: color-mix(in srgb, var(--c-blue) 35%, var(--c-white)); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "สีกรอบปุ่มพื้นหลังเวลากดเลือก รู้สึกเด่นชัดเกินไป")
-   เดิมช่องที่เลือก = การ์ดขาวมีเงาบนรางเทา (ตัดกันแรง) → รางเทาจางลง · ช่องที่เลือกเป็นพื้นสีอ่อนของหมวด ไม่มีเงา */
-.mh .mh-cats { background: var(--c-surface); }
-.mh .mh-cat.is-on { background: color-mix(in srgb, var(--mh-tone) 9%, var(--c-white)); box-shadow: none; }
-.mh .mh-cat-n { box-shadow: 0 0 0 2px var(--c-surface); }
-.mh .mh-cat.is-on .mh-cat-n { box-shadow: 0 0 0 2px color-mix(in srgb, var(--mh-tone) 9%, var(--c-white)); }
-.mh .mh-cat-new { box-shadow: 0 0 0 2px var(--c-surface); }
-
-/* ── ส่วนบน (15 ธ.ค. 2569 "จัดวางให้ดูเข้ากัน") — ทักทาย · วันที่ / ชื่อ + ป้ายตำแหน่งเทาอ่อน ── */
-.mh .mh-greet-hi { font-size: 0.8rem; gap: 4px; }
-.mh .mh-greet-hi i { font-style: normal; color: var(--c-line-strong); margin: 0 2px; }
-.mh .mh-greet-row { gap: 10px; margin-top: 4px; }
-.mh .mh-greet-name { font-size: 1.4rem; font-weight: 700; line-height: 1.25; }
-.mh .mh-rank {
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--c-fill);
-  color: var(--c-text);
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-/* หัวข้อหมวดใต้แถบ ให้ตรงแนวขอบซ้ายของรางแถบหมวด */
-.mh .mh-quick .mh-qlabel { padding: 0 6px; }
-
-/* รูปโปรไฟล์ด้านขวาของส่วนทักทาย — วงขาวรอบรูป + วงฟ้าอ่อนด้านนอก (ชุดเดียวกับการ์ดงานของฉัน) */
-.mh .mh-greet { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.mh-greet-main { flex: 1; min-width: 0; }
-.mh-avatar {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  padding: 2px;
-  border-radius: 50%;
-  background: var(--c-white);
-  box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--c-blue) 35%, var(--c-white)), 0 4px 12px color-mix(in srgb, var(--c-ink) 10%, transparent);
-  -webkit-tap-highlight-color: transparent;
-}
-.mh-avatar:active { transform: scale(0.96); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ดูใหญ่และไม่สมประกอบกัน ให้ดูลงตัว") รูปเล็กลง (50 → 42) สูงพอดี 2 บรรทัดทางซ้าย
-   วงขอบบางสีเส้นแบ่ง ไม่มีเงา · ขอบขวาตรงแนวการ์ดด้านล่าง (วงขอบอยู่ด้านใน) */
-.mh .mh-avatar {
-  padding: 0;
-  background: none;
-  box-shadow: none;
-  border: 2px solid var(--c-white);
-  outline: 1px solid var(--mh-line);
-  margin-right: 1px;
-}
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "สีพื้นหลังช่องที่เลือก ให้เป็นโทนเดิม แต่เบาลงหน่อย") สีหมวด 9% → 6% */
-.mh .mh-cat.is-on { background: color-mix(in srgb, var(--mh-tone) 6%, var(--c-white)); }
-.mh .mh-cat.is-on .mh-cat-n { box-shadow: 0 0 0 2px color-mix(in srgb, var(--mh-tone) 6%, var(--c-white)); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ปรับให้ชัดขึ้นอีกหน่อย") 6% → 8% */
-.mh .mh-cat.is-on { background: color-mix(in srgb, var(--mh-tone) 8%, var(--c-white)); }
-.mh .mh-cat.is-on .mh-cat-n { box-shadow: 0 0 0 2px color-mix(in srgb, var(--mh-tone) 8%, var(--c-white)); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "นิดเดียว") ชัดขึ้นจาก 6% แค่นิดเดียว → 7% */
-.mh .mh-cat.is-on { background: color-mix(in srgb, var(--mh-tone) 7%, var(--c-white)); }
-.mh .mh-cat.is-on .mh-cat-n { box-shadow: 0 0 0 2px color-mix(in srgb, var(--mh-tone) 7%, var(--c-white)); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "พื้นหลังเวลาเลือกเป็นสีเดียวกันได้ไหม ให้ดูเข้ากัน")
-   ทุกหมวดใช้พื้นฟ้าอ่อนสีเดียว (น้ำเงินหลักของแอป = สีของ "สิ่งที่เลือกอยู่" ทั้งแอป) · ไอคอนยังสีประจำหมวด */
-.mh .mh-cat.is-on { background: color-mix(in srgb, var(--c-blue) 7%, var(--c-white)); }
-.mh .mh-cat.is-on .mh-cat-n { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-blue) 7%, var(--c-white)); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "แต่ละเมนูระยะชิดกันเกินไป" → "หมายถึงแค่หัวข้อ")
-   ขยายเฉพาะแถบหมวด (งาน · การขาย · การเงิน …): ช่องห่างกัน 4 → 10px · ขอบในรางมากขึ้น · ช่องสูงขึ้นเล็กน้อย
-   ปุ่มเมนูข้างใต้คงระยะเดิม */
-.mh .mh-cats { gap: 10px; padding: 6px; margin: 12px 12px 0; }
-.mh .mh-cat { padding: 9px 2px 8px; }
-
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ระยะห่างระหว่างหัวข้อชิดกันเกินไป ถ้าเกินกรอบให้เลื่อนไปด้านขวาแทน")
-   แถบหมวดเป็นแถวเลื่อนข้าง: ช่องกว้างตามชื่อ (ขั้นต่ำ 72px) ห่างกัน 12px · ซ่อนแถบเลื่อน · ปัดแล้วหยุดตรงช่อง */
-.mh .mh-cats {
-  display: flex;
-  gap: 12px;
-  overflow-x: auto;
-  scroll-snap-type: x proximity;
-  scroll-padding: 0 6px;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
-}
-.mh .mh-cats::-webkit-scrollbar { display: none; }
-.mh .mh-cat { flex: 0 0 auto; min-width: 72px; padding: 9px 14px 8px; scroll-snap-align: start; }
-.mh .mh-cat-label { overflow: visible; }
-/* (ผู้ใช้ลองแบบยืดเต็มรางแล้ว → "ทำให้เป็นแบบเมื่อกี้ เกินให้เลื่อน") คงช่องกว้าง ระยะ 12px · เกินกรอบเลื่อนข้าง */
-
-/* (ผู้ใช้: "ให้มันดูสวย") แถบหมวดเลื่อนข้าง: ขอบจางนุ่มๆ ฝั่งที่ยังมีหมวดซ่อนอยู่ แทนการตัดช่องขาดกลางคำ */
-.mh .mh-cats.fade-r { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, black calc(100% - 36px), transparent); }
-.mh .mh-cats.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent, black 36px); mask-image: linear-gradient(90deg, transparent, black 36px); }
-.mh .mh-cats.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent, black 36px, black calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, transparent, black 36px, black calc(100% - 36px), transparent); }
-.mh .mh-cat { padding: 9px 12px 8px; min-width: 68px; }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ระยะกรอบดูแปลกๆ") เดิมกรอบซ้อน 3 ชั้น (กรอบเมนู → รางเทา → ช่องที่เลือก) ระยะเยื้องกันไปมา
-   → เลิกรางเทา · แถบหมวดวางบนพื้นขาวของกรอบเมนูโดยตรง ขอบซ้าย 12px ตรงกับหัวข้อหมวดและปุ่มด้านล่าง
-   ช่องที่เลือกยังเป็นพื้นฟ้าอ่อนแบบเดิม */
-.mh .mh-cats { margin: 0; padding: 12px 12px 4px; border-radius: 0; background: none; scroll-padding: 0 12px; }
-.mh .mh-cat-n, .mh .mh-cat-new { box-shadow: 0 0 0 2px var(--c-white); }
-.mh .mh-quick .mh-qlabel { padding: 0 8px; }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ให้แสดงกรอบด้วยแบบเดิม") กลับมามีรางเทาอ่อน แต่ระยะสม่ำเสมอ:
-   รางห่างขอบกรอบเมนู 12px เท่ากันซ้าย-ขวา-บน (ตรงแนวหัวข้อหมวด) · ในรางเว้น 4px รอบด้าน
-   มุมช่องที่เลือก 10px = มุมราง 14px − ระยะใน 4px (โค้งขนานกัน ไม่ดูเบี้ยว) */
-.mh .mh-cats { margin: 12px 12px 0; padding: 4px; border-radius: 14px; background: var(--c-surface); scroll-padding: 0 4px; }
-.mh .mh-cat { border-radius: 10px; }
-.mh .mh-cat-n, .mh .mh-cat-new { box-shadow: 0 0 0 2px var(--c-surface); }
-.mh .mh-cat.is-on .mh-cat-n { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-blue) 7%, var(--c-white)); }
-.mh .mh-quick .mh-qlabel { padding: 0 8px; }
-
-/* ── ลูกศรบอกว่ายังมีหมวดซ่อนอยู่ (15 ธ.ค. 2569) ──
-   รางย้ายระยะขอบไปที่ตัวห่อ · ลูกศรกลมขาวขอบบาง ลอยกลางความสูงที่ปลายราง · ขอบจางเบาลง (หมวดถัดไปยังพอเห็น) */
-.mh-cats-wrap { position: relative; margin: 12px 12px 0; }
-.mh .mh-cats { margin: 0; }
-.mh .mh-cats.fade-r { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); mask-image: linear-gradient(90deg, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); }
-.mh .mh-cats.fade-l { -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px); mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px); }
-.mh .mh-cats.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); }
-.mh-cats-arrow {
-  position: absolute;
-  top: 50%;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
-  border: 1px solid var(--mh-line);
-  border-radius: 50%;
-  background: var(--c-white);
-  color: var(--c-blue);
-  box-shadow: 0 2px 8px color-mix(in srgb, var(--c-ink) 12%, transparent);
-  transform: translateY(-50%);
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-.mh-cats-arrow.is-right { right: -6px; }
-.mh-cats-arrow.is-left { left: -6px; }
-.mh .mh-cats-arrow svg { font-size: 20px; width: 20px; height: 20px; }
-.mh-cats-arrow:active { transform: translateY(-50%) scale(0.92); }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ให้ลูกศรดูเล็กลง มันบัง") 28 → 20px · ไม่มีเงา · ลอยออกไปที่ระยะขอบนอกราง เกือบไม่ทับหมวด */
-.mh-cats-arrow { width: 20px; height: 20px; box-shadow: none; }
-.mh-cats-arrow.is-right { right: -11px; }
-.mh-cats-arrow.is-left { left: -11px; }
-.mh .mh-cats-arrow svg { font-size: 16px; width: 16px; height: 16px; }
-/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ระยะกรอบดูย่นเยอะไปไหม จากการ์ด") รางห่างขอบกรอบเมนู 12 → 8px
-   + เอาเส้นคั่นใต้รางออก (ตัวห่อรางทำให้กฎ "ไม่มีเส้นใต้แถบหมวด" เดิมไม่ติด) · หัวข้อหมวดตรงแนวขอบราง */
-.mh-cats-wrap { margin: 8px 8px 0; }
-.mh-quick > .mh-cats-wrap + .mh-qgroup { border-top: 0; }
-.mh .mh-quick .mh-qlabel { padding: 0 4px; }
-.mh-cats-arrow.is-right { right: -8px; }
-.mh-cats-arrow.is-left { left: -8px; }
-
-/* ══════════════════════════════════════════════════════════════════════════
-   การ์ดขาวชุดเดียวทั้งหน้า
-   ✅ (23 ธ.ค. 2569 ผู้ใช้: "หน้าแรกของมือถือ ส่วนนี้มันดูรกๆ ไม่สมบูรณ์ ระยะห่างขอบดูไม่เท่ากันกับส่วนอื่น"
-      · "ปรับให้มันดูง่ายกว่านี้ ดูตาลายไปหน่อย")
-      เดิม: ส่วนบนเป็นการ์ดมีเส้นขอบ · ส่วนล่างเต็มจอคั่นด้วยแถบเทา · หัวข้ออยู่ในการ์ดบ้างนอกการ์ดบ้าง
-      ใหม่: พื้นหน้าเทาอ่อน ทุกส่วน = การ์ดขาวไม่มีเส้นขอบ (แบบเดียวกับหน้าอื่นบนมือถือ) ห่างขอบจอ 16px ห่างกัน 12px
-            หัวข้อขนาดเท่ากันทุกส่วน · เส้นคั่นแถวอยู่ในระยะขอบการ์ด
-   ══════════════════════════════════════════════════════════════════════════ */
-.mh { background: transparent; gap: 12px; }
-.mh .mh-greet { margin-bottom: 2px; }
-.mh .mh-avatar { outline-color: var(--c-line-strong); }
+/* ── การ์ดทุกส่วน ── */
 .mh .mh-sec,
 .mh .mh-quick,
 .mh .mh-today .mh-card,
 .dash-phone .dw {
   border: 0 !important;
-  border-radius: var(--mh-radius, 16px) !important;
+  border-radius: 16px !important;
   background: var(--c-white);
   box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 4px 16px rgba(15, 23, 42, 0.05) !important;
 }
-.mh .mh-sec-head { margin-bottom: 8px; }
-.mh .mh-sec-head h2 { font-size: 1rem; line-height: 1.3; }
-.mh .mh-sec-link { font-size: 0.78rem; }
+.mh .mh-sec, .mh .mh-quick { padding: 8px 0 12px; overflow: hidden; }
+.mh .mh-today .mh-card { padding: 8px var(--mh-card) 6px; }
 
-/* ต้องดำเนินการ — การ์ดเลื่อนข้างแบบเดิม
-   (23 ธ.ค. 2569 ลองช่อง 2 คอลัมน์ และแถวเรียงลงแล้ว → ผู้ใช้: "เอาแบบเดิม แค่ปรับให้มันดูสวยงาม ดูไม่ขัดตา")
-   · หัวข้อ/ใบแรกตรงแนวกับส่วนอื่น · ใบถัดไปค่อยๆ จางที่ขอบ (แบบเดียวกับแถบหมวดด้านล่าง) ไม่ถูกตัดขาดครึ่งใบ
-   · เลื่อนแล้วหยุดตรงใบพอดี · มีเรื่องเดียว = เต็มความกว้าง */
-.mh .mh-sec { padding: 12px 0 14px; overflow: hidden; }
-.mh .mh-sec-head { padding: 0 14px; margin-bottom: 10px; }
-.mh .mh-todo { margin: 0; padding: 0 14px; scroll-padding: 0 14px; scroll-snap-type: x mandatory; gap: 8px; }
-.mh .mh-todo.fade-r { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 64px), transparent calc(100% - 6px)); mask-image: linear-gradient(90deg, black calc(100% - 64px), transparent calc(100% - 6px)); }
-.mh .mh-todo.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent 6px, black 64px); mask-image: linear-gradient(90deg, transparent 6px, black 64px); }
-.mh .mh-todo.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent 0, black 28px, black calc(100% - 64px), transparent calc(100% - 6px)); mask-image: linear-gradient(90deg, transparent 0, black 28px, black calc(100% - 64px), transparent calc(100% - 6px)); }
-.mh .mh-todo-item { flex: 0 0 80%; padding: 11px 14px 11px 11px; border: 0; border-radius: 12px; background: var(--c-page); }
-.mh .mh-todo-item:active { background: var(--c-fill); }
-.mh .mh-todo-item:only-child { flex-basis: 100%; }
-.mh .mh-todo-ic { width: 40px; height: 40px; background: var(--c-white); }
-.mh .mh-todo-icon { font-size: 22px; }
+/* หัวข้อ */
+.mh-sec-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; padding: 0 var(--mh-card); margin-bottom: 4px; }
+.mh-sec-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; color: var(--c-ink); }
+.mh .mh-sec-head h2 svg { font-size: 20px; }
+.mh-sec-meta { font-size: var(--fs-sm); color: var(--c-muted); white-space: nowrap; }
+.mh-sec-link { margin-left: auto; display: inline-flex; align-items: center; flex-shrink: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-blue); text-decoration: none; white-space: nowrap; }
+.mh-sec-link .nav-new { margin: 0 2px 0 4px; }
 
-/* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "สีตัวเลขแจ้งเตือนให้มันดูเข้ากัน ทั้งหน้า ไม่ดูโดดไปมา สับสน")
-   เลขค้างทั้งหน้าใช้แดงทึบตัวขาวแบบเดียว (= แถบบน/แถบล่าง) · ตัวเลขอื่นเป็นสีตัวหนังสือปกติ — แดง = เรื่องที่ค้างเท่านั้น */
-.mh .mh-badge,
-.mh .mh-cat-n {
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  background: var(--mh-red);
-  color: var(--c-white);
-  font-size: 0.66rem;
-  font-weight: 700;
-  line-height: 18px;
-}
-.mh .mh-quick .mh-qgroup { padding: 16px 6px; }
+/* ── ทักทาย ── */
+.mh-greet { display: flex; align-items: center; gap: 12px; min-width: 0; margin-bottom: 2px; }
+.mh-greet-main { flex: 1; min-width: 0; }
+.mh-greet-hi { display: flex; align-items: center; gap: 4px; font-size: var(--fs-sm); color: var(--c-muted); }
+.mh-greet-hi i { font-style: normal; color: var(--c-line-strong); margin: 0 2px; }
+.mh .mh-greet-icon { font-size: 15px; }
+.mh-greet-row { display: flex; align-items: center; gap: 10px; min-width: 0; margin-top: 4px; }
+.mh-greet-name { margin: 0; min-width: 0; font-size: var(--fs-display); font-weight: 700; line-height: 1.25; color: var(--c-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh-rank { flex-shrink: 0; max-width: 55%; padding: 3px 10px; border-radius: 999px; background: var(--c-fill); color: var(--c-text); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh-avatar { flex-shrink: 0; display: grid; place-items: center; margin-right: 1px; border: 2px solid var(--c-white); outline: 1px solid var(--c-line-strong); border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.mh-avatar:active { transform: scale(0.96); }
 
-/* กล่องข้อมูล (ต้องติดตาม · งานสัญญา …) */
-.dash-phone .dashboard-widgets { display: flex; flex-direction: column; gap: 12px; margin: 12px 2px 0; }
+/* ── งานของฉัน — การ์ดเดียวที่มีขอบสี (ปุ่มหลักของหน้า) ── */
+.mh-myjobs { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--c-ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.mh-myjobs--card { padding: 9px var(--mh-card); border: 1.5px solid color-mix(in srgb, var(--c-blue) 50%, var(--c-white)); border-radius: 16px; background: var(--c-white); }
+.mh-myjobs--card:active { background: var(--c-blue-soft); }
+.mh-myjobs--plain { font-size: var(--fs-sm); color: var(--c-text); }
+.mh-myjobs-art { flex-shrink: 0; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--c-blue); }
+.mh .mh-myjobs-icon { font-size: 22px; }
+.mh-myjobs-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.mh-myjobs-title { font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; }
+.mh-myjobs-stats { display: flex; align-items: baseline; gap: 14px; min-width: 0; margin-top: 2px; white-space: nowrap; overflow: hidden; }
+.mh-stat { display: inline-flex; align-items: baseline; gap: 4px; }
+.mh-stat b { font-size: var(--fs-lg); font-weight: 700; color: var(--c-ink); font-variant-numeric: tabular-nums; }
+.mh-stat > span { font-size: var(--fs-xs); color: var(--c-text); }
+.mh-stat.is-zero b { color: var(--c-muted); }
+.mh-stat.is-red b, .mh-stat.is-red > span { color: var(--c-red); }
+.mh-myjobs-sum { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; }
+.mh-myjobs-sum i { font-style: normal; color: var(--c-line-strong); margin: 0 6px; }
+.mh .mh-myjobs-go { flex-shrink: 0; font-size: 22px; color: var(--c-blue); }
+
+/* การ์ดเข้างานวันนี้คืนค่าว่างในวันที่ไม่มีงาน → ไม่ทิ้งช่องว่างไว้ */
+.mh-today:empty, .mh-today:has(> div:empty) { display: none; }
+
+/* ── ต้องดำเนินการ — การ์ดเลื่อนข้าง ใบถัดไปโผล่จางๆ ที่ขอบ (27 ธ.ค. 2569 ลองเต็มความกว้าง + จุด → ผู้ใช้: "ให้เห็นของเมนูที่เลื่อนไปด้วย แบบเดิม") ── */
+.mh-todo { display: flex; gap: 8px; padding: 0 var(--mh-card); scroll-padding: 0 var(--mh-card); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.mh-todo::-webkit-scrollbar { display: none; }
+.mh-todo.fade-r { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 64px), transparent calc(100% - 6px)); mask-image: linear-gradient(90deg, black calc(100% - 64px), transparent calc(100% - 6px)); }
+.mh-todo.fade-l { -webkit-mask-image: linear-gradient(90deg, transparent 6px, black 64px); mask-image: linear-gradient(90deg, transparent 6px, black 64px); }
+.mh-todo.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, transparent 0, black 28px, black calc(100% - 64px), transparent calc(100% - 6px)); mask-image: linear-gradient(90deg, transparent 0, black 28px, black calc(100% - 64px), transparent calc(100% - 6px)); }
+.mh-todo-item { flex: 0 0 80%; min-width: 0; scroll-snap-align: start; display: flex; align-items: center; gap: 10px; padding: 8px 12px 8px 10px; border-radius: 12px; background: var(--c-page); text-decoration: none; color: var(--c-ink); -webkit-tap-highlight-color: transparent; }
+.mh-todo-item:only-child { flex-basis: 100%; }
+.mh-todo-item:active { background: var(--c-fill); }
+.mh-todo-ic, .mh-icon-wrap { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: color-mix(in srgb, var(--mh-tone) 9%, var(--c-white)); }
+.mh-todo-ic { width: 36px; height: 36px; background: var(--c-white); }
+.mh .mh-todo-icon { font-size: 20px; color: var(--mh-tone); }
+.mh-todo-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.mh-todo-name { font-size: var(--fs-base); font-weight: 600; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh-todo-sub { font-size: var(--fs-sm); color: var(--c-muted); line-height: 1.4; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh-todo-count { flex-shrink: 0; min-width: 24px; text-align: right; font-size: var(--fs-xl); font-weight: 700; line-height: 1; color: var(--c-red); font-variant-numeric: tabular-nums; }
+
+/* ── เมนู: แถบหมวดแถวเดียว เลื่อนข้าง (ลูกศร + ขอบจางบอกว่ายังมีอีก) → ปุ่มของหมวดที่เลือก ── */
+.mh-cats-wrap { position: relative; margin: 2px var(--mh-card) 0; }
+.mh-cats { display: flex; gap: 12px; padding: 4px; border-radius: 14px; background: var(--c-surface); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding: 0 4px; scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.mh-cats::-webkit-scrollbar { display: none; }
+.mh-cats.fade-r { -webkit-mask-image: linear-gradient(90deg, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); mask-image: linear-gradient(90deg, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); }
+.mh-cats.fade-l { -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px); mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px); }
+.mh-cats.fade-l.fade-r { -webkit-mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); mask-image: linear-gradient(90deg, rgba(0, 0, 0, 0.35), black 44px, black calc(100% - 44px), rgba(0, 0, 0, 0.35)); }
+.mh-cats-arrow { position: absolute; top: 50%; z-index: 2; display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 1px solid var(--mh-line); border-radius: 50%; background: var(--c-white); color: var(--c-blue); transform: translateY(-50%); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mh-cats-arrow.is-right { right: -8px; }
+.mh-cats-arrow.is-left { left: -8px; }
+.mh .mh-cats-arrow svg { font-size: 16px; }
+.mh-cat { flex: 0 0 auto; min-width: 68px; scroll-snap-align: start; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 9px 12px 8px; border: 0; border-radius: 10px; background: none; color: var(--c-text); font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mh-cat.is-on { background: color-mix(in srgb, var(--c-blue) 9%, var(--c-white)); color: var(--c-ink); }
+.mh-cat-ic { position: relative; display: grid; place-items: center; height: 24px; color: var(--mh-tone); }
+.mh .mh-cat-ic svg { width: 23px; height: 23px; font-size: 23px; color: inherit; fill: currentColor; }
+.mh-cat-label { max-width: 100%; font-size: var(--fs-sm); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mh-cat.is-on .mh-cat-label { font-weight: 600; }
+.mh-badge, .mh-cat-n { position: absolute; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: var(--c-red); color: var(--c-white); font-size: 0.66rem; font-weight: 700; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--c-white); }
+.mh-badge { top: -4px; right: -6px; }
+.mh-cat-n { top: -6px; left: calc(50% + 5px); box-shadow: 0 0 0 2px var(--c-surface); }
+.mh-cat-new { position: absolute; top: -2px; left: calc(50% + 10px); width: 8px; height: 8px; border-radius: 50%; background: var(--c-blue); }
+
+.mh-qgroup { padding: 16px 10px 2px; min-width: 0; }
+.mh-qgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 14px; }
+.mh-icon-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 0 3px; text-decoration: none; color: var(--c-text); -webkit-tap-highlight-color: transparent; }
+.mh-icon-btn:active { opacity: 0.7; }
+.mh-icon-wrap { position: relative; }
+.mh .mh-icon { font-size: 22px; color: var(--mh-tone); }
+.mh-icon-label { max-width: 100%; font-size: var(--fs-xs); line-height: 1.35; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+/* ป้าย New — ลอยมุมซ้ายบน ไม่ทับรูปไอคอน ไม่ชนเลขค้าง (มุมขวา) */
+.mh-new { position: absolute; left: -14px; top: -5px; height: 14px; padding: 0 4px; border-radius: 999px; background: var(--c-blue-soft); color: var(--c-blue); font-size: 9px; font-weight: 600; line-height: 14px; white-space: nowrap; box-shadow: 0 0 0 2px var(--c-white); pointer-events: none; }
+
+/* ── ส่วนใต้เมนู (ต้องติดตาม · งานสัญญา …) = Widget ตัวเดียวกับจอคอม ปรับให้เข้าชุดการ์ดด้านบน ── */
+.dash-phone .dashboard-widgets { display: flex; flex-direction: column; gap: 10px; margin: 10px 2px 0; }
 .dash-phone .dashboard-widgets > :empty { display: none; }
 .dash-phone .dw { margin: 0 !important; overflow: hidden; }
-.dash-phone .dw-head { align-items: flex-start !important; border-bottom: 0 !important; padding: 12px 14px 4px !important; }
-.dash-phone .dw-title { font-size: 1rem !important; line-height: 1.3 !important; }
-.dash-phone .dw-summary { padding-left: 14px !important; padding-right: 14px !important; }
-.dash-phone .dw-row { width: auto !important; margin: 0 14px; padding-left: 0 !important; padding-right: 0 !important; background: transparent !important; }
+.dash-phone .dw-head { min-height: 32px; border-bottom: 0 !important; padding: 8px 14px 4px !important; }
+.dash-phone .dw-head .dw-icon { width: 20px !important; height: 20px !important; background: none !important; }
+.dash-phone .dw-head .dw-icon svg { font-size: 20px !important; }
+.dash-phone .dw-head > .dw-icon + * { margin-left: 8px !important; }
+.dash-phone .dw-title { font-size: var(--fs-lg) !important; font-weight: 700 !important; line-height: 1.3 !important; }
+.dash-phone .dw-summary { padding: 2px 14px 8px !important; background: var(--c-white) !important; border-bottom: 0 !important; }
+.dash-phone .dw-row { width: auto !important; margin: 0 14px; padding: 7px 0 !important; background: transparent !important; }
+.dash-phone .dw-row-title { font-size: var(--fs-base) !important; font-weight: 600 !important; }
 .dash-phone .dw-pill { color: var(--c-text) !important; }
+.dash-phone .dw-pill--solid { background: color-mix(in srgb, var(--pill-c) 12%, var(--c-white)) !important; color: var(--pill-c) !important; }
+.dash-phone .dw-count { background: var(--c-fill) !important; color: var(--c-text) !important; font-weight: 600 !important; }

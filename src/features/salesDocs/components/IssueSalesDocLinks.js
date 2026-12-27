@@ -14,10 +14,11 @@
 import { useState } from "react";
 import { Box, ButtonBase, CircularProgress, ListItemText, Menu, MenuItem, useMediaQuery } from "@mui/material";
 import { billingStatus } from "@/shared/utils/billing";
-import { AddRounded, ExpandMoreRounded } from "@mui/icons-material";
+import { AddRounded, ExpandMoreRounded, NoteAddRounded } from "@mui/icons-material";
 import { saveReturn } from "@/shared/utils/returnContext";
 import { useNavigate } from "react-router-dom";
 import { C, FS, FW } from "@/shared/theme";
+import LineRow from "@/shared/ui/LineRow";
 import { can } from "@/shared/utils/roles";
 import { SALES_DOC_TYPES } from "../salesDocMeta";
 import { setDupSeed } from "../salesDocCache";
@@ -30,14 +31,14 @@ const SHORT = { quotation: "ใบเสนอราคา", invoice: "ใบว
 
 export const canIssueSalesDoc = (user, docType) => can(user, "editFinance") || (docType === "quotation" && can(user, "createSalesPlan"));
 
-export default function IssueSalesDocLinks({ event, slot, currentUser, sx, place = "below", height = 32, returnTab = "docs" }) {
+export default function IssueSalesDocLinks({ event, slot, currentUser, sx, place = "below", height = 32, returnTab = "docs", link = false, full = false }) {
   const navigate = useNavigate();
   const [busy, setBusy] = useState("");
   const [menu, setMenu] = useState(null);
   const phone = useMediaQuery("(max-width:600px)");
   const types = (TYPES_OF[slot] || []).filter((t) => canIssueSalesDoc(currentUser, t));
   if (!event?._id || !types.length) return null;
-  if ((place === "header") === phone) return null; // จอคอมอยู่หัวการ์ด · มือถืออยู่ใต้หัวการ์ด
+  if (!link && (place === "header") === phone) return null; // จอคอมอยู่หัวการ์ด · มือถืออยู่ใต้หัวการ์ด
   if (slot === "invoice" && billingStatus(event.billing).state === "paid") return null;
   const one = types.length === 1;
   const press = (e) => (one ? open(types[0]) : setMenu(e.currentTarget));
@@ -63,6 +64,15 @@ export default function IssueSalesDocLinks({ event, slot, currentUser, sx, place
     </Menu>
   );
   const icon = busy ? <CircularProgress size={14} sx={{ color: C.blue }} /> : <AddRounded sx={{ fontSize: 18 }} />;
+  // แถวเอกสารแบบใหม่ (27 ธ.ค. 2569): ลิงก์ฟ้าสั้น เรียงต่อจาก "เพิ่มไฟล์"
+  if (link) {
+    return (
+      <>
+        <LineRow inline={full && "full"} icon={busy ? icon : <NoteAddRounded />} onClick={(e) => { e.stopPropagation(); press(e); }} disabled={Boolean(busy)} sx={sx}>{one ? `ออก${SHORT[types[0]]}` : "ออกเอกสาร"}</LineRow>
+        {menuEl}
+      </>
+    );
+  }
   // 📱 มือถือ: ปุ่มเต็มแถว กดง่าย
   if (phone) {
     return (

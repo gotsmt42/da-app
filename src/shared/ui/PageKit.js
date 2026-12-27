@@ -127,12 +127,13 @@ export function FilterBar({ search, onSearch, placeholder = "ค้นหา", c
   const [anchor, setAnchor] = useState(null);
   const extra = children || more || onClear || after;
   const phone = useMediaQuery("(max-width:600px)");
+  const oneLine = Boolean(onSearch && after) && !children && !more && !onClear; // มือถือ: มีแค่ปุ่มเรียงลำดับ = อยู่บรรทัดเดียวกับช่องค้นหา
   return (
     <FilterContext.Provider value={phone ? "block" : "bar"}>
-    <Stack className="pk-filterbar" direction={{ xs: "column", sm: "row" }} useFlexGap flexWrap={{ sm: "wrap" }} gap={1} alignItems={{ sm: "center" }}
+    <Stack className="pk-filterbar" direction={{ xs: oneLine ? "row" : "column", sm: "row" }} useFlexGap flexWrap={{ sm: "wrap" }} gap={1} alignItems={{ sm: "center" }}
       sx={{ mb: 1.5, p: 1, bgcolor: C.white, border: { xs: 0, sm: `1px solid ${LINE}` }, borderRadius: { xs: "16px", sm: 3 }, boxShadow: { xs: SOFT_SHADOW, sm: CARD_SHADOW } }}>
       {onSearch && <TextField size="small" placeholder={placeholder} value={search} onChange={(e) => onSearch(e.target.value)}
-        sx={{ flex: { xs: "none", sm: "1 1 260px" }, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SURFACE, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: C.white } } }}
+        sx={{ flex: { xs: oneLine ? "1 1 0" : "none", sm: "1 1 260px" }, minWidth: 0, "& .MuiOutlinedInput-root": { borderRadius: 2.5, bgcolor: SURFACE, height: 40, "& fieldset": { borderColor: "transparent" }, "&:hover fieldset": { borderColor: LINE }, "&.Mui-focused": { bgcolor: C.white } } }}
         InputProps={{
           startAdornment: <InputAdornment position="start"><Search sx={{ fontSize: 19, color: MUTED }} /></InputAdornment>,
           endAdornment: search ? <InputAdornment position="end"><IconButton size="small" aria-label="ล้างคำค้นหา" onClick={() => onSearch("")}><Close sx={{ fontSize: 17 }} /></IconButton></InputAdornment> : null,

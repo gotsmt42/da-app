@@ -15,6 +15,7 @@ import { Box, Button, Dialog, DialogContent, DialogTitle, Divider, IconButton, L
 import { CloseRounded as Close, DownloadRounded as Download, ChevronLeftRounded, ChevronRightRounded, ImageRounded as ImageIcon, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, InsertDriveFileRounded as InsertDriveFile, AttachFileRounded as AttachFile, FolderOpenRounded as FolderOpen } from "@mui/icons-material";
 import ImagePreview from "@/shared/ui/ImagePreview";
 import PdfBlobView from "@/shared/components/PdfBlobView";
+import { fileMeta } from "@/shared/utils/fileOrigin";
 import { thumbUrl, getOptimizedImageUrl } from "@/shared/utils/cloudinaryImage";
 
 export const fileKind = (name = "") => {
@@ -84,6 +85,7 @@ export default function FileGalleryDialog({ previewUrl, previewFileName, preview
     ? previewIndex
     : Math.max(0, list.findIndex((f) => f.fileUrl === previewUrl));
   const multi = list.length > 1;
+  const info = caption || (list[idx] ? fileMeta(list[idx]) : ""); // อัปตอนไหน · วันเวลา · ใครอัป
   const type = fileKind(previewFileName || previewUrl || "");
   const go = useCallback((d) => {
     if (!multi) return;
@@ -135,7 +137,7 @@ export default function FileGalleryDialog({ previewUrl, previewFileName, preview
         {kindIcon(previewFileName)}
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography fontWeight={FW.semi} noWrap title={previewFileName}>{previewFileName || "ดูไฟล์"}</Typography>
-          {caption && <Typography noWrap sx={{ fontSize: FS.xs, color: C.muted }}>{caption}</Typography>}
+          {info && <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{info}</Typography>}
         </Box>
         {multi && <Box sx={{ px: 1, py: 0.25, borderRadius: 99, bgcolor: C.fill, fontSize: FS.sm, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap" }}>{idx + 1} / {list.length}</Box>}
         <Stack direction="row" gap={0.5}>

@@ -13,7 +13,7 @@ import { Avatar, Box, ButtonBase, Collapse, Stack, Typography, useMediaQuery } f
 import { alpha } from "@mui/material/styles";
 import MobileFilterSheet from "@/shared/ui/MobileFilterSheet";
 import { FilterContext } from "@/shared/ui/filterContext";
-import { MobileFilterPill, MobileFilterRow, pillSx, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
+import { FilterInSearch, MobileSearch, pillSx, ScopeLine, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { ChevronRightRounded, ExpandMoreRounded } from "@mui/icons-material";
 import { INK, MUTED, FAINT, LINE, ACCENT } from "@/shared/ui/PageKit";
 import { personColor, personInitial } from "@/shared/utils/personAvatar";
@@ -38,7 +38,7 @@ export function ReportSection({ title, hint, right, children, sx }) {
       <Box sx={{ display: "flex", flexDirection: { xs: "column", sm: "row" }, alignItems: { xs: "stretch", sm: "flex-end" }, gap: { xs: 1, sm: 1.5 }, mb: 1.25, px: { xs: 0.5, sm: 0 } }}>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.lg, sm: FS.xl }, color: INK, lineHeight: 1.35 }}>{title}</Typography>
-          {hint && <Typography sx={{ fontSize: FS.sm, color: MUTED, mt: 0.25 }}>{hint}</Typography>}
+          {hint && <Typography sx={{ display: { xs: "none", sm: "block" }, fontSize: FS.sm, color: MUTED, mt: 0.25 }}>{hint}</Typography>}
         </Box>
         {right && (
           <Box sx={{ minWidth: 0, maxWidth: "100%", overflowX: "auto", flexShrink: 0, scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
@@ -202,19 +202,19 @@ export function TotalHero({ label, value, sub, note, stats }) {
 
 /** แถบกรอง (การ์ดขาว) */
 /**
- * @param label  ข้อความช่วงเวลาบนเม็ด (มือถือ) · quick = ช่องเลือกที่ให้อยู่บนหน้าเลย (มือถือ เช่น เลือกคน) · count = จำนวนตัวกรองที่ใช้อยู่
- * 🔁 (4 ธ.ค. 2569) มือถือ: แถวเม็ดตัวกรองแบบเดียวกับหน้าการดำเนินงาน · ช่องอื่นอยู่ในแผ่นล่าง (เดิมกล่องพับกลางหน้า)
+ * มือถือ: ค้นหา (ปุ่มตัวกรองในช่อง) → tabs → บรรทัด "กำลังดูอะไร" (ดู ScopeLine) · ช่องกรองทุกช่องอยู่ในแผ่นล่าง
+ * @param label  กำลังดูอะไรอยู่ เช่น "ธ.ค. 2569 · ทุกคน" · meta = ตัวเลขสรุปชิดขวา
+ * @param search { value, onChange, placeholder } · actions = ปุ่มท้ายช่องค้นหา · tabs = แถบตัวเลข (SegTabs)
  */
-export function FilterCard({ children, footer, label = "ตัวกรอง", quick, count = 0, onClear }) {
+export function FilterCard({ children, footer, label = "ตัวกรอง", count = 0, onClear, search, actions, tabs, meta }) {
   const mobile = useMediaQuery("(max-width:600px)");
   const [open, setOpen] = useState(false);
   if (mobile) {
     return (
       <>
-        <MobileFilterRow count={count} onOpen={() => setOpen(true)}>
-          <MobileFilterPill label={label} onClick={() => setOpen(true)} />
-          {quick}
-        </MobileFilterRow>
+        {search && <MobileSearch {...search} endSlot={<FilterInSearch count={count} onClick={() => setOpen(true)} />}>{actions}</MobileSearch>}
+        {tabs}
+        <ScopeLine label={label} meta={meta} onClick={() => setOpen(true)} />
         <MobileFilterSheet open={open} onClose={() => setOpen(false)} title="ตัวกรอง" activeCount={count} onClear={onClear}>
           <FilterContext.Provider value="block">{children}</FilterContext.Provider>
           {footer && <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.5 }}>{footer}</Typography>}

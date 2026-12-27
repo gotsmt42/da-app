@@ -11,7 +11,6 @@
  * ⚠️ "ค้างงาน" ต้องคิดจากงานทั้งหมดก่อนกรองช่วงวัน (buildDaysPastDueMap) — งานหลายวันจะไม่ถูกหั่น
  */
 import { DateTile } from "@/shared/ui/MobileJobSummary";
-import { MobileSearch } from "@/shared/ui/MobileListKit";
 import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import moment from "moment";
@@ -25,6 +24,7 @@ import PersonSelectField from "@/shared/ui/PersonSelectField";
 import usePaged, { PageBar } from "@/shared/ui/usePaged";
 import usePermissions from "@/shared/hooks/usePermissions";
 import EventService from "@/shared/services/EventService";
+import useRealtime from "@/shared/realtime/useRealtime";
 import AuthService from "@/shared/services/authService";
 import JobQuickView from "@/shared/ui/JobQuickView";
 import { buildDaysPastDueMap } from "@/shared/utils/overdueJobs";
@@ -36,6 +36,7 @@ import { periodRange, periodText, monthLabel } from "../utils/reportPeriod";
 import { buildJobs, filterJobs, summarizeJobs, GROUP_BY_KEY } from "../utils/jobSummary";
 import ExportExcelButton from "@/shared/ui/ExportExcelButton";
 import ReportScopeBar from "../components/ReportScopeBar";
+import SegTabs from "@/shared/ui/SegTabs";
 
 const GROUP_DIMS = [
   ["site", "โครงการ", "bySite"],
@@ -92,6 +93,8 @@ function JobRow({ j, avatarOf, onClick, showValue }) {
   );
 }
 
+const SHORT_STATUS = { working: "กำลังทำ", review: "รอตรวจ" };
+
 export default function JobReport() {
   const isPhone = useMediaQuery("(max-width:600px)");
   const { can } = usePermissions();
@@ -123,6 +126,11 @@ export default function JobReport() {
     AuthService.getAllUserData().then((r) => { if (alive) setEmployees(r?.allUser || []); }).catch(() => {});
     return () => { alive = false; };
   }, []);
+
+  // แก้งานในหน้าต่างงาน (เปิดจากรายการ) หรือคนอื่นแก้ → ยอดในรายงานตามทันที
+  useRealtime("events", () => {
+    EventService.getEventOp({ slim: true }).then((res) => setEvents(res?.userEvents || [])).catch(() => {});
+  });
 
   const avatarOf = useMemo(() => {
     const m = new Map(employees.map((e) => [e.fname, e.imageUrl]));
@@ -182,6 +190,10 @@ export default function JobReport() {
     }
   };
 
+  // มือถือ: เฉพาะสถานะที่มีงาน (ช่องที่เป็น 0 ไม่ช่วยอะไร) + ช่องที่กำลังเลือกอยู่
+  const phoneTabs = [{ key: "all", label: "ทั้งหมด", count: t.total },
+    ...summary.statusRows.filter((g) => g.count || g.key === listGroup).map((g) => ({ key: g.key, label: SHORT_STATUS[g.key] || g.label, count: g.count, danger: g.key === "overdue" }))];
+
   if (!events) return <Stack alignItems="center" sx={{ py: 6 }}><CircularProgress size={26} /></Stack>;
 
   const exportBtn = <ExportExcelButton onClick={doExport} loading={exporting} disabled={!jobs.length} />;
@@ -189,21 +201,22 @@ export default function JobReport() {
   return (
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
       <SectionTabs group="operation" />
-      {/* มือถือ: ชื่อหน้าซ้ำกับแท็บ → ช่องค้นหา + ปุ่ม แถวเดียว */}
-      {isPhone ? (
-        <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ บริษัท เลขที่งาน">{exportBtn}</MobileSearch>
-      ) : (
+      {/* มือถือ: ชื่อหน้าซ้ำกับแท็บ → เริ่มที่ช่องค้นหา (อยู่ใน FilterCard) */}
+      {!isPhone && (
       <PageHeader icon={<AssessmentRounded />} title="รายงานสรุปงาน"
         subtitle="จำนวนงานและสถานะ แยกตามโครงการ ระบบ และผู้รับผิดชอบ"
         actions={exportBtn} />
       )}
       {/* ✅ (17 พ.ย. 2569 ผู้ใช้: "2 แท็บนี้ข้อมูลเหมือนกันไหม") หน้านี้นับอะไร + เทียบกับผลงานรายบุคคล */}
-      <ReportScopeBar scope="jobs" />
+      {!isPhone && <ReportScopeBar scope="jobs" />}
 
       {/* ── ตัวกรอง ── */}
-      <FilterCard label={periodLabel} count={(system !== "all" ? 1 : 0) + (title !== "all" ? 1 : 0)} onClear={() => { setSystem("all"); setTitle("all"); }}
-        quick={<PersonSelectField dense label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsible} onChange={setResponsible} allLabel="ทุกคน" allCount={inPeriod.length} unit="งาน"
-          options={respOptions.map(([name, n]) => (name === "__none__" ? { id: name, name: "ยังไม่มอบหมาย", count: n, unassigned: true } : { id: name, name, count: n, avatar: avatarOf(name) }))} />}
+      <FilterCard label={[periodLabel, responsible === "all" ? "ทุกคน" : responsible === "__none__" ? "ยังไม่มอบหมาย" : responsible].join(" · ")}
+        count={[responsible, system, title].filter((v) => v !== "all").length} onClear={() => { setResponsible("all"); setSystem("all"); setTitle("all"); }}
+        search={{ value: q, onChange: setQ, placeholder: "ค้นหาโครงการ บริษัท เลขที่งาน" }} actions={exportBtn}
+        tabs={<SegTabs onPage label="สถานะงาน" value={listGroup} onChange={(k) => setListGroup(k === listGroup ? "all" : k)} tabs={phoneTabs}
+          sx={{ mb: 1, ...(phoneTabs.length > 5 ? { gridTemplateColumns: "repeat(4, minmax(0,1fr))" } : {}) }} />}
+        meta={showValue && t.value ? baht(t.value) : `ปิดแล้ว ${t.closeRate}%`}
         footer={filterLabel !== "ทุกงาน" ? `${periodLabel} · ${filterLabel}` : undefined}>
         <PeriodFilter value={period} onChange={(patch) => setPeriod((p) => ({ ...p, ...patch }))} years={years} />
         <PersonSelectField label="ผู้รับผิดชอบ" title="เลือกผู้รับผิดชอบ" value={responsible} onChange={setResponsible}
@@ -211,7 +224,7 @@ export default function JobReport() {
           options={respOptions.map(([name, n]) => (name === "__none__"
             ? { id: name, name: "ยังไม่มอบหมาย", count: n, unassigned: true }
             : { id: name, name, count: n, avatar: avatarOf(name) }))}
-          sx={{ display: { xs: "none", sm: "inline-flex" }, minWidth: { md: 220 } }} />
+          sx={{ minWidth: { md: 220 } }} />
         <SelectField label="ระบบงาน" value={system} onChange={(e) => setSystem(e.target.value)} sx={{ minWidth: 150 }}>
           <option value="all">ทุกระบบ</option>
           {systemOptions.map(([k, n]) => <option key={k} value={k}>{k} ({n})</option>)}
@@ -228,7 +241,7 @@ export default function JobReport() {
       {error && <Typography sx={{ color: C.red, fontSize: FS.base, mb: 1 }}>{error}</Typography>}
 
       {/* ── ภาพรวม ── */}
-      <TotalHero
+      {!isPhone && <TotalHero
         label="งานทั้งหมดตามตัวกรอง"
         value={`${t.total} งาน`}
         sub={`${periodLabel} · ปิดงานแล้ว ${t.closeRate}%${showValue && t.value ? ` · มูลค่าครั้งนี้ ${baht(t.value)}${t.jobTotal ? ` จากมูลค่างานรวม ${baht(t.jobTotal)}` : ""}` : ""}`}
@@ -238,7 +251,7 @@ export default function JobReport() {
         ))}
         // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ดูรก ดูซ้ำซ้อน") คำอธิบายยาวใต้กล่องสถานะ → เหลือเฉพาะเรื่องที่ต้องรู้
         note={<>กดกล่องสถานะเพื่อดูรายการงาน{t.severe || (showValue && t.missing) ? " · " : ""}{t.severe ? <>ค้างเกิน 2 สัปดาห์ <b style={{ color: C.red }}>{t.severe}</b> งาน</> : ""}{t.severe && showValue && t.missing ? " · " : ""}{showValue && t.missing ? `ยังไม่ใส่มูลค่าครั้งนี้ ${t.missing} งาน` : ""}</>}
-      />
+      />}
 
       {jobs.length === 0 ? (
         <Box sx={{ ...R_CARD, textAlign: "center", py: 6 }}>
@@ -300,6 +313,7 @@ export default function JobReport() {
           </ReportSection>}
         </>
       )}
+      {isPhone && <Box sx={{ mt: 2 }}><ReportScopeBar scope="jobs" /></Box>}
       <JobQuickView eventId={quickId} onClose={() => setQuickId(null)} employees={employees} showValue={showValue} />
     </Box>
   );

@@ -15,7 +15,7 @@ import { Link } from "react-router-dom";
 import moment from "moment";
 import { Box, ButtonBase, Skeleton, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { ChevronRightRounded } from "@mui/icons-material";
+import { ChevronRightRounded, EngineeringRounded } from "@mui/icons-material";
 import AttendanceService from "@/shared/services/AttendanceService";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { can } from "@/shared/utils/roles";
@@ -64,12 +64,25 @@ function statusOf(r, key) {
   return { color: res?.color || C.sub, label: res?.label || "ออกงานแล้ว", note };
 }
 
-function Row({ r, k, onOpen, pill = true, desk = false, flush = false }) {
+function Row({ r, k, onOpen, pill = true, desk = false, slim = false }) {
   const s = statusOf(r, k);
   const job = [r.job?.title, r.job?.system].filter(Boolean).join(" · ") || (r.jobLabel || "งาน").split(" · ")[0];
+  // มือถือ: คนละบรรทัดเดียว — รูปเล็ก · ชื่อ · เวลาล่าสุดกับหน้างาน · สถานะเป็นตัวหนังสือสี (27 ธ.ค. 2569 ผู้ใช้: "ชื่อและรูปใหญ่ไป" · "ไม่กินที่")
+  if (slim) {
+    const at = bkk(r.checkOut?.at || r.checkIn.at).format(k === "forgot" ? "D MMM HH:mm" : "HH:mm");
+    return (
+      <ButtonBase onClick={() => onOpen(r, k)} aria-label={`${r.userName || "ช่าง"} ${s.label} ${at} ${r.job?.site || r.job?.company || job}`}
+        sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, minHeight: 38, textAlign: "left", fontFamily: "inherit", "& + &": { borderTop: `1px solid ${C.line}` } }}>
+        <UserAvatar name={r.userName} userId={String(r.userId || "")} size={24} />
+        <Typography noWrap component="span" sx={{ flexShrink: 0, maxWidth: "42%", fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{r.userName || "ช่าง"}</Typography>
+        <Typography noWrap component="span" sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.muted }}>{at} · {r.job?.site || r.job?.company || job}</Typography>
+        <Box component="span" sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: s.color }}>{s.label}</Box>
+      </ButtonBase>
+    );
+  }
   return (
     <ButtonBase onClick={() => onOpen(r, k)}
-      sx={{ width: "100%", display: "flex", alignItems: "center", gap: flush ? 1.25 : 1, px: flush ? 0 : 0.5, py: 0.85, borderRadius: 2, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
+      sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, px: 0.5, py: 0.85, borderRadius: 2, textAlign: "left", fontFamily: "inherit", "&:hover": { bgcolor: C.surface } }}>
       <UserAvatar name={r.userName} userId={String(r.userId || "")} size={32} />
       <Box sx={{ flex: 1, minWidth: 0 }}>
         <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: C.ink, lineHeight: 1.35 }}>{r.userName || "ช่าง"}</Typography>
@@ -118,7 +131,7 @@ export default function TeamFieldBoard({ userData, sx, desk = false, phone = fal
   const g = fieldStatus(rows);
   const total = TILES.reduce((n, t) => n + g[t.key].length, 0);
   const attention = ATTENTION.flatMap((k) => g[k].map((r) => [r, k]));
-  const active = pick || (attention.length ? "attention" : "all");
+  const active = pick || (attention.length && !phone ? "attention" : "all");
   const list = active === "attention" ? attention
     : active === "all" ? [...ATTENTION, "working", "on_plan", "done"].flatMap((k) => g[k].map((r) => [r, k]))
       : g[active].map((r) => [r, active]);
@@ -128,9 +141,9 @@ export default function TeamFieldBoard({ userData, sx, desk = false, phone = fal
   return (
     // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ปรับหน้าแรกด้วย มันดูรก กินพื้นที่ไป") หัวบรรทัดเดียว (ไม่มีไอคอนวงกลม/คำอธิบาย)
     //    ตัวเลข 5 กล่องใหญ่ → ป้ายเล็กแถวเดียว เฉพาะสถานะที่มีจริง (กดกรองได้) · รายการแค่ 3 คน
-    <Box className={phone ? "mh-card" : undefined} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, px: phone ? 1.75 : 1.5, py: phone ? 1.5 : 1.25, ...sx }}>
+    <Box className={phone ? "mh-card" : undefined} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, px: phone ? 1.75 : 1.5, py: 1.25, ...sx }}>
       <Stack direction="row" alignItems="center" gap={1}>
-        <Typography sx={{ fontSize: phone ? FS.lg : FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3 }}>หน้างานวันนี้</Typography>
+        <Typography sx={{ fontSize: phone ? FS.lg : FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3, display: "flex", alignItems: "center", gap: 1 }}>{phone && <EngineeringRounded sx={{ fontSize: 20, color: C.teal }} />}หน้างานวันนี้</Typography>
         <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.muted }}>
           {/* 🔁 (19 ธ.ค. 2569) เดิมขึ้น "0 คน" ทั้งที่มีรายการลืมออกงานเต็ม — ดูขัดกัน */}
           {(() => {
@@ -146,7 +159,7 @@ export default function TeamFieldBoard({ userData, sx, desk = false, phone = fal
 
       {total > 0 && (
         <>
-          <Stack direction="row" role="tablist" aria-label="กรองสถานะหน้างาน" sx={{ mt: 1, gap: 0.75, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
+          {!phone && <Stack direction="row" role="tablist" aria-label="กรองสถานะหน้างาน" sx={{ mt: 1, gap: 0.75, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
             {TILES.filter((t) => g[t.key].length).map((t) => {
               const n = g[t.key].length;
               const on = active === t.key;
@@ -159,10 +172,10 @@ export default function TeamFieldBoard({ userData, sx, desk = false, phone = fal
                 </ButtonBase>
               );
             })}
-          </Stack>
+          </Stack>}
           {list.length > 0 && (
-            <Box sx={{ mt: 0.75 }}>
-              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} pill={mixed} desk={desk} flush={phone} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
+            <Box sx={{ mt: phone ? 0.25 : 0.75 }}>
+              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} pill={mixed} desk={desk} slim={phone} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
               {list.length > SHOW && !phone && (
                 <ButtonBase component={Link} to="/attendance" sx={{ width: "100%", minHeight: 36, mt: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, "&:hover": { bgcolor: C.blueSoft } }}>
                   ดูอีก {list.length - SHOW} คน

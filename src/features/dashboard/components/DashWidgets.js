@@ -93,7 +93,7 @@ export function Row({ to, onClick, leading, title, sub, trailing, trailingSub, d
     <>
       {leading && <Box sx={{ flexShrink: 0, display: "flex" }}>{leading}</Box>}
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <Typography noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK, lineHeight: 1.35 }}>{title}</Typography>
+        <Typography className="dw-row-title" noWrap sx={{ fontWeight: FW.bold, fontSize: FS.md, color: INK, lineHeight: 1.35 }}>{title}</Typography>
         {sub && <Typography noWrap component="div" sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.35 }}>{sub}</Typography>}
       </Box>
       {(trailing || trailingSub) && (

@@ -24,6 +24,7 @@ import WbSunnyRounded from "@mui/icons-material/WbSunnyRounded";
 import WbTwilightRounded from "@mui/icons-material/WbTwilightRounded";
 import NightsStayRounded from "@mui/icons-material/NightsStayRounded";
 import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
+import PendingActionsRounded from "@mui/icons-material/PendingActionsRounded";
 import ChevronLeftRounded from "@mui/icons-material/ChevronLeftRounded";
 
 import useAppBadges, { BADGE_LABEL, NOT_TODO_BADGES } from "@/shared/hooks/useAppBadges";
@@ -60,7 +61,22 @@ const MENU_PRIORITY = [
 const rankOf = (it) => { const i = MENU_PRIORITY.indexOf(it.key); return i < 0 ? MENU_PRIORITY.length : i; };
 const byPriority = (a, b) => rankOf(a) - rankOf(b);
 /** คำอธิบายบนการ์ด "ต้องดำเนินการ" — ป้ายกลางขึ้นต้นด้วยชื่อเมนูซ้ำ ("การดำเนินงาน: คำขอปิดงาน…") ตัดออก */
-const todoSub = (it) => String(BADGE_LABEL[it.badgeKey] || it.sub || "").replace(/^[^:]{1,30}:\s*/, "");
+/** คำสั้นพอดีบรรทัดเดียวบนการ์ด — คำเต็มใน BADGE_LABEL ยาวจนถูกตัด (27 ธ.ค. 2569 ผู้ใช้: "ตรงนี้ปรับให้ลงตัวอีกนิด") */
+const TODO_SHORT = {
+  reportsToDo: "รอตรวจ / ถึงกำหนดติดตาม",
+  opsInbox: "ใบงาน / ขอปิดงาน / แก้เวลา",
+  closeRequests: "คำขอปิดงาน / งานที่รอคุณ",
+  jobsInbox: "รอลงตาราง / คำขอลงงาน",
+  contracts: "ถึงหรือเลยรอบเข้างาน",
+  leave: "รออนุมัติ / ตีกลับ / หาคนแทน",
+  leaveInbox: "รออนุมัติ / หาคนแทน",
+  stock: "รออนุมัติเบิก / รอรับคืน",
+  whtToIssue: "ยังไม่ออกหนังสือ 50 ทวิ",
+  otInbox: "รอคุณตรวจ / อนุมัติ",
+  purchaseInbox: "รอคุณดำเนินการ",
+  contractorPay: "ถูกตีกลับ ต้องแก้",
+};
+const todoSub = (it) => TODO_SHORT[it.badgeKey] || String(BADGE_LABEL[it.badgeKey] || it.sub || "").replace(/^[^:]{1,30}:\s*/, "");
 const greetingOf = (h) => (h < 12
   ? { text: "สวัสดีตอนเช้า", Icon: WbSunnyRounded, tone: C.amber }
   : h < 17 ? { text: "สวัสดีตอนบ่าย", Icon: WbTwilightRounded, tone: C.amber }
@@ -277,8 +293,8 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
         <>
           <section className="mh-sec">
             <div className="mh-sec-head">
-              <h2>ต้องดำเนินการ</h2>
-              <span className="mh-sec-pill">{todo.length} เรื่อง</span>
+              <h2><PendingActionsRounded style={{ color: C.amber }} aria-hidden="true" />ต้องดำเนินการ</h2>
+              <span className="mh-sec-meta">{todo.length} เรื่อง</span>
               {/* ✅ (10 ธ.ค. 2569) ทางเข้าศูนย์งาน "สิ่งที่ต้องทำ" (รวมรอคุณ · ติดตาม · รอคนอื่น) + ป้าย New ของรุ่นนี้ */}
               <Link to={DEST.tasks.href} className="mh-sec-link">
                 ทั้งหมด{isNew({ key: "tasks", ...DEST.tasks }) && <span className="nav-new">New</span>}
@@ -316,6 +332,7 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
               หมวดที่เลือกเลื่อนเข้ามาให้เห็นเองเสมอ */}
           {/* 🔁 (15 ธ.ค. 2569 ผู้ใช้: "ผู้ใช้จะรู้ยังไงว่ามีเมนูด้านขวาซ่อนอยู่") ปุ่มลูกศรกลมเล็กที่ปลายราง
               ฝั่งที่ยังมีหมวดซ่อนอยู่ (แตะ = เลื่อนไปทางนั้น) + หมวดถัดไปโผล่ครึ่งช่อง · หายเองเมื่อเลื่อนสุดแล้ว */}
+          {/* (27 ธ.ค. 2569 ลองเรียงหมวดเป็นตาราง 2 แถว → ผู้ใช้: "เรียงเข้าไปในแบบเดิม มันดูรกแบบนี้") คงแถวเดียวเลื่อนข้าง */}
           <div className="mh-cats-wrap">
           {catEdge.left && <button type="button" className="mh-cats-arrow is-left" aria-label="เลื่อนดูหมวดก่อนหน้า" onClick={() => catsRef.current?.scrollBy({ left: -160, behavior: "smooth" })}><ChevronLeftRounded /></button>}
           {catEdge.right && <button type="button" className="mh-cats-arrow is-right" aria-label="เลื่อนดูหมวดถัดไป" onClick={() => catsRef.current?.scrollBy({ left: 160, behavior: "smooth" })}><ChevronRightRounded /></button>}

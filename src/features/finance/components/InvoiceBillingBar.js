@@ -18,7 +18,8 @@ import { C, FS, FW } from "@/shared/theme";
 import { useEffect, useRef, useState } from "react";
 import { Box, Button, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { ReceiptLongRounded, WarningAmberRounded } from "@mui/icons-material";
+import { ReceiptLongRounded, WarningAmberRounded, PaymentsRounded } from "@mui/icons-material";
+import LineRow from "@/shared/ui/LineRow";
 import BillingDialog from "./BillingDialog";
 import { billingStatus, baht, BILLING_STATE_META } from "@/shared/utils/billing";
 
@@ -26,7 +27,7 @@ import { billingStatus, baht, BILLING_STATE_META } from "@/shared/utils/billing"
  * @param slim     แถวเดียวไม่มีกล่องซ้อน (หน้ารายละเอียดงาน — 3 ธ.ค. 2569 "จัดให้มองง่ายและไม่รก")
  * @param classic  หน้าตาแถวเดียวแบบเดิม — ใช้ในหน้า Event (ผู้ใช้ 6 พ.ย. 2569: "ยกเว้นการแสดงผลของหน้า Event เป็นแบบเดิม")
  */
-export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSaved, sx, classic = false, slim = false }) {
+export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSaved, sx, classic = false, slim = false, inline = false }) {
   const [ev, setEv] = useState(event);
   const [open, setOpen] = useState(false);
   const prevCount = useRef(filesCount);
@@ -52,23 +53,14 @@ export default function InvoiceBillingBar({ event, filesCount = 0, zIndex, onSav
   );
 
   if (slim) {
+    // ยังไม่ได้รับเงินเลย = ยอดบิลกับค้างรับเป็นเลขเดียวกัน บอกครั้งเดียวพอ
+    const partly = invoiced && st.outstanding > 0 && st.outstanding !== st.net;
     return (
       <>
-        <Stack direction="row" alignItems="center" useFlexGap flexWrap="wrap" onClick={(e) => e.stopPropagation()} sx={{ mt: 0.5, columnGap: 1, rowGap: 0.25, ...sx }}>
-          <Typography sx={{ flex: "1 1 220px", minWidth: 0, fontSize: FS.base, color: C.text, lineHeight: 1.5 }}>
-            {invoiced ? (
-              <>
-                <Box component="span" sx={{ fontWeight: FW.semi, color: tone }}>{st.label}</Box>
-                {ev.billing?.invoiceNo ? ` · ${ev.billing.invoiceNo}` : ""}{fromDocs}
-                {/* ยังไม่ได้รับเงินเลย = ยอดบิลกับค้างรับเป็นเลขเดียวกัน บอกครั้งเดียวพอ */}
-                {st.outstanding > 0 && st.outstanding === st.net ? <> · <b>{baht(st.net)}</b> ก่อน VAT</> : <> · ก่อน VAT <b>{baht(st.net)}</b>{st.outstanding > 0 ? <> · ค้างรับ <b style={{ color: C.amberDark }}>{baht(st.outstanding)}</b></> : null}</>}
-              </>
-            ) : <Box component="span" sx={{ fontWeight: FW.semi, color: C.amberDark }}>ยังไม่ได้บันทึกการวางบิล</Box>}
-          </Typography>
-          <Button size="small" onClick={() => setOpen(true)} sx={{ flexShrink: 0, minHeight: 34, textTransform: "none", fontWeight: FW.semi, borderRadius: 2, fontSize: FS.base, color: C.blue }}>
-            {invoiced ? "จัดการวางบิล" : "บันทึกการวางบิล"}
-          </Button>
-        </Stack>
+        <LineRow inline={inline} icon={<PaymentsRounded />} title={ev.billing?.invoiceNo ? `${ev.billing.invoiceNo} · ยอดก่อน VAT` : undefined}
+          onClick={(e) => { e.stopPropagation(); setOpen(true); }} sx={sx}>
+          {invoiced ? <>{st.label} · {baht(st.net)}{partly ? <> · ค้างรับ {baht(st.outstanding)}</> : null}</> : "บันทึกการวางบิล"}
+        </LineRow>
         {dialog}
       </>
     );

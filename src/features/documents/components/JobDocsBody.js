@@ -41,7 +41,7 @@ function ProgressHead({ done, total, big = false, note }) {
 }
 
 export default function JobDocsBody({
-  event, currentUser, onUpload, onDelete, onInputUpdate, onPreview, uploadOf,
+  event, currentUser, onUpload, onDelete, onEditFile, onInputUpdate, onPreview, uploadOf,
   embedded = false, layout = "operation", tagOf = null,
 }) {
   // ฝั่งช่าง (ตัดสินแบบเดียวกับหน้าดำเนินงานที่แสดงการ์ดช่างให้ TECHNICIAN_ROLES)
@@ -55,7 +55,7 @@ export default function JobDocsBody({
             : locked ? "คุณไม่ได้อยู่ในงานนี้ — ดูเอกสารได้อย่างเดียว"
               : pr.done === pr.total ? "เอกสารครบทุกรายการแล้ว" : `เหลืออีก ${pr.total - pr.done} รายการ จึงขอปิดงานได้ · * = ต้องมี`} />
         <JobDocChecklist embedded={embedded} event={event} isLocked={locked}
-          onInputUpdate={onInputUpdate} onFileUpload={onUpload} onDeleteFile={onDelete} onPreview={onPreview}
+          onInputUpdate={onInputUpdate} onFileUpload={onUpload} onDeleteFile={onDelete} onEditFile={onEditFile} onPreview={onPreview}
           uploadOf={(t) => { const u = uploadOf?.(t) || {}; return { busy: Boolean(u.uploading), progress: u.progress || 0 }; }} />
       </>
     );
@@ -63,7 +63,7 @@ export default function JobDocsBody({
 
   const cards = (
     <JobDocCards event={event} currentUser={currentUser}
-      onUpload={onUpload} onDelete={onDelete} onPreview={onPreview} uploadOf={uploadOf}
+      onUpload={onUpload} onDelete={onDelete} onEditFile={onEditFile} onPreview={onPreview} uploadOf={uploadOf}
       embedded={embedded} roomy={layout === "roomy"} columns={layout === "roomy" ? 2 : 1}
       refQuotes={!embedded} tagOf={tagOf} />
   );

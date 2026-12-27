@@ -6,7 +6,7 @@
  *                   แท็บ "คำขอแก้เวลา" อนุมัติ/ไม่อนุมัติ (เก็บประวัติทุกครั้ง)
  * ช่าง: เห็นประวัติของตัวเอง (server กรองให้) · ขอแก้เวลาได้จากรายการ
  */
-import { MobileSearch, SOFT_SHADOW } from "@/shared/ui/MobileListKit";
+import SegTabs from "@/shared/ui/SegTabs";
 import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import SectionTabs from "@/shared/ui/SectionTabs";
@@ -60,32 +60,13 @@ const REVIEW = [
 
 /** 🎨 (17 ธ.ค. 2569 ผู้ใช้: "ดูโล่งๆ โล้นๆ … รวมทั้งหน้า" → "ใส่สีมาก็ดูรกไป") มือถือ: การ์ดสรุปพื้นขาวมีเงา
  *  บอกช่วงวัน + จำนวนคน/งาน · ตัวเลข 4 ช่องกดกรองได้ (แทนแถบป้ายเลื่อนข้างที่ตกขอบจอ) · ช่องที่เลือก = ฟ้าอ่อน ตัวน้ำเงิน (สีเลือกมาตรฐาน) */
-function SummaryHero({ title, meta, items, value, onChange }) {
-  return (
-    <Box sx={{ mb: 1.5, p: 1.5, borderRadius: "18px", bgcolor: C.white, border: `1px solid ${C.line}`, boxShadow: SOFT_SHADOW }}>
-      <Stack direction="row" alignItems="baseline" justifyContent="space-between" gap={1} sx={{ px: 0.25, mb: 1.25 }}>
-        <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.bold, color: INK }}>{title}</Typography>
-        <Typography noWrap sx={{ fontSize: FS.sm, color: MUTED, flexShrink: 0 }}>{meta}</Typography>
-      </Stack>
-      <Box role="group" aria-label="กรองผลหน้างาน" sx={{ display: "grid", gridTemplateColumns: `repeat(${items.length}, minmax(0,1fr))`, gap: 0.75 }}>
-        {items.map((it) => {
-          const on = value === it.key;
-          return (
-            <ButtonBase key={it.key} aria-pressed={on} onClick={() => onChange(it.key)}
-              sx={{ flexDirection: "column", py: 0.9, borderRadius: "12px", fontFamily: "inherit",
-                bgcolor: on ? C.blueSoft : C.surface, color: on ? C.blue : INK, boxShadow: on ? `inset 0 0 0 1.5px ${C.blue}` : "none", transition: "background-color .15s" }}>
-              <Typography sx={{ fontSize: FS.xxl, fontWeight: FW.bold, lineHeight: 1.15, color: "inherit", fontVariantNumeric: "tabular-nums" }}>{it.count}</Typography>
-              <Typography noWrap sx={{ fontSize: FS.xs, fontWeight: FW.semi, color: on ? C.blue : MUTED, maxWidth: "100%", px: 0.25 }}>{it.label}</Typography>
-            </ButtonBase>
-          );
-        })}
-      </Box>
-    </Box>
-  );
-}
-
 const SHORT_RESULT = { all: "ทั้งหมด", open: "ยังไม่ออก", continue: "ยังไม่จบ", on_plan: "ตามแผน", done: "งานจบ" };
 const RESULTS = [["all", "ทั้งหมด"], ["open", "ยังไม่ลงเวลาออก"], ["continue", "งานยังไม่จบ"], ["on_plan", "ทำต่อตามแผน"], ["done", "งานจบ"]];
+const SORTS = <>
+  <option value="newest">ล่าสุดก่อน</option>
+  <option value="oldest">เก่าสุดก่อน</option>
+  <option value="person">ชื่อช่าง</option>
+</>;
 function resultKey(row) {
   if (!row.checkOut?.at) return "open";
   return row.checkOut.result === "waiting_parts" ? "continue" : row.checkOut.result;
@@ -211,6 +192,7 @@ export default function AttendancePage() {
     counts[key] = (counts[key] || 0) + 1;
     return counts;
   }, { all: located.length });
+  const toCheck = seeAll ? new Set(REVIEW.flatMap(([k]) => matches[k].map((r) => r._id))).size : 0; // มือถือ: บอกบรรทัดเดียว เลือกดูทีละเรื่องในตัวกรอง
   const jobs = new Set(view$.map(r => String(r.jobGroupId || r.eventId))).size;
 
   // สรุปรายคน (เรียงตามจำนวนครั้ง)
@@ -274,6 +256,11 @@ export default function AttendancePage() {
     }
   };
 
+  // งานที่ปิดแล้วถูกซ่อนไว้ — มือถือบอกท้ายรายการ ไม่คั่นก่อนถึงข้อมูล
+  const closedNote = !includeClosed && closedHidden > 0 && (
+    <ButtonBase onClick={() => setIncludeClosed(true)} sx={{ mb: 1.5, mt: { xs: 1, sm: 0 }, px: { xs: 0.5, sm: 0 }, minHeight: { xs: 36, sm: 0 }, color: C.blue, fontFamily: "inherit", fontSize: FS.sm }}>รวมงานที่ปิดแล้วอีก {closedHidden} รายการ</ButtonBase>
+  );
+
   const setTab = (t) => setParams((p) => { const n = new URLSearchParams(p); if (t === "list") n.delete("tab"); else n.set("tab", t); return n; }, { replace: true });
 
   return (
@@ -313,16 +300,17 @@ export default function AttendancePage() {
         )
       ) : (
         <>
-          {isPhone && <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาช่าง งาน หรือเหตุผล">
-            <ExportExcelButton onClick={doExport} loading={exporting} disabled={!view$.length || loading} count={view$.length} unit="ครั้ง" />
-          </MobileSearch>}
-          <FilterCard label={periodLabel} count={extraCount + Number(result !== "all")} onClear={clear}
-            quick={seeAll ? <PersonSelectField dense label="ผู้บันทึก" title="เลือกช่าง" value={person} onChange={setPerson} allLabel="ทุกคน" options={people} /> : null}
+          <FilterCard label={[periodLabel, personName || (seeAll ? "ทุกคน" : "")].filter(Boolean).join(" · ")} count={extraCount + Number(isPhone && person !== "all")} onClear={clear}
+            search={{ value: q, onChange: setQ, placeholder: "ค้นหาช่าง งาน หรือเหตุผล" }}
+            actions={<ExportExcelButton onClick={doExport} loading={exporting} disabled={!view$.length || loading} count={view$.length} unit="ครั้ง" />}
+            tabs={rows !== null && <SegTabs onPage label="ผลหน้างาน" value={result} onChange={(key) => setResult(key === result ? "all" : key)} sx={{ mb: 1 }}
+              tabs={RESULTS.map(([key]) => ({ key, label: SHORT_RESULT[key], count: totals[key] || 0, danger: key === "open" }))} />}
+            meta={rows === null ? "" : toCheck ? <Box component="span" sx={{ color: C.amberDark, fontWeight: FW.semi }}>ต้องตรวจ {toCheck}</Box> : `${byPerson.length} คน · ${jobs} งาน`}
             footer={isPhone ? filterLabel : undefined}>
             <PeriodFilter value={period} onChange={(patch) => { if (jobId) leaveJob(); setPeriod((p) => ({ ...p, ...patch })); }} presets={[...SHORT_PRESETS, ...PERIOD_PRESETS]} />
             {seeAll && (
               <PersonSelectField label="ผู้บันทึกเข้างาน" title="เลือกช่าง" value={person} onChange={setPerson} allLabel="ทุกคน"
-                options={people} sx={{ display: { xs: "none", sm: "inline-flex" }, minWidth: { md: 230 } }} />
+                options={people} sx={{ minWidth: { md: 230 } }} />
             )}
             <TextField size="small" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาช่าง งาน หรือเหตุผล"
               InputProps={{ startAdornment: <InputAdornment position="start"><SearchRounded sx={{ fontSize: 19, color: MUTED }} /></InputAdornment> }}
@@ -347,6 +335,11 @@ export default function AttendancePage() {
               <option value="0">ไม่รวม</option>
               <option value="1">รวมงานที่ปิดแล้ว</option>
             </SelectField>
+            {isPhone && <SelectField label="เรียงตาม" value={sort} onChange={(e) => setSort(e.target.value)}>{SORTS}</SelectField>}
+            {isPhone && <SelectField label="แต่ละรายการ" value={dense ? "1" : "0"} onChange={toggleDense}>
+              <option value="1">แบบย่อ</option>
+              <option value="0">แบบเต็ม (มีรูปและรายละเอียด)</option>
+            </SelectField>}
             </>}
           </FilterCard>
 
@@ -359,17 +352,12 @@ export default function AttendancePage() {
               <Button size="small" onClick={leaveJob} sx={{ flexShrink: 0 }}>ดูทุกงาน</Button>
             </Stack>
           )}
-          {rows !== null && isPhone && (
-            <SummaryHero title="ผลหน้างาน" meta={`${byPerson.length} คน · ${jobs} งาน`} value={result}
-              onChange={(key) => setResult(key === result ? "all" : key)}
-              items={RESULTS.map(([key]) => ({ key, label: SHORT_RESULT[key], count: totals[key] || 0 }))} />
-          )}
           {rows !== null && !isPhone && (
             // 🎨 (17 ธ.ค. 2569 ผู้ใช้: "สีดูยาก ทับๆ กัน · จัดวางให้ดูง่าย") กล่องตัวเลขใหญ่ 4 สี → แถบป้ายแถวเดียว แบบเดียวกับหน้างานค้าง
             <FilterPills label="กรองผลหน้างาน" value={result} onChange={(key) => setResult(key === result ? "all" : key)} sx={{ mb: 1.5 }}
               items={RESULTS.map(([key, label]) => ({ key, label, count: totals[key] || 0 }))} />
           )}
-          {rows !== null && seeAll && REVIEW.some(([k]) => matches[k].length) && (
+          {rows !== null && !isPhone && seeAll && REVIEW.some(([k]) => matches[k].length) && (
             <Stack direction="row" alignItems="center" gap={0.75} sx={{ mb: 1.25, flexWrap: "wrap" }}>
               <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: INK, mr: 0.25 }}>ต้องตรวจ</Typography>
               {REVIEW.filter(([k]) => matches[k].length).map(([k, label]) => {
@@ -384,24 +372,18 @@ export default function AttendancePage() {
               })}
             </Stack>
           )}
-          <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} sx={{ mb: 1.25 }}>
-            <Typography sx={{ fontWeight: FW.bold, fontSize: { xs: FS.sm, sm: FS.lg }, color: INK }} aria-live="polite">
-              {isPhone ? `${view$.length} รายการ` : `${result === "all" ? "รายการลงเวลา" : RESULTS.find(([key]) => key === result)?.[1]} · ${view$.length} รายการ`}
+          {!isPhone && <Stack direction="row" alignItems="center" flexWrap="wrap" gap={1} sx={{ mb: 1.25 }}>
+            <Typography sx={{ fontWeight: FW.bold, fontSize: FS.lg, color: INK }} aria-live="polite">
+              {`${result === "all" ? "รายการลงเวลา" : RESULTS.find(([key]) => key === result)?.[1]} · ${view$.length} รายการ`}
             </Typography>
-            {!isPhone && <Typography sx={{ color: MUTED, fontSize: FS.sm }}>{periodLabel} · {byPerson.length} คน · {jobs} งาน</Typography>}
+            <Typography sx={{ color: MUTED, fontSize: FS.sm }}>{periodLabel} · {byPerson.length} คน · {jobs} งาน</Typography>
             <Box sx={{ flex: 1 }} />
             {/* 🔁 (17 ธ.ค. 2569) มือถือ: "ล้างตัวกรอง" อยู่แถวเดียวกับจำนวน (เดิมตกไปอยู่บรรทัดของตัวเอง) · ช่องเรียงไม่มีป้ายลอย สูงเท่าแถวป้ายกรอง */}
             {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "ปรับปรุงหน้านี้จัดวางให้ดูลงตัว") ล้างตัวกรองขึ้นเฉพาะตอนมีตัวกรองจริง (จอคอมเคยขึ้นตลอด) */}
             {(q || person !== "all" || extraCount > 0 || result !== "all" || period.preset !== "today") && <Button size="small" onClick={clear} sx={{ minWidth: 0, px: 1 }}>ล้างตัวกรอง</Button>}
-            {isPhone && <ButtonBase onClick={toggleDense} aria-pressed={!dense}
-              sx={{ height: 32, px: 1, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue }}>
-              {dense ? "แบบเต็ม" : "แบบย่อ"}
-            </ButtonBase>}
             <SelectField aria-label="เรียงตาม" value={sort} onChange={e => setSort(e.target.value)}
-              sx={{ minWidth: isPhone ? 104 : 124, ...(isPhone ? { "& .MuiInputBase-root": { height: 32, fontSize: FS.sm, color: MUTED, bgcolor: "transparent" }, "& .MuiOutlinedInput-notchedOutline": { border: 0 } } : { "& .MuiInputBase-root": { height: 38, fontSize: FS.sm } }) }}>
-              <option value="newest">ล่าสุดก่อน</option>
-              <option value="oldest">เก่าสุดก่อน</option>
-              <option value="person">ชื่อช่าง</option>
+              sx={{ minWidth: 124, "& .MuiInputBase-root": { height: 38, fontSize: FS.sm } }}>
+              {SORTS}
             </SelectField>
             {/* 🔁 (19 ธ.ค. 2569 ผู้ใช้: "จัดวางให้ดูลงตัว") ปุ่มสลับการ์ด/ตาราง เคยลอยอยู่แถวของตัวเองเหนือตัวกรอง → อยู่ท้ายแถวเดียวกับเรียงตาม */}
             {wide && (
@@ -415,9 +397,8 @@ export default function AttendancePage() {
             ))}
           </Stack>
             )}
-          </Stack>
-          {!includeClosed && closedHidden > 0 && <ButtonBase onClick={() => setIncludeClosed(true)}
-            sx={{ mb: 1.5, color: C.blue, fontFamily: "inherit", fontSize: FS.sm }}>รวมงานที่ปิดแล้วอีก {closedHidden} รายการ</ButtonBase>}
+          </Stack>}
+          {!isPhone && closedNote}
 
           {rows === null ? (
             <Stack spacing={1}>{[0, 1, 2].map((i) => <Skeleton key={i} variant="rounded" height={84} />)}</Stack>
@@ -431,6 +412,7 @@ export default function AttendancePage() {
             <>
               <AttendanceTable rows={pg.rows} cards={!isTable} compact={isPhone && dense} me={me} isApprover={isApprover} onChanged={onChanged} />
               <PageBar {...pg} setPage={goPage} unit="รายการ" />
+              {isPhone && closedNote}
             </>
           )}
 

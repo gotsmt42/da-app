@@ -63,8 +63,6 @@ export default function JobDocsDialog({ roundVisits, round, title, onClose, onCh
     if (!anchor || !multi) return anchor;
     const merged = { ...anchor };
     JOB_DOC_TYPES.forEach((t) => { merged[t.field] = visits.flatMap((v) => v[t.field] || []); });
-    merged.documentSentReport = Boolean(anchor.documentSentReport)
-      || visits.some((v) => v.documentSentReport && (v.reportFiles || []).length > 0);
     APPLICABLE_KEYS.forEach((k) => { if (visits.some((v) => v[k] === true)) merged[k] = true; });
     return merged;
   }, [anchor, visits, multi]);
@@ -101,6 +99,7 @@ export default function JobDocsDialog({ roundVisits, round, title, onClose, onCh
     try { await deleteJobDocFile(owner._id, type, file); } catch (e) { setErr(jobDocErrorText(e, "ลบไฟล์ไม่สำเร็จ")); }
     await onChanged?.();
   };
+  const onEditFile = async (type, fileId, body) => { await EventService.EditJobFile(ownerOf(type, fileId)._id, type, fileId, body); await onChanged?.(); };
   // ติ๊กยืนยัน Service Report · ตอบ "มี/ไม่มี" (ฝั่งช่าง) — แสดงทันที แล้วดึงข้อมูลจริงตาม
   const onInputUpdate = async (id, patch) => {
     setErr("");
@@ -134,7 +133,7 @@ export default function JobDocsDialog({ roundVisits, round, title, onClose, onCh
           <Stack spacing={1.25} sx={{ p: { xs: 1.25, sm: 2 } }}>
             {err && <Alert severity="error" onClose={() => setErr("")} sx={{ py: 0 }}>{String(err)}</Alert>}
             <JobDocsBody layout="operation" event={docEvent} currentUser={currentUser} tagOf={tagOf}
-              onUpload={onUpload} onDelete={onDelete} onInputUpdate={onInputUpdate}
+              onUpload={onUpload} onDelete={onDelete} onEditFile={onEditFile} onInputUpdate={onInputUpdate}
               onPreview={(url, name, gallery, index) => setPreview({ url, name, gallery, index: Number.isInteger(index) ? index : null })}
               uploadOf={(t) => ({ uploading: up.type === t, progress: up.progress, size: up.size })} />
             {multi && (
