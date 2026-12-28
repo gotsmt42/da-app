@@ -15,6 +15,9 @@ export const isNativeApp = () => Capacitor.isNativePlatform();
 
 let listenersReady = false;
 let lastToken = "";
+// แอป Android รุ่นที่วาดแจ้งเตือนแชทเองได้ (ChatMessagingService.java) ประกาศตัวใน user agent (capacitor.config.json)
+const CHAT_STYLE = /TidTamChat\/1/.test(navigator.userAgent);
+let chatReady = false; // เครื่องนี้มีช่องแจ้งเตือน "แชทงาน" แล้ว (server ถึงส่งเข้าช่องนั้น)
 // แตะแจ้งเตือนตอนแอปปิดอยู่ → เหตุการณ์มาถึงก่อนหน้าหลัก (FullLayout) mount — เก็บไว้ให้ InAppPushBanner มาหยิบ
 let pendingOpen = null;
 export const takePendingOpen = () => { const p = pendingOpen; pendingOpen = null; return p; };
@@ -32,7 +35,7 @@ const appVersion = async () => {
 const sendToken = async (token) => {
   if (!token || !localStorage.getItem("token")) return;
   lastToken = token;
-  await API.post("/push/native/register", { token, platform: Capacitor.getPlatform(), appVersion: await appVersion() });
+  await API.post("/push/native/register", { token, platform: Capacitor.getPlatform(), chatChannel: chatReady, chatStyle: CHAT_STYLE, appVersion: await appVersion() });
 };
 
 /** ฟังเหตุการณ์ครั้งเดียวต่อการเปิดแอป */
@@ -45,7 +48,7 @@ const setupListeners = async (FirebaseMessaging) => {
   await FirebaseMessaging.addListener("notificationReceived", ({ notification }) => {
     const data = notification?.data || {};
     window.dispatchEvent(new CustomEvent("tidtam:push", {
-      detail: { title: notification?.title, body: notification?.body, url: data.url || "/", tag: data.tag, nid: data.nid },
+      detail: { title: notification?.title || data.title, body: notification?.body || data.body, url: data.url || "/", tag: data.tag, nid: data.nid, kind: data.kind, icon: data.icon, who: data.who, text: data.text },
     }));
   });
   // แตะแจ้งเตือน → เปิดหน้าที่เกี่ยวข้อง (InAppPushBanner ฟัง event นี้แล้วเปลี่ยนหน้าแบบ SPA)
@@ -89,6 +92,9 @@ export async function registerNativePush({ ask = true } = {}) {
         id: "tidtam_default", name: "แจ้งเตือนงาน", description: "งานใหม่ การอนุมัติ และการเตือนประจำวัน",
         importance: 5, visibility: 1, vibration: true,
       }), 5000).catch(() => {});
+      // แชทแยกช่อง — ปิดเสียงหรือตั้งเสียงเองได้ในตั้งค่าเครื่อง ไม่กระทบแจ้งเตือนงาน
+      await step("สร้างช่องแชท", FirebaseMessaging.createChannel({ id: "tidtam_chat", name: "แชทงาน", description: "ข้อความใหม่ในห้องแชทของงาน", importance: 5, visibility: 1, vibration: true }), 5000)
+        .then(() => { chatReady = true; }).catch(() => {});
     }
     await step("เตรียมรับแจ้งเตือน", setupListeners(FirebaseMessaging), 5000);
     const { token } = await step("ขอรหัสเครื่องจาก Firebase", FirebaseMessaging.getToken(), 20000);
@@ -116,6 +122,17 @@ export async function unregisterNativePush() {
     if (token) await API.post("/push/native/unregister", { token }).catch(() => {});
     await FirebaseMessaging.deleteToken().catch(() => {});
     lastToken = "";
+  } catch { /* เงียบไว้ */ }
+}
+
+/** เก็บแจ้งเตือนเรื่องเดียวกันออกจากแถบแจ้งเตือนของเครื่อง */
+export async function clearNativeTag(tag) {
+  if (!isNativeApp()) return;
+  try {
+    const { FirebaseMessaging } = await pluginModule();
+    const { notifications = [] } = await FirebaseMessaging.getDeliveredNotifications();
+    const mine = notifications.filter((n) => n.tag === tag || n.data?.tag === tag);
+    if (mine.length) await FirebaseMessaging.removeDeliveredNotifications({ notifications: mine });
   } catch { /* เงียบไว้ */ }
 }
 

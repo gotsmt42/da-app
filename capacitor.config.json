@@ -9,7 +9,8 @@
   },
   "android": {
     "allowMixedContent": false,
-    "captureInput": false
+    "captureInput": false,
+    "appendUserAgent": "TidTamChat/1"
   },
   "ios": {
     "contentInset": "always",

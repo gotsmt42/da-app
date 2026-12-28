@@ -1,7 +1,8 @@
 import API from "../api/axiosInstance";
+import { API_URL } from "../api/apiUrl";
 // ✅ (18 ต.ค. 2569) อยู่ในแอปมือถือ (Capacitor) → สลับไปใช้แจ้งเตือนแบบแอปจริง (Firebase) อัตโนมัติ
 //    จุดที่เรียก PushService (ล็อกอิน/ล็อกเอาต์/หน้าตั้งค่า/ถามเปิดแจ้งเตือน) ไม่ต้องแก้อะไรเลย
-import { isNativeApp, registerNativePush, unregisterNativePush, nativePermissionState, setNativeBadge } from "@/native/nativePush";
+import { isNativeApp, registerNativePush, unregisterNativePush, nativePermissionState, setNativeBadge, clearNativeTag } from "@/native/nativePush";
 
 // ✅ แปลง VAPID public key จาก base64url เป็น Uint8Array ตามที่ pushManager.subscribe ต้องการ
 function urlBase64ToUint8Array(base64String) {
@@ -10,6 +11,11 @@ function urlBase64ToUint8Array(base64String) {
   const rawData = window.atob(base64);
   return Uint8Array.from([...rawData].map((c) => c.charCodeAt(0)));
 }
+
+/** บอกที่อยู่ API ให้ service worker — ปุ่ม "ตอบกลับ/อ่านแล้ว" ในแจ้งเตือนแชทใช้ (เก็บแค่ที่อยู่ ไม่มีรหัสผ่านหรือ token) */
+const tellWorker = async () => { try { await (await caches.open("tt-config")).put("/__tt/api", new Response(new URL(API_URL, window.location.origin).href.replace(/\/$/, ""))); } catch { /* ไม่รองรับ */ } };
+/** เลขบนไอคอนแอป = แจ้งเตือนที่ยังไม่อ่าน + ข้อความแชทที่ยังไม่อ่าน (รวมแบบเดียวกับที่ server ส่งมาตอนแอปปิด) */
+const badge = { inbox: 0, chat: 0 };
 
 const PushService = {
   isSupported() {
@@ -58,6 +64,7 @@ const PushService = {
     });
 
     await API.post("/push/subscribe", sub.toJSON());
+    tellWorker();
     return sub;
   },
 
@@ -113,6 +120,7 @@ const PushService = {
       }
 
       await API.post("/push/subscribe", sub.toJSON());
+      tellWorker();
     } catch {
       // เงียบไว้ — เป็นงานเบื้องหลัง ไม่ควรมี error เด้งกวนผู้ใช้ตอนเปิดแอป
     }
@@ -127,6 +135,20 @@ const PushService = {
   async test(delay = 0) { return (await API.post("/push/test", { delay })).data; },
 
   /** ตัวเลขบนไอคอนแอป (Android/iOS ที่ติดตั้งแอปแล้ว) — ไม่รองรับก็ข้ามเงียบๆ */
+  setBadgePart(part, count) {
+    const n = Number(count) || 0;
+    if (badge[part] === n) return;
+    badge[part] = n;
+    this.setAppBadge(badge.inbox + badge.chat);
+  },
+  /** อ่านห้องแล้ว → เก็บแจ้งเตือนของห้องนั้นออกจากแถบแจ้งเตือน */
+  async clearTag(tag) {
+    try {
+      if (isNativeApp()) { await clearNativeTag(tag); return; }
+      const reg = "serviceWorker" in navigator && await navigator.serviceWorker.getRegistration("/push-sw.js");
+      if (reg) (await reg.getNotifications({ tag })).forEach((x) => x.close());
+    } catch { /* ไม่รองรับ */ }
+  },
   setAppBadge(n) {
     if (isNativeApp()) { setNativeBadge(n); return; }
     try {

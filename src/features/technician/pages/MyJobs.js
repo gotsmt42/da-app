@@ -56,6 +56,7 @@ import {
 import { alpha } from "@mui/material/styles";
 import { RefreshRounded as Refresh, WorkOutlineRounded as WorkOutline, HourglassTopRounded as HourglassTop, TaskAltRounded as TaskAlt, WarningRounded as Warning, ViewAgendaRounded, TableRowsRounded, TodayRounded as Today, } from "@mui/icons-material";
 import fitTable from "@/shared/utils/fitTable";
+import JobChatButton from "@/features/chat/components/JobChatButton";
 
 // 🔁 (21 ต.ค. 2569) กล่องดูไฟล์ตัวกลาง — เลื่อนดูไฟล์อื่นในช่องเดียวกัน (← → · ปัด · แถบรูปย่อ)
 const FilePreviewDialog = (props) => <FileGalleryDialog {...props} />;
@@ -838,7 +839,7 @@ export default function MyJobs() {
         )
       )}
 
-      <MobileSheet steady open={openSessions.length > 0} onClose={() => setOpenKey("")} maxWidth="lg" bodySx={{ bgcolor: C.white }}
+      <MobileSheet steady open={openSessions.length > 0} onClose={() => setOpenKey("")} maxWidth="lg" bodySx={{ bgcolor: C.white }} actions={<JobChatButton event={openSessions[0]} sx={{ display: { md: "none" } }} />}
         title={openSessions[0] ? titleOfJob(openSessions[0]) : ""} subtitle={openSessions[0] ? subtitleOfJob(openSessions[0]) : ""}>
         {openSessions.length > 0 && renderGroup(openSessions, { inSheet: true })}
       </MobileSheet>

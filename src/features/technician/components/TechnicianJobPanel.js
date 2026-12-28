@@ -13,7 +13,7 @@
 
 import { C, FS, FW } from "@/shared/theme";
 import { isDocRequired, isDocComplete } from "@/shared/utils/jobDocTypes";
-import React, { useState, useCallback, useRef } from "react";
+import React, { useState, useCallback, useEffect, useRef } from "react";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import Swal from "@/shared/ui/swal";
@@ -50,7 +50,11 @@ import { docsUnlocked } from "@/shared/utils/jobFlow";
 import { BTN as MBTN } from "@/shared/ui/modernUi";
 import { closeCheckHtml } from "@/shared/utils/closeCheckHtml";
 import { JobDocChecklist, DOCUMENT_TYPES } from "./JobDocChecklist";
-import { ChatPanel, JobSubDialog, LogPanel, NotePanel, NoteText } from "./JobWindowPanels";
+import { LogPanel, NotePanel, NoteText } from "./JobWindowPanels";
+import JobSubDialog from "@/shared/ui/JobSubDialog";
+import JobChat from "@/features/chat/components/JobChat";
+import JobChatButton from "@/features/chat/components/JobChatButton";
+import JobChatSheet from "@/features/chat/components/JobChatSheet";
 import RefQuotesBar from "@/shared/ui/RefQuotesBar";
 import { slotIsMe } from "@/shared/utils/personDirectory";
 
@@ -169,7 +173,7 @@ const TechnicianJobCard = ({
   // ✅ (11 ต.ค. 2569 ผู้ใช้: "เอกสารงานหรืออะไรที่จำเป็นให้แสดงด้านนอกได้เลย" + "ให้ส่วนนี้กดเปิดขึ้นไปอีกหน้าแทนแบบเดิม คงไว้ถึงเอกสารงาน")
   //    บนการ์ด (เห็นเสมอ): หัวการ์ด · ขั้นตอน/ปุ่มเข้างาน · เอกสารประจำงาน · ขอปิดงาน
   //    อีกหน้า (กดหัวการ์ด หรือแถบ "ไฟล์แนบ · สรุปงาน · …"): ไฟล์แนบ · สรุปงานที่ทำ · คุยกับแอดมิน · ประวัติกิจกรรม
-  const [panel, setPanel] = useState(["docs", "team"].includes(panelOnly) ? "" : panelOnly); // หน้าต่างย่อยที่เปิดอยู่: note · value · photos · chat · log
+  const [panel, setPanel] = useState(["docs", "team", "close"].includes(panelOnly) ? "" : panelOnly); // หน้าต่างย่อยที่เปิดอยู่: note · value · photos · chat · log
   // ✅ (20 ต.ค. 2569 ผู้ใช้: "รายละเอียดกดแล้วให้เด้งมาทับแทนเลื่อนลง") มือถือ: การ์ดย่อ (ปุ่มรับทราบ/เข้างานอยู่บนการ์ด)
   //    กดการ์ด = เปิดการ์ดเต็มทับขึ้นมาเต็มจอ · ในหน้าต่างนั้นแสดงเต็มเสมอ (inSheet)
   const mOpen = inSheet;
@@ -397,19 +401,13 @@ const TechnicianJobCard = ({
     return true;
   };
 
-  // ── Send Comment (คุยกับแอดมิน เช่น "ขอใบเสนอราคางานนี้") ───────────
-  // ทำงานได้แม้งานจะปิดแล้ว (isLocked) เพราะ backend อนุญาตให้ comment-only update ผ่านได้เสมอ
-  const handleSendComment = async (message, mentions = []) => {
-    const newComment = {
-      userId: payload?.userId || "",
-      userName,
-      role: payload?.role || "technician",
-      message,
-      ...(mentions.length ? { mentions: mentions.map(({ userId, name }) => ({ userId, name })) } : {}),
-      timestamp: new Date().toISOString(),
-    };
-    await onInputUpdate(event._id, { comments: [...(event.comments || []), newComment] });
-  };
+  // panelOnly="close" (จากห้องแชท): เปิดมาแล้วถามขอปิดงานทันที จบแล้วบอกหน้าแม่ให้เก็บ
+  const askedClose = useRef(false);
+  useEffect(() => {
+    if (panelOnly !== "close" || askedClose.current) return;
+    askedClose.current = true;
+    handleRequestClose().finally(() => onPanelClose?.());
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const statusColor = OP_COLOR[event.status] || C.muted;
 
@@ -621,12 +619,11 @@ const TechnicianJobCard = ({
             <>
               {noteSection}
               <InfoSection icon="photos" title="รูปหน้างาน" hint={photoCountText(event.sitePhotoFiles)} action={canPhoto && <LineRow inline icon={<Add />} onClick={() => pickPhoto.current?.()} sx={LINK_SX}>เพิ่มรูป</LineRow>}>{photosOf(pickPhoto)}</InfoSection>
-              <InfoSection icon="chat" title="คุยเรื่องงาน"><ChatPanel compact comments={event.comments} onSend={handleSendComment} /></InfoSection>
+              <InfoSection icon="chat" title="แชทงาน"><JobChat compact eventId={event._id} /></InfoSection>
               <Box sx={{ mt: 1.75 }}><MoreRow name="log" label="ประวัติงาน" note={(event.activityLog || []).length ? `${event.activityLog.length} รายการ` : ""} onClick={openPanel("log")} /></Box>
             </>
           ) : <Box sx={{ mt: 1 }}>
             <MoreRow name="photos" label="รูปหน้างาน" note={photoCountText(event.sitePhotoFiles) || "ยังไม่มี"} onClick={openPanel("photos")} />
-            <MoreRow name="chat" label="คุยเรื่องงาน" note={(event.comments || []).length ? `${event.comments.length} ข้อความ` : ""} onClick={openPanel("chat")} />
             <MoreRow name="log" label="ประวัติงาน" note={(event.activityLog || []).length ? `${event.activityLog.length} รายการ` : ""} onClick={openPanel("log")} />
           </Box>}
         </Box>
@@ -652,9 +649,7 @@ const TechnicianJobCard = ({
         {valueBody}
         <Typography sx={{ mt: 1, fontSize: FS.sm, color: C.muted }}>ไม่บังคับ ผลงานของแต่ละคนแยกกัน ไม่นำมารวม</Typography>
       </JobSubDialog>
-      <JobSubDialog icon={<PanelIcon name="chat" />} open={panel === "chat"} onClose={closePanel} title="คุยเรื่องงาน" sub={subLine}>
-        <ChatPanel comments={event.comments} onSend={handleSendComment} />
-      </JobSubDialog>
+      <JobChatSheet event={event} open={panel === "chat"} onClose={closePanel} />
       <JobSubDialog icon={<PanelIcon name="log" />} open={panel === "log"} onClose={closePanel} title="ประวัติงาน" sub={subLine}>
         <LogPanel log={event.activityLog} />
       </JobSubDialog>
@@ -672,6 +667,7 @@ const TechnicianJobCard = ({
       )}
     </>
   );
+  if (panelOnly === "close") return null;
   if (panelOnly) return <>{panelOnly === "team" && teamMenu}{dialogs}</>;
 
   const Wrapper = noOuterCard || inSheet ? React.Fragment : JobCard;
@@ -704,7 +700,7 @@ const TechnicianJobCard = ({
       </CardContent>
 
       {!inSheet && (
-        <MobileSheet steady open={sheetOpen} onClose={() => setSheetOpen(false)} bodySx={{ bgcolor: C.white }}
+        <MobileSheet steady open={sheetOpen} onClose={() => setSheetOpen(false)} bodySx={{ bgcolor: C.white }} actions={<JobChatButton event={event} sx={{ display: { md: "none" } }} />}
           // 🔁 (12 พ.ย. 2569) หัวแผ่น = ชื่อโครงการ (เด่น) · บรรทัดรอง = งาน · ระบบ · ครั้งที่ · เลข Job — แบบเดียวกับหน้าการดำเนินงาน
           title={event.site || event.company || event.title || "งาน"}
           subtitle={[[event.title, event.system].filter(Boolean).join(" · "), event.time ? `ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}` : "", event.jobNo].filter(Boolean).join(" · ")}>

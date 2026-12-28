@@ -1,5 +1,6 @@
 import Swal from "@/shared/ui/swal";
 import { Capacitor } from "@capacitor/core";
+import { share } from "@/shared/utils/share";
 
 // ✅ ตรวจว่าเป็นมือถือ/แท็บเล็ตหรือไม่ — ใช้ตัดสินใจว่าจะเสนอปุ่มไหนเป็นตัวหลักในเมนูแชร์
 // เหตุผล: navigator.share ฝั่ง "แชร์ไฟล์จริง" ใช้ได้ดีบนมือถือเท่านั้น (Android/iOS ที่แอป
@@ -55,15 +56,6 @@ export const printFile = async (url, fileName) => {
   }
 };
 
-// ✅ แชร์ไฟล์จริง (ตัวรูป/PDF) ไม่ใช่แค่ลิงก์ — Web Share API level 2 (navigator.share รับ files) · LINE ฯลฯ ได้ไฟล์แนบจริง
-/**
- * 🐛 (12 พ.ย. 2569 ผู้ใช้: "กดแชร์ไม่ได้ ไม่ขึ้นแชร์ แต่ไปกดเป็นเปิดแทน")
- *    เดิมเมื่อแชร์ไม่ได้ทุกชั้น ตกไปที่ window.open (เปิดไฟล์) แบบเงียบๆ — เกิดได้ 3 กรณี:
- *      1) ในแอปมือถือ (Capacitor WebView) ไม่มี navigator.share → ใช้แผงแชร์ของเครื่องผ่าน deliverFile แทน
- *      2) เว็บที่ไม่ใช่ https (เช่น ที่อยู่ทดสอบ http://10.x.x.x) เบราว์เซอร์ปิด share/clipboard ทั้งหมด → บอกตรงๆ + ดาวน์โหลดให้
- *      3) โหลดไฟล์นานจนหมดจังหวะแตะ (NotAllowedError) → ถามซ้ำด้วยปุ่ม "แชร์" ให้แตะอีกครั้ง (ได้จังหวะแตะใหม่)
- *    ✅ ไม่เปิดไฟล์แทนการแชร์อีก
- */
 const fetchAsFile = async (url, fileName) => {
   const response = await fetch(url);
   if (!response.ok) throw new Error("Fetch failed");
@@ -71,10 +63,6 @@ const fetchAsFile = async (url, fileName) => {
   const mime = guessMimeType(fileName) || rawBlob.type || "application/octet-stream";
   const blob = mime !== rawBlob.type ? new Blob([rawBlob], { type: mime }) : rawBlob;
   return { blob, file: new File([blob], fileName || "file", { type: mime }) };
-};
-
-const canShareFiles = (file) => {
-  try { return Boolean(navigator.canShare?.({ files: [file] })); } catch { return false; }
 };
 
 const saveBlob = (blob, fileName) => {
@@ -85,79 +73,54 @@ const saveBlob = (blob, fileName) => {
   setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
 };
 
-/** ดาวน์โหลด — ดึงเป็น blob เองเพื่อบังคับชื่อ/นามสกุลให้ถูก (ไฟล์อยู่คนละโดเมน ลิงก์เก่าบางอันไม่มีนามสกุล) · ดึงไม่ได้ = เปิดไฟล์ให้บันทึกเอง */
+const saveUrl = async (url, fileName) => saveBlob((await fetchAsFile(url, fileName)).blob, fileName);
+
+/** ดาวน์โหลด — ดึงเป็น blob เองเพื่อบังคับชื่อ/นามสกุลให้ถูก (ไฟล์อยู่คนละโดเมน ลิงก์เก่าบางอันไม่มีนามสกุล)
+ *  ดึงไม่ได้ = บอก แล้วให้เลือกเปิดไฟล์เอง (เดิมเปิดแท็บใหม่แทนเงียบๆ) */
 export const downloadFile = async (url, fileName) => {
   if (!url) return;
-  try { saveBlob((await fetchAsFile(url, fileName)).blob, fileName); }
-  catch (err) { console.error("Download error:", err); window.open(url, "_blank"); }
+  try { await saveUrl(url, fileName); } catch (err) {
+    console.error("Download error:", err);
+    await Swal.fire({ icon: "error", title: "ดาวน์โหลดไม่สำเร็จ", text: "ตรวจอินเทอร์เน็ตแล้วลองใหม่ หรือเปิดไฟล์แล้วบันทึกเอง", showCancelButton: true, confirmButtonText: "เปิดไฟล์", cancelButtonText: "ปิด", preConfirm: () => { window.open(url, "_blank", "noopener"); } });
+  }
 };
 
-export const shareFile = async (url, fileName) => {
-  if (!url) return;
-  const title = fileName || "ไฟล์เอกสาร";
+/** เบราว์เซอร์ส่งไฟล์ให้แผ่นแชร์ได้ครั้งละไม่เกินนี้ */
+export const SHARE_MAX = 10;
+const uniqueNames = (files) => files.map((f, i) => ({ ...f, fileName: files.findIndex((x) => x.fileName === f.fileName) === i ? f.fileName : `${i + 1}-${f.fileName || "file"}` }));
+const loadAll = async (files) => (await Promise.all(uniqueNames(files).map((f) => fetchAsFile(f.fileUrl, f.fileName)))).map((x) => x.file);
 
-  // ── ในแอปมือถือ: แผงแชร์ของเครื่อง (LINE ฯลฯ ได้ไฟล์จริง) ──
+/** ดาวน์โหลดหลายไฟล์ทีละไฟล์ — เว้นจังหวะ ไม่งั้นเบราว์เซอร์รับแค่ไฟล์แรก · ในแอป = แผ่นบันทึกแผ่นเดียวทุกไฟล์ */
+export const downloadFiles = async (files) => {
+  if (files.length === 1) { await downloadFile(files[0].fileUrl, files[0].fileName); return; }
+  let bad = 0;
   if (Capacitor.isNativePlatform()) {
     try {
-      const { blob } = await fetchAsFile(url, fileName);
-      const { deliverFile } = await import("@/native/nativeBridge");
-      await deliverFile(blob, fileName);
-    } catch (err) {
-      console.warn("shareFile(native):", err);
-      Swal.fire({ toast: true, position: "top", icon: "error", title: "แชร์ไม่สำเร็จ ลองใหม่อีกครั้ง", showConfirmButton: false, timer: 2500 });
+      const list = await loadAll(files);
+      const { deliverFiles } = await import("@/native/nativeBridge");
+      await deliverFiles(list.map((f) => ({ blob: f, name: f.name })));
+    } catch (err) { console.error("Download error:", err); bad = files.length; }
+  } else {
+    for (const [i, f] of uniqueNames(files).entries()) {
+      if (i) await new Promise((r) => { setTimeout(r, 350); });
+      try { await saveUrl(f.fileUrl, f.fileName); } catch (err) { console.error("Download error:", err); bad += 1; }
     }
-    return;
   }
-
-  // ── เว็บที่ไม่ใช่ https / เบราว์เซอร์ไม่รองรับแชร์ ──
-  if (typeof navigator.share !== "function") {
-    const insecure = !window.isSecureContext;
-    try { saveBlob((await fetchAsFile(url, fileName)).blob, fileName); } catch { /* ดาวน์โหลดไม่ได้ก็แจ้งอย่างเดียว */ }
-    if (!insecure && navigator.clipboard) {
-      try { await navigator.clipboard.writeText(url); } catch { /* ignore */ }
-    }
-    Swal.fire({
-      icon: "info",
-      title: "เครื่องนี้แชร์ตรงไม่ได้",
-      text: insecure
-        ? "หน้านี้เปิดจากที่อยู่ทดสอบ (http) เบราว์เซอร์จึงปิดการแชร์ — ดาวน์โหลดไฟล์ให้แล้ว · ใช้งานจริงที่ da-app.vercel.app หรือในแอปแชร์ได้ปกติ"
-        : "ดาวน์โหลดไฟล์ให้แล้ว และคัดลอกลิงก์ไว้ให้ — แนบส่งเองได้เลย",
-      confirmButtonText: "ตกลง",
-    });
-    return;
-  }
-
-  // ── แชร์ไฟล์จริง (รูป/PDF) ──
-  let file = null;
-  try { ({ file } = await fetchAsFile(url, fileName)); } catch (err) { console.warn("shareFile: โหลดไฟล์ไม่สำเร็จ แชร์ลิงก์แทน —", err); }
-  const data = file && canShareFiles(file) ? { files: [file], title } : { title, url };
-  const tryShare = async (d) => {
-    try { await navigator.share(d); return "ok"; } catch (err) {
-      if (err?.name === "AbortError") return "ok"; // ผู้ใช้ปิดแผงแชร์เอง
-      if (err?.name === "NotAllowedError") return "again";
-      // บาง Android ไม่รับ title คู่กับไฟล์ → ลองไฟล์อย่างเดียว
-      if (d.files) { try { await navigator.share({ files: d.files }); return "ok"; } catch (e2) { if (e2?.name === "AbortError") return "ok"; if (e2?.name === "NotAllowedError") return "again"; } }
-      return "fail";
-    }
-  };
-  const r = await tryShare(data);
-  if (r === "ok") return;
-  if (r === "again") {
-    // โหลดไฟล์นานจนเบราว์เซอร์ไม่นับว่าเป็นการแตะ — ให้แตะปุ่มแชร์อีกครั้ง (ไฟล์โหลดเสร็จแล้ว)
-    const res = await Swal.fire({
-      title: "ไฟล์พร้อมแล้ว", text: title, icon: "success",
-      showCancelButton: true, confirmButtonText: "แชร์", cancelButtonText: "ยกเลิก",
-      preConfirm: () => tryShare(data),
-    });
-    if (!res.isConfirmed || res.value === "ok") return;
-  }
-  if (file) saveBlob(file, fileName);
-  Swal.fire({ icon: "info", title: "แชร์ไม่สำเร็จ", text: "ดาวน์โหลดไฟล์ให้แล้ว — แนบส่งเองได้เลย", confirmButtonText: "ตกลง" });
+  if (bad) Swal.fire({ icon: "error", title: bad === files.length ? "ดาวน์โหลดไม่สำเร็จ" : `ดาวน์โหลดไม่สำเร็จ ${bad} จาก ${files.length} ไฟล์`, text: "ตรวจอินเทอร์เน็ตแล้วลองใหม่", confirmButtonText: "ตกลง" });
 };
+
+/** แชร์หลายไฟล์ในครั้งเดียว · กติกาทั้งหมดอยู่ที่ share.js @param files [{ fileUrl, fileName }] */
+export const shareFiles = async (files) => {
+  const list = files.filter((f) => f.fileUrl);
+  if (!list.length) return;
+  const one = list.length === 1 ? list[0] : null;
+  await share({ load: () => loadAll(list), title: one ? one.fileName || "ไฟล์เอกสาร" : "", link: one?.fileUrl, save: () => downloadFiles(list) });
+};
+export const shareFile = (url, fileName) => shareFiles([{ fileUrl: url, fileName }]);
 
 // ✅ แชร์ "ลิงก์" ไปยัง LINE โดยเฉพาะผ่าน LINE it! share endpoint ทางการ — นี่คือทางเดียวที่
 // รับประกันว่าเข้าถึง LINE ได้จริงบนคอมพิวเตอร์/เดสก์ท็อป เพราะแผง Share ของ Windows/Mac
-// (ที่ shareFile() ด้านบนเรียกผ่าน navigator.share) ไม่มี LINE Desktop ให้เลือกเลย (LINE
+// (ที่ shareFile() ด้านบนเรียกผ่าน share.js) ไม่มี LINE Desktop ให้เลือกเลย (LINE
 // เวอร์ชันคอมไม่ได้ลงทะเบียนเป็น Share Target ของ OS แบบแอปมือถือ) endpoint นี้รับได้แค่ลิงก์
 // ไม่ใช่ไฟล์จริง — ถ้าอยากส่งตัวไฟล์จริงเข้า LINE บนคอม ต้องดาวน์โหลดแล้วลาก/แนบเข้าไปเองเท่านั้น
 export const shareToLine = (url, fileName) => {

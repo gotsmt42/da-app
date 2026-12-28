@@ -13,7 +13,7 @@
 import { MobileStatusPills } from "@/shared/ui/MobileListKit";
 import FilterPills from "@/shared/ui/FilterPills";
 import { C, FW, FS } from "@/shared/theme";
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import useRealtime from "@/shared/realtime/useRealtime";
 import {
   Box, Stack, Typography, IconButton, Tooltip, Button,
@@ -51,6 +51,7 @@ import { generateDeliveryNotePdf } from "../utils/deliveryNotePdf";
 import DocumentPreviewDialog from "../components/DocumentPreviewDialog";
 import { can } from "@/shared/utils/roles";
 import fitTable from "@/shared/utils/fitTable";
+import { LONG_PRESS_SX, longPressProps } from "@/shared/utils/longPress";
 
 // กล่องออกเอกสารโหลดเมื่อกดใช้เท่านั้น (ฟอร์มยาว + ตัวสร้าง PDF)
 const WorkNoticeDialog = lazyWithRetry(() => import("../components/WorkNoticeDialog"));
@@ -353,27 +354,12 @@ const IssuedDocuments = () => {
   const clearSelected = () => setSelected(new Map());
   /**
    * มือถือ: โหมดเลือกหลายใบ — ✅ (29 พ.ย. 2569 ผู้ใช้: "ปรับการ select ให้แสดงก็ต่อเมื่อมีการกดค้างที่งานไหนๆ แล้วค่อยให้มีการกดติ๊กเลือก")
-   *   ปกติไม่มีช่องติ๊ก (แตะ = เปิดดูเอกสาร) · กดค้าง ~0.45 วิ ที่การ์ด = เข้าโหมดเลือก พร้อมเลือกใบนั้น
+   *   ปกติไม่มีช่องติ๊ก (แตะ = เปิดดูเอกสาร) · กดค้างที่การ์ด = เข้าโหมดเลือก พร้อมเลือกใบนั้น
    *   ในโหมดเลือก: แตะการ์ด = ติ๊ก/เอาออก · ไม่เหลือใบที่เลือก = ออกจากโหมดเอง (หรือกด "ล้างที่เลือก")
    */
   const pickMode = !isMobile || selected.size > 0;
-  const press = useRef({ t: 0, x: 0, y: 0, fired: false });
-  const pressStart = (r, e) => {
-    if (!isMobile || !selectable(r)) return;
-    const p0 = e.touches?.[0];
-    press.current = { x: p0?.clientX || 0, y: p0?.clientY || 0, fired: false, t: window.setTimeout(() => {
-      press.current.fired = true;
-      if (!selected.has(r._id)) toggleRow(r);
-      try { navigator.vibrate?.(15); } catch { /* ไม่รองรับ */ }
-    }, 450) };
-  };
-  const pressMove = (e) => {
-    const p0 = e.touches?.[0];
-    if (p0 && (Math.abs(p0.clientX - press.current.x) > 10 || Math.abs(p0.clientY - press.current.y) > 10)) window.clearTimeout(press.current.t);
-  };
-  const pressEnd = () => window.clearTimeout(press.current.t);
+  const holdProps = (r) => (isMobile && selectable(r) ? longPressProps(() => { if (!selected.has(r._id)) toggleRow(r); }) : {});
   const tapCard = (r) => {
-    if (press.current.fired) { press.current.fired = false; return; } // นิ้วที่ยกหลังกดค้าง ไม่นับเป็นแตะ
     if (isMobile && selected.size > 0) { if (selectable(r)) toggleRow(r); return; }
     openPreview(r);
   };
@@ -534,7 +520,6 @@ const IssuedDocuments = () => {
       <ButtonBase title={`${meta.desc} — กดเพื่อเปลี่ยนสถานะ`} aria-label={`สถานะ ${meta.label} กดเพื่อเปลี่ยน`} aria-haspopup="menu"
         onClick={(e) => {
           e.stopPropagation();
-          if (press.current.fired) { press.current.fired = false; return; }
           const rc = e.currentTarget.getBoundingClientRect();
           setStatusMenu({ pos: { top: rc.bottom + 4, left: rc.left }, row: r });
         }}
@@ -725,10 +710,9 @@ const IssuedDocuments = () => {
             const cancelled = r.status === "cancelled";
             return (
               <Box key={r._id} onClick={() => tapCard(r)} role="button"
-                onTouchStart={(e) => pressStart(r, e)} onTouchMove={pressMove} onTouchEnd={pressEnd} onTouchCancel={pressEnd}
-                onContextMenu={(e) => e.preventDefault()}
+                {...holdProps(r)}
                 sx={{ px: 1.5, pt: 1.1, pb: 0.75, bgcolor: selected.has(r._id) ? C.surface : C.white, border: `1px solid ${selected.has(r._id) ? C.blueMid : LINE}`, borderRadius: 3,
-                  userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none",
+                  ...LONG_PRESS_SX,
                   cursor: cancelled ? "default" : "pointer", opacity: cancelled ? 0.6 : 1, "&:active": { bgcolor: cancelled ? C.white : SURFACE } }}>
                 <Stack direction="row" spacing={1} alignItems="center">
                   {pickMode && (

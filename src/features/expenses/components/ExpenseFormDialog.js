@@ -82,7 +82,7 @@ const dayOf = (d) => (d ? moment(d).format("YYYY-MM-DD") : "");
 const QUICK_SX = { height: 34, borderRadius: 99, fontSize: FS.base, fontWeight: FW.medium, color: C.sub, bgcolor: C.fill, "& .MuiChip-icon": { color: C.muted }, "&:hover": { bgcolor: C.line } };
 const QUICK_ADD = ["allowance", "fuel", "toll", "travel", "lodging", "material"];
 
-export default function ExpenseFormDialog({ open, kind: kindProp, claimType: claimTypeProp, expense, advance: advanceProp, presetJob, onClose, onSaved }) {
+export default function ExpenseFormDialog({ open, kind: kindProp, claimType: claimTypeProp, expense, advance: advanceProp, presetJob, presetFiles, onClose, onSaved }) {
   const isMobile = useMediaQuery("(max-width:600px)");
   const isDesktop = useMediaQuery("(min-width:900px)");
   const isWide = useMediaQuery("(min-width:1200px)"); // กว้างพอวางใบ Advance ไว้ข้างๆ + รายการเต็มแถว
@@ -172,7 +172,9 @@ export default function ExpenseFormDialog({ open, kind: kindProp, claimType: cla
   // ── ค่าเริ่มต้นทุกครั้งที่เปิด ─────────────────────────────────────────
   useEffect(() => {
     if (!open) return;
-    setError(""); setTouched(false); setFiles([]); setSaving(false);
+    setError(""); setTouched(false); setSaving(false);
+    // ไฟล์ที่ส่งมาพร้อมเปิดฟอร์ม เช่น บิลจากแชทงาน
+    setFiles((editing ? [] : presetFiles || []).slice(0, 15).map((file) => ({ key: nextKey(), file, kind: isClaim ? "receipt" : "other" })));
     if (editing) {
       setDocDate(dayOf(expense.docDate) || moment().format("YYYY-MM-DD"));
       setTo(expense.to || "");

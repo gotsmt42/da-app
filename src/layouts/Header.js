@@ -20,6 +20,7 @@ import {
 import UserAvatar from "@/shared/ui/UserAvatar";
 import HeaderSearch from "./HeaderSearch";
 import HeaderTaskBell from "./HeaderTaskBell";
+import HeaderChat from "./HeaderChat";
 import useOrgSettings from "@/shared/hooks/useOrgSettings";
 // ✅ โลโก้แอปต้องเลือกไฟล์ให้ตรงกับพื้น — หัวเว็บเป็นแถบเข้ม จึงใช้ตัวหนังสือสีขาว
 import { appLogoFor } from "@/shared/services/OrgSettingService";
@@ -93,6 +94,8 @@ const Header = ({ toggleMobileSidebar }) => {
 
           {/* ✅ (20 ต.ค. 2569 ผู้ใช้: "ทำเป็นรูปแบบแจ้งเตือนตรง header แยกเมนูแจ้งเตือนออกมา") งานที่ต้องทำตอนนี้ (กันลืม) */}
           <HeaderTaskBell />
+
+          <HeaderChat />
 
           <InboxBell />
 

@@ -5,6 +5,7 @@ import { cleanText, noticeTone } from "@/shared/utils/notifyText";
 import { refreshInbox, markInboxRead } from "@/shared/hooks/useInbox";
 import { Box, ButtonBase, IconButton, Slide, Typography } from "@mui/material";
 import { CloseRounded as Close } from "@mui/icons-material";
+import { isOpenRoomTag } from "@/features/chat/openRoom";
 import { isNativeApp, takePendingOpen } from "@/native/nativePush";
 
 /**
@@ -19,6 +20,7 @@ import { isNativeApp, takePendingOpen } from "@/native/nativePush";
  *   อย่างน้อยครั้งหนึ่ง (กฎ autoplay) จึงปลดล็อก AudioContext ตอนแตะครั้งแรก · ถ้ายังไม่เคยแตะ = เงียบแต่ยังเด้งแบนเนอร์
  */
 const AUTO_HIDE_MS = 8000;
+const CHAT_HIDE_MS = 5000;
 
 let audioCtx = null;
 const unlockAudio = () => {
@@ -68,12 +70,13 @@ export default function InAppPushBanner() {
 
   const showBanner = useCallback((payload) => {
     refreshInbox();
+    if (isOpenRoomTag(payload?.tag)) return; // กำลังอ่านห้องนี้อยู่ ข้อความขึ้นในห้องแล้ว
     setMsg(payload || {});
     setOpen(true);
     playChime();
-    try { navigator.vibrate?.([120, 60, 120]); } catch { /* ไม่รองรับ */ }
+    try { navigator.vibrate?.(payload?.kind === "chat" ? 60 : [120, 60, 120]); } catch { /* ไม่รองรับ */ }
     clearTimeout(timer.current);
-    timer.current = setTimeout(() => setOpen(false), AUTO_HIDE_MS);
+    timer.current = setTimeout(() => setOpen(false), payload?.kind === "chat" ? CHAT_HIDE_MS : AUTO_HIDE_MS);
   }, []);
 
   useEffect(() => {
@@ -141,7 +144,11 @@ export default function InAppPushBanner() {
     navigate(`${location.pathname}${q ? `?${q}` : ""}${location.hash}`, { replace: true });
   }, [location.search]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // ปัดขึ้นเพื่อปิด
+  const swipe = useRef(0);
   if (!msg) return null;
+  const chat = msg.kind === "chat";
+  const line = msg.text || String(msg.body || "").split("\n")[0];
 
   return (
     <Slide direction="down" in={open} mountOnEnter unmountOnExit>
@@ -153,8 +160,9 @@ export default function InAppPushBanner() {
         }}
       >
         <Box
+          onTouchStart={(e) => { swipe.current = e.touches[0].clientY; }} onTouchMove={(e) => { if (swipe.current - e.touches[0].clientY > 24) hide(); }}
           sx={{
-            pointerEvents: "auto", display: "flex", alignItems: "flex-start", gap: 1.25, p: 1.25, pr: 0.5,
+            pointerEvents: "auto", touchAction: "none", display: "flex", alignItems: "flex-start", gap: 1.25, p: 1.25, pr: 0.5,
             borderRadius: "18px", bgcolor: C.white, boxShadow: "0 8px 28px rgba(15,23,42,.18)",
           }}
         >
@@ -162,8 +170,15 @@ export default function InAppPushBanner() {
             onClick={() => { hide(); if (msg.nid) markInboxRead(msg.nid); if (msg.url) navigate(msg.url); }}
             sx={{ flex: 1, minWidth: 0, display: "flex", alignItems: "flex-start", gap: 1.25, textAlign: "left", borderRadius: 2.5 }}
           >
-            <Box component="img" src="/app-icon-192.png?v=18" alt="" sx={{ width: 38, height: 38, borderRadius: 2.5, flexShrink: 0 }} />
-            <Box sx={{ minWidth: 0, flex: 1 }}>
+            <Box component="img" src={(chat && msg.icon) || "/app-icon-192.png?v=18"} alt="" sx={{ width: 40, height: 40, borderRadius: chat && msg.icon ? "50%" : 2.5, flexShrink: 0 }} />
+            {chat && (
+              <Box sx={{ minWidth: 0, flex: 1, alignSelf: "center" }}>
+                <Typography noWrap sx={{ fontSize: FS.md, fontWeight: FW.semi, color: C.ink, lineHeight: 1.5 }}>{msg.title}</Typography>
+                {msg.who && <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.medium, color: C.text, lineHeight: 1.5 }}>{msg.who}</Typography>}
+                <Typography sx={{ fontSize: FS.base, color: C.sub, lineHeight: 1.5, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", overflowWrap: "anywhere" }}>{line}</Typography>
+              </Box>
+            )}
+            {!chat && <Box sx={{ minWidth: 0, flex: 1 }}>
               <Typography sx={{ fontSize: FS.micro, fontWeight: FW.semi, color: C.muted, lineHeight: 1.3 }}>
                 <Box component="span" sx={{ display: "inline-block", width: 7, height: 7, mr: 0.6, borderRadius: "50%", bgcolor: noticeTone(msg.title) }} />TidTam · ตอนนี้
               </Typography>
@@ -179,7 +194,7 @@ export default function InAppPushBanner() {
                   {cleanText(msg.body)}
                 </Typography>
               )}
-            </Box>
+            </Box>}
           </ButtonBase>
           <IconButton size="small" aria-label="ปิดการแจ้งเตือน" onClick={hide} sx={{ color: C.faint }}>
             <Close sx={{ fontSize: 18 }} />

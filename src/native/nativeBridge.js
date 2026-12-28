@@ -42,12 +42,20 @@ const blobToBase64 = (blob) => new Promise((resolve, reject) => {
 });
 
 /** เขียนไฟล์ลงที่เก็บชั่วคราวของแอป แล้วเปิดเมนูของเครื่อง (ดู / บันทึก / แชร์) */
-export async function deliverFile(blob, fileName) {
+export const deliverFile = (blob, fileName) => deliverFiles([{ blob, name: fileName }]);
+/** หลายไฟล์ในแผ่นเดียว @param list [{ blob, name }] · share = มาจากปุ่มแชร์ (หัวแผ่นบอกให้ตรงกับที่กด) */
+export async function deliverFiles(list, { share = false } = {}) {
   const [{ Filesystem, Directory }, { Share }] = await Promise.all([import("@capacitor/filesystem"), import("@capacitor/share")]);
-  const name = safeName(fileName, blob.type);
-  const { uri } = await Filesystem.writeFile({ path: name, data: await blobToBase64(blob), directory: Directory.Cache, recursive: true });
+  const files = [];
+  for (const [i, f] of list.entries()) {
+    let name = safeName(f.name, f.blob.type);
+    if (files.some((x) => x.name === name)) name = `${i + 1}-${name}`; // ชื่อซ้ำกัน (image.jpg) ต้องไม่ทับกัน
+    const { uri } = await Filesystem.writeFile({ path: name, data: await blobToBase64(f.blob), directory: Directory.Cache, recursive: true });
+    files.push({ name, uri });
+  }
+  const [{ name, uri }] = files;
   try {
-    await Share.share({ title: name, url: uri, dialogTitle: "เปิดหรือบันทึกไฟล์" });
+    await Share.share({ ...(files.length > 1 ? { files: files.map((f) => f.uri) } : { title: name, url: uri }), dialogTitle: share ? "แชร์ไฟล์" : "เปิดหรือบันทึกไฟล์" });
   } catch (err) {
     // ผู้ใช้ปิดเมนูเอง = ไม่ใช่ข้อผิดพลาด
     if (!/cancel/i.test(String(err?.message || err))) throw err;

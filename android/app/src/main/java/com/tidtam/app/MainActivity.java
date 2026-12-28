@@ -27,6 +27,21 @@ public class MainActivity extends BridgeActivity {
     private static final int HEADER_COLOR = Color.parseColor("#ffffff");
     private static final int PAGE_COLOR = Color.parseColor("#ffffff");
 
+    /** แอปอยู่บนจอ = ไม่เด้งแจ้งเตือนระบบซ้ำกับแบนเนอร์ในแอป (ChatMessagingService) */
+    static volatile boolean onScreen = false;
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        onScreen = true;
+    }
+
+    @Override
+    public void onStop() {
+        onScreen = false;
+        super.onStop();
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

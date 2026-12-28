@@ -64,7 +64,7 @@ export function buildNav(userData) {
       : [dest(canViewOperation ? "eventOwn" : "eventMine")];
 
   const cats = [
-    { key: "home", icon: AppIcon.Home, sections: [sec("", [dest("dashboard"), dest("tasks")])] },
+    { key: "home", icon: AppIcon.Home, sections: [sec("", [dest("dashboard"), dest("tasks"), dest("chat")])] },
     {
       key: "service", icon: AppIcon.Tools,
       sections: [

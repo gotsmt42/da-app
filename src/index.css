@@ -85,3 +85,16 @@ table, .fc, input[type="number"] {
 .tt-kb-open .MuiDrawer-paperAnchorBottom { bottom: var(--tt-kb, 0px); max-height: calc(100% - var(--tt-kb, 0px) - 24px); }
 .tt-kb-open .swal2-container { bottom: var(--tt-kb, 0px) !important; }
 .tt-kb-open .ee-pick-layer--sheet .ee-pick-menu { bottom: var(--tt-kb, 0px); max-height: calc(100% - var(--tt-kb, 0px) - 24px); }
+
+/* ✅ (28 ธ.ค. 2569 ผู้ใช้: "ระบบทุกอย่างให้ดูสมูท การกด แตะ หรือการเปิด") จอสัมผัส: แตะแล้วจางลงนุ่มๆ เหมือนกันทุกจุด
+   แทนกรอบสีของเบราว์เซอร์ที่วาบขึ้นมา · :where = น้ำหนักศูนย์ จุดที่กำหนดเองไว้แล้วชนะเสมอ */
+@keyframes ttDialogUp { from { transform: translate3d(0, 18px, 0) scale(.985); } to { transform: none; } }
+@media (pointer: coarse) {
+  html { -webkit-tap-highlight-color: transparent; }
+  :where(button, a[href], [role="button"]) { transition: opacity .26s ease, background-color .22s ease, transform .22s ease; }
+  :where(button, a[href]):active { opacity: .7; }
+  :where(button, a[href], [role="button"]):active { transition-duration: .07s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .MuiDialog-paper { animation: none !important; }
+}

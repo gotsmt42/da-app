@@ -123,6 +123,7 @@ import TuneRounded from "@mui/icons-material/TuneRounded";
 import { personValuesOf } from "@/shared/utils/workValue";
 import { slotIsMe } from "@/shared/utils/personDirectory";
 import JobQuickView from "@/shared/ui/JobQuickView";
+import { LONG_PRESS_SX, longPressProps } from "@/shared/utils/longPress";
 import { fileStamp } from "@/shared/utils/excelDate";
 
 // 🔁 (25 พ.ย. 2569) กล่องเอกสารประจำงานใช้ชิ้นส่วนชุดเดียวกับหน้าการดำเนินงาน (ไฟล์ใหญ่) — โหลดตอนเปิดครั้งแรก ไม่ถ่วงการเปิดหน้านี้
@@ -665,28 +666,6 @@ const RowMenuHost = forwardRef(({ render, heightOf, paperSx, mobile = false }, r
 });
 RowMenuHost.displayName = "RowMenuHost";
 
-/**
- * 👆 กดค้างที่การ์ด (มือถือ) = เปิดเมนูคำสั่ง — ค้าง ~0.45 วิ · ลากนิ้ว (เลื่อนจอ) = ยกเลิก
- *    กดค้างแล้วไม่นับเป็น "แตะ" (ไม่เปิดการ์ดรายละเอียดซ้อน) · ปิดเมนูคัดลอกข้อความของเบราว์เซอร์บนการ์ด
- */
-const LP = { t: 0, fired: false, x: 0, y: 0 };
-const longPressProps = (onLong) => {
-  const clear = () => { if (LP.t) { clearTimeout(LP.t); LP.t = 0; } };
-  return {
-    onTouchStart: (e) => {
-      clear(); LP.fired = false;
-      const tch = e.touches[0]; LP.x = tch.clientX; LP.y = tch.clientY;
-      const el = e.currentTarget;
-      LP.t = setTimeout(() => { LP.t = 0; LP.fired = true; try { navigator.vibrate?.(12); } catch { /* ไม่รองรับ */ } onLong(el); }, 450);
-    },
-    onTouchMove: (e) => { const tch = e.touches[0]; if (Math.abs(tch.clientX - LP.x) > 10 || Math.abs(tch.clientY - LP.y) > 10) clear(); },
-    onTouchEnd: (e) => { clear(); if (LP.fired) e.preventDefault(); },
-    onTouchCancel: clear,
-    onContextMenu: (e) => { e.preventDefault(); if (!LP.fired) { clear(); LP.fired = true; onLong(e.currentTarget); } },
-    onClickCapture: (e) => { if (LP.fired) { LP.fired = false; e.stopPropagation(); e.preventDefault(); } },
-  };
-};
-const LONG_PRESS_SX = { WebkitTouchCallout: "none", WebkitUserSelect: "none", userSelect: "none" };
 
 const VIEW_FILTER_VALUES = ["contracts", "overdue", "expiring", "renewing", "new", "expired", "completed", "renewed", "declined", "closed", "general", "project", "ungrouped", "all"];
 // ✅ (8 ต.ค. 2569) มุมมอง = "หมวดงาน" × "สถานะ" — 2 มิติแยกกัน ไม่ปนเป็นแท็บเดียวอีกต่อไป (ดู ContractNav.js)

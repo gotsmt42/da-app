@@ -108,10 +108,10 @@ export default function PdfPrintDialog({ open, onClose, generate, jobKey, title,
     const a = document.createElement("a");
     a.href = pdf.url; a.download = pdf.fileName; a.click();
   };
-  // 🔁 (4 พ.ย. 2569) แชร์ = ตัวกลาง shared/utils/pdfShare (ลองแชร์จริงก่อน · ไม่ได้ = ดาวน์โหลดให้ + บอกตรงๆ)
+  // 🔁 (4 พ.ย. 2569) แชร์ = ตัวกลาง shared/utils/pdfShare (แชร์ไม่ได้ = บอกเหตุผล แล้วให้เลือกเอง)
   const handleShare = () => {
     if (!pdf?.blob) return;
-    sharePdf({ blob: pdf.blob, fileName: pdf.fileName, pages, text: shareText || title, download: handleDownload, notify: setNotice });
+    sharePdf({ blob: pdf.blob, fileName: pdf.fileName, pages, text: shareText || title, download: handleDownload });
   };
 
   const printReady = imagePrint ? Boolean(pages) || rasterFailed : Boolean(pdf);

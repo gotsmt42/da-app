@@ -195,10 +195,10 @@ const DocumentPreviewDialog = ({
     }
   };
 
-  // 🔁 (4 พ.ย. 2569) ตัวกลาง shared/utils/pdfShare — ลองแชร์จริงก่อน · ไม่ได้ = ดาวน์โหลดให้ + บอกตรงๆ
+  // 🔁 (4 พ.ย. 2569) ตัวกลาง shared/utils/pdfShare — แชร์ไม่ได้ = บอกเหตุผล แล้วให้เลือกเอง
   const handleShare = () => {
     if (!preview?.blob) return;
-    sharePdf({ blob: preview.blob, fileName: preview.fileName, pages, text: title, download: handleDownload, notify: setNotice });
+    sharePdf({ blob: preview.blob, fileName: preview.fileName, pages, text: title, download: handleDownload });
   };
 
   const preparing = Boolean(preview?.blob) && !pages && !rasterFailed;

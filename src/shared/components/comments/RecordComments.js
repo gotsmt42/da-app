@@ -31,12 +31,16 @@ const when = (d) => {
   return m.format(moment().isSame(m, "year") ? "D MMM HH:mm" : "D MMM YY HH:mm");
 };
 
-/** ข้อความ + ไฮไลต์ @ชื่อ */
-export function MentionText({ text, mentions, suffix, sx }) {
+/** ข้อความ + ไฮไลต์ @ชื่อ · onMention({ userId, name }) = แตะชื่อได้ */
+export function MentionText({ text, mentions, suffix, onMention, sx }) {
+  const tap = (name) => {
+    const who = onMention && mentions?.find((m) => m?.name === name && m.userId);
+    return who ? { role: "button", tabIndex: 0, onClick: () => onMention(who), onKeyDown: (e) => { if (e.key === "Enter") onMention(who); } } : null;
+  };
   return (
     <Typography component="div" sx={{ fontSize: FS.base, color: C.text, whiteSpace: "pre-line", wordBreak: "break-word", lineHeight: 1.55, ...sx }}>
       {splitMentions(text, mentions).map((p, i) => (p.mention
-        ? <Box key={i} component="span" sx={{ color: C.blue, fontWeight: FW.semi }}>@{p.mention}</Box>
+        ? <Box key={i} component="span" {...tap(p.mention)} sx={{ color: C.blue, fontWeight: FW.semi, ...(onMention ? { cursor: "pointer", borderRadius: "6px", WebkitTapHighlightColor: "transparent", transition: "background-color .2s", "&:active": { bgcolor: C.blueLine }, "@media (hover: hover)": { "&:hover": { textDecoration: "underline" } } } : {}) }}>@{p.mention}</Box>
         : <span key={i}>{p.text}</span>))}
       {suffix}
     </Typography>

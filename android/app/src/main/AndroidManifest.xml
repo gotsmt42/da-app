@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -19,6 +19,17 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- แจ้งเตือนแชท: รูปคนส่ง · ปิดแจ้งเตือน · ตอบกลับ — รับแทนบริการของปลั๊กอิน แล้วส่งเรื่องอื่นต่อให้ปลั๊กอินเหมือนเดิม -->
+        <service android:name="io.capawesome.capacitorjs.plugins.firebase.messaging.MessagingService" tools:node="remove" />
+        <service android:name=".ChatMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver android:name=".ChatActionReceiver" android:exported="false" />
+        <!-- ไอคอนขาวบนแถบสถานะ (ไม่ตั้ง = Android แสดงเป็นสี่เหลี่ยมทึบ) -->
+        <meta-data android:name="com.google.firebase.messaging.default_notification_icon" android:resource="@drawable/ic_stat_tidtam" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

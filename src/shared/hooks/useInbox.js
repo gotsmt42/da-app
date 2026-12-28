@@ -14,7 +14,7 @@ const listeners = new Set();
 const emit = () => listeners.forEach((l) => l());
 const set = (patch) => {
   state = { ...state, ...patch };
-  PushService.setAppBadge(state.unread);
+  PushService.setBadgePart("inbox", state.unread);
   emit();
 };
 

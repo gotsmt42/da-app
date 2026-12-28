@@ -1,5 +1,9 @@
 import { C, FW, FS } from "@/shared/theme";
 import { createTheme } from "@mui/material/styles";
+import { SHEET_EASING } from "@/shared/ui/MobileSheet";
+
+/** แผ่น/ลิ้นชักทุกอันที่ไม่ได้ตั้งเอง เลื่อนจังหวะเดียวกัน (28 ธ.ค. 2569 ผู้ใช้: "ระบบทุกอย่างให้ดูสมูท") */
+const GLIDE = { transitionDuration: { enter: 320, exit: 210 }, SlideProps: { easing: SHEET_EASING } };
 
 /**
  * theme.js — ธีม MUI ของทั้งแอป
@@ -83,8 +87,10 @@ const theme = createTheme({
       styleOverrides: {
         root: {
           "@media (pointer: coarse)": {
-            transition: "opacity .12s ease",
-            "&:active": { opacity: 0.6 },
+            // กดแล้วจางลงทันที ยกนิ้วแล้วค่อยๆ กลับ · && = ชนะ transition เฉพาะตัวของปุ่ม MUI (เดิมจางแบบกระตุก)
+            "&&": { transition: "opacity .26s ease, background-color .22s ease, border-color .22s ease, color .22s ease, transform .22s ease" },
+            "&&:active": { transitionDuration: ".07s" },
+            "&:active": { opacity: 0.68 },
           },
         },
       },
@@ -97,11 +103,14 @@ const theme = createTheme({
     },
     // ✅ กล่องโต้ตอบบนมือถือ: ห่างขอบจอ 12px (MUI ตั้ง 32px — บนจอ 360px กินไป 18% ของความกว้าง ผู้ใช้แจ้ง
     //    "ระยะย่นจากขอบจอมากไป") · ⚠️ ไม่แตะกล่องแบบเต็มจอ (fullScreen) ที่ไม่มีขอบอยู่แล้ว
+    MuiDrawer: { defaultProps: GLIDE },
+    MuiSwipeableDrawer: { defaultProps: GLIDE },
     MuiDialog: {
       styleOverrides: {
         paper: {
           "@media (max-width: 600px)": {
             "&:not(.MuiDialog-paperFullScreen)": {
+              animation: "ttDialogUp .28s cubic-bezier(.32,.72,0,1)", // ลอยขึ้นนิดเดียวพร้อมจางเข้า (index.css)
               margin: 12,
               width: "calc(100% - 24px)",
               maxWidth: "calc(100% - 24px)",

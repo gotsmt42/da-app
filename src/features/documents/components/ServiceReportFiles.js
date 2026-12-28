@@ -9,7 +9,7 @@ import "@/shared/utils/momentThaiLocale";
 import EventService from "@/shared/services/EventService";
 import { resolveOperationGroup } from "@/shared/utils/overdueJobs";
 import { formatRoundLabel } from "@/shared/utils/contractRounds";
-import { printFile, shareFile, isMobileDevice } from "@/shared/utils/fileActions";
+import { downloadFile, printFile, shareFile, isMobileDevice } from "@/shared/utils/fileActions";
 
 import {
   Box, Stack, Typography,
@@ -49,28 +49,6 @@ const DOC_TYPES = [
 
 // ─── File type helpers (เหมือนหน้า Operation) ──────────────────────────────
 
-
-// ⚠️ ไฟล์เก็บบน Cloudinary (คนละโดเมน) จึงดึงมาเป็น blob แล้วสั่งดาวน์โหลดเอง
-// เพื่อบังคับชื่อไฟล์ที่ถูกต้องจากฐานข้อมูลเสมอ (เหมือนหน้า Operation)
-const downloadFile = async (url, fileName) => {
-  if (!url) return;
-  try {
-    const response = await fetch(url);
-    if (!response.ok) throw new Error("Download failed");
-    const blob = await response.blob();
-    const blobUrl = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = blobUrl;
-    a.download = fileName || "download";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-  } catch (err) {
-    console.error("Download error:", err);
-    window.open(url, "_blank");
-  }
-};
 
 // 🔁 (21 ต.ค. 2569) กล่องดูไฟล์ตัวกลาง — เลื่อนดูไฟล์อื่นในรายการได้เลย (← → · ปัด · แถบรูปย่อ)
 const FilePreviewDialog = (props) => <FileGalleryDialog {...props} />;

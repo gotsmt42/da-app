@@ -55,6 +55,7 @@ import DocColorsDialog from "../components/DocColorsDialog";
 import useDocColors, { docColor, docCompanyId } from "../useDocColors";
 import useSellerCompanies, { companyShort } from "../useSellerCompanies";
 import { PRESS_SX } from "@/shared/ui/motion";
+import { LONG_PRESS_SX, longPressProps } from "@/shared/utils/longPress";
 import { peekList, fetchList, clearLists, prefetchDoc, primeDoc, dropDoc, getDocFresh, whenIdle, toastOk, setDupSeed } from "../salesDocCache";
 
 const short = (d) => (d ? formatThai(moment(d), "D MMM YY") : "-");
@@ -136,7 +137,6 @@ export default function SalesDocList() {
   const [collectRow, setCollectRow] = useState(null); // ใบเสร็จที่กำลังบันทึกเก็บเงิน
   const [splitReq, setSplitReq] = useState(null); // 💳 { row, to } — ใบเสนอราคาที่กำลังแบ่งจ่าย
   const [sheetRow, setSheetRow] = useState(null); // มือถือ: แถวที่กดค้าง → แผ่นคำสั่งจากล่าง
-  const pressRef = useRef(null); // { x, y, timer, fired }
   const [headMenu, setHeadMenu] = useState(null);
   // 🔁 (11 ธ.ค. 2569 ผู้ใช้: "จัดวางให้มันดูไม่เกะกะ ไม่รก ปุ่มค้นหาให้เอาไปทำเป็น icon search ที่ข้าง more")
   //    มือถือ: ช่องค้นหาซ่อนไว้ → แตะไอคอน 🔍 ข้าง ⋯ ถึงโผล่ · ตัวเลือกบริษัทย้ายเข้าเมนู ⋯ (เลือกแล้วมีป้ายเล็กให้กดล้าง)
@@ -318,46 +318,15 @@ export default function SalesDocList() {
   const openRowMenu = (e, row, scope = "all") => { e.stopPropagation(); setRowMenu({ anchor: e.currentTarget, row, scope }); };
   const statusPill = (row) => <StatusPill doc={row} onClick={(e) => openRowMenu(e, row, "status")} />;
   /**
-   * มือถือ: แตะ = เปิดเอกสาร · กดค้าง ~0.45 วิ = แผ่นคำสั่งของแถวนั้น (แบบแอปเอกสารบัญชีทั่วไป)
-   * ⚠️ นิ้วเลื่อนเกิน 10px = กำลังเลื่อนรายการ → ยกเลิกการกดค้าง · กดค้างสำเร็จแล้วไม่เปิดเอกสารซ้ำตอนปล่อยนิ้ว
-   * 🐛 (10 ธ.ค. 2569 ผู้ใช้: "กดค้างที่รายการมันสั่นๆ 2 ที ทั้งที่ควรจะสั่นทีเดียว")
-   *    Chrome/Android สั่นเองทุกครั้งที่กดค้าง (ระบบ) + เดิมโค้ดสั่ง navigator.vibrate อีกที = 2 ที
-   *    → ไม่สั่นเอง · ใช้สัญญาณกดค้างของเบราว์เซอร์ (contextmenu) เป็นตัวเปิดแผ่นหลัก ให้แผ่นเด้งพร้อมจังหวะสั่นของระบบพอดี
-   *    · timer เป็นตัวสำรองของเบราว์เซอร์ที่ไม่ส่ง contextmenu ตอนกดค้าง (iPhone/Safari) — ตั้งนานกว่าของ Android
-   *      (ราว 400–500ms) เล็กน้อย เพื่อให้ฝั่ง Android ได้เปิดจาก contextmenu ก่อนเสมอ
-   */
-  const LONG_MS = 600;
-  /**
+   * มือถือ: แตะ = เปิดเอกสาร · กดค้าง = แผ่นคำสั่งของแถวนั้น (จังหวะและการสั่นอยู่ที่ shared/utils/longPress.js)
    * สีในแผ่นคำสั่ง — 🔁 (10 ธ.ค. 2569 ผู้ใช้: "สีสันยังดูไม่เข้า ดูรก") เดิมสีต่างกันทุกเมนู 7 สี
    *    → ปุ่มลัดน้ำเงินสีเดียว · ชิปสีกลาง มีแค่จุดสีเล็กๆ (สถานะ = สีสถานะ · สร้างต่อ = สีประจำชนิดเอกสาร) · แดง = ยกเลิก/ลบ เท่านั้น
    */
   const toneOf = (m, row) => docColor(m.key.slice(3), docCompanyId(row)); // ใช้กับชิป "สร้างเอกสารต่อ" (key = cv-<ชนิด>)
-  const openSheet = (row) => {
-    const p = pressRef.current;
-    if (p) { clearTimeout(p.timer); p.fired = true; }
-    setSheetRow(row);
+  const pressProps = (row) => {
+    const hold = longPressProps(() => setSheetRow(row));
+    return { ...hold, onTouchStart: (e) => { prefetchDoc(row._id); hold.onTouchStart(e); }, onClick: () => navigate(docPath(type, row._id)) };
   };
-  const pressProps = (row) => ({
-    onTouchStart: (e) => {
-      prefetchDoc(row._id);
-      const t = e.touches[0];
-      clearTimeout(pressRef.current?.timer);
-      pressRef.current = { x: t.clientX, y: t.clientY, fired: false, timer: setTimeout(() => openSheet(row), LONG_MS) };
-    },
-    onTouchMove: (e) => {
-      const p = pressRef.current; const t = e.touches[0];
-      if (p && (Math.abs(t.clientX - p.x) > 10 || Math.abs(t.clientY - p.y) > 10)) clearTimeout(p.timer);
-    },
-    // 🐛 แผ่นเปิดขณะนิ้วยังกดอยู่ → ตอนปล่อยนิ้วเบราว์เซอร์ส่ง "คลิก" ไปโดนพื้นหลัง (แผ่นปิดทันที) หรือโดนปุ่มในแผ่นใต้นิ้ว
-    //    (เช่น "ลูกค้าอนุมัติ" ทำงานเอง) — touchend ยังวิ่งมาที่แถวเดิมเสมอ → กันคลิกนั้นตรงนี้
-    onTouchEnd: (e) => { clearTimeout(pressRef.current?.timer); if (pressRef.current?.fired && e.cancelable) e.preventDefault(); },
-    onTouchCancel: () => clearTimeout(pressRef.current?.timer),
-    onContextMenu: (e) => { e.preventDefault(); if (!pressRef.current?.fired) openSheet(row); },
-    onClick: () => {
-      if (pressRef.current?.fired) { pressRef.current.fired = false; return; }
-      navigate(docPath(type, row._id));
-    },
-  });
   /* 🐛 (11 ธ.ค. 2569 ผู้ใช้: "ปุ่ม more มันดูแปลก กดแล้วไปเปิดพื้นหลังรายการด้วย") แถวทั้งแถวเป็นปุ่ม (ButtonBase) —
      กดปุ่มในแถวแล้วคลื่นกด/พื้นไฮไลต์ของแถวทำงานไปด้วย → กันเหตุการณ์กดไม่ให้ขึ้นไปถึงแถว (mousedown/touchstart/คีย์บอร์ด)
      หน้าตา: ปุ่มไอคอนโปร่งแบบเดียวกับปุ่มพรีวิว (ไม่มีกรอบ/ป้ายลอย "ดำเนินการ") · ชี้แล้วพื้นเทาอ่อนเฉพาะปุ่ม */
@@ -480,7 +449,7 @@ export default function SalesDocList() {
         <Box sx={{ bgcolor: C.white, borderRadius: "16px", border: `1px solid ${C.line}`, overflow: "hidden" }}>
           {rows.map((r, idx) => (
             <ButtonBase key={r._id} component="div" {...pressProps(r)}
-              sx={{ display: "block", width: "100%", textAlign: "left", fontFamily: "inherit", px: 2, py: 1.5, borderTop: idx ? `1px solid ${C.fill}` : 0, opacity: r.status === "cancelled" ? 0.55 : 1, userSelect: "none", WebkitUserSelect: "none", WebkitTouchCallout: "none", ...PRESS_SX }}>
+              sx={{ display: "block", width: "100%", textAlign: "left", fontFamily: "inherit", px: 2, py: 1.5, borderTop: idx ? `1px solid ${C.fill}` : 0, opacity: r.status === "cancelled" ? 0.55 : 1, ...LONG_PRESS_SX, ...PRESS_SX }}>
               {/* 🔁 (11 ธ.ค. 2569 ผู้ใช้: "การจัดวางรู้สึกว่ายังดูรก ปรับระยะหรือการจัดวางให้สมบูรณ์ขึ้น")
                   2 คอลัมน์ชัดเจน: ซ้าย = ลูกค้า / เลขที่ · วันที่ (· งาน) · ขวา = ยอด / ป้ายสถานะ ชิดขวาตรงกันทุกแถว
                   เลิกบรรทัดบริษัทผู้ออก (มีตัวกรองบริษัทแล้ว) และคำแนะนำ "กดค้าง…" ใต้รายการ · ระยะในแถวกว้างขึ้น */}
@@ -579,7 +548,7 @@ export default function SalesDocList() {
 
       {/* มือถือ: แผ่นคำสั่งเมื่อกดค้างที่รายการ — หัว = เลขที่/ลูกค้า/สถานะ · กลุ่ม "เปลี่ยนสถานะ" ขึ้นก่อน (ใช้บ่อยสุด) */}
       {isMobile && (
-        <Drawer anchor="bottom" open={Boolean(sheetRow)} onClose={() => { setSheetRow(null); if (pressRef.current) pressRef.current.fired = false; }}
+        <Drawer anchor="bottom" open={Boolean(sheetRow)} onClose={() => setSheetRow(null)}
           PaperProps={{ sx: { borderTopLeftRadius: 18, borderTopRightRadius: 18, maxHeight: "85dvh", pb: "calc(8px + env(safe-area-inset-bottom))" } }}>
           {sheetRow && (() => {
             /**
@@ -596,7 +565,7 @@ export default function SalesDocList() {
             const nextAct = all.find((m) => m.key === "next");
             const QUICK_LABEL = { pdf: sheetRow.source === "external" ? "ไฟล์แนบ" : "พรีวิว", dl: "ดาวน์โหลด", dup: "สร้างเอกสารซ้ำ" }; // 🔁 (10 ธ.ค. 2569 ผู้ใช้) เดิม "ทำสำเนา" — คนอ่านไม่เข้าใจ
             const STATUS_CHIP = { collect: ["บันทึกเก็บเงิน", C.blue], sent: [type === "invoice" ? "วางบิลแล้ว" : "ส่งแล้ว", STATUS_META.sent.color], ap: ["อนุมัติ", STATUS_META.approved.color], rj: ["ไม่อนุมัติ", STATUS_META.rejected.color] };
-            const go = (m) => { setSheetRow(null); if (pressRef.current) pressRef.current.fired = false; m.run(); };
+            const go = (m) => { setSheetRow(null); m.run(); };
             const SECTION = { pt: 1, pb: 0.5, borderTop: `1px solid ${C.line}` };
             const sectionLabel = (t) => <Typography sx={{ px: 2.25, fontSize: FS.xs, fontWeight: FW.semi, color: C.muted, mb: 0.25 }}>{t}</Typography>;
             // 🔁 (10 ธ.ค. 2569 ผู้ใช้: "สีสันยังดูไม่เข้า ดูรก") สีเหลือแค่ไอคอนเล็กหน้าคำ (สถานะ = สีสถานะ · สร้างต่อ = สีประจำชนิดเอกสาร)

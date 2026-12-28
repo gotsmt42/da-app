@@ -36,6 +36,7 @@ export const DEST = {
   dashboard: { title: "แดชบอร์ด", href: "/dashboard", icon: AppIcon.Dashboard },
   // ✅ (10 ธ.ค. 2569) ศูนย์งานกลาง — ของที่รอฉัน + ของที่ฉันส่งไปแล้วรอคนอื่น จากทุกฝ่ายในหน้าเดียว
   tasks: { title: "สิ่งที่ต้องทำ", sub: "รอคุณ · รอคนอื่น ทุกฝ่าย", href: "/tasks", icon: AppIcon.Tasks, badgeKey: "tasks", newIn: "2.89" },
+  chat: { title: "แชทงาน", sub: "คุยกับทีม และทำงานต่อจากในแชท", href: "/chat", icon: AppIcon.Chat, badgeKey: "chat", newIn: "3.4.8" },
 
   /** ปฏิทินงาน — ความหมายของ /event ต่างกันตามสิทธิ์ ดู scheduleOptionsFor */
   eventService: { title: "ตารางงานช่าง", sub: "ปฏิทินงานบริการ", href: "/event", icon: AppIcon.Calendar },
@@ -160,7 +161,7 @@ export const CATEGORY_PATHS = [
   ["/event", "service"], ["/jobs", "service"], ["/operation", "service"], ["/service-reports", "service"], ["/time-clock", "service"], ["/attendance", "service"], ["/dispatch", "service"], ["/technician", "service"], ["/documents", "service"], ["/issued-documents", "service"],
   ["/expenses", "expense"], ["/tax", "money"], ["/money-log", "money"], ["/purchase", "supply"], ["/stock", "stock"],
   ["/leave", "people"], ["/ot", "people"], ["/staff", "people"], ["/team-workload", "people"],
-  ["/website", "website"], ["/contracts", "service"], ["/tasks", "home"], ["/dashboard", "home"],
+  ["/website", "website"], ["/contracts", "service"], ["/tasks", "home"], ["/chat", "home"], ["/dashboard", "home"],
 ];
 const underPath = (pathname, p) => pathname === p || pathname.startsWith(`${p}/`);
 export const categoryForPath = (pathname = "") => CATEGORY_PATHS.find(([p]) => underPath(pathname, p))?.[1] || "";

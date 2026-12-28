@@ -25,6 +25,7 @@ import { installSwipeToClose } from "./shared/utils/swipeToClose";
 import { installSwipePaging } from "./shared/utils/swipePaging";
 import { installTapToType } from "./shared/utils/tapToType";
 import { installKeyboardInset } from "./shared/utils/keyboardInset";
+import { installSoftTouch, SoftTouch } from "./shared/utils/softTouch";
 import { installNativeBridge, hideSplash } from "./native/nativeBridge";
 
 import "bootstrap/dist/css/bootstrap.min.css"; // import Bootstrap CSS
@@ -51,6 +52,8 @@ window.addEventListener("error", (e) => {
 });
 
 installTomSelectFixes();
+// ✅ (28 ธ.ค. 2569) จอสัมผัส: สีของปุ่ม/แถวที่เพิ่งแตะไม่ค้าง (shared/utils/softTouch.js)
+installSoftTouch();
 // ✅ (5 ธ.ค. 2569) มือถือ: เปิดช่องเลือกแล้วเห็นรายการก่อน คีย์บอร์ดขึ้นเมื่อแตะช่องค้นหาเอง (shared/utils/tapToType.js)
 installTapToType();
 // ✅ (5 ธ.ค. 2569) มือถือ: หน้าต่าง/แผ่นเลื่อนยกขึ้นพ้นคีย์บอร์ด ไม่บังช่องกรอกกับปุ่ม (shared/utils/keyboardInset.js)
@@ -80,6 +83,7 @@ const root = ReactDOM.createRoot(document.getElementById("root"));
 
 root.render(
   <React.StrictMode>
+    <SoftTouch>
     <AppErrorBoundary variant="app">
     <Suspense fallback={<Loader />}>
       <Router future={{ v7_relativeSplatPath: true }}>
@@ -91,6 +95,7 @@ root.render(
       </Router>
     </Suspense>
     </AppErrorBoundary>
+    </SoftTouch>
   </React.StrictMode>
 );
 // ซ่อนหน้าเปิดแอปเมื่อ React วาดหน้าแรกเสร็จ (หน่วงเล็กน้อยกันจอขาวแวบ) — เว็บปกติไม่มีผล

@@ -53,6 +53,8 @@ const JobIntake = lazyWithRetry(() => import("@/features/operation/pages/JobInta
 const TimeClockPage = lazyWithRetry(() => import("@/features/attendance/pages/TimeClockPage.js"));
 const AttendancePage = lazyWithRetry(() => import("@/features/attendance/pages/AttendancePage.js"));
 // ✅ (10 ธ.ค. 2569) ศูนย์งาน "สิ่งที่ต้องทำ" — รวมของค้างทุกฝ่ายไว้หน้าเดียว (ดู features/tasks)
+// 💬 (28 ธ.ค. 2569) แชทงาน — 1 งาน = 1 ห้อง (ดู features/chat)
+const ChatPage = lazyWithRetry(() => import("@/features/chat/pages/ChatPage.js"));
 const TasksPage = lazyWithRetry(() => import("@/features/tasks/pages/TasksPage.js"));
 // ✅ (10 ธ.ค. 2569) เมนูเอกสารขาย — รายการ + หน้าสร้าง/แก้ไข (ชนิดมาจาก URL)
 const SalesDocList = lazyWithRetry(() => import("@/features/salesDocs/pages/SalesDocList.js"));
@@ -141,6 +143,15 @@ const ThemeRoutes = [
           </Suspense>
         ),
         title: "แดชบอร์ด",
+      },
+      {
+        path: "chat/:id?",
+        element: (
+          <Suspense fallback={<PageLoader />}>
+            <ChatPage />
+          </Suspense>
+        ),
+        title: "แชทงาน",
       },
       {
         path: "tasks",

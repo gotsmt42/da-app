@@ -18,6 +18,27 @@ self.addEventListener("fetch", (event) => {
 });
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
 
+/**
+ * 💬 (28 ธ.ค. 2569 ผู้ใช้: "รูปแบบการแจ้งเตือนทำให้เหมาะสม แบบแอพแชทมืออาชีพ") แจ้งเตือนของแชทงาน
+ *    ห้องละ 1 อัน · รูปคนส่ง · รูปที่ส่งมาแสดงในแจ้งเตือน · ปุ่มแบบ LINE: ปิดแจ้งเตือนห้องนี้ กับ ตอบกลับ โดยไม่ต้องเปิดแอป
+ *    ⚠️ เว็บจัดหน้าตาแจ้งเตือนเองไม่ได้ (รูปคนส่งซ้อนไอคอนแอปทำได้เฉพาะแอป Android — ChatMessagingService.java)
+ *    ที่อยู่ API: หน้าแอปบันทึกไว้ให้ (PushService) · สิทธิ์ = ตั๋วใช้ได้เฉพาะห้องนี้ 12 ชม. ที่ server แนบมากับแจ้งเตือน (ไม่ใช่ token ล็อกอิน)
+ */
+const CONFIG_CACHE = "tt-config";
+const apiBase = async () => { const r = await (await caches.open(CONFIG_CACHE)).match("/__tt/api"); return r ? (await r.text()).trim() : ""; };
+const chatOptions = (data) => ({
+  body: data.body || "", icon: data.icon || "/app-icon-192.png?v=18", badge: "/notification-badge.png", ...(data.image ? { image: data.image } : {}),
+  tag: data.tag || undefined, renotify: Boolean(data.tag) && data.renotify !== false, silent: false, vibrate: [90, 50, 90], timestamp: Date.now(), dir: "auto", lang: "th",
+  data: { url: data.url || "/chat", kind: "chat", room: data.room || "", t: data.t || "", title: data.title || "", tag: data.tag || "", icon: data.icon || "" },
+  actions: data.t ? [{ action: "mute", title: "ปิดแจ้งเตือน" }, { action: "reply", type: "text", title: "ตอบกลับ", placeholder: "พิมพ์ข้อความ" }] : [],
+});
+const quickChat = async (d, body) => {
+  const base = await apiBase();
+  if (!base || !d.room || !d.t) throw new Error("no-config");
+  const r = await fetch(`${base}/chat/rooms/${encodeURIComponent(d.room)}/quick`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ t: d.t, ...body }) });
+  if (!r.ok) throw new Error(String(r.status));
+};
+
 self.addEventListener("push", (event) => {
   let data = { title: "แจ้งเตือน", body: "" };
   try {
@@ -48,7 +69,7 @@ self.addEventListener("push", (event) => {
       clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
         const visible = list.filter((c) => c.visibilityState === "visible" && new URL(c.url).origin === self.location.origin);
         if (visible.length) {
-          visible.forEach((c) => c.postMessage({ type: "app-push", payload: { title: data.title, body: data.body, url: data.url || "/", tag: data.tag, nid: data.nid, kind: data.kind } }));
+          visible.forEach((c) => c.postMessage({ type: "app-push", payload: { title: data.title, body: data.body, url: data.url || "/", tag: data.tag, nid: data.nid, kind: data.kind, icon: data.icon, image: data.image, who: data.who, text: data.text } }));
           return undefined;
         }
         // 🐛 (15 ต.ค. 2569 ผู้ใช้: "ไม่เด้งทับ แค่สั่น") — เรื่องเดิม (tag ซ้ำ) ที่ยังค้างในแถบแจ้งเตือน ถูก "อัปเดต" ทับของเก่า
@@ -57,7 +78,7 @@ self.addEventListener("push", (event) => {
         const closeSameTag = data.tag
           ? self.registration.getNotifications({ tag: data.tag }).then((ns) => ns.forEach((n) => n.close())).catch(() => {})
           : Promise.resolve();
-        return closeSameTag.then(() => self.registration.showNotification(data.title || "🔔 แจ้งเตือน", {
+        return closeSameTag.then(() => self.registration.showNotification(data.title || "🔔 แจ้งเตือน", data.kind === "chat" ? chatOptions(data) : {
           body: data.body || "",
           // ✅ ไอคอนแอป (ใหญ่ ข้างข้อความ) + ไอคอนขาวล้วนสำหรับแถบสถานะ Android
           //    🐛 เดิมใช้ /logo192.png (โลโก้เก่า) ทั้งสองช่อง — แถบสถานะ Android แสดงเป็นสี่เหลี่ยมขาวทึบ
@@ -116,7 +137,23 @@ self.addEventListener("pushsubscriptionchange", (event) => {
 
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const { url = "/", nid = "" } = event.notification.data || {};
+  const d = event.notification.data || {};
+  const { url = "/", nid = "" } = d;
+  // ปุ่มในแจ้งเตือนแชท — สำเร็จ = เงียบ · ไม่สำเร็จ = บอก และแตะเพื่อเปิดห้องได้
+  const reply = String(event.reply || "").trim();
+  const tell = (title, body, x = {}) => self.registration.showNotification(title, { body, icon: d.icon || "/app-icon-192.png?v=18", badge: "/notification-badge.png", tag: d.tag || undefined, lang: "th", data: { url }, ...x });
+  if (d.kind === "chat" && event.action === "reply" && reply) {
+    event.waitUntil(quickChat(d, { message: reply, cid: `push-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}` })
+      .catch(() => tell("ส่งข้อความไม่สำเร็จ", `“${reply}” แตะเพื่อเปิดห้องแล้วส่งใหม่`)));
+    return;
+  }
+  // ปิดแล้วบอกผลเงียบๆ พร้อมปุ่มเปิดกลับ — กดพลาดแก้ได้ทันที
+  if (d.kind === "chat" && (event.action === "mute" || event.action === "unmute")) {
+    const off = event.action === "mute";
+    event.waitUntil(quickChat(d, { action: event.action }).then(() => off && tell(d.title, "ปิดแจ้งเตือนห้องนี้แล้ว ยังเตือนเมื่อมีคน @ ถึงคุณ", { silent: true, data: d, actions: [{ action: "unmute", title: "เปิดแจ้งเตือนอีกครั้ง" }] }))
+      .catch(() => tell(d.title, off ? "ปิดแจ้งเตือนไม่สำเร็จ แตะเพื่อเปิดห้อง" : "เปิดแจ้งเตือนไม่สำเร็จ แตะเพื่อเปิดห้อง", { silent: true })));
+    return;
+  }
 
   // ✅ แอปเปิดค้างอยู่ (แม้อยู่เบื้องหลัง) → ส่งให้แอปเปลี่ยนหน้าเองแบบ SPA (ไม่โหลดใหม่ทั้งแอป) + ทำเครื่องหมายอ่านแล้ว
   //    แอปปิดอยู่ → เปิดหน้าใหม่พร้อม ?_n=<id> ให้แอปทำเครื่องหมายอ่านแล้วตอนเปิดขึ้นมา (service worker ไม่มี token เรียก API เองไม่ได้)

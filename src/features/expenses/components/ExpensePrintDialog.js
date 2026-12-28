@@ -250,7 +250,7 @@ export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose
   const handleShare = () => {
     if (!pdf?.blob) return;
     const text = bulk ? (bulk.title || "ใบเบิกหลายใบ") : blank ? `${blankName} ${formInfo?.code || ""}` : `${meta.label} ${expense.docNo} · ${expense.subject}`;
-    sharePdf({ blob: pdf.blob, fileName: pdf.fileName, pages, text, download: handleDownload, notify: setNotice });
+    sharePdf({ blob: pdf.blob, fileName: pdf.fileName, pages, text, download: handleDownload });
   };
 
   if (!expense && !blank && !bulk) return null;

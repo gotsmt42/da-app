@@ -5,16 +5,25 @@
  *    • ลูกศรซ้าย/ขวาบนรูป · ปุ่ม ← → บนคีย์บอร์ด · มือถือปัดซ้าย/ขวา (ตอนรูปไม่ได้ซูมเกินจอ)
  *    • แถบรูปย่อด้านล่าง กดข้ามไปไฟล์ไหนก็ได้ · บอกลำดับ "2 / 5"
  *    • โหลดรูปถัดไป/ก่อนหน้าไว้ล่วงหน้า — กดเลื่อนแล้วขึ้นทันที
+ * 🔁 (28 ธ.ค. 2569 ผู้ใช้: "อยากแก้ไขรูปแบบการแสดงรูปภาพให้ดูทันสมัย ใช้งานง่าย ไม่ดูแข็งๆ") พื้นดำเต็มจอ หัวกับแถบล่างลอยบนรูป
+ *    แตะรูป = ซ่อน/แสดงแถบ · ปัดซ้ายขวารูปตามนิ้ว · ลากลงเพื่อปิด · แตะสองครั้งหรือถ่างนิ้วเพื่อซูม
+ *    ทุกไฟล์: แชร์ · ดาวน์โหลด · มือถือ = หมุนรูปหรือพิมพ์ PDF เป็นปุ่มตรงๆ ไม่มีเมนูซ้อน (ผู้ใช้: "ดูงงๆ") · คอม = เพิ่มเติม (หมุน · พิมพ์ · คัดลอกลิงก์ · เปิดแท็บใหม่)
+ *    (28 ธ.ค. 2569 ผู้ใช้: "หน้าต่างแสดงไฟล์ยังไม่ครบ เช่นขาดแชร์ หรือการดำเนินการต่างๆ")
+ * @param actions    (file) => [{ key, icon, label, run, leave }] leave = ปิดหน้านี้ก่อนทำ · คำสั่งของหน้านั้น เช่น เก็บเป็นเอกสารงาน
  * @param previewUrl / previewFileName  ไฟล์ที่เปิดอยู่
  * @param gallery    [{ fileUrl, fileName }] ไฟล์ทั้งหมดในช่องเดียวกัน (ไม่ส่ง = ไฟล์เดียว)
  * @param onNavigate (file) เปลี่ยนไฟล์ที่เปิด
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Box, Button, Dialog, DialogContent, DialogTitle, Divider, IconButton, LinearProgress, Stack, Tooltip, Typography } from "@mui/material";
-import { CloseRounded as Close, DownloadRounded as Download, ChevronLeftRounded, ChevronRightRounded, ImageRounded as ImageIcon, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, InsertDriveFileRounded as InsertDriveFile, AttachFileRounded as AttachFile, FolderOpenRounded as FolderOpen } from "@mui/icons-material";
+import { Box, Button, ButtonBase, Dialog, Fade, IconButton, LinearProgress, Stack, Typography } from "@mui/material";
+import { CloseRounded as Close, DownloadRounded as Download, ChevronLeftRounded, ChevronRightRounded, ContentCopyRounded, IosShareRounded, MoreHorizRounded, OpenInNewRounded, PrintRounded, RotateRightRounded, ImageRounded as ImageIcon, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, InsertDriveFileRounded as InsertDriveFile, AttachFileRounded as AttachFile, FolderOpenRounded as FolderOpen } from "@mui/icons-material";
 import ImagePreview from "@/shared/ui/ImagePreview";
+import RowActionMenu from "@/shared/ui/RowActions";
+import { copyText } from "@/shared/utils/copyText";
+import { downloadFile, printFile, shareFile } from "@/shared/utils/fileActions";
 import PdfBlobView from "@/shared/components/PdfBlobView";
+import { toast } from "react-toastify";
 import { fileMeta } from "@/shared/utils/fileOrigin";
 import { thumbUrl, getOptimizedImageUrl } from "@/shared/utils/cloudinaryImage";
 
@@ -35,20 +44,7 @@ const kindIcon = (name, sx) => {
   return <AttachFile sx={{ color: C.muted, ...sx }} />;
 };
 
-export const downloadFile = async (url, fileName) => {
-  if (!url) return;
-  try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Download failed");
-    const blobUrl = URL.createObjectURL(await res.blob());
-    const a = document.createElement("a");
-    a.href = blobUrl; a.download = fileName || "download";
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
-  } catch {
-    window.open(url, "_blank", "noopener");
-  }
-};
+export { downloadFile };
 
 /** PDF: โหลดเป็น blob แล้วใช้ตัวแสดง PDF ของเบราว์เซอร์ (เลี่ยงปัญหา Range request ของ CDN) */
 function PdfView({ url, onDownload }) {
@@ -71,10 +67,15 @@ function PdfView({ url, onDownload }) {
   return state.blob ? <PdfBlobView url={state.blob} /> : null;
 }
 
-const STRIP_H = 76;
+const GLASS = "rgba(15,23,42,.55)";
+const EASE = "cubic-bezier(.32,.72,0,1)";
+/** ปุ่มบนพื้นดำ: ไอคอนกับชื่อ */
+const Act = ({ icon, label, phone, ...p }) => (
+  <ButtonBase {...p} aria-label={label} sx={{ flexShrink: 0, minWidth: phone ? 64 : 0, height: phone ? 52 : 38, px: phone ? 0.5 : 1.25, gap: phone ? 0.25 : 0.75, flexDirection: phone ? "column" : "row", borderRadius: phone ? "14px" : 99, color: C.white, fontFamily: "inherit", fontSize: phone ? FS.micro : FS.base, fontWeight: FW.medium, transition: "background-color .2s, transform .18s", "& svg": { fontSize: phone ? 23 : 20 }, "&:hover": { bgcolor: "rgba(255,255,255,.12)" }, "&:active": { bgcolor: "rgba(255,255,255,.2)", transform: "scale(.95)" } }}>{icon}{label}</ButtonBase>
+);
 
 /** @param zIndex เปิดซ้อนบนกล่อง SweetAlert/แผ่นเอกสารในฟอร์มแก้ไขงาน — ส่งค่าสูงกว่า (เช่น 20020) */
-export default function FileGalleryDialog({ previewUrl, previewFileName, previewIndex, gallery, onNavigate, onClose, caption, zIndex }) {
+export default function FileGalleryDialog({ previewUrl, previewFileName, previewIndex, gallery, onNavigate, onClose, caption, zIndex, actions }) {
   const list = useMemo(() => {
     const g = (gallery || []).filter((f) => f?.fileUrl);
     return g.some((f) => f.fileUrl === previewUrl) ? g : (previewUrl ? [{ fileUrl: previewUrl, fileName: previewFileName }] : []);
@@ -119,70 +120,103 @@ export default function FileGalleryDialog({ previewUrl, previewFileName, preview
     stripRef.current?.querySelector?.("[data-on='1']")?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [idx]);
 
-  const mobile = typeof window !== "undefined" && window.matchMedia?.("(max-width:600px)").matches;
+  const phone = typeof window !== "undefined" && window.matchMedia?.("(max-width:600px)").matches;
+  const image = type === "image";
+  const [bare, setBare] = useState(false); // แตะรูป = ซ่อนแถบ ดูรูปเต็มๆ
+  const [turn, setTurn] = useState(0);
+  const backdrop = useRef(null);
+  const from = useRef(0); // ทิศที่รูปใหม่เลื่อนเข้ามา
+  useEffect(() => { setTurn(0); }, [idx, previewUrl]);
+  useEffect(() => { if (!previewUrl) setBare(false); }, [previewUrl]);
+  const page = useCallback((d) => { from.current = d; go(d); }, [go]);
+  const onPull = useCallback((k) => { if (backdrop.current) backdrop.current.style.opacity = String(1 - k * 0.75); }, []);
+  const hidden = bare && image;
+  const chrome = { transition: `opacity .22s, transform .3s ${EASE}`, opacity: hidden ? 0 : 1, pointerEvents: hidden ? "none" : "auto" };
   const arrow = (side) => (
-    <IconButton aria-label={side < 0 ? "ไฟล์ก่อนหน้า" : "ไฟล์ถัดไป"} onClick={() => go(side)}
-      sx={{ position: "absolute", top: "50%", [side < 0 ? "left" : "right"]: { xs: 6, sm: 14 }, transform: "translateY(-50%)", zIndex: 3,
-        width: { xs: 40, sm: 48 }, height: { xs: 40, sm: 48 }, color: C.white, bgcolor: "rgba(15,23,42,.55)", border: "1px solid rgba(255,255,255,.2)",
-        backdropFilter: "blur(4px)", "&:hover": { bgcolor: "rgba(15,23,42,.8)" } }}>
+    <IconButton aria-label={side < 0 ? "ไฟล์ก่อนหน้า" : "ไฟล์ถัดไป"} onClick={() => page(side)}
+      sx={{ ...chrome, display: phone ? "none" : "inline-flex", position: "absolute", top: "50%", [side < 0 ? "left" : "right"]: 18, mt: "-24px", zIndex: 3, width: 48, height: 48, color: C.white, bgcolor: GLASS, backdropFilter: "blur(10px)", "&:hover": { bgcolor: "rgba(15,23,42,.8)" } }}>
       {side < 0 ? <ChevronLeftRounded sx={{ fontSize: 30 }} /> : <ChevronRightRounded sx={{ fontSize: 30 }} />}
     </IconButton>
   );
+  const file = list[idx];
+  const extra = (file && actions?.(file)) || [];
+  const rotate = () => setTurn((t) => t + 90);
+  const print = () => printFile(previewUrl, previewFileName);
+  const [menu, setMenu] = useState(null);
+  useEffect(() => { if (!previewUrl) setMenu(null); }, [previewUrl]);
+  const acts = previewUrl ? [
+    <Act key="share" phone={phone} icon={<IosShareRounded />} label="แชร์" onClick={() => shareFile(previewUrl, previewFileName)} />,
+    ...extra.map((a) => <Act key={a.key} phone={phone} icon={a.icon} label={a.label} onClick={() => { if (a.leave) onClose(); a.run(); }} />),
+    <Act key="load" phone={phone} icon={<Download />} label="ดาวน์โหลด" onClick={() => downloadFile(previewUrl, previewFileName)} />,
+    phone && image && <Act key="turn" phone icon={<RotateRightRounded />} label="หมุนรูป" onClick={rotate} />,
+    phone && type === "pdf" && <Act key="print" phone icon={<PrintRounded />} label="พิมพ์" onClick={print} />,
+    !phone && <Act key="more" icon={<MoreHorizRounded />} label="เพิ่มเติม" aria-haspopup="menu" onClick={(e) => setMenu({ anchor: e.currentTarget })} />,
+  ] : [];
+  const more = [
+    image && { key: "turn", icon: <RotateRightRounded />, label: "หมุนรูป", run: rotate },
+    (image || type === "pdf") && { key: "print", icon: <PrintRounded />, label: "พิมพ์", run: print },
+    { key: "link", icon: <ContentCopyRounded />, label: "คัดลอกลิงก์ไฟล์", run: async () => { if (await copyText(previewUrl)) toast.success("คัดลอกลิงก์แล้ว"); else toast.error("คัดลอกไม่สำเร็จ"); } },
+    { key: "tab", icon: <OpenInNewRounded />, label: "เปิดในแท็บใหม่", run: () => window.open(previewUrl, "_blank", "noopener") },
+  ];
 
   return (
-    <Dialog open={Boolean(previewUrl)} onClose={onClose} maxWidth="xl" fullWidth fullScreen={mobile}
-      {...(zIndex ? { sx: { zIndex }, disableEnforceFocus: true } : {})}
-      PaperProps={{ sx: { borderRadius: mobile ? 0 : 3, overflow: "hidden" } }}>
-      <DialogTitle sx={{ m: 0, p: { xs: 1.5, sm: 2 }, display: "flex", alignItems: "center", gap: 1.5 }}>
-        {kindIcon(previewFileName)}
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Typography fontWeight={FW.semi} noWrap title={previewFileName}>{previewFileName || "ดูไฟล์"}</Typography>
-          {info && <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted }}>{info}</Typography>}
+    <Dialog open={Boolean(previewUrl)} onClose={onClose} fullScreen TransitionComponent={Fade} transitionDuration={{ enter: 220, exit: 160 }}
+      sx={zIndex ? { zIndex } : undefined} {...(zIndex ? { disableEnforceFocus: true } : {})} slotProps={{ backdrop: { sx: { bgcolor: "transparent" } } }}
+      PaperProps={{ "data-no-swipe": "", sx: { bgcolor: "transparent", boxShadow: "none", overflow: "hidden", borderRadius: 0 } }}>
+      <Box ref={backdrop} aria-hidden sx={{ position: "absolute", inset: 0, bgcolor: C.ink, transition: "opacity .2s" }} />
+      <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", "@keyframes ttViewIn": { from: { transform: "scale(.96)" }, to: { transform: "none" } }, animation: `ttViewIn .28s ${EASE}` }}>
+        {/* รูป = เต็มจอ หัวกับแถบล่างลอยทับ · เอกสาร = อยู่ใต้หัว */}
+        <Stack direction="row" alignItems="center" gap={1} sx={{ ...chrome, ...(hidden ? { transform: "translateY(-12px)" } : {}), ...(image ? { position: "absolute", top: 0, left: 0, right: 0, background: "linear-gradient(rgba(15,23,42,.72), rgba(15,23,42,0))" } : {}), zIndex: 4, px: { xs: 1, sm: 2 }, pt: "calc(8px + env(safe-area-inset-top, 0px))", pb: image ? 3 : 1, color: C.white }}>
+          <IconButton onClick={onClose} aria-label="ปิด" sx={{ color: C.white, "&:hover": { bgcolor: "rgba(255,255,255,.12)" } }}><Close /></IconButton>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Typography noWrap title={previewFileName} sx={{ fontSize: FS.md, fontWeight: FW.medium, lineHeight: 1.5 }}>{previewFileName || "ดูไฟล์"}</Typography>
+            {info && <Typography noWrap sx={{ fontSize: FS.sm, color: "rgba(255,255,255,.7)", lineHeight: 1.5 }}>{info}</Typography>}
+          </Box>
+          {multi && <Typography sx={{ flexShrink: 0, px: 0.75, fontSize: FS.sm, color: "rgba(255,255,255,.85)", fontVariantNumeric: "tabular-nums" }}>{idx + 1} / {list.length}</Typography>}
+          {!phone && acts}
+        </Stack>
+        <Box sx={{ flex: 1, minHeight: 0, position: "relative", overflow: image ? "hidden" : "auto", bgcolor: image ? "transparent" : C.white }}>
+          {multi && arrow(-1)}
+          {multi && arrow(1)}
+          {image && <ImagePreview key={`${idx}-${previewUrl}`} fill url={previewUrl} name={previewFileName} turn={turn} from={from.current} onSwipe={multi ? page : undefined} onTap={() => setBare((b) => !b)} onPull={onPull} onDismiss={onClose} bar={!phone && !hidden} barBottom={multi ? 92 : 20} />}
+          {type === "pdf" && <PdfView key={previewUrl} url={previewUrl} onDownload={() => downloadFile(previewUrl, previewFileName)} />}
+          {(type === "word" || type === "excel") && <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(previewUrl)}`} width="100%" height="100%" style={{ border: "none", display: "block", minHeight: 480 }} title="Office" />}
+          {type === "unknown" && <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}><FolderOpen sx={{ fontSize: 48 }} /><Typography>ไม่สามารถแสดงไฟล์นี้ได้</Typography></Box>}
         </Box>
-        {multi && <Box sx={{ px: 1, py: 0.25, borderRadius: 99, bgcolor: C.fill, fontSize: FS.sm, fontWeight: FW.bold, color: C.text, whiteSpace: "nowrap" }}>{idx + 1} / {list.length}</Box>}
-        <Stack direction="row" gap={0.5}>
-          {previewUrl && <Tooltip title="ดาวน์โหลด"><IconButton onClick={() => downloadFile(previewUrl, previewFileName)}><Download /></IconButton></Tooltip>}
-          <IconButton onClick={onClose} aria-label="ปิด"><Close /></IconButton>
-        </Stack>
-      </DialogTitle>
-      <Divider />
-      <DialogContent sx={{ p: 0, position: "relative", bgcolor: type === "image" ? C.ink : undefined }}>
-        {multi && arrow(-1)}
-        {multi && arrow(1)}
-        {type === "image" && <ImagePreview key={`${idx}-${previewUrl}`} url={previewUrl} name={previewFileName} reserve={multi ? STRIP_H : 0} onSwipe={multi ? go : undefined} />}
-        {type === "pdf" && <PdfView key={previewUrl} url={previewUrl} onDownload={() => downloadFile(previewUrl, previewFileName)} />}
-        {(type === "word" || type === "excel") && <iframe src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(previewUrl)}`} width="100%" height="780px" style={{ border: "none" }} title="Office" />}
-        {type === "unknown" && <Box sx={{ textAlign: "center", py: 8, color: "text.secondary" }}><FolderOpen sx={{ fontSize: 48 }} /><Typography>ไม่สามารถแสดงไฟล์นี้ได้</Typography></Box>}
-      </DialogContent>
-      {multi && (
-        <Stack ref={stripRef} direction="row" gap={0.75} data-no-swipe
-          sx={{ height: STRIP_H, flexShrink: 0, px: 1.25, py: 1, overflowX: "auto", bgcolor: C.ink, borderTop: "1px solid rgba(255,255,255,.08)", scrollbarWidth: "thin" }}>
-          {list.map((f, i) => {
-            const on = i === idx;
-            const img = fileKind(f.fileName || f.fileUrl) === "image";
-            return (
-              <Box key={`${i}-${f.fileUrl}`} data-on={on ? "1" : "0"} role="button" title={f.fileName} onClick={() => onNavigate?.(f, i)}
-                sx={{ width: 56, height: 56, flexShrink: 0, borderRadius: 1.5, overflow: "hidden", cursor: "pointer", display: "grid", placeItems: "center",
-                  bgcolor: C.ink, outline: on ? `2px solid ${C.blue}` : "1px solid rgba(255,255,255,.12)", outlineOffset: on ? 1 : 0, opacity: on ? 1 : 0.65,
-                  transition: "opacity .15s", "&:hover": { opacity: 1 } }}>
-                {img ? <Box component="img" src={thumbUrl(f.fileUrl)} alt="" loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : kindIcon(f.fileName, { fontSize: 26 })}
-              </Box>
-            );
-          })}
-        </Stack>
-      )}
+        {(multi || phone) && (
+          <Box sx={{ ...chrome, ...(hidden ? { transform: "translateY(12px)" } : {}), ...(image ? { position: "absolute", left: 0, right: 0, bottom: 0, background: "linear-gradient(rgba(15,23,42,0), rgba(15,23,42,.78))" } : {}), zIndex: 4, pt: image ? 3 : 1, pb: "calc(10px + env(safe-area-inset-bottom, 0px))" }}>
+            {multi && (
+              <Stack ref={stripRef} direction="row" gap={0.75} sx={{ px: 1.5, py: 0.75, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" }, "& > :first-of-type": { ml: "auto" }, "& > :last-of-type": { mr: "auto" } }}>
+                {list.map((f, i) => {
+                  const on = i === idx;
+                  const img = fileKind(f.fileName || f.fileUrl) === "image";
+                  return (
+                    <Box key={`${i}-${f.fileUrl}`} data-on={on ? "1" : "0"} role="button" title={f.fileName} onClick={() => { from.current = i > idx ? 1 : -1; onNavigate?.(f, i); }}
+                      sx={{ width: 48, height: 48, flexShrink: 0, borderRadius: "12px", overflow: "hidden", cursor: "pointer", display: "grid", placeItems: "center",
+                        bgcolor: "rgba(255,255,255,.12)", opacity: on ? 1 : 0.5, transform: on ? "none" : "scale(.88)", transition: `opacity .2s, transform .28s ${EASE}`, "&:hover": { opacity: 1 } }}>
+                      {img ? <Box component="img" src={thumbUrl(f.fileUrl)} alt="" loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover" }} /> : kindIcon(f.fileName, { fontSize: 24 })}
+                    </Box>
+                  );
+                })}
+              </Stack>
+            )}
+            {phone && <Stack direction="row" justifyContent="space-evenly" sx={{ px: 1 }}>{acts}</Stack>}
+          </Box>
+        )}
+      </Box>
+      <RowActionMenu state={menu} onClose={() => setMenu(null)} zIndex={(zIndex || 1400) + 10} items={more} />
     </Dialog>
   );
 }
 
 /** ตัวช่วย state ของกล่องดูไฟล์ — open(url, name, list) · dialog = JSX ที่ต้องวางไว้ในหน้า */
-export function useFileGallery() {
+export function useFileGallery({ actions } = {}) {
   const [st, setSt] = useState({ url: null, name: "", list: null, idx: null });
   /** @param idx ลำดับในรายการ (ส่งมาเมื่อมีไฟล์ลิงก์ซ้ำกันได้) */
   const open = useCallback((url, name, list, idx) => setSt({ url, name: name || "", list: Array.isArray(list) ? list : null, idx: Number.isInteger(idx) ? idx : null }), []);
   const close = useCallback(() => setSt({ url: null, name: "", list: null, idx: null }), []);
   const dialog = (
-    <FileGalleryDialog previewUrl={st.url} previewFileName={st.name} previewIndex={st.idx} gallery={st.list}
+    <FileGalleryDialog previewUrl={st.url} previewFileName={st.name} previewIndex={st.idx} gallery={st.list} actions={actions}
       onNavigate={(f, i) => setSt((p) => ({ ...p, url: f.fileUrl, name: f.fileName || "", idx: Number.isInteger(i) ? i : null }))} onClose={close} />
   );
   return { open, close, dialog, previewUrl: st.url };

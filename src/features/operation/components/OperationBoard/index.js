@@ -92,7 +92,10 @@ import SitePhotos, { photoCountText } from "@/shared/ui/SitePhotos";
 import { AttendanceDayLog } from "@/features/attendance/components/AttendanceList";
 import jobTodo, { todoLine } from "@/features/technician/utils/jobTodo";
 import { InfoHead, InfoSection, PanelIcon, SessionTabs, TodoBar } from "@/features/technician/components/JobWindowParts";
-import { ChatPanel, JobSubDialog, LogPanel, NotePanel, NoteText } from "@/features/technician/components/JobWindowPanels";
+import { LogPanel, NotePanel, NoteText } from "@/features/technician/components/JobWindowPanels";
+import JobSubDialog from "@/shared/ui/JobSubDialog";
+import JobChat from "@/features/chat/components/JobChat";
+import JobChatButton from "@/features/chat/components/JobChatButton";
 import QuietButton from "@/shared/ui/QuietButton";
 import CheckInOutPanel, { MiniSteps, jobStepOf } from "@/features/attendance/components/CheckInOutPanel";
 import { docsUnlocked } from "@/shared/utils/jobFlow";
@@ -1328,20 +1331,6 @@ const EventRowCard = ({
   const nextStep = event.department === "sales" || localStatus === "ดำเนินการเสร็จสิ้น" ? null : nextStepOf(event, "admin");
   const isAdminOrManager = can(currentUser, "approveJobs");
 
-  // ── Send Comment (คุยกับช่าง เช่น ตอบคำขอใบเสนอราคา) ──────────────────
-  const handleSendComment = async (message, mentions = []) => {
-    const payload = JSON.parse(localStorage.getItem("payload") || "{}");
-    const newComment = {
-      userId: payload?.userId || "",
-      userName: payload?.name || payload?.username || "แอดมิน",
-      role: normalizeRole(currentUser),   // ช่องนี้เก็บ "ตำแหน่ง" เป็นสตริงตามเดิม (ถูกเทียบด้วย isRole ตอนแสดงผล)
-      message,
-      ...(mentions.length ? { mentions: mentions.map(({ userId, name }) => ({ userId, name })) } : {}),
-      timestamp: new Date().toISOString(),
-    };
-    await onInputUpdate(event._id, { comments: [...(event.comments || []), newComment] });
-  };
-
   // ── แก้รายละเอียดงาน: ทุกช่วงของงานเดียวกัน (onStatusUpdate) + ลงประวัติ — แบบเดียวกับฝั่งช่าง (TechnicianJobPanel)
   const handleSaveNote = async (note) => {
     if (await onStatusUpdate(event._id, { description: note }, "บันทึกรายละเอียดงานแล้ว") === false) return false;
@@ -1491,9 +1480,9 @@ const EventRowCard = ({
       {/* คุยกับช่าง (เช่น ตอบคำขอใบเสนอราคา) · ✅ (25 ต.ค. 2569 perf) วาดหลังส่วนเอกสาร แบ่งงานเป็นช่วงสั้นๆ ไม่ให้จอค้างทีเดียวนาน */}
       <LazyMount delay={SHEET_DURATION.enter + 450} minHeight={0}>
       <Grid item xs={12} sx={{ mt: 1 }}>
-        {sectionLabel(<Chat sx={{ fontSize: 17, color: MUTED }} />, `คุยเรื่องงาน${(event.comments || []).length > 0 ? ` (${event.comments.length})` : ""}`)}
+        {sectionLabel(<Chat sx={{ fontSize: 17, color: MUTED }} />, `แชทงาน${(event.comments || []).length > 0 ? ` (${event.comments.length})` : ""}`)}
         <Box sx={{ p: 1.5, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
-          <CommentThread comments={event.comments} onSend={handleSendComment} myRole={currentUser} />
+          <JobChat eventId={event._id} />
         </Box>
       </Grid>
       </LazyMount>
@@ -1573,14 +1562,15 @@ const EventRowCard = ({
   //    ของช่วงนี้ (รูป · เวลา · สรุปงาน) · การ์ดช่วงก่อนหน้า (hideDocuments) เปิดแถบนี้ก่อน — เอกสารหลักอยู่ช่วงล่าสุด แถบเอกสารจึงไปอยู่ท้าย
   const defaultDesktopTab = hideDocuments ? "work" : "docs";
   // แถบรายละเอียดและรูปรวมกับข้อมูลงานแล้ว — แถบเก่าที่จำไว้เปิดข้อมูลงานแทน
-  const rawTab = ["files", "job"].includes(detailTabRaw) ? "info" : detailTabRaw;
+  const rawTab = ["files", "job"].includes(detailTabRaw) ? "info" : detailTabRaw === "chat" && !isDesktop ? "" : detailTabRaw;
   const detailTab = isDesktop ? (rawTab && rawTab !== "info" ? rawTab : defaultDesktopTab) : (rawTab || (hideDocuments ? "info" : "docs"));
   const detailTabs = [
     ...(hideDocuments ? [] : [{ key: "docs", label: "เอกสารงาน", count: `${docDone}/${JOB_DOC_TYPES.length}`, ok: docsAll }]),
     ...(isDesktop ? [] : [{ key: "info", label: "ข้อมูลงาน", count: "" }]),
     ...(hideDocuments ? [{ key: "work", label: "เข้า–ออกงาน", count: "" }] : []),
     ...(hideDocuments ? [] : [{ key: "work", label: "เข้า–ออกงาน", count: "" }]),
-    { key: "chat", label: "คุยเรื่องงาน", count: commentCount || "" },
+    // มือถือ: แชทเป็นปุ่มบนหัวหน้าต่าง (JobChatButton)
+    ...(isDesktop ? [{ key: "chat", label: "แชทงาน", count: commentCount || "" }] : []),
     ...(logCount ? [{ key: "log", label: "ประวัติงาน", count: logCount }] : []),
     ...(hideDocuments ? [{ key: "docs", label: "เอกสารงาน", count: "" }] : []),
   ];
@@ -1631,7 +1621,7 @@ const EventRowCard = ({
         {detailTab === "docs" && docsPane}
         {detailTab === "docs" && valuesInDocs && valuesPane}
         {detailTab === "work" && <AttendanceDayLog eventId={event._id} onPreview={onPreview} />}
-        {detailTab === "chat" && <ChatPanel staff={!isRole(currentUser, ...TECHNICIAN_ROLES)} comments={event.comments} onSend={handleSendComment} />}
+        {detailTab === "chat" && <JobChat eventId={event._id} />}
         {detailTab === "log" && <LogPanel log={event.activityLog} />}
       </Box>
     </Box>
@@ -2151,7 +2141,7 @@ const EventRowCard = ({
             sx={{ width: "100%", mt: 1.25, px: 1.25, py: 0.85, gap: 1, justifyContent: "flex-start", borderRadius: "10px", display: { xs: "none", sm: "flex" },
               fontFamily: "inherit", bgcolor: SURFACE, "&:hover": { bgcolor: C.fill } }}>
             <Typography noWrap sx={{ flex: 1, minWidth: 0, textAlign: "left", fontSize: FS.sm, color: INK_2 }}>
-              {[(event.description || event.workNote) ? "รายละเอียดงาน ✓" : "รายละเอียดงาน", `คุยเรื่องงาน${(event.comments || []).length ? ` ${event.comments.length}` : ""}`, "ประวัติ"].join(" · ")}
+              {[(event.description || event.workNote) ? "รายละเอียดงาน ✓" : "รายละเอียดงาน", `แชทงาน${(event.comments || []).length ? ` ${event.comments.length}` : ""}`, "ประวัติ"].join(" · ")}
             </Typography>
             <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: ACCENT, display: "inline-flex", alignItems: "center", flexShrink: 0 }}>
               เปิด<ChevronRight sx={{ fontSize: 18 }} />
@@ -2226,7 +2216,7 @@ const EventRowCard = ({
       <CardContent className={inlineDetails ? "tt-job-wrap" : undefined} sx={inlineDetails && !noOuterCard ? { p: "0 !important" } : { p: 2, "&:last-child": { pb: 2 } }}>
         {sheet && isXs ? mobileSummary : cardBody}
       </CardContent>
-      <MobileSheet open={sheet} onClose={() => setOpen(false)} maxWidth="lg"
+      <MobileSheet open={sheet} onClose={() => setOpen(false)} maxWidth="lg" actions={<JobChatButton event={event} sx={{ display: { md: "none" } }} />}
         // 🔁 (12 พ.ย. 2569 ผู้ใช้: "ควรแสดงชื่อโครงการให้ชัดเจน ให้ดูง่าย") หัวแผ่น = ชื่อโครงการ · บรรทัดรอง = งาน · ระบบ · ครั้งที่ · เลข Job
         title={companySite(event.company, event.site) || event.title || "งาน"}
         subtitle={[[event.title, event.system].filter(Boolean).join(" · "), event.time ? `ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}` : "", event.jobNo].filter(Boolean).join(" · ")}>
@@ -2623,17 +2613,18 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
                   {[head.title, head.system, head.time ? `ครั้งที่ ${formatRoundLabel(head.time, head.visitCount, head)}` : "", head.jobNo, head.company && head.site && head.company !== head.site ? head.company : ""].filter(Boolean).join(" · ")}
                 </Typography>
               </Box>
+              <JobChatButton event={head} sx={{ display: { md: "none" } }} />
               <Button
-                size="small" startIcon={<CalendarMonth sx={{ fontSize: 16 }} />}
+                size="small" startIcon={<CalendarMonth sx={{ fontSize: 16 }} />} aria-label="ดูในปฏิทิน"
                 onClick={() => {
                   if (onClosed) close();
                   // งานที่ยังไม่ลงตาราง → หน้า "งานใหม่" (ตารางงานไม่มีแผงแผนล่วงหน้าแล้ว 10 ต.ค. 2569)
                   if (head.unscheduled) { navigate("/jobs/intake"); return; }
                   navigate(`/event?event=${head._id}&date=${moment(head.start).format("YYYY-MM-DD")}&t=${Date.now()}`);
                 }}
-                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, flexShrink: 0 }}
+                sx={{ textTransform: "none", fontWeight: FW.semi, borderRadius: 2, flexShrink: 0, ...(isMobile ? { minWidth: 0, width: 36, height: 36, borderRadius: 99, "& .MuiButton-startIcon": { m: 0 } } : {}) }}
               >
-                ดูในปฏิทิน
+                {!isMobile && "ดูในปฏิทิน"}
               </Button>
               <IconButton size="small" onClick={close} aria-label="ปิด"><Close fontSize="small" /></IconButton>
             </Stack>

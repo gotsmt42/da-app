@@ -33,7 +33,7 @@ export default function jobRowActions({ event, act, user, onOpen, onPanel, onCop
     canValue && { key: "value", icon: <PaymentsOutlined />, label: "มูลค่างาน", run: panel("value") },
     responsible && !closed && { key: "team", icon: <GroupRounded />, label: event.team ? "เปลี่ยนหัวหน้าทีม" : "เลือกหัวหน้าทีม", run: panel("team") },
     { key: "d2", divider: true },
-    { key: "chat", icon: <ChatBubbleOutlineRounded />, label: "คุยเรื่องงาน", run: panel("chat") },
+    { key: "chat", icon: <ChatBubbleOutlineRounded />, label: "แชทงาน", run: panel("chat") },
     tel && { key: "call", icon: <CallRounded />, label: `โทรหา${event.contactName ? ` ${event.contactName}` : "ผู้ติดต่อ"}`, href: `tel:${tel}` },
     event.jobNo && { key: "copy", icon: <ContentCopyRounded />, label: "คัดลอกเลขที่งาน", run: () => onCopy(event.jobNo) },
     { key: "log", icon: <HistoryRounded />, label: "ประวัติงาน", run: panel("log") },
