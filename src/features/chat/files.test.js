@@ -13,7 +13,7 @@ describe("รูปและไฟล์ในแชท", () => {
     expect(l[1].label).toBe("Service Report");
   });
 
-  it("filesIn เก็บทั้งไฟล์ในข้อความและในบรรทัดความคืบหน้า ข้ามไฟล์ที่ลบแล้ว", () => {
+  it("filesIn เก็บทั้งไฟล์ในข้อความและเอกสารที่แนบจากหน้าอื่น ข้ามไฟล์ที่ลบแล้ว", () => {
     const t = buildTimeline([{ _id: "e1", start: "2026-12-28", end: "2026-12-29", comments: [{ _id: "c", timestamp: "2026-12-28T09:00:00+07:00", userId: "u1", userName: "ก", message: "", files: [{ fileId: "a", fileUrl: "a" }, { fileId: "gone", fileUrl: "gone" }] }], sitePhotoFiles: [f("a")], reportFiles: [f("r")] }], {});
     expect(filesIn(t).map((x) => x.fileUrl).sort()).toEqual(["a", "r"]);
   });

@@ -15,9 +15,10 @@ import {
   Box, IconButton, Badge, Tooltip, Popover, Typography, Stack, Button, Drawer, useMediaQuery, ButtonBase, CircularProgress,
 } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description, AlternateEmailRounded as AlternateEmail, ForumRounded as Forum, ReceiptLongRounded as ReceiptLong, CheckCircleRounded as CheckCircle, HourglassTopRounded as HourglassTop, BuildCircleRounded as BuildCircle, LogoutRounded as Logout, PlaceRounded as Place } from "@mui/icons-material";
+import { NotificationsRounded as Notifications, NotificationsNoneRounded as NotificationsNone, CloseRounded as Close, BuildRounded as Build, AccountBalanceWalletRounded as AccountBalanceWallet, ShoppingCartRounded as ShoppingCart, AccessTimeRounded as AccessTime, AssignmentIndRounded as AssignmentInd, MarkEmailUnreadRounded as MarkEmailUnread, CalendarMonthRounded as CalendarMonth, DeleteSweepRounded as DeleteSweep, StorefrontRounded as Storefront, DescriptionRounded as Description, AlternateEmailRounded as AlternateEmail, ReceiptLongRounded as ReceiptLong, CheckCircleRounded as CheckCircle, HourglassTopRounded as HourglassTop, BuildCircleRounded as BuildCircle, LogoutRounded as Logout, PlaceRounded as Place } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import { departmentOf } from "@/shared/utils/roles";
+import ChatIcon from "@/shared/ui/ChatIcon";
 import useInbox, { markInboxRead, markAllInboxRead, clearReadInbox, loadMoreInbox } from "@/shared/hooks/useInbox";
 import { cleanText, noticeTone } from "@/shared/utils/notifyText";
 import { SHEET_DURATION, SHEET_EASING } from "@/shared/ui/MobileSheet";
@@ -72,7 +73,7 @@ const sectionOfPage = (loc, myDept) => {
 const kindOf = (url) => KINDS.find((k) => k.re.test(String(url || ""))) || { icon: Notifications, color: C.sub, label: "ระบบ" };
 // 💬 ERP เฟส 5 (14 ธ.ค. 2569): ความคิดเห็น/@กล่าวถึง — ไอคอนแชต ไม่ว่าจะมาจากรายการไหน
 const isMention = (n) => n.kind === "mention";
-const kindOfItem = (n) => CHECKOUT_KINDS[n.kind] || (isMention(n) ? { icon: AlternateEmail, label: "กล่าวถึงคุณ" } : n.kind === "comment" ? { icon: Forum, label: "ความคิดเห็น" } : kindOf(n.url));
+const kindOfItem = (n) => CHECKOUT_KINDS[n.kind] || (isMention(n) ? { icon: AlternateEmail, label: "กล่าวถึงคุณ" } : n.kind === "comment" ? { icon: ChatIcon, label: "ความคิดเห็น" } : kindOf(n.url));
 
 const timeText = (d) => {
   const m = moment(d);

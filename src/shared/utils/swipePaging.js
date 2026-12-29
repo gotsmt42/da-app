@@ -23,6 +23,8 @@
  * ไม่ทำงานเมื่อ: ปัดในส่วนที่เลื่อนซ้าย-ขวาได้เอง (ตาราง แถวเม็ด) · ช่องกรอก · ปฏิทิน/บอร์ดที่มีท่าปัดของตัวเอง
  *   (ใส่ data-no-swipe-page ที่กล่องเพื่อยกเว้น) · ลากในแนวตั้ง (เลื่อนจอปกติ)
  */
+import { tabsBoxOf } from "./swipeTabs";
+
 const PAGER = ".MuiPagination-root";
 const NEXT = 'button[aria-label="Go to next page"]';
 const PREV = 'button[aria-label="Go to previous page"]';
@@ -54,6 +56,7 @@ const siblingRun = (box, cls, pager) => () => {
 const findSection = (target) => {
   const root = target.closest(".MuiDialog-paper, .MuiDrawer-paper") || document.body;
   const list = target.closest("[data-swipe-list]");
+  if (tabsBoxOf(target)) return null; // หน้าต่างที่มีแถบหัวข้อ ปัด = เปลี่ยนแถบ (swipeTabs.js)
   for (let e = target; e; e = e.parentElement) {
     const pagers = [...e.querySelectorAll(PAGER)].filter((p) => p.offsetParent !== null && p.querySelector(NEXT));
     if (pagers.length === 1) {

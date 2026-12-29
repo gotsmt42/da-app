@@ -19,6 +19,7 @@
  */
 import { FS, FW, C } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
+import useBackToClose from "@/shared/hooks/useBackToClose";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography, TextField, Button, IconButton,
   Alert, Chip, Autocomplete, Checkbox, FormControlLabel, CircularProgress, Collapse, useMediaQuery, Tooltip,
@@ -179,6 +180,7 @@ export default function EmailDocumentDialog({
   const isMobile = useMediaQuery("(max-width:600px)");
   const { userData } = useAuth();
   const [status, setStatus] = useState(null);
+  useBackToClose(open, () => { if (sending) return false; onClose?.(); return undefined; });
   const [contacts, setContacts] = useState([]);
   const [history, setHistory] = useState([]);
   const [showHistory, setShowHistory] = useState(false);

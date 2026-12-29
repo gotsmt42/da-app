@@ -10,7 +10,7 @@ import { CloudOffRounded, RefreshRounded } from "@mui/icons-material";
 import { useAuth } from "@/features/auth/AuthContext";
 import { AppIcon } from "@/shared/ui/appIcons";
 import { EmptyState, PageHeader, PAGE_SX } from "@/shared/ui/PageKit";
-import { MobileSearch, MOBILE_GUTTER } from "@/shared/ui/MobileListKit";
+import { MobileSearch } from "@/shared/ui/MobileListKit";
 import SectionTabs from "@/shared/ui/SectionTabs";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { refreshAppBadges } from "@/shared/hooks/useAppBadges";
@@ -28,7 +28,7 @@ export default function ServiceReports() {
     <Box sx={{ ...PAGE_SX, maxWidth: "none" }}>
       <SectionTabs group="operation" />
       {phone ? (
-        <Box sx={MOBILE_GUTTER}><MobileSearch value={search} onChange={setSearch} placeholder="ค้นหางาน โครงการ ผู้รับผิดชอบ" /></Box>
+        <Box><MobileSearch value={search} onChange={setSearch} placeholder="ค้นหางาน โครงการ ผู้รับผิดชอบ" /></Box>
       ) : (
         <PageHeader icon={<AppIcon.ServiceReport />} title="ตรวจใบงาน" subtitle="Service Report ที่ช่างส่งมา"
           actions={(

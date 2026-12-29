@@ -85,7 +85,7 @@ export default function useMessageMenu({ ctl, userData, pick }) {
       { key: "d2", divider: true },
       x.id && x.mine && Date.now() - x.at < UNSEND_MS && { key: "unsend", icon: <UndoRounded />, label: "ยกเลิกข้อความ", danger: true, run: () => unsend(x) },
     ].filter(Boolean);
-    return { items, title: quoteText(x), sub: x.by, ...(phone ? {} : { side: x.mine ? "right" : "left" }) };
+    return { items, title: quoteText(x), sub: [x.label, x.by].filter(Boolean).join(" · "), ...(phone ? {} : { side: x.mine ? "right" : "left" }) };
   };
   const keepFiles = useLatest((l) => { const own = l.filter(fromChat); if (own.length) setKeep(own); else toast.info("ไฟล์ที่เลือกเป็นเอกสารงานอยู่แล้ว"); });
   const openFile = useLatest((el, f, at_, startPick) => host.current?.open({ anchor: el, row: el, point: at_?.point, x: { key: `file:${f._id}`, startPick, ...itemOfFile(sessions, f, userData?.userId) } }));

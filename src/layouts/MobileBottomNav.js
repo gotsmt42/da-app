@@ -24,7 +24,7 @@ import useAppBadges, { BADGE_LABEL, badgeTone } from "@/shared/hooks/useAppBadge
 import { dest, barTitle } from "./navConfig";
 import "./MobileBottomNav.css";
 
-const MAX_ITEMS = 4; // 🔁 (3 ธ.ค. 2569 ผู้ใช้: "ตัดเสนอราคาออก ให้เหลือแค่ 4")
+const MAX_ITEMS = 4; // 🔁 (3 ธ.ค. 2569 ผู้ใช้: "ตัดเสนอราคาออก ให้เหลือแค่ 4") — ไม่นับแชทงานที่แทรกตรงกลาง
 /**
  * ช่องหนึ่งช่องบนแถบล่าง — เอาปลายทางจากทะเบียนกลางมาใส่ชื่อสั้นและเงื่อนไข "กำลังอยู่หน้านี้"
  * ⚠️ match ต้องอยู่ที่นี่ ไม่ย้ายไปทะเบียนกลาง — เป็นเรื่องของแถบนี้ล้วนๆ
@@ -84,7 +84,11 @@ export const buildBottomNav = (userData) => {
   if (can(userData, "viewDocuments")) fillers.push(bar("documents", (loc) => loc.pathname.startsWith("/documents")));
   fillers.forEach((f) => { if (items.length < MAX_ITEMS) items.push(f); });
 
-  return items.slice(0, MAX_ITEMS);
+  // ✅ (29 ธ.ค. 2569 ผู้ใช้: "เอาเมนูแชทงานมาไว้เมนู footer แทรกไว้ตรงกลางให้ดูง่าย") ทุกคนมีแชท → แทรกกลางเสมอ
+  //    มือถือไม่มีไอคอนแชทบนแถบบนแล้ว (HeaderChat.js) — ไม่ให้ซ้ำสองที่
+  const shown = items.slice(0, MAX_ITEMS);
+  shown.splice(Math.ceil(shown.length / 2), 0, bar("chat", (loc) => under(loc, "/chat")));
+  return shown;
 };
 
 export default function MobileBottomNav() {

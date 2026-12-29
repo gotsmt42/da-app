@@ -748,22 +748,13 @@
 }
 /* ตัวบอกสถานะโหลดครั้งแรกเป็น <PageLoader variant="center" /> กลางจอใน index.js แล้ว (ไม่ใช้ ::before/::after อีก) */
 
-.fc .fc-today-button {
+.fc .fc-goToday-button {
   background-color: rgba(220, 38, 38, 0.08);
   border-color: rgba(220, 38, 38, 0.2);
   color: var(--c-red);
 }
-.fc .fc-today-button:hover:not(:disabled) {
+.fc .fc-goToday-button:hover:not(:disabled) {
   background-color: rgba(220, 38, 38, 0.14);
-}
-/* ✅ ปุ่ม "วันนี้" ตอน disabled (อยู่ในเดือนปัจจุบันอยู่แล้ว) เดิมพึ่งแค่ .fc-button-primary:disabled
-   {opacity:0.4} ทำให้สีแดงอ่อนอยู่แล้วยิ่งจางจนอ่านตัวหนังสือแทบไม่ออก — ให้ดีไซน์ disabled
-   ของตัวเองแทน สีเทากลางๆ ที่ยังอ่านออกชัดเจน */
-.fc .fc-today-button:disabled {
-  opacity: 1;
-  background-color: var(--c-fill);
-  border-color: var(--c-line);
-  color: var(--c-faint);
 }
 
 .fc .fc-toolbar-title {
@@ -1874,7 +1865,7 @@
     gap: 6px;
     box-sizing: border-box;
   }
-  .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-today-button {
+  .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-goToday-button {
     flex: 1 1 auto;
     min-width: 0;
     /* ⚠️ วัดจริงแล้วได้สูงแค่ 30px ซึ่งต่ำกว่าเป้าแตะที่นิ้วกดได้สบาย (≥32px) — ปุ่มนี้ความสูงมาจาก
@@ -2100,7 +2091,7 @@
   .ec-sales-page .fc .fc-next-button { width: 48px; height: 32px; border-radius: 9px; }
   .ec-sales-page .fc .fc-zoomOut-button,
   .ec-sales-page .fc .fc-zoomIn-button { min-width: 32px; height: 30px; font-size: 15px !important; }
-  .ec-sales-page .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-today-button { min-height: 30px; font-size: 12.5px; padding-top: 0; padding-bottom: 0; }
+  .ec-sales-page .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-goToday-button { min-height: 30px; font-size: 12.5px; padding-top: 0; padding-bottom: 0; }
 
   .ec-sales-page .fc-col-header-cell-cushion { font-size: 9.5px !important; padding: 3px 1px !important; }
   .ec-sales-page .fc-daygrid-day-number { font-size: 10.5px; padding: 2px 3px !important; }

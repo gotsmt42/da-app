@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebSettings;
 import android.widget.FrameLayout;
 
 import androidx.core.graphics.Insets;
@@ -42,14 +43,25 @@ public class MainActivity extends BridgeActivity {
         super.onStop();
     }
 
+    /** ไอคอนเข้มบนแถบบน/แถบล่างสีขาว — Android 12+ ตั้งกลับเป็นสีขาวตอนหน้าเปิดแอปหายไป จึงตั้งซ้ำเมื่อหน้าจอได้โฟกัส (ค่าหลักอยู่ที่ธีม: styles.xml) */
+    private void darkSystemIcons() {
+        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(true);
+        bars.setAppearanceLightNavigationBars(true);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) darkSystemIcons();
+    }
+
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
-        WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        bars.setAppearanceLightStatusBars(true);      // ไอคอนสีเข้มบนแถบบนสีขาว (แบบ A)
-        bars.setAppearanceLightNavigationBars(true);  // ปุ่มนำทางสีเข้มบนพื้นขาว
+        darkSystemIcons();
 
         FrameLayout root = findViewById(android.R.id.content);
         root.setBackgroundColor(PAGE_COLOR);
@@ -60,7 +72,12 @@ public class MainActivity extends BridgeActivity {
         // ✅ (24 ต.ค. 2569 ผู้ใช้: "ขนาดตัวอักษรใน apk ใหญ่กว่าเว็บ ดูล้น") WebView ขยายตัวอักษรตาม "ขนาดแบบอักษร" ของเครื่อง
         //    (ตั้งใหญ่ไว้ = ทุกหน้าในแอปใหญ่ตาม แต่ Chrome ไม่ขยายแบบนี้) → ล็อก 100% ให้เท่ากับเว็บเสมอ
         //    (ยังซูมด้วยสองนิ้วไม่ได้เหมือนเดิม · หน้าเว็บออกแบบขนาดตัวอักษรให้อ่านง่ายบนมือถืออยู่แล้ว)
-        getBridge().getWebView().getSettings().setTextZoom(100);
+        WebSettings text = getBridge().getWebView().getSettings();
+        text.setTextZoom(100);
+        // 🐛 (29 ธ.ค. 2569 ผู้ใช้: "ขนาด text ดูใหญ่กว่าในเบราว์เซอร์") WebView ปัดตัวอักษรที่เล็กกว่า 8px ขึ้นเป็น 8px แต่ Chrome ไม่ปัด
+        //    การ์ดงานในปฏิทินมือถือใช้ ~5.6px จึงใหญ่กว่าเว็บ 1.4 เท่า → เลิกปัด
+        text.setMinimumFontSize(1);
+        text.setMinimumLogicalFontSize(1);
 
         View webView = getBridge().getWebView();
         ViewCompat.setOnApplyWindowInsetsListener(webView, (v, insets) -> {

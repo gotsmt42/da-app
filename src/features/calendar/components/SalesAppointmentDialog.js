@@ -24,6 +24,7 @@ import Swal from "@/shared/ui/swal";
 import EventService from "@/shared/services/EventService";
 import { getOptimizedImageUrl } from "@/shared/utils/cloudinaryImage";
 import ImagePreview from "@/shared/ui/ImagePreview";
+import useBackToClose from "@/shared/hooks/useBackToClose";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { INK, INK_2, MUTED, FAINT, LINE, SURFACE, ACCENT, PRIMARY_BTN_SX } from "@/shared/ui/PageKit";
 import { SALES_TYPE_META, salesStatusMeta, toSalesStatus } from "../salesAppointmentTypes";
@@ -122,6 +123,7 @@ export default function SalesAppointmentDialog({ eventId, userData, isAdminOrMan
   const [err, setErr] = useState("");
   const [menuEl, setMenuEl] = useState(null);
   const [viewer, setViewer] = useState(null);
+  useBackToClose(Boolean(viewer), () => setViewer(null));
   const fileRef = useRef(null);
 
   const load = useCallback(async () => {

@@ -19,6 +19,7 @@
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
+import useBackToClose from "@/shared/hooks/useBackToClose";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton,
   Alert, CircularProgress, useMediaQuery,
@@ -61,6 +62,7 @@ const loadPrintable = async (id) => {
 };
 
 export default function ExpensePrintDialog({ open, expense, blank, bulk, onClose }) {
+  useBackToClose(Boolean(open && (expense || blank || bulk)), onClose);
   const isMobile = useMediaQuery("(max-width:600px)");
   // ตัดสินครั้งเดียวต่อการเปิดหน้า — ชนิดเครื่องไม่เปลี่ยนระหว่างใช้งาน
   const imagePrint = useMemo(() => prefersImagePrint(), []);

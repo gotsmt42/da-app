@@ -28,7 +28,7 @@ export function planDay(eventId, groupId, events = [], onDay = "") {
     const total = last.diff(first, "days") + 1;
     if (!(total > 1)) return { label: "", next: null };
     const no = moment(`${onDay}T00:00:00+07:00`).diff(first, "days") + 1;
-    const next = moment(`${onDay}T00:00:00+07:00`).add(1, "day");
+    const next = moment(`${onDay}T00:00:00+07:00`).utcOffset(7).add(1, "day");
     return {
       label: no >= 1 && no <= total ? `วันที่ ${no} จาก ${total}` : "",
       next: next.format("YYYY-MM-DD") <= last.format("YYYY-MM-DD") ? next.toDate() : null,

@@ -14,8 +14,10 @@
  */
 import { C } from "@/shared/theme";
 import { Capacitor } from "@capacitor/core";
+import { isClosing, requestClose } from "@/shared/utils/swipeToClose";
 
 const isNative = () => Capacitor.isNativePlatform();
+const escKey = () => new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, which: 27, bubbles: true, cancelable: true });
 let installed = false;
 
 const EXT_BY_TYPE = {
@@ -110,17 +112,42 @@ function handleLink(href, { download, newTab } = {}) {
   return false;
 }
 
-/** ปุ่มย้อนกลับของ Android: ปิดกล่องโต้ตอบ/แผ่นล่างที่เปิดอยู่ก่อน › ย้อนหน้า › ออกจากแอป */
+/**
+ * หน้าต่างที่เปิดอยู่บนสุด (null = ไม่มี)
+ * 🐛 (29 ธ.ค. 2569 ผู้ใช้: "เวลากดย้อนกลับก็ไม่ทำงาน") เดิมหยิบอันแรกในหน้า ซึ่งเป็นแผ่นเลื่อนที่ปิดแล้วแต่ยังซ่อนอยู่ (keepMounted)
+ *    → ไปสั่งปิดของที่ปิดอยู่แล้วทุกครั้ง ไม่เคยได้ย้อนหน้า — ต้องนับเฉพาะที่มองเห็น
+ */
+export function topLayer() {
+  const z = (el) => Number(getComputedStyle(el).zIndex) || 0;
+  return [...document.querySelectorAll(".swal2-container, .MuiModal-root")]
+    .filter((el) => !el.classList.contains("MuiModal-hidden") && getComputedStyle(el).visibility !== "hidden" && !el.querySelector(".swal2-toast"))
+    .reduce((top, el) => (!top || z(el) >= z(top) ? el : top), null);
+}
+
+/** กดย้อนกลับ 1 ครั้ง → true = ปิดอะไรบางอย่างในหน้านี้แล้ว · false = ไม่มีอะไรเปิดอยู่ ย้อนหน้าได้ */
+export function backInPage() {
+  const layer = topLayer();
+  if (layer) {
+    // หน้าต่าง/แผ่น/กล่องถาม ปิดแบบเดียวกับลากลง (Esc › พื้นหลัง › ปุ่มปิด) — บันทึกค้าง/ยืนยันก่อนปิด ยังทำงานครบ
+    const paper = layer.querySelector(".MuiDialog-paper, .MuiDrawer-paper, .swal2-popup");
+    if (paper) { if (!isClosing(paper)) requestClose(paper); return true; }
+    (layer.querySelector("[tabindex]") || layer).dispatchEvent(escKey());
+    return true;
+  }
+  // โหมดในหน้า (เช่น กำลังเลือกหลายรูปในแชท) รับ Esc แล้วกันไม่ให้ไปต่อ = ปิดแล้ว
+  let passed = false;
+  const seen = (e) => { passed = !e.defaultPrevented; };
+  window.addEventListener("keydown", seen, { once: true });
+  document.body.dispatchEvent(escKey());
+  window.removeEventListener("keydown", seen);
+  return !passed;
+}
+
+/** ปุ่มย้อนกลับของ Android: ปิดหน้าต่างที่เปิดอยู่ก่อน › ย้อนหน้า › ออกจากแอป */
 async function setupBackButton() {
   const { App } = await import("@capacitor/app");
   App.addListener("backButton", ({ canGoBack }) => {
-    const modal = document.querySelector(".swal2-container, .MuiDialog-root, .MuiDrawer-modal, .MuiPopover-root, .MuiMenu-root");
-    if (modal) {
-      // MUI/Swal ปิดตัวเองเมื่อกด Escape — ใช้กลไกเดิมของแต่ละกล่อง (บันทึกค้าง/ยืนยันก่อนปิด ยังทำงานครบ)
-      const target = modal.querySelector("[role=dialog], [role=presentation], .swal2-popup") || document.activeElement || document.body;
-      target.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", keyCode: 27, bubbles: true }));
-      return;
-    }
+    if (backInPage()) return;
     if (canGoBack && window.history.length > 1) window.history.back();
     else App.exitApp();
   });
@@ -139,6 +166,10 @@ async function setupChrome() {
 export async function hideSplash() {
   if (!isNative()) return;
   try { (await import("@capacitor/splash-screen")).SplashScreen.hide({ fadeOutDuration: 250 }); } catch { /* ignore */ }
+  // 🐛 (29 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวไม่เห็นข้อมูลของโทรศัพท์") Android 12+ ตอนหน้าเปิดแอปหายไป ระบบตั้งไอคอนแถบบนกลับเป็นสีขาว
+  //    (ขาวบนพื้นขาว = มองไม่เห็นเวลา/สัญญาณ) → ตั้งสีเข้มซ้ำหลังหน้าเปิดแอปหาย · APK รุ่นใหม่แก้ที่ธีมของแอปด้วยแล้ว (styles.xml)
+  [400, 1600, 3200].forEach((ms) => setTimeout(setupChrome, ms));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) setupChrome(); });
 }
 
 /** ติดตั้งครั้งเดียวตอนเปิดแอป (index.js) — เว็บปกติไม่ทำอะไร */

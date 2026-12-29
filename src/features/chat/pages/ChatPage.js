@@ -6,7 +6,7 @@ import { C, FS } from "@/shared/theme";
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { Box, Stack, Typography, useMediaQuery } from "@mui/material";
-import { ForumRounded } from "@mui/icons-material";
+import ChatIcon from "@/shared/ui/ChatIcon";
 import useNoPageZoom from "@/shared/hooks/useNoPageZoom";
 import { useAuth } from "@/features/auth/AuthContext";
 import { PageHeader, PageShell } from "@/shared/ui/PageKit";
@@ -105,7 +105,7 @@ export default function ChatPage() {
         <Behind hold={Boolean(id) || covered}>
           {/* tt-chat-page = พื้นหน้าขาวเต็มจอ (FullLayout.css) */}
           <Box key={project || "home"} className="tt-chat-page" sx={{ px: { xs: 0.75, sm: 0 }, ...(moved.current ? slideIn(Boolean(project)) : {}) }}>
-            {!project && <PageHeader icon={<ForumRounded />} title="แชทงาน" />}
+            {!project && <PageHeader icon={<ChatIcon />} title="แชทงาน" />}
             {list}
           </Box>
         </Behind>
@@ -120,7 +120,7 @@ export default function ChatPage() {
         <Box sx={{ minHeight: 0, display: "flex", flexDirection: "column", borderRight: `1px solid ${C.line}` }}><Box key={project || "home"} sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", ...(moved.current ? slideIn(Boolean(project)) : {}) }}>{list}</Box></Box>
         {id ? <ChatRoom key={id} eventId={id} hint={location.state?.hint} /> : last && (!items || resume) ? <Box sx={{ bgcolor: C.page }} /> : (
           <Stack alignItems="center" justifyContent="center" gap={1} sx={{ bgcolor: C.page }}>
-            <Box sx={{ width: 72, height: 72, borderRadius: "26px", display: "grid", placeItems: "center", bgcolor: C.blueTint, color: C.blue }}><ForumRounded sx={{ fontSize: 34 }} /></Box>
+            <Box sx={{ width: 72, height: 72, borderRadius: "26px", display: "grid", placeItems: "center", bgcolor: C.blueTint, color: C.blue }}><ChatIcon sx={{ fontSize: 34 }} /></Box>
             <Typography sx={{ fontSize: FS.md, color: C.muted }}>เลือกงานด้านซ้ายเพื่อเริ่มคุย</Typography>
           </Stack>
         )}

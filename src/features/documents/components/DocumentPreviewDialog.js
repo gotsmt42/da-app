@@ -17,6 +17,7 @@
  */
 import { FW, C, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
+import useBackToClose from "@/shared/hooks/useBackToClose";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Box, Stack, Typography,
   Button, IconButton, Alert, useMediaQuery, CircularProgress, Menu, MenuItem, ListItemIcon, ListItemText, Fade,
@@ -204,6 +205,8 @@ const DocumentPreviewDialog = ({
   const preparing = Boolean(preview?.blob) && !pages && !rasterFailed;
   const printReady = imagePrint ? Boolean(pages) || rasterFailed : Boolean(preview?.url);
   const printWaiting = preparing && !printReady;
+
+  useBackToClose(open, () => { if (busy) return false; onClose?.(); return undefined; });
 
   return (
     <Dialog

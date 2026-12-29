@@ -23,6 +23,7 @@ import { StyleSheetManager } from "styled-components";
 import { installTomSelectFixes } from "./shared/utils/tomSelectFixes";
 import { installSwipeToClose } from "./shared/utils/swipeToClose";
 import { installSwipePaging } from "./shared/utils/swipePaging";
+import { installSwipeTabs } from "./shared/utils/swipeTabs";
 import { installTapToType } from "./shared/utils/tapToType";
 import { installKeyboardInset } from "./shared/utils/keyboardInset";
 import { installSoftTouch, SoftTouch } from "./shared/utils/softTouch";
@@ -62,6 +63,7 @@ installKeyboardInset();
 installSwipeToClose();
 // ✅ (22 ธ.ค. 2569) มือถือ: ปัดซ้าย/ขวาที่รายการ = หน้าถัดไป/ก่อนหน้า ทุกหน้าที่มีแถบเลขหน้า (shared/utils/swipePaging.js)
 installSwipePaging();
+installSwipeTabs();
 
 // ✅ แอปมือถือ (Capacitor) — ดาวน์โหลดไฟล์ / ลิงก์ภายนอก / ปุ่มย้อนกลับ Android ให้ทำงานเหมือนเว็บ
 //    เว็บปกติไม่มีผลอะไร (ฟังก์ชันออกทันทีถ้าไม่ได้อยู่ในแอป) ดู src/native/nativeBridge.js

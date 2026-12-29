@@ -18,8 +18,8 @@ describe("ตอบกลับ", () => {
     expect(quoteOf(itemOfFile(s, pic("a"), "u"))).toMatchObject({ id: "m", mine: true, fileId: "a" });
     expect(quoteOf(itemOfFile(s, { ...pic("z"), uploadedBy: "ข" }))).toMatchObject({ id: "", by: "ข", fileId: "z" });
   });
-  it("หาต้นทางเจอทั้งข้อความ รูปในแชท และเอกสารในบรรทัดความคืบหน้า", () => {
-    const items = [{ type: "log", rows: [{ files: [pdf] }] }, { type: "msg", id: "", files: [pic("a")] }, { type: "msg", id: "m" }];
+  it("หาต้นทางเจอทั้งข้อความ รูปในแชท และเอกสาร", () => {
+    const items = [{ type: "msg", id: "", label: "ใบส่งมอบงาน", files: [pdf] }, { type: "msg", id: "", files: [pic("a")] }, { type: "msg", id: "m" }];
     expect([{ fileId: "d" }, { fileId: "a" }, { id: "m" }, { id: "ลบแล้ว" }, {}].map((q) => findQuoted(items, q))).toEqual([0, 1, 2, -1, -1]);
   });
   it("คำตอบที่อ้างเฉพาะไฟล์ยังขึ้นต้นทาง และรู้ว่าเป็นของฉัน · รูปที่มีแต่ชื่อคน แตะดูคนนั้นได้", () => {

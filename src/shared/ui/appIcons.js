@@ -46,7 +46,7 @@ import SettingsRounded from "@mui/icons-material/SettingsRounded";
 import LocalOfferRounded from "@mui/icons-material/LocalOfferRounded";
 import ImageRounded from "@mui/icons-material/ImageRounded";
 import MarkEmailUnreadRounded from "@mui/icons-material/MarkEmailUnreadRounded";
-import ForumRounded from "@mui/icons-material/ForumRounded";
+import ChatIcon from "@/shared/ui/ChatIcon";
 import TaskAltRounded from "@mui/icons-material/TaskAltRounded";
 import DescriptionRounded from "@mui/icons-material/DescriptionRounded";
 import ReceiptLongRounded2 from "@mui/icons-material/ReceiptLongRounded";
@@ -84,7 +84,7 @@ export const AppIcon = {
   Dashboard: asIcon(SpaceDashboardRounded),
   // ศูนย์งาน "สิ่งที่ต้องทำ" (/tasks)
   Tasks: asIcon(TaskAltRounded),
-  Chat: asIcon(ForumRounded),
+  Chat: asIcon(ChatIcon),
   // เอกสารขาย (10 ธ.ค. 2569)
   SalesDoc: asIcon(DescriptionRounded),
   SalesDocs: asIcon(ReceiptLongRounded2),

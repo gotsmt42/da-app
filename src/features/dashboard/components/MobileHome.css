@@ -1,6 +1,7 @@
 /* MobileHome — หน้าหลักจอมือถือ (เหตุผลของการจัดวางอยู่ใน MobileHome.js)
  * 🔁 (27 ธ.ค. 2569 ผู้ใช้: "ลองปรับหน้ามือถือให้มันดูใช้งานง่าย และลงตัวกว่านี้") เขียนใหม่ทั้งไฟล์ (เดิมกฎทับกันหลายชั้น)
- *   • ทุกส่วน = การ์ดขาวแบบเดียวกัน · ขอบใน 14px · หัวข้อ = ไอคอนสี + ชื่อ + ลิงก์ขวา สูงเท่ากัน
+ *   • ทุกส่วน = การ์ดขาวแบบเดียวกัน · ขอบจอ 12px + ขอบใน 12px · หัวข้อ = ชื่อ + ลิงก์ขวา สูงเท่ากัน
+ *     🔁 (29 ธ.ค. 2569 ผู้ใช้: "ระยะย่นขอบทั้งหมด ลดลงนิดหน่อย" · "หัวข้อและไอคอน…ดูแปลกๆ ไม่ลงตัว") เดิม 16 + 14 และมีไอคอนคนละสีหน้าหัวข้อ
  *   • ตัวเลขสรุปทุกส่วนใช้ช่องแบบเดียวกัน (SegTabs) · ไม่มีอะไรถูกตัดครึ่งที่ขอบจอ
  *   • แดง = เลขค้างเท่านั้น · ฟ้าอ่อน = สิ่งที่เลือกอยู่ · ไอคอนเมนูสีประจำหมวด
  * ⚠️ font-weight ห้ามเกิน 700 — IBM Plex Sans Thai โหลดไว้แค่ 400–700
@@ -8,9 +9,9 @@
  */
 .mh {
   --mh-line: var(--c-line);
-  --mh-card: 14px;
+  --mh-card: 12px;
   margin: -12px -14px 0;
-  padding: 14px 16px 0;
+  padding: 14px 12px 0;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -32,9 +33,9 @@
 /* หัวข้อ */
 .mh-sec-head { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 32px; padding: 0 var(--mh-card); margin-bottom: 4px; }
 .mh-sec-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--fs-lg); font-weight: 700; line-height: 1.3; color: var(--c-ink); }
-.mh .mh-sec-head h2 svg { font-size: 20px; }
 .mh-sec-meta { font-size: var(--fs-sm); color: var(--c-muted); white-space: nowrap; }
-.mh-sec-link { margin-left: auto; display: inline-flex; align-items: center; flex-shrink: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-blue); text-decoration: none; white-space: nowrap; }
+/* -6px = ที่ว่างในตัวไอคอนลูกศร → ปลายลูกศรตรงแนวกับตัวเลข/วันที่ในแถวด้านล่าง */
+.mh-sec-link { margin-left: auto; margin-right: -6px; display: inline-flex; align-items: center; flex-shrink: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--c-blue); text-decoration: none; white-space: nowrap; }
 .mh-sec-link .nav-new { margin: 0 2px 0 4px; }
 
 /* ── ทักทาย ── */
@@ -121,16 +122,16 @@
 .mh-new { position: absolute; left: -14px; top: -5px; height: 14px; padding: 0 4px; border-radius: 999px; background: var(--c-blue-soft); color: var(--c-blue); font-size: 9px; font-weight: 600; line-height: 14px; white-space: nowrap; box-shadow: 0 0 0 2px var(--c-white); pointer-events: none; }
 
 /* ── ส่วนใต้เมนู (ต้องติดตาม · งานสัญญา …) = Widget ตัวเดียวกับจอคอม ปรับให้เข้าชุดการ์ดด้านบน ── */
-.dash-phone .dashboard-widgets { display: flex; flex-direction: column; gap: 10px; margin: 10px 2px 0; }
+.dash-phone .dashboard-widgets { display: flex; flex-direction: column; gap: 10px; margin: 10px -2px 0; }
 .dash-phone .dashboard-widgets > :empty { display: none; }
 .dash-phone .dw { margin: 0 !important; overflow: hidden; }
-.dash-phone .dw-head { min-height: 32px; border-bottom: 0 !important; padding: 8px 14px 4px !important; }
-.dash-phone .dw-head .dw-icon { width: 20px !important; height: 20px !important; background: none !important; }
-.dash-phone .dw-head .dw-icon svg { font-size: 20px !important; }
-.dash-phone .dw-head > .dw-icon + * { margin-left: 8px !important; }
+.dash-phone .dw-head { min-height: 32px; border-bottom: 0 !important; padding: 8px 12px 4px !important; }
+.dash-phone .dw-head .dw-icon { display: none; }
+.dash-phone .dw-head > .dw-icon + * { margin-left: 0 !important; }
+.dash-phone .dw-head > a { margin-right: -6px; }
 .dash-phone .dw-title { font-size: var(--fs-lg) !important; font-weight: 700 !important; line-height: 1.3 !important; }
-.dash-phone .dw-summary { padding: 2px 14px 8px !important; background: var(--c-white) !important; border-bottom: 0 !important; }
-.dash-phone .dw-row { width: auto !important; margin: 0 14px; padding: 7px 0 !important; background: transparent !important; }
+.dash-phone .dw-summary { padding: 2px 12px 8px !important; background: var(--c-white) !important; border-bottom: 0 !important; }
+.dash-phone .dw-row { width: auto !important; margin: 0 12px; padding: 7px 0 !important; background: transparent !important; }
 .dash-phone .dw-row-title { font-size: var(--fs-base) !important; font-weight: 600 !important; }
 .dash-phone .dw-pill { color: var(--c-text) !important; }
 .dash-phone .dw-pill--solid { background: color-mix(in srgb, var(--pill-c) 12%, var(--c-white)) !important; color: var(--pill-c) !important; }

@@ -13,7 +13,7 @@ import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useState } from "react";
 import { SOFT_SHADOW } from "@/shared/ui/MobileListKit";
 import { DateTile } from "@/shared/ui/MobileJobSummary";
-import JobCardHead, { shortRange } from "@/shared/ui/OwnerRow";
+import JobCardHead, { dayText } from "@/shared/ui/OwnerRow";
 import moment from "moment";
 import { Box, ButtonBase, Collapse, IconButton, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
@@ -133,8 +133,8 @@ export default function MultiDayGroupHeader({ sessions, anchorId, title, expande
       {/* 🎨 (18 ธ.ค. 2569 ผู้ใช้: "เน้นแสดงว่าเป็นงานของใคร") หน้าติดตามงานส่ง person มา → หัวการ์ดแบบเดียวกับงานวันเดียว */}
       {person !== undefined && (
         <Box sx={{ display: { xs: "block", sm: "none" } }}>
-          <JobCardHead place={place} name={person} right={alert ? alert.text : `${recordedTotal ?? 0}/${totalWorkDays} วัน`} rightColor={alert ? C.red : undefined} 
-            sub={[restTitle.join(" — "), `${sessions.length} ช่วง`].filter(Boolean).join(" · ")} date={shortRange(dayStart(sorted[0]), dayEnd(last))}
+          <JobCardHead kind={anchor.title} place={place} name={person || ""} userId={String(anchor.responsiblePersonId || "")} right={alert ? alert.text : `${recordedTotal ?? 0}/${totalWorkDays} วัน`} rightColor={alert ? C.red : undefined} 
+            sub={restTitle.join(" — ")} rounds={sessions.length} day={dayText(sorted[0], last)}
             trailing={(
               <IconButton size="small" sx={{ color: C.faint, p: 0, mr: -0.25 }} onClick={(e) => { e.stopPropagation(); onToggle?.(); }} aria-label={expanded ? "พับ" : "กาง"}>
                 {expanded ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}

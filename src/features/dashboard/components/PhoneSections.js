@@ -35,7 +35,7 @@ export function PhoneSection({ title, icon, tone, hint, tabs, loading, empty, to
     <Widget title={title} icon={icon} tone={tone} hint={hint} to={cur?.to || to} toLabel="ทั้งหมด" footer={footer}>
       {loading ? <Loading rows={3} /> : !cur ? <Empty text={empty} /> : (
         <>
-          {tabs.length > 1 && <SegTabs tabs={tabs} value={cur.key} onChange={setPick} label={title} sx={{ px: 1.75, pt: 0.5, pb: 0.5 }} />}
+          {tabs.length > 1 && <SegTabs tabs={tabs} value={cur.key} onChange={setPick} label={title} sx={{ px: 1.5, pt: 0.5, pb: 0.5 }} />}
           <Box sx={{ pb: 0.75 }}>{cur.count > 0 ? cur.render() : <Empty text={cur.empty || empty} />}</Box>
         </>
       )}

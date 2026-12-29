@@ -14,7 +14,7 @@ import { formatThai } from "@/shared/utils/thaiDate";
 import { isDone, isWaitingClose, jobName, roundText, splitJobs } from "../projects";
 import { lastLine } from "../timeline";
 import { PRESS } from "../press";
-import JobTypeAvatar from "./JobTypeAvatar";
+import JobTypeAvatar from "@/shared/ui/JobTypeAvatar";
 import ProjectAvatar from "./ProjectAvatar";
 import { ChatRow, FACE, LIST, ListEmpty, ListSkeleton, useListFade } from "./RoomBits";
 

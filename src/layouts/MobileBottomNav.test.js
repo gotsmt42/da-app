@@ -6,8 +6,15 @@ const manager = { userId: "m", role: "manager", rank: "manager", systemRole: "ad
 const tech = { userId: "t", role: "technician", rank: "technician", systemRole: "user" };
 
 describe("mobile bottom bar is about jobs", () => {
-  it("office: exactly home, schedule, operation, overview", () => {
-    expect(hrefs(manager)).toEqual(["/dashboard", "/event", "/operation", "/contracts"]);
+  it("office: home, schedule, chat in the middle, operation, overview", () => {
+    expect(hrefs(manager)).toEqual(["/dashboard", "/event", "/chat", "/operation", "/contracts"]);
+  });
+  it("everyone gets chat once, in the middle", () => {
+    [manager, tech, { userId: "s", role: "sales", rank: "staff", systemRole: "user" }].forEach((u) => {
+      const h = hrefs(u);
+      expect(h.filter((x) => x === "/chat")).toHaveLength(1);
+      expect(h.indexOf("/chat")).toBe(Math.ceil((h.length - 1) / 2));
+    });
   });
   it("technicians get their own jobs instead of the operation board", () => {
     expect(hrefs(tech)).toContain("/technician/jobs");

@@ -118,7 +118,7 @@ import { ROLES, TECHNICIAN_ROLES, isRole, normalizeRole } from "@/shared/utils/r
 import { can } from "@/shared/utils/roles";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
 import SelectField from "@/shared/ui/SelectField";
-import { FilterInSearch, MobileSearch, MOBILE_GUTTER, ScopeLine, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
+import { FilterInSearch, MobileSearch, ScopeLine, SOFT_CARD_XS } from "@/shared/ui/MobileListKit";
 import FilterSelect, { countOptions } from "@/shared/ui/FilterSelect";
 import { FilterBar } from "@/shared/ui/PageKit";
 import WorkValueField from "@/shared/ui/WorkValueField";
@@ -1325,6 +1325,14 @@ const EventRowCard = ({
   const isDesktop = useMediaQuery("(min-width:900px)");
   const roomyDocs = useMediaQuery("(min-width:1280px)"); // จอกว้าง: เอกสาร 4 ชนิดเป็น 2 คอลัมน์ เห็นครบไม่ต้องเลื่อน (27 ธ.ค. 2569 ผู้ใช้: "หน้าจอคอมพื้นที่เยอะปรับให้ดูเหมาะสม")
   const isXs = useMediaQuery("(max-width:599.95px)");
+  // 📑 (29 ธ.ค. 2569 ผู้ใช้: "ให้ปัดเลื่อนไปมาเพื่อเปิดแถบอื่นได้ ให้สมูท") มือถือ: แผ่นเปิดเสร็จแล้วเตรียมทุกแถบไว้
+  //    ปัดไปแล้วเห็นเนื้อหาทันที ไม่ขึ้นกำลังโหลด (ท่าปัดอยู่ที่ shared/utils/swipeTabs.js)
+  const [panesReady, setPanesReady] = useState(false);
+  useEffect(() => {
+    if (!open || isDesktop) { setPanesReady(false); return undefined; }
+    const t = setTimeout(() => React.startTransition(() => setPanesReady(true)), SHEET_DURATION.enter + 400);
+    return () => clearTimeout(t);
+  }, [open, isDesktop]);
   const canEdit = can(currentUser, "editOperation");
   // ✅ ขั้นตอนถัดไป (ตัวเดียวกับกล่อง "ขั้นตอนถัดไป" ใน JobFlowPanel) — โชว์สั้นๆ บนหัวการ์ดตอนพับ
   // ⚠️ งานปิดแล้วไม่แสดง — ป้ายสถานะ "ดำเนินการเสร็จสิ้น" บอกอยู่แล้ว ไม่ต้องซ้ำ
@@ -1604,12 +1612,12 @@ const EventRowCard = ({
     );
   })();
   const detailMain = (
-    <Box sx={{ minWidth: 0 }}>
+    <Box sx={{ minWidth: 0, display: { xs: "contents", md: "block" } }}>
       <Box role="tablist" className="tt-job-tabs" sx={{ display: "flex", gap: 0.25, mt: { md: -1.25 }, bgcolor: C.white, borderBottom: `1px solid ${LINE}`, overflowX: "auto", scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}>
         {detailTabs.map((t) => {
           const on = detailTab === t.key;
           return (
-            <ButtonBase key={t.key} role="tab" aria-selected={on} onClick={() => setDetailTab(t.key)}
+            <ButtonBase key={t.key} role="tab" data-tab-key={t.key} aria-selected={on} onClick={() => setDetailTab(t.key)}
               sx={{ flexShrink: 0, height: 48, px: 1.25, gap: 0.75, fontFamily: "inherit", fontSize: FS.base, fontWeight: on ? FW.semi : FW.regular, color: on ? ACCENT : INK_2, boxShadow: on ? `inset 0 -2.5px 0 ${ACCENT}` : "none", whiteSpace: "nowrap" }}>
               {t.label}
               {t.count !== "" && <Box component="span" sx={{ minWidth: 22, px: 0.75, borderRadius: 99, fontSize: FS.sm, fontWeight: FW.semi, lineHeight: "20px", bgcolor: t.ok ? C.greenTint : C.fill, color: t.ok ? C.greenDark : C.sub }}>{t.count}</Box>}
@@ -1617,13 +1625,15 @@ const EventRowCard = ({
           );
         })}
       </Box>
-      <Box sx={{ pt: detailTab === "docs" ? { xs: 0.75, sm: 2 } : 2, display: detailTab === "info" ? "none" : "block" }}>
-        {detailTab === "docs" && docsPane}
-        {detailTab === "docs" && valuesInDocs && valuesPane}
-        {detailTab === "work" && <AttendanceDayLog eventId={event._id} onPreview={onPreview} />}
-        {detailTab === "chat" && <JobChat eventId={event._id} />}
-        {detailTab === "log" && <LogPanel log={event.activityLog} />}
-      </Box>
+      {detailTabs.filter((t) => t.key !== "info" && (t.key === detailTab || panesReady)).map((t) => (
+        <Box key={t.key} data-tab-pane={t.key} sx={{ minWidth: 0, pt: t.key === "docs" ? { xs: 0.75, sm: 2 } : 2, display: detailTab === t.key ? "block" : "none" }}>
+          {t.key === "docs" && docsPane}
+          {t.key === "docs" && valuesInDocs && valuesPane}
+          {t.key === "work" && <AttendanceDayLog eventId={event._id} onPreview={onPreview} />}
+          {t.key === "chat" && <JobChat eventId={event._id} />}
+          {t.key === "log" && <LogPanel log={event.activityLog} />}
+        </Box>
+      ))}
     </Box>
   );
   const rejectNote = !hideDocuments && !event.closeRequested && event.closeRejectReason && localStatus !== "ดำเนินการเสร็จสิ้น" ? (
@@ -1675,8 +1685,8 @@ const EventRowCard = ({
   ) : (
     // 🎨 (18 ธ.ค. 2569) การ์ดมือถือแบบใหม่: โครงการ → งานของใคร + สถานะ → คำขอปิดงาน (บอกครั้งเดียวในการ์ด)
     //    งานที่ค้างแล้วไม่ต้องบอกซ้ำว่า "เลยวันเข้างาน" อีกบรรทัด
-    <JobCardPhone event={event} person={event.responsiblePerson} personSrc={avatarMap.get(event.responsiblePerson)} alert={closing ? null : alert}
-      statusLabel={closing ? "" : localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || C.muted} note={alert ? (todoText && <Typography sx={{ fontSize: FS.base, color: C.text, lineHeight: 1.55 }}>ยังไม่ได้{todoText}</Typography>) : checkLine} onOpen={() => setOpen(true)}
+    <JobCardPhone event={event} person={event.responsiblePerson} alert={closing ? null : alert}
+      statusLabel={closing ? "" : localStatus || "ไม่ระบุ"} statusColor={OP_COLOR[localStatus] || C.muted} todo={alert ? todoText : ""} note={alert ? null : checkLine} onOpen={() => setOpen(true)}
       footer={closing ? (
         <Stack direction="row" alignItems="center" gap={1} sx={{ mt: 1.25, pt: 1.25, borderTop: `1px solid ${LINE}` }}>
           <Typography sx={{ flex: 1, minWidth: 0, fontSize: FS.base, color: C.sub, lineHeight: 1.45 }}>
@@ -1701,8 +1711,8 @@ const EventRowCard = ({
         {/* รออนุมัติปิดงาน = เรื่องที่ต้องตัดสินใจก่อน อยู่บนสุดของการ์ด */}
         {o && closeRequestBox && <Box className="tt-job-top" onClick={(e) => e.stopPropagation()} sx={{ mb: 1.75 }}>{closeRequestBox}</Box>}
         {/* กางรายละเอียด (จอคอม): ซ้าย = เอกสาร/แท็บ · ขวา = ข้อมูลงานและขั้นตอน · มือถือ: ข้อมูลงานเป็นแท็บแรก */}
-        <Box className={o ? "tt-job-cols" : undefined} sx={o ? { display: "grid", gap: { xs: 1.25, md: 2 }, alignItems: "start", gridTemplateColumns: isDesktop ? "minmax(0,1fr) 380px" : "minmax(0,1fr)" } : undefined}>
-        <Box className={o ? "tt-job-side" : undefined} sx={o ? { minWidth: 0, order: 1, display: isDesktop || detailTab === "info" ? "block" : "none" } : undefined}>
+        <Box className={o ? "tt-job-cols" : undefined} data-swipe-tabs={o ? "" : undefined} sx={o ? { position: "relative", display: { xs: "flex", md: "grid" }, flexDirection: "column", gap: { md: 2 }, alignItems: { xs: "stretch", md: "start" }, gridTemplateColumns: "minmax(0,1fr) 380px" } : undefined}>
+        <Box className={o ? "tt-job-side" : undefined} data-tab-pane={o ? "info" : undefined} sx={o ? { minWidth: 0, order: 1, pt: { xs: 1.25, md: 0 }, display: isDesktop || detailTab === "info" ? "block" : "none" } : undefined}>
         {/* 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ไม่เห็นถึงความสำคัญ") หน้าต่างรายละเอียด: ขั้นตอนงาน + ปุ่มที่ต้องทำตอนนี้ขึ้นบนสุด แล้วค่อยข้อมูลคน/มูลค่า */}
         <Box onClick={() => { if (!o) setOpen(true); }} sx={{ cursor: o ? "default" : "pointer", display: { xs: o ? "block" : "none", sm: "block" },
           }} role={o ? undefined : "button"} aria-expanded={o ? undefined : false}>
@@ -2131,7 +2141,7 @@ const EventRowCard = ({
           </Box>
         )}
         </Box>
-        {o && <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0, order: 0 }}>{detailMain}</Box>}
+        {o && <Box onClick={(e) => e.stopPropagation()} sx={{ minWidth: 0, order: 0, display: { xs: "contents", md: "block" } }}>{detailMain}</Box>}
         </Box>
 
         {/* ✅ (11 ต.ค. 2569 ผู้ใช้: "แถวสรุปงานควรอยู่การ์ดหน้าแรก และให้กดเปิดดูได้เลย")
@@ -2216,7 +2226,7 @@ const EventRowCard = ({
       <CardContent className={inlineDetails ? "tt-job-wrap" : undefined} sx={inlineDetails && !noOuterCard ? { p: "0 !important" } : { p: 2, "&:last-child": { pb: 2 } }}>
         {sheet && isXs ? mobileSummary : cardBody}
       </CardContent>
-      <MobileSheet open={sheet} onClose={() => setOpen(false)} maxWidth="lg" actions={<JobChatButton event={event} sx={{ display: { md: "none" } }} />}
+      <MobileSheet open={sheet} onClose={() => setOpen(false)} maxWidth="lg" bodySx={SWIPE_BODY_SX} actions={<JobChatButton event={event} sx={{ display: { md: "none" } }} />}
         // 🔁 (12 พ.ย. 2569 ผู้ใช้: "ควรแสดงชื่อโครงการให้ชัดเจน ให้ดูง่าย") หัวแผ่น = ชื่อโครงการ · บรรทัดรอง = งาน · ระบบ · ครั้งที่ · เลข Job
         title={companySite(event.company, event.site) || event.title || "งาน"}
         subtitle={[[event.title, event.system].filter(Boolean).join(" · "), event.time ? `ครั้งที่ ${formatRoundLabel(event.time, event.visitCount, event)}` : "", event.jobNo].filter(Boolean).join(" · ")}>
@@ -2541,6 +2551,11 @@ const JOB_FRAME_SX = { "@media (min-width:900px)": {
   "& .tt-job-tabs": { position: "sticky", top: 0, zIndex: 3, mt: 0 },
 } };
 
+/** มือถือ: ปัดข้างเป็นของแถบหัวข้อ — เบราว์เซอร์ไม่เลื่อนข้างหรือย้อนหน้าแทรก (แถวรูปที่เลื่อนข้างได้เองยังเลื่อนได้) */
+const SWIPE_BODY_SX = { overflowX: { xs: "hidden", md: "auto" }, touchAction: { xs: "pan-y pinch-zoom", md: "auto" },
+  // แถวหัวข้อแถบติดบนตอนเลื่อน — ปัดแล้วเห็นเสมอว่าอยู่แถบไหน
+  "@media (max-width:899.95px)": { "& .tt-job-tabs": { position: "sticky", top: 0, zIndex: 3, flexShrink: 0, mx: -2, px: 2 } } };
+
 const DetailShell = ({ isMobile, wide, children, ...drawer }) => (isMobile
   ? <SwipeableDrawer {...drawer}>{children}</SwipeableDrawer>
   : (
@@ -2628,7 +2643,7 @@ const JobDetailDrawer = React.forwardRef(({ jobGroups, events, isMobile, navigat
               </Button>
               <IconButton size="small" onClick={close} aria-label="ปิด"><Close fontSize="small" /></IconButton>
             </Stack>
-            <Box sx={{ p: { xs: 1.5, sm: 2 }, overflowY: "auto", flex: 1, overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", ...(isRole(currentUser, ...TECHNICIAN_ROLES) ? {} : JOB_FRAME_SX) }}>
+            <Box sx={{ p: { xs: 1.5, sm: 2 }, overflowY: "auto", ...SWIPE_BODY_SX, flex: 1, overscrollBehavior: "contain", WebkitOverflowScrolling: "touch", ...(isRole(currentUser, ...TECHNICIAN_ROLES) ? {} : JOB_FRAME_SX) }}>
               {body}
             </Box>
           </>
@@ -3998,7 +4013,7 @@ const Operation = ({ win = null }) => {
       {/* 🔁 (4 ธ.ค. 2569 ผู้ใช้: "หน้ามือถือดูไม่ค่อยคลีน ดูยาก การจัดวางยังไม่ลงตัว")
           มือถือ: ตัดชื่อหน้า (ซ้ำกับแท็บด้านบน) → แถวเดียว ค้นหา + ตัวกรองในช่อง (23 ธ.ค.: ตัด ⋮ — รีเฟรช/ส่งออกอยู่ท้ายแผ่นตัวกรอง) */}
       {isMobile ? (
-        <Box sx={MOBILE_GUTTER}>
+        <Box>
         <MobileSearch value={search} onChange={setSearch} placeholder="ค้นหางาน โครงการ เลข Job"
           endSlot={!id && <FilterInSearch count={sheetFilterCount} onClick={() => setMobileSheetOpen(true)} />} />
         </Box>
@@ -4093,7 +4108,7 @@ const Operation = ({ win = null }) => {
               {/* ✅ แถบสถานะกดสลับได้ทันที (ผู้ใช้: "ยังดูงานที่ค้างยาก") — ค้างงานเป็นแดงเห็นชัดตั้งแต่เปิดหน้า
                   ไม่ต้องเปิดแผ่นตัวกรองก่อน · เลื่อนแนวนอนได้ถ้ามีหลายสถานะ */}
               {!id && (
-                <Box sx={MOBILE_GUTTER}>
+                <Box>
                   {/* ⚠️ ค้างงานอยู่ถัดจาก "ทั้งหมด" เสมอ — เห็นได้โดยไม่ต้องเลื่อนแถบ */}
                   {/* 🎨 (18 ธ.ค. 2569 ผู้ใช้: "ส่วนหัวจัดให้ไม่รก ใช้ง่าย") 5 ช่องที่ใช้ทุกวัน เห็นครบไม่ต้องปัด · สถานะอื่นอยู่ในแผ่นตัวกรอง */}
                   <SegTabs onPage label="มุมมองงาน" value={tabValue} onChange={pickGroup} sx={{ mb: 1 }} tabs={phoneTabs} />
@@ -4237,7 +4252,7 @@ const Operation = ({ win = null }) => {
                     {...(isMobile ? longPressProps((el) => openRowMenu(el, { sessions })) : {})}
                     sx={{
                       ...(isMobile ? LONG_PRESS_SX : {}),
-                      mb: { xs: 1.25, sm: 2 }, mx: { xs: 0.5, sm: 0 }, minWidth: 0,
+                      mb: { xs: 1.25, sm: 2 }, minWidth: 0,
                       ...(isHighlighted && {
                         borderRadius: 3,
                         outline: `3px solid ${C.amber}`,

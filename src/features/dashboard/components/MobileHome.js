@@ -24,7 +24,6 @@ import WbSunnyRounded from "@mui/icons-material/WbSunnyRounded";
 import WbTwilightRounded from "@mui/icons-material/WbTwilightRounded";
 import NightsStayRounded from "@mui/icons-material/NightsStayRounded";
 import ChevronRightRounded from "@mui/icons-material/ChevronRightRounded";
-import PendingActionsRounded from "@mui/icons-material/PendingActionsRounded";
 import ChevronLeftRounded from "@mui/icons-material/ChevronLeftRounded";
 
 import useAppBadges, { BADGE_LABEL, NOT_TODO_BADGES } from "@/shared/hooks/useAppBadges";
@@ -286,7 +285,7 @@ export default function MobileHome({ userData, rankText, dateText, summary = [],
         <>
           <section className="mh-sec">
             <div className="mh-sec-head">
-              <h2><PendingActionsRounded style={{ color: C.amber }} aria-hidden="true" />ต้องดำเนินการ</h2>
+              <h2>ต้องดำเนินการ</h2>
               <span className="mh-sec-meta">{todo.length} เรื่อง</span>
               {/* ✅ (10 ธ.ค. 2569) ทางเข้าศูนย์งาน "สิ่งที่ต้องทำ" (รวมรอคุณ · ติดตาม · รอคนอื่น) + ป้าย New ของรุ่นนี้ */}
               <Link to={DEST.tasks.href} className="mh-sec-link">

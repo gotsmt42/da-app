@@ -15,7 +15,7 @@ import { Link } from "react-router-dom";
 import moment from "moment";
 import { Box, ButtonBase, Skeleton, Stack, Typography } from "@mui/material";
 import { alpha } from "@mui/material/styles";
-import { ChevronRightRounded, EngineeringRounded } from "@mui/icons-material";
+import { ChevronRightRounded } from "@mui/icons-material";
 import AttendanceService from "@/shared/services/AttendanceService";
 import useRealtime from "@/shared/realtime/useRealtime";
 import { can } from "@/shared/utils/roles";
@@ -67,16 +67,20 @@ function statusOf(r, key) {
 function Row({ r, k, onOpen, pill = true, desk = false, slim = false }) {
   const s = statusOf(r, k);
   const job = [r.job?.title, r.job?.system].filter(Boolean).join(" · ") || (r.jobLabel || "งาน").split(" · ")[0];
-  // มือถือ: คนละบรรทัดเดียว — รูปเล็ก · ชื่อ · เวลาล่าสุดกับหน้างาน · สถานะเป็นตัวหนังสือสี (27 ธ.ค. 2569 ผู้ใช้: "ชื่อและรูปใหญ่ไป" · "ไม่กินที่")
+  // มือถือ: ชื่อ / หน้างาน · ท้ายแถวค่าเดียว — ทุกแถวลืมออกงานเหมือนกัน (หัวการ์ดบอกแล้ว) = วันที่ · ปนกันหลายสถานะ = สถานะ
+  // 🔁 (29 ธ.ค. 2569 ผู้ใช้: "ปรับส่วนหน้างานวันนี้ให้ดูง่ายขึ้นไม่ดูรก") เดิม ชื่อ·วันเวลา·หน้างาน·สถานะ อยู่บรรทัดเดียว ชื่อหน้างานถูกตัด
   if (slim) {
-    const at = bkk(r.checkOut?.at || r.checkIn.at).format(k === "forgot" ? "D MMM HH:mm" : "HH:mm");
+    const at = bkk(r.checkOut?.at || r.checkIn.at).format(k === "forgot" ? "D MMM" : "HH:mm");
+    const site = r.job?.site || r.job?.company || job;
     return (
-      <ButtonBase onClick={() => onOpen(r, k)} aria-label={`${r.userName || "ช่าง"} ${s.label} ${at} ${r.job?.site || r.job?.company || job}`}
-        sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1, minHeight: 38, textAlign: "left", fontFamily: "inherit", "& + &": { borderTop: `1px solid ${C.line}` } }}>
-        <UserAvatar name={r.userName} userId={String(r.userId || "")} size={24} />
-        <Typography noWrap component="span" sx={{ flexShrink: 0, maxWidth: "42%", fontSize: FS.base, fontWeight: FW.semi, color: C.ink }}>{r.userName || "ช่าง"}</Typography>
-        <Typography noWrap component="span" sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.muted }}>{at} · {r.job?.site || r.job?.company || job}</Typography>
-        <Box component="span" sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: FW.semi, color: s.color }}>{s.label}</Box>
+      <ButtonBase onClick={() => onOpen(r, k)} aria-label={`${r.userName || "ช่าง"} ${s.label} ${at} ${site}`}
+        sx={{ width: "100%", display: "flex", alignItems: "center", gap: 1.25, py: 0.875, textAlign: "left", fontFamily: "inherit", "& + &": { borderTop: `1px solid ${C.line}` } }}>
+        <UserAvatar name={r.userName} userId={String(r.userId || "")} size={28} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography noWrap sx={{ fontSize: FS.base, fontWeight: FW.semi, color: C.ink, lineHeight: 1.35 }}>{r.userName || "ช่าง"}</Typography>
+          <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.35 }}>{pill ? `${at} · ${site}` : site}</Typography>
+        </Box>
+        <Box component="span" sx={{ flexShrink: 0, fontSize: FS.sm, fontWeight: pill ? FW.semi : FW.regular, color: pill ? s.color : C.muted, fontVariantNumeric: "tabular-nums" }}>{pill ? s.label : at}</Box>
       </ButtonBase>
     );
   }
@@ -137,22 +141,26 @@ export default function TeamFieldBoard({ userData, sx, desk = false, phone = fal
       : g[active].map((r) => [r, active]);
 
   // 🔁 (19 ธ.ค. 2569 ผู้ใช้: "หน้าแรกดูรก") ทุกแถวสถานะเดียวกัน (เช่น ลืมออกงานล้วน) = ไม่ต้องมีป้ายซ้ำทุกแถว — ป้ายกรองด้านบนบอกแล้ว
+  const workedToday = new Set([...g.working, ...g.done, ...g.continue, ...g.waiting_parts, ...g.on_plan].map((r) => String(r.userId))).size;
+  const onlyForgot = phone && !workedToday && g.forgot.length > 0;
   const mixed = !desk || new Set(list.slice(0, SHOW).map(([, k]) => k)).size > 1;
   return (
     // 🔁 (17 ธ.ค. 2569 ผู้ใช้: "ปรับหน้าแรกด้วย มันดูรก กินพื้นที่ไป") หัวบรรทัดเดียว (ไม่มีไอคอนวงกลม/คำอธิบาย)
     //    ตัวเลข 5 กล่องใหญ่ → ป้ายเล็กแถวเดียว เฉพาะสถานะที่มีจริง (กดกรองได้) · รายการแค่ 3 คน
-    <Box className={phone ? "mh-card" : undefined} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, px: phone ? 1.75 : 1.5, py: 1.25, ...sx }}>
-      <Stack direction="row" alignItems="center" gap={1}>
-        <Typography sx={{ fontSize: phone ? FS.lg : FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3, display: "flex", alignItems: "center", gap: 1 }}>{phone && <EngineeringRounded sx={{ fontSize: 20, color: C.teal }} />}หน้างานวันนี้</Typography>
+    <Box className={phone ? "mh-card" : undefined} sx={{ bgcolor: C.white, border: `1px solid ${C.line}`, borderRadius: 3, px: 1.5, py: 1.25, ...sx }}>
+      <Stack direction="row" alignItems="center" gap={1} sx={phone ? { minHeight: 32 } : undefined}>
+        <Typography sx={{ fontSize: phone ? FS.lg : FS.md, fontWeight: FW.bold, color: C.ink, lineHeight: 1.3, display: "flex", alignItems: "center", gap: 1 }}>หน้างานวันนี้</Typography>
         <Typography noWrap sx={{ flex: 1, minWidth: 0, fontSize: FS.sm, color: C.muted }}>
           {/* 🔁 (19 ธ.ค. 2569) เดิมขึ้น "0 คน" ทั้งที่มีรายการลืมออกงานเต็ม — ดูขัดกัน */}
           {(() => {
-            const n = new Set([...g.working, ...g.done, ...g.continue, ...g.waiting_parts, ...g.on_plan].map((r) => String(r.userId))).size;
+            const n = workedToday;
+            if (onlyForgot) return <Box component="span" sx={{ color: C.amberDark }}>ลืมออกงาน {g.forgot.length} รายการ</Box>;
+            if (phone) return n ? `${n} คน` : "ยังไม่มีคนลงเวลา";
             if (!desk) return total ? `${n} คน` : "ยังไม่มีช่างลงเวลา";
             return n ? `ลงเวลาวันนี้ ${n} คน` : "วันนี้ยังไม่มีช่างลงเวลา";
           })()}
         </Typography>
-        <ButtonBase component={Link} to="/attendance" sx={{ flexShrink: 0, gap: 0.1, pl: 0.75, pr: 0.25, minHeight: 30, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, "&:hover": { bgcolor: C.blueSoft } }}>
+        <ButtonBase component={Link} to="/attendance" sx={{ flexShrink: 0, gap: 0.1, pl: 0.75, pr: phone ? 0 : 0.25, mr: phone ? "-6px" : 0, minHeight: 30, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, "&:hover": { bgcolor: C.blueSoft } }}>
           ทั้งหมด<ChevronRightRounded sx={{ fontSize: 18 }} />
         </ButtonBase>
       </Stack>
@@ -175,7 +183,7 @@ export default function TeamFieldBoard({ userData, sx, desk = false, phone = fal
           </Stack>}
           {list.length > 0 && (
             <Box sx={{ mt: phone ? 0.25 : 0.75 }}>
-              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} pill={mixed} desk={desk} slim={phone} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
+              {list.slice(0, SHOW).map(([r, k]) => <Row key={r._id} r={r} k={k} pill={phone ? !onlyForgot : mixed} desk={desk} slim={phone} onOpen={(row, kk) => setOpen({ row, tab: kk === "working" || kk === "forgot" ? "in" : "out" })} />)}
               {list.length > SHOW && !phone && (
                 <ButtonBase component={Link} to="/attendance" sx={{ width: "100%", minHeight: 36, mt: 0.5, borderRadius: 2, fontFamily: "inherit", fontSize: FS.sm, fontWeight: FW.semi, color: C.blue, "&:hover": { bgcolor: C.blueSoft } }}>
                   ดูอีก {list.length - SHOW} คน

@@ -5,7 +5,7 @@
 import { C, FS, FW } from "@/shared/theme";
 import { useState } from "react";
 import { ButtonBase } from "@mui/material";
-import { ForumRounded } from "@mui/icons-material";
+import ChatIcon from "@/shared/ui/ChatIcon";
 import { useAuth } from "@/features/auth/AuthContext";
 import useAppBadges from "@/shared/hooks/useAppBadges";
 import UnreadBadge from "./UnreadBadge";
@@ -21,7 +21,7 @@ export default function JobChatButton({ event, sx }) {
     <>
       <ButtonBase onClick={() => setOpen(true)} aria-label={n ? `แชทงาน ยังไม่อ่าน ${n} ข้อความ` : "แชทงาน"} aria-haspopup="dialog"
         sx={{ flexShrink: 0, height: 36, px: 1.5, gap: 0.6, borderRadius: 99, bgcolor: C.blueTint, color: C.blueDark, fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.semi, ...sx }}>
-        <ForumRounded sx={{ fontSize: 18 }} />แชท
+        <ChatIcon sx={{ fontSize: 18 }} />แชท
         <UnreadBadge n={n} />
       </ButtonBase>
       <JobChatSheet event={event} open={open} onClose={() => setOpen(false)} />

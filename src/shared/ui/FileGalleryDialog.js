@@ -19,6 +19,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Box, Button, ButtonBase, Dialog, Fade, IconButton, LinearProgress, Stack, Typography } from "@mui/material";
 import { CloseRounded as Close, DownloadRounded as Download, ChevronLeftRounded, ChevronRightRounded, ContentCopyRounded, IosShareRounded, MoreHorizRounded, OpenInNewRounded, PrintRounded, RotateRightRounded, ImageRounded as ImageIcon, PictureAsPdfRounded as PictureAsPdf, ArticleRounded as Article, InsertDriveFileRounded as InsertDriveFile, AttachFileRounded as AttachFile, FolderOpenRounded as FolderOpen } from "@mui/icons-material";
 import ImagePreview from "@/shared/ui/ImagePreview";
+import useBackToClose from "@/shared/hooks/useBackToClose";
 import RowActionMenu from "@/shared/ui/RowActions";
 import { copyText } from "@/shared/utils/copyText";
 import { downloadFile, printFile, shareFile } from "@/shared/utils/fileActions";
@@ -76,6 +77,7 @@ const Act = ({ icon, label, phone, ...p }) => (
 
 /** @param zIndex เปิดซ้อนบนกล่อง SweetAlert/แผ่นเอกสารในฟอร์มแก้ไขงาน — ส่งค่าสูงกว่า (เช่น 20020) */
 export default function FileGalleryDialog({ previewUrl, previewFileName, previewIndex, gallery, onNavigate, onClose, caption, zIndex, actions }) {
+  useBackToClose(Boolean(previewUrl), onClose);
   const list = useMemo(() => {
     const g = (gallery || []).filter((f) => f?.fileUrl);
     return g.some((f) => f.fileUrl === previewUrl) ? g : (previewUrl ? [{ fileUrl: previewUrl, fileName: previewFileName }] : []);

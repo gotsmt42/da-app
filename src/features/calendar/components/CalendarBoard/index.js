@@ -519,7 +519,9 @@ function EventCalendar() {
       const root = document.getElementById("content-id") || document;
       const el = root.querySelector(".fc-daygrid-day.fc-day-today, .fc-list-day.fc-day-today, .fc-timegrid-col.fc-day-today, .fc-col-header-cell.fc-day-today");
       if (!el) return;
-      el.scrollIntoView({ behavior: "smooth", block: "center", inline: "center" });
+      // ช่องวันที่งานเยอะสูงเกินจอ → เห็นหัวช่อง (เลขวัน) ก่อน ไม่ใช่กลางช่อง
+      el.style.scrollMarginTop = `${(root.querySelector(".fc-col-header")?.offsetHeight || 0) + 8}px`;
+      el.scrollIntoView({ behavior: "smooth", block: el.offsetHeight > window.innerHeight * 0.6 ? "start" : "center", inline: "center" });
       el.classList.remove("ec-today-flash");
       void el.offsetWidth; // เริ่มแอนิเมชันใหม่ทุกครั้งที่กด
       el.classList.add("ec-today-flash");
@@ -3369,7 +3371,7 @@ function EventCalendar() {
             left: isSalesView ? "" : weeks.map((_, i) => `week${i}`).join(","),
             center: "prev title next",
             // ⚠️ ปุ่มย่อ/ขยายโผล่เฉพาะจอมือถือ (ซ่อนด้วย CSS บนจอคอม — ดู .fc-zoomIn-button)
-            right: isSalesView ? "zoomOut,zoomIn today" : "zoomOut,zoomIn dDense,dNormal,dFull today",
+            right: isSalesView ? "zoomOut,zoomIn goToday" : "zoomOut,zoomIn dDense,dNormal,dFull goToday",
           }}
           // ⚠️ ตารางเซลมีปุ่มสลับ "รายการ/ปฏิทิน" ของตัวเองด้านบนแล้ว — ไม่โชว์ปุ่มมุมมองของ FullCalendar ซ้ำ
           footerToolbar={isSalesView ? false : {
@@ -3389,7 +3391,8 @@ function EventCalendar() {
             },
             // 🔁 (10 พ.ย. 2569 ผู้ใช้: "ปุ่มวันนี้เวลากดให้เลื่อนไปวันนี้เลย") ไปเดือน/สัปดาห์ปัจจุบัน แล้วเลื่อนจอไปที่ช่องวันนี้
             //    (ทั้งแนวตั้ง และแนวนอนตอนขยายคอลัมน์บนมือถือ) · ช่องวันนี้กระพริบให้เห็นตำแหน่ง
-            today: {
+            //    ⚠️ ห้ามตั้งชื่อปุ่มว่า "today" — FullCalendar ปิดปุ่มชื่อนี้เองเมื่ออยู่เดือนปัจจุบัน (29 ธ.ค. 2569 ผู้ใช้: "ต้องเลื่อนไปดูเดือนใหม่ก่อนถึงกดได้")
+            goToday: {
               text: "วันนี้",
               click: () => goTodayRef.current(),
             },
@@ -3508,7 +3511,7 @@ function EventCalendar() {
               line-height: 1;
               margin: 0;
             }
-            .fc-today-button {
+            .fc-goToday-button {
               flex-shrink: 0;
               width: 100%;
               min-height: 28px;
@@ -3517,7 +3520,7 @@ function EventCalendar() {
               border-radius: 8px;
               touch-action: manipulation;
             }
-            .fc-button:not(.fc-prev-button):not(.fc-next-button):not(.fc-today-button) {
+            .fc-button:not(.fc-prev-button):not(.fc-next-button):not(.fc-goToday-button) {
               flex-shrink: 0;
               padding: 6px 10px;
               touch-action: manipulation;

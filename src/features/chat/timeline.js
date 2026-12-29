@@ -4,7 +4,7 @@
  *   ตรรกะล้วน ไม่มีหน้าจอ — ชุดขั้นตอนตรงกับ server services/chatRooms.js (STEP_LOGS)
  */
 import moment from "moment";
-import { isImageFile, JOB_DOC_TYPES } from "@/shared/utils/jobDocTypes";
+import { JOB_DOC_TYPES } from "@/shared/utils/jobDocTypes";
 import { isClosedJob } from "@/shared/utils/jobFlow";
 
 /** คำสั้นที่อ่านต่อจากชื่อคนได้: "สันติ บันทึกเข้างาน" · tone: good เขียว · bad แดง · info ฟ้า */
@@ -38,7 +38,7 @@ export function lastLine(last, uid) {
   return who ? `${who}: ${what}` : what;
 }
 
-/** ไฟล์ที่แนบจากหน้าอื่น (บันทึกเข้างาน · ช่องเอกสาร) → ก้อนละคนละชนิด */
+/** ไฟล์ที่แนบจากหน้าอื่น (บันทึกเข้างาน · ช่องเอกสาร) = เหมือนคนนั้นส่งในแชท → ก้อนละคนละชนิด · label = ชนิดเอกสาร */
 function fileItems(sessions, inChat) {
   const kinds = [{ field: "sitePhotoFiles", label: "" }, ...JOB_DOC_TYPES];
   return sessions.flatMap((e) => kinds.flatMap((k) => {
@@ -46,7 +46,7 @@ function fileItems(sessions, inChat) {
     (e[k.field] || []).filter((f) => f.uploadedAt && !inChat.has(String(f._id))).sort((a, b) => ms(a.uploadedAt) - ms(b.uploadedAt)).forEach((f) => {
       const prev = out[out.length - 1];
       if (prev && prev.by === (f.uploadedBy || "") && ms(f.uploadedAt) - prev.end <= BATCH_MS) { prev.files.push(f); prev.end = ms(f.uploadedAt); return; }
-      out.push({ type: "file", eventId: String(e._id), key: `f:${f._id || f.fileUrl}`, at: ms(f.uploadedAt), end: ms(f.uploadedAt), by: f.uploadedBy || "", userId: "", text: "", label: k.label, files: [f] });
+      out.push({ type: "msg", key: `f:${f._id || f.fileUrl}`, at: ms(f.uploadedAt), end: ms(f.uploadedAt), by: f.uploadedBy || "", byId: String(f.uploadedById || ""), userId: "", text: "", label: k.label, files: [f] });
     });
     return out;
   }));
@@ -59,7 +59,7 @@ function fileItems(sessions, inChat) {
  * @param opts.readAt   เส้น "ข้อความใหม่" ขึ้นก่อนข้อความแรกของคนอื่นหลังเวลานี้
  * @param opts.members  คนในห้อง — คนที่ถูกเพิ่มเข้าแชทขึ้นเป็นบรรทัด "ใครเพิ่มใคร"
  * @param opts.talkOnly เฉพาะข้อความที่คนพิมพ์ (ในหน้าต่างงานซึ่งมีรูป/ประวัติอยู่แล้ว)
- * @returns [{ type: "day"|"new"|"log"|"msg", … }] เก่า → ใหม่ · log = ความคืบหน้างานที่ต่อกัน (rows: step/file) รวมเป็นการ์ดเดียว
+ * @returns [{ type: "day"|"new"|"log"|"msg", … }] เก่า → ใหม่ · log = ขั้นตอนงานที่ต่อกัน (rows) รวมเป็นชุดเดียว
  */
 export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = null, members = [], talkOnly = false } = {}) {
   const alive = new Set(sessions.flatMap((e) => (e.sitePhotoFiles || []).map((f) => String(f._id))));
@@ -73,8 +73,7 @@ export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = n
     items.push({ type: "msg", id: String(c._id || ""), replyTo: c.replyTo?.id || c.replyTo?.fileId ? { ...c.replyTo, mine: Boolean(me.userId) && String(c.replyTo.userId || "") === String(me.userId) } : null, key: c.cid || String(c._id || `${e._id}:${i}`), at: ms(c.timestamp), by: c.userName || "", userId: String(c.userId || ""), text: c.message || "", mentions: c.mentions, files });
   }));
   if (!talkOnly) {
-    // รูปหน้างานที่แนบจากหน้าอื่น = เหมือนคนนั้นส่งรูปในแชท · เอกสาร = บรรทัดเล็ก
-    items.push(...fileItems(sessions, inChat).map((x) => (!x.label && x.by && x.files.every(isImageFile) ? { ...x, type: "msg" } : x)));
+    items.push(...fileItems(sessions, inChat));
     const seen = new Set();
     sessions.forEach((e) => (e.activityLog || []).forEach((l) => {
       const s = STEPS[l.action];
@@ -92,7 +91,7 @@ export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = n
   items.sort((a, b) => a.at - b.at);
   pending.filter((p) => !sent.has(p.cid)).forEach((p) => items.push({ type: "msg", key: p.cid, at: p.at, by: me.name || "", userId: String(me.userId || ""), text: p.message, mentions: p.mentions, replyTo: p.replyTo || null, files: p.files || [], pending: p }));
 
-  const isMine = (x) => (x.userId ? x.userId === String(me.userId || "") : Boolean(x.by) && norm(x.by) === norm(me.name));
+  const isMine = (x) => (x.userId || x.byId ? (x.userId || x.byId) === String(me.userId || "") : Boolean(x.by) && norm(x.by) === norm(me.name));
   const out = [];
   let day = "";
   let prev = null;
@@ -110,7 +109,7 @@ export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = n
     }
     const run = Boolean(prev && prev.mine === mine && norm(prev.by) === norm(x.by) && x.at - prev.at <= RUN_MS);
     prev = { mine, by: x.by, at: x.at };
-    out.push({ ...x, mine, run, personId: x.userId || members.find((m) => m.userId && norm(m.name) === norm(x.by))?.userId || "" });
+    out.push({ ...x, mine, run, personId: x.userId || x.byId || members.find((m) => m.userId && norm(m.name) === norm(x.by))?.userId || "" });
   });
   return out;
 }
@@ -118,7 +117,7 @@ export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = n
 /** ไฟล์ทั้งหมดที่เห็นอยู่ในแชท (ใช้กับ "เลือกทั้งหมด") */
 export const filesIn = (items) => {
   const seen = new Set();
-  return items.flatMap((x) => (x.type === "log" ? x.rows.flatMap((r) => r.files || []) : x.pending ? [] : x.files || [])).filter((f) => f.fileUrl && !f.gone && !seen.has(f.fileUrl) && seen.add(f.fileUrl));
+  return items.flatMap((x) => (x.pending ? [] : x.files || [])).filter((f) => f.fileUrl && !f.gone && !seen.has(f.fileUrl) && seen.add(f.fileUrl));
 };
 
 const lastDay = (e) => (e.end ? moment.max(th(e.start).startOf("day"), th(e.end).subtract(e.allDay ? 1 : 0, "days").startOf("day")) : th(e.start).startOf("day"));

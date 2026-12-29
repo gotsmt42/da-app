@@ -12,6 +12,7 @@
  */
 import { C, FW, FS } from "@/shared/theme";
 import { useEffect, useMemo, useRef, useState } from "react";
+import useBackToClose from "@/shared/hooks/useBackToClose";
 import {
   Dialog, DialogTitle, DialogContent, DialogActions, Button, Box, Stack, Typography, IconButton, Alert, CircularProgress, useMediaQuery,
 } from "@mui/material";
@@ -30,6 +31,7 @@ const TEXT_SUB = C.muted;
 const BORDER_MAIN = C.line;
 
 export default function PdfPrintDialog({ open, onClose, generate, jobKey, title, subtitle, badge, color = C.text, dark, shareText, email }) {
+  useBackToClose(open, onClose);
   const [mailOpen, setMailOpen] = useState(false);
   const isMobile = useMediaQuery("(max-width:600px)");
   /* 🔁 (23 ธ.ค. 2569 ผู้ใช้: "พวกเอกสารต่างๆ ให้เหมือนกันกับของสัญญา ให้สมบูรณ์") ทุกจอเห็นเป็นหน้ากระดาษแบบเดียวกัน ตัวหนังสือหนาเท่า Word

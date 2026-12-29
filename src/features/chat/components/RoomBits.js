@@ -7,7 +7,8 @@ import { useRef } from "react";
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { Box, ButtonBase, Skeleton, Stack, Typography } from "@mui/material";
-import { ForumRounded, NotificationsOffRounded, PushPinRounded } from "@mui/icons-material";
+import ChatIcon from "@/shared/ui/ChatIcon";
+import { NotificationsOffRounded, PushPinRounded } from "@mui/icons-material";
 import { formatThai } from "@/shared/utils/thaiDate";
 import { HOVER_MORE, LONG_PRESS_SX, longPressProps, MoreButton } from "@/shared/ui/RowActions";
 import { FADE_IN, PRESS } from "../press";
@@ -82,7 +83,7 @@ export const ListSkeleton = () => (
 );
 export const ListEmpty = ({ children }) => (
   <Stack alignItems="center" gap={1.5} sx={{ px: 3, py: 7, textAlign: "center", ...FADE_IN }}>
-    <Box sx={{ width: 60, height: 60, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: C.blueTint, color: C.blue }}><ForumRounded sx={{ fontSize: 26 }} /></Box>
+    <Box sx={{ width: 60, height: 60, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: C.blueTint, color: C.blue }}><ChatIcon sx={{ fontSize: 26 }} /></Box>
     <Typography sx={{ fontSize: FS.base, color: C.sub, lineHeight: 1.6 }}>{children}</Typography>
   </Stack>
 );

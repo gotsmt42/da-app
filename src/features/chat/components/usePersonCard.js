@@ -16,7 +16,7 @@ import ChatService from "@/shared/services/ChatService";
 import StaffDirectoryService from "@/shared/services/StaffDirectoryService";
 import { can } from "@/shared/utils/roles";
 import { formatThai } from "@/shared/utils/thaiDate";
-import JobTypeAvatar from "./JobTypeAvatar";
+import JobTypeAvatar from "@/shared/ui/JobTypeAvatar";
 import { Go, Quick, ROW } from "./InfoBits";
 import { chatError } from "./useRowMenu";
 

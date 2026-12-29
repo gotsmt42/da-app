@@ -148,7 +148,7 @@
 }
 .ec-modern .fc .fc-button:hover:not(:disabled) { background: var(--c-surface) !important; border-color: var(--c-line-strong) !important; }
 .ec-modern .fc .fc-button:disabled { opacity: .55; }
-.ec-modern .fc .fc-today-button:not(:disabled) { color: var(--ecm-brand) !important; border-color: color-mix(in srgb, var(--ecm-brand) 35%, var(--c-white)) !important; }
+.ec-modern .fc .fc-goToday-button:not(:disabled) { color: var(--ecm-brand) !important; border-color: color-mix(in srgb, var(--ecm-brand) 35%, var(--c-white)) !important; }
 
 /* ── ตอนกดค้าง/ลาก/เลือกการ์ด: คงสีทึบของงานไว้ (เดิมกฎโปร่งใสด้านบนทำให้สีหายตอนยกการ์ด) ── */
 .ec-modern .fc .fc-event-mirror,
@@ -457,7 +457,7 @@
 .modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button {
   flex: 0 0 40px; width: 40px !important; height: 40px !important; padding: 0 !important; border-radius: 10px !important;
 }
-.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-today-button {
+.modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-goToday-button {
   flex: 0 0 auto; width: auto; height: 40px; min-height: 40px; padding: 0 16px; font-size: 13.5px; border-radius: 10px !important;
 }
 .modern-calendar-container:not(.ec-sales-page) .fc .fc-zoomOut-button,
@@ -487,7 +487,7 @@
   .modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button:hover { background: transparent !important; }
   .modern-calendar-container:not(.ec-sales-page) .fc .fc-prev-button:active,
   .modern-calendar-container:not(.ec-sales-page) .fc .fc-next-button:active { opacity: .5; }
-  .modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-today-button {
+  .modern-calendar-container:not(.ec-sales-page) .fc .fc-header-toolbar > .fc-toolbar-chunk:last-child .fc-goToday-button {
     height: 36px; min-height: 36px; padding: 0 10px; font-size: 13px !important;
   }
   .modern-calendar-container:not(.ec-sales-page) .fc .fc-zoomOut-button,

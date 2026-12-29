@@ -66,9 +66,12 @@ const pressEsc = (paper) => {
  * 🐛 (21 ต.ค. 2569 ผู้ใช้: "หลายๆ หน้ากดเลื่อนลงปิดแต่ไม่ปิด") เดิมส่ง Esc อย่างเดียว — หน้าต่างที่ไม่ได้ผูก Esc
  *    (ไม่มี onClose / ปิดได้ทางปุ่ม ✕ อย่างเดียว) จึงเด้งกลับ → ลอง Esc → แตะพื้นหลัง → กดปุ่มปิดบนหัว
  */
-const requestClose = (paper) => {
+export const requestClose = (paper) => {
   const gone = () => !document.body.contains(paper) || isClosing(paper);
   const isSwal = paper.matches(".swal2-popup");
+  // มีกล่องถามเด้งขึ้นมา ("ยังไม่ได้บันทึก…") = รอคำตอบ ไม่กดปิดซ้ำ
+  const open = () => document.querySelectorAll(".MuiModal-root:not(.MuiModal-hidden), .swal2-popup:not(.swal2-toast)").length;
+  const before = open();
   const steps = [
     () => { const b = isSwal && findCloseBtn(paper); if (b) b.click(); else pressEsc(paper); },
     () => { if (!isSwal) paper.closest(".MuiModal-root")?.querySelector(":scope > .MuiBackdrop-root")?.click(); },
@@ -76,7 +79,7 @@ const requestClose = (paper) => {
   ];
   let i = 0;
   const next = () => {
-    if (i > 0 && gone()) return;
+    if (i > 0 && (gone() || open() > before)) return;
     if (i >= steps.length) return;
     steps[i++]();
     setTimeout(next, 160);
@@ -85,7 +88,7 @@ const requestClose = (paper) => {
 };
 
 /** หน้าต่างกำลังเล่นท่าปิดอยู่หรือไม่ (SweetAlert ใส่ swal2-hide · MUI ค่อยๆ จางพื้นหลังจนโปร่ง) */
-const isClosing = (paper) => {
+export const isClosing = (paper) => {
   if (paper.classList.contains("swal2-hide") || paper.closest(".swal2-backdrop-hide")) return true;
   const root = paper.closest(".MuiModal-root, .MuiDialog-root, .MuiDrawer-root");
   if (!root) return false;

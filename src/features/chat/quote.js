@@ -24,5 +24,5 @@ export function itemOfFile(sessions, f, uid) {
 /** ลำดับของต้นทางในแชท · -1 = ไม่อยู่แล้ว */
 export const findQuoted = (items, q) => {
   const has = (x) => (x.files || []).some((f) => String(f._id) === q.fileId);
-  return items.findIndex((x) => (q.id ? x.id === q.id : Boolean(q.fileId) && (has(x) || (x.rows || []).some(has))));
+  return items.findIndex((x) => (q.id ? x.id === q.id : Boolean(q.fileId) && has(x)));
 };

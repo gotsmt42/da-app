@@ -14,11 +14,17 @@ describe("buildTimeline", () => {
       sitePhotoFiles: ["a", "b"].map((id) => ({ _id: id, fileUrl: id, fileType: "image/jpeg", uploadedAt: "2026-12-28T09:15:00+07:00", uploadedBy: ME.name })),
       reportFiles: [{ _id: "r", fileUrl: "r", fileName: "r.pdf", uploadedAt: "2026-12-28T09:20:00+07:00", uploadedBy: ME.name }],
     })], { me: ME });
-    // รูปหน้างาน = เหมือนส่งรูปในแชท · เอกสารกับขั้นตอน = บรรทัดเล็ก
-    expect(t.map((x) => x.type)).toEqual(["day", "msg", "log", "msg", "log", "msg"]);
+    // รูปหน้างานและเอกสาร = เหมือนคนนั้นส่งในแชท · ขั้นตอน = บรรทัดเล็ก
+    expect(t.map((x) => x.type)).toEqual(["day", "msg", "log", "msg", "msg", "msg"]);
     expect(t[3].files).toHaveLength(2);
-    expect(t[4].rows[0].label).toBe("Service Report");
-    expect(t.filter((x) => x.type === "msg").map((x) => x.mine)).toEqual([true, true, false]);
+    expect(t[4]).toMatchObject({ label: "Service Report", by: ME.name });
+    expect(t.filter((x) => x.type === "msg").map((x) => x.mine)).toEqual([true, true, true, false]);
+  });
+
+  it("เอกสารรู้เจ้าของจากรหัสผู้ใช้แม้เปลี่ยนชื่อ · ไม่มีชื่อ = ไม่เดา · ไม่นับเป็นข้อความใหม่", () => {
+    const doc = (id, at, x) => ({ _id: id, fileUrl: id, fileName: `${id}.pdf`, uploadedAt: `2026-12-28T${at}:00+07:00`, ...x });
+    const t = buildTimeline([job({ reportFiles: [doc("a", "09:00", { uploadedBy: "ชื่อเดิม", uploadedById: "u1" }), doc("b", "09:01", { uploadedBy: "ก", uploadedById: "u9" }), doc("c", "09:02")] })], { me: ME, readAt: "2026-12-28T08:00:00+07:00" });
+    expect(t.map((x) => [x.type, x.mine, x.by, x.personId])).toEqual([["day", undefined, undefined, undefined], ["msg", true, "ชื่อเดิม", "u1"], ["msg", false, "ก", "u9"], ["msg", false, "", ""]]);
   });
 
   it("รูปที่ส่งในแชทไม่ขึ้นซ้ำ และรู้ว่าไฟล์ถูกลบ", () => {

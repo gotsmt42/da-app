@@ -35,7 +35,7 @@ export function fileStep(f, event) {
 /** "สถานะยืนยันแล้ว" — สถานะงานตอนที่อัป (มีเฉพาะไฟล์ใหม่) */
 export const fileStatusText = (f) => (f?.atStatus ? `สถานะ${f.atStatus}` : "");
 /** "27 ธ.ค. 22:54" */
-export const fileWhen = (f) => (f?.uploadedAt ? formatThai(moment(f.uploadedAt), "D MMM HH:mm") : "");
+export const fileWhen = (f) => (f?.uploadedAt ? formatThai(moment(f.uploadedAt).utcOffset(7), "D MMM HH:mm") : "");
 /** ชื่อต้น + อักษรแรกของนามสกุล */
 export const shortPerson = (n) => { const [a, b] = String(n || "").trim().split(/\s+/); return b ? `${a} ${b.charAt(0)}.` : a || ""; };
 /** "ตอนเข้างาน · 27 ธ.ค. 22:54 · GU Admin" — บรรทัดเดียวใต้ชื่อไฟล์ */

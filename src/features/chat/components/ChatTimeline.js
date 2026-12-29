@@ -7,7 +7,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import moment from "moment";
 import "@/shared/utils/momentThaiLocale";
 import { Box, ButtonBase, IconButton, Stack, Typography } from "@mui/material";
-import { CloseRounded, KeyboardArrowDownRounded, PushPinRounded, ReplyRounded } from "@mui/icons-material";
+import { CloseRounded, PersonRounded, KeyboardArrowDownRounded, PushPinRounded, ReplyRounded } from "@mui/icons-material";
 import { MentionText } from "@/shared/components/comments/RecordComments";
 import UserAvatar from "@/shared/ui/UserAvatar";
 import { LONG_PRESS_SX, longPressProps, MoreButton } from "@/shared/ui/RowActions";
@@ -18,6 +18,7 @@ import { EDGE, EDGE_AT } from "../edge";
 import { arrive, nudge } from "../arrive";
 import { PickedFrame, Tick } from "./PickBar";
 import JobLogCard from "./JobLogCard";
+import DocBubble from "./DocBubble";
 import FileKindThumb from "@/shared/ui/FileKindThumb";
 import { isImageFile } from "@/shared/utils/jobDocTypes";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
@@ -83,6 +84,7 @@ const Message = memo(function Message({ x, onOpenFile, onRetry, onDrop, onMenu, 
   const gone = x.files.length - live.length;
   const open = (f) => onOpenFile(f, live);
   const p = x.pending;
+  const nobody = !x.id && !x.by; // ไฟล์เก่าที่ระบบไม่ได้เก็บว่าใครแนบ — รูปคนสีเทา ชื่อ "ไม่ทราบผู้แนบ" ไม่เดาชื่อ
   const person = onPerson && !pick && x.personId ? () => onPerson({ userId: x.personId, name: x.by }) : undefined;
   const time = !p && <Box component="span" sx={{ flexShrink: 0, alignSelf: "flex-end", fontSize: FS.micro, lineHeight: 1.7, color: C.muted, fontVariantNumeric: "tabular-nums" }}>{HHmm(x.at)}</Box>;
   const menu = onMenu && !pick && !p && (x.id || live.length > 0);
@@ -97,9 +99,9 @@ const Message = memo(function Message({ x, onOpenFile, onRetry, onDrop, onMenu, 
   return (
     <Stack direction="row" className="tt-msg" data-mid={x.id || undefined} {...(menu ? longPressProps((el, at) => onMenu(el, x, at)) : {})} justifyContent={x.mine ? "flex-end" : "flex-start"} gap={1}
       sx={{ mt: !x.run ? 2.25 : x.replyTo ? 1.25 : 0.75, "@media (hover: none)": LONG_PRESS_SX, ...(Date.now() - x.at < 4000 ? POP : {}) }}>
-      {!x.mine && <Box sx={{ width: 36, flexShrink: 0 }}>{!x.run && <ButtonBase disableRipple disabled={!person} onClick={person} aria-label={`ข้อมูลของ ${x.by}`} sx={{ ...PRESS, borderRadius: "50%" }}><UserAvatar name={x.by || "ช่าง"} userId={x.userId || undefined} size={36} sx={SOFT_FACE} /></ButtonBase>}</Box>}
+      {!x.mine && <Box sx={{ width: 36, flexShrink: 0 }}>{!x.run && (nobody ? <Box aria-hidden sx={{ width: 36, height: 36, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: C.line, color: C.faint }}><PersonRounded sx={{ fontSize: 22 }} /></Box> : <ButtonBase disableRipple disabled={!person} onClick={person} aria-label={`ข้อมูลของ ${x.by}`} sx={{ ...PRESS, borderRadius: "50%" }}><UserAvatar name={x.by || "ช่าง"} userId={x.userId || x.byId || undefined} size={36} sx={SOFT_FACE} /></ButtonBase>)}</Box>}
       <Stack alignItems={x.mine ? "flex-end" : "flex-start"} gap={0.75} sx={{ maxWidth: { xs: x.mine ? "84%" : "calc(100% - 44px)", sm: "70%" }, minWidth: 0 }}>
-        {!x.mine && !x.run && <Typography onClick={person} sx={{ cursor: person ? "pointer" : "default", pl: 0.5, fontSize: FS.xs, color: C.muted, lineHeight: 1.5 }}>{x.by || "ไม่ทราบชื่อ"}</Typography>}
+        {!x.mine && !x.run && <Typography onClick={person} sx={{ cursor: person ? "pointer" : "default", pl: 0.5, fontSize: FS.xs, color: C.muted, lineHeight: 1.5 }}>{x.by || (nobody ? "ไม่ทราบผู้แนบ" : "ไม่ทราบชื่อ")}</Typography>}
         {(x.text || x.replyTo) && (
           <Stack {...side} sx={{ ...side.sx, transition: "opacity .2s", ...(pick ? { opacity: 0.45 } : {}) }}>
             <Box data-bubble sx={{ position: "relative", minWidth: x.replyTo ? 88 : 0, overflow: "hidden",  borderRadius: "20px", ...(x.run ? {} : { [x.mine ? "borderTopRightRadius" : "borderTopLeftRadius"]: "6px" }), bgcolor: x.mine ? C.blueTint : C.white, boxShadow: BUBBLE }}>
@@ -113,8 +115,9 @@ const Message = memo(function Message({ x, onOpenFile, onRetry, onDrop, onMenu, 
         {live.length > 0 && (
           <Stack {...side}>
             <Stack gap={0.5} alignItems={x.mine ? "flex-end" : "flex-start"} sx={{ position: "relative", minWidth: 0 }}>
-              {images.length > 0 && <Photos files={images} onOpen={open} />}
-              {docs.map((f, i) => (
+              {x.label && <DocBubble label={x.label} files={live} mine={x.mine} corner={x.run ? null : { [x.mine ? "borderTopRightRadius" : "borderTopLeftRadius"]: "6px" }} onOpen={open} />}
+              {!x.label && images.length > 0 && <Photos files={images} onOpen={open} />}
+              {!x.label && docs.map((f, i) => (
                 <ButtonBase key={f._id || i} data-file={f.fileUrl} data-fid={f._id} disableRipple onClick={() => (pick ? pick.toggle([f]) : open(f))} {...(pick ? { role: "checkbox", "aria-checked": pick.has([f]) } : {})} sx={{ ...PRESS, maxWidth: "100%", gap: 1.25, p: 1, pr: 1.5, borderRadius: "20px", bgcolor: x.mine ? C.blueTint : C.white, boxShadow: BUBBLE, fontFamily: "inherit", textAlign: "left" }}>
                   <FileKindThumb name={f.fileName} url={f.fileUrl} type={f.fileType} size={40} />
                   <Typography sx={{ minWidth: 0, fontSize: FS.base, color: C.ink, lineHeight: 1.4, overflowWrap: "anywhere", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{f.fileName}</Typography>
@@ -232,7 +235,7 @@ function ChatTimeline({ items, onOpenFile, onRetry, onDrop, onMenu, menuAt = "",
           {shown.map((x) => {
             if (x.type === "day") return <Rule key={x.key}>{dayText(x.day)}</Rule>;
             if (x.type === "new") return <Rule key={x.key} fresh>ข้อความใหม่</Rule>;
-            if (x.type === "log") return <JobLogCard key={x.key} rows={x.rows} onOpenFile={onOpenFile} onMenu={onMenu} reveal={jump?.fileId && x.rows.some((r) => (r.files || []).some((f) => String(f._id) === jump.fileId)) ? jump.fileId : undefined} />;
+            if (x.type === "log") return <JobLogCard key={x.key} rows={x.rows} />;
             return <Message key={x.key} x={x} onOpenFile={onOpenFile} onRetry={onRetry} onDrop={onDrop} onMenu={onMenu} menuOpen={menuAt === x.key} onJump={setJump} onPerson={onPerson} onReply={onReply} seen={x === lastMine ? readers : 0} />;
           })}
         </Box>

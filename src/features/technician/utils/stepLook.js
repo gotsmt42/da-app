@@ -6,7 +6,7 @@
 import { C } from "@/shared/theme";
 import { EventAvailableRounded, GroupRounded, LoginRounded, TaskAltRounded, ThumbUpAltRounded, UploadFileRounded } from "@mui/icons-material";
 
-const look = (icon, tone) => ({ icon, color: C[`${tone}Dark`], bg: C[`${tone}Soft`], hover: C[`${tone}Tint`] });
+const look = (icon, tone) => ({ icon, color: C[`${tone}Dark`], bg: C[`${tone}Soft`], hover: C[`${tone}Tint`], press: C[`${tone}Line`] || C[`${tone}Tint`] });
 const STEPS = {
   รับทราบงาน: look(<ThumbUpAltRounded />, "blue"),
   ยืนยันนัดหมาย: look(<EventAvailableRounded />, "blue"),

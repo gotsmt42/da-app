@@ -92,6 +92,14 @@ const FullLayout = () => {
     };
   }, [isMobile, isSidebarOpen]);
 
+  // กด Esc หรือปุ่มย้อนกลับของแอป (nativeBridge ส่ง Esc ให้) = ปิดเมนูที่เปิดอยู่ก่อน ยังไม่ย้อนหน้า
+  useEffect(() => {
+    if (!isMobile || !isSidebarOpen) return undefined;
+    const onKey = (e) => { if (e.key === "Escape" && !e.defaultPrevented) { e.preventDefault(); setIsSidebarOpen(false); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isMobile, isSidebarOpen]);
+
   const toggleSidebar = () => {
     setIsSidebarOpen(!isSidebarOpen);
   };
