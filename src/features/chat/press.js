@@ -10,6 +10,7 @@ export const EASE = "cubic-bezier(.32,.72,0,1)";
 /** ใส่ที่ ButtonBase คู่กับ disableRipple */
 export const PRESS = { WebkitTapHighlightColor: "transparent", transition: "background-color .25s ease",
   "&::after": { content: '""', position: "absolute", inset: 0, borderRadius: "inherit", bgcolor: C.blueMid, opacity: 0, transition: "opacity .35s ease", pointerEvents: "none" },
+  "&.Mui-focusVisible": { outline: `2px solid ${C.blue}`, outlineOffset: "-2px" }, // ใช้คีย์บอร์ด (Tab) ต้องเห็นว่าอยู่ตรงไหน
   "&:active": { opacity: 1 }, "&:active::after": { opacity: 0.22, transitionDuration: ".09s" }, ...STILL };
 /** หน้าเลื่อนเข้าเบาๆ · deeper = เข้าไปข้างใน (มาจากขวา) ไม่งั้น = กลับออกมา (มาจากซ้าย)
  *  ขยับเฉพาะ transform/opacity → การ์ดจอทำเอง ลื่นแม้เครื่องกำลังวาดรายการอยู่ */

@@ -1,12 +1,12 @@
 /**
  * useMessageMenu — คำสั่งของข้อความและไฟล์ในแชท (มือถือกดค้าง · คอมคลิกขวาหรือปุ่ม ⋮ ข้างข้อความ)
- *   ข้อความ: ตอบกลับ · คัดลอก · ปักไว้บนห้อง · ยกเลิก (รูป/ไฟล์ตอบกลับทีละใบได้ รวมที่แนบจากหน้าอื่น)
+ *   ข้อความ: ตอบกลับ · คัดลอก · แก้ · ปักไว้บนห้อง · ยกเลิก (รูป/ไฟล์ตอบกลับทีละใบได้ รวมที่แนบจากหน้าอื่น)
  *   ไฟล์: แชร์ · ดาวน์โหลด · เลือกหลายรายการ · เก็บเป็นเอกสารงาน (ใบเสร็จไปทำใบเบิก = ชนิดหนึ่งในหน้าต่างเก็บเอกสาร เพราะรูปส่วนใหญ่ไม่ใช่บิล) — ใช้หน้าต่างและกติกาเดิมของระบบ
  *   (28 ธ.ค. 2569 ผู้ใช้: "แชร์ไฟล์ต่างๆ ในแชทให้ไปดำเนินการในระบบได้")
  */
 import { Suspense, useCallback, useRef, useState } from "react";
 import { useMediaQuery } from "@mui/material";
-import { CheckCircleOutlineRounded, ContentCopyRounded, CreateNewFolderOutlined, FileDownloadOutlined, IosShareRounded, PushPinOutlined, ReplyRounded, UndoRounded } from "@mui/icons-material";
+import { CheckCircleOutlineRounded, ContentCopyRounded, CreateNewFolderOutlined, FileDownloadOutlined, IosShareRounded, PushPinOutlined, ReplyRounded, SpellcheckRounded, UndoRounded } from "@mui/icons-material";
 import { toast } from "react-toastify";
 import Swal from "@/shared/ui/swal";
 import { copyText } from "@/shared/utils/copyText";
@@ -39,6 +39,7 @@ export default function useMessageMenu({ ctl, userData, pick }) {
   const [at, setAt] = useState(""); // คอม: เน้นข้อความที่เปิดเมนูอยู่
   const onAt = useCallback((s) => setAt(s?.x?.key || ""), []);
   const [reply, setReply] = useState(null);
+  const [edit, setEdit] = useState(null);   // ข้อความที่กำลังแก้ { id, text, mentions, files }
   const [keep, setKeep] = useState(null);   // ไฟล์ที่จะเก็บเป็นเอกสาร
   const [claim, setClaim] = useState(null); // { job, files }
   /** กดค้างที่รูป/ไฟล์ = คำสั่งของไฟล์นั้นไฟล์เดียว · กดที่ข้อความหรือ ⋮ = ทั้งข้อความ */
@@ -50,7 +51,8 @@ export default function useMessageMenu({ ctl, userData, pick }) {
   }, []);
 
   /** ปุ่มตอบกลับข้างข้อความ (คอม) */
-  const quote = useCallback((x) => setReply(quoteOf(x)), []);
+  const answer = useCallback((x) => { setEdit(null); setReply(quoteOf(x)); }, []);
+  const quote = answer;
   const run = async (fn, ok) => { try { await fn(); if (ok) toast.success(ok); } catch (e) { toast.error(chatError(e)); } };
   const sessions = room?.sessions || [];
   const canClaim = Boolean(room) && !room.guest && can(userData, "requestExpense");
@@ -74,8 +76,9 @@ export default function useMessageMenu({ ctl, userData, pick }) {
     const pinned = Boolean(x.id) && room?.pin?.id === x.id;
     const word = files.length > 1 ? ` ${files.length} ไฟล์` : "";
     const items = [
-      (x.id || files.length > 0) && { key: "reply", icon: <ReplyRounded />, label: "ตอบกลับ", run: () => setReply(quoteOf({ ...x, files })) },
+      (x.id || files.length > 0) && { key: "reply", icon: <ReplyRounded />, label: "ตอบกลับ", run: () => answer({ ...x, files }) },
       x.text && !x.one && { key: "copy", icon: <ContentCopyRounded />, label: "คัดลอกข้อความ", run: () => run(async () => { if (!await copyText(x.text)) throw new Error(); }, "คัดลอกแล้ว") },
+      x.id && x.mine && x.text && !x.one && Date.now() - x.at < UNSEND_MS && { key: "edit", icon: <SpellcheckRounded />, label: "แก้ข้อความ", run: () => { setReply(null); setEdit({ id: x.id, text: x.text, mentions: x.mentions || [], files }); } },
       x.id && { key: "pin", icon: <PushPinOutlined />, label: pinned ? "เลิกปักหมุดข้อความ" : "ปักหมุดไว้บนห้อง", run: () => run(() => ctl.pinMessage(pinned ? null : { id: x.id, by: x.by, text: quoteText(x) })) },
       { key: "d1", divider: true },
       files.length > 0 && { key: "share", icon: <IosShareRounded />, label: `แชร์${word}`, run: () => shareFiles(files) },
@@ -90,14 +93,17 @@ export default function useMessageMenu({ ctl, userData, pick }) {
   const keepFiles = useLatest((l) => { const own = l.filter(fromChat); if (own.length) setKeep(own); else toast.info("ไฟล์ที่เลือกเป็นเอกสารงานอยู่แล้ว"); });
   const openFile = useLatest((el, f, at_, startPick) => host.current?.open({ anchor: el, row: el, point: at_?.point, x: { key: `file:${f._id}`, startPick, ...itemOfFile(sessions, f, userData?.userId) } }));
   const clearReply = useCallback(() => setReply(null), []);
+  const clearEdit = useCallback(() => setEdit(null), []);
+  /** @returns บันทึกได้หรือไม่ (ไม่ได้ = ข้อความที่แก้ยังอยู่ในช่องพิมพ์) */
+  const saveEdit = useLatest(async (id, x) => { try { await ctl.edit(id, x); return true; } catch (e) { toast.error(chatError(e)); return false; } });
   return {
     /** เก็บไฟล์ที่เลือกไว้เป็นเอกสารงาน (null = ทำไม่ได้) */
     keepFiles: mayKeep ? keepFiles : null,
     /** คลิกขวาที่รูป/ไฟล์นอกแชท (ข้อมูลห้อง · รูปและไฟล์) = คำสั่งชุดเดียวกับในแชท */
-    openFile, open, reply, quote, clearReply, at,
+    openFile, open, reply, quote, clearReply, edit, clearEdit, saveEdit, at,
     /** ปุ่มเพิ่มตอนเปิดดูรูปเต็มจอ */
     fileActions: (f) => [
-      f._id && { key: "reply", icon: <ReplyRounded />, label: "ตอบกลับ", leave: true, run: () => setReply(quoteOf(itemOfFile(sessions, f, userData?.userId))) },
+      f._id && { key: "reply", icon: <ReplyRounded />, label: "ตอบกลับ", leave: true, run: () => answer(itemOfFile(sessions, f, userData?.userId)) },
       mayKeep && fromChat(f) && { key: "keep", icon: <CreateNewFolderOutlined />, label: "เก็บเอกสาร", run: () => setKeep([f]) },
     ].filter(Boolean),
     node: (

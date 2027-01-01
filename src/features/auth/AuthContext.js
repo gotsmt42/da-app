@@ -5,12 +5,16 @@ import { jwtDecode } from "jwt-decode"; // ✅ ถูกต้อง
 import PushService from "@/shared/services/PushService";
 import SessionService from "@/shared/services/SessionService";
 import { resetInbox } from "@/shared/hooks/useInbox";
+import forgetChat from "@/features/chat/forget";
+import { open as openOutbox } from "@/features/chat/outbox";
 import SignatureService from "@/shared/services/SignatureService";
 import AuthService from "@/shared/services/authService";
 import { startRealtime, stopRealtime } from "@/shared/realtime/realtimeClient";
 import useRealtime from "@/shared/realtime/useRealtime";
 import PermissionService from "@/shared/services/PermissionService";
 import { loadUsers } from "@/shared/utils/userDirectory";
+
+import { myId as myChatId } from "@/features/chat/me";
 
 const AuthContext = createContext();
 
@@ -172,6 +176,7 @@ const updateUserData = (newData) => {
   useEffect(() => {
     if (!isLoggedIn) return undefined;
     startRealtime();
+    openOutbox(myChatId()); // ข้อความแชทที่ค้างส่งจากครั้งก่อน ส่งต่อให้เอง ไม่ต้องเปิดหน้าแชท
     return () => stopRealtime();
   }, [isLoggedIn]);
 
@@ -248,6 +253,7 @@ const updateUserData = (newData) => {
     // ✅ ปิดอุปกรณ์นี้ในรายการ "อุปกรณ์ที่เข้าสู่ระบบ" — ต้องยิงก่อนลบ token (ใช้ token ระบุตัวอุปกรณ์)
     SessionService.logout();
     resetInbox();
+    forgetChat();
     SignatureService.clearCache();
     localStorage.removeItem("token");
     localStorage.removeItem("payload");

@@ -59,9 +59,10 @@ export default function ChatPage() {
   // เปิดจากแจ้งเตือน = ลิงก์เป็นงานวันไหนก็ได้ในห้อง → หาแถวที่ตรงกันจากกุญแจห้อง
   const selected = id ? (inside.data?.items || items)?.find((r) => r.eventId === id)?.key || openKey : "";
   const to = (room, p) => `/chat${room ? `/${room}` : ""}${p ? `?p=${encodeURIComponent(p)}` : ""}`;
-  const open = useLatest((r) => { setOpenKey(r.key); navigate(to(r.eventId, project), { replace: wide && Boolean(id), state: { list: true, hint: { place: r.site || r.title, about: jobLabel(r) } } }); });
+  const open = useLatest((r) => { setOpenKey(r.key); navigate(to(r.eventId, project), { replace: wide && Boolean(id), state: { list: true, at: r.hit?.id || "", hint: { place: r.site || r.title, about: jobLabel(r), ...(r.hit ? { goTo: r.hit.id } : {}) } } }); });
+  const scroller = useRef(null);
   const keep = useRef(0); // กลับจากโครงการแล้วอยู่ตำแหน่งเดิมของรายการ
-  const openProject = useLatest((name) => { keep.current = window.scrollY; navigate(to(wide ? id : "", name), { replace: wide, state: { list: true } }); });
+  const openProject = useLatest((name) => { keep.current = wide ? scroller.current?.scrollTop || 0 : window.scrollY; navigate(to(wide ? id : "", name), { replace: wide, state: { list: true } }); });
   const closeProject = useLatest(() => { if (!wide && location.state?.list) navigate(-1); else navigate(to(wide ? id : ""), { replace: true }); });
   const goBack = useLatest(() => { if (location.state?.list) navigate(-1); else navigate(to("", project), { replace: true }); });
 
@@ -77,7 +78,11 @@ export default function ChatPage() {
   const [born] = useState(project);
   const moved = useRef(false); // เปิดหน้าครั้งแรกไม่ต้องเลื่อนเข้า
   if (project !== born) moved.current = true;
-  useLayoutEffect(() => { if (moved.current && !wide) window.scrollTo(0, project ? 0 : keep.current); }, [project, wide]);
+  useLayoutEffect(() => {
+    if (!moved.current) return;
+    if (!wide) window.scrollTo(0, project ? 0 : keep.current);
+    else if (!project && scroller.current) scroller.current.scrollTop = keep.current;
+  }, [project, wide]);
   const [covered, setCovered] = useState(false);
   // งานของโครงการที่รู้อยู่แล้วจากหน้าแรก ขึ้นก่อนทันที ที่เหลือเติมตามมา
   const known = useMemo(() => (project && items ? groupByProject(items).find((g) => g.name === project) : null), [project, items]);
@@ -88,13 +93,13 @@ export default function ChatPage() {
   ) : (
     <>
       <Box sx={{ px: { xs: 0, md: 2.5 }, pt: { md: 1.5 }, pb: 1.5, "& > div:first-of-type > div": { bgcolor: wide ? C.page : C.fill, boxShadow: "none" } }}>
-        <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ งาน หรือชื่อคน" />
+        <MobileSearch value={q} onChange={setQ} placeholder="ค้นหาโครงการ งาน คน หรือข้อความ" />
         <FilterPills label="เลือกห้องที่จะแสดง" value={tab} onChange={setTab} items={TABS.map(([key, label]) => ({ key, label, count: key === "all" ? 0 : counts[key], hot: key === "unread" }))} />
       </Box>
-      <Box sx={{ flex: 1, minHeight: 0, overflowY: { md: "auto" }, scrollbarWidth: "thin", pb: { md: 1.5 } }}>
+      <Box ref={scroller} sx={{ flex: 1, minHeight: 0, overflowY: { md: "auto" }, scrollbarWidth: "thin", pb: { md: 1.5 } }}>
         {failed && !items
           ? <Typography role="alert" sx={{ px: 3, py: 6, textAlign: "center", fontSize: FS.base, color: C.sub }}>โหลดห้องแชทไม่สำเร็จ ตรวจอินเทอร์เน็ตแล้วลองใหม่</Typography>
-          : <RoomList byJob={Boolean(data?.q) || tab !== "all"} onProject={openProject} onTouch={prefetchRoom} onTouchProject={prefetchList} menu={menu.rows} rooms={rooms} uid={userData?.userId} selected={selected} onOpen={open} empty={data?.q ? `ไม่พบงานที่ตรงกับ “${data.q}”` : EMPTY[tab]} footer={!wide && rooms?.length && !data.q && tab === "all" ? "โครงการอื่น ค้นหาได้จากช่องด้านบน" : ""} />}
+          : <RoomList byJob={Boolean(data?.q) || tab !== "all"} onProject={openProject} onTouch={prefetchRoom} onTouchProject={prefetchList} menu={menu.rows} rooms={rooms} uid={userData?.userId} selected={selected} onOpen={open} empty={data?.q ? `ไม่พบงานหรือข้อความที่ตรงกับ “${data.q}”` : EMPTY[tab]} rest={!data?.q && tab === "all" ? data?.rest : undefined} />}
       </Box>
     </>
   );
@@ -118,7 +123,7 @@ export default function ChatPage() {
     <>
       <Box className="tt-chat-desk" sx={{ bgcolor: C.white, overflow: "hidden", display: "grid", gridTemplateColumns: "minmax(300px, 352px) minmax(0, 1fr)", gridTemplateRows: "minmax(0, 1fr)", height: "calc(100dvh - var(--app-header-h, 70px))", minHeight: 480 }}>
         <Box sx={{ minHeight: 0, display: "flex", flexDirection: "column", borderRight: `1px solid ${C.line}` }}><Box key={project || "home"} sx={{ flex: 1, minHeight: 0, display: "flex", flexDirection: "column", ...(moved.current ? slideIn(Boolean(project)) : {}) }}>{list}</Box></Box>
-        {id ? <ChatRoom key={id} eventId={id} hint={location.state?.hint} /> : last && (!items || resume) ? <Box sx={{ bgcolor: C.page }} /> : (
+        {id ? <ChatRoom key={`${id}|${location.state?.at || ""}`} eventId={id} hint={location.state?.hint} /> : last && (!items || resume) ? <Box sx={{ bgcolor: C.page }} /> : (
           <Stack alignItems="center" justifyContent="center" gap={1} sx={{ bgcolor: C.page }}>
             <Box sx={{ width: 72, height: 72, borderRadius: "26px", display: "grid", placeItems: "center", bgcolor: C.blueTint, color: C.blue }}><ChatIcon sx={{ fontSize: 34 }} /></Box>
             <Typography sx={{ fontSize: FS.md, color: C.muted }}>เลือกงานด้านซ้ายเพื่อเริ่มคุย</Typography>

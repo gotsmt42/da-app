@@ -1,6 +1,7 @@
 /**
  * ProjectJobs — งานทั้งหมดของโครงการเดียว: แชทล่าสุดอยู่บน (ปักหมุดอยู่บนสุด) แยกเฉพาะงานที่เสร็จแล้ว
- *   ทุกแถวหน้าตาเท่ากันสองบรรทัด: ไอคอนประเภทงาน · ชื่องานกับครั้งที่ · วันเข้างานตามด้วยข้อความล่าสุดหรือสถานะ
+ *   ทุกแถวหน้าตาเท่ากันสองบรรทัด: ไอคอนประเภทงาน · ชื่องานกับครั้งที่ / วันเข้างาน · ข้อความล่าสุด หรือระบบงาน
+ *   สถานะบอกเฉพาะที่ต้องรู้ ("ยืนยันแล้ว" ซ้ำทุกแถวไม่ช่วยแยกงาน)
  *   (28 ธ.ค. 2569 ผู้ใช้: "ดูแหว่งๆ แปลกๆ ให้ดูแยกงานง่ายกว่านี้")
  *   แสดง 10 งานก่อน งานเสร็จแล้ว 5 · เกิน 8 งานมีช่องค้นหา
  */
@@ -11,7 +12,7 @@ import { Box, ButtonBase, IconButton, Stack, Typography } from "@mui/material";
 import { ArrowBackIosNewRounded, KeyboardArrowDownRounded } from "@mui/icons-material";
 import { MobileSearch } from "@/shared/ui/MobileListKit";
 import { formatThai } from "@/shared/utils/thaiDate";
-import { isDone, isWaitingClose, jobName, roundText, splitJobs } from "../projects";
+import { isDone, isWaitingClose, jobName, roundText, shortJob, splitJobs, talkAt } from "../projects";
 import { lastLine } from "../timeline";
 import { PRESS } from "../press";
 import JobTypeAvatar from "@/shared/ui/JobTypeAvatar";
@@ -19,19 +20,19 @@ import ProjectAvatar from "./ProjectAvatar";
 import { ChatRow, FACE, LIST, ListEmpty, ListSkeleton, useListFade } from "./RoomBits";
 
 const FIRST = { open: 10, done: 5 };
-const dayOf = (at) => { const m = moment(at).utcOffset(7); return formatThai(m, m.year() === moment().utcOffset(7).year() ? "D MMM" : "D MMM YY"); };
+export const dayOf = (at) => { const m = moment(at).utcOffset(7); return formatThai(m, m.year() === moment().utcOffset(7).year() ? "D MMM" : "D MMM YY"); };
 
-const talked = (r) => r.last?.kind === "msg" || r.unread > 0;
-/** บรรทัดสอง: วันเข้างานก่อนเสมอ แล้วข้อความที่คุยกัน · ยังไม่มีใครคุย = สถานะงาน */
+const USUAL = ["ยืนยันแล้ว", "ดำเนินการเสร็จสิ้น"];
+/** บรรทัดสอง: วันเข้างานก่อนเสมอ แล้วข้อความที่คุยกัน · ยังไม่มีใครคุย = ระบบงาน */
 const detail = (r, uid) => {
-  const rest = talked(r) ? lastLine(r.last, uid) : isDone(r) ? "" : r.status;
+  const rest = talkAt(r) ? lastLine(r.last, uid) : [r.title && r.system, !isDone(r) && !USUAL.includes(r.status) && r.status].filter(Boolean).join(" · ");
   return <>{r.start && <Box component="span" sx={{ fontWeight: FW.regular, color: C.sub }}>{dayOf(r.start)}</Box>}{r.start && rest ? " · " : ""}{rest}</>;
 };
 
 const Row = memo(function Row({ r, uid, on, lit, onOpen, onTouch, onMenu }) {
   return (
-    <ChatRow lead={<JobTypeAvatar size={FACE} title={r.title} done={isDone(r)} cancelled={r.cancelled} />} title={[jobName(r), roundText(r)].filter(Boolean).join(" · ")}
-      text={detail(r, uid)} at={talked(r) ? r.last?.at : null}
+    <ChatRow lead={<JobTypeAvatar size={FACE} title={r.title} done={isDone(r)} cancelled={r.cancelled} />} title={shortJob(r)}
+      text={detail(r, uid)} at={talkAt(r)}
       unread={r.unread} muted={r.muted} pinned={r.pinned} state={isWaitingClose(r) ? "รอตรวจ" : r.today ? "วันนี้" : ""} on={on} onTouch={() => onTouch?.(r.eventId)} onClick={() => onOpen(r)}
       onMenu={(el) => onMenu(el, { room: r })} menuOpen={lit} />
   );

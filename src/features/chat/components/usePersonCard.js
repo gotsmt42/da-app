@@ -6,6 +6,7 @@
 import { C, FS, FW } from "@/shared/theme";
 import { useCallback, useEffect, useState } from "react";
 import moment from "moment";
+import "@/shared/utils/momentThaiLocale";
 import { Box, ButtonBase, Skeleton, Stack, Typography } from "@mui/material";
 import { AlternateEmailRounded, CallRounded, PersonAddAlt1Rounded, PersonRemoveRounded } from "@mui/icons-material";
 import { toast } from "react-toastify";
@@ -21,6 +22,8 @@ import { Go, Quick, ROW } from "./InfoBits";
 import { chatError } from "./useRowMenu";
 
 const SHOW = 4;
+/** ออนไลน์อยู่ หรือใช้งานล่าสุดเมื่อไร (จากการเชื่อมต่อจริง) */
+const lastSeen = (d) => (d?.online ? "ออนไลน์" : d?.seenAt ? `ใช้งานล่าสุด ${moment(d.seenAt).fromNow()}` : "");
 const digits = (t) => String(t || "").replace(/[^\d+]/g, "");
 
 function Jobs({ data, onOpen }) {
@@ -84,7 +87,7 @@ export default function usePersonCard({ ctl, uid, onOpenJob, onTag }) {
   return {
     show, tag, clearTag,
     node: (
-      <MobileSheet fit open={open} onClose={close} maxWidth="xs" title={me ? `${name} (คุณ)` : name} subtitle={[s?.position, m && m.role !== s?.position && (m.guest ? "ถูกเพิ่มเข้าแชท" : m.role)].filter(Boolean).join(" · ") || undefined}
+      <MobileSheet fit open={open} onClose={close} maxWidth="xs" title={me ? `${name} (คุณ)` : name} subtitle={[s?.position, m && m.role !== s?.position && (m.guest ? "ถูกเพิ่มเข้าแชท" : m.role), !me && lastSeen(jobs)].filter(Boolean).join(" · ") || undefined}
         icon={<UserAvatar name={name} src={s?.imageUrl || m?.imageUrl} userId={id || undefined} size={46} sx={{ mr: 0.5, bgcolor: C.blueSoft, color: C.blue, fontWeight: FW.regular }} />} bodySx={{ bgcolor: C.white, px: 2, py: 1.5 }}>
         {!me && (
           <Stack direction="row" gap={1}>

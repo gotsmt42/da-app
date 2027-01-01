@@ -26,6 +26,8 @@ import { chatError } from "./useRowMenu";
 import { PRESS } from "../press";
 import { EDGE } from "../edge";
 import { useLatest, useSteady } from "../steady";
+import { oldest } from "../paging";
+import { tellTyping, useLink, useTyping } from "../live";
 import { PickProvider, usePick } from "../pick";
 import PickDock, { PickHead } from "./PickBar";
 
@@ -39,6 +41,18 @@ const ICON = { flexShrink: 0, width: 40, height: 40, color: C.blue };
 /** ไอคอนขวาบนมือถือ: คนในห้อง · ดูงาน — ขนาดเดียวกัน สีเทาเข้มเหมือนกัน */
 const TOOL = { ...ICON, width: 38, color: C.sub, "& svg": { fontSize: 23 } };
 
+/** บรรทัดรองของหัวห้อง: งานอะไร · มีคนกำลังพิมพ์ = บอกชื่อแทนชั่วครู่ (แยกออกมา จอแชทไม่วาดซ้ำ) */
+const About = memo(function About({ roomKey, members, about, lastBy }) {
+  const who = useTyping(roomKey, lastBy);
+  const names = who.map((id) => members.find((m) => m.userId === id)?.name.split(" ")[0]).filter(Boolean);
+  return <Typography noWrap aria-live="polite" sx={{ fontSize: FS.sm, color: names.length ? C.blue : C.muted, lineHeight: 1.5 }}>{names.length ? `${names.length > 2 ? `${names.length} คน` : names.join(" และ ")} กำลังพิมพ์` : about}</Typography>;
+});
+const LINKS = { offline: "ข้อความที่พิมพ์ตอนนี้จะส่งให้เองเมื่อมีสัญญาณ", reconnecting: "กำลังเชื่อมต่อใหม่" };
+const LinkLine = memo(function LinkLine() {
+  const link = useLink();
+  return link ? <Typography role="status" sx={{ flexShrink: 0, px: HEAD, py: 0.5, textAlign: "center", fontSize: FS.sm, lineHeight: 1.6, color: C.amberDark, bgcolor: C.amberSoft }}>{LINKS[link]}</Typography> : null;
+});
+
 /** ระหว่างรอข้อความ — หน้าตาเหมือนห้องจริง ไม่ใช่วงหมุนบนจอว่าง · เน็ตเร็ว = ไม่ทันเห็น (ขึ้นหลังรอเกินครึ่งวินาที) */
 const Waiting = () => (
   <Box aria-label="กำลังเปิดห้อง" sx={{ flex: 1, bgcolor: C.page, px: EDGE, py: 2.5, display: "grid", alignContent: "end", gap: 1.25, "@keyframes ttWait": { from: { opacity: 0 }, to: { opacity: 1 } }, "& > div": { animation: "ttWait .3s ease-out .55s both" } }}>
@@ -46,7 +60,7 @@ const Waiting = () => (
   </Box>
 );
 
-/** @param hint { place, about } ชื่อห้องจากรายการ — หัวห้องขึ้นทันทีไม่ต้องรอโหลด
+/** @param hint { place, about, goTo } ชื่อห้องจากรายการ — หัวห้องขึ้นทันทีไม่ต้องรอโหลด · goTo = ข้อความที่ค้นเจอ
  *  @param settled หน้าห้องเลื่อนถึงที่แล้ว (มือถือ) — ก่อนนั้นยังไม่วาดเนื้อแชท การเลื่อนจึงไม่กระตุก */
 function ChatRoom({ eventId, hint, settled = true, onBack }) {
   const { userData } = useAuth() || {};
@@ -91,10 +105,12 @@ function ChatRoom({ eventId, hint, settled = true, onBack }) {
   const uid = String(userData?.userId || "");
   const closePeople = useCallback(() => setPeople(false), []);
   const person = usePersonCard({ ctl, uid, onOpenJob: setJobId, onTag: closePeople });
+  const typing = useCallback(() => tellTyping(eventId), [eventId]);
+  const [goTo] = useState(() => (hint?.goTo ? { id: hint.goTo } : null));
   const { reply } = menu;
   useEffect(() => { if (reply) closePeople(); }, [reply, closePeople]); // ตอบรูปจากหน้ารูปและไฟล์ = กลับมาที่แชท
   const name = [userData?.fname, userData?.lname].filter(Boolean).join(" ");
-  const items = useSteady(useMemo(() => (room && ready ? buildTimeline(room.sessions, { me: { userId: uid, name }, pending, readAt: firstRead, members: room.members }) : []), [room, ready, uid, name, pending, firstRead]));
+  const items = useSteady(useMemo(() => (room && ready ? buildTimeline(room.sessions, { me: { userId: uid, name }, pending, readAt: firstRead, members: room.members, from: room.more ? +new Date(oldest(room)?.timestamp || 0) : 0 }) : []), [room, ready, uid, name, pending, firstRead]));
   useEffect(() => { setOpenRoom(room?.key); return () => setOpenRoom(""); }, [room?.key]);
 
   const back = onBack && <IconButton onClick={onBack} aria-label="กลับไปรายการแชท" sx={{ ...ICON, ml: "-10px" }}><ArrowBackIosNewRounded sx={{ fontSize: 20 }} /></IconButton>;
@@ -114,7 +130,7 @@ function ChatRoom({ eventId, hint, settled = true, onBack }) {
         </Stack>
         {error ? (
           <Stack alignItems="center" justifyContent="center" gap={1.5} sx={{ flex: 1, p: 3, textAlign: "center", bgcolor: C.page }}>
-            <Typography role="alert" sx={{ fontSize: FS.md, color: C.sub }}>{error === "ส่งไม่สำเร็จ" ? "เปิดห้องไม่สำเร็จ" : error}</Typography>
+            <Typography role="alert" sx={{ fontSize: FS.md, color: C.sub }}>{error}</Typography>
             <Button onClick={reload} sx={{ textTransform: "none", fontFamily: "inherit", fontWeight: FW.semi }}>ลองใหม่</Button>
           </Stack>
         ) : <><Waiting />{/* เว้นที่ของแถบขั้นตอนไว้ก่อน เนื้อแชทจะได้ไม่ขยับ */}<Box sx={{ height: 46, flexShrink: 0, bgcolor: C.page }} /><ChatComposer waiting /></>}
@@ -126,6 +142,8 @@ function ChatRoom({ eventId, hint, settled = true, onBack }) {
   const job = currentSession(room.sessions);
   const place = job.site || job.company || job.title || "งาน";
   const muted = new Date(room.mutedUntil || 0) > new Date();
+  const tail = items[items.length - 1];
+  const lastBy = tail?.type === "msg" ? `${tail.userId}|${tail.key}` : "";
   const about = [job.title, job.system, job.time ? `ครั้งที่ ${formatRoundLabel(job.time, job.visitCount, job).split(" - ")[0]}` : ""].filter(Boolean).join(" · ");
   return (
     <Box ref={root} sx={ROOT}>
@@ -139,7 +157,7 @@ function ChatRoom({ eventId, hint, settled = true, onBack }) {
           <ProjectAvatar name={place} size={40} />
           <Box sx={{ minWidth: 0 }}>
             <Typography component="h2" noWrap sx={{ fontSize: { xs: FS.md, sm: FS.lg }, fontWeight: FW.medium, color: C.text, lineHeight: 1.5 }}>{place}{muted && <NotificationsOffRounded titleAccess="ปิดแจ้งเตือนไว้" sx={{ ml: 0.75, fontSize: 15, color: C.faint, verticalAlign: "-2px" }} />}</Typography>
-            <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.5 }}>{about}</Typography>
+            <About roomKey={room.key} members={room.members} about={about} lastBy={lastBy} />
           </Box>
         </ButtonBase>
         {!phone && !side && <ButtonBase onClick={() => showInfo(true)} title="ข้อมูลห้อง" aria-label={`คนในห้อง ${room.members.length} คน`} sx={{ flexShrink: 0, height: 40, px: 0.75, borderRadius: 99, "&:hover": { bgcolor: C.fill } }}>
@@ -154,12 +172,13 @@ function ChatRoom({ eventId, hint, settled = true, onBack }) {
             </Stack>
           : !room.guest && <Button onClick={openJob} startIcon={<OpenInNewRounded />} sx={{ flexShrink: 0, height: 36, px: 1.5, mr: -1.5, borderRadius: 99, textTransform: "none", fontFamily: "inherit", fontSize: FS.base, fontWeight: FW.medium }}>เปิดดูงาน</Button>}
       </Stack>
+      <LinkLine />
       {!ready ? <Waiting /> : <PickProvider value={pick.ctx}><ChatTimeline key={room.key} items={items} onOpenFile={openFile} onRetry={retry} onDrop={drop} onMenu={menu.open} menuAt={menu.at} onPerson={person.show} onReply={menu.quote}
-        pin={room.pin} onUnpin={unpin} seen={room.seen}
-        empty="ยังไม่มีใครพิมพ์ พิมพ์ข้อความแรกถึงทีมงานได้เลย" sx={FILL} /></PickProvider>}
+        pin={room.pin} onUnpin={unpin} seen={room.seen} more={Boolean(room.more)} onOlder={ctl.loadOlder} onFind={ctl.loadTo} onSeen={ctl.onSeen} onEnd={ctl.trim} goTo={goTo}
+        empty="ยังไม่มีข้อความ เริ่มคุยกับทีมงานได้เลย" sx={FILL} /></PickProvider>}
       <PickDock pick={pick} onKeep={menu.keepFiles && ((l) => { menu.keepFiles(l); pick.stop(); })}>
         <RoomActionBar ref={actions} room={room} userData={userData} reload={reload} onOpenJob={openJob} onPreview={gallery.open} />
-        <ChatComposer key={`c-${room.key}`} onSend={send} reply={menu.reply} onCancelReply={menu.clearReply} tag={person.tag} onTagged={person.clearTag} onDocs={job.noVisit || room.guest ? null : openDocs} />
+        <ChatComposer key={`c-${room.key}`} draftKey={room.key} onTyping={typing} onSend={send} reply={menu.reply} onCancelReply={menu.clearReply} edit={menu.edit} onEdit={menu.saveEdit} onCancelEdit={menu.clearEdit} tag={person.tag} onTagged={person.clearTag} onDocs={job.noVisit || room.guest ? null : openDocs} />
       </PickDock>
      </Box>
       <RoomInfo docked={docked} open={docked ? info : people} onClose={hideInfo} ctl={ctl} job={job} place={place} uid={uid} onOpenJob={openJob} onOpenFile={openFile} onKeep={menu.keepFiles} onLeft={onBack} onPerson={person.show} onFileMenu={menu.openFile} />

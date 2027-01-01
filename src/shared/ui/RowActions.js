@@ -26,7 +26,7 @@ export function MoreButton({ label, open, onOpen, sx }) {
 }
 
 /** ⋮ ที่ขึ้นเฉพาะตอนชี้เมาส์ในกล่อง className="tt-row" (จอสัมผัสใช้กดค้างแทน) */
-export const HOVER_MORE = { position: "absolute", width: 30, height: 30, borderRadius: "50%", color: C.sub, "@media (hover: none)": { display: "none" }, opacity: 0, transition: "opacity .15s", ".tt-row:hover &, .tt-row:focus-within &": { opacity: 1 } };
+export const HOVER_MORE = { position: "absolute", width: 30, height: 30, borderRadius: "50%", color: C.sub, "@media (hover: none)": { display: "none" }, opacity: 0, transition: "opacity .15s", ".tt-row:hover &": { opacity: 1 }, ".tt-row:has(:focus-visible) &": { opacity: 1 } }; // focus-visible = เฉพาะคนใช้แป้นพิมพ์ · คลิกแล้ว ⋮ ไม่ค้างทับเวลา
 
 // กดค้างที่การ์ด (มือถือ) — ใส่ {...longPressProps(fn)} ที่กล่องการ์ด คู่กับ LONG_PRESS_SX
 export { LONG_PRESS_SX, longPressProps } from "@/shared/utils/longPress";

@@ -58,10 +58,11 @@ function fileItems(sessions, inChat) {
  * @param opts.pending  ข้อความที่กำลังส่ง/ส่งไม่สำเร็จ
  * @param opts.readAt   เส้น "ข้อความใหม่" ขึ้นก่อนข้อความแรกของคนอื่นหลังเวลานี้
  * @param opts.members  คนในห้อง — คนที่ถูกเพิ่มเข้าแชทขึ้นเป็นบรรทัด "ใครเพิ่มใคร"
+ * @param opts.from     ยังมีข้อความเก่ากว่าที่ไม่ได้โหลด → ขั้นตอน/ไฟล์ก่อนเวลานี้ยังไม่ขึ้น ไม่งั้นกองอยู่หัวแชทโดยไม่มีข้อความรอบข้าง
  * @param opts.talkOnly เฉพาะข้อความที่คนพิมพ์ (ในหน้าต่างงานซึ่งมีรูป/ประวัติอยู่แล้ว)
  * @returns [{ type: "day"|"new"|"log"|"msg", … }] เก่า → ใหม่ · log = ขั้นตอนงานที่ต่อกัน (rows) รวมเป็นชุดเดียว
  */
-export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = null, members = [], talkOnly = false } = {}) {
+export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = null, members = [], talkOnly = false, from = 0 } = {}) {
   const alive = new Set(sessions.flatMap((e) => (e.sitePhotoFiles || []).map((f) => String(f._id))));
   const inChat = new Set();
   const sent = new Set();
@@ -70,7 +71,7 @@ export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = n
     const files = (c.files || []).map((f) => { inChat.add(String(f.fileId)); return { ...f, _id: f.fileId, gone: !alive.has(String(f.fileId)) }; });
     if (c.cid) sent.add(c.cid);
     if (c.deletedAt) { items.push({ type: "step", key: `x:${c._id}`, at: ms(c.timestamp), by: c.userName || "", text: "ยกเลิกข้อความ" }); return; }
-    items.push({ type: "msg", id: String(c._id || ""), replyTo: c.replyTo?.id || c.replyTo?.fileId ? { ...c.replyTo, mine: Boolean(me.userId) && String(c.replyTo.userId || "") === String(me.userId) } : null, key: c.cid || String(c._id || `${e._id}:${i}`), at: ms(c.timestamp), by: c.userName || "", userId: String(c.userId || ""), text: c.message || "", mentions: c.mentions, files });
+    items.push({ type: "msg", id: String(c._id || ""), replyTo: c.replyTo?.id || c.replyTo?.fileId ? { ...c.replyTo, mine: Boolean(me.userId) && String(c.replyTo.userId || "") === String(me.userId) } : null, key: c.cid || String(c._id || `${e._id}:${i}`), at: ms(c.timestamp), by: c.userName || "", userId: String(c.userId || ""), text: c.message || "", mentions: c.mentions, edited: Boolean(c.editedAt), files });
   }));
   if (!talkOnly) {
     items.push(...fileItems(sessions, inChat));
@@ -88,6 +89,7 @@ export function buildTimeline(sessions = [], { me = {}, pending = [], readAt = n
   const added = new Map(); // เพิ่มหลายคนพร้อมกัน = บรรทัดเดียว
   members.filter((m) => m.guest && m.addedAt).forEach((m) => { const key = `a:${m.addedBy}|${Math.floor(ms(m.addedAt) / 60e3)}`; added.set(key, [...(added.get(key) || []), m]); });
   added.forEach((l, key) => items.push({ type: "step", key, at: ms(l[0].addedAt), by: l[0].addedBy, text: `เพิ่ม ${l.map((m) => m.name).join(", ")} เข้าแชท` }));
+  if (from) items.splice(0, items.length, ...items.filter((x) => x.at >= from));
   items.sort((a, b) => a.at - b.at);
   pending.filter((p) => !sent.has(p.cid)).forEach((p) => items.push({ type: "msg", key: p.cid, at: p.at, by: me.name || "", userId: String(me.userId || ""), text: p.message, mentions: p.mentions, replyTo: p.replyTo || null, files: p.files || [], pending: p }));
 

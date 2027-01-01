@@ -10,7 +10,7 @@ let active = new Map(); // id → { kind }
 let seq = 0;
 let lastResult = null; // { ok, at }
 
-const SKIP = /(push|subscribe|notification|mark-?read|\/read\b|seen|presence|heartbeat|\/scan\b|scan-availability|availability|close-check|linenotify|track|client-log|doc-number\/next)/i;
+const SKIP = /(push|subscribe|notification|mark-?read|\/read\b|seen|presence|heartbeat|\/scan\b|scan-availability|availability|close-check|linenotify|track|client-log|chat\/rooms|doc-number\/next)/i;
 
 const emit = () => listeners.forEach((fn) => fn(snapshot()));
 export const snapshot = () => {

@@ -18,6 +18,7 @@ import { mapSearchUrl } from "@/shared/ui/SiteMapLink";
 import { isImageFile } from "@/shared/utils/jobDocTypes";
 import { thumbUrl } from "@/shared/utils/cloudinaryImage";
 import { filesOf } from "../roomFiles";
+import { useOnline } from "../live";
 import { FADE_IN, PRESS } from "../press";
 import { chatError, muteItems } from "./useRowMenu";
 import AddPeopleSheet from "./AddPeopleSheet";
@@ -25,6 +26,7 @@ import RoomFiles from "./RoomFiles";
 import { FACE, Go, Quick, ROW } from "./InfoBits";
 
 const RECENT = 6;
+const NONE = [];
 /** คอลัมน์ขวา — ใช้จองที่ไว้ตอนห้องยังโหลดด้วย แชทจะได้ไม่ขยับ */
 export const DOCK = { flexShrink: 0, width: 320, minHeight: 0, display: "flex", flexDirection: "column", bgcolor: C.white, borderLeft: `1px solid ${C.line}` };
 
@@ -37,6 +39,8 @@ function RoomInfo({ docked = false, open, onClose, ctl, job, place, uid, onOpenJ
   const [staff, setStaff] = useState([]);
   useEffect(() => { if (open) StaffDirectoryService.list().then(setStaff); else setFiles(false); }, [open]);
   const { room } = ctl;
+  const online = useOnline(room.online || NONE);
+  const here = room.members.filter((m) => online.has(m.userId)).length;
   const muted = new Date(room.mutedUntil || 0) > new Date();
   const digits = (t) => String(t || "").replace(/[^\d+]/g, "");
   const tel = digits(job.contactTel);
@@ -72,7 +76,7 @@ function RoomInfo({ docked = false, open, onClose, ctl, job, place, uid, onOpenJ
           </Box>
         )}
 
-        <Typography sx={{ mt: docked ? 3 : 2, mb: 0.5, fontSize: FS.sm, color: C.muted }}>คนในห้อง {room.members.length} คน</Typography>
+        <Typography sx={{ mt: docked ? 3 : 2, mb: 0.5, fontSize: FS.sm, color: C.muted }}>คนในห้อง {room.members.length} คน{here > 0 ? ` · ออนไลน์ ${here}` : ""}</Typography>
         {room.canAdd && (
           <ButtonBase disableRipple onClick={() => setAdding(true)} sx={ROW}>
             <Box sx={{ width: FACE, height: FACE, borderRadius: "50%", display: "grid", placeItems: "center", bgcolor: C.blueSoft, color: C.blue }}><PersonAddAlt1Rounded sx={{ fontSize: 20 }} /></Box>
@@ -83,7 +87,10 @@ function RoomInfo({ docked = false, open, onClose, ctl, job, place, uid, onOpenJ
           const can = Boolean(m.userId);
           return (
             <ButtonBase key={m.userId || m.name} component="div" disableRipple disabled={!can} onClick={() => onPerson(m)} aria-label={can ? `ข้อมูลของ ${m.name}` : undefined} sx={{ ...ROW, "@media (hover: hover)": { "&:hover": { bgcolor: C.surface } } }}>
-              <UserAvatar name={m.name} src={m.imageUrl} userId={m.userId || undefined} size={FACE} sx={{ bgcolor: C.blueSoft, color: C.blue, fontWeight: FW.regular }} />
+              <Box sx={{ position: "relative", flexShrink: 0 }}>
+                <UserAvatar name={m.name} src={m.imageUrl} userId={m.userId || undefined} size={FACE} sx={{ bgcolor: C.blueSoft, color: C.blue, fontWeight: FW.regular }} />
+                {online.has(m.userId) && <Box role="img" aria-label="ออนไลน์" title="ออนไลน์" sx={{ position: "absolute", right: 0, bottom: 0, width: 11, height: 11, borderRadius: "50%", bgcolor: C.green, border: `2px solid ${C.white}` }} />}
+              </Box>
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography noWrap sx={{ fontSize: FS.md, color: C.text, lineHeight: 1.5 }}>{m.name}{m.userId === uid ? " (คุณ)" : ""}</Typography>
                 <Typography noWrap sx={{ fontSize: FS.sm, color: C.muted, lineHeight: 1.5 }}>{m.guest ? (m.addedBy ? `${m.addedBy} เพิ่มเข้ามา` : m.role) : m.role}{m.userId ? "" : " · ไม่มีบัญชีในแอป"}</Typography>

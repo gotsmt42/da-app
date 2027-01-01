@@ -19,6 +19,10 @@ const mine = () => {
 };
 const trim = (m) => { while (m.size > MAX) m.delete(m.keys().next().value); };
 
+/** ออกจากระบบ = ลืมทันที ไม่ต้องรอการเรียกครั้งถัดไป */
+export const forgetRooms = () => { owner = ""; rooms = new Map(); lists = new Map(); flying = new Map(); };
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => { if (e.key === "token" && !e.newValue) forgetRooms(); }); // ออกจากระบบจากแท็บอื่น
+
 export const peekRoom = (id) => { mine(); return rooms.get(String(id))?.room || null; };
 export const keepRoom = (id, room) => { mine(); rooms.delete(String(id)); rooms.set(String(id), { at: Date.now(), room }); trim(rooms); };
 export const dropRoom = (id) => { mine(); rooms.delete(String(id)); };
@@ -70,6 +74,20 @@ export function fetchList(project = "") {
   const k = `list:${project}`;
   if (flying.has(k)) return flying.get(k);
   const p = ChatService.rooms({ q: "", project }).then((r) => { const d = { q: "", project, ...r }; if (mine() === uid) keepList(project, d); return d; }).finally(() => { if (flying.get(k) === p) flying.delete(k); });
+  flying.set(k, p);
+  return p;
+}
+/** ห้องนี้มีเรื่องใหม่ → ขอแถวเดียวมาแทนแถวเดิมทุกรายการ · คืน false = หน้าแรกไม่มีแถวนี้ ต้องโหลดทั้งรายการ */
+export function fetchRow(id) {
+  const uid = mine();
+  const k = `row:${id}`;
+  if (flying.has(k)) return flying.get(k);
+  const p = ChatService.row(id).then((row) => {
+    if (mine() !== uid) return true;
+    if (!row) return false;
+    patchRooms(row.key, row);
+    return Boolean(lists.get("")?.items?.some((r) => r.key === row.key)); // ห้องที่เพิ่งเริ่มคุยต้องขึ้นหน้าแรก แม้มีอยู่ในรายการของโครงการแล้ว
+  }).finally(() => { if (flying.get(k) === p) flying.delete(k); });
   flying.set(k, p);
   return p;
 }

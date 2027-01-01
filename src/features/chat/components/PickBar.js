@@ -52,7 +52,7 @@ export default function PickDock({ pick, onKeep, children }) {
   return (
     <Box sx={children ? { position: "relative", flexShrink: 0, bgcolor: C.page } : { position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2, pointerEvents: "none" }}>
       {children && <Box sx={show(!on)}>{children}</Box>}
-      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2, display: "flex", justifyContent: "center", px: { xs: 1.5, sm: 2.5 }, pb: "calc(12px + env(safe-area-inset-bottom))", ...show(on, "translateY(20px)") }}>
+      <Box sx={{ position: "absolute", left: 0, right: 0, bottom: 0, zIndex: 2, display: "flex", justifyContent: "center", px: { xs: 1.5, sm: 2.5 }, pb: "calc(12px + env(safe-area-inset-bottom))", ...show(on, "scale(.94)") }}>{/* ห้ามเลื่อนลงตอนซ่อน: ล้นใต้จอแล้วเบราว์เซอร์เลื่อนทั้งหน้าแชทจนหัวห้องถูกบัง */}
         <Stack role="toolbar" aria-label="คำสั่งของรายการที่เลือก" direction="row" sx={{ width: "100%", maxWidth: 440, p: 0.5, borderRadius: 99, bgcolor: C.white, boxShadow: "0 6px 24px rgba(15,23,42,.12), 0 1px 3px rgba(15,23,42,.05)" }}>
           <Act icon={<IosShareRounded />} label={busy === "share" ? "รอสักครู่" : "แชร์"} disabled={idle} onClick={share} />
           <Act icon={<FileDownloadOutlined />} label={busy === "load" ? "รอสักครู่" : "ดาวน์โหลด"} disabled={idle} onClick={run("load", downloadFiles)} />
