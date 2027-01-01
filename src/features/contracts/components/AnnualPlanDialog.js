@@ -35,7 +35,7 @@ import lazyWithRetry from "@/shared/utils/lazyWithRetry";
 import { formatEventDateRange } from "@/shared/utils/formatDateRange";
 import {
   buildContractPlan, suggestFirstMonth, thaiMonthLabel, PLAN_STATES, isMonthKey, compactOverrides, planYearSpanLabel,
-  sentPlanOf, adherenceOf, ADHERENCE,
+  sentPlanOf, adherenceOf, ADHERENCE, planOrderOf, contractYearRange,
 } from "@/shared/utils/contractPlan";
 import { thaiDate } from "@/shared/utils/thaiDate";
 import { workVerbFor } from "@/features/documents/utils/workNoticePdf";
@@ -101,6 +101,9 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
   const rounds = plan?.rounds || [];
   const real = rounds.filter((r) => !r.projected);
   const multiYear = (plan?.groups || []).filter((g) => !g.projected).length > 1;
+  // 🐛 (25 ธ.ค. 2569) เดิมเลือกเดือนย้อนลำดับได้ (ครั้งที่ 2 ก่อนครั้งที่ 1) แล้วบันทึก/ส่งลูกค้าไปโดยไม่มีอะไรเตือน
+  const order = planOrderOf(real);
+  const badOrder = order.reversed.size > 0;
   const manualCount = real.filter((r) => r.manual).length;
   const neverSaved = !saved.first;
   const dirty = firstMonth !== saved.first || JSON.stringify(compactOverrides(overrides)) !== JSON.stringify(saved.ov);
@@ -119,7 +122,8 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
   const resetRound = (r) => { setTouched(true); setOverrides((prev) => compactOverrides(prev.map((m, i) => (i === r.time - 1 ? "" : m)))); };
   const resetAll = () => { setTouched(true); setOverrides([]); };
 
-  const save = async () => {
+  /** @returns {Promise<boolean>} บันทึกสำเร็จไหม · quiet = ไม่ขึ้นกล่องยืนยัน (ใช้ก่อนออกเอกสาร) */
+  const save = async ({ quiet = false } = {}) => {
     setSaving(true);
     try {
       const ov = compactOverrides(real.map((r) => (r.manual ? r.month : "")));
@@ -128,9 +132,11 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
       setOverrides(ov);
       setTouched(false);
       onSaved?.();
-      Swal.fire({ icon: "success", title: "บันทึกแผนแล้ว ✅", timer: 1200, showConfirmButton: false });
+      if (!quiet) Swal.fire({ icon: "success", title: "บันทึกแผนแล้ว ✅", timer: 1200, showConfirmButton: false });
+      return true;
     } catch (err) {
       Swal.fire({ icon: "error", title: "บันทึกไม่สำเร็จ", text: err?.response?.data?.message || err.message });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -160,7 +166,9 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
   };
 
   /** เอกสารแผนงาน = ใบแจ้งเข้างานแบบระบุแค่เดือน (ไม่ผูกงานรายครั้ง · อ้างเลขที่สัญญา) ใช้เดือนบนจอตอนนี้ */
-  const issueDocument = () => {
+  const issueDocument = async () => {
+    // 🐛 (25 ธ.ค. 2569) เดิมออกเอกสารจากแผนที่ยังไม่บันทึกได้ → แผนที่ส่งลูกค้าไม่ตรงกับแผนในระบบ · ตอนนี้บันทึกให้ก่อนเสมอ
+    if (canEdit && dirty && !(await save({ quiet: true }))) return;
     const detail = [workVerbFor(c.title), c.system && `ระบบ ${c.system}`].filter(Boolean).join(" ");
     // time = ครั้งที่ (นับรวมทุกปี) — server ใช้บันทึก "แผนที่ส่งลูกค้าแล้ว" ไว้ติดตาม
     const monthRows = real.map((r) => ({ time: r.time, month: r.month, monthTo: "", round: multiYear ? r.label : `${r.inYear}/${plan.per}`, detail }));
@@ -186,16 +194,16 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
             <EventNote />
           </Box>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: INK, lineHeight: 1.3 }}>แผนงานทั้งปี</Typography>
-            <Typography sx={{ fontSize: FS.sm, color: MUTED }} noWrap>
-              {[c.contractNo, c.site || c.company, [c.title, c.system].filter(Boolean).join(" ")].filter(Boolean).join(" · ")}
+            <Typography sx={{ fontSize: FS.xl, fontWeight: FW.bold, color: INK, lineHeight: 1.3 }} noWrap>{c.site || c.company || "แผนงานทั้งปี"}</Typography>
+            <Typography sx={{ fontSize: FS.sm, color: MUTED, lineHeight: 1.45 }}>
+              {["แผนงานทั้งปี", [c.title, c.system].filter(Boolean).join(" "), c.contractNo].filter(Boolean).join(" · ")}
             </Typography>
           </Box>
           <IconButton onClick={close} aria-label="ปิด"><Close /></IconButton>
         </Stack>
       </DialogTitle>
 
-      <DialogContent sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2, bgcolor: SURFACE }}>
+      <DialogContent sx={{ px: { xs: 1.5, sm: 2.5 }, py: 2, pt: "16px !important", bgcolor: SURFACE }}>
         {/* ✅ แผนที่ส่งลูกค้าแล้ว — สรุปว่าลงงานตามที่แจ้งไหม */}
         {sent.docs.length > 0 && adh.counts.total > 0 && (
           <Box sx={{ mb: 1.75, p: { xs: 1.25, sm: 1.5 }, borderRadius: 2.5, bgcolor: C.white, border: `1px solid ${LINE}` }}>
@@ -242,9 +250,14 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
                 {stateCounts.map(([k, n]) => <StateText key={k} state={k} count={n} />)}
               </Stack>
               <Typography sx={{ mt: 0.5, fontSize: FS.sm, color: MUTED, lineHeight: 1.6 }}>
-                เลือกเดือนของครั้งที่ 1 ระบบเติมครั้งถัดไปให้ทุก {plan.interval} เดือน เดือนไหนไม่ตรงเลือกใหม่ได้
-                {canEdit && neverSaved && !touched && suggestion?.note ? ` · เดือนครั้งที่ 1 ตอนนี้ระบบตั้งให้ (${suggestion.note})` : ""}
+                เปลี่ยนครั้งที่ 1 แล้วครั้งถัดไปเลื่อนตามทุก {plan.interval} เดือน หรือเปลี่ยนทีละครั้งก็ได้
               </Typography>
+              {canEdit && neverSaved && !touched && suggestion?.note && (
+                <Typography sx={{ fontSize: FS.sm, color: suggestion.source === "start" ? MUTED : MANUAL, lineHeight: 1.6 }}>
+                  ครั้งที่ 1 ระบบตั้งให้{suggestion.source === "start" ? "" : " "}{suggestion.note}
+                </Typography>
+              )}
+              {plan.issues.map((t) => <Typography key={t} sx={{ mt: 0.25, fontSize: FS.sm, color: MANUAL }}>{t}</Typography>)}
               {plan.intervalAssumed && (
                 <Typography sx={{ mt: 0.25, fontSize: FS.sm, color: MANUAL }}>
                   ยังไม่ได้ตั้งรอบเข้าของสัญญานี้ ใช้ทุก {plan.interval} เดือนไว้ก่อน แก้ได้ที่ “แก้ไขข้อมูล”
@@ -268,7 +281,7 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
                     {yearHead && (
                       <Box sx={{ px: 2, py: 0.6, bgcolor: C.surface, borderBottom: `1px solid ${LINE}` }}>
                         <Typography sx={{ fontSize: FS.sm, fontWeight: FW.bold, color: r.projected ? MUTED : ACCENT }}>
-                          ปีที่ {r.yearIdx}{g?.label ? ` · ${g.label}` : ""}{r.projected ? " · ถ้าต่อสัญญา (ประมาณการ)" : ""}
+                          ปีที่ {r.yearIdx}{contractYearRange(c, r.yearIdx) || g?.label ? ` · ${contractYearRange(c, r.yearIdx) || g.label}` : ""}{r.projected ? " · ถ้าต่อสัญญา (ประมาณการ)" : ""}
                         </Typography>
                       </Box>
                     )}
@@ -293,11 +306,18 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
                           </Box>
                         </Stack>
                       )}
-                      <Box sx={{ minWidth: 0, gridColumn: { xs: "1 / -1", sm: "auto" } }}>
+                      {/* มือถือ: ยังไม่ถึงเดือน = เรื่องปกติ สรุปไว้ด้านบนแล้ว ไม่ต้องบอกซ้ำทุกแถว */}
+                      <Box sx={{ minWidth: 0, gridColumn: { xs: "1 / -1", sm: "auto" },
+                        ...(r.state === "planned" && !r.afterEnd && !r.beforeStart && !order.reversed.has(r.time) && !order.same.has(r.time) && !adh.rows.has(r.time) ? { display: { xs: "none", sm: "block" } } : {}) }}>
                         <Stack direction="row" alignItems="center" sx={{ columnGap: 1.25, rowGap: 0.25, flexWrap: "wrap" }}>
                           <StateText state={r.state} />
                           {r.visits.length > 0 && (
                             <Typography sx={{ fontSize: FS.sm, color: INK_2 }}>{r.visits.map((v) => formatEventDateRange(v)).join(", ")}</Typography>
+                          )}
+                          {(order.reversed.has(r.time) || order.same.has(r.time)) && (
+                            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: order.reversed.has(r.time) ? C.redDark : MANUAL }}>
+                              {order.reversed.has(r.time) ? "อยู่ก่อนครั้งก่อนหน้า เลือกเดือนใหม่" : "เดือนเดียวกับครั้งก่อนหน้า"}
+                            </Typography>
                           )}
                           {(r.afterEnd || r.beforeStart) && <Typography sx={{ fontSize: FS.sm, color: MANUAL }}>{r.afterEnd ? "หลังวันสิ้นสุดสัญญา" : "ก่อนวันเริ่มสัญญา"}</Typography>}
                           {offPlan && (
@@ -348,7 +368,9 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
 
       <DialogActions sx={{ px: { xs: 1.5, sm: 2.5 }, py: 1.25, borderTop: `1px solid ${LINE}`, gap: 1, flexWrap: { xs: "wrap", sm: "nowrap" }, "& > :not(style) ~ :not(style)": { ml: 0 } }}>
         <Box sx={{ flexBasis: { xs: "100%", sm: "auto" }, mr: { sm: "auto" }, minWidth: 0 }}>
-          {canEdit && (dirty ? (
+          {badOrder ? (
+            <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: C.redDark }}>มีครั้งที่เรียงเดือนไม่ถูก แก้ก่อนบันทึก</Typography>
+          ) : canEdit && (dirty ? (
             <Typography sx={{ fontSize: FS.sm, fontWeight: FW.semi, color: MANUAL }}>
               {neverSaved && !touched ? "ยังไม่ได้บันทึกแผน" : "มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก"}
             </Typography>
@@ -364,15 +386,15 @@ export default function AnnualPlanDialog({ open, onClose, contract: c, prevContr
           Excel
         </Button>
         {canEdit && (
-          <Button onClick={save} disabled={!dirty || saving || !real.length}
+          <Button onClick={() => save()} disabled={!dirty || saving || !real.length || badOrder}
             startIcon={saving ? <CircularProgress size={14} /> : <Save sx={{ fontSize: 18 }} />}
             sx={{ ...OUTLINE_SX, ...(dirty ? { color: ACCENT, borderColor: ACCENT_LINE, bgcolor: ACCENT_SOFT } : {}) }}>
             บันทึกแผน
           </Button>
         )}
-        <Button variant="contained" onClick={issueDocument} disabled={!real.length} title="เอกสารส่งลูกค้า มีช่องลงชื่อ"
+        <Button variant="contained" onClick={issueDocument} disabled={!real.length || badOrder || saving} title="เอกสารส่งลูกค้า มีช่องลงชื่อ"
           startIcon={<Description sx={{ fontSize: 18 }} />} sx={{ ...PRIMARY_BTN_SX, px: 1.75, flex: { xs: "1 1 100%", sm: "none" } }}>
-          ออกเอกสารแผนงาน
+          {canEdit && dirty ? "บันทึกและออกเอกสาร" : "ออกเอกสารแผนงาน"}
         </Button>
       </DialogActions>
 

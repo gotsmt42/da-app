@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { addMonthsKey, monthDiff, thaiMonthLabel, buildContractPlan, suggestFirstMonth, roundsByMonthOfYear, planIntervalOf, compactOverrides, planYearSpanLabel, sentPlanOf, adherenceOf, yearProgress, percentOf } from "./contractPlan";
+import { addMonthsKey, monthDiff, thaiMonthLabel, buildContractPlan, suggestFirstMonth, roundsByMonthOfYear, planIntervalOf, compactOverrides, planYearSpanLabel, sentPlanOf, adherenceOf, yearProgress, percentOf, planOrderOf, contractYearRange } from "./contractPlan";
 
 const TODAY = new Date("2026-11-26T10:00:00");
 
@@ -120,6 +120,18 @@ describe("roundsByMonthOfYear", () => {
 });
 
 describe("plan helpers", () => {
+  it("finds rounds that are out of order or share a month", () => {
+    const c = { intervalMonths: 3, contractYears: 1, contractStart: "2027-02-01", visits: [] };
+    const order = (overrides) => planOrderOf(buildContractPlan(c, "2027-02", { today: TODAY, overrides }).rounds);
+    expect(order([])).toEqual({ reversed: new Set(), same: new Set() });
+    expect(order(["", "2027-01"]).reversed).toEqual(new Set([2]));
+    expect(order(["", "", "2027-05"]).same).toEqual(new Set([3]));
+  });
+  it("names the real months of a contract year", () => {
+    expect(contractYearRange({ contractStart: "2027-02-01" }, 1)).toBe("ก.พ. 70 – ม.ค. 71");
+    expect(contractYearRange({ contractStart: "2027-02-01" }, 2)).toBe("ก.พ. 71 – ม.ค. 72");
+    expect(contractYearRange({}, 1)).toBe("");
+  });
   it("compacts overrides", () => {
     expect(compactOverrides(["", "2026-08", "", "bad", ""])).toEqual(["", "2026-08"]);
     expect(compactOverrides(undefined)).toEqual([]);
